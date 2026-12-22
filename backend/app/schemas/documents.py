@@ -167,6 +167,17 @@ class DocumentsListResponse(BaseModel):
     limit: int
 
 
+class UploadFolderOption(BaseModel):
+    """A folder the caller may upload into."""
+
+    id: str
+    #: Folder names from the root down, joined with " / ".
+    path: str
+    visibility: str
+    #: General Documents, where an upload with no folder chosen is filed.
+    is_default: bool = False
+
+
 class FoldersListResponse(BaseModel):
     """Schema for paginated folders list"""
 

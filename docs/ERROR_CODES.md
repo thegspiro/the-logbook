@@ -157,9 +157,10 @@ Scheduling → Settings → General.
 
 ## Documents (LB-DOC)
 
-| Code       | Meaning                                                                                                 | What to do                                                                                                                             |
-| ---------- | ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| LB-DOC-001 | A folder's access settings would admit no active member except full administrators (nothing was saved). | Choose a permission or position members hold, or loosen a folder above it. If it is meant for administrators only, confirm when asked. |
+| Code       | Meaning                                                                                                 | What to do                                                                                                                                                                       |
+| ---------- | ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| LB-DOC-001 | A folder's access settings would admit no active member except full administrators (nothing was saved). | Choose a permission or position members hold, or loosen a folder above it. If it is meant for administrators only, confirm when asked.                                           |
+| LB-DOC-002 | A stored file was found but could not be decrypted: its key is not configured, or the file is damaged.  | Check whether `ENCRYPTION_KEY` or `ENCRYPTION_SALT` was changed. If other files open, restore the one file from a backup or upload it again. The backend log names the document. |
 
 ## Finance (LB-FIN)
 

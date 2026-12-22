@@ -14,7 +14,10 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Folder, Loader2 } from 'lucide-react';
 import { Modal } from '../Modal';
 import { useConfirm } from '../../contexts/ConfirmContext';
-import { documentsService, type DocumentFolder } from '../../services/api';
+import { documentsService, userService, type DocumentFolder } from '../../services/api';
+import { useAuthStore } from '../../stores/authStore';
+import type { User } from '../../types/user';
+import { displayNameOf } from '../../utils/memberName';
 import { blankToNull } from '../../utils/formValues';
 import { getErrorMessage } from '../../utils/errorHandling';
 import { FolderAccessFields } from './FolderAccessFields';
@@ -37,6 +40,9 @@ interface FolderManageDialogProps {
 
 export const FolderManageDialog: React.FC<FolderManageDialogProps> = ({ folder, onClose, onChanged }) => {
   const { confirm } = useConfirm();
+  const isFullAdmin = useAuthStore((state) => state.user?.permissions?.includes('*') ?? false);
+  const [ownerId, setOwnerId] = useState('');
+  const [members, setMembers] = useState<User[] | null>(null);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [access, setAccess] = useState<FolderAccessValue>(EMPTY_FOLDER_ACCESS);
@@ -58,10 +64,28 @@ export const FolderManageDialog: React.FC<FolderManageDialogProps> = ({ folder, 
     setName(folder.name);
     setDescription(folder.description ?? '');
     setAccess(folderAccessOf(folder));
+    setOwnerId(folder.owner_user_id ?? '');
     setDestination(undefined);
     setBrowsePath([]);
     setError(null);
   }, [folder]);
+
+  const canReassign = isFullAdmin && folder?.visibility === 'owner';
+  useEffect(() => {
+    if (!canReassign) return;
+    let cancelled = false;
+    userService
+      .getUsers()
+      .then((rows) => {
+        if (!cancelled) setMembers(rows);
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) setError(getErrorMessage(err, 'The members could not be loaded.'));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [canReassign]);
 
   const browseParent = browsePath[browsePath.length - 1];
   useEffect(() => {
@@ -114,6 +138,7 @@ export const FolderManageDialog: React.FC<FolderManageDialogProps> = ({ folder, 
       // Every field the dialog owns is sent, so clearing one persists.
       ...(folder.is_system ? {} : { name: name.trim() }),
       description: blankToNull(description),
+      ...(ownerFolder && ownerId && ownerId !== (folder.owner_user_id ?? '') ? { owner_user_id: ownerId } : {}),
       ...(ownerFolder ? {} : folderAccessPayload(access, { isSystem: Boolean(folder.is_system) })),
       ...(destination !== undefined ? { parent_id: destination?.id ?? null } : {}),
     };
@@ -237,9 +262,32 @@ export const FolderManageDialog: React.FC<FolderManageDialogProps> = ({ folder, 
           />
         </label>
 
+        {ownerFolder && isFullAdmin && (
+          <div>
+            <label htmlFor="folder-manage-owner" className="form-label">
+              Owner
+            </label>
+            <select
+              id="folder-manage-owner"
+              className="form-input mt-1"
+              value={ownerId}
+              onChange={(event) => setOwnerId(event.target.value)}
+            >
+              {!members?.some((m) => m.id === ownerId) && (
+                <option value={ownerId}>{members ? 'No current member' : 'Loading members…'}</option>
+              )}
+              {(members ?? []).map((m) => (
+                <option key={m.id} value={m.id}>
+                  {displayNameOf(m) || m.username}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
         {ownerFolder ? (
           <p className="text-theme-text-secondary text-sm">
-            A personal folder: only its member and full administrators open it, and that can’t be changed.
+            A personal folder: only its owner and full administrators open it.
+            {isFullAdmin ? ' You can give it a new owner, for example when its owner has left.' : ''}
           </p>
         ) : (
           <FolderAccessFields

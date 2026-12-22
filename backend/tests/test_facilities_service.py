@@ -103,7 +103,7 @@ class TestDashboardCounts:
     async def test_counts_are_unpaginated_database_aggregates(
         self, service, mock_db, org_id
     ):
-        mock_db.scalar.side_effect = [125, 98, 17, 9]
+        mock_db.scalar.side_effect = [125, 98, 17, 9, 4]
 
         result = await service.get_dashboard_counts(org_id)
 
@@ -112,11 +112,12 @@ class TestDashboardCounts:
             "operational_facilities": 98,
             "overdue_maintenance": 17,
             "upcoming_inspections": 9,
+            "overdue_inspections": 4,
         }
-        assert mock_db.scalar.await_count == 4
+        assert mock_db.scalar.await_count == 5
 
     async def test_null_database_counts_become_zero(self, service, mock_db, org_id):
-        mock_db.scalar.side_effect = [None, None, None, None]
+        mock_db.scalar.side_effect = [None] * 5
 
         result = await service.get_dashboard_counts(org_id)
 
@@ -145,7 +146,7 @@ class TestDashboardCounts:
             id="inspection-next",
             facility_id="facility-2",
             title="Annual inspection",
-            next_inspection_date="2026-08-21",
+            next_inspection_date=date(2026, 8, 21),
         )
         completed = SimpleNamespace(
             id="maint-complete",

@@ -42,9 +42,11 @@ vi.mock('@/modules/inventory/services/equipmentCheckApi', () => ({
 }));
 
 const mockAddItemLot = vi.fn();
+const mockGetExpiringLots = vi.fn();
 vi.mock('../../../services/inventoryService', () => ({
   inventoryService: {
     addItemLot: (...a: unknown[]) => mockAddItemLot(...a) as unknown,
+    getExpiringLots: (...a: unknown[]) => mockGetExpiringLots(...a) as unknown,
   },
 }));
 
@@ -64,6 +66,48 @@ const renderPage = async () => {
   renderWithRouter(<SupplyExpiringPage />);
   expect(await screen.findByText('Epinephrine 1mg')).toBeInTheDocument();
 };
+
+describe('SupplyExpiringPage — stock room lots', () => {
+  const lot = { inventory_item_id: 'inv-1', quantity: 2, lot_number: 'A1' };
+
+  beforeEach(() => {
+    mockGetSupplyExpiringItems.mockReset();
+    mockGetSupplyExpiringItems.mockResolvedValue({ items: [] });
+    mockGetExpiringLots.mockReset();
+    mockGetExpiringLots.mockResolvedValue([
+      { ...lot, id: 'l-1', item_name: 'Glow Stick', days_until_expiration: -1, recalled: false },
+      { ...lot, id: 'l-2', item_name: 'Cannula', days_until_expiration: 300, recalled: true },
+    ]);
+    mockCheckPermission.mockReset();
+    mockCheckPermission.mockReturnValue(true);
+  });
+
+  it('lists expired and expiring lots, with recalled ones apart', async () => {
+    renderWithRouter(<SupplyExpiringPage />);
+
+    const expiring = await screen.findByRole('region', { name: /expired or expiring \(1\)/ });
+    expect(expiring).toHaveTextContent('Glow Stick');
+    expect(expiring).toHaveTextContent('Expired');
+    expect(expiring).not.toHaveTextContent('Cannula');
+    expect(screen.getByRole('region', { name: /recalled \(1\)/ })).toHaveTextContent('Cannula');
+  });
+
+  it('says when the lots failed to load', async () => {
+    mockGetExpiringLots.mockRejectedValue(new Error('Lots are down'));
+    renderWithRouter(<SupplyExpiringPage />);
+
+    expect(await screen.findByText('Lots are down')).toBeInTheDocument();
+    expect(screen.queryByText(/No lots on the shelf/)).not.toBeInTheDocument();
+  });
+
+  it('asks for nothing the viewer may not read', async () => {
+    mockCheckPermission.mockImplementation((p: string) => p === 'inventory.check_view');
+    renderWithRouter(<SupplyExpiringPage />);
+
+    expect(await screen.findByText(/Nothing on the trucks expires/)).toBeInTheDocument();
+    expect(mockGetExpiringLots).not.toHaveBeenCalled();
+  });
+});
 
 describe('SupplyExpiringPage — Add stock', () => {
   beforeEach(() => {
@@ -232,14 +276,14 @@ describe('SupplyExpiringPage — load failures and stale windows', () => {
     mockCheckPermission.mockReturnValue(true);
   });
 
-  it('says the worklist failed to load, rather than "All stocked up", and retries', async () => {
+  it('says the worklist failed to load, rather than that nothing expires, and retries', async () => {
     mockGetSupplyExpiringItems.mockRejectedValueOnce(new Error('boom'));
     mockGetSupplyExpiringItems.mockResolvedValue({ items: [item] });
     renderWithRouter(<SupplyExpiringPage />);
 
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('boom');
-    expect(screen.queryByText(/All stocked up/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Nothing on the trucks expires/)).not.toBeInTheDocument();
 
     await userEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
     expect(await screen.findByText('Epinephrine 1mg')).toBeInTheDocument();

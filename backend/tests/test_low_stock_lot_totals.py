@@ -178,6 +178,8 @@ async def test_dashboard_low_stock_tile_excludes_medical():
         )
         low_stock = AsyncMock(return_value=[{"category_id": "c"}])
         inventory.return_value.get_low_stock_items = low_stock
+        inventory.return_value.get_expiring_lots = AsyncMock(return_value=[])
+        inventory.return_value.get_recalled_shelf_lots = AsyncMock(return_value=[])
         response = await get_asset_widgets(
             db=db, current_user=SimpleNamespace(id="u", organization_id="org-a")
         )

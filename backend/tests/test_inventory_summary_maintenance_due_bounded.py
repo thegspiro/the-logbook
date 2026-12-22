@@ -29,11 +29,13 @@ from app.models.inventory import (
     MEDICAL_ITEM_TYPES,
     InventoryCategory,
     InventoryItem,
+    ItemStatus,
     ItemType,
     TrackingType,
 )
 from app.models.user import Organization
 from app.services.inventory_service import InventoryService
+from app.utils.org_timezone import resolve_org_today
 
 pytestmark = pytest.mark.integration
 
@@ -90,15 +92,39 @@ async def _item(db, org, category=None, *, next_inspection_due=None, active=True
 async def test_counts_only_items_due_within_the_window(db_session):
     org = await _org(db_session)
     # Only the first of these three should be counted -- the other two exist
-    # purely to prove they are excluded (not due for 60 days; never
+    # purely to prove they are excluded (not due for 120 days; never
     # inspected at all).
     await _item(db_session, org, next_inspection_due=date.today() + timedelta(days=1))
-    await _item(db_session, org, next_inspection_due=date.today() + timedelta(days=60))
+    await _item(db_session, org, next_inspection_due=date.today() + timedelta(days=120))
     await _item(db_session, org, next_inspection_due=None)
 
     summary = await InventoryService(db_session).get_inventory_summary(org.id)
 
     assert summary["maintenance_due_count"] == 1
+
+
+async def test_the_window_is_the_maintenance_pages_90_days(db_session):
+    org = await _org(db_session)
+    today = await resolve_org_today(db_session, org.id)
+    await _item(db_session, org, next_inspection_due=today + timedelta(days=90))
+    await _item(db_session, org, next_inspection_due=today + timedelta(days=91))
+
+    summary = await InventoryService(db_session).get_inventory_summary(org.id)
+
+    assert summary["maintenance_due_count"] == 1
+
+
+async def test_an_item_both_due_and_in_maintenance_counts_once(db_session):
+    org = await _org(db_session)
+    both = await _item(db_session, org, next_inspection_due=date.today())
+    both.status = ItemStatus.IN_MAINTENANCE
+    in_shop = await _item(db_session, org)
+    in_shop.status = ItemStatus.IN_MAINTENANCE
+    await db_session.flush()
+
+    summary = await InventoryService(db_session).get_inventory_summary(org.id)
+
+    assert summary["maintenance_due_count"] == 2
 
 
 async def test_excludes_inactive_items(db_session):

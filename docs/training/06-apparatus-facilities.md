@@ -605,8 +605,8 @@ The Facilities pages are:
 The dashboard shows:
 
 - **Tiles:** **Total Facilities**, **Operational**, **Overdue Maintenance** and
-  **Upcoming Inspections**
-- **Panels:** the overdue maintenance and upcoming inspections themselves, and
+  **Inspections Due**
+- **Panels:** the overdue maintenance and inspections due themselves, and
   **Recent Maintenance Completions**
 - **All Facilities:** a card for each facility with its name, type, address
   and status, and a search box
@@ -619,14 +619,14 @@ on every later visit.
 
 ![The Facilities dashboard omits its counts and shows a failed-load notice with Try again](./images/06-42-facilities-dashboard-load-failed.png)
 
-**Upcoming Inspections counts what it opens** _(2026-11-23)_. The tile and
-the panel count inspections next due in the next 30 days at facilities that
-are not archived, the same as the main dashboard's tile. Selecting the tile,
-or the panel's **View all**, opens **Inspections** filtered to those, with a
-note reading "Showing only inspections next due in the next 30 days, at
-facilities that are not archived." and **Show all inspections** to clear it.
-Before, the tile also counted archived facilities' inspections, and both links
-opened the whole list, so the numbers did not match.
+**Inspections Due counts what it opens.** The tile and the panel count
+inspections that are overdue, or next due in the next 30 days, at facilities
+that are not archived, the same as the main dashboard's tile. Selecting the
+tile, or the panel's **View all**, opens **Inspections** filtered to those,
+with **Show all inspections** to clear the filter. A missed inspection stays
+there, marked overdue, until a later one of the same type is recorded
+_(2026-12-22)_. Before, the tile was called **Upcoming Inspections** and a
+missed date dropped off it.
 
 The header has **Add Facility** (for officers with **Create new facility
 records** or full facility management), **Print Labels**, and **Facility
@@ -1055,15 +1055,11 @@ folders**; without it, the upload is refused.
 - If two officers open a new facility's Files section at the same moment, they
   share one set of folders.
 
-> **Known limits.** A file cannot be opened from the facility's **Files**
-> section; open it from **Documents → Facility Files**. Removing a photo or
-> document there (the confirmation reads "Remove … from this facility?")
-> takes it off the facility only: the file stays listed and downloadable in
-> Documents. To get rid of it, delete it in Documents as well. The owner
-> decided both on 2026-12-16 (`docs/KNOWN_LIMITATIONS.md`, FAC2-24 and
-> FAC2-25): a file will open from the facility page, and removing a file the
-> facility uploaded, that nothing else links to, will delete it. Neither is
-> built yet.
+**Opening and removing a file** _(2026-12-22)_. The download button beside a
+file saves it to your device. Removing a file that was uploaded here also
+deletes it from **Documents**, as long as nothing else uses it. A file that
+another record uses, or a Documents file the facility only links to, is kept
+in Documents and taken off the facility.
 
 ---
 
@@ -1125,6 +1121,9 @@ The maintenance types offered are your department's own list, set up in
 6. Select **Create Record** (**Save Changes** when editing).
 
 If a save is refused, the message gives the reason.
+
+A due date before the scheduled date is refused, and a deactivated maintenance
+type cannot be chosen for a new record _(2026-12-22)_.
 
 **A record stays with its facility** _(2026-11-23)_. When you edit a record
 from the department-wide **Maintenance** page, the dialog shows
@@ -1201,8 +1200,15 @@ it on an edit silently kept the old priority.
 
 ![Facility inspections table with type, date, inspector, and result](./images/06-14-facility-inspections.png)
 
+**When the next one is due** _(2026-12-22)_. The newest inspection of each type
+at a facility decides when the next is due. Recording one early replaces the
+date on the one before it, which then reads "replaced by a later inspection".
+A date that passes with no later inspection of that type reads "Next
+inspection overdue". The next inspection date and the corrective action
+deadline cannot be before the inspection date.
+
 > **Important.** The Logbook does not send reminders for facility inspections.
-> Watch **Upcoming Inspections** on the Facilities dashboard.
+> Watch **Inspections Due** on the Facilities dashboard.
 
 ---
 
@@ -1220,10 +1226,19 @@ For each system you can record its **Name** (required), **Type**,
 and serial numbers, **Install Date**, **Warranty Expiration**, **Test
 Frequency (days)** and notes.
 
+**Test Frequency** is for reference only. The Logbook schedules nothing from it.
+
 A **Warranty Expiration** that has passed shows in red, as does an open
-compliance checklist's **Due:** date. Both turn red the day after the date,
+compliance checklist's due date, which then reads "Overdue". Both turn red the day after the date,
 by your department's time zone _(2026-11-30)_. Before, they turned red the
 evening before in time zones west of UTC (from 7 PM US Eastern in winter).
+
+### Compliance checklists
+
+Select **Mark complete** on a checklist when it is done _(2026-12-22)_. It
+records you and today's date. **Reopen** clears both. An overdue checklist
+stays in the dashboard's **Compliance deadlines** count until it is completed.
+Both buttons need **Edit facility records** or **Full facility management**.
 
 ### Utilities
 
@@ -1586,7 +1601,7 @@ month to month helps spot problems: a jump in water use could mean a leak.
 | There is no **NFPA** tab on a vehicle                  | Your department's NFPA switch is off, or **Enable NFPA compliance tracking** is not ticked on that vehicle                                                                                                     |
 | I cannot see **Facilities** in the menu                | You need **View facilities and buildings**. If your department does not use the module, an administrator turns it on in **Organization Settings → Modules**. You may see **Locations** instead                 |
 | A facility's Utilities or Insurance section is missing | Those are sensitive sections. You need permission to view sensitive facility data, edit facility records or manage facilities                                                                                  |
-| An inspection is past due but nobody was told          | The Logbook sends no reminders for facility inspections. Watch **Upcoming Inspections** on the dashboard                                                                                                       |
+| An inspection is past due but nobody was told          | The Logbook sends no reminders for facility inspections. Watch **Inspections Due** on the dashboard                                                                                                            |
 | A room is missing from a facility                      | The Rooms list is a tree. A room inside another room is indented under its container. Check the container's sub-room count                                                                                     |
 | I cannot pick a room as **Located Inside**             | The picker leaves out the room's own sub-rooms, rooms in other facilities, and any choice that would go past five levels                                                                                       |
 | I deleted a room and its sub-rooms "moved"             | That is how it works. Sub-rooms move up a level instead of being deleted, and keep their kiosk codes and stored inventory                                                                                      |

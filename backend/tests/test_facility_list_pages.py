@@ -238,14 +238,21 @@ class TestDashboardDueWindows:
         org, fac, _ = scene
         archived = await self._archived_facility(db_session, org, fac)
         today = await resolve_org_today(db_session, org.id)
-        offsets = {"yesterday": -1, "today": 0, "day 30": 30, "day 31": 31}
-        for title, days in offsets.items():
+        # Each its own type: a later inspection of one type retires the next
+        # date of an earlier one.
+        offsets = {
+            "yesterday": ("fire", -1),
+            "today": ("health", 0),
+            "day 30": ("ada", 30),
+            "day 31": ("routine", 31),
+        }
+        for title, (inspection_type, days) in offsets.items():
             db_session.add(
                 FacilityInspection(
                     id=str(uuid.uuid4()),
                     organization_id=org.id,
                     facility_id=fac.id,
-                    inspection_type="fire",
+                    inspection_type=inspection_type,
                     title=title,
                     inspection_date=today - timedelta(days=365),
                     next_inspection_date=today + timedelta(days=days),
@@ -268,8 +275,9 @@ class TestDashboardDueWindows:
             org.id, due_within_days=30
         )
 
-        assert sorted(i.title for i in items) == ["day 30", "today"]
-        assert total == 2
+        # A missed one stays on the list until the inspection is held.
+        assert sorted(i.title for i in items) == ["day 30", "today", "yesterday"]
+        assert total == 3
 
         _, unfiltered = await FacilitiesService(db_session).page_inspections(org.id)
         assert unfiltered == 5
@@ -359,7 +367,11 @@ class TestDashboardDueWindows:
             current_user=type("U", (), {"organization_id": org.id})(),
         )
 
-        assert sorted(r.checklist_name for r in rows) == ["day 30", "today"]
+        assert sorted(r.checklist_name for r in rows) == [
+            "day 30",
+            "today",
+            "yesterday",
+        ]
 
     async def _maintenance_page(self, db, org, **filters):
         params = dict(

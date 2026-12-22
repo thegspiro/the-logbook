@@ -607,8 +607,13 @@ A kit must have at least one item.
 2. In **Issue "_kit_" — Select a Member**, choose the member.
 3. A review lists every line of the kit with the size The Logbook resolved for
    that member from their size preferences. Change a line's size from its
-   list if the quartermaster knows better. Select **Issue to _member_**, or
-   **Don't issue** to back out.
+   list if the quartermaster knows better.
+4. A line that names only a category, or whose item has been deleted, asks you
+   to **pick an item** from that category. The kit cannot be issued until every
+   required line has one; an optional line left without a pick is not handed
+   out _(2026-12-22; before, such a line was skipped without a word and the
+   kit still reported success)_.
+5. Select **Issue to _member_**, or **Don't issue** to back out.
 
 Each item in the kit is then given to the member on its own record: tracked
 items as assignments, counted items as issuances. The message says how many
@@ -638,15 +643,6 @@ were issued.
 > with their stock taken and allowance used, and issuing the kit again after
 > restocking handed them out a second time. If your kit records from before
 > then show a member holding two of a kit part, that is the likely cause.
->
-> **Check it yourself (INV2-61):** a kit line that names only a category
-> (no specific item), or whose item has since been deleted, is skipped without
-> a word, even when it is marked required, and the kit still reports "Kit
-> issued successfully". Open the kit before issuing it and give every required
-> line an item, or hand that part out separately. The owner decided on
-> 2026-12-16 that you will be asked to pick an item for such a line when you
-> issue the kit, and that the kit will not finish until every required line
-> has one. That is not built yet.
 
 > **Tip.** Each part is returned on its own. There is no "return the whole kit"
 > action, because parts often come back at different times and in different
@@ -2686,7 +2682,8 @@ Keep track of inspections, repairs and other work on equipment.
 ### Viewing Maintenance Due
 
 On **Inventory Administration**, the **Maintenance** card shows how many items
-are due. **Waiting for action** lists each item whose maintenance is due or
+are in maintenance or due within 90 days, the same window as the page, counting
+each item once _(2026-12-22)_. **Waiting for action** lists each item whose maintenance is due or
 overdue, with **Open item**.
 
 The **Maintenance** page itself has three tabs: **Due Items**, **Never
@@ -3045,6 +3042,9 @@ Needs the **Manage gear, uniforms and equipment** permission.
 - **Summary cards**: members analysed, members who already have the item,
   members who need it, members needing a replacement, and members with no size
   on file.
+- A member **already has the item** when any issue or assignment in the category
+  you are issuing is still open, whichever category the analysis checks for
+  _(2026-12-22)_.
 - **Size breakdown**: for each size, the number of members, how many need the
   item, the stock on hand (if you chose a stock category), the shortfall, and
   the unit and estimated cost.
@@ -3071,6 +3071,9 @@ you chose to subtract current stock **and** there is a shortfall.
 - It creates one reorder request for each size that is short.
 - Each request carries the vendor, urgency, unit cost and a note.
 - They all start as **Pending**, waiting for approval.
+- Stock already asked for counts: reorders that are pending, approved or
+  ordered are shown as **on order** for the size and taken off the number to
+  buy, so running the analysis twice does not order twice _(2026-12-22)_.
 
 There is **no confirmation step**. The button creates the requests, then
 changes to "Created _N_ reorder requests" with a **Review reorders** link. The
@@ -3363,6 +3366,11 @@ the three can no longer offer different sections.
   **Add** and **Manage** buttons; ready lots open behind a toggle. **By
   apparatus** puts a heading per rig. **Add stock** opens a sheet with Quantity
   and Lot side by side and the amount on the truck now above them.
+- **Shelf lots** sit under the truck list for members who can view inventory:
+  lots in the stock room that expire in the period, and recalled lots still on
+  the shelf whatever their date, marked **Recalled**. Medical lots are listed
+  only for members who can view medical supplies. The dashboard's **Expiring
+  lots** and **Recalled lots** tiles count the same lists _(2026-12-22)_.
 
 ![Medic 3 opened from Fleet Readiness on a phone: the unit name and its readiness (No checks yet) on one row, the recent-check strip at full width, and the Checks, Inventory, Findings and Check log tabs under the header](./images/05-129-apparatus-detail-phone.png)
 
@@ -4250,15 +4258,15 @@ When one of these screens cannot load its list, it now shows the reason with
 screen's empty state, and often its "create the first one" button, which
 invited you to re-enter what was already on file:
 
-| Screen                                                                                                         | What a failed load used to say                                       |
-| -------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| **My Issued Gear**                                                                                             | "Nothing has been issued to you yet.", with every tile at 0          |
-| **Expiring on Apparatus**                                                                                      | "All stocked up"                                                     |
-| **Write-Offs**, **Gear Requests**                                                                              | An empty queue, or the rows (and count) of the filter you had before |
-| **Apparatus Inventory**                                                                                        | Nothing at all                                                       |
-| **Vendors**                                                                                                    | "No vendors yet", with **Add First Vendor**                          |
-| **Reorder Requests**                                                                                           | "No reorder requests found"                                          |
-| **Issuance Allowances**, **Categories**, **Variant Groups**, **Gear Kits**, **Storage Areas**, **Setup Guide** | The empty state and its create-first button                          |
+| Screen                                                                                                         | What a failed load used to say                                                                                                          |
+| -------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| **My Issued Gear**                                                                                             | "Nothing has been issued to you yet.", with every tile at 0                                                                             |
+| **Expiring on Apparatus**                                                                                      | "All stocked up", or "Nothing on the trucks expires in the next N days or is reported used." when the stock room still has lots to show |
+| **Write-Offs**, **Gear Requests**                                                                              | An empty queue, or the rows (and count) of the filter you had before                                                                    |
+| **Apparatus Inventory**                                                                                        | Nothing at all                                                                                                                          |
+| **Vendors**                                                                                                    | "No vendors yet", with **Add First Vendor**                                                                                             |
+| **Reorder Requests**                                                                                           | "No reorder requests found"                                                                                                             |
+| **Issuance Allowances**, **Categories**, **Variant Groups**, **Gear Kits**, **Storage Areas**, **Setup Guide** | The empty state and its create-first button                                                                                             |
 
 On **Gear Requests**, **Try again** after a later page fails retries that page,
 not page one.

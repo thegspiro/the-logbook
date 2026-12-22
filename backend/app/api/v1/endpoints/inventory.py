@@ -33,6 +33,7 @@ from app.api.dependencies import (
     _has_permission,
     get_current_user,
     require_permission,
+    user_has_permission,
 )
 from app.core.audit import log_audit_event
 from app.core.config import settings
@@ -3181,7 +3182,8 @@ async def get_inventory_summary(
     """
     Get inventory summary statistics.
 
-    Admins (inventory.manage or settings.manage) see org-wide totals.
+    Admins (inventory.manage or settings.manage) see org-wide totals, with
+    medical stock counted only for a holder of inventory.view_medical.
     Regular users see only their personally checked-out and assigned items.
 
     **Authentication required**
@@ -3196,7 +3198,12 @@ async def get_inventory_summary(
 
     if is_admin:
         summary = await service.get_inventory_summary(
-            organization_id=current_user.organization_id
+            organization_id=current_user.organization_id,
+            exclude_item_types=(
+                None
+                if user_has_permission(current_user, "inventory.view_medical")
+                else MEDICAL_ITEM_TYPES
+            ),
         )
     else:
         summary = await service.get_user_inventory_summary(
@@ -8070,18 +8077,31 @@ async def list_expiring_lots(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("inventory.view")),
 ):
-    """List in-stock lots expiring within N days, with item name."""
+    """List in-stock lots expired or expiring within N days, with item name.
+
+    Lots under an active recall follow, whatever their date, flagged
+    ``recalled``. The dashboard counts the two apart in the same way.
+    """
     service = InventoryService(db)
-    today = await resolve_org_today(db, current_user.organization_id)
-    rows = await service.get_expiring_lots(
-        str(current_user.organization_id), days_ahead, today=today
+    org_id = str(current_user.organization_id)
+    today = await resolve_org_today(db, org_id)
+    expiring = await service.get_expiring_lots(
+        org_id, days_ahead, today=today, include_recalled=False
     )
+    recalled = await service.get_recalled_shelf_lots(org_id)
     result: list[ExpiringLotResponse] = []
-    for lot, item_name in rows:
+    for lot, item_name, is_recalled in [
+        *((lot, name, False) for lot, name in expiring),
+        *((lot, name, True) for lot, name in recalled),
+    ]:
         days_until = (lot.expiration_date - today).days if lot.expiration_date else None
         result.append(
             ExpiringLotResponse.model_validate(lot, from_attributes=True).model_copy(
-                update={"item_name": item_name, "days_until_expiration": days_until}
+                update={
+                    "item_name": item_name,
+                    "days_until_expiration": days_until,
+                    "recalled": is_recalled,
+                }
             )
         )
     return result

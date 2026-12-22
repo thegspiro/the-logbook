@@ -5,6 +5,7 @@ import { createMockApiError, renderWithRouter } from '../test/utils';
 import type { DocumentRecord } from '../services/formsServices';
 
 const mockGetFolders = vi.fn();
+const mockGetUploadFolders = vi.fn();
 const mockGetDocuments = vi.fn();
 const mockGetSummary = vi.fn();
 const mockDownloadDocument = vi.fn();
@@ -16,6 +17,7 @@ const mockSaveFile = vi.fn();
 vi.mock('../services/api', () => ({
   documentsService: {
     getFolders: (...args: unknown[]) => mockGetFolders(...args) as unknown,
+    getUploadFolders: (...args: unknown[]) => mockGetUploadFolders(...args) as unknown,
     getDocuments: (...args: unknown[]) => mockGetDocuments(...args) as unknown,
     getSummary: (...args: unknown[]) => mockGetSummary(...args) as unknown,
     downloadDocument: (...args: unknown[]) => mockDownloadDocument(...args) as unknown,
@@ -74,6 +76,8 @@ beforeEach(() => {
   // makes this return false would otherwise leak into every test after it
   // (CLAUDE.md pitfall #28). Most of this file assumes documents.manage.
   mockAuthState.checkPermission = vi.fn().mockReturnValue(true);
+  mockGetUploadFolders.mockReset();
+  mockGetUploadFolders.mockResolvedValue([{ id: 'f1', path: 'SOPs', visibility: 'organization', is_default: false }]);
   mockGetFolders.mockReset();
   mockGetDocuments.mockReset();
   mockGetSummary.mockReset();
@@ -638,8 +642,8 @@ describe('DocumentsPage', () => {
     await user.click(await screen.findByRole('button', { name: /sops/i }));
     await user.click(screen.getByRole('button', { name: /upload document/i }));
 
+    expect(await screen.findByRole('option', { name: 'SOPs (current)' })).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Folder' })).toHaveValue('f1');
-    expect(screen.getByRole('option', { name: 'SOPs (current)' })).toBeInTheDocument();
   });
 
   it('keeps the folder selected when only its documents fail to load', async () => {

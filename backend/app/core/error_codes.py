@@ -100,6 +100,7 @@ class ErrorCode(str, Enum):
 
     # --- Documents -------------------------------------------------------
     DOC_FOLDER_ADMIN_ONLY = "LB-DOC-001"
+    DOC_FILE_UNREADABLE = "LB-DOC-002"
 
     # --- Finance ---------------------------------------------------------
     FIN_REIMPORT_CONFIRMATION_REQUIRED = "LB-FIN-001"
@@ -639,6 +640,21 @@ ERROR_CODE_CATALOG: dict[ErrorCode, ErrorCodeInfo] = {
             "loosen a restriction on a folder above it.",
             "If the folder is meant for full administrators only, confirm "
             "when the Documents screen asks, and it is saved as it is.",
+        ),
+    ),
+    ErrorCode.DOC_FILE_UNREADABLE: ErrorCodeInfo(
+        title="Stored file cannot be decrypted",
+        description=(
+            "A stored file was found, but it could not be decrypted: either "
+            "the encryption key it was saved under is not configured, or the "
+            "file is damaged. Nothing was sent. The backend log names the "
+            "document."
+        ),
+        resolution=(
+            "Check whether ENCRYPTION_KEY or ENCRYPTION_SALT was changed, and "
+            "that a replaced key is still listed as a retired key.",
+            "If other files open, the one file is damaged: restore it from a "
+            "backup, or have someone upload it again.",
         ),
     ),
     ErrorCode.FIN_REIMPORT_CONFIRMATION_REQUIRED: ErrorCodeInfo(

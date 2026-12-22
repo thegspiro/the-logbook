@@ -783,6 +783,56 @@ class DocumentsService:
         }
         return await reachable_folder_ids(self.db, str(organization_id), blocked)
 
+    async def upload_folders(
+        self, organization_id: UUID | str, user: User
+    ) -> List[Dict[str, Any]]:
+        """Every folder *user* may file an upload in, by path.
+
+        The same two rules the upload applies to the folder it is given:
+        ``can_access_folder(require_write=True)`` and ``is_in_history_tree``,
+        answered here for every folder from one query.
+        """
+        folders = (
+            (
+                await self.db.execute(
+                    select(DocumentFolder).where(
+                        DocumentFolder.organization_id == str(organization_id)
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        by_id = {str(folder.id): folder for folder in folders}
+        options: List[Dict[str, Any]] = []
+        for folder in folders:
+            if not await self.can_access_folder(
+                folder, organization_id, user, by_id, require_write=True
+            ):
+                continue
+            # can_access_folder has just walked this chain to a root, so every
+            # parent resolves and there is no cycle.
+            chain = [folder]
+            while chain[-1].parent_id:
+                chain.append(by_id[str(chain[-1].parent_id)])
+            root = chain[-1]
+            if root.is_system and root.slug == self.HISTORY_ROOT_SLUG:
+                continue
+            options.append(
+                {
+                    "id": str(folder.id),
+                    "path": " / ".join(f.name for f in reversed(chain)),
+                    "visibility": FolderVisibility(
+                        folder.visibility or FolderVisibility.ORGANIZATION
+                    ).value,
+                    "is_default": folder is root
+                    and bool(folder.is_system)
+                    and folder.slug == "general",
+                }
+            )
+        options.sort(key=lambda o: (not o["is_default"], o["path"].lower(), o["id"]))
+        return options
+
     @staticmethod
     def _document_access_predicate(accessible_folder_ids: Optional[Set[str]]):
         """SQL predicate shared by browse and aggregate document queries."""
@@ -913,7 +963,9 @@ class DocumentsService:
             if _field in update_data and update_data[_field] is None:
                 raise ValueError(f"'{_field}' cannot be cleared; provide a value")
 
-        await self._settle_access_fields(folder, update_data, organization_id)
+        await self._settle_access_fields(
+            folder, update_data, organization_id, acting_user
+        )
         access_changed = any(field in update_data for field in _ACCESS_FIELDS)
 
         apply_updates(folder, update_data)
@@ -1135,11 +1187,29 @@ class DocumentsService:
         await self.db.refresh(folder)
         return folder
 
+    async def _refuse_second_member_folder(
+        self, folder: DocumentFolder, owner_user_id: str
+    ) -> None:
+        """Keep one folder per member under Member Files.
+
+        ``ensure_member_folder`` finds a member's own folder by owner, so a
+        second one there would take the place of the first or never be opened.
+        """
+        root = await self._peek_members_root(folder.organization_id)
+        if root is None or folder.parent_id != root.id:
+            return
+        if await self._peek_member_personal_folder(root.id, owner_user_id):
+            raise ValueError(
+                "That member already has a folder in Member Files. Move the "
+                "documents into it instead"
+            )
+
     async def _settle_access_fields(
         self,
         folder: Optional[DocumentFolder],
         data: Dict[str, Any],
         organization_id: UUID | str,
+        acting_user: Optional[User] = None,
     ) -> None:
         """Validate and normalize a create/update payload's access fields.
 
@@ -1156,6 +1226,8 @@ class DocumentsService:
             # Decision 20: a personal folder admits its member and full
             # administrators only. Re-sending what is already stored is not
             # a change, so a form that posts every field it owns still saves.
+            # DOC2-16: a full administrator may give the folder a new owner,
+            # or one whose owner has left could be opened by nobody else.
             current = {
                 "visibility": folder.visibility.value,
                 "allowed_roles": folder.allowed_roles or None,
@@ -1170,7 +1242,16 @@ class DocumentsService:
                     value = str(value)
                 if field in ("allowed_roles", "required_permissions"):
                     value = _distinct(value) or None
-                if value != current[field]:
+                if value == current[field]:
+                    continue
+                if (
+                    field == "owner_user_id"
+                    and value is not None
+                    and acting_user is not None
+                    and _is_full_admin(_get_user_permissions(acting_user))
+                ):
+                    await self._refuse_second_member_folder(folder, value)
+                else:
                     raise ValueError(
                         "A member's personal folder opens to that member and "
                         "full administrators only; its access cannot be changed"

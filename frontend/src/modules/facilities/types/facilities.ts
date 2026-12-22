@@ -164,6 +164,10 @@ export interface Inspection {
   description?: string;
   inspectionDate: string;
   nextInspectionDate?: string;
+  /** A later inspection of this type was held, so this one's next date no longer counts. */
+  nextInspectionSuperseded?: boolean;
+  /** The date passed with no later inspection of this type held. */
+  nextInspectionOverdue?: boolean;
   passed?: boolean | null;
   inspectorName?: string;
   inspectorOrganization?: string;

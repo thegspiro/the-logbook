@@ -132,8 +132,9 @@ def register(server: Any) -> None:
         permissions=("facilities.view", "facilities.manage"),
     )
     async def get_facilities_counts(db: AsyncSession, principal: McpPrincipal) -> dict:
-        """Dashboard counts: facilities, open maintenance, upcoming
-        inspections and similar totals."""
+        """Dashboard counts: facilities, overdue maintenance, and inspections
+        due within 30 days. ``upcoming_inspections`` includes those already
+        missed, which ``overdue_inspections`` counts on their own."""
         return await FacilitiesService(db).get_dashboard_counts(
             principal.organization_id
         )

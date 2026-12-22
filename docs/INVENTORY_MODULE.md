@@ -430,7 +430,7 @@ the quantities.
 | Negative quantity submitted                                  | Rejected at the schema (422) — every quantity field is `ge=0` or `ge=1`                              |
 | Equipment-kit line marked optional and missing               | Skipped; required lines still fail the kit                                                           |
 | A required kit line fails part-way through a kit             | The whole kit rolls back (per-line savepoints, one commit); nothing is issued (INV2-38, 2026-12-10)  |
-| A required kit line has no item (category-only or deleted)   | Skipped, and the kit reports success — INV2-61, decided 2026-12-16, not yet built                    |
+| A required kit line has no item (category-only or deleted)   | Refused until an item in the category is picked (INV2-61, built 2026-12-22)                          |
 | Two issues at once to one member, different items, one cap   | Both can pass the category allowance — INV2-62, accepted 2026-12-16 as a soft cap (no counter table) |
 | Checkout or assign of a pool item                            | Refused: "… Use Issue for pool items." (INV2-45)                                                     |
 | A held item PATCHed to `available` (Return to service)       | Refused until it is checked in or unassigned (INV2-39)                                               |
@@ -476,7 +476,7 @@ Reviewed by the application-review rotation as **B3** (prefix `INV2`): passes
 1–2 (2026-08-06), 3–4 (2026-08-09), a follow-up (2026-08-11), pass 5
 (2026-10-06), pass 6 (2026-11-21), pass 7 (2026-11-30), pass 8 (2026-12-04)
 and pass 9 (2026-12-10). Pass 9 left four owner decisions (INV2-61 to
-INV2-64), all answered on 2026-12-16 and recorded, not yet built, under "Inventory — Decisions From App Review B3 Pass 9" in
+INV2-64), all answered on 2026-12-16 (INV2-61 is built; the rest are recorded), under "Inventory — Decisions From App Review B3 Pass 9" in
 [KNOWN_LIMITATIONS.md](./KNOWN_LIMITATIONS.md); earlier passes' open decisions
 are under that file's other "Inventory —" headings. Findings, verified
 claims and the explicit scope of each pass are in

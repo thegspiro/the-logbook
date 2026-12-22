@@ -5,13 +5,13 @@ Business logic for facility/building management.
 """
 
 from datetime import date, datetime, timedelta, timezone
-from typing import Any, List, Optional, Tuple
+from typing import Any, Iterable, List, Optional, Tuple
 
 from loguru import logger
 from sqlalchemy import and_, desc, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
+from sqlalchemy.orm import aliased, selectinload
 
 from app.models.facilities import (
     Facility,
@@ -95,6 +95,122 @@ from app.utils.sql_search import LIKE_ESCAPE_CHAR, like_pattern
 # (MAINTENANCE_DUE_WINDOW_DAYS in frontend/src/modules/facilities/constants.ts).
 FACILITY_MAINTENANCE_DUE_DAYS = 30
 
+# The dashboard's "Inspections due" window, and the list it opens
+# (``dueWithin=30``).
+FACILITY_INSPECTION_DUE_DAYS = 30
+
+# The dashboard's "Compliance deadlines" window. The list it opens asks for the
+# same number (COMPLIANCE_DUE_WINDOW_DAYS in FacilitiesDashboard.tsx).
+FACILITY_COMPLIANCE_DUE_DAYS = 30
+
+# The date pairs that must run forwards, by model: (earlier, later, message).
+# Equal dates are allowed (owner decision 2026-12-16, FAC2-26).
+_DATE_ORDER: dict[type, tuple[tuple[str, str, str], ...]] = {
+    FacilityMaintenance: (
+        (
+            "scheduled_date",
+            "due_date",
+            "The due date can't be before the scheduled date",
+        ),
+        (
+            "completed_date",
+            "next_due_date",
+            "The next due date can't be before the completed date",
+        ),
+    ),
+    FacilitySystem: (
+        (
+            "install_date",
+            "warranty_expiration",
+            "The warranty can't expire before the install date",
+        ),
+        (
+            "last_tested_date",
+            "next_test_due",
+            "The next test can't be due before the last test",
+        ),
+    ),
+    FacilityInspection: (
+        (
+            "inspection_date",
+            "next_inspection_date",
+            "The next inspection can't be before this inspection",
+        ),
+        (
+            "inspection_date",
+            "corrective_action_deadline",
+            "The corrective action deadline can't be before the inspection",
+        ),
+    ),
+    FacilityUtilityReading: (
+        (
+            "period_start",
+            "period_end",
+            "The billing period can't end before it starts",
+        ),
+    ),
+    FacilityAccessKey: (
+        (
+            "issued_date",
+            "returned_date",
+            "The return date can't be before the issue date",
+        ),
+    ),
+    FacilityCapitalProject: (
+        (
+            "start_date",
+            "estimated_completion",
+            "The estimated completion can't be before the start date",
+        ),
+        (
+            "start_date",
+            "actual_completion",
+            "The actual completion can't be before the start date",
+        ),
+    ),
+    FacilityInsurancePolicy: (
+        (
+            "effective_date",
+            "expiration_date",
+            "The policy can't expire before it takes effect",
+        ),
+    ),
+    FacilityOccupant: (
+        (
+            "effective_date",
+            "end_date",
+            "The end date can't be before the start date",
+        ),
+    ),
+    FacilityDocument: (
+        (
+            "document_date",
+            "expiration_date",
+            "The document can't expire before its own date",
+        ),
+    ),
+}
+
+
+def _check_date_order(record: Any, sent: Optional[Iterable[str]] = None) -> None:
+    """Refuse a record whose dates run backwards.
+
+    ``sent`` names the fields an update carried; a pair neither side of which
+    was sent is left alone, so an edit elsewhere on the record is not refused
+    for dates it did not touch.
+    """
+    for earlier, later, message in _DATE_ORDER.get(type(record), ()):
+        if sent is not None and earlier not in sent and later not in sent:
+            continue
+        start, end = getattr(record, earlier), getattr(record, later)
+        if start and end and end < start:
+            raise ValueError(message)
+
+
+# What a room's linked Location copies from its facility
+# (``_sync_room_location``).
+_FACILITY_FIELDS_ON_LOCATIONS = ("name", "address_line1", "city", "state", "zip_code")
+
 # How many levels of room nesting are allowed (a top-level room is level 1).
 # Rooms within rooms are for real spatial containment — a storage cage inside
 # the volunteer office inside the apparatus bay — not an org chart, and the
@@ -165,6 +281,7 @@ class FacilitiesService:
     async def _apply_updates(self, instance, update_schema) -> None:
         update_data = update_schema.model_dump(exclude_unset=True)
         apply_updates(instance, update_data)
+        _check_date_order(instance, update_data)
         await self.db.commit()
         await self.db.refresh(instance)
 
@@ -185,6 +302,20 @@ class FacilitiesService:
             facility_id, organization_id, include_relations=False
         ):
             raise ValueError("Invalid facility")
+
+    @staticmethod
+    def _refuse_retired(
+        lookup: FacilityType | FacilityStatus | FacilityMaintenanceType, label: str
+    ) -> None:
+        """Refuse a type or status nobody may newly choose (FAC2-27).
+
+        Called on create, and on update only when the id changes, so a record
+        that already holds a retired one stays editable.
+        """
+        if not lookup.is_active:
+            raise ValueError(
+                f'The {label} "{lookup.name}" is no longer in use; choose another'
+            )
 
     async def _assert_system_on_facility(
         self, system_id: Optional[str], facility_id: str, organization_id: str
@@ -712,7 +843,6 @@ class FacilitiesService:
         org_id = str(organization_id)
         if today is None:
             today = await resolve_org_today(self.db, org_id)
-        upcoming_cutoff = today + timedelta(days=30)
 
         total = await self.db.scalar(
             select(func.count(Facility.id)).where(
@@ -735,14 +865,17 @@ class FacilitiesService:
             )
         )
         # The same population as the main dashboard's tile and the
-        # dueWithin=30 list this card opens: an archived facility's next
-        # inspection is not upcoming work (FAC2-7).
+        # dueWithin=30 list this card opens.
         upcoming = await self.db.scalar(
             select(func.count(FacilityInspection.id)).where(
-                FacilityInspection.organization_id == org_id,
-                FacilityInspection.next_inspection_date >= today,
-                FacilityInspection.next_inspection_date <= upcoming_cutoff,
-                FacilityInspection.facility_id.in_(self._active_facility_ids(org_id)),
+                *self.inspection_due_conditions(
+                    org_id, today, FACILITY_INSPECTION_DUE_DAYS
+                )
+            )
+        )
+        missed = await self.db.scalar(
+            select(func.count(FacilityInspection.id)).where(
+                *self.inspection_due_conditions(org_id, today, -1)
             )
         )
 
@@ -751,6 +884,7 @@ class FacilitiesService:
             "operational_facilities": int(operational or 0),
             "overdue_maintenance": int(overdue or 0),
             "upcoming_inspections": int(upcoming or 0),
+            "overdue_inspections": int(missed or 0),
         }
 
     async def get_dashboard_summary(
@@ -764,7 +898,6 @@ class FacilitiesService:
         """
         org_id = str(organization_id)
         today = await resolve_org_today(self.db, org_id)
-        upcoming_cutoff = today + timedelta(days=30)
         counts = await self.get_dashboard_counts(org_id, today=today)
 
         overdue_result = await self.db.execute(
@@ -789,11 +922,10 @@ class FacilitiesService:
             select(FacilityInspection, Facility.name)
             .join(Facility, Facility.id == FacilityInspection.facility_id)
             .where(
-                FacilityInspection.organization_id == org_id,
                 Facility.organization_id == org_id,
-                Facility.is_archived.is_(False),
-                FacilityInspection.next_inspection_date >= today,
-                FacilityInspection.next_inspection_date <= upcoming_cutoff,
+                *self.inspection_due_conditions(
+                    org_id, today, FACILITY_INSPECTION_DUE_DAYS
+                ),
             )
             .order_by(
                 FacilityInspection.next_inspection_date.asc(),
@@ -841,6 +973,7 @@ class FacilitiesService:
                     "facility_name": facility_name,
                     "title": inspection.title,
                     "next_inspection_date": inspection.next_inspection_date,
+                    "is_overdue": (inspection.next_inspection_date or today) < today,
                 }
                 for inspection, facility_name in upcoming_result.all()
             ],
@@ -898,6 +1031,7 @@ class FacilitiesService:
             )
             if not facility_type:
                 raise ValueError("Invalid facility type")
+            self._refuse_retired(facility_type, "facility type")
 
         # Verify status exists (if provided)
         if facility_data.status_id:
@@ -906,6 +1040,7 @@ class FacilitiesService:
             )
             if not status:
                 raise ValueError("Invalid facility status")
+            self._refuse_retired(status, "facility status")
 
         facility_dict = facility_data.model_dump()
         extra: dict[str, datetime | str] = {}
@@ -1005,24 +1140,41 @@ class FacilitiesService:
                 )
 
         # Track status change
-        if facility_data.status_id and facility_data.status_id != facility.status_id:
+        status_changed = bool(
+            facility_data.status_id and facility_data.status_id != facility.status_id
+        )
+        if status_changed:
             facility.status_changed_at = datetime.now(tz=timezone.utc)
             facility.status_changed_by = updated_by
 
         # FAC-3 (XC-1): re-validate the lookup FKs on update, mirroring
         # create_facility — these are org-or-system lookup rows, so use the
         # getters (which allow NULL-org system rows) rather than assert_in_org.
-        if facility_data.facility_type_id and not await self.get_facility_type(
-            facility_data.facility_type_id, organization_id
-        ):
-            raise ValueError("Invalid facility type")
-        if facility_data.status_id and not await self.get_facility_status(
-            facility_data.status_id, organization_id
-        ):
-            raise ValueError("Invalid facility status")
+        if facility_data.facility_type_id:
+            facility_type = await self.get_facility_type(
+                facility_data.facility_type_id, organization_id
+            )
+            if not facility_type:
+                raise ValueError("Invalid facility type")
+            if facility_type.id != facility.facility_type_id:
+                self._refuse_retired(facility_type, "facility type")
+        if facility_data.status_id:
+            new_status = await self.get_facility_status(
+                facility_data.status_id, organization_id
+            )
+            if not new_status:
+                raise ValueError("Invalid facility status")
+            if status_changed:
+                self._refuse_retired(new_status, "facility status")
 
         update_data = facility_data.model_dump(exclude_unset=True)
+        carried = any(
+            field in update_data and update_data[field] != getattr(facility, field)
+            for field in _FACILITY_FIELDS_ON_LOCATIONS
+        )
         apply_updates(facility, update_data)
+        if carried:
+            await self._resync_facility_locations(facility, organization_id)
 
         await self._commit_facility_number(facility_data.facility_number)
         await self.db.refresh(facility)
@@ -1048,6 +1200,7 @@ class FacilitiesService:
         facility.is_archived = True
         facility.archived_at = datetime.now(tz=timezone.utc)
         facility.archived_by = archived_by
+        await self._resync_facility_locations(facility, organization_id)
 
         await self.db.commit()
         await self.db.refresh(facility)
@@ -1074,6 +1227,7 @@ class FacilitiesService:
         facility.is_archived = False
         facility.archived_at = None
         facility.archived_by = None
+        await self._resync_facility_locations(facility, organization_id)
 
         await self.db.commit()
         await self.db.refresh(facility)
@@ -1298,6 +1452,7 @@ class FacilitiesService:
             **document_data.model_dump(),
         )
 
+        _check_date_order(document)
         self.db.add(document)
         if not commit:
             await self.db.flush()
@@ -1745,6 +1900,7 @@ class FacilitiesService:
         )
         if not maint_type:
             raise ValueError("Invalid maintenance type")
+        self._refuse_retired(maint_type, "maintenance type")
 
         # FAC-3 (XC-1): system_id is client-supplied and optional — validate it
         # is in-org when present (facility and type are already verified above).
@@ -1768,6 +1924,25 @@ class FacilitiesService:
 
         dump = maintenance_data.model_dump()
 
+        # Who did the work, not who typed it in: the entrant names them, and
+        # is assumed to be them otherwise (owner decision 2026-12-16, FAC2-28).
+        if maintenance_data.is_completed:
+            await assert_in_org(
+                self.db,
+                User,
+                maintenance_data.completed_by,
+                organization_id,
+                allow_none=True,
+                label="member",
+            )
+            dump["completed_by"] = maintenance_data.completed_by or created_by
+            dump["completed_date"] = (
+                maintenance_data.completed_date
+                or await resolve_org_today(self.db, organization_id)
+            )
+        elif maintenance_data.completed_by:
+            raise ValueError("Only a completed record can name who completed it")
+
         maintenance = FacilityMaintenance(
             organization_id=organization_id,
             created_by=created_by,
@@ -1784,6 +1959,7 @@ class FacilitiesService:
         ):
             maintenance.is_overdue = True
 
+        _check_date_order(maintenance)
         self.db.add(maintenance)
         await self.db.commit()
         await self.db.refresh(maintenance)
@@ -1808,12 +1984,14 @@ class FacilitiesService:
         # FAC-3 (XC-1): re-validate FKs the update may change. maintenance_type
         # is an org-or-system lookup (use the getter); system_id is an org-owned
         # entity (assert_in_org). Only checked when the field is actually set.
-        if update_data.get(
-            "maintenance_type_id"
-        ) and not await self.get_maintenance_type(
-            update_data["maintenance_type_id"], organization_id
-        ):
-            raise ValueError("Invalid maintenance type")
+        if update_data.get("maintenance_type_id"):
+            maint_type = await self.get_maintenance_type(
+                update_data["maintenance_type_id"], organization_id
+            )
+            if not maint_type:
+                raise ValueError("Invalid maintenance type")
+            if maint_type.id != maintenance.maintenance_type_id:
+                self._refuse_retired(maint_type, "maintenance type")
         if "system_id" in update_data:
             await assert_in_org(
                 self.db,
@@ -1859,6 +2037,7 @@ class FacilitiesService:
                     maintenance.completed_date = None
 
         apply_updates(maintenance, update_data)
+        _check_date_order(maintenance, update_data)
 
         # Recheck overdue status
         if (
@@ -1957,6 +2136,7 @@ class FacilitiesService:
             **system_data.model_dump(),
         )
 
+        _check_date_order(system)
         self.db.add(system)
         await self.db.commit()
         await self.db.refresh(system)
@@ -2037,7 +2217,9 @@ class FacilitiesService:
         )
 
         result = await self.db.execute(query)
-        return list(result.scalars().all())
+        items = list(result.scalars().all())
+        await self._attach_next_inspection_state(items, organization_id)
+        return items
 
     async def page_inspections(
         self,
@@ -2056,10 +2238,9 @@ class FacilitiesService:
         yet). The list endpoint's ``passed`` filter cannot say "pending",
         because its ``None`` already means "no filter" (FAC2-5).
 
-        ``due_within_days`` is the dashboard's "Upcoming inspections" tile:
-        a next inspection from today through that many days ahead, on a
-        facility that is not archived. Its link carries ``dueWithin=30``, so
-        this must keep selecting what that tile's query in dashboard.py counts.
+        ``due_within_days`` is the dashboard's "Inspections due" tile, through
+        the same ``inspection_due_conditions``: its link carries
+        ``dueWithin=30``.
         """
         conditions = self._inspection_conditions(
             organization_id, facility_id=facility_id, inspection_type=inspection_type
@@ -2067,14 +2248,7 @@ class FacilitiesService:
         if due_within_days is not None:
             today = await resolve_org_today(self.db, organization_id)
             conditions.extend(
-                [
-                    FacilityInspection.next_inspection_date >= today,
-                    FacilityInspection.next_inspection_date
-                    <= today + timedelta(days=due_within_days),
-                    FacilityInspection.facility_id.in_(
-                        self._active_facility_ids(organization_id)
-                    ),
-                ]
+                self.inspection_due_conditions(organization_id, today, due_within_days)
             )
         if result == "passed":
             conditions.append(FacilityInspection.passed.is_(True))
@@ -2110,7 +2284,96 @@ class FacilitiesService:
             .offset(skip)
             .limit(limit)
         )
-        return list(rows.scalars().all()), total
+        items = list(rows.scalars().all())
+        await self._attach_next_inspection_state(items, organization_id)
+        return items, total
+
+    @staticmethod
+    def _inspection_superseded(today: date):
+        """Whether a later inspection of the same type was held there.
+
+        The newest inspection of a type decides when the next is due, so an
+        inspection done early retires the date it was done ahead of (owner
+        decision 2026-12-16, FAC2-11). One entered ahead of its own date has
+        not been held yet and retires nothing.
+        """
+        later = aliased(FacilityInspection)
+        return (
+            select(later.id)
+            .where(
+                later.organization_id == FacilityInspection.organization_id,
+                later.facility_id == FacilityInspection.facility_id,
+                later.inspection_type == FacilityInspection.inspection_type,
+                later.inspection_date <= today,
+                or_(
+                    later.inspection_date > FacilityInspection.inspection_date,
+                    and_(
+                        later.inspection_date == FacilityInspection.inspection_date,
+                        or_(
+                            later.created_at > FacilityInspection.created_at,
+                            and_(
+                                later.created_at == FacilityInspection.created_at,
+                                later.id > FacilityInspection.id,
+                            ),
+                        ),
+                    ),
+                ),
+            )
+            .correlate(FacilityInspection)
+            .exists()
+        )
+
+    @classmethod
+    def inspection_due_conditions(
+        cls, organization_id: str, today: date, days: int
+    ) -> list:
+        """Next inspections due by ``today + days``, missed ones included.
+
+        The one definition behind the main dashboard's "Inspections due" tile,
+        the facilities dashboard's card and preview, and the inspections
+        list's ``due_within_days`` filter that both open. ``days=-1`` selects
+        only the missed ones. An archived facility's next inspection is not
+        work anybody owes (FAC2-7).
+        """
+        return [
+            FacilityInspection.organization_id == organization_id,
+            FacilityInspection.next_inspection_date <= today + timedelta(days=days),
+            FacilityInspection.facility_id.in_(
+                cls._active_facility_ids(organization_id)
+            ),
+            ~cls._inspection_superseded(today),
+        ]
+
+    async def _attach_next_inspection_state(
+        self, inspections: List[FacilityInspection], organization_id: str
+    ) -> None:
+        """Set what the response reports about each row's next inspection."""
+        dated = [i.id for i in inspections if i.next_inspection_date]
+        superseded: set[str] = set()
+        today = date.min
+        if dated:
+            today = await resolve_org_today(self.db, organization_id)
+            rows = await self.db.execute(
+                select(FacilityInspection.id).where(
+                    FacilityInspection.id.in_(dated),
+                    FacilityInspection.organization_id == organization_id,
+                    self._inspection_superseded(today),
+                )
+            )
+            superseded = set(rows.scalars().all())
+        for inspection in inspections:
+            setattr(
+                inspection,
+                "next_inspection_superseded",
+                inspection.id in superseded,
+            )
+            setattr(
+                inspection,
+                "next_inspection_overdue",
+                inspection.next_inspection_date is not None
+                and inspection.next_inspection_date < today
+                and inspection.id not in superseded,
+            )
 
     @staticmethod
     def _active_facility_ids(organization_id: str):
@@ -2152,6 +2415,10 @@ class FacilitiesService:
             .where(FacilityInspection.organization_id == str(organization_id))
         )
         facility_inspection: Optional[FacilityInspection] = result.scalar_one_or_none()
+        if facility_inspection:
+            await self._attach_next_inspection_state(
+                [facility_inspection], organization_id
+            )
         return facility_inspection
 
     async def create_inspection(
@@ -2176,9 +2443,11 @@ class FacilitiesService:
             **dump,
         )
 
+        _check_date_order(inspection)
         self.db.add(inspection)
         await self.db.commit()
         await self.db.refresh(inspection)
+        await self._attach_next_inspection_state([inspection], organization_id)
 
         return inspection
 
@@ -2196,9 +2465,11 @@ class FacilitiesService:
         update_data = inspection_data.model_dump(exclude_unset=True)
 
         apply_updates(inspection, update_data)
+        _check_date_order(inspection, update_data)
 
         await self.db.commit()
         await self.db.refresh(inspection)
+        await self._attach_next_inspection_state([inspection], organization_id)
 
         return inspection
 
@@ -2386,6 +2657,7 @@ class FacilitiesService:
             **reading_data.model_dump(),
         )
 
+        _check_date_order(reading)
         self.db.add(reading)
         await self.db.commit()
         await self.db.refresh(reading)
@@ -2504,6 +2776,7 @@ class FacilitiesService:
             **key_data.model_dump(),
         )
 
+        _check_date_order(key)
         self.db.add(key)
         await self.db.commit()
         await self.db.refresh(key)
@@ -2931,6 +3204,28 @@ class FacilitiesService:
                 descendant.facility_id = facility.id
             await self._sync_room_location(descendant, facility, organization_id)
 
+    async def _resync_facility_locations(
+        self, facility: Facility, organization_id: str
+    ) -> None:
+        """Carry a facility's own change through to its rooms' Locations.
+
+        Renames, address changes, archiving and restoring (owner decision
+        2026-12-16, FAC2-13). Only rooms that have a Location: one without is
+        given it when the room is next saved, as before.
+        """
+        result = await self.db.execute(
+            select(FacilityRoom)
+            .join(Location, Location.facility_room_id == FacilityRoom.id)
+            .where(
+                FacilityRoom.facility_id == facility.id,
+                FacilityRoom.organization_id == organization_id,
+                Location.organization_id == organization_id,
+            )
+            .order_by(FacilityRoom.id)
+        )
+        for room in result.scalars().unique().all():
+            await self._sync_room_location(room, facility, organization_id)
+
     async def delete_room(self, room_id: str, organization_id: str) -> bool:
         """Delete room, and delete or deactivate its linked Location.
 
@@ -3072,7 +3367,9 @@ class FacilitiesService:
             "city": facility.city,
             "state": facility.state,
             "zip": facility.zip_code,
-            "is_active": room.is_active,
+            # An archived building's rooms are not offered for new events or
+            # storage; restoring it brings back those that were active.
+            "is_active": room.is_active and not facility.is_archived,
         }
         if location is None:
             from app.core.utils import generate_display_code, generate_uuid
@@ -3418,6 +3715,7 @@ class FacilitiesService:
             **dump,
         )
 
+        _check_date_order(project)
         self.db.add(project)
         await self.db.commit()
         await self.db.refresh(project)
@@ -3440,6 +3738,7 @@ class FacilitiesService:
         update_data = project_data.model_dump(exclude_unset=True)
 
         apply_updates(project, update_data)
+        _check_date_order(project, update_data)
 
         await self.db.commit()
         await self.db.refresh(project)
@@ -3529,6 +3828,7 @@ class FacilitiesService:
             **dump,
         )
 
+        _check_date_order(policy)
         self.db.add(policy)
         await self.db.commit()
         await self.db.refresh(policy)
@@ -3551,6 +3851,7 @@ class FacilitiesService:
         update_data = policy_data.model_dump(exclude_unset=True)
 
         apply_updates(policy, update_data)
+        _check_date_order(policy, update_data)
 
         await self.db.commit()
         await self.db.refresh(policy)
@@ -3633,6 +3934,7 @@ class FacilitiesService:
             **occupant_data.model_dump(),
         )
 
+        _check_date_order(occupant)
         self.db.add(occupant)
         await self.db.commit()
         await self.db.refresh(occupant)
@@ -3670,6 +3972,25 @@ class FacilitiesService:
     # Compliance Checklist Methods
     # =========================================================================
 
+    @classmethod
+    def compliance_due_conditions(
+        cls, organization_id: str, today: date, days: int
+    ) -> list:
+        """Open checklists due by ``today + days``, missed ones included.
+
+        The one definition behind the dashboard's "Compliance deadlines" tile
+        and the list it opens. A deadline that passed with the checklist still
+        open stays on both until it is completed (FAC2-11).
+        """
+        return [
+            FacilityComplianceChecklist.organization_id == organization_id,
+            FacilityComplianceChecklist.is_completed.is_(False),
+            FacilityComplianceChecklist.due_date <= today + timedelta(days=days),
+            FacilityComplianceChecklist.facility_id.in_(
+                cls._active_facility_ids(organization_id)
+            ),
+        ]
+
     async def list_compliance_checklists(
         self,
         organization_id: str,
@@ -3682,23 +4003,14 @@ class FacilitiesService:
     ) -> List[FacilityComplianceChecklist]:
         """List compliance checklists
 
-        ``due_within_days`` is the dashboard's "Compliance deadlines" tile:
-        due from today through that many days ahead, on a facility that is not
-        archived. Combined with ``is_completed=False`` it selects what that
-        tile's query in dashboard.py counts, which its link relies on.
+        ``due_within_days`` is the dashboard's "Compliance deadlines" tile,
+        through the same ``compliance_due_conditions``.
         """
         conditions = [FacilityComplianceChecklist.organization_id == organization_id]
         if due_within_days is not None:
             today = await resolve_org_today(self.db, organization_id)
             conditions.extend(
-                [
-                    FacilityComplianceChecklist.due_date >= today,
-                    FacilityComplianceChecklist.due_date
-                    <= today + timedelta(days=due_within_days),
-                    FacilityComplianceChecklist.facility_id.in_(
-                        self._active_facility_ids(organization_id)
-                    ),
-                ]
+                self.compliance_due_conditions(organization_id, today, due_within_days)
             )
 
         if facility_id:
@@ -3767,6 +4079,7 @@ class FacilitiesService:
         checklist_id: str,
         checklist_data: FacilityComplianceChecklistUpdate,
         organization_id: str,
+        updated_by: str,
     ) -> Optional[FacilityComplianceChecklist]:
         """Update compliance checklist"""
         checklist = await self.get_compliance_checklist(checklist_id, organization_id)
@@ -3774,7 +4087,23 @@ class FacilitiesService:
             return None
 
         await self._assert_facility_in_org(checklist_data.facility_id, organization_id)
-        await self._apply_updates(checklist, checklist_data)
+
+        # Stamped on each change of state, as a maintenance record is: a
+        # reopened checklist must not keep saying who finished it and when.
+        update_data = checklist_data.model_dump(exclude_unset=True)
+        completing = update_data.get("is_completed")
+        if completing and not checklist.is_completed:
+            checklist.completed_by = updated_by
+            if not update_data.get("completed_date"):
+                update_data["completed_date"] = await resolve_org_today(
+                    self.db, organization_id
+                )
+        elif completing is False:
+            checklist.completed_by = None
+            update_data["completed_date"] = None
+        apply_updates(checklist, update_data)
+        await self.db.commit()
+        await self.db.refresh(checklist)
 
         return checklist
 

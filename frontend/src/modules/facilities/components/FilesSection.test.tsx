@@ -11,6 +11,10 @@ import { facilitiesService } from '@/services/facilitiesServices';
 const render = (ui: ReactElement) => rtlRender(<ConfirmProvider>{ui}</ConfirmProvider>);
 const toastError = vi.hoisted(() => vi.fn());
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: toastError } }));
+const downloadDocument = vi.hoisted(() => vi.fn());
+const saveFile = vi.hoisted(() => vi.fn());
+vi.mock('@/services/documentsService', () => ({ documentsService: { downloadDocument } }));
+vi.mock('@/utils/fileDownload', () => ({ saveFile }));
 vi.mock('@/services/facilitiesServices', () => ({
   facilitiesService: {
     getPhotos: vi.fn(),
@@ -217,5 +221,51 @@ describe('FilesSection when the load fails', () => {
     expect(screen.getByText(/Documents \(0\)/)).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(facilitiesService.getPhotos).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('FilesSection download', () => {
+  beforeEach(() => {
+    downloadDocument.mockReset();
+    saveFile.mockReset();
+    toastError.mockReset();
+    vi.mocked(facilitiesService.getPhotos).mockReset();
+    vi.mocked(facilitiesService.getFacilityDocuments).mockReset();
+    vi.mocked(facilitiesService.getFacilityDocuments).mockResolvedValue([]);
+  });
+
+  const renderReadOnly = () =>
+    render(
+      <FilesSection facilityId="f1" canCreate={false} canEdit={false} canDelete={false} canViewSensitive={false} />
+    );
+
+  it('downloads the stored file by its document id', async () => {
+    vi.mocked(facilitiesService.getPhotos).mockResolvedValue([{ ...photo, documentId: 'doc-9' }]);
+    const file = { blob: new Blob(['jpg']), filename: 'station.jpg' };
+    downloadDocument.mockResolvedValue(file);
+    renderReadOnly();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Download station.jpg' }));
+
+    await waitFor(() => expect(saveFile).toHaveBeenCalledWith(file));
+    expect(downloadDocument).toHaveBeenCalledWith('doc-9', 'station.jpg');
+  });
+
+  it('says why when the file cannot be downloaded', async () => {
+    vi.mocked(facilitiesService.getPhotos).mockResolvedValue([{ ...photo, documentId: 'doc-9' }]);
+    downloadDocument.mockRejectedValue(new Error('Folder is restricted'));
+    renderReadOnly();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Download station.jpg' }));
+
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith('Folder is restricted'));
+    expect(saveFile).not.toHaveBeenCalled();
+  });
+
+  it('offers no download for a record with no stored file', async () => {
+    vi.mocked(facilitiesService.getPhotos).mockResolvedValue([{ ...photo, documentId: null }]);
+    renderReadOnly();
+    await screen.findByText('station.jpg');
+    expect(screen.queryByRole('button', { name: /Download/ })).not.toBeInTheDocument();
   });
 });

@@ -5,6 +5,7 @@ Endpoints for document management including folders,
 document CRUD, and file uploads.
 """
 
+from contextlib import asynccontextmanager
 from typing import Optional
 from urllib.parse import quote
 from uuid import UUID
@@ -18,6 +19,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.dependencies import PaginationParams, require_permission
 from app.core.audit import log_audit_event
 from app.core.database import get_db
+from app.core.error_codes import CodedHTTPException, ErrorCode
+from app.core.file_encryption import FileDecryptionError
 from app.core.utils import (
     ensure_found,
     generate_uuid,
@@ -38,6 +41,7 @@ from app.schemas.documents import (
     FolderRoleOption,
     FoldersListResponse,
     PublishedMinutesAttachmentResponse,
+    UploadFolderOption,
 )
 from app.services import file_storage_service as file_storage
 from app.services.documents_service import DocumentsService
@@ -259,6 +263,22 @@ async def create_folder(
     return result
 
 
+@router.get("/folders/upload-targets", response_model=list[UploadFolderOption])
+async def list_upload_folders(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("documents.manage")),
+):
+    """Every folder the current user may upload into, by its full path.
+
+    History folders are left out: files there are filed through History.
+
+    **Requires permission: documents.manage**
+    """
+    return await DocumentsService(db).upload_folders(
+        current_user.organization_id, current_user
+    )
+
+
 @router.get("/folders/role-options", response_model=list[FolderRoleOption])
 async def list_folder_role_options(
     db: AsyncSession = Depends(get_db),
@@ -432,6 +452,7 @@ async def update_folder(
             "visibility": result.visibility.value,
             "allowed_roles": result.allowed_roles,
             "required_permissions": result.required_permissions,
+            "owner_user_id": result.owner_user_id,
         },
         user_id=str(current_user.id),
         username=current_user.username,
@@ -739,6 +760,28 @@ async def get_document(
     return document
 
 
+@asynccontextmanager
+async def _unreadable_file_as_error(kind: str, record_id: UUID | str):
+    """Answer a stored file that will not decrypt with LB-DOC-002.
+
+    A key that does not unwrap, or a damaged header, raises before the
+    response starts; it used to reach the member as an unexplained 500, with
+    nothing in the log saying which file it was (DOC2-24).
+    """
+    try:
+        yield
+    except FileDecryptionError as exc:
+        logger.error("Could not decrypt the file of {} {}: {}", kind, record_id, exc)
+        raise CodedHTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=(
+                "This file can't be opened: the server could not decrypt it. "
+                "Trying again won't help. Tell whoever runs The Logbook"
+            ),
+            error_code=ErrorCode.DOC_FILE_UNREADABLE,
+        ) from exc
+
+
 @router.get("/{document_id}/download")
 async def download_document(
     document_id: UUID,
@@ -804,11 +847,12 @@ async def download_document(
         fallback=download_names.original_stem(document.file_name) or "document",
     )
     if resolved_path:
-        return await file_storage.file_response(
-            resolved_path,
-            filename=filename,
-            media_type=document.file_type or "application/octet-stream",
-        )
+        async with _unreadable_file_as_error("document", document_id):
+            return await file_storage.file_response(
+                resolved_path,
+                filename=filename,
+                media_type=document.file_type or "application/octet-stream",
+            )
     return Response(
         generated,
         media_type="text/html",
@@ -920,12 +964,13 @@ async def download_published_minutes_attachment(
         username=current_user.username,
     )
     tz = await resolve_scheduling_timezone(db, current_user.organization_id)
-    return await MinutesRecordService(db).serve_attachment(
-        minutes,
-        attachment,
-        current_user.organization_id,
-        local_day=download_names.local_day(minutes.meeting_date, tz),
-    )
+    async with _unreadable_file_as_error("minutes attachment", attachment.id):
+        return await MinutesRecordService(db).serve_attachment(
+            minutes,
+            attachment,
+            current_user.organization_id,
+            local_day=download_names.local_day(minutes.meeting_date, tz),
+        )
 
 
 @router.patch("/{document_id}", response_model=DocumentResponse)

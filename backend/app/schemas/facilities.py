@@ -34,7 +34,10 @@ class FacilityDashboardCounts(BaseModel):
     total_facilities: int
     operational_facilities: int
     overdue_maintenance: int
+    # Overdue and due within 30 days together; the overdue ones are also
+    # counted on their own.
     upcoming_inspections: int
+    overdue_inspections: int
 
     model_config = _response_config
 
@@ -61,6 +64,7 @@ class FacilityDashboardInspectionPreview(BaseModel):
     facility_name: str
     title: str
     next_inspection_date: date
+    is_overdue: bool
 
     model_config = _response_config
 
@@ -574,6 +578,10 @@ class FacilityPhotoResponse(BaseModel):
     id: str
     organization_id: str
     facility_id: str
+    # The id the page downloads through ``/documents/{id}/download``, where the
+    # folder's own access rules decide (FAC2-25). None for a record filed
+    # before files were kept in shared document storage.
+    document_id: Optional[str] = None
     file_name: str
     mime_type: Optional[str] = None
     caption: Optional[str] = None
@@ -615,6 +623,8 @@ class FacilityDocumentResponse(BaseModel):
     id: str
     organization_id: str
     facility_id: str
+    # See FacilityPhotoResponse.document_id.
+    document_id: Optional[str] = None
     file_name: str
     mime_type: Optional[str] = None
     document_type: Optional[str] = None
@@ -635,7 +645,9 @@ class FacilityMaintenanceTypeBase(BaseModel):
     name: str = Field(..., min_length=1, max_length=200)
     description: Optional[str] = None
     category: Optional[MaintenanceCategoryEnum] = MaintenanceCategoryEnum.OTHER
-    default_interval_value: Optional[int] = Field(None, ge=1, le=INT32_MAX)
+    default_interval_value: Optional[int] = Field(
+        None, ge=1, le=INT32_MAX, description="Reference only: schedules nothing"
+    )
     default_interval_unit: Optional[MaintenanceIntervalUnitEnum] = None
 
 
@@ -647,7 +659,9 @@ class FacilityMaintenanceTypeUpdate(BaseModel):
     name: Optional[str] = Field(None, min_length=1, max_length=200)
     description: Optional[str] = None
     category: Optional[MaintenanceCategoryEnum] = None
-    default_interval_value: Optional[int] = Field(None, ge=1, le=INT32_MAX)
+    default_interval_value: Optional[int] = Field(
+        None, ge=1, le=INT32_MAX, description="Reference only: schedules nothing"
+    )
     default_interval_unit: Optional[MaintenanceIntervalUnitEnum] = None
     is_active: Optional[bool] = None
 
@@ -692,11 +706,17 @@ class FacilityMaintenanceBase(BaseModel):
     next_due_date: Optional[date] = None
 
     notes: Optional[str] = None
-    attachments: Optional[List[FileAttachment]] = None
 
 
 class FacilityMaintenanceCreate(FacilityMaintenanceBase):
     is_completed: bool = Field(default=False)
+    completed_by: Optional[str] = Field(
+        None,
+        description=(
+            "Member who completed the work, for a record created completed. "
+            "Defaults to the person entering it."
+        ),
+    )
 
     # Historic entry support
     is_historic: bool = Field(default=False)
@@ -730,7 +750,6 @@ class FacilityMaintenanceUpdate(BaseModel):
     next_due_date: Optional[date] = None
 
     notes: Optional[str] = None
-    attachments: Optional[List[FileAttachment]] = None
 
     occurred_date: Optional[date] = None
     historic_source: Optional[str] = Field(None, max_length=200)
@@ -783,7 +802,9 @@ class FacilitySystemBase(BaseModel):
     test_result: Optional[str] = Field(None, max_length=50)
     certification_number: Optional[str] = Field(None, max_length=100)
     certified_by: Optional[str] = Field(None, max_length=200)
-    test_frequency_days: Optional[int] = Field(None, ge=1, le=INT32_MAX)
+    test_frequency_days: Optional[int] = Field(
+        None, ge=1, le=INT32_MAX, description="Reference only: schedules nothing"
+    )
 
     notes: Optional[str] = None
     sort_order: int = Field(0, ge=INT32_MIN, le=INT32_MAX)
@@ -816,7 +837,9 @@ class FacilitySystemUpdate(BaseModel):
     test_result: Optional[str] = Field(None, max_length=50)
     certification_number: Optional[str] = Field(None, max_length=100)
     certified_by: Optional[str] = Field(None, max_length=200)
-    test_frequency_days: Optional[int] = Field(None, ge=1, le=INT32_MAX)
+    test_frequency_days: Optional[int] = Field(
+        None, ge=1, le=INT32_MAX, description="Reference only: schedules nothing"
+    )
 
     notes: Optional[str] = None
     sort_order: Optional[int] = Field(None, ge=INT32_MIN, le=INT32_MAX)
@@ -861,7 +884,6 @@ class FacilityInspectionBase(BaseModel):
     corrective_action_completed: bool = False
     corrective_action_completed_date: Optional[date] = None
 
-    attachments: Optional[List[FileAttachment]] = None
     notes: Optional[str] = None
 
 
@@ -890,12 +912,16 @@ class FacilityInspectionUpdate(BaseModel):
     corrective_action_completed: Optional[bool] = None
     corrective_action_completed_date: Optional[date] = None
 
-    attachments: Optional[List[FileAttachment]] = None
     notes: Optional[str] = None
 
 
 class FacilityInspectionResponse(FacilityInspectionBase):
     id: str
+    # Decided by FacilitiesService, which the dashboards and lists count by:
+    # a later inspection of the same type retires this one's next date, and a
+    # date that passes with none held is overdue (FAC2-11).
+    next_inspection_superseded: bool = False
+    next_inspection_overdue: bool = False
     organization_id: str
     created_by: Optional[str] = None
     created_at: datetime

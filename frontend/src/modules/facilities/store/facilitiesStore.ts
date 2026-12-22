@@ -21,7 +21,9 @@ interface DashboardStats {
   operationalCount: number;
   overdueMaintenanceCount: number;
   upcomingInspections: FacilityDashboardInspectionPreview[];
+  /** Overdue and due within 30 days together. */
   upcomingInspectionCount: number;
+  overdueInspectionCount: number;
   overdueMaintenanceRecords: FacilityDashboardMaintenancePreview[];
   recentActivity: FacilityDashboardMaintenancePreview[];
 }
@@ -164,6 +166,7 @@ export const useFacilitiesStore = create<FacilitiesState>((set) => {
             overdueMaintenanceCount: dashboard.overdueMaintenance,
             upcomingInspections: dashboard.upcomingInspectionRecords,
             upcomingInspectionCount: dashboard.upcomingInspections,
+            overdueInspectionCount: dashboard.overdueInspections,
             overdueMaintenanceRecords: dashboard.overdueMaintenanceRecords,
             recentActivity: dashboard.recentMaintenanceCompletions,
           },

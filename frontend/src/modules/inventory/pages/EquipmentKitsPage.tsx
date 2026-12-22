@@ -33,6 +33,7 @@ import { formCoercions } from '../../../utils/formValues';
 import { firstRefused, saveExceptRefused } from '../../../utils/saveExceptRefused';
 import { useDiscardGuard } from '../../../hooks/useDiscardGuard';
 import { placeApiError } from '../../../hooks/useFieldErrors';
+import { KitLinePicker } from '../components/KitLinePicker';
 import { LoadErrorAlert } from '../components/LoadErrorAlert';
 
 interface LineItemFormData {
@@ -102,6 +103,12 @@ const findProduct = (
 /** A fixed-size line names its size, so the kit detail reads "Jacket — L". */
 const fixedLineName = (product: KitProductOption, variant: KitProductVariant): string =>
   product.variants.length > 1 ? `${product.name} — ${variant.label}` : product.name;
+
+/** The chosen items with one line's pick set, or dropped when it is cleared. */
+const withPick = (picks: Record<string, string>, lineId: string, itemId: string): Record<string, string> => {
+  const { [lineId]: _previous, ...rest } = picks;
+  return itemId ? { ...rest, [lineId]: itemId } : rest;
+};
 
 interface IssueReview {
   kit: EquipmentKit;
@@ -402,8 +409,14 @@ const EquipmentKitsPage: React.FC = () => {
     ? issueReview.plan.lines.filter((l) => l.issuable && l.size_selectable && !sizeSelections[l.line_id])
     : [];
 
+  // A line that names only a category, or whose item is gone, is picked here.
+  // A required one has to be before the kit can go out (INV2-61).
+  const missingPicks = issueReview
+    ? issueReview.plan.lines.filter((l) => !l.issuable && !l.optional && !sizeSelections[l.line_id])
+    : [];
+
   const confirmIssueKit = async () => {
-    if (!issueReview || missingSizes.length > 0) return;
+    if (!issueReview || missingSizes.length > 0 || missingPicks.length > 0) return;
     const { kit, userId } = issueReview;
     setIsIssuing(true);
     try {
@@ -863,7 +876,7 @@ const EquipmentKitsPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => void confirmIssueKit()}
-                disabled={isIssuing || missingSizes.length > 0}
+                disabled={isIssuing || missingSizes.length > 0 || missingPicks.length > 0}
                 className="btn-info btn-md inline-flex items-center gap-2 disabled:opacity-50"
               >
                 {isIssuing && <RefreshCw className="h-4 w-4 animate-spin" />}
@@ -906,9 +919,13 @@ const EquipmentKitsPage: React.FC = () => {
                       </span>
                     </div>
                     {!line.issuable ? (
-                      <p className="text-theme-text-muted text-xs">
-                        Not linked to a catalog item — hand it out separately.
-                      </p>
+                      <KitLinePicker
+                        line={line}
+                        products={products}
+                        value={sizeSelections[line.line_id] ?? ''}
+                        onChange={(itemId) => setSizeSelections((prev) => withPick(prev, line.line_id, itemId))}
+                        onReload={() => void loadReferenceData()}
+                      />
                     ) : line.size_selectable ? (
                       <div>
                         <label

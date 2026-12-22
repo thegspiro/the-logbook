@@ -34,6 +34,8 @@ import { useAuthStore } from '../stores/authStore';
 import { useTimezone } from '../hooks/useTimezone';
 import { formatDate } from '../utils/dateFormatting';
 import { asArray } from '../utils/asArray';
+import { UploadFolderPicker } from '../components/documents/UploadFolderPicker';
+import { folderColorClass } from '../components/documents/folderColor';
 import { FolderManageDialog } from '../components/documents/FolderManageDialog';
 import { AdminOnlyFoldersNotice } from '../components/documents/AdminOnlyFoldersNotice';
 import { DocumentCorrectionNotice } from '../components/documents/DocumentCorrectionNotice';
@@ -504,6 +506,12 @@ const DocumentsPage: React.FC = () => {
     setShowUploadModal(true);
   }, [currentFolder]);
 
+  /** Not a change the member made, so it does not count as one on close. */
+  const fileInGeneral = useCallback(() => {
+    setUploadForm((prev) => ({ ...prev, folder: '' }));
+    setUploadInitialFolder('');
+  }, []);
+
   // Escape, the X and Cancel ask before a dialog with changes is discarded
   // (forms review F-6). A discarded folder leaves nothing behind for the next
   // time the dialog opens.
@@ -799,7 +807,7 @@ const DocumentsPage: React.FC = () => {
                     >
                       <div className="flex items-start space-x-3">
                         <FolderOpen
-                          className={`h-8 w-8 ${folder.color || 'text-amber-700 dark:text-amber-400'} transition-transform group-hover:scale-110`}
+                          className={`h-8 w-8 ${folderColorClass(folder.color)} transition-transform group-hover:scale-110`}
                         />
                         <div className="min-w-0 flex-1">
                           <h3
@@ -1298,27 +1306,16 @@ const DocumentsPage: React.FC = () => {
 
                       <FormField label="Folder" id="upload-folder" error={uploadErrors.folder}>
                         {(field) => (
-                          <select
-                            {...field}
+                          <UploadFolderPicker
+                            field={field}
                             value={uploadForm.folder}
-                            onChange={(e) => {
-                              setUploadForm({ ...uploadForm, folder: e.target.value });
+                            onChange={(folder) => {
+                              setUploadForm((prev) => ({ ...prev, folder }));
                               setUploadErrors((prev) => ({ ...prev, folder: undefined }));
                             }}
-                            className="form-input"
-                          >
-                            {/* The server files an upload with no folder into General Documents. */}
-                            <option value="">General Documents (default)</option>
-                            {currentFolder && <option value={currentFolder.id}>{currentFolder.name} (current)</option>}
-                            {folders.map((f) => (
-                              <option key={f.id} value={f.id}>
-                                {f.name}
-                                {f.visibility && RESTRICTED_FOLDER_LABEL[f.visibility]
-                                  ? ` (${RESTRICTED_FOLDER_LABEL[f.visibility]?.toLowerCase()})`
-                                  : ''}
-                              </option>
-                            ))}
-                          </select>
+                            currentFolder={currentFolder ?? null}
+                            onUnavailable={fileInGeneral}
+                          />
                         )}
                       </FormField>
                     </div>

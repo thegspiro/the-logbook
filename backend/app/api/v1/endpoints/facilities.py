@@ -42,6 +42,7 @@ from fastapi import (
     status,
 )
 from loguru import logger
+from sqlalchemy import select
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -59,6 +60,7 @@ from app.models.document import (
     FACILITY_PHOTOS_SUB_FOLDER,
     Document,
 )
+from app.models.facilities import FacilityDocument, FacilityPhoto
 from app.models.user import User
 from app.schemas.documents import FoldersListResponse
 from app.schemas.facilities import (  # Facility Type; Facility Status; Main Facility; Photos; Documents; Maintenance Types; Maintenance Records; Systems; Inspections; Utility Accounts; Access Keys; Rooms; Emergency Contacts; Shutoff Locations; Capital Projects; Insurance Policies; Occupants; Compliance Checklists
@@ -141,7 +143,7 @@ from app.schemas.facilities import (  # Facility Type; Facility Status; Main Fac
     ShutoffTypeEnum,
     UtilityTypeEnum,
 )
-from app.services import module_documents
+from app.services import facility_files, module_documents
 from app.services.documents_service import DocumentsService
 from app.services.facilities_service import FacilitiesService
 from app.services.location_service import LocationInUseError
@@ -151,6 +153,7 @@ from app.utils.db_retry import (
     is_deadlock_error,
     reload_user_after_deadlock,
 )
+from app.utils.document_locks import ReferenceRowBusy
 
 router = APIRouter()
 
@@ -403,6 +406,32 @@ async def _store_facility_file(
         source_type=upload_kind,
         source_id=str(facility.id),
     )
+
+
+async def _delete_facility_file(
+    db: AsyncSession,
+    model: type[FacilityPhoto] | type[FacilityDocument],
+    record_id: str,
+    current_user: User,
+) -> bool:
+    """Remove a photo or document record, with its file when that is its own."""
+    org_id = str(current_user.organization_id)
+    link: FacilityPhoto | FacilityDocument | None = await db.scalar(
+        select(model).where(model.id == record_id, model.organization_id == org_id)
+    )
+    if link is None:
+        return False
+    try:
+        if await facility_files.delete_with_own_upload(db, link, current_user):
+            return True
+    except ReferenceRowBusy as e:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail=safe_error_detail(e)
+        )
+    service = FacilitiesService(db)
+    if model is FacilityPhoto:
+        return await service.delete_photo(record_id, org_id)
+    return await service.delete_document(record_id, org_id)
 
 
 def _facility_response_for(facility, current_user: User) -> FacilityResponse:
@@ -1208,17 +1237,14 @@ async def delete_facility_photo(
     ),
 ):
     """
-    Delete a facility photo
+    Delete a facility photo. A file uploaded to this facility is deleted from
+    Documents with it, unless another record still links it; a library document
+    it only references is kept.
 
     **Authentication required**
     **Permissions required:** facilities.delete or facilities.manage
     """
-    service = FacilitiesService(db)
-
-    deleted = await service.delete_photo(
-        photo_id=photo_id,
-        organization_id=current_user.organization_id,
-    )
+    deleted = await _delete_facility_file(db, FacilityPhoto, photo_id, current_user)
 
     if not deleted:
         raise HTTPException(
@@ -1445,16 +1471,15 @@ async def delete_facility_document(
     ),
 ):
     """
-    Delete a facility document
+    Delete a facility document. A file uploaded to this facility is deleted from
+    Documents with it, unless another record still links it; a library document
+    it only references is kept.
 
     **Authentication required**
     **Permissions required:** facilities.delete or facilities.manage
     """
-    service = FacilitiesService(db)
-
-    deleted = await service.delete_document(
-        document_id=document_id,
-        organization_id=current_user.organization_id,
+    deleted = await _delete_facility_file(
+        db, FacilityDocument, document_id, current_user
     )
 
     if not deleted:
@@ -2131,7 +2156,7 @@ async def get_facility_inspections_page(
         None,
         ge=0,
         le=366,
-        description="Next inspection from today through this many days ahead",
+        description="Next inspection overdue, or due within this many days",
     ),
     skip: int = Query(0, ge=0, description="Number of records to skip"),
     limit: int = Query(50, ge=1, le=100, description="Maximum records to return"),
@@ -4014,7 +4039,7 @@ async def list_facility_compliance_checklists(
         None,
         ge=0,
         le=366,
-        description="Due from today through this many days ahead",
+        description="Open and overdue, or due within this many days",
     ),
     skip: int = Query(0, ge=0, description="Number of records to skip"),
     limit: int = Query(100, ge=1, le=500, description="Maximum records to return"),
@@ -4136,6 +4161,7 @@ async def update_facility_compliance_checklist(
             checklist_id=checklist_id,
             checklist_data=checklist_data,
             organization_id=current_user.organization_id,
+            updated_by=str(current_user.id),
         )
     except ValueError as e:
         raise HTTPException(

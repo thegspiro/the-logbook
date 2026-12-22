@@ -77,6 +77,7 @@ describe('FacilitiesDashboard ?compliance=due', () => {
       operationalFacilities: 2,
       overdueMaintenance: 0,
       upcomingInspections: 0,
+      overdueInspections: 0,
       overdueMaintenanceRecords: [],
       upcomingInspectionRecords: [],
       recentMaintenanceCompletions: [],
@@ -120,7 +121,9 @@ describe('FacilitiesDashboard ?compliance=due', () => {
   it('lists the deadlines the tile counted, soonest first, with their facility', async () => {
     renderAt('/facilities?compliance=due');
 
-    const section = await screen.findByRole('region', { name: /Compliance deadlines in the next 30 days \(2\)/ });
+    const section = await screen.findByRole('region', {
+      name: /Compliance deadlines overdue or in the next 30 days \(2\)/,
+    });
     const rows = within(section).getAllByRole('listitem');
     expect(rows).toHaveLength(2);
     expect(rows[0]).toHaveTextContent('Annual fire code walk-through');
@@ -142,7 +145,9 @@ describe('FacilitiesDashboard ?compliance=due', () => {
     mockGetComplianceChecklists.mockResolvedValue([]);
     renderAt('/facilities?compliance=due');
 
-    expect(await screen.findByText('No open compliance checklists are due in the next 30 days.')).toBeInTheDocument();
+    expect(
+      await screen.findByText('No open compliance checklists are overdue or due in the next 30 days.')
+    ).toBeInTheDocument();
   });
 
   it.each(['/facilities', '/facilities?compliance=overdue'])('behaves as before at %s', async (path) => {
@@ -177,8 +182,18 @@ describe('FacilitiesDashboard upcoming inspections', () => {
       operationalFacilities: 1,
       overdueMaintenance: 0,
       upcomingInspections: 1,
+      overdueInspections: 1,
       overdueMaintenanceRecords: [],
-      upcomingInspectionRecords: [],
+      upcomingInspectionRecords: [
+        {
+          id: 'insp-1',
+          facilityId: station.id,
+          facilityName: station.name,
+          title: 'Annual fire inspection',
+          nextInspectionDate: '2026-01-15',
+          isOverdue: true,
+        },
+      ],
       recentMaintenanceCompletions: [],
     });
   });
@@ -190,13 +205,13 @@ describe('FacilitiesDashboard upcoming inspections', () => {
   it('opens the inspections list on the same 30-day window it counts', async () => {
     const user = userEvent.setup();
     renderAt('/facilities');
-    await user.click(await screen.findByRole('button', { name: /Upcoming Inspections/ }));
+    await user.click(await screen.findByRole('button', { name: /Inspections Due/ }));
     expect(`${window.location.pathname}${window.location.search}`).toBe('/facilities/inspections?dueWithin=30');
   });
 });
 
 // App review B4 pass 7, FAC2-14: a failed load left the tiles at zero, which
-// read "All caught up" and "No inspections in the next 30 days".
+// read "All caught up" and "No inspections overdue or due in the next 30 days".
 describe('FacilitiesDashboard when the dashboard fails to load', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -222,6 +237,6 @@ describe('FacilitiesDashboard when the dashboard fails to load', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('could not be loaded');
     expect(screen.queryByText('All caught up')).not.toBeInTheDocument();
-    expect(screen.queryByText(/No inspections in the next 30 days/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/No inspections overdue or due in the next 30 days/)).not.toBeInTheDocument();
   });
 });

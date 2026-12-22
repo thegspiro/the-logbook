@@ -428,7 +428,10 @@ class TestAnalyzeImpactStockAware:
         mock_db.execute.side_effect = [
             _scalars_result(users),  # users
             _scalars_result(prefs),  # size prefs
+            _rows_result([]),  # holdings: assignments
+            _rows_result([]),  # holdings: issuances
             _scalars_result(stock_items),  # stock lookup
+            _rows_result([]),  # open reorders
         ]
 
         result = await service.analyze_impact(
@@ -462,7 +465,10 @@ class TestAnalyzeImpactStockAware:
         mock_db.execute.side_effect = [
             _scalars_result(users),
             _scalars_result(prefs),
+            _rows_result([]),  # holdings: assignments
+            _rows_result([]),  # holdings: issuances
             _scalars_result(stock_items),
+            _rows_result([]),  # open reorders
         ]
         result = await service.analyze_impact(
             organization_id=org_id,
@@ -484,7 +490,10 @@ class TestAnalyzeImpactStockAware:
         mock_db.execute.side_effect = [
             _scalars_result(users),
             _scalars_result(prefs),
+            _rows_result([]),  # holdings: assignments
+            _rows_result([]),  # holdings: issuances
             _scalars_result(stock_items),
+            _rows_result([]),  # open reorders
         ]
         result = await service.analyze_impact(
             organization_id=org_id,
@@ -622,7 +631,10 @@ class TestCreateReorderFromPlan:
         mock_db.execute.side_effect = [
             _scalars_result(users),
             _scalars_result(prefs),
+            _rows_result([]),  # holdings: assignments
+            _rows_result([]),  # holdings: issuances
             _scalars_result(stock_items),
+            _rows_result([]),  # open reorders
         ]
         mock_db.scalar = AsyncMock(return_value=SimpleNamespace(name="Jackets"))
         mock_db.flush = AsyncMock()
@@ -707,6 +719,7 @@ class TestBulkIssueFromPlan:
             _rows_result(assign_rows),  # analyze: related assignments
             _rows_result([]),  # analyze: related issuances
             _scalars_result([]),  # analyze: stock+cost lookup
+            _rows_result([]),  # analyze: open reorders
             _scalars_result(pool_items),  # bulk: available pool items
         ]
         # issue_from_pool is exercised separately; stub it here.
@@ -810,9 +823,11 @@ class TestAllowanceAware:
             period_type="annual",
         )
         # No size_field -> no prefs/stock lookups. Calls: users(1),
-        # allowances(2), positions(3), item_ids(4), issued(5).
+        # holdings(2, 3), allowances(4), positions(5), item_ids(6), issued(7).
         mock_db.execute.side_effect = [
             _scalars_result(users),  # users
+            _rows_result([]),  # holdings: assignments
+            _rows_result([]),  # holdings: issuances
             _scalars_result([allowance]),  # allowances
             _rows_result([]),  # user_positions (none)
             _rows_result([("item-1",)]),  # pool item ids
@@ -853,6 +868,8 @@ class TestAllowanceAware:
         )
         mock_db.execute.side_effect = [
             _scalars_result(users),
+            _rows_result([]),  # holdings: assignments
+            _rows_result([]),  # holdings: issuances
             _scalars_result([org_wide, role_specific]),
             _rows_result([("u1", "pos-1")]),  # u1 holds position pos-1
             _rows_result([("item-1",)]),
@@ -887,6 +904,8 @@ class TestAllowanceAware:
         )
         mock_db.execute.side_effect = [
             _scalars_result(users),
+            _rows_result([]),  # holdings: assignments
+            _rows_result([]),  # holdings: issuances
             _scalars_result([org_wide, secondary_role]),
             # The query orders positions by descending priority, so primary is
             # first. A secondary-role allowance must not override org-wide.
@@ -914,6 +933,8 @@ class TestAllowanceAware:
         # allowances query returns empty -> helper returns early (no more calls)
         mock_db.execute.side_effect = [
             _scalars_result(users),
+            _rows_result([]),  # holdings: assignments
+            _rows_result([]),  # holdings: issuances
             _scalars_result([]),  # no allowances -> helper returns early
         ]
         result = await service.analyze_impact(

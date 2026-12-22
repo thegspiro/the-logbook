@@ -1707,6 +1707,8 @@ export interface KitIssuePlanLine {
   size_selectable: boolean;
   /** False when the line names no catalog item, or its item is gone. */
   issuable: boolean;
+  /** What a pick for an unlinked line is limited to, when it names a category. */
+  category_id?: string | null;
   /** The member's recorded size for this kind of garment, if any. */
   member_size?: string | null;
   /** The row that would be issued; null means a size must be chosen. */
@@ -2398,6 +2400,8 @@ export interface ImpactPlannerSizeBreakdown {
   total: number;
   needing: number;
   on_hand?: number;
+  /** Still to arrive on open reorders; the shortfall is net of it. */
+  on_order?: number;
   shortfall?: number;
   unit_cost?: number;
   estimated_cost?: number;
@@ -2630,7 +2634,9 @@ export interface ExpiringLot extends InventoryLot {
   item_name?: string;
   /** Set on medical lots only, so the adult and pediatric versions of a supply can be told apart. */
   item_size?: string | null;
-  days_until_expiration?: number;
+  days_until_expiration?: number | null;
+  /** Under an active recall: listed whatever its date. */
+  recalled?: boolean;
 }
 
 // ============================================
