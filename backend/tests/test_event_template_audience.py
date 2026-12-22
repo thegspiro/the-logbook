@@ -281,6 +281,40 @@ class TestReadingATemplate:
         assert renamed.status_code == 200, renamed.text
         assert renamed.json()["audience_position_ids"] == [trustee]
 
+    async def _template_with_a_removed_position(self, bench: _Bench) -> tuple:
+        trustee = await bench.position()
+        secretary = await bench.position()
+        created = await bench.create(
+            is_restricted=True, audience_position_ids=[trustee, secretary]
+        )
+        template_id = created.json()["id"]
+        await bench.db.execute(
+            text("DELETE FROM positions WHERE id = :p"), {"p": secretary}
+        )
+        await bench.db.commit()
+        await bench._reset()
+        return template_id, trustee
+
+    async def test_saving_the_shown_positions_writes_them(self, bench: _Bench) -> None:
+        template_id, trustee = await self._template_with_a_removed_position(bench)
+        response = await bench.patch(template_id, {"audience_position_ids": [trustee]})
+        assert response.status_code == 200, response.text
+        assert response.json()["audience_position_ids"] == [trustee]
+        assert (await bench.stored(template_id)).audience_position_ids == [trustee]
+
+    async def test_opening_it_clears_the_removed_position_too(
+        self, bench: _Bench
+    ) -> None:
+        template_id, trustee = await self._template_with_a_removed_position(bench)
+        await bench.db.execute(
+            text("DELETE FROM positions WHERE id = :p"), {"p": trustee}
+        )
+        await bench.db.commit()
+        await bench._reset()
+        response = await bench.patch(template_id, {"is_restricted": False})
+        assert response.status_code == 200, response.text
+        assert (await bench.stored(template_id)).audience_position_ids is None
+
 
 class TestEditingATemplate:
     async def test_opening_a_template_clears_its_positions(self, bench: _Bench) -> None:

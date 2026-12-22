@@ -8210,17 +8210,30 @@ class EventService:
         self, template_id: UUID, organization_id: UUID | str
     ) -> Optional[EventTemplate]:
         """Get a specific event template"""
-        result = await self.db.execute(
-            select(EventTemplate)
-            .where(EventTemplate.id == str(template_id))
-            .where(EventTemplate.organization_id == str(organization_id))
-        )
-        event_template: Optional[EventTemplate] = result.scalar_one_or_none()
+        event_template = await self._load_stored_template(template_id, organization_id)
         if event_template is not None:
             await self._drop_removed_template_positions(
                 [event_template], organization_id
             )
         return event_template
+
+    async def _load_stored_template(
+        self, template_id: UUID | str, organization_id: UUID | str
+    ) -> Optional[EventTemplate]:
+        """The template as stored, without removed positions left out.
+
+        A save must compare against the stored list: compared against the
+        pruned one, a list equal to it (or a clear when it is already empty)
+        writes nothing and leaves a removed id in the row. populate_existing
+        discards a pruned committed value from an earlier read in this session.
+        """
+        result = await self.db.execute(
+            select(EventTemplate)
+            .where(EventTemplate.id == str(template_id))
+            .where(EventTemplate.organization_id == str(organization_id))
+            .execution_options(populate_existing=True)
+        )
+        return result.scalar_one_or_none()
 
     async def update_template(
         self,
@@ -8230,7 +8243,7 @@ class EventService:
         updated_by: UUID | str | None = None,
     ) -> Optional[EventTemplate]:
         """Update an event template"""
-        template = await self.get_template(template_id, organization_id)
+        template = await self._load_stored_template(template_id, organization_id)
         if not template:
             return None
 
