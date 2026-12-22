@@ -4400,6 +4400,26 @@
       "heading": "## Raising and approving a request"
     }
   ],
+  "8jt-quickbooks-export": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Running an Export"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## QuickBooks export"
+    }
+  ],
+  "8ju-no-chain-approval": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### When No Approval Chain Applies"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "### Approval chains"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

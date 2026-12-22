@@ -1148,9 +1148,12 @@ deny it here."_
   chain, so a purchase request is encumbered and a budget cap still applies.
 - **Deny** requires a **Reason** (_"The requester sees this reason."_) and
   marks it denied.
-- **The requester cannot approve their own request** — the panel says _"You
-  submitted this request, so someone else has to approve it. You can still
-  deny it."_ and offers only **Deny**.
+- **The requester cannot approve their own request**, nor can the officer
+  who raised a cash advance for a member approve that advance. Either sees
+  the server's reason followed by _"You can still deny it."_ — for example
+  _"You cannot approve your own purchase request. Separation of duties
+  requires a second person, so this must go to another authorized
+  approver."_ — and is offered only **Deny** _(since 2026-12-22)_.
 
 Both decisions are written to the audit log. The **Approvals** screen lists
 these requests below the steps waiting on you, under _Waiting for a decision on
@@ -2937,7 +2940,7 @@ The run then appears under **Export history**.
 
 **Each payment is sent once.** QuickBooks does not stop you importing the same entry twice, so the export keeps track instead:
 
-- A payment a complete export has already carried is **left out** of later exports. Exporting September and then the whole quarter sends September's payments only once. The purchase request, expense report or check request page shows **Sent to QuickBooks** with the date.
+- A payment a complete export has already carried is **left out** of later exports. Exporting September and then the whole quarter sends September's payments only once. The purchase request, expense report or check request page shows **Sent to QuickBooks** with the date and time.
 - To send a period again — for example after deleting its entries in QuickBooks — tick **Include payments already sent to QuickBooks**; you are asked to confirm (**Include them**). **Leave them out** cancels: no file is made. To export without those payments, untick the box and run it again. Do not import the file over entries that are still in QuickBooks, or they will be doubled.
 - If an export is interrupted before the whole file is produced, nothing is marked as sent; the next export carries those payments.
 - Only one export runs at a time. A second one started while the first is still being prepared is refused; wait for it to finish.

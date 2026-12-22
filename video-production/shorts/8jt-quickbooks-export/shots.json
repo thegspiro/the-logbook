@@ -1,0 +1,52 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8JT",
+  "title": "Exporting to QuickBooks",
+  "callout": "Finance → QuickBooks Export → Download QuickBooks file",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Bringing last month's payments into QuickBooks? Open Finance, then QuickBooks Export.",
+      "caption": "Finance › QuickBooks Export"
+    },
+    {
+      "id": "period",
+      "say": "Under Run an export, First day and Last day already hold last month.",
+      "caption": "First day · Last day"
+    },
+    {
+      "id": "blocked",
+      "say": "Tap Download QuickBooks file. If a category has no account, the reason shows under the button, and no file is made.",
+      "caption": "No account? No file"
+    },
+    {
+      "id": "fix",
+      "say": "Fix it right here. Add its mapping, with a QuickBooks account and a paid from account.",
+      "caption": "Add QuickBooks mapping"
+    },
+    {
+      "id": "download",
+      "say": "Tap it again, and the file downloads, named for the period.",
+      "caption": "QuickBooks file downloaded"
+    },
+    {
+      "id": "history",
+      "say": "The run is listed under Export history, with three transactions, Complete.",
+      "caption": "Export history"
+    },
+    {
+      "id": "once",
+      "say": "Each payment is sent once. The two the earlier export carried are left out of this one.",
+      "caption": "Each payment sent once"
+    },
+    {
+      "id": "sent",
+      "say": "And each payment's page reads Sent to QuickBooks, with the date.",
+      "caption": "Sent to QuickBooks"
+    }
+  ]
+}

@@ -257,8 +257,9 @@ chain.
 A request **no chain matches** — including an expense report or check request
 when the department has chains only for purchase requests — waits for approval
 with no steps; any
-`finance.approve` holder other than the requester decides it from the request's
-own page. Approvals lists these below the step rows.
+`finance.approve` holder decides it from the request's own page, except the
+requester, the officer who raised a cash advance for a member, and (for a
+second approval) whoever gave the first. Approvals lists these below the step rows.
 
 If the chains fail to load, the page says so with **Try again** and hides
 **New Chain** _(2026-12-01; before, it read "No approval chains configured")_.

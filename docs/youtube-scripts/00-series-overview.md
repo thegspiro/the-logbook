@@ -417,6 +417,8 @@ services.
 | 8jq | Withdrawing or Cancelling a Check Request                                              | Standalone    |
 | 8jr | Raising a Cash Advance for a Member                                                    | Standalone    |
 | 8js | Fixing or Withdrawing a Purchase Request                                               | Standalone    |
+| 8jt | Exporting to QuickBooks                                                                | Standalone    |
+| 8ju | When No Approval Chain Applies                                                         | Standalone    |
 | 15a | Your Skills Test Results Are on My Training Now                                        | Script 15     |
 | 15b | Void, Cancel, Delete — Which One?                                                      | Script 15     |
 | 15c | Deliver a Failure in Person                                                            | Script 15     |

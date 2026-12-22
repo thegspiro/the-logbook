@@ -20335,3 +20335,201 @@ cancel rules above. Names, vendors and amounts are invented. The handbook's
 workflow, status table, step 4 of Creating, this section and its edge-case
 row were corrected. Narration scored 1.00 on all eight lines; the short runs
 54 seconds with the end card.]**
+
+## SHORT 8JT: Exporting to QuickBooks
+
+**Length:** 53 seconds
+**Extracted From:** Standalone (the handbook's "Running an Export", under
+QuickBooks Export, Finance guide)
+**Audience:** Treasurers and Finance managers
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, **Finance › QuickBooks Export**: the page title
+**QuickBooks Export** with **Add mapping**, and the **QuickBooks Online
+connection** card below it.]**
+
+> "Bringing last month's payments into QuickBooks? Open Finance, then
+> QuickBooks Export."
+
+**[0:06 — SCREEN: Scroll to **Run an export**: **First day** and **Last day**
+already hold the first and last day of last month; **Download QuickBooks
+file**; **Include payments already sent to QuickBooks** unticked.]**
+
+> "Under Run an export, First day and Last day already hold last month."
+
+**[0:11 — SCREEN: Tap **Download QuickBooks file**. Under the button: "Set
+QuickBooks accounts before exporting: 'Turnout Gear' has no account". No
+file; **Export history** unchanged.]**
+
+> "Tap Download QuickBooks file. If a category has no account, the reason
+> shows under the button, and no file is made."
+
+**[0:18 — SCREEN: Up in **Budget categories**, Turnout Gear reads **No
+account**, "Add a mapping, or name an account on the category." Tap **Add
+mapping** on its row: **Add QuickBooks mapping** opens on Turnout Gear;
+**QuickBooks account** Equipment:Turnout Gear, **Paid from account**
+Operating Checking; tap **Add mapping**. The toast "Mapping added"; the row
+reads **Ready**.]**
+
+> "Fix it right here. Add its mapping, with a QuickBooks account and a paid
+> from account."
+
+**[0:29 — SCREEN: Back at **Run an export**, tap **Download QuickBooks
+file** again. The toast "QuickBooks file downloaded"; the reason is gone.]**
+
+> "Tap it again, and the file downloads, named for the period."
+
+**[0:34 — SCREEN: **Export history**, newest first: today's run, **Period**
+last month, **Transactions** 3, **Complete**, **By** Avery Quinn, **Mark as
+imported**.]**
+
+> "The run is listed under Export history, with three transactions,
+> Complete."
+
+**[0:39 — SCREEN: The row below: the earlier export of the first half of the
+month, **Transactions** 2, **Complete**, **Imported**.]**
+
+> "Each payment is sent once. The two the earlier export carried are left out
+> of this one."
+
+**[0:45 — SCREEN: One of the payments, a paid purchase request ("Two 1¾-inch
+nozzles", Example Nozzle Works): **Sent to QuickBooks** with today's date and
+time.]**
+
+> "And each payment's page reads Sent to QuickBooks, with the date."
+
+**Production:** new footage, on a phone, as the Treasurer (`finance.view`,
+`finance.manage`). The page is `QuickBooksExportSettingsPage`
+(`/finance/settings/quickbooks`, `finance.manage`), with `RunExportSection`
+and `ExportHistorySection`; the payment page is `PurchaseRequestDetailPage`.
+**First day** and **Last day** start on `previousMonth` of the department's
+today, and **Download QuickBooks file** sends `POST
+/finance/export/transactions` with `exportRange()` — local midnight on the
+first day to a millisecond before local midnight after the last, in the
+department's zone — and `includeExported: false`. `generate_export` takes
+payments made in the period that no complete export has carried
+(`qb_exported_at` unset), refuses the whole file in `_resolve_export_accounts`
+when one of them has no usable account ("Set QuickBooks accounts before
+exporting: …", before any export log is written), names the file
+`quickbooks-journal_<first day>_<last day>.csv`, and stamps each payment as
+exported and the log **Complete** only once the whole file is written. A
+failed run shows its reason under the button (`role="alert"`); a successful
+one remounts the history. **Sent to QuickBooks** is `qbExportedAt`, shown
+with `formatDateTime` (date and time) on the purchase request, expense report
+and check request pages.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8jt-quickbooks-export`). The
+optional block is filmed, and fixed on camera: Turnout Gear has no mapping, so
+the first run is refused; its mapping (Equipment:Turnout Gear, paid from
+Operating Checking) is added from its row, and the second run downloads.
+Mocked: three categories (Hose & Appliances and Station Supplies mapped to
+Operating Checking), six paid purchase requests — two from the first half of
+last month already carried by an earlier export (Complete, marked imported),
+three later in the month, one paid this month — and no QuickBooks Online
+connection. Asserted: exactly three writes, in order — the refused run, the
+mapping and the second run — each with exactly its body (both runs
+`{dateRangeStart: <local midnight on the 1st>, dateRangeEnd: <a millisecond
+before local midnight after the last day>, includeExported: false}`; the
+mapping `{internalCategory: "Turnout Gear", qbAccountName:
+"Equipment:Turnout Gear", qbOffsetAccountName: "Operating Checking",
+mappingType: "expense"}`, the account number left out); the refusal's text;
+no export log for the refused run; the downloaded file named
+`quickbooks-journal_<first>_<last>.csv` with exactly the journal-entry CSV the
+stand-in server built (header plus a debit and a credit row for each of the
+three payments); only those three stamped; the history rows; **Sent to
+QuickBooks** showing the export's date and time; no GET left unmocked. The
+stand-in server applies `ExportRequest`'s checks, `generate_export`'s
+selection, the reimport refusal, `_resolve_category_accounts` and the refusal
+message, and `ExportMappingCreate` with the Accounts Payable / Receivable and
+leading-character refusals. Names, vendors, accounts and amounts are
+invented. The download is caught by the browser, never opened. Narration
+scored 1.00 on seven lines and 0.92 on "Under Run an export" (heard "Run and
+export"); the short runs 53 seconds with the end card.]**
+
+## SHORT 8JU: When No Approval Chain Applies
+
+**Length:** 42 seconds
+**Extracted From:** Standalone (the handbook's "When No Approval Chain
+Applies", Finance guide)
+**Audience:** Treasurers and other finance approvers
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, **Approvals**, the section _Waiting for a decision
+on their own page_: "Two smooth-bore nozzles for Engine 4", Purchase request,
+Riley Okafor, $640.00, Needs "An approver (no chain applies)".]**
+
+> "When no approval chain matches a request, it still needs a decision. On the
+> Approvals screen, it waits for a decision on its own page."
+
+**[0:08 — SCREEN: Tap it. The request reads **Pending Approval**,
+PR-2026-0061; the panel "No approval chain applies to this request. Approve or
+deny it here.", with **Approve** and **Deny**; the Approval Timeline reads
+"This request has no approval steps."]**
+
+> "Open it. It reads Pending Approval, with no approval steps. The panel says
+> to approve or deny it here."
+
+**[0:15 — SCREEN: Tap **Deny**: **Deny request**, "The request will be marked
+denied.", **Reason** (required), "The requester sees this reason."]**
+
+> "Deny needs a reason, and the requester sees that reason."
+
+**[0:19 — SCREEN: Tap **Cancel**, then **Approve**: **Approve request**, "The
+request will be marked approved.", **Note** (optional), "Saved in the audit
+log."; type "Within this year’s nozzle replacement plan."]**
+
+> "The Treasurer approves it instead. The note is optional, and is saved in
+> the audit log."
+
+**[0:26 — SCREEN: Tap **Approve**; the toast "Approval recorded"; the request
+reads **Approved**, with the time it was approved.]**
+
+> "Tap Approve. The request now reads Approved."
+
+**[0:31 — SCREEN: The Hose & Appliances budget line: **Budgeted** $6,000,
+**Spent** $2,150, **Committed** $640, **Remaining** $3,210; **Transaction
+History** lists PR-2026-0061, **Committed** $640.00, Approved.]**
+
+> "On its budget line, the $640 is now committed, just as when a chain
+> approves a request."
+
+**Production:** new footage, on a phone, as the Treasurer (`finance.view`,
+`finance.approve`, `finance.manage`). A request submitted when no chain
+matches (or the matching chain has no steps) is left in Pending Approval with
+no step records. `GET /finance/approvals/unrouted`
+(`get_unrouted_approvals`, `finance.approve`) lists it on `ApprovalsPage`,
+and its detail page shows `ManualApprovalPanel` to a `finance.approve` holder.
+**Approve** opens a `PromptDialog` with an optional **Note** and sends `POST
+/finance/approvals/manual/purchase_request/{id}/approve` with `{notes}`;
+`FinanceService.manual_approve` locks the request (`_lock_unrouted_entity`),
+refuses on separation of duties (`_assert_may_approve`), and completes it
+through `_finalize_approval`, the chain's own path, which encumbers the
+estimate on its line (`_encumber_budget`, refused with "Insufficient
+available budget" past the amount budgeted). The note goes only to the audit
+log (`finance.manual_approval_approved`). **Deny** requires a **Reason**,
+stored as the request's denial reason (`manual_deny`). Since 2026-12-22
+(3c87c94a9f) the panel withholds **Approve** from anyone the detail
+response's `approveRefusal` names — the requester, and the officer who raised
+a cash advance for a member — showing the backend's own refusal followed by
+"You can still deny it." On the budget page the encumbrance reads
+**Committed**.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8ju-no-chain-approval`). Filmed
+as planned. The Treasurer is Alex Tester, not the requester, so the stand-in
+server's `approveRefusal` — built by `FinanceService.approve_refusal`'s rules
+(`assert_different_person` for the requester, `assert_not_raiser` for a check
+request's raiser) — is null and **Approve** is offered; the capture also
+checks it gives the requester "You cannot approve your own purchase request.
+Separation of duties requires a second person, so this must go to another
+authorized approver.". The department's only chain routes check requests, and
+the $640.00 request is under its $1,000 second-approver line, so one approval
+completes it. The **Deny** dialog is opened and cancelled; nothing is denied.
+Asserted: exactly one write, the Treasurer's `POST
+/finance/approvals/manual/purchase_request/{id}/approve` with exactly
+`{"notes": "Within this year’s nozzle replacement plan."}`; the dialogs'
+messages, labels and hints; the toast, badges and buttons; the line's
+**Committed** $0 before and $640 after and its transaction rows; no GET left
+unmocked. Names, vendors and amounts are invented. The handbook's requester
+bullet quoted the panel's wording from before 3c87c94a9f and was corrected.
+Narration scored 0.96 (the first line) and 1.00 on the other five; the short
+runs 42 seconds with the end card.]**
