@@ -872,7 +872,7 @@ idempotency_key)` with a `payload_hash`: the same key with the same payload
 replays the original `item_ids`, and the same key with a different payload
 is refused.
 
-**A check answers the version it was started on** _(2026-12-22, #PRNUM,
+**A check answers the version it was started on** _(2026-12-22, #5578,
 EC2-24)_. Publishing a checklist stores its questions in
 `equipment_check_template_revisions` (unique on `template_id`,
 `content_revision`; migration `a1d7e40c95b2`, which also keeps the version of
@@ -887,7 +887,7 @@ stands. A result keeps the id of a question that has since been deleted:
 `template_item_id` and `template_compartment_id` on the results and seals no
 longer carry a foreign key.
 
-**One key per stock change** _(2026-12-22, #PRNUM, INV2-13)_. These require an
+**One key per stock change** _(2026-12-22, #5578, INV2-13)_. These require an
 `idempotency_key` (1 to 64 characters) and answer `422` without one: adding a
 lot or a bulk delivery (Inventory and Medical Supplies), a pool issue, a bulk
 issue, a pool return, a kit issue, `POST /inventory/distribute-items` and

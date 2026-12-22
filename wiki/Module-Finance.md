@@ -129,7 +129,7 @@ will actually take before it is sent.
   asks what was actually paid: the line spends that amount, and the request
   shows any difference from the approved amount ("$30.00 over"). An amount more
   than 10% over the approved one is not paid: the request goes back for
-  approval at the new amount _(2026-12-22, #PRNUM)_. It stays
+  approval at the new amount _(2026-12-22, #5578)_. It stays
   disabled until a **receipt or invoice is uploaded** to the request. The
   office marks each step.
 - **Expense report** — a member's out-of-pocket claim, one line per expense.

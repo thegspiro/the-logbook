@@ -904,7 +904,7 @@ sections on receipts, the paid amount and expense reports).
   difference. A paid request reports `paid_difference` (paid less approved);
   the page shows it as "$30.00 over" or "$14.50 under". A request paid before
   this with no amount recorded shows none.
-- **More than 10% over goes back for approval** _(2026-12-22, #PRNUM,
+- **More than 10% over goes back for approval** _(2026-12-22, #5578,
   FIN2-7)_. When `actual_amount` is above 110% of the approved estimate,
   `mark_pr_paid` records no payment. `_return_for_approval` releases the
   encumbrance, any cover hold and the grant reservation, stamps the earlier

@@ -12003,7 +12003,7 @@ database holds unique.
 **The decision:** give these requests the same key, which changes the API on
 both sides.
 
-✅ **Owner decision 2026-12-16: deliveries, pool issues and partial returns carry the same unique idempotency key receiving uses.** Built in #PRNUM.
+✅ **Owner decision 2026-12-16: deliveries, pool issues and partial returns carry the same unique idempotency key receiving uses.** Built in #5578.
 
 ### INV2-14 — An item's quantity and its lots can drift apart
 
@@ -12074,7 +12074,7 @@ today's membership, so it can read "met, 6 present, 10 required".
 the required count. And whether a manual override of the result stays, and if
 so, whether it is marked as one.
 
-✅ **Owner decision 2026-12-16: approval recomputes and stores the quorum and required count;** a manual override is kept and marked with who set it and why. Built in #PRNUM.
+✅ **Owner decision 2026-12-16: approval recomputes and stores the quorum and required count;** a manual override is kept and marked with who set it and why. Built in #5578.
 
 ### MM6-21 — Where does a carried-forward item live between meetings?
 
@@ -12182,7 +12182,7 @@ after its retry limit. The revision the crew worked from is never compared.
 **The decision:** whether a check already started may be filed against the
 revision it began on.
 
-✅ **Owner decision 2026-12-15: a check already started, or queued offline, files against the revision it began on.** Built in #PRNUM.
+✅ **Owner decision 2026-12-15: a check already started, or queued offline, files against the revision it began on.** Built in #5578.
 
 ## Integrations — Decisions and Open Defects From App Review B12 Pass 6 (2026-11-26)
 
@@ -12355,7 +12355,7 @@ alert (and push) every day until it is fixed.
 **The decision:** mark the in-app escalation as sent on its own, and decide
 whether a failed email is retried the next day or dropped.
 
-✅ **Owner decision 2026-12-16: mark the in-app escalation sent on its own; a failed email is retried the next day, at most three times.** Built in #PRNUM.
+✅ **Owner decision 2026-12-16: mark the in-app escalation sent on its own; a failed email is retried the next day, at most three times.** Built in #5578.
 
 ### NOTIF2-13 — Certification alerts after a renewal
 
@@ -12628,7 +12628,7 @@ auto-approve-under and the dual-approval threshold were all judged on the estima
 **The decision:** cap the overrun (a percentage or dollar tolerance), or send a
 payment above the estimate (or past the next approval boundary) back for approval.
 
-✅ **Owner decision 2026-12-16: a payment more than 10% over the approved estimate goes back for approval.** Built in #PRNUM.
+✅ **Owner decision 2026-12-16: a payment more than 10% over the approved estimate goes back for approval.** Built in #5578.
 
 ### FIN2-8 — Overlapping fiscal years
 
@@ -15476,7 +15476,7 @@ batch waits on the lock timeout.
 **The decision:** confirm at-least-once for scheduled notices, and say so in
 the code, or stamp a sending state first.
 
-✅ **Owner decision 2026-12-16: stamp a sending state first (at most once), so the row lock is not held through the send.** Built in #PRNUM.
+✅ **Owner decision 2026-12-16: stamp a sending state first (at most once), so the row lock is not held through the send.** Built in #5578.
 
 ### MSG2-25 — The footer library is saved whole
 
@@ -16853,7 +16853,7 @@ where platform analytics now counts 30.
 **The decision:** retry the failed recipients (and when), and whether the
 period should be 30 whole days.
 
-✅ **Owner decision 2026-12-16: retry failed recipients hourly, up to three times, and "last 30 days" covers 30 whole days.** Built in #PRNUM.
+✅ **Owner decision 2026-12-16: retry failed recipients hourly, up to three times, and "last 30 days" covers 30 whole days.** Built in #5578.
 
 ## Elections — Five Counting and Ballot Decisions From App Review B5 Pass 7 (2026-11-24)
 

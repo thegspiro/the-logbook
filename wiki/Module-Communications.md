@@ -576,7 +576,7 @@ The **Scheduled** tab likewise says "The scheduled emails could not be loaded,
 so any still queued are not shown." with **Try again** after a failed load,
 instead of "No scheduled emails yet" _(2026-11-30, MSG2-20)_.
 
-**A scheduled email is sent at most once** _(2026-12-22, #PRNUM, MSG2-24)_. The
+**A scheduled email is sent at most once** _(2026-12-22, #5578, MSG2-24)_. The
 task commits `status = sending` before the SMTP send, which also frees the row
 lock, then stamps `sent` or `failed`. A row still `sending` an hour later
 belongs to a run that was interrupted; it is closed as `failed`, saying it may

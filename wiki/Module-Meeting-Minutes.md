@@ -154,7 +154,7 @@ snapshot sealed before still verifies. The `/quorum` response shape is
 unchanged.
 
 **Approval settles the result, and an officer can set it by hand**
-_(2026-12-22, #PRNUM, MM6-20)_. `approve_minutes` calls `QuorumService.settle`
+_(2026-12-22, #5578, MM6-20)_. `approve_minutes` calls `QuorumService.settle`
 in its own transaction, so what is approved is counted from the roll as it then
 stands. With no roll, `quorum_met` is NULL and `quorum_basis` reads "No
 attendance recorded". `PUT /minutes/{id}/quorum-override` (`minutes.manage`;
