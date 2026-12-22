@@ -253,6 +253,35 @@ class TestCreatingATemplate:
         assert response.status_code == 422, response.text
 
 
+class TestReadingATemplate:
+    async def test_a_removed_position_is_left_out_of_the_template(
+        self, bench: _Bench
+    ) -> None:
+        trustee = await bench.position()
+        secretary = await bench.position()
+        created = await bench.create(
+            is_restricted=True, audience_position_ids=[trustee, secretary]
+        )
+        template_id = created.json()["id"]
+        await bench.db.execute(
+            text("DELETE FROM positions WHERE id = :p"), {"p": secretary}
+        )
+        await bench.db.commit()
+        await bench._reset()
+
+        one = await bench.client.get(f"/events/templates/{template_id}")
+        assert one.status_code == 200, one.text
+        assert one.json()["audience_position_ids"] == [trustee]
+        listed = await bench.client.get("/events/templates")
+        assert listed.status_code == 200, listed.text
+        row = next(t for t in listed.json() if t["id"] == template_id)
+        assert row["audience_position_ids"] == [trustee]
+        # A save that leaves the positions alone still succeeds.
+        renamed = await bench.patch(template_id, {"name": "Trustees"})
+        assert renamed.status_code == 200, renamed.text
+        assert renamed.json()["audience_position_ids"] == [trustee]
+
+
 class TestEditingATemplate:
     async def test_opening_a_template_clears_its_positions(self, bench: _Bench) -> None:
         trustee = await bench.position()
