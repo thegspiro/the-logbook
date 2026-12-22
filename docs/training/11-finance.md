@@ -1661,6 +1661,9 @@ budget"_) and nothing is issued.
 
 ### Withdrawing or Cancelling a Check Request
 
+<!-- video: 8jq-cancel-check-request-vertical.mp4 -->
+<!-- /video -->
+
 A member can **Withdraw Request** while their check request is a draft; the
 confirmation, **Withdraw this request?**, warns that it cannot be reopened.
 After it is submitted the member's button is gone, and only the finance office

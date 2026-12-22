@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-461 videos, 10 with a link.
+462 videos, 10 with a link.
 
 ## Generated so far
 
@@ -371,6 +371,7 @@ YouTube link; an empty one is still to upload.
 - [ ] `8jn-screening-costs-vertical.mp4`: Forecasting Screening Costs
 - [ ] `8jo-my-dues-vertical.mp4`: Checking Your Own Dues
 - [ ] `8jp-expense-deadline-vertical.mp4`: The Deadline for Claiming Expenses
+- [ ] `8jq-cancel-check-request-vertical.mp4`: Withdrawing or Cancelling a Check Request
 - [ ] `8k-data-export-vertical.mp4`: Download Your Whole Record
 - [ ] `8l-texts-vertical.mp4`: Not Getting Department Texts?
 - [ ] `8m-unwaive-vertical.mp4`: You Waived Dues by Mistake? Undo It
@@ -1522,6 +1523,9 @@ YouTube link; an empty one is still to upload.
 - `8jp-expense-deadline-vertical.mp4`: The Deadline for Claiming Expenses
   - Placed in [11-finance.md](../docs/training/11-finance.md) › The Deadline for Claiming Expenses
   - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Rules set by a settings administrator
+- `8jq-cancel-check-request-vertical.mp4`: Withdrawing or Cancelling a Check Request
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Withdrawing or Cancelling a Check Request
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Raising and approving a request
 - `8k-data-export-vertical.mp4`: Download Your Whole Record
   - Placed in [Security-Privacy.md](../wiki/Security-Privacy.md) › Personal Data Export
   - Placed in [17-privacy-data-rights.md](../docs/training/17-privacy-data-rights.md) › Downloading Your Data
