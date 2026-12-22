@@ -170,6 +170,9 @@ only finance rights open.
 <!-- video: 8bt-waiting-on-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 8hx-stuck-approval-step-vertical.mp4 -->
+<!-- /video -->
+
 **Approval Chains** (`finance.configure_approvals`) defines who approves what, in
 order. A chain applies to one type — purchase requests, expense reports or check
 requests — and routes only that type: a purchase chain never routes an expense

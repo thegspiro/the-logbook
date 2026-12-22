@@ -922,6 +922,9 @@ the audit log.
 
 ### Steps nobody can act on
 
+<!-- video: 8hx-stuck-approval-step-vertical.mp4 -->
+<!-- /video -->
+
 Because only the named approver can act, a step whose approver has gone leaves
 its requests stuck. The Approval Chains page checks every approval step and
 puts an amber warning on any that nobody can act on, with how many requests are
