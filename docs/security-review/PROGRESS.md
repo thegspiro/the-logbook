@@ -125,6 +125,30 @@ the CI backlog to drain, or a maintainer's direct merge once it does;**
 not notifying the user this tend, since the blocker is the same
 already-reported runner congestion, not a new one.
 
+**Watchdog tend (2026-12-22, ~09:42 UTC):** Unchanged since the ~08:47
+tend above, re-verified fresh rather than trusted: head still
+`143fc9727e` (the ~08:47 note's own prior commit — a docs-only push, so
+the reviewed code is unchanged since `76f9523128`), only one open
+`claude/security-review-*` PR (`gh api
+"repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`, filtered,
+confirms #5551 alone — the rotation has not forked), `mergeable: true`,
+`mergeable_state: blocked`, `auto_merge: null`, zero unresolved review
+threads (`gh api .../pulls/5551/ccr/review_threads` → `[]`), no new
+issue comments (still the one routine Codex pass from ~08:06,
+`has_any_findings: false`). All 12 check runs on this head are still
+exactly `queued` with the same `started_at` timestamps as the ~08:47
+tend (none has progressed to `in_progress` or `completed` in the
+intervening 55 minutes) — repo-wide, every workflow run sampled across
+other open PRs is likewise `queued` or being superseded by a newer push,
+confirming this is still the same runner-queue congestion, not a
+regression specific to this PR. `origin/main` gained no further commits
+since the ~08:47 check (still the same 8 dependabot-only commits, no
+overlap with this feature's files). No conflicts, no CI failure, no new
+review activity — nothing for this iteration to fix. **Still needs the
+CI backlog to drain, or a maintainer's direct merge once it does;** not
+re-notifying the user this tend either, since the blocker remains the
+same already-reported runner congestion.
+
 <details>
 <summary>Superseded — prior Open PR notes (Feature 12, Facilities,
 pass 22, PR #5500, merged), preserved for history</summary>
