@@ -1,7 +1,7 @@
 # Script 24: The Membership Coordinator's Guide — From Application to Voted In
 
 **Video Type:** Role-Based Guide (one video)
-**Estimated Length:** about 4 and a half minutes
+**Estimated Length:** about 4 minutes
 **Target Audience:** Membership coordinators, and the officers who sign, run the vote and welcome new members
 **Roles Covered:** Membership Coordinator, with short turns as the Fire Chief, the Secretary, a voting member and the applicant
 **Chapters:** 1 (Episode 1)
