@@ -1523,16 +1523,22 @@ A **Mileage** line with trips has no **Amount** or **Date** of its own; see
 
 #### Claiming mileage with a trip log
 
-Once the Treasurer has set the department's **mileage rate**, a **Mileage** line records its trips instead of an amount and a receipt:
+Once the department's **mileage rate** is set, a **Mileage** line records its trips instead of an amount and a receipt:
 
 1. Choose **Mileage** as the line's type. A **Trips** list appears.
 2. Select **Add a trip** for each trip and enter its **Date**, **From**, **To**, **Purpose** and **Miles** (to a tenth of a mile).
-3. The total miles and the amount — the miles at the department's rate — show under the list. The line is dated by its first trip.
+3. The total miles and the amount — the miles at the department's rate — show under the list.
+   The line has no **Amount** or **Date** of its own: the server works the
+   amount out when you save, rounded to the cent, and dates the line by its
+   earliest trip, whatever order the trips are listed in.
 4. Save. A line with trips needs no receipt; the trips are listed on the report for the approvers.
 
-If the department has not set a rate, the form says so: enter the amount and attach your mileage log as the receipt, as before. Leaving the trip list empty does the same. The amount is worked out at the rate in force when the trips were entered; a later change to the rate does not change a line already claimed.
+If the department has not set a rate, the form says so: enter the amount and attach your mileage log as the receipt, as before. Leaving the trip list empty does the same. The amount is worked out at the rate in force when the trips were entered; a later change to the rate does not change a line already claimed. _(2026-12-22)_ That holds on a draft too: editing a line's description, budget line or other details keeps the rate it was priced at, even if the rate has since changed or been cleared, while changing, adding or removing a trip prices the log again at the rate in force then.
 
-**Setting the rate (Treasurer or an administrator with organization settings).** Go to **Finance > Settings > Approval Chains** and, under **Mileage rate**, enter dollars a mile (for example `0.700`) and select **Save rate**. **Clear rate** turns trip logs off again.
+**Setting the rate (needs the organization settings permission).** Go to **Finance > Settings > Approval Chains** and, under **Mileage rate**, enter dollars a mile (for example `0.700`; up to three decimal places, more than 0 and at most 5) and select **Save rate**. **Clear rate** turns trip logs off again.
+The default Treasurer position does not hold that permission: without it the
+card shows the rate and says _"Changing it needs the organization settings
+permission."_ _(Corrected 2026-12-22; this said the Treasurer could set it.)_
 
 ![Create Expense Report form with header fields and the line items section](./images/11-10-create-expense-report.png)
 

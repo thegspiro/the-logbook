@@ -167,9 +167,15 @@ export const ExpenseLineDialog: React.FC<ExpenseLineDialogProps> = ({
   const requestClose = useDiscardGuard({ isDirty, onClose: close });
 
   const isMileage = expenseType === ExpenseType.MILEAGE;
-  // A log only counts while the line is mileage and the department has a rate.
-  const logged = isMileage && Boolean(mileageRate) && trips.length > 0;
-  const previewAmount = logged ? priceTrips(trips, mileageRate) : null;
+  // A log the line already carries, untouched: an edit leaves it out of the
+  // payload, so the server keeps the rate it was priced at
+  // (FinanceService._settle_edited_trip_log) even if the department's rate
+  // has changed or been cleared since.
+  const keptLog = Boolean(line?.mileageTrips?.length) && line?.mileageRate != null && trips === initial.current.trips;
+  const pricingRate = keptLog ? String(line?.mileageRate) : mileageRate;
+  // A log only counts while the line is mileage and there is a rate to price it.
+  const logged = isMileage && Boolean(pricingRate) && trips.length > 0;
+  const previewAmount = logged ? priceTrips(trips, pricingRate) : null;
   const late = logged ? null : lateWarning(dateIncurred);
   const firstTrip = earliestTripDate(trips);
   const lateTrip = logged && firstTrip ? lateWarning(firstTrip) : null;
@@ -235,8 +241,7 @@ export const ExpenseLineDialog: React.FC<ExpenseLineDialogProps> = ({
           fundCampaignId: blankToNull(fundCampaignId),
           budgetId: blankToNull(budgetId),
           grantBudgetItemId: blankToNull(grantBudgetItemId),
-          mileageTrips: null,
-          ...priced,
+          ...(logged && keptLog ? {} : { mileageTrips: null, ...priced }),
         };
         // Owner rule (2026-11-05) for a single-save edit: a refused value is
         // not written, the rest saves, and the field stays flagged.
@@ -430,7 +435,7 @@ export const ExpenseLineDialog: React.FC<ExpenseLineDialogProps> = ({
                 setTrips(next);
                 clearError('mileageTrips');
               }}
-              rate={mileageRate}
+              rate={pricingRate}
               today={getTodayLocalDate(tz)}
               lateWarning={lateTrip}
             />

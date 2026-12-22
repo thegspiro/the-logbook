@@ -152,6 +152,81 @@ describe('a mileage line with a trip log', () => {
     expect(screen.getByLabelText('Amount *')).toBeInTheDocument();
   });
 
+  const loggedLine = () =>
+    ({
+      id: 'li-1',
+      expenseReportId: 'er-1',
+      description: 'Mileage',
+      amount: '8.75',
+      dateIncurred: '2026-10-01T12:00:00Z',
+      expenseType: 'mileage',
+      mileageTrips: [
+        { tripDate: '2026-10-01', fromLocation: 'Station 1', toLocation: 'Depot', purpose: 'Fuel', miles: '12.5' },
+      ],
+      mileageRate: '0.700',
+      createdAt: '2026-10-01T12:00:00Z',
+    }) as ExpenseLineItem;
+
+  it('keeps the rate a line was priced at when only its description changes', async () => {
+    mockGetSettings.mockResolvedValue(settings('0.800'));
+    const user = userEvent.setup();
+    render(
+      <ExpenseLineDialog reportId="er-1" fiscalYearId="fy-1" line={loggedLine()} onClose={vi.fn()} onSaved={vi.fn()} />,
+      { wrapper: ConfirmProvider }
+    );
+
+    const description = await screen.findByLabelText('Description *');
+    await user.clear(description);
+    await user.type(description, 'Fuel run');
+    await user.click(screen.getByRole('button', { name: 'Save line' }));
+
+    await waitFor(() => expect(mockUpdateLine).toHaveBeenCalled());
+    const body = mockUpdateLine.mock.calls[0]?.[2] as Record<string, unknown>;
+    expect(body.description).toBe('Fuel run');
+    expect('mileageTrips' in body).toBe(false);
+    expect('amount' in body).toBe(false);
+  });
+
+  it("keeps a line's log when the rate has since been cleared", async () => {
+    mockGetSettings.mockResolvedValue(settings(null));
+    const user = userEvent.setup();
+    render(
+      <ExpenseLineDialog reportId="er-1" fiscalYearId="fy-1" line={loggedLine()} onClose={vi.fn()} onSaved={vi.fn()} />,
+      { wrapper: ConfirmProvider }
+    );
+
+    const description = await screen.findByLabelText('Description *');
+    expect(screen.queryByLabelText('Amount *')).not.toBeInTheDocument();
+    await user.clear(description);
+    await user.type(description, 'Fuel run');
+    await user.click(screen.getByRole('button', { name: 'Save line' }));
+
+    await waitFor(() => expect(mockUpdateLine).toHaveBeenCalled());
+    const body = mockUpdateLine.mock.calls[0]?.[2] as Record<string, unknown>;
+    expect('mileageTrips' in body).toBe(false);
+    expect('amount' in body).toBe(false);
+  });
+
+  it('sends the log when a trip changes, to be priced at the rate now', async () => {
+    mockGetSettings.mockResolvedValue(settings('0.800'));
+    const user = userEvent.setup();
+    render(
+      <ExpenseLineDialog reportId="er-1" fiscalYearId="fy-1" line={loggedLine()} onClose={vi.fn()} onSaved={vi.fn()} />,
+      { wrapper: ConfirmProvider }
+    );
+
+    const miles = within(await screen.findByRole('group', { name: 'Trip 1' })).getByLabelText(/Miles/);
+    fireEvent.change(miles, { target: { value: '13' } });
+    await user.click(screen.getByRole('button', { name: 'Save line' }));
+
+    await waitFor(() => expect(mockUpdateLine).toHaveBeenCalled());
+    expect(mockUpdateLine.mock.calls[0]?.[2]).toMatchObject({
+      mileageTrips: [
+        { tripDate: '2026-10-01', fromLocation: 'Station 1', toLocation: 'Depot', purpose: 'Fuel', miles: '13' },
+      ],
+    });
+  });
+
   it('sends the log back on an edit, and null once it is emptied', async () => {
     const user = userEvent.setup();
     const line = {
