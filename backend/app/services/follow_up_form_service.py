@@ -27,7 +27,6 @@ for a coordinator rather than applied, and the person filling in the form is
 not told why: saying so would confirm that the address belongs to an applicant.
 """
 
-import html as html_lib
 import re
 import secrets
 from dataclasses import dataclass
@@ -132,12 +131,10 @@ def _now() -> datetime:
 def display_answer(field: FormField, raw: Any) -> str:
     """A stored answer as a person reads it.
 
-    Answers are stored HTML-escaped (FormsService escapes every value), so they
-    are unescaped for a screen that escapes on its own. A choice is shown by
-    its option label rather than its stored value, and a signature as "Signed"
+    A choice is shown by its option label rather than its stored value, and a signature as "Signed"
     rather than as the image data it is stored as.
     """
-    text = html_lib.unescape(str(raw)) if raw is not None else ""
+    text = str(raw) if raw is not None else ""
     field_type = getattr(field.field_type, "value", field.field_type)
     if field_type == FieldType.SIGNATURE.value:
         return "Signed" if text else ""
@@ -156,19 +153,13 @@ def display_answer(field: FormField, raw: Any) -> str:
 
 
 def _record_value(prospect: ProspectiveMember, field: str) -> Optional[str]:
-    """What the applicant record holds for ``field``, as the form shows it.
-
-    Values copied from an interest form were stored HTML-escaped (FormsService
-    escapes every answer), so they are unescaped here: the form must show the
-    applicant "O'Brien", and comparing against the escaped text would report
-    every apostrophe as a change.
-    """
+    """What the applicant record holds for ``field``, as the form shows it."""
     value = getattr(prospect, field, None)
     if value is None:
         return None
     if isinstance(value, date):
         return value.isoformat()
-    return html_lib.unescape(str(value))
+    return str(value)
 
 
 class FollowUpFormService:
@@ -951,7 +942,7 @@ class FollowUpFormService:
             fid = str(field.id)
             if not column or field.is_sensitive or fid not in sanitized:
                 continue
-            new_text = html_lib.unescape(str(sanitized[fid])).strip()
+            new_text = str(sanitized[fid]).strip()
             old_text = _record_value(prospect, column)
             if new_text == (old_text or "").strip():
                 continue

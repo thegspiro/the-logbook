@@ -670,7 +670,7 @@ The Logbook supports public-facing forms that can be accessed without authentica
 
 #### Input Sanitization
 
-- All submitted values are HTML-escaped before storage (prevents stored XSS)
+- Submitted values are stored as typed and escaped where they are shown: React escapes on screen, emails escape in their templates, and CSV exports go through `SafeCsvWriter`
 - Null bytes are stripped from all input
 - Per-field length limits enforced (5,000 chars for text, 50,000 for textarea, 254 for email)
 - Submitter name and email are independently sanitized

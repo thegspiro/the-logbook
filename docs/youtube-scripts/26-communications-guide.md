@@ -609,8 +609,7 @@ A form has a daily limit of 500 public answers unless the server changes it.]**
 
 **[PRODUCTION NOTE — 2026-12-22. Film as the Secretary. An email when a response arrives is
 decided and not built (FORM2-7); re-record that line when it is. Community event
-requests are the exception: Events emails its own coordinators (Script 20). Pick answers
-with no apostrophes or ampersands, which still show as codes (FORM2-5). Do not press
+requests are the exception: Events emails its own coordinators (Script 20). Do not press
 **Reprocess** on a successful Equipment Assignment (FORM2-39). The numbers here are
 examples; use what the demo form shows.]**
 

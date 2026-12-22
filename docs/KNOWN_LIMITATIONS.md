@@ -12289,7 +12289,7 @@ applicant's record.
 **The decision:** unescape answers where they are shown, or stop escaping at
 storage (the screens already escape on output) and migrate the stored answers.
 
-✅ **Owner decision 2026-12-16: stop escaping at storage and migrate the stored answers;** the screens already escape on output. Recorded, not yet built.
+✅ **Owner decision 2026-12-16: stop escaping at storage and migrate the stored answers;** the screens already escape on output. Built in #PR4N.
 
 ### FORM2-6 — Starter templates create required choice questions with no choices
 

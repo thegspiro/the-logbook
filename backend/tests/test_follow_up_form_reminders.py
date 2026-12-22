@@ -639,10 +639,10 @@ class TestDisplayAnswer:
 
         assert display_answer(field, "data:image/png;base64,AAAA") == "Signed"
 
-    def test_text_is_unescaped(self):
+    def test_text_is_shown_as_typed(self):
         field = self._field(FieldType.TEXT)
 
-        assert display_answer(field, "O&#x27;Brien &amp; Sons") == "O'Brien & Sons"
+        assert display_answer(field, "O'Brien &amp; Sons") == "O'Brien &amp; Sons"
 
 
 class TestElectionPackage:

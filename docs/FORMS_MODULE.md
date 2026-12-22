@@ -293,9 +293,10 @@ All form submissions (both public and authenticated) pass through `_sanitize_sub
 
 1. **Unknown field IDs rejected**: Values for field IDs not in the form definition are silently dropped
 2. **Null byte removal**: `\x00` characters stripped
-3. **HTML escaping**: All values passed through `html.escape()` before storage
+3. **Stored as typed** _(2026-12-22, FORM2-5)_: values are no longer HTML-escaped
+   before storage; the screen, email or export that shows an answer escapes it
 4. **Length limits**: Per-field-type maximums (5K text, 50K textarea, 254
-   email), measured on the text as typed, before escaping _(2026-11-27)_.
+   email), measured on the text as typed _(2026-11-27)_.
    `min_length` applies to any non-empty answer, required or not. The 5K cap
    also applies to `file` and `signature` answers, which are base64 text, so
    most are refused (FORM2-4, open)

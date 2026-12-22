@@ -5,7 +5,6 @@ Business logic for custom forms including form definitions,
 fields, submissions, public forms, integrations, and reporting.
 """
 
-import html as html_lib
 import math
 import re
 from collections import Counter
@@ -33,7 +32,7 @@ from sqlalchemy.orm import selectinload
 
 from app.core.config import settings
 from app.core.security import email_fingerprints
-from app.core.security_middleware import InputSanitizer, daily_cap_exceeded
+from app.core.security_middleware import daily_cap_exceeded
 from app.core.utils import safe_error_detail, sanitize_error_message
 from app.models.forms import (
     FieldType,
@@ -512,14 +511,11 @@ class FormsService:
 
             # Remove null bytes
             str_value = str_value.replace("\x00", "")
-            # Limits are on what the person typed, as the browser counts them:
-            # escaping first made "O'Brien" seven characters longer than the
-            # field's own maxlength allowed.
+            # Stored as typed. Every screen, email and export that shows an
+            # answer escapes it there; escaping here as well put O&#x27;Brien
+            # on all of them.
             typed_length = len(str_value)
             typed_length_stripped = len(str_value.strip())
-
-            # HTML-escape to prevent stored XSS
-            str_value = html_lib.escape(str_value)
 
             # Enforce length limits by field type
             field_type = (
@@ -555,22 +551,20 @@ class FormsService:
             # Type-specific validation
             if field_type == FieldType.EMAIL.value and str_value.strip():
                 email_pattern = r"^[a-zA-Z0-9.!#$%&\'*+/=?^_`{|}~-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)*$"
-                raw_value = html_lib.unescape(str_value)
-                if not re.match(email_pattern, raw_value):
+                if not re.match(email_pattern, str_value):
                     return {}, f"Invalid email format for '{field.label}'"
                 # Check for header injection
-                if "\n" in raw_value or "\r" in raw_value:
+                if "\n" in str_value or "\r" in str_value:
                     return {}, f"Invalid email format for '{field.label}'"
 
             if field_type == FieldType.PHONE.value and str_value.strip():
-                raw_value = html_lib.unescape(str_value)
-                digits_only = re.sub(r"[^\d+\-() ]", "", raw_value)
-                if digits_only != raw_value:
+                digits_only = re.sub(r"[^\d+\-() ]", "", str_value)
+                if digits_only != str_value:
                     return {}, f"Invalid phone number for '{field.label}'"
 
             if field_type == FieldType.NUMBER.value and str_value.strip():
                 try:
-                    num_val = float(html_lib.unescape(str_value))
+                    num_val = float(str_value)
                     # float() accepts "nan" and "inf"; NaN then passes every
                     # bound, since any comparison with it is false.
                     if not math.isfinite(num_val):
@@ -590,9 +584,7 @@ class FormsService:
 
             # Stored as sent until now, so "next Tuesday" or 2026-02-30 was
             # kept and then shown as Invalid Date, or not at all.
-            if str_value.strip() and not is_well_formed_answer(
-                field_type, html_lib.unescape(str_value)
-            ):
+            if str_value.strip() and not is_well_formed_answer(field_type, str_value):
                 kind = "date and time" if field_type == "datetime" else field_type
                 return {}, f"Invalid {kind} for '{field.label}'"
 
@@ -606,8 +598,7 @@ class FormsService:
                         opt.value if hasattr(opt, "value") else opt.get("value", "")
                         for opt in field.options
                     }
-                    raw_value = html_lib.unescape(str_value)
-                    if raw_value not in allowed:
+                    if str_value not in allowed:
                         return {}, f"Invalid option for '{field.label}'"
 
             if (
@@ -620,18 +611,16 @@ class FormsService:
                         opt.value if hasattr(opt, "value") else opt.get("value", "")
                         for opt in field.options
                     }
-                    raw_value = html_lib.unescape(str_value)
-                    for part in raw_value.split(","):
+                    for part in str_value.split(","):
                         if part and part not in allowed:
                             return {}, f"Invalid option for '{field.label}'"
 
             # Validation pattern check
             if field.validation_pattern and str_value.strip():
                 try:
-                    raw_value = html_lib.unescape(str_value)
                     # The whole answer, as the browser's pattern attribute
                     # checks it; re.match anchored the start only.
-                    if not re.fullmatch(field.validation_pattern, raw_value):
+                    if not re.fullmatch(field.validation_pattern, str_value):
                         return (
                             {},
                             f"Value for '{field.label}' does not match the required format",
@@ -844,7 +833,9 @@ class FormsService:
         clean_email = None
 
         if name:
-            clean_name = InputSanitizer.sanitize_string(name, max_length=255)
+            # Trimmed to the column, with control characters dropped, and
+            # otherwise as typed: it is escaped wherever it is shown.
+            clean_name = re.sub(r"[\x00-\x1f\x7f]", "", name).strip()[:255]
 
         if email:
             raw_email = email.strip()[:254]
@@ -855,7 +846,7 @@ class FormsService:
                     return None, None, "Invalid submitter email format"
                 if "\n" in raw_email or "\r" in raw_email:
                     return None, None, "Invalid submitter email format"
-                clean_email = html_lib.escape(raw_email.lower())
+                clean_email = raw_email.lower()
 
         return clean_name, clean_email, None
 
@@ -3064,17 +3055,7 @@ class FormsService:
                 "address_state",
                 "address_zip",
             }
-            # The answers were HTML-escaped when the submission was stored
-            # (stored-XSS defence for the submission itself), but the applicant
-            # record is plain text that every screen escapes as it renders --
-            # copying the escaped text made "O'Brien" read O&#x27;Brien on every
-            # pipeline screen and in emails. Each answer was escaped exactly
-            # once, so unescaping once restores what the applicant typed.
-            plain = {
-                k: html_lib.unescape(v) if isinstance(v, str) else v
-                for k, v in mapped_data.items()
-            }
-            metadata = {k: v for k, v in plain.items() if k not in _PII_COLUMNS}
+            metadata = {k: v for k, v in mapped_data.items() if k not in _PII_COLUMNS}
 
             # Guard against excessively large metadata (max 64 KB).
             import json as _json
@@ -3090,18 +3071,18 @@ class FormsService:
                 metadata = {k: "(truncated)" for k in metadata}
 
             prospect_data = {
-                "first_name": plain.get("first_name", ""),
-                "last_name": plain.get("last_name", ""),
-                "email": plain.get("email", ""),
-                "phone": plain.get("phone"),
-                "mobile": plain.get("mobile"),
-                "date_of_birth": plain.get("date_of_birth"),
-                "address_street": plain.get("address_street"),
-                "address_city": plain.get("address_city"),
-                "address_state": plain.get("address_state"),
-                "address_zip": plain.get("address_zip"),
-                "interest_reason": plain.get("interest_reason"),
-                "referral_source": plain.get("referral_source"),
+                "first_name": mapped_data.get("first_name", ""),
+                "last_name": mapped_data.get("last_name", ""),
+                "email": mapped_data.get("email", ""),
+                "phone": mapped_data.get("phone"),
+                "mobile": mapped_data.get("mobile"),
+                "date_of_birth": mapped_data.get("date_of_birth"),
+                "address_street": mapped_data.get("address_street"),
+                "address_city": mapped_data.get("address_city"),
+                "address_state": mapped_data.get("address_state"),
+                "address_zip": mapped_data.get("address_zip"),
+                "interest_reason": mapped_data.get("interest_reason"),
+                "referral_source": mapped_data.get("referral_source"),
                 "form_submission_id": str(submission.id),
                 "metadata_": metadata,
             }
@@ -3950,25 +3931,10 @@ class FormsService:
         # settles them (CLAUDE.md pitfall #20) — clamping rather than refusing,
         # because a stored public enquiry is not worth losing over a preference
         # field the requester never sees again.
-        # Unescaped before it is compared with either vocabulary.
-        # `_sanitize_submission_data` HTML-escapes every submitted value to stop
-        # stored XSS, so a configured type like `fire_&_life_safety` arrives as
-        # `fire_&amp;_life_safety` while the organization setting and the form's
-        # own `<select>` options are both still raw — the selection matches
-        # neither and is silently rewritten to `other`, losing which event the
-        # requester actually picked. `submit_form`'s own option validation
-        # already unescapes for exactly this comparison; this is the same
-        # decode at the same boundary. Only the choice value is decoded: the
-        # free-text fields keep the escaping that protects the coordinator's
-        # screen.
-        outreach_type_value = mapped_data.get("outreach_type", "other")
-        if isinstance(outreach_type_value, str):
-            outreach_type_value = html_lib.unescape(outreach_type_value)
-
         settled = normalize_request_preferences(
             org,
             {
-                "outreach_type": outreach_type_value,
+                "outreach_type": mapped_data.get("outreach_type", "other"),
                 "date_flexibility": mapped_data.get("date_flexibility", "flexible"),
                 "venue_preference": mapped_data.get(
                     "venue_preference", "their_location"
