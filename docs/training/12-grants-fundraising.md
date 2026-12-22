@@ -963,8 +963,8 @@ gift is dated the day it was given.
 2. Fill in:
    - **Amount** and **Date received** (both required; the date defaults to
      today)
-   - **Payment Method** — Cash, Check, Credit Card, Bank Transfer, PayPal, Venmo
-     or Other
+   - **Payment method** — Cash, Check, Credit Card, Bank Transfer, PayPal, Venmo
+     or Other; it starts at Check
    - **Payment status** — defaults to Completed. Only a completed gift counts
      toward the campaign's raised total and the donor's giving history
    - **Campaign** — optional
@@ -974,13 +974,15 @@ gift is dated the day it was given.
      pledge (Pending, Partly received or Overdue). Pick the pledge this gift
      pays; a completed gift is added to the pledge's amount received, and the
      pledge becomes Fulfilled once it is paid in full
-   - **Anonymous** — hides who gave from members with view access only. The
-     Donations list and the dashboard's recent donations show **Anonymous**.
-     Officers who can manage fundraising still see the donor, so receipts and
-     thank-you letters can go out. _(2026-12-18)_ A gift from a donor marked
-     anonymous is shown the same way to view-only members, even with this box
-     unticked: the donor and any pledge it pays are withheld, while the
-     amount, date and campaign still show
+   - **Anonymous** — the box reads "Anonymous — keep the donor's name out of
+     public views". It hides who gave from members with view access only. The
+     Donations list and the dashboard's recent donations show **Anonymous** to
+     everyone, officers included. Officers who can manage fundraising still
+     see the donor on the gift's edit page, so receipts and thank-you letters
+     can go out. _(2026-12-18)_ A gift from a donor marked anonymous is shown
+     the same way to view-only members, even with this box unticked: the
+     donor and any pledge it pays are withheld, while the amount, date and
+     campaign still show
    - _(2026-12-09)_ **Name to show publicly (optional)** — how the donor asked
      to be named on the public website, such as "The Smith Family", when that
      differs from the donor's own name. The hint reads: "Leave it blank to

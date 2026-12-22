@@ -17030,3 +17030,98 @@ applies `void_check`'s year, status and zero-floor rules. Names and amounts
 are invented. Narration scored 1.00 on every line after rewording one (the
 voice dropped "The" from "The dialog warns"); the short runs 49 seconds with
 the end card.]**
+
+---
+
+## SHORT 8IM: Recording a Donation
+
+**Length:** 47 seconds
+**Extracted From:** Standalone (the handbook's "Creating a Donation Record",
+Grants & Fundraising)
+**Audience:** Fundraising officers, treasurers, auxiliary members who take in
+gifts
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, Grants & Fundraising → **Donations**: **Total
+received (3 completed gifts)** $1,500.00 above three gifts to Station Roof
+Repair. Tap **Record Donation**.]**
+
+> "A donor handed over a gift at Saturday's pancake breakfast. On Donations,
+> tap Record Donation."
+
+**[0:06 — SCREEN: **Record Donation**, the **Gift** card: **Amount** 250;
+**Date received** reads today, changed to Saturday.]**
+
+> "Enter the amount, $250. Date received starts at today, so change it to
+> Saturday."
+
+**[0:13 — SCREEN: **Payment method** changed from **Check** to **Cash**;
+**Payment status** left at **Completed**, its hint below: "Only a completed
+gift counts toward campaign and donor totals."]**
+
+> "Set the payment method to Cash. Leave the payment status at Completed.
+> Only a completed gift counts toward the totals."
+
+**[0:21 — SCREEN: **Campaign (optional)** set to Station Roof Repair; in the
+**Donor** card, **Donor (optional)** changed from "Not in the donor
+directory" to Dolores Pemberton.]**
+
+> "Choose the campaign the gift is for, then the donor from the donor
+> directory."
+
+**[0:25 — SCREEN: Tick **Anonymous — keep the donor's name out of public
+views**; further down, **Tax deductible** is already ticked.]**
+
+> "She asked not to be named, so tick Anonymous. Tax deductible is already
+> ticked."
+
+**[0:31 — SCREEN: Tap **Record donation**. The toast "Donation recorded"; the
+Donations list now reads **Total received (4 completed gifts)** $1,750.00,
+and the new gift is first: Anonymous, $250.00, Cash, Completed.]**
+
+> "Tap the Record donation button. The new gift is listed first, as
+> Anonymous, and the total received goes up."
+
+**[0:37 — SCREEN: More → Grants & Fundraising → **Campaigns**: the Station
+Roof Repair card reads $1,750 of $18,000 (10%).]**
+
+> "On Campaigns, the gift has moved Station Roof Repair to ten percent of its
+> goal."
+
+**Production:** new footage, on a phone, as an officer with
+`fundraising.view` and `fundraising.manage` (the Record Donation button and
+`POST /grants/donations` both need manage). The form is `DonationFormPage`
+(`/grants/donations/new`): Amount and Date received are required, the date
+starts at today, Payment method starts at Check and Payment status at
+Completed. **Record donation** sends `POST /grants/donations`;
+`DonationCreate` takes an amount above zero up to $1,000,000, and
+`FundraisingService.create_donation` refuses a campaign or donor outside the
+department and, for a completed gift, recomputes the campaign's raised total
+and the donor's giving history from their completed gifts. The form has no
+receipt or acknowledgment option, so the short shows none.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8im-record-donation`). The gift
+is a $250 cash gift from Dolores Pemberton, received on the last Saturday,
+to Station Roof Repair ($18,000 goal), marked Anonymous with Tax deductible
+left on. The list held three completed gifts to that campaign ($1,000 check
+from Lena Marchetti, $425 by credit card from Example Hardware Co., $75 cash
+from a walk-in, Ray Dunmore), so its raised total starts at $1,500. Dolores
+Pemberton has no open pledge, so **Pays toward a pledge** does not appear.
+The plan's spoken figures ($1,750 twice) were dropped from the last two lines:
+the line check heard "$1750" and scored them 0.90–0.92. The Donations list
+names an anonymous gift **Anonymous** to every viewer, officers included
+(`nameOf` in `DonationsPage.tsx`); the handbook said officers "still see the
+donor", which holds only on the gift's edit page, and was corrected with this
+short, along with the **Payment method** label and its Check default.
+Asserted: the list's totals before and after; the method options and both
+defaults; the campaign and donor pickers; no pledge picker and no donor-name
+box once a directory donor is chosen; the checkbox's full label; exactly one
+write, `POST /grants/donations` with `amount` "250.00", `donationDate` the
+Saturday's midnight in the department's zone, `paymentMethod` cash,
+`paymentStatus` completed, the donor and campaign ids, `isAnonymous` true and
+`taxDeductible` true; the new row and the campaign's $1,750 of $18,000 (10%);
+no GET is left unmocked. The stand-in server applies `DonationCreate`'s
+limits and lists, `create_donation`'s campaign and donor checks,
+`_update_campaign_total` and `list_donations`' newest-first order. Names and
+amounts are invented. Narration scored 1.00 on six lines and 0.97 on the
+last; the short runs 47 seconds with the end card.]**
