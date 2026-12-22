@@ -3962,6 +3962,16 @@
       "heading": "## Permissions"
     }
   ],
+  "8id-fundraising-event": [
+    {
+      "file": "docs/training/12-grants-fundraising.md",
+      "heading": "### Adding a Fundraising Event"
+    },
+    {
+      "file": "wiki/Module-Grants-Fundraising.md",
+      "heading": "## Pages"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

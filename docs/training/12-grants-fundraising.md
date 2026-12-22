@@ -1126,7 +1126,10 @@ expenses) and attendance, newest first. Filter the list by status.
 
 ### Event Types
 
-Dinner, Gala, Auction, Raffle, Golf Outing, Walkathon, Other
+Dinner, Gala, Auction, Raffle, Golf outing, Walkathon, Other
+
+**Type** starts at Dinner. An event that fits none of the others, a pancake
+breakfast say, is Other.
 
 ### Tracking Results
 
@@ -1136,6 +1139,11 @@ Select **Edit** on the event. The **Results** section sets:
 - **Attendance**
 - **Money raised**
 - **Expenses**
+
+Select **Save event**. The event's card then shows **Raised**, **Expenses**,
+**Net** (money raised less expenses) and **Attendance**. Money raised stays on
+the event: it is not added to the campaign's raised total, the dashboard or
+the Fundraising report, which count completed donations.
 
 The form has no place for sponsors or a link to a calendar event.
 

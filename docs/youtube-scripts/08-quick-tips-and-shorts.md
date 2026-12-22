@@ -16261,3 +16261,93 @@ left unmocked. The stand-in server applies the budget-item check, the line
 recompute and the warning wording. The grant, funder, vendors and numbers are
 invented. Narration scored 0.95 on the first line, 0.96 on the last and 1.00
 on the other four; the short runs 51 seconds with the end card.]**
+
+---
+
+## SHORT 8ID: Adding a Fundraising Event
+
+**Length:** 51 seconds
+**Extracted From:** Standalone (the handbook's "Adding a Fundraising Event"
+and "Tracking Results", Grants & Fundraising)
+**Audience:** Fundraising managers, officers who run fundraisers
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, Grants & Fundraising → **Fundraising Events**,
+empty: "No fundraising events found — Add an event to plan it, then record
+what it raised afterwards." Tap **Add Event**.]**
+
+> "Planning a pancake breakfast for a campaign? On Fundraising Events, tap Add
+> Event."
+
+**[0:06 — SCREEN: The **Add fundraising event** dialog. **Name** "Pancake
+Breakfast"; **Type** changed from **Dinner** to **Other**.]**
+
+> "Give it a name. There's no breakfast type, so choose Other."
+
+**[0:10 — SCREEN: **Date and time** the coming Saturday at 7:30 AM,
+**Location (optional)** "Station 2 apparatus bay", **Campaign (optional)**
+"Rescue Tools Fund".]**
+
+> "Set the date and time, the location, and the campaign it raises money for."
+
+**[0:16 — SCREEN: **Revenue goal (optional)** 3000; **Add event**; the toast
+"Event added"; the event's card: Other · the date, **Planning**, the location,
+"Campaign: Rescue Tools Fund", **Goal** $3,000.00, **Raised** $0.00,
+**Net** $0.00.]**
+
+> "Add a revenue goal of $3,000 and tap the Add event button. It starts in
+> Planning."
+
+**[0:26 — SCREEN: **Edit** on the card opens **Edit fundraising event**; its
+**Results** section: **Status** set to **Completed**, **Attendance** 214,
+**Money raised** 4150, **Expenses** 620.]**
+
+> "Afterwards, tap Edit. Under Results, set the status to Completed, then
+> enter attendance, money raised and expenses."
+
+**[0:36 — SCREEN: **Save event**; the toast "Event saved"; the card reads
+**Completed**, **Raised** $4,150.00, **Expenses** $620.00, **Net**
+$3,530.00, **Attendance** 214.]**
+
+> "Tap Save event. The card now shows what it raised, and the net after
+> expenses."
+
+**[0:42 — SCREEN: Hold on the card.]**
+
+> "That money stays on the event. It isn't added to the campaign's total,
+> which counts donations."
+
+**Production:** new footage, on a phone. The page is
+`FundraisingEventsPage.tsx` and the dialog `FundraisingEventDialog.tsx`;
+**Add Event** and **Edit** are shown only to a holder of
+**fundraising.manage**, which `POST` and `PUT /grants/fundraising-events`
+require (the list needs **fundraising.view**). Name, Type and Date and time are
+required; Type defaults to Dinner and offers Dinner, Gala, Auction, Raffle,
+Golf outing, Walkathon and Other. A new event is stored as Planning with
+nothing raised (the model's server defaults); the **Results** section (Status,
+Attendance, Money raised, Expenses) is on the edit dialog only, and the card
+computes Net as money raised less expenses. `FundraisingService` sets a
+campaign's raised total from its completed donations alone, and the dashboard
+and Fundraising report count donations, so an event's money raised appears
+only on the event. A Zeffy campaign linked to the event adds ticket sales to
+its money raised and attendance by itself.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8id-fundraising-event`). The
+list starts empty; the campaign list holds Station Roof Repair and Rescue
+Tools Fund. The edit follows the add straight away; "Afterwards" stands for
+the time between. The campaign's unchanged total is said, not shown.
+Asserted: the seven type options and the Dinner default, the five status
+options; one `POST /grants/fundraising-events` body, exactly `{name:
+"Pancake Breakfast", eventType: "other", eventDate: <the coming Saturday,
+7:30 AM Central, as UTC>, location: "Station 2 apparatus bay", campaignId:
+<Rescue Tools Fund>, revenueGoal: "3000"}`; one `PUT
+/grants/fundraising-events/{id}` body, exactly every field the form owns
+(name, type, date, location and campaign as saved, ticketPrice,
+maxAttendees, registrationUrl, description and notes null, revenueGoal
+"3000.00", status "completed") plus `actualRevenue: "4150"`, `expenses:
+"620"` and `currentAttendees: 214`, each sent because it was changed; no
+other write; both toasts and the card's figures before and after; no GET is
+left unmocked. The stand-in server applies the create and update schemas'
+limits, the campaign check, the server defaults and `apply_updates`. Names,
+place and figures are invented. Narration scored 1.00 on every line; the
+short runs 51 seconds with the end card.]**
