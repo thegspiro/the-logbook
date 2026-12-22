@@ -63,7 +63,7 @@ class EvaluationTool(str, Enum):
 SCORED_TOOLS = frozenset(
     {EvaluationTool.LABELED_SCALE, EvaluationTool.NUMERIC_SCALE, EvaluationTool.MEETS}
 )
-_SCALE_TOOLS = frozenset({EvaluationTool.LABELED_SCALE, EvaluationTool.NUMERIC_SCALE})
+SCALE_TOOLS = frozenset({EvaluationTool.LABELED_SCALE, EvaluationTool.NUMERIC_SCALE})
 
 
 class ScaleLevel(BaseModel):
@@ -176,7 +176,7 @@ class TemplateItem(BaseModel):
     @model_validator(mode="after")
     def _consistent(self) -> "TemplateItem":
         values = [level.value for level in self.levels]
-        if self.tool in _SCALE_TOOLS:
+        if self.tool in SCALE_TOOLS:
             if values and values != list(range(values[0], values[0] + len(values))):
                 raise ValueError(
                     f"'{self.label}': scale levels must be consecutive whole numbers"
@@ -203,7 +203,7 @@ class TemplateItem(BaseModel):
             )
         rule = self.data_block.scoring_rule if self.data_block else None
         if rule is not None:
-            if self.tool not in _SCALE_TOOLS:
+            if self.tool not in SCALE_TOOLS:
                 raise ValueError(
                     f"'{self.label}': a scoring rule suggests a level, so it needs "
                     "a scale"
@@ -311,7 +311,7 @@ def definition_publish_errors(definition: TemplateDefinition) -> List[str]:
         if not section.items:
             errors.append(f"Section '{section.title}' has no items.")
     for item in items:
-        if item.tool in _SCALE_TOOLS and len(item.levels) < 2:
+        if item.tool in SCALE_TOOLS and len(item.levels) < 2:
             errors.append(f"'{item.label}' needs at least two scale levels.")
         if item.tool == EvaluationTool.LABELED_SCALE and any(
             not level.anchor for level in item.levels
@@ -921,7 +921,8 @@ class PartContent(BaseModel):
 class EvaluationCreate(BaseModel):
     member_id: str = Field(min_length=1, max_length=36)
     period_id: str = Field(min_length=1, max_length=36)
-    # Omitted means the caller evaluates the member themselves.
+    # Omitted means the member's supervisor, when they may conduct
+    # evaluations and a manager is drafting; otherwise the caller.
     evaluator_id: Optional[str] = Field(default=None, max_length=36)
     kind: EvaluationTemplateKind = EvaluationTemplateKind.ANNUAL
     # Omitted means the most specific active template that fits the member.

@@ -228,7 +228,10 @@ export const EventComposer: React.FC<EventComposerProps> = ({
 
   const storedTraining = editing?.storedType === EventTypeEnum.TRAINING;
   const detailsStored = storedTraining || Boolean(editing?.keepsTrainingDetails);
-  const scope = editing?.seriesScope;
+  const scope = editing?.seriesScope && {
+    ...editing.seriesScope,
+    restricted: model.canChangeAudience && Boolean(model.formData.is_restricted),
+  };
 
   if (!isTraining) {
     return (

@@ -1142,6 +1142,8 @@ would be looking at a partial schedule with nothing to say so.
 - **Or narrow the promise.** The tile opens the relevant tab at today's date,
   its accessible name drops "filtered", and the script says so.
 
+✅ **Owner decision 2026-12-22: build the filters: each destination tab honours the tile's parameters and shows a "Filtered to …" chip with Clear.** Recorded, not yet built.
+
 ## Found by the December 20 – 21 Documentation Pass (2026-12-21)
 
 Found while checking the docs against the code for #5478 to #5503. None was
@@ -1157,6 +1159,7 @@ guides describe each as it is. Each was read from the code, not run.
   `EventListItem.is_restricted` is sent for one. Until a screen exists they
   are set through the API. **Decision needed:** build the controls, or hold
   the feature back from the guides' audience.
+  ✅ **Owner decision 2026-12-22: build the controls: Create and Edit Event get the restriction, audience, attendance mode and meeting link, and the calendar marks a restricted event.** Recorded, not yet built.
 - **Restricted meetings still count toward voting attendance** (#5478). The
   PR's notes record the owner's wish to leave them out, but
   `membership_tier_service._load_attendance` still counts them. **Fix needed.**
@@ -1165,6 +1168,7 @@ guides describe each as it is. Each was read from the code, not run.
   and restricting an event after it was announced does not take back chat
   posts or emails already sent (only calendar sync deletes). **Owner check:**
   confirm both are intended for now.
+  ✅ **Owner decision 2026-12-22: both confirmed as intended for now.**
 - **A Historical Data Import uploaded before a time-zone correction cannot be
   re-read** (#5484, #5498). Its settings form no longer sends a zone
   (`HistoricalImportDetailPage.tsx`), and the shift batches it sends are exempt
@@ -1173,6 +1177,7 @@ guides describe each as it is. Each was read from the code, not run.
   so they commit in the old zone with no warning. The guides tell the user to
   upload the file again. **Decision needed:** block or warn on such batches
   as standalone drafts are.
+  ✅ **Owner decision 2026-12-22: block such batches as standalone drafts are.** Recorded, not yet built.
 - **The compliance settings route admits `settings.manage` alone**
   (`frontend/src/modules/training/routes.tsx`), but `GET /compliance/config`
   needs `training.manage` or `compliance.manage`
@@ -1185,10 +1190,12 @@ guides describe each as it is. Each was read from the code, not run.
   still says "Nothing is charged from them yet", though every held visit is now
   priced. **Decision needed:** whether a finance list of charges is planned;
   otherwise correct both strings.
+  ✅ **Owner decision 2026-12-22: no finance list of charges is planned; correct both strings.** Recorded, not yet built.
 - **The cover picker hides itself once a line's checks are used up** (#5494).
   After ten shortfall checks on a line in a day, `GrantCoverPicker.tsx` hides
   the cover box, so that member can only save without a cover for 24 hours.
   Follows the design; **owner check** that this is acceptable.
+  ✅ **Owner decision 2026-12-22: confirmed as acceptable.**
 
 **Not verified:** whether the **Approvals** menu item (`useOwnsBudgets`)
 appears for a member who owns a budget line only through its category's
@@ -1214,6 +1221,7 @@ only. The guides describe each as it is.
   to pay or cancel first. **Decision needed:** should an approved request with
   a hold or an unpaid stage block the lock, or be listed as a non-blocking
   open item the way cash advances are?
+  ✅ **Owner decision 2026-12-22: an approved request with a hold or an unpaid stage blocks the lock.** Recorded, not yet built.
 - **No screen calls the event attendance roster** (#5474). The PR announced
   an officer roster screen, but nothing in the frontend calls
   `GET /compliance/event-requirements` or `GET /compliance/event-requirements/{id}/roster`
@@ -1221,11 +1229,13 @@ only. The guides describe each as it is.
   figures through the **Event Attendance Requirements** report (#5475) and
   each member's profile card. **Decision needed:** build the roster screen,
   or accept the report in its place and retire the two endpoints.
+  ✅ **Owner decision 2026-12-22: accept the report in its place and retire the two endpoints.** Recorded, not yet built.
 - **Engineers see every colleague's event attendance** (#5477). The card is
   shown to holders of View or Manage compliance records, and the default
   `engineer` rank holds `compliance.view`
   (`backend/app/core/permissions.py`). **Owner check:** confirm that is
   intended, or narrow the card's audience.
+  ✅ **Owner decision 2026-12-22: confirmed as intended.**
 
 **Small follow-ups in code comments** (no behaviour is wrong):
 
@@ -1254,6 +1264,7 @@ each as it is.
   "Budget line “X” would be $250.00 over its $5,000.00 budget." Found by
   reading the code, not run. **Decision needed:** gate the field on
   `finance.view`, `finance.approve` or `finance.manage`, or accept it.
+  ✅ **Owner decision 2026-12-22: gate `grant_warnings` on `finance.view`, `finance.approve` or `finance.manage`; a requester sees grant line names only.** Recorded, not yet built.
 - **The NFC tag lookups still show other members' holders** (#5414).
   #5414 redacts `assigned_to_user_id` in `GET /inventory/lookup` for a
   member who is not staff. `POST /inventory/nfc/resolve` and
@@ -2168,6 +2179,59 @@ added; `elections.manage` is enough; eligibility follows the election chosen).
 - **Excused, on-leave and pre-membership meetings** are classified by the
   same tally the ballot check uses, so a meeting held before a member's
   current stint is left out of both the count and their list.
+
+## Evaluations — What the 2026-12-18 Review Left for the Owner
+
+A review of member performance evaluations against the guide and the developer
+reference fixed what was plainly wrong (see the pull request). These are left
+as they are because the right behaviour is a choice.
+
+- **Figures can be updated after an amendment reopens an evaluation.** An
+  amendment keeps the figures taken at drafting, but **Update figures** is
+  offered again while the evaluator's part is open, and replaces them with
+  today's. Either an amended record keeps its original figures (refuse the
+  refresh on a revision above the first) or the refresh is allowed and the
+  amendment record should say the figures changed.
+- **The last review is missing while it is being amended.** The **Last review**
+  card and the goals copied into the next evaluation come from the latest
+  _finalized_ review. While last year's review is reopened by an amendment it is
+  in progress, so a draft made in that window gets no last review and no goals
+  to rate.
+- **Who is emailed is not always who can act.** "Evaluation Waiting on You" for
+  an approval also goes to a holder who signed another approval on the
+  evaluation and so cannot sign this one. Overdue notices and responses go to
+  `manage` holders found by position, which leaves out someone who holds only
+  the `*` grant. The person who amended is not sent the Amended email.
+- **A PDF that cannot be built stops a period's zip.** `GET /export-pdfs`
+  fails whole when one evaluation's PDF cannot be produced, instead of leaving
+  that one out and saying so.
+- **A stored PDF that cannot be deleted is still audited as removed.** Deletion
+  and amendment remove the stored file; a storage failure is logged, and the
+  audit entry reads as if the file went.
+- **The PDF and the screen format numbers differently.** The screen uses the
+  department's number format and long dates; the PDF prints plain numbers and
+  ISO expiry dates on certifications.
+- **A leave of absence covering the whole period still drafts.** Coverage
+  refuses a member who served no full month; a member on approved leave for the
+  entire period is drafted with empty coverage.
+- **Asking for the live grade needs `evaluations.conduct`.** `POST /grades` is
+  gated on conduct, view-all or manage, while a member writing their
+  self-evaluation needs none; their form does not show a live grade, so nothing
+  fails today.
+- **Two figures restate a rule another screen owns** (Pitfall #29):
+  `inventory.overdue_at_period_end` repeats the overdue-checkout condition, and
+  `training.requirements_met_pct` repeats the compliance loop, where the
+  reference says the data service "calls that code". They agree today.
+- **Compatibility code for data that does not exist.** With nothing deployed,
+  the readers for goals stored as plain text (before 2026-11-22), snapshots
+  without ranges or grade bands, and the nullable `period_id` left from one-off
+  evaluations could go. They are documented as deliberate, so they were kept.
+- **Smaller screen items not changed:** the builder accepts a negative band
+  "From" and an empty level label until the backend refuses the save; removing
+  a workflow step asks no confirmation; the amend, delete, calibration and
+  step-assignment dialogs drop what was typed on Escape; the edit form shows no
+  live weighted percentage on a form scored by weight; and the getting-started
+  checklist reads "to do" for who conducts until that list has loaded.
 
 ## Evaluations — The Signed-PDF Button Follows the Status Filter, the Zip Does Not (2026-11-23)
 
@@ -14743,6 +14807,8 @@ one week, so this is reached only through the API.
 scheduled reminder goes to every current member who is not on leave, including
 members who answered Not Going. The "Remind everyone" button on the event page
 goes only to members who have not answered. The two could follow one rule.
+
+✅ **Owner decision 2026-12-22: one rule: the scheduled reminder skips members who answered Not Going, as Remind everyone does.** Recorded, not yet built.
 
 ### EV2-100 (LOW) — Small things seen in the events screens and not changed
 

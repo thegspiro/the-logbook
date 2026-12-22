@@ -923,6 +923,12 @@ export interface EventTemplate {
   training_details?: EventTemplateTrainingDetails | null;
   /** Outreach templates only: the signup sheet each event made from it opens. */
   staffing_roles?: StaffingRoleNeed[] | null;
+  /** An event made from it is seen only by its audience, organizers and event managers. */
+  is_restricted?: boolean;
+  /** The positions invited. Never individual members: those belong to one date. */
+  audience_position_ids?: string[];
+  attendance_mode?: AttendanceMode;
+  virtual_meeting_url?: string | null;
   is_active: boolean;
   created_at: string;
   updated_at: string;
@@ -935,9 +941,9 @@ export interface EventTemplateCreate {
   event_type?: EventType | undefined;
   default_title?: string | null | undefined;
   default_description?: string | null | undefined;
-  default_location_id?: string | undefined;
+  default_location_id?: string | null | undefined;
   default_location?: string | null | undefined;
-  default_location_details?: string | undefined;
+  default_location_details?: string | null | undefined;
   default_duration_minutes?: number | null | undefined;
   /** Outreach templates only. `null` clears it on an update. */
   default_volunteer_setup_minutes?: number | null | undefined;
@@ -960,6 +966,11 @@ export interface EventTemplateCreate {
   training_details?: EventTemplateTrainingDetails | null | undefined;
   /** Outreach templates only. `null` clears it on an update. */
   staffing_roles?: StaffingRoleNeed[] | null | undefined;
+  is_restricted?: boolean | undefined;
+  /** Replaces the whole list; `[]` clears it. */
+  audience_position_ids?: string[] | undefined;
+  attendance_mode?: AttendanceMode | undefined;
+  virtual_meeting_url?: string | null | undefined;
 }
 
 export interface RecurringEventCreate extends EventAudienceFields {
@@ -1136,6 +1147,8 @@ export interface EventPositionOption {
   id: string;
   name: string;
   slug: string;
+  /** The seeded mirror of an operational rank (`Position.mirrors_rank`). */
+  mirrors_rank?: boolean | undefined;
 }
 
 // Event Request Pipeline

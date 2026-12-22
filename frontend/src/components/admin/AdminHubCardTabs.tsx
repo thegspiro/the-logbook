@@ -64,7 +64,9 @@ const WIDE_COLUMNS: Record<number, string> = {
   3: '@xl:grid-cols-3',
   4: '@3xl:grid-cols-4',
   5: '@3xl:grid-cols-3 @5xl:grid-cols-5',
-  6: '@3xl:grid-cols-3 @5xl:grid-cols-6',
+  // Four across like the seven-card hubs, not three: three made Finance's
+  // cards a third wider than Inventory's, Scheduling's and Training's.
+  6: '@3xl:grid-cols-4 @5xl:grid-cols-6',
   7: '@3xl:grid-cols-4 @5xl:grid-cols-7',
 };
 

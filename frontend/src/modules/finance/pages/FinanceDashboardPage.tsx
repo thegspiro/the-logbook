@@ -6,7 +6,7 @@
  */
 
 import React, { useEffect } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import {
   DollarSign,
   FileText,
@@ -27,13 +27,15 @@ import {
   FileSpreadsheet,
   FileBarChart,
 } from 'lucide-react';
-import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
+import { FinancePageHeader } from '../hub/FinancePageHeader';
 import { useFinanceStore } from '../store/financeStore';
 import { formatCurrencyWhole } from '@/utils/currencyFormatting';
 import { Skeleton } from '@/components/ux/Skeleton';
 import { KpiTile } from '@/components/ux/KpiTile';
 import { useAuthStore } from '@/stores/authStore';
 import { StatGrid } from '@/components/ux/StatGrid';
+import { AdminMetricsSettings } from '@/components/admin';
+import { useFinanceAdminShell } from '../hub/financeAdminShell';
 
 // =============================================================================
 // Budget Health Gauge Component
@@ -138,6 +140,32 @@ const DashboardSkeleton: React.FC = () => (
 // =============================================================================
 
 const FinanceDashboardPage: React.FC = () => {
+  const shell = useFinanceAdminShell();
+  const [searchParams] = useSearchParams();
+  // Headline Metrics is the hub's settings panel, at the address the other
+  // hubs use for theirs. Its read and write require `finance.manage`, so the
+  // refusal belongs on the URL as well as on the strip.
+  if (shell?.canManage && searchParams.get('tab') === 'metrics') {
+    return (
+      <AdminMetricsSettings
+        moduleKey="finance"
+        moduleLabel="Finance"
+        permission="finance.manage"
+        onSaved={() => shell.refreshFrame()}
+      />
+    );
+  }
+  return <FinanceDashboard />;
+};
+
+const FinanceDashboard: React.FC = () => {
+  const shell = useFinanceAdminShell();
+  // Inside the hub the metrics row above already shows these figures, and its
+  // area cards open every officer page, so the dashboard keeps only what the
+  // header does not: budget health, the pending requests by kind, and the
+  // request lists.
+  const showKpis = !shell?.canManage;
+  const showAdminLinks = !shell;
   const { dashboard, isLoading, error, fetchDashboard } = useFinanceStore();
   // /finance/approvals is gated on finance.approve, which finance.view does not
   // imply; linking a viewer without it there would only open Access Denied.
@@ -154,7 +182,7 @@ const FinanceDashboardPage: React.FC = () => {
   if (isLoading && !dashboard) {
     return (
       <div className="space-y-6">
-        <AdminPageHeader title="Finance" description="Budgets, spending, and requests at a glance" />
+        <FinancePageHeader title="Finance" description="Budgets, spending, and requests at a glance" />
         <DashboardSkeleton />
       </div>
     );
@@ -168,7 +196,7 @@ const FinanceDashboardPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <AdminPageHeader title="Finance" description="Budgets, spending, and requests at a glance" />
+      <FinancePageHeader title="Finance" description="Budgets, spending, and requests at a glance" />
 
       {/* Error Banner */}
       {error && (
@@ -179,36 +207,38 @@ const FinanceDashboardPage: React.FC = () => {
       )}
 
       {/* KPI Cards */}
-      <StatGrid columns={4}>
-        <KpiTile
-          label="Total Budgeted"
-          value={formatCurrencyWhole(totalBudgeted)}
-          icon={<DollarSign className="h-5 w-5 text-green-700 dark:text-green-600" />}
-          iconBgClass="bg-green-100 dark:bg-green-500/20"
-          linkTo="/finance/budgets"
-        />
-        <KpiTile
-          label="Total Spent"
-          value={formatCurrencyWhole(totalSpent)}
-          icon={<CreditCard className="h-5 w-5 text-blue-600" />}
-          iconBgClass="bg-blue-100 dark:bg-blue-500/20"
-          linkTo="/finance/budgets"
-        />
-        <KpiTile
-          label="Pending Approvals"
-          value={String(dashboard?.pendingApprovalsCount ?? 0)}
-          icon={<Clock className="h-5 w-5 text-yellow-700 dark:text-yellow-600" />}
-          iconBgClass="bg-yellow-100 dark:bg-yellow-500/20"
-          {...(canApprove ? { linkTo: '/finance/approvals' } : {})}
-        />
-        <KpiTile
-          label="Dues Collection"
-          value={`${String(Math.round(dashboard?.duesCollectionRate ?? 0))}%`}
-          icon={<Users className="h-5 w-5 text-purple-600" />}
-          iconBgClass="bg-purple-100 dark:bg-purple-500/20"
-          linkTo="/finance/dues"
-        />
-      </StatGrid>
+      {showKpis && (
+        <StatGrid columns={4}>
+          <KpiTile
+            label="Total Budgeted"
+            value={formatCurrencyWhole(totalBudgeted)}
+            icon={<DollarSign className="h-5 w-5 text-green-700 dark:text-green-600" />}
+            iconBgClass="bg-green-100 dark:bg-green-500/20"
+            linkTo="/finance/budgets"
+          />
+          <KpiTile
+            label="Total Spent"
+            value={formatCurrencyWhole(totalSpent)}
+            icon={<CreditCard className="h-5 w-5 text-blue-600" />}
+            iconBgClass="bg-blue-100 dark:bg-blue-500/20"
+            linkTo="/finance/budgets"
+          />
+          <KpiTile
+            label="Pending Approvals"
+            value={String(dashboard?.pendingApprovalsCount ?? 0)}
+            icon={<Clock className="h-5 w-5 text-yellow-700 dark:text-yellow-600" />}
+            iconBgClass="bg-yellow-100 dark:bg-yellow-500/20"
+            {...(canApprove ? { linkTo: '/finance/approvals' } : {})}
+          />
+          <KpiTile
+            label="Dues Collection"
+            value={`${String(Math.round(dashboard?.duesCollectionRate ?? 0))}%`}
+            icon={<Users className="h-5 w-5 text-purple-600" />}
+            iconBgClass="bg-purple-100 dark:bg-purple-500/20"
+            linkTo="/finance/dues"
+          />
+        </StatGrid>
+      )}
 
       {/* Budget Health Gauges */}
       <div className="card p-6">
@@ -268,9 +298,9 @@ const FinanceDashboardPage: React.FC = () => {
 
       {/* Quick Links */}
       <div>
-        <h2 className="text-theme-text-primary mb-3 text-sm font-semibold">Quick Links</h2>
+        <h2 className="text-theme-text-primary mb-3 text-sm font-semibold">{shell ? 'Requests' : 'Quick Links'}</h2>
         <div className="card-grid gap-3 [--card-grid-min:18rem]">
-          {canApprove && (
+          {showAdminLinks && canApprove && (
             <QuickLinkCard
               to="/finance/approvals"
               icon={<ClipboardCheck className="h-5 w-5" />}
@@ -278,12 +308,14 @@ const FinanceDashboardPage: React.FC = () => {
               description="Approve or deny requests waiting on a step"
             />
           )}
-          <QuickLinkCard
-            to="/finance/budgets"
-            icon={<BarChart3 className="h-5 w-5" />}
-            title="Budgets"
-            description="View and manage budget allocations"
-          />
+          {showAdminLinks && (
+            <QuickLinkCard
+              to="/finance/budgets"
+              icon={<BarChart3 className="h-5 w-5" />}
+              title="Budgets"
+              description="View and manage budget allocations"
+            />
+          )}
           <QuickLinkCard
             to="/finance/purchase-requests"
             icon={<ClipboardList className="h-5 w-5" />}
@@ -308,19 +340,23 @@ const FinanceDashboardPage: React.FC = () => {
             title="Reimbursement Requests"
             description="Approval before spending, such as for a course, paid back later"
           />
-          <QuickLinkCard
-            to="/finance/reports"
-            icon={<FileBarChart className="h-5 w-5" />}
-            title="Reports"
-            description="Budget vs actual, amendments and payments for the board"
-          />
-          <QuickLinkCard
-            to="/finance/dues"
-            icon={<PiggyBank className="h-5 w-5" />}
-            title="Dues"
-            description="Track member dues and payments"
-          />
-          {canManage && (
+          {showAdminLinks && (
+            <QuickLinkCard
+              to="/finance/reports"
+              icon={<FileBarChart className="h-5 w-5" />}
+              title="Reports"
+              description="Budget vs actual, amendments and payments for the board"
+            />
+          )}
+          {showAdminLinks && (
+            <QuickLinkCard
+              to="/finance/dues"
+              icon={<PiggyBank className="h-5 w-5" />}
+              title="Dues"
+              description="Track member dues and payments"
+            />
+          )}
+          {showAdminLinks && canManage && (
             <QuickLinkCard
               to="/finance/settings"
               icon={<Settings className="h-5 w-5" />}
@@ -328,7 +364,7 @@ const FinanceDashboardPage: React.FC = () => {
               description="Fiscal years and budget categories"
             />
           )}
-          {canConfigureApprovals && (
+          {showAdminLinks && canConfigureApprovals && (
             <QuickLinkCard
               to="/finance/settings/approval-chains"
               icon={<ShieldCheck className="h-5 w-5" />}
@@ -336,7 +372,7 @@ const FinanceDashboardPage: React.FC = () => {
               description="Set who approves each type of request"
             />
           )}
-          {canManage && (
+          {showAdminLinks && canManage && (
             <QuickLinkCard
               to="/finance/settings/quickbooks"
               icon={<FileSpreadsheet className="h-5 w-5" />}
@@ -344,7 +380,7 @@ const FinanceDashboardPage: React.FC = () => {
               description="Map budget categories to QuickBooks accounts"
             />
           )}
-          {canManage && (
+          {showAdminLinks && canManage && (
             <QuickLinkCard
               to="/finance/settings/reimbursement-types"
               icon={<ListChecks className="h-5 w-5" />}

@@ -13,9 +13,8 @@ member submits it. Where the template has a calibration step, the evaluator's
 first submission sends their draft to calibration instead of locking it;
 calibration is hidden from the member, and the evaluator locks the part
 afterwards, so any change it prompts is the evaluator's own. Approvals and the
-member's acknowledgement are signed steps and complete through signatures,
-which arrive with the signing change; a check-in has neither and finalizes
-when the evaluator locks it.
+member's acknowledgement are signed steps and complete through signatures; a
+check-in has neither and finalizes when the evaluator locks it.
 
 Access is decided here, not by the screens (CLAUDE.md pitfall #29): who may
 see an evaluation, which parts and figures they may read, and what they may
@@ -61,6 +60,7 @@ from app.models.evaluation import (
 from app.models.user import ACTIVE_ACCOUNT_STATUSES, User
 from app.schemas.evaluation import (
     OVERALL_LEVELS,
+    SCALE_TOOLS,
     SCORED_TOOLS,
     BulkDraftItem,
     EvaluationCreate,
@@ -89,8 +89,6 @@ from app.services.suspension_policy import authority_positions, is_suspended
 from app.utils.csv_export import SafeCsvWriter
 from app.utils.membership import canonical_member_status, effective_member_class
 from app.utils.org_timezone import resolve_scheduling_timezone, today_in
-
-_SCALE_TOOLS = frozenset({EvaluationTool.LABELED_SCALE, EvaluationTool.NUMERIC_SCALE})
 
 _SELF = EvaluationStepType.SELF_EVALUATION.value
 _EVALUATOR = EvaluationStepType.EVALUATOR.value
@@ -138,7 +136,7 @@ def form_items(definition: TemplateDefinition, kind: str) -> Dict[str, TemplateI
 
 
 def _allowed_ratings(item: TemplateItem) -> Optional[set]:
-    if item.tool in _SCALE_TOOLS:
+    if item.tool in SCALE_TOOLS:
         return {level.value for level in item.levels}
     if item.tool == EvaluationTool.MEETS:
         return {0, 1}
@@ -242,9 +240,15 @@ def completeness_errors(
             rated = answer.goal_ratings if answer is not None else {}
             if any(key not in rated or rated[key].result is None for key in goal_keys):
                 errors.append(f"'{item.label}': rate each of the last review's goals.")
-        elif item.comment == "required" and (answer is None or not answer.comment):
-            if not (answer is not None and answer.na):
-                errors.append(f"'{item.label}' needs a comment.")
+        # Every tool the form draws a comment box under: all but a written
+        # answer, which is its own text, and a goal review, which takes a
+        # comment per goal.
+        if (
+            item.tool not in (EvaluationTool.NARRATIVE, EvaluationTool.GOAL_REVIEW)
+            and item.comment == "required"
+            and (answer is None or not (answer.comment or answer.na))
+        ):
+            errors.append(f"'{item.label}' needs a comment.")
     if evaluator and overall_mode == "evaluator" and content.overall_rating is None:
         errors.append("Choose an overall rating.")
     return errors
@@ -359,6 +363,16 @@ class Roles:
             or self.manage
             or self.approver
             or self.supervisor
+        )
+
+    @property
+    def sees_member_steps(self) -> bool:
+        """Whether the viewer gets the member's view of the steps, which
+        leaves calibration out: the member, and a supervisor with no other
+        part in the evaluation, who reads what the member may read."""
+        return self.is_member or (
+            self.supervisor
+            and not (self.is_evaluator or self.view_all or self.manage or self.approver)
         )
 
     @property
@@ -1096,15 +1110,13 @@ class EvaluationService:
                     )
                     or (roles.is_member and released)
                 )
-            elif kind == EvaluationPartKind.MEMBER_RESPONSE.value:
-                # The member's own draft is theirs; everyone who reads the
-                # record sees the response once it is submitted.
+            else:
+                # The member's response. Their own draft is theirs; everyone
+                # who reads the record sees it once it is submitted.
                 show = roles.is_member or (
                     roles.reads_content
                     and part.status == EvaluationPartStatus.SUBMITTED.value
                 )
-            else:
-                show = roles.reads_content and (not roles.is_member or released)
             if show:
                 visible_parts.append(
                     {
@@ -1116,7 +1128,12 @@ class EvaluationService:
                     }
                 )
 
-        show_data = (roles.reads_content and not roles.is_member) or released
+        # Who reads the record itself: the figures, the signatures and the
+        # PDF. "Released" is what the member waits for (and their supervisor,
+        # whose ``reads_content`` already depends on it); it grants nothing
+        # to a viewer who does not read content, such as a manager.
+        reads_record = roles.reads_content and (not roles.is_member or released)
+        show_data = reads_record
         snapshot = evaluation.data_snapshot or {}
         evaluator_part = parts.get(EvaluationPartKind.EVALUATOR.value)
         evaluator_visible = any(
@@ -1141,7 +1158,7 @@ class EvaluationService:
                     self._step_view(s, evaluation, people)
                     for s in steps
                     # Calibration is never shown to the member.
-                    if not (roles.is_member and s.step_type == _CALIBRATION)
+                    if not (roles.sees_member_steps and s.step_type == _CALIBRATION)
                 ],
                 "data": snapshot.get("values") if show_data else None,
                 "sources": (
@@ -1178,11 +1195,10 @@ class EvaluationService:
                         }
                         for sig in signatures
                     ]
-                    if (roles.reads_content and not roles.is_member) or released
+                    if reads_record
                     else []
                 ),
-                "document_available": document_available
-                and ((roles.reads_content and not roles.is_member) or released),
+                "document_available": document_available and reads_record,
                 "revision": evaluation.revision,
                 # Why the record was reopened is part of the record: everyone
                 # who may see the evaluation sees it, the member included.
@@ -1192,16 +1208,12 @@ class EvaluationService:
                 # for the member once it is released to them.
                 "calibration_flags": (
                     list(calibration_step.flagged_items or [])
-                    if calibration_step is not None
-                    and (
-                        (roles.reads_content and not roles.is_member)
-                        or (roles.is_member and released)
-                    )
+                    if calibration_step is not None and reads_record
                     else []
                 ),
                 "response_document_available": response_submitted
                 and document_available
-                and ((roles.reads_content and not roles.is_member) or released),
+                and reads_record,
                 "weighted_overall": (
                     weighted_overall(
                         PartContent.model_validate(evaluator_part.content),
@@ -1281,7 +1293,9 @@ class EvaluationService:
             s
             for s in steps
             if not (
-                roles is not None and roles.is_member and s.step_type == _CALIBRATION
+                roles is not None
+                and roles.sees_member_steps
+                and s.step_type == _CALIBRATION
             )
         ]
         open_steps = [s for s in visible if s.status == EvaluationStepStatus.OPEN.value]
@@ -1811,14 +1825,7 @@ class EvaluationService:
         today = today_in(tz)
         period: Optional[EvaluationPeriod] = None
         if period_id:
-            period = (
-                await self.db.execute(
-                    select(EvaluationPeriod).where(
-                        EvaluationPeriod.id == period_id,
-                        EvaluationPeriod.organization_id == organization_id,
-                    )
-                )
-            ).scalar_one_or_none()
+            period = await self._period_in_org(organization_id, period_id)
             if period is None:
                 raise ValueError("Review period not found.")
         else:
@@ -1978,6 +1985,7 @@ class EvaluationService:
                 "withdrawn": 0,
                 "pending": 0,
                 "voided": 0,
+                "expired": 0,
                 "breakdown": "2 approved (1 on the Chief's override), 1 denied, "
                 "0 withdrawn",
             }
@@ -2240,18 +2248,7 @@ class EvaluationService:
                 f"{evaluator.full_name} is not able to conduct evaluations."
             )
 
-        period = (
-            await self.db.execute(
-                select(EvaluationPeriod).where(
-                    EvaluationPeriod.id == data.period_id,
-                    EvaluationPeriod.organization_id == organization_id,
-                )
-            )
-        ).scalar_one_or_none()
-        if period is None:
-            raise ValueError("Review period not found.")
-        if period.is_closed:
-            raise ValueError(f"'{period.name}' is closed.")
+        period = await self._open_period(organization_id, data.period_id)
         existing = await self.db.scalar(
             select(Evaluation.id).where(
                 Evaluation.organization_id == organization_id,
@@ -2564,11 +2561,15 @@ class EvaluationService:
         evaluation, steps, parts, step = loaded
         was_open = self._open_keys(steps)
         part = parts.get(kind)
-        if part is None:
-            raise ValueError("Save the part before submitting it.")
         definition = self._definition(evaluation)
         items = form_items(definition, kind)
-        content = PartContent.model_validate(part.content)
+        # A part nobody has saved is an empty one: the checks below then say
+        # what the form still needs, which "save it first" would not.
+        content = (
+            PartContent.model_validate(part.content)
+            if part is not None
+            else PartContent()
+        )
         suggested = (evaluation.data_snapshot or {}).get("suggested_scores") or {}
         goal_keys = goal_keys_under_review(evaluation)
         _raise_if(shape_errors(content, items, kind, goal_keys))
@@ -2580,6 +2581,8 @@ class EvaluationService:
             )
             + (override_reason_errors(definition, content) if evaluator else [])
         )
+        if part is None:
+            raise ValueError("Save the part before submitting it.")
         now = datetime.now(timezone.utc)
 
         if kind == EvaluationPartKind.EVALUATOR.value:
@@ -3003,6 +3006,18 @@ class EvaluationService:
                     "They are named on this evaluation's approval or calibration, "
                     "and an evaluator never approves or calibrates their own work."
                 )
+            # A step already done counts as much as one still to do: whoever
+            # calibrated or approved this revision, named on the step or
+            # acting for a position, must not go on to write what they passed.
+            if any(
+                str(s.completed_by or "") == str(to_user.id)
+                for s in steps
+                if s.step_type in self._ASSIGNABLE
+            ):
+                return (
+                    "They have already calibrated or approved this evaluation, "
+                    "and an evaluator never approves or calibrates their own work."
+                )
         evaluator_after = to_user.id if moves_evaluator else evaluation.evaluator_id
         for step in moved_steps:
             excluded = self._excluded_from(evaluation, steps, step) - {
@@ -3126,6 +3141,7 @@ class EvaluationService:
         period_id: str,
         from_user_id: str,
         to_user_id: str,
+        actor_id: str,
         *,
         apply: bool = False,
     ) -> Optional[Dict[str, Any]]:
@@ -3167,8 +3183,15 @@ class EvaluationService:
                 continue
             labels = {s.key: s.label for s in self._workflow(evaluation).steps}
             member = people.get(evaluation.member_id)
-            problem = self._reassignment_problem(
-                evaluation, steps, to_user, moves_evaluator, moved
+            # Nobody acts on their own evaluation through an officer's
+            # grant, and choosing who evaluates or approves it is acting on
+            # it (``assign_step`` refuses the same manager the same way).
+            problem = (
+                "This is your own evaluation."
+                if str(evaluation.member_id) == str(actor_id)
+                else self._reassignment_problem(
+                    evaluation, steps, to_user, moves_evaluator, moved
+                )
             )
             rows.append(
                 {
@@ -3215,14 +3238,7 @@ class EvaluationService:
     async def _open_period(
         self, organization_id: str, period_id: str
     ) -> EvaluationPeriod:
-        period = (
-            await self.db.execute(
-                select(EvaluationPeriod).where(
-                    EvaluationPeriod.id == period_id,
-                    EvaluationPeriod.organization_id == organization_id,
-                )
-            )
-        ).scalar_one_or_none()
+        period = await self._period_in_org(organization_id, period_id)
         if period is None:
             raise ValueError("Review period not found.")
         if period.is_closed:
