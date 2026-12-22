@@ -976,6 +976,38 @@ class TestAPriceChangeAfterAVisitsDay:
         assert visit is not None
         assert visit.standard_cost == Decimal("150.00")
 
+    async def test_the_requirement_is_locked_before_its_visits(
+        self, db_session, monkeypatch
+    ):
+        # A record save locks the requirement, then the record. Charging the
+        # held visits locks records, so the price change must hold the
+        # requirement first, or the two deadlock.
+        org = await _org(db_session)
+        record, charge = await _visit(db_session, org)
+        requirement_id = str(record.requirement_id)
+        await db_session.execute(
+            delete(ScreeningCharge).where(ScreeningCharge.id == charge.id)
+        )
+        db_session.expire_all()
+        locks = []
+        execute = db_session.execute
+
+        async def _recording(statement, *args, **kwargs):
+            sql = str(statement.compile(dialect=db_session.bind.dialect))
+            if "FOR UPDATE" in sql or "FOR SHARE" in sql or "LOCK IN SHARE" in sql:
+                locks.append(re.search(r"FROM\s+(\w+)", sql).group(1))
+            return await execute(statement, *args, **kwargs)
+
+        monkeypatch.setattr(db_session, "execute", _recording)
+        await MedicalScreeningService(db_session).update_requirement(
+            requirement_id,
+            org,
+            ScreeningRequirementUpdate(standard_cost=Decimal("175.00")),
+        )
+
+        assert "screening_records" in locks
+        assert locks[0] == "screening_requirements"
+
 
 @pytest.mark.integration
 class TestTheClinicIsEncrypted:

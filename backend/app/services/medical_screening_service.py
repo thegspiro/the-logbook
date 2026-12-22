@@ -748,11 +748,20 @@ class MedicalScreeningService:
         data: ScreeningRequirementUpdate,
     ) -> Optional[ScreeningRequirement]:
         """Update a screening requirement."""
-        requirement = await self.get_requirement(requirement_id, organization_id)
+        updates = data.model_dump(exclude_unset=True)
+        repricing = bool(
+            updates.keys() & {"standard_cost", "position_costs", "billing_cadence"}
+        )
+        # Locked first when the terms change: charging the held visits below
+        # locks records, and a record save locks its requirement before its
+        # record (_lock_linked_requirement). Taking the requirement after the
+        # records here would let the two deadlock.
+        requirement = await self.get_requirement(
+            requirement_id, organization_id, for_update=repricing
+        )
         if not requirement:
             return None
-        updates = data.model_dump(exclude_unset=True)
-        if updates.keys() & {"standard_cost", "position_costs", "billing_cadence"}:
+        if repricing:
             # A visit whose day has come but that no one has listed yet has
             # no charge, and would be priced when it gets one. Charge those
             # now, at the terms in force on their day, before the new terms
