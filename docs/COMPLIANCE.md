@@ -94,7 +94,6 @@ sites were enumerated from the AST, not grepped (app-review A9 pass 3,
 | Finance           | `record_advance_return` (cash handed back against a cash advance)                                 | recording officer vs. the member who owes it |
 | Storefront        | `record_payment`, `mark_order_paid`, `waive_order_payment`, `refund_order`, `update_order_status` | actor vs. the order's member                 |
 | Admin hours       | approve, bulk approve (unless the department sets `admin_hours.allow_self_approval`, see below)   | approver vs. the entry's owner               |
-| Inventory         | `review_write_off`, approving (denying your own request only withdraws it)                        | reviewer vs. requester                       |
 | Training          | manual `review_submission`                                                                        | reviewer vs. submitter                       |
 | Training          | crew-recorded entries: `review_submission`, `approve_crew_batch`                                  | reviewer vs. the officer who recorded it     |
 | Skills testing    | examine, validate, void, return                                                                   | examiner vs. candidate                       |
