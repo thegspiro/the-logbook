@@ -53,7 +53,6 @@ from app.models.apparatus import (
     Apparatus,
     ApparatusStatus,
     ApparatusStatusHistory,
-    CheckItemDeployedLot,
     CheckTemplateCompartment,
     CheckTemplateItem,
     EquipmentCheckTemplate,
@@ -74,6 +73,11 @@ from app.services.equipment_occasion_service import (
     is_recorded,
     is_under_way,
     settle,
+)
+from app.services.published_checklists import (
+    PublishedChecklists,
+    in_supply_use,
+    only,
 )
 from app.utils.apparatus_ref import ApparatusRef
 from app.utils.org_timezone import (
@@ -449,7 +453,9 @@ class EquipmentReadinessService:
             if self._templates_for(unit, by_apparatus, by_type)
         }
 
-    async def _load_templates(self, organization_id: str) -> Tuple[
+    async def _load_templates(
+        self, organization_id: str, *, supply_use: bool = False
+    ) -> Tuple[
         Dict[str, List[EquipmentCheckTemplate]],
         Dict[str, List[Any]],
         Dict[str, EquipmentCheckTemplate],
@@ -465,11 +471,18 @@ class EquipmentReadinessService:
         through. It holds only *active* templates, which is why a link to a
         deactivated checklist contributes no expected check rather than a
         permanently missed one.
+
+        ``supply_use`` also takes one being edited since it was published, for
+        what the trucks carry rather than what a crew owes.
         """
         result = await self.db.execute(
             select(EquipmentCheckTemplate).where(
                 EquipmentCheckTemplate.organization_id == organization_id,
-                EquipmentCheckTemplate.is_active.is_(True),
+                (
+                    in_supply_use()
+                    if supply_use
+                    else EquipmentCheckTemplate.is_active.is_(True)
+                ),
             )
         )
         by_apparatus: Dict[str, List[EquipmentCheckTemplate]] = {}
@@ -1173,11 +1186,17 @@ class EquipmentReadinessService:
                 )
                 .where(
                     EquipmentCheckTemplate.organization_id == organization_id,
-                    EquipmentCheckTemplate.is_active.is_(True),
+                    in_supply_use(),
                     EquipmentCheckTemplate.apparatus_id.is_(None),
                 )
             )
         ).all()
+        placed = only(
+            await PublishedChecklists(self.db).as_published(
+                [(item, str(tid)) for item, tid in placed]
+            ),
+            placed,
+        )
         counts: Dict[str, Dict[str, int]] = {}
         if not placed:
             return counts
@@ -1197,7 +1216,12 @@ class EquipmentReadinessService:
                 for lot in position.deployed_lots
                 if lot.quantity > 0 and lot.expiration_date
             ]
-            if position.has_expiration and position.expiration_date:
+            # Its own date is for units aboard with no lot recorded.
+            if (
+                not any(lot.quantity > 0 for lot in position.deployed_lots)
+                and position.has_expiration
+                and position.expiration_date
+            ):
                 dates.append(position.expiration_date)
             if any(when <= cutoff for when in dates):
                 bucket["expiring"] += 1
@@ -1221,11 +1245,9 @@ class EquipmentReadinessService:
         counts = await self._shared_supply_counts(organization_id, fleet, cutoff)
         result = await self.db.execute(
             select(
+                CheckTemplateItem,
                 EquipmentCheckTemplate.apparatus_id,
-                CheckTemplateItem.id,
-                CheckTemplateItem.has_expiration,
-                CheckTemplateItem.expiration_date,
-                CheckTemplateItem.restock_needed,
+                EquipmentCheckTemplate.id,
             )
             .join(
                 CheckTemplateCompartment,
@@ -1237,25 +1259,19 @@ class EquipmentReadinessService:
             )
             .where(
                 EquipmentCheckTemplate.organization_id == organization_id,
-                EquipmentCheckTemplate.is_active.is_(True),
+                in_supply_use(),
                 EquipmentCheckTemplate.apparatus_id.isnot(None),
             )
         )
-        rows = result.all()
+        found = result.all()
+        rows = only(
+            await PublishedChecklists(self.db).as_published(
+                [(item, str(tid)) for item, _, tid in found]
+            ),
+            found,
+        )
         if not rows:
             return counts
-
-        item_ids = [row[1] for row in rows]
-        lot_result = await self.db.execute(
-            select(CheckItemDeployedLot.template_item_id).where(
-                CheckItemDeployedLot.organization_id == organization_id,
-                CheckItemDeployedLot.template_item_id.in_(item_ids),
-                CheckItemDeployedLot.quantity > 0,
-                CheckItemDeployedLot.expiration_date.isnot(None),
-                CheckItemDeployedLot.expiration_date <= cutoff,
-            )
-        )
-        expiring_by_lot = {str(r) for r in lot_result.scalars().all()}
 
         # Templates key on the full apparatus id; the fleet keys on the shift's
         # polymorphic one. They are the same value for a full-Apparatus
@@ -1263,15 +1279,20 @@ class EquipmentReadinessService:
         # one, so this map is exact rather than lossy.
         by_full_id = {u.full_id: u.key for u in fleet.values() if u.full_id}
 
-        for apparatus_id, item_id, has_expiration, expiration, restock in rows:
+        for item, apparatus_id, _ in rows:
             key = by_full_id.get(str(apparatus_id))
             if key is None:
                 continue
             bucket = counts.setdefault(key, {"expiring": 0, "restock": 0})
-            soon = bool(has_expiration and expiration and expiration <= cutoff)
-            if soon or str(item_id) in expiring_by_lot:
+            aboard = [lot for lot in item.deployed_lots if lot.quantity > 0]
+            dates = (
+                [lot.expiration_date for lot in aboard]
+                if aboard
+                else [item.expiration_date if item.has_expiration else None]
+            )
+            if any(when is not None and when <= cutoff for when in dates):
                 bucket["expiring"] += 1
-            if restock:
+            if item.restock_needed:
                 bucket["restock"] += 1
         return counts
 

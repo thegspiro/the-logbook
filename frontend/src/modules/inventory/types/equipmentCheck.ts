@@ -129,6 +129,30 @@ export function soonestExpiration(item: CheckTemplateItem): string | undefined {
 }
 
 /**
+ * The line with its lot number and date read from the lots aboard.
+ *
+ * Its own pair describes units with no lot recorded, and is cleared once lots
+ * are. A reader of the pair alone would then show no date, and pass an expired
+ * unit, on exactly the lines whose stock is tracked best.
+ */
+export function withLotAboard(item: CheckTemplateItem): CheckTemplateItem {
+  const lots = item.lotsAboard ?? [];
+  const first = lots[0];
+  if (!first) return item;
+  const soonest = lots.reduce(
+    (found, lot) =>
+      lot.expirationDate && (!found.expirationDate || lot.expirationDate < found.expirationDate) ? lot : found,
+    first
+  );
+  const { lotNumber: _lotNumber, expirationDate: _expirationDate, ...line } = item;
+  return {
+    ...line,
+    ...(soonest.lotNumber ? { lotNumber: soonest.lotNumber } : {}),
+    ...(soonest.expirationDate ? { hasExpiration: true, expirationDate: soonest.expirationDate } : {}),
+  };
+}
+
+/**
  * Whether a crew may date the replacement unit they put in on this line.
  *
  * Only a Date line the inventory does not track. A linked line, or one with
@@ -671,6 +695,11 @@ export interface EquipmentCheckTemplateUpdate {
   assigned_positions?: string[] | undefined;
   is_active?: boolean | undefined;
   sort_order?: number | undefined;
+  /**
+   * With `is_active: false`: this save starts an edit, so the supply views
+   * keep the version last published. Without it, the checklist is out of use.
+   */
+  draft_edit?: boolean | undefined;
 }
 
 // ============================================================================

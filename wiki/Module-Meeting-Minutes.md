@@ -397,7 +397,8 @@ attended or was on leave, by the same rule _(2026-12-22, MM7-9)_.
   (`GET /meetings/waiver-requests/series-eligibility`), and the event's
   **Attendance** tab shows **Excuse pending**, **Excused**, **Excuse denied**
   or **Excuse expired** beside a Not Going line, never the reason. One
-  left on Not going without a request is reminded once, 24 hours before the deadline (or
+  left on Not going without a request is reminded once for each deadline (a moved
+  meeting is reminded about again, MM7-10, 2026-12-22), 24 hours before it (or
   within 15 minutes of a decline made later than that), in the app and by email (Event reminders), by the
   `attendance_waiver_decline_reminders` task. The member guide is
   [Events & Meetings](https://github.com/thegspiro/the-logbook/blob/main/docs/training/04-events-meetings.md#business-meeting-waiver-requests-the-screens-2026-11-13).

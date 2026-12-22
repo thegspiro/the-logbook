@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**474 tables · 7173 columns · 1571 foreign keys**
+**474 tables · 7179 columns · 1572 foreign keys**
 
 ---
 
@@ -58,7 +58,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | Table | Model | Columns | Purpose |
 |---|---|---|---|
 | [`admin_hours_categories`](#admin_hours_categories) | `AdminHoursCategory` | 14 | Defines the types of administrative work members can log hours for. |
-| [`admin_hours_entries`](#admin_hours_entries) | `AdminHoursEntry` | 18 | Records a single session of administrative work by a member. |
+| [`admin_hours_entries`](#admin_hours_entries) | `AdminHoursEntry` | 20 | Records a single session of administrative work by a member. |
 | [`event_hour_mappings`](#event_hour_mappings) | `EventHourMapping` | 10 | Maps event types/custom categories to admin hours categories. |
 
 ### Analytics
@@ -93,14 +93,14 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`apparatus_status_history`](#apparatus_status_history) | `ApparatusStatusHistory` | 9 | History of status changes for apparatus |
 | [`apparatus_statuses`](#apparatus_statuses) | `ApparatusStatus` | 17 | Apparatus Status model for tracking vehicle availability |
 | [`apparatus_types`](#apparatus_types) | `ApparatusType` | 14 | Apparatus Type model for categorizing vehicles |
-| [`check_item_deployed_lots`](#check_item_deployed_lots) | `CheckItemDeployedLot` | 12 | A lot physically on the apparatus for one checklist position. |
-| [`check_item_truck_stock`](#check_item_truck_stock) | `CheckItemTruckStock` | 13 | What one truck carries at one position of a checklist trucks share. |
+| [`check_item_deployed_lots`](#check_item_deployed_lots) | `CheckItemDeployedLot` | 13 | A lot physically on the apparatus for one checklist position. |
+| [`check_item_truck_stock`](#check_item_truck_stock) | `CheckItemTruckStock` | 14 | What one truck carries at one position of a checklist trucks share. |
 | [`check_template_compartments`](#check_template_compartments) | `CheckTemplateCompartment` | 13 | A named section/area within a checklist template. |
 | [`check_template_items`](#check_template_items) | `CheckTemplateItem` | 28 | An individual item to check within a compartment. |
 | [`driver_exceptions`](#driver_exceptions) | `DriverException` | 17 | A chief-approved, time-boxed exception to the EVOC driving requirement. |
 | [`equipment_check_bulk_delete_requests`](#equipment_check_bulk_delete_requests) | `EquipmentCheckBulkDeleteRequest` | 7 | Durable result ledger for retry-safe atomic template-item deletion. |
 | [`equipment_check_bulk_requests`](#equipment_check_bulk_requests) | `EquipmentCheckBulkRequest` | 7 | Durable idempotency ledger for atomic template-item batches. |
-| [`equipment_check_templates`](#equipment_check_templates) | `EquipmentCheckTemplate` | 15 | Master template for an equipment checklist. |
+| [`equipment_check_templates`](#equipment_check_templates) | `EquipmentCheckTemplate` | 16 | Master template for an equipment checklist. |
 | [`evoc_levels`](#evoc_levels) | `EvocLevel` | 13 | Organization-configurable EVOC (Emergency Vehicle Operator Course) levels. |
 | [`template_change_logs`](#template_change_logs) | `TemplateChangeLog` | 11 | Granular audit trail for equipment check template edits. |
 
@@ -128,7 +128,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 |---|---|---|---|
 | [`attendance_waiver_attachments`](#attendance_waiver_attachments) | `AttendanceWaiverAttachment` | 10 | A file a member filed with their request, when the policy takes them. |
 | [`attendance_waiver_closing_reminders`](#attendance_waiver_closing_reminders) | `AttendanceWaiverClosingReminder` | 7 | One warning that a pending request is about to close undecided |
-| [`attendance_waiver_decline_reminders`](#attendance_waiver_decline_reminders) | `AttendanceWaiverDeclineReminder` | 7 | One reminder to ask to be excused, sent or being sent, to a member who |
+| [`attendance_waiver_decline_reminders`](#attendance_waiver_decline_reminders) | `AttendanceWaiverDeclineReminder` | 8 | One reminder to ask to be excused, sent or being sent, to a member who |
 | [`attendance_waiver_email_sends`](#attendance_waiver_email_sends) | `AttendanceWaiverEmailSend` | 8 | One email sent, or being sent, about one decision-log row. |
 | [`attendance_waiver_request_actions`](#attendance_waiver_request_actions) | `AttendanceWaiverRequestAction` | 7 | The decision log: one row per thing that happened to a request. |
 | [`attendance_waiver_requests`](#attendance_waiver_requests) | `AttendanceWaiverRequest` | 23 | One member's request to be excused from one session. |
@@ -1112,6 +1112,8 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `clock_out_at` | DATETIME | yes |  |  |  |
 | `duration_minutes` | INTEGER | yes |  |  |  |
 | `description` | TEXT | yes |  |  |  |
+| `system_note` | TEXT | yes |  |  |  |
+| `times_changed_by_member` | BOOL | no |  | `0` |  |
 | `entry_method` | ENUM(`qr_scan`, `nfc_station`, `manual`, `event_attendance`, `import`, `crr_activity`) | no |  | `'manual'` |  |
 | `source_event_id` | VARCHAR(36) | yes | FK |  | → `events.id` ON DELETE SET NULL |
 | `source_rsvp_id` | VARCHAR(36) | yes | FK, IDX |  | → `event_rsvps.id` ON DELETE SET NULL |
@@ -1884,6 +1886,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `template_item_id` | VARCHAR(36) | no | FK, IDX |  | → `check_template_items.id` ON DELETE CASCADE |
 | `truck_stock_id` | VARCHAR(36) | yes | FK, IDX |  | → `check_item_truck_stock.id` ON DELETE CASCADE |
 | `inventory_lot_id` | VARCHAR(36) | yes | FK |  | → `inventory_lots.id` ON DELETE SET NULL |
+| `inventory_item_id` | VARCHAR(36) | yes | FK, IDX |  | → `inventory_items.id` ON DELETE SET NULL |
 | `lot_number` | VARCHAR(100) | yes |  |  |  |
 | `expiration_date` | DATE | yes |  |  |  |
 | `quantity` | INTEGER | no |  | `0` |  |
@@ -1895,6 +1898,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 **Indexes**
 
 - `idx_deployed_lot_item_exp` (`template_item_id`, `expiration_date`)
+- `ix_check_item_deployed_lots_inventory_item_id` (`inventory_item_id`)
 - `ix_check_item_deployed_lots_organization_id` (`organization_id`)
 - `ix_check_item_deployed_lots_template_item_id` (`template_item_id`)
 - `ix_check_item_deployed_lots_truck_stock_id` (`truck_stock_id`)
@@ -1918,6 +1922,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `restock_reported_at` | DATETIME | yes |  |  |  |
 | `restock_reported_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `restock_note` | TEXT | yes |  |  |  |
+| `lots_recorded` | BOOL | no |  | `0` |  |
 | `created_at` | DATETIME | yes |  | `now()` |  |
 | `updated_at` | DATETIME | yes |  | `now()` |  |
 
@@ -2097,6 +2102,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `is_active` | BOOL | no |  | `False` |  |
 | `sort_order` | INTEGER | no |  | `0` |  |
 | `content_revision` | INTEGER | no |  | `1` |  |
+| `published_items` | JSON | yes |  |  |  |
 | `created_at` | DATETIME | yes |  | `now()` |  |
 | `updated_at` | DATETIME | yes |  | `now()` |  |
 | `created_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
@@ -2434,7 +2440,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 **AttendanceWaiverDeclineReminder** · `app/models/attendance_waiver.py`
 
-> One reminder to ask to be excused, sent or being sent, to a member who answered Not going to a session that counts against them (owner decision, 2026-11-30: 24 hours before the request deadline, or at once when the decline comes later). **The idempotency key is ``(event_id, user_id, workflow)``**, unique: a member is reminded about a session once, however often their RSVP changes and however many sweeps or workers see it (CLAUDE.md pitfall #36). The sweep claims the row before the email goes out, so a second run, or a second worker racing the first, finds the claim and sends nothing. ``sent_at`` is NULL while the send is in flight; a process that dies between claiming and sending leaves the claim in place and that reminder is not sent (at most once): the event page and the decline itself already offered the request, so a lost reminder loses a nudge, never the option. A member who declines and unticks "Ask to be excused" is recorded the same way, with ``sent_at`` left NULL (owner decision 2026-12-05): they answered the question the reminder would ask (``record_declined_without_asking``). There is no request row to hang this on, which is why it is not an ``AttendanceWaiverEmailSend``: the member has, by definition, not asked. Every reference cascades: a reminder about a deleted event, member or department has nothing left to say.
+> One reminder to ask to be excused, sent or being sent, to a member who answered Not going to a session that counts against them (owner decision, 2026-11-30: 24 hours before the request deadline, or at once when the decline comes later). **The idempotency key is ``(event_id, user_id, workflow, deadline_at)``**, unique: a member is reminded about a session once for each request deadline, however often their RSVP changes and however many sweeps or workers see it (CLAUDE.md pitfall #36). A session that moves has a new deadline, so it is reminded about again (owner decision MM7-10, 2026-12-16): the time the first reminder stated is no longer true. The sweep claims the row before the email goes out, so a second run, or a second worker racing the first, finds the claim and sends nothing. ``sent_at`` is NULL while the send is in flight; a process that dies between claiming and sending leaves the claim in place and that reminder is not sent (at most once): the event page and the decline itself already offered the request, so a lost reminder loses a nudge, never the option. A member who declines and unticks "Ask to be excused" is recorded the same way, with ``sent_at`` left NULL (owner decision 2026-12-05): they answered the question the reminder would ask (``record_declined_without_asking``). That answer too is about the session as it stood, and a moved session asks it again. There is no request row to hang this on, which is why it is not an ``AttendanceWaiverEmailSend``: the member has, by definition, not asked. Every reference cascades: a reminder about a deleted event, member or department has nothing left to say.
 
 | Column | Type | Null | Key | Default | References |
 |---|---|---|---|---|---|
@@ -2443,6 +2449,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `workflow` | ENUM(`training_session`, `business_meeting`) | no |  |  |  |
 | `event_id` | VARCHAR(36) | no | FK |  | → `events.id` ON DELETE CASCADE |
 | `user_id` | VARCHAR(36) | no | FK, IDX |  | → `users.id` ON DELETE CASCADE |
+| `deadline_at` | DATETIME | no |  |  |  |
 | `sent_at` | DATETIME | yes |  |  |  |
 | `created_at` | DATETIME | no |  | `now()` |  |
 
@@ -2453,7 +2460,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 **Constraints**
 
-- UNIQUE `uq_attendance_waiver_decline_reminders_session_member` (`event_id`, `user_id`, `workflow`)
+- UNIQUE `uq_attendance_waiver_decline_reminders_member_deadline` (`event_id`, `user_id`, `workflow`, `deadline_at`)
 
 ### `attendance_waiver_email_sends`
 
@@ -16791,10 +16798,11 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `training_records` | `source_event_id` | SET NULL | yes |
 | `training_sessions` | `event_id` | CASCADE | no |
 
-### → `inventory_items` (23 references)
+### → `inventory_items` (24 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
+| `check_item_deployed_lots` | `inventory_item_id` | SET NULL | yes |
 | `check_template_items` | `inventory_item_id` | SET NULL | yes |
 | `checkout_records` | `item_id` | CASCADE | no |
 | `departure_clearance_items` | `item_id` | SET NULL | yes |

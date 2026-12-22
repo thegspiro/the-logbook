@@ -604,7 +604,7 @@ all read `getEventUrgency`, so they agree.
   an approved leave of absence" (`declineNoteDefault`, also used for a
   meeting refused with `on_leave`), **Ask to be excused** starts unticked,
   and no decline reminder is sent. A member left on Not going without a request is reminded once,
-  24 hours before the request deadline, by the 15-minute
+  and again if the event moves (MM7-10, 2026-12-22), 24 hours before the request deadline, by the 15-minute
   `attendance_waiver_decline_reminders` task — see
   `backend/app/docs/TRAINING_WAIVERS.md`, "Reminder after a decline".
 - **Declining a whole series** _(2026-12-05, #4973)_. With **Apply to all

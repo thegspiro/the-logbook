@@ -3505,12 +3505,17 @@ Build checklists in the **Template builder**, from the checklist console.
   **Leave this checklist unpublished?**, with **Stay here** and **Leave
   unpublished**.
 
-  > **Check it yourself (EC2-41, decided, not yet built).** While a checklist
-  > is unpublished, that truck's stock also drops out of **Expiring on
-  > Apparatus**, the supply overview and the weekly supply email, so an
-  > expiring or short item on it is not reported. Publish again as soon as the
-  > edit is done. The owner decided on 2026-12-15 that these views will read
-  > the last published version instead.
+  > **The truck's stock stays reported while you edit** _(2026-12-22)_.
+  > **Expiring on Apparatus**, the supply overview and the weekly supply email
+  > go on reading the version last published: its items, their names and their
+  > targets. Counts, lots and dates are always what is aboard now. Your changes
+  > to the wording and targets appear there when you publish. An item you
+  > delete leaves those lists at once, because its count and lots go with it.
+  >
+  > Turning a checklist off from the checklist list is different. It takes the
+  > checklist out of use, and its stock leaves those lists. A checklist that
+  > was already unpublished on the day of this update shows no stock until it
+  > is published again.
 
 - **It says which vehicles a checklist reaches**: "Used on …". When it reaches
   none, it warns: "Not tied to a vehicle — crews will only see it on shifts
@@ -3833,13 +3838,11 @@ total. Gear is unchanged: it is still judged on the shelf alone.
   compartment and links to that apparatus's inventory, where the swap and
   restock are done.
 
-> **Check it yourself (EC2-38, decided, not yet built).** Using a lot up, or correcting a
-> mistyped lot date, does not change the item's own expiry date on the
-> checklist, and the supply views fall back to it. A position with nothing
-> left can then still show as expiring, and the weekly email can count a
-> corrected lot as one to restock. Correct the item's own expiry date on the
-> checklist as well. The owner decided on 2026-12-15 that once an item has had
-> any lot, its own date will no longer be used.
+> **An item's own lot and date end where its lots begin** _(2026-12-22)_. The
+> lot number and date typed on a checklist item describe units aboard before
+> any lot was recorded. Once a lot is swapped in or added, the lots aboard are
+> the only record, so an item whose last lot is used up no longer shows as
+> expiring, and a corrected lot date is corrected everywhere.
 
 ![The Expiring tab of Medical Supplies with Look ahead set to 90 days: the recalled Nasal Cannula lot listed first and marked Recalled, then shelf lots and the stock on trucks, each truck row naming its apparatus and compartment with a Swap or restock link](./images/05-154-medical-expiring-lookahead.png)
 
@@ -3954,6 +3957,10 @@ delivery of the same lot.
    example the manufacturer's notice number) and select **Recall lot**.
 
    ![The Recall this lot dialog for Hemostatic Gauze lot HG-2607, saying the units stop counting as stock and cannot be swapped onto a truck, with a reason typed and Recall lot](./images/05-143-recall-lot-dialog.png)
+
+A recall follows the units, not the checklist's wording _(2026-12-22)_. If a
+checklist item has since been linked to a different supply, or to none, the
+units already aboard are still found under the supply they are.
 
 **While a lot is recalled:**
 

@@ -603,8 +603,16 @@ resolves by apparatus.
   when it reaches none.
 - **Editing a live checklist unpublishes it**; the builder shows a banner
   with **Publish now** and asks before leaving. The supply overview, Expiring
-  on Apparatus and the weekly supply email filter on active checklists, so the
-  truck's stock is unreported until it is republished (EC2-41; decided 2026-12-15, not yet built: the supply views read the last published version).
+  on Apparatus and the weekly supply email go on reading the version last
+  published (EC2-41, 2026-12-22): `equipment_check_templates.published_items`
+  holds each line's name, link and targets, written on publish by
+  `services/published_checklists.py`; counts, lots and dates are read live.
+  `is_active: false` without `draft_edit: true` takes a checklist out of use
+  and clears it.
+- **Lots are the record of what is aboard** _(2026-12-22)_. A position's own
+  `lot_number` and `expiration_date` are cleared once a lot is recorded there
+  (EC2-38), and each deployed lot carries its own `inventory_item_id`, which a
+  recall is matched on after the position is linked elsewhere (EC2-39).
 - **Cloning** a checklist or a compartment copies each item's configuration and
   leaves `serial_number`, `lot_number` and `expiration_date` empty (EC2-37,
   2026-12-22).

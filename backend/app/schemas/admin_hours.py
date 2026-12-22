@@ -128,6 +128,10 @@ class AdminHoursEntryResponse(UTCResponseBase):
     clock_out_at: Optional[datetime] = None
     duration_minutes: Optional[int] = None
     description: Optional[str] = None
+    # What the system did to the session; the member cannot edit it.
+    system_note: Optional[str] = None
+    # The member changed the times of a session they did not enter by hand.
+    times_changed_by_member: bool = False
     entry_method: str
     status: str
     approved_by: Optional[str] = None

@@ -67,6 +67,7 @@ const MANUAL_FIELD_IDS: Record<ManualField, string> = {
   description: 'manual-description',
 };
 import { entryMethodLabel } from '../utils/entryMethod';
+import { EntrySystemMarks } from '../components/EntrySystemMarks';
 import { entryStatusLabel } from '../utils/entryStatus';
 
 const PAGE_SIZE = 20;
@@ -1068,6 +1069,7 @@ const AdminHoursPage: React.FC = () => {
                       {formatDate(entry.clockInAt, tz)} | {formatDuration(entry.durationMinutes)} |{' '}
                       {entryMethodLabel(entry.entryMethod)}
                     </div>
+                    <EntrySystemMarks entry={entry} />
                     {entry.description && <p className="text-theme-text-muted truncate text-sm">{entry.description}</p>}
                     {entry.rejectionReason && (
                       <p className="mt-0.5 text-sm text-red-700 dark:text-red-400">

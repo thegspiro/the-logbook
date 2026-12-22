@@ -80,6 +80,7 @@ import {
   normalizeCheckType,
   canRecordReplacementDate,
   soonestExpiration,
+  withLotAboard,
   submitterMaySwap,
   passFloor,
   targetQuantity,
@@ -720,8 +721,8 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
         return { ...item, hasExpiration: true, expirationDate: replaced, ...(lot ? { lotNumber: lot } : {}) };
       }
       const o = swapOverrides[item.id];
-      if (!o) return item;
-      return {
+      if (!o) return withLotAboard(item);
+      return withLotAboard({
         ...item,
         ...(o?.lotNumber !== undefined ? { lotNumber: o.lotNumber } : {}),
         ...(o?.expirationDate !== undefined ? { hasExpiration: true, expirationDate: o.expirationDate } : {}),
@@ -729,7 +730,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
         // aboard, so overriding only the scalar date left a replaced item
         // reading EXPIRED off the box that had just been taken off the truck.
         ...(o?.lotsAboard !== undefined ? { lotsAboard: o.lotsAboard } : {}),
-      };
+      });
     },
     [swapOverrides, results]
   );

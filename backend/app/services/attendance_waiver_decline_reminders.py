@@ -6,7 +6,9 @@ to a training session or business meeting that counts against them, and who
 has not asked to be excused, is reminded 24 hours before the request deadline
 the department chose; a member who declines later than that is reminded at
 once. Decliners only: a member who never answered is not reminded. Once per
-member per session.
+member per session and deadline: a session that moves, or a department that
+changes when requests close, gives a new deadline and a fresh reminder (owner
+decision MM7-10, 2026-12-16).
 
 Who is owed one is the engine's eligibility answer (``_assess``), the same one
 the event page's card and the RSVP form read (CLAUDE.md pitfall #29): the
@@ -24,7 +26,7 @@ from datetime import datetime, timedelta
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from loguru import logger
-from sqlalchemy import and_, select, update
+from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -54,6 +56,16 @@ REMINDER_LEAD = timedelta(hours=24)
 REMINDER_CATEGORY = "attendance_waiver_decline_reminder"
 
 _DEADLINE_FORMAT = "%A, %B %d, %Y at %I:%M %p"
+
+
+def _stored(moment: datetime) -> datetime:
+    """``moment`` as the database keeps it: UTC, to the whole second.
+
+    The deadline is part of the key a second sweep looks for, so both sides
+    are cut to the precision a DATETIME column has rather than compared at
+    whatever precision an event not yet re-read carries.
+    """
+    return engine._utc(moment).replace(microsecond=0)
 
 
 def reminder_notice(
@@ -99,7 +111,7 @@ def reminder_notice(
         )
     sentences.append(
         f"If you can make it after all, update your RSVP instead. You will not "
-        f"be reminded about this {noun} again."
+        f"be reminded about this {noun} again unless its deadline changes."
     )
     return subject, sentences
 
@@ -119,7 +131,7 @@ class AttendanceWaiverDeclineReminders:
         ``organization_ids``, for a manual run of one).
 
         Idempotent (pitfall #36): each reminder claims its
-        ``(event, member, workflow)`` row, committed, before anything is sent,
+        ``(event, member, workflow, deadline)`` row, committed, before anything is sent,
         and the unique key refuses a second claim, so a second run, or a
         second worker, sends nothing.
 
@@ -203,7 +215,7 @@ class AttendanceWaiverDeclineReminders:
         now: datetime,
     ) -> List[Tuple[str, str, Optional[str]]]:
         """The (event, member, event title) rows whose window is open and who are still on
-        Not going with no reminder yet: a superset of who is owed one, which
+        Not going with no reminder yet for that deadline: a superset of who is owed one, which
         ``_remind`` narrows with the engine's answer.
 
         The window is ``deadline - 24h <= now < deadline``. The deadline is
@@ -216,20 +228,17 @@ class AttendanceWaiverDeclineReminders:
             measured, shift = Event.start_datetime, timedelta(0)
         else:
             measured, shift = Event.end_datetime, offset
-        reminded = AttendanceWaiverDeclineReminder
         rows = (
             await self.db.execute(
-                select(EventRSVP.event_id, EventRSVP.user_id, Event.title)
+                select(
+                    EventRSVP.event_id,
+                    EventRSVP.user_id,
+                    Event.title,
+                    Event.start_datetime,
+                    Event.end_datetime,
+                )
                 .join(Event, Event.id == EventRSVP.event_id)
                 .join(User, User.id == EventRSVP.user_id)
-                .outerjoin(
-                    reminded,
-                    and_(
-                        reminded.event_id == EventRSVP.event_id,
-                        reminded.user_id == EventRSVP.user_id,
-                        reminded.workflow == spec.workflow,
-                    ),
-                )
                 .where(
                     EventRSVP.organization_id == org_id,
                     Event.organization_id == org_id,
@@ -242,12 +251,37 @@ class AttendanceWaiverDeclineReminders:
                     EventRSVP.status == RSVPStatus.NOT_GOING,
                     User.status.in_(ACTIVE_ACCOUNT_STATUSES),
                     User.deleted_at.is_(None),
-                    reminded.id.is_(None),
                 )
                 .order_by(measured, EventRSVP.event_id, EventRSVP.user_id)
             )
         ).all()
-        return [(str(r.event_id), str(r.user_id), r.title) for r in rows]
+        if not rows:
+            return []
+        reminded = AttendanceWaiverDeclineReminder
+        settled = {
+            (str(event_id), str(user_id), _stored(deadline))
+            for event_id, user_id, deadline in await self.db.execute(
+                select(reminded.event_id, reminded.user_id, reminded.deadline_at).where(
+                    reminded.organization_id == org_id,
+                    reminded.workflow == spec.workflow,
+                    reminded.event_id.in_({r.event_id for r in rows}),
+                )
+            )
+        }
+        return [
+            (str(r.event_id), str(r.user_id), r.title)
+            for r in rows
+            if (
+                str(r.event_id),
+                str(r.user_id),
+                _stored(
+                    engine.deadline_from(
+                        policy.deadline, r.start_datetime, r.end_datetime
+                    )
+                ),
+            )
+            not in settled
+        ]
 
     async def _remind(
         self,
@@ -300,6 +334,7 @@ class AttendanceWaiverDeclineReminders:
                 workflow=service.workflow,
                 event_id=event_id,
                 user_id=user_id,
+                deadline_at=_stored(deadline),
             )
         )
         try:
@@ -370,6 +405,9 @@ async def record_declined_without_asking(
     second call a no-op (CLAUDE.md pitfall #36). Returns whether a row was
     written. Commits.
 
+    The answer is kept against the session's request deadline, like the
+    reminder itself: a session that then moves is asked about again (MM7-10).
+
     Each workflow answers only for its own kind of event (EV2-45): a claim
     for a meeting recorded through the training route raises
     ``ValueError`` rather than settling the wrong reminder.
@@ -378,7 +416,7 @@ async def record_declined_without_asking(
     spec = SPECS[workflow]
     declined = (
         await db.execute(
-            select(Event.event_type)
+            select(Event.event_type, Event.start_datetime, Event.end_datetime)
             .join(EventRSVP, Event.id == EventRSVP.event_id)
             .where(
                 EventRSVP.event_id == str(event_id),
@@ -388,11 +426,12 @@ async def record_declined_without_asking(
                 EventRSVP.status == RSVPStatus.NOT_GOING,
             )
         )
-    ).scalar_one_or_none()
+    ).one_or_none()
     if declined is None:
         return False
-    if declined != spec.event_type:
+    if declined.event_type != spec.event_type:
         raise ValueError(f"This answer is only for a {spec.session_noun}.")
+    policy = await AttendanceWaiverService(db, workflow).get_policy(org_id)
     db.add(
         AttendanceWaiverDeclineReminder(
             id=generate_uuid(),
@@ -400,6 +439,11 @@ async def record_declined_without_asking(
             workflow=workflow,
             event_id=str(event_id),
             user_id=str(member.id),
+            deadline_at=_stored(
+                engine.deadline_from(
+                    policy.deadline, declined.start_datetime, declined.end_datetime
+                )
+            ),
         )
     )
     try:

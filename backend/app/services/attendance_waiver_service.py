@@ -418,9 +418,14 @@ def deadline_for(preset: str, event: Event) -> datetime:
 
     A request must arrive strictly before it.
     """
+    return deadline_from(preset, event.start_datetime, event.end_datetime)
+
+
+def deadline_from(preset: str, start: datetime, end: datetime) -> datetime:
+    """``deadline_for`` for a session known by its times alone."""
     if preset in _DEADLINE_OFFSETS:
-        return _utc(event.end_datetime) + _DEADLINE_OFFSETS[preset]
-    return _utc(event.start_datetime)
+        return _utc(end) + _DEADLINE_OFFSETS[preset]
+    return _utc(start)
 
 
 # An undecided request closes on its own (owner decision, 2026-11-13): "seven

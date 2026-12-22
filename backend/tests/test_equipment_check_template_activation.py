@@ -112,7 +112,9 @@ async def test_activation_succeeds_after_blocking_configuration_is_complete():
     db = SimpleNamespace(commit=AsyncMock(), flush=AsyncMock())
     service = EquipmentCheckService(db)
     service._record_occasions = AsyncMock()
+    db.scalars = AsyncMock(return_value=SimpleNamespace(all=lambda: []))
     template = SimpleNamespace(
+        id="template-1",
         name="Engine check",
         is_active=False,
         apparatus_id=None,

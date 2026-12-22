@@ -19,6 +19,7 @@ import { addHoursExact, syncEndToStartExact, resolveEndUtc, type DerivedEndTime 
 import { NOTE_MAX_LENGTH } from './categoryFields';
 import QuickDurationButtons from './QuickDurationButtons';
 import { entryMethodLabel } from '../utils/entryMethod';
+import { EntrySystemMarks } from './EntrySystemMarks';
 import { LoadFailedNotice } from '../../../components/training/LoadFailedNotice';
 
 const PendingReviewTab: React.FC = () => {
@@ -449,6 +450,7 @@ const PendingReviewTab: React.FC = () => {
                           <span className="mx-2">|</span>
                           <span>{entryMethodLabel(entry.entryMethod)}</span>
                         </div>
+                        <EntrySystemMarks entry={entry} />
                         {entry.description && <p className="text-theme-text-muted mt-1 text-sm">{entry.description}</p>}
                       </div>
                     </div>
