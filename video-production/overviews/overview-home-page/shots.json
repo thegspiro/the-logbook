@@ -67,7 +67,7 @@
         "The schedule shows which shifts still need people.",
         "A member finds an open seat, and takes it."
       ],
-      "speak": "The rest of the department works the same way. The schedule shows, which shifts still need people. A member finds an open seat, and takes it."
+      "speak": "The rest of the department works the same way. The schedule shows, which [[ʃˈɪfts, ]] still need people. A member finds an open seat, and takes it."
     },
     {
       "id": "s09",
