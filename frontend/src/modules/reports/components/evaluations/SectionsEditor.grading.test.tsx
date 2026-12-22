@@ -169,3 +169,17 @@ describe('SectionsEditor removing an item', () => {
     await waitFor(() => expect(changed.mock.lastCall?.[0].sections[0]?.items).toEqual([]));
   });
 });
+
+describe('SectionsEditor section weight', () => {
+  it('stores a typed decimal as a whole number, which is all the backend accepts', async () => {
+    const changed = vi.fn<(d: TemplateDefinition) => void>();
+    const user = userEvent.setup();
+    renderWithRouter(<Harness onChange={changed} />);
+
+    const weight = screen.getByLabelText('Section weight in overall (%)');
+    await user.clear(weight);
+    await user.type(weight, '33.4');
+
+    expect(changed.mock.lastCall?.[0].sections[0]?.weight).toBe(33);
+  });
+});
