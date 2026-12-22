@@ -1,0 +1,68 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/22-quartermaster-guide.md — EPISODE 11",
+  "series": "The Quartermaster's Guide",
+  "chapter": "Episode 11",
+  "title": "Damaged, Lost and Who Pays",
+  "callout": "A charge is a note, not a bill.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Damaged",
+      "say": "One flashlight got run over at a fire. One got left on a picnic table. Those are two different conversations, and the first one shouldn't cost anybody a dime."
+    },
+    {
+      "id": "damaged",
+      "say": "When you receive a return notice and mark it damaged, a new choice shows up, called Safety follow-up. Most of the time, leave it on Automatic. That sends the gear where it should go."
+    },
+    {
+      "id": "charge",
+      "section": "When the member pays",
+      "say": "Does your department charge for gear that was misused? For counted items, like shirts, choose Charge review. It then shows up on the Charges page."
+    },
+    {
+      "id": "decide",
+      "say": "There, you decide. Charge fills in what the item cost, and you can change the amount. Waive means they owe nothing. Read it twice. Once you've decided, you can't change it on that page."
+    },
+    {
+      "id": "bill",
+      "say": "Know this too. The Logbook writes the charge down. It doesn't send a bill, and it doesn't take the money. Tell your treasurer.",
+      "speak": "Know this too. The Log Book writes the charge down. It doesn't send a bill, and it doesn't take the money. Tell your treasurer."
+    },
+    {
+      "id": "lost",
+      "section": "Lost",
+      "say": "Lost gear never comes back, so there's no return to receive. If it has its own serial number, open the item, and unassign it."
+    },
+    {
+      "id": "status",
+      "say": "Then find it on the Items list, tick it, press Change Status, and pick Lost."
+    },
+    {
+      "id": "loan",
+      "section": "A lost loan",
+      "say": "Was it a loan? Then there's no Unassign. Check it in from Temporary Loans first, and write in the notes that it's lost. That closes the loan, and stops the reminders."
+    },
+    {
+      "id": "loanlost",
+      "say": "Then change the status to Lost, right away, because checking it in can put it back on the shelf."
+    },
+    {
+      "id": "off",
+      "say": "Now it's off their record, and nobody goes looking for it on the shelf. If it has to be written off, that's a separate step, and it's in the inventory manager's series."
+    },
+    {
+      "id": "today",
+      "say": "Do it the same day. And if it was a radio, tell your chief before you do any of this."
+    }
+  ]
+}

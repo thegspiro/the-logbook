@@ -1,0 +1,54 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/22-quartermaster-guide.md — EPISODE 6",
+  "series": "The Quartermaster's Guide",
+  "chapter": "Episode 6",
+  "title": "Answer a Gear Request",
+  "callout": "Review notes go to the member.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Read it",
+      "say": "Somebody's gloves wore through, and they asked for new ones from their phone. Nobody caught you in the parking lot. It's written down, and it's waiting for you."
+    },
+    {
+      "id": "list",
+      "say": "Open Gear Requests. It starts on Pending, the ones nobody has answered. Press Review."
+    },
+    {
+      "id": "read",
+      "say": "You'll see what they asked for, how many, what size, and whether you have it."
+    },
+    {
+      "id": "answers",
+      "section": "Three answers",
+      "say": "You've got three answers. If it's on the shelf, press Approve and fulfill now. If the answer's yes but you don't have it, press Approve for later. And if it's no, press Deny."
+    },
+    {
+      "id": "notes",
+      "say": "Whatever you write in Review Notes, the member will see. So if it's a no, say why. You got two pairs in March is a lot easier to hear than nothing."
+    },
+    {
+      "id": "fulfill",
+      "section": "Finish it",
+      "say": "Now fulfill it. Say how it's going out: a loan, an assignment or an issuance. Pick the item, check the quantity, and press Fulfill Request."
+    },
+    {
+      "id": "done",
+      "say": "Now it's on their record, and the request says Issued."
+    },
+    {
+      "id": "halfway",
+      "say": "Don't stop halfway. If you press Approve and fulfill now, and then get called away, the member hasn't been told anything yet. They hear from us when the gear is issued. So come back and finish it."
+    }
+  ]
+}

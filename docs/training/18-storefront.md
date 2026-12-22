@@ -53,6 +53,9 @@ record and hard to lose track of.
 
 ## Store Overview
 
+<!-- video: 22-quartermaster-14-store.mp4 -->
+<!-- /video -->
+
 Members select **Department Store** in the sidebar. The entry appears only when
 the store module is turned on for your department.
 

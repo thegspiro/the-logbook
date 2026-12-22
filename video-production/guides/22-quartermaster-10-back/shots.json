@@ -1,0 +1,60 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/22-quartermaster-guide.md — EPISODE 10",
+  "series": "The Quartermaster's Guide",
+  "chapter": "Episode 10",
+  "title": "Taking Gear Back",
+  "callout": "Record what you see, not what you're told.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "They told you first",
+      "say": "A bag shows up on your counter, with a sticky note that says, Old stuff. Somewhere in there is a sixteen hundred dollar coat. Let's get it off somebody's record the right way."
+    },
+    {
+      "id": "notice",
+      "say": "Look in Return Requests first. Members can tell you ahead of time that something's coming back. If there's a notice, use it."
+    },
+    {
+      "id": "see",
+      "say": "Say what condition you see. Not what they said. What you see. For a coat or a radio, scan the barcode, so The Logbook knows it's the same one.",
+      "speak": "Say what condition you see. Not what they said. What you see. For a coat or a radio, scan the barcode, so The Log Book knows it's the same one."
+    },
+    {
+      "id": "counted",
+      "say": "For counted things, like gloves, count them and type the number."
+    },
+    {
+      "id": "nonotice",
+      "section": "They didn't tell you",
+      "say": "No notice? Go to Members, find their row, and press Return. You'll see everything they have. Tick only what's in the bag. If they only brought back a helmet, just tick the helmet."
+    },
+    {
+      "id": "slow",
+      "say": "Now slow down, because everything you tick starts out as Good. Pick up each piece, and look at it, before you leave it that way."
+    },
+    {
+      "id": "shelf",
+      "section": "Where it goes next",
+      "say": "If it's fair or better, it's back on the shelf, and ready for somebody else."
+    },
+    {
+      "id": "held",
+      "say": "If it's poor or damaged, The Logbook holds it back, so nobody hands it out by mistake.",
+      "speak": "If it's poor or damaged, The Log Book holds it back, so nobody hands it out by mistake."
+    },
+    {
+      "id": "trust",
+      "say": "That's why the condition matters. The next person to wear that coat is trusting whatever you picked."
+    }
+  ]
+}

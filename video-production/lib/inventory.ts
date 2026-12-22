@@ -26,8 +26,9 @@ export interface Storeroom extends Recorded {
   scan: (box: Locator, code: string) => Promise<void>;
 }
 
-/** One Inventory Manager guide, filmed as Nora. */
-export function inventoryGuide(
+/** One guide filmed in the demo storeroom, as whoever `who` is. */
+export function storeroomGuide(
+  who: string,
   id: string,
   title: string,
   start: string,
@@ -36,8 +37,8 @@ export function inventoryGuide(
 ): void {
   recordedGuide(
     id,
-    `inventory manager: ${title}`,
-    MANAGER,
+    title,
+    who,
     start,
     async (on) => {
       const { page, open, top } = on;
@@ -76,3 +77,12 @@ export function inventoryGuide(
     before
   );
 }
+
+/** One Inventory Manager guide, filmed as Nora. */
+export const inventoryGuide = (
+  id: string,
+  title: string,
+  start: string,
+  film: (on: Storeroom) => Promise<void>,
+  before?: (call: Call) => Promise<unknown>
+): void => storeroomGuide(MANAGER, id, `inventory manager: ${title}`, start, film, before);

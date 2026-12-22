@@ -75,6 +75,11 @@
       "tag": "Training Officer",
       "description": "Evaluating, reporting and running the calendar"
     },
+    "22": {
+      "name": "Quartermaster Guide",
+      "tag": "Quartermaster",
+      "description": "Getting gear out, and getting it back"
+    },
     "23": {
       "name": "Inventory Manager Guide",
       "tag": "Inventory Manager",
@@ -111,6 +116,58 @@
     },
     "6-member-07-profile": {
       "title": "Your Profile & Settings"
+    },
+    "22-quartermaster-01-job": {
+      "title": "Your Job & Front Page",
+      "shot": "waiting"
+    },
+    "22-quartermaster-02-ways": {
+      "title": "Three Ways Gear Goes Out",
+      "shot": "loan"
+    },
+    "22-quartermaster-03-hand": {
+      "shot": "add"
+    },
+    "22-quartermaster-04-sizes": {
+      "shot": "where"
+    },
+    "22-quartermaster-05-kit": {
+      "shot": "issue"
+    },
+    "22-quartermaster-06-request": {
+      "shot": "answers"
+    },
+    "22-quartermaster-07-shelf": {
+      "title": "Not on the Shelf?",
+      "shot": "sub"
+    },
+    "22-quartermaster-08-limits": {
+      "shot": "anyway"
+    },
+    "22-quartermaster-09-loans": {
+      "shot": "tabs"
+    },
+    "22-quartermaster-10-back": {
+      "shot": "nonotice"
+    },
+    "22-quartermaster-11-damaged": {
+      "title": "Damaged, Lost & Who Pays",
+      "shot": "decide"
+    },
+    "22-quartermaster-12-leaves": {
+      "shot": "list"
+    },
+    "22-quartermaster-13-plan": {
+      "title": "Plan a Big Issue",
+      "shot": "answer"
+    },
+    "22-quartermaster-14-store": {
+      "title": "The Department Store",
+      "shot": "tally"
+    },
+    "22-quartermaster-15-routine": {
+      "title": "Your Quartermaster Routine",
+      "shot": "monthly"
     },
     "23-inventory-01-job": {
       "title": "Your Job in the Storeroom",

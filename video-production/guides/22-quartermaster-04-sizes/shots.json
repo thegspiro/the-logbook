@@ -1,0 +1,51 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/22-quartermaster-guide.md — EPISODE 4",
+  "series": "The Quartermaster's Guide",
+  "chapter": "Episode 4",
+  "title": "Sizes First",
+  "callout": "Sizes in first. Orders second.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Where sizes live",
+      "say": "Forty new shirts. Every one of them a medium. Whoever ordered these didn't have the sizes. Let's make sure that's never you."
+    },
+    {
+      "id": "where",
+      "say": "On the Members page, every row has a Sizes button. Shirt, jacket, waist, inseam, boots, then gloves and hats. Fill in what you know, and save."
+    },
+    {
+      "id": "private",
+      "say": "These aren't on display to the whole department. Only that member, and the people who manage gear, can see them."
+    },
+    {
+      "id": "them",
+      "section": "Let them do it",
+      "say": "Better yet, don't type any of it. Members can fill in their own. They open My Issued Gear, then My Sizes. Ask for it at your next drill night, while everybody has a phone in their hand and nothing to do for two minutes."
+    },
+    {
+      "id": "kit",
+      "section": "Why bother",
+      "say": "Once sizes are in, they do real work. A recruit kit picks the right shirt by itself."
+    },
+    {
+      "id": "plan",
+      "say": "And when you plan a big order, The Logbook can tell you exactly how many larges you need, and who still hasn't told you their size.",
+      "speak": "And when you plan a big order, The Log Book can tell you exactly how many larges you need, and who still hasn't told you their size."
+    },
+    {
+      "id": "again",
+      "say": "People change, though. Ask again once a year. Do it kindly."
+    }
+  ]
+}

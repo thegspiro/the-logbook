@@ -592,6 +592,9 @@ On the **Variant Groups** page:
 
 ## Gear Kits
 
+<!-- video: 22-quartermaster-05-kit.mp4 -->
+<!-- /video -->
+
 A **gear kit** bundles several items into one named package, so you can hand
 them out in one step. For example, a "New Recruit PPE Kit" with a coat, pants,
 helmet, gloves and boots.
@@ -681,6 +684,9 @@ were issued.
 ---
 
 ## Member Size Preferences
+
+<!-- video: 22-quartermaster-04-sizes.mp4 -->
+<!-- /video -->
 
 Members can record their uniform and PPE sizes. Quartermasters use them when
 planning orders, and the request form uses them to pick the right size.
@@ -784,6 +790,9 @@ your department.
 
 ## Item Assignments
 
+<!-- video: 22-quartermaster-02-ways.mp4 -->
+<!-- /video -->
+
 Tracked items can be assigned to members. Assigned items appear on the member's
 profile and on their **My Issued Gear** page.
 
@@ -835,6 +844,9 @@ choose the person first, then work on their gear.
 
 ### Item Distribution
 
+<!-- video: 22-quartermaster-03-hand.mp4 -->
+<!-- /video -->
+
 1. Go to **Inventory Administration → Members** and select **Assign** on the
    member's row. Or select **Assign to Member** at the top of **Inventory
    Administration** and pick the member there. The **Distribute Items** window
@@ -883,6 +895,9 @@ assigned item.
 
 ### Batch Return
 
+<!-- video: 22-quartermaster-10-back.mp4 -->
+<!-- /video -->
+
 1. Go to **Inventory Administration → Members**.
 2. Select **Return** on the member's row. The **Return Items** window lists
    everything they hold, with nothing selected. Tick what came back, or use
@@ -904,6 +919,9 @@ assigned item.
 ## Temporary Loans and Returns
 
 ### Temporary loans
+
+<!-- video: 22-quartermaster-09-loans.mp4 -->
+<!-- /video -->
 
 A temporary loan is a tracked item lent to a member until a set date. You
 create one with **Temporary loan** in [Item Distribution](#item-distribution).
@@ -927,6 +945,9 @@ create one with **Temporary loan** in [Item Distribution](#item-distribution).
 
 ### What happens to returned gear
 
+<!-- video: 22-quartermaster-11-damaged.mp4 -->
+<!-- /video -->
+
 The condition you record decides what happens next:
 
 | Return condition      | What happens to the item                                    |
@@ -938,6 +959,9 @@ For a pool item, a partial return keeps the issuance open. It closes when every
 unit is back.
 
 ### When a member says they are bringing gear back
+
+<!-- video: 22-quartermaster-10-back.mp4 -->
+<!-- /video -->
 
 On **My Issued Gear**, a member can select **Notify quartermaster of return**.
 The member is told: "This tells the quartermaster you are bringing it back.
@@ -1005,6 +1029,9 @@ item and would end every other member's issuance.
 
 ### Charges
 
+<!-- video: 22-quartermaster-11-damaged.mp4 -->
+<!-- /video -->
+
 **Inventory Administration → Charges** recovers the cost of damaged gear. A row
 appears here only when a pool item's return notice is received as poor, damaged
 or out of service with **Charge review** chosen as the safety follow-up. There is
@@ -1023,6 +1050,9 @@ price changes do not change the amount owed for gear already issued.
 ---
 
 ## Members Inventory View (Admin)
+
+<!-- video: 22-quartermaster-15-routine.mp4 -->
+<!-- /video -->
 
 Needs the **Manage gear, uniforms and equipment** permission.
 
@@ -1045,6 +1075,9 @@ straight away. See [Membership](./01-membership.md#member-status-management).
 ![Members inventory tab listing each member and their assigned item count](./images/05-24-member-inventory.png)
 
 ### Scanning a Member's ID Card
+
+<!-- video: 22-quartermaster-03-hand.mp4 -->
+<!-- /video -->
 
 Instead of searching by name, scan the member's ID card:
 
@@ -1173,6 +1206,9 @@ the size you asked for, so the quartermaster knows exactly what you wanted.
 
 ### Reviewing Requests (Admin)
 
+<!-- video: 22-quartermaster-06-request.mp4 -->
+<!-- /video -->
+
 Needs the **Manage gear, uniforms and equipment** permission.
 
 1. Go to **Inventory Administration → Gear Requests**. The page opens on
@@ -1204,6 +1240,9 @@ Members and quartermasters see the same status words:
 ![Review: Department Polo, for Nadia Belhaj's request in XXL: Size requested XXL, not a size the department stocks for this item, so Tracking reads Determined when fulfilled and Availability has no catalog item to count; the Review Notes box, and Deny, Approve for later fulfillment and Approve & fulfill now](./images/05-100-request-review-unstocked.png)
 
 ### Equipment Request Fulfillment
+
+<!-- video: 22-quartermaster-07-shelf.mp4 -->
+<!-- /video -->
 
 Once a request is **Approved**, a quartermaster can **Fulfill** it. This turns
 the request into an actual issuance, loan or assignment in one step.
@@ -1295,6 +1334,9 @@ messages are never sent; this is an administrative notice.
 ---
 
 ## Issuance Allowances
+
+<!-- video: 22-quartermaster-08-limits.mp4 -->
+<!-- /video -->
 
 Needs the **Manage gear, uniforms and equipment** permission.
 
@@ -2929,6 +2971,9 @@ Stolen items will leave the totals; none of that is built yet:
 
 ## Departure Clearance
 
+<!-- video: 22-quartermaster-12-leaves.mp4 -->
+<!-- /video -->
+
 When a member is **dropped** (voluntarily or not) while holding department
 property, The Logbook opens a **departure clearance**. It lists everything they
 hold so each item can be accounted for.
@@ -3076,6 +3121,9 @@ For SCBA, extra fields track:
 ---
 
 ## Impact Planner
+
+<!-- video: 22-quartermaster-13-plan.mp4 -->
+<!-- /video -->
 
 The **Impact Planner** (**Inventory Administration → Impact Planner**) helps
 you plan a new issue. It works out who needs the item, in which sizes, what you
@@ -3231,6 +3279,9 @@ members are over their issuance allowance**. Then:
 ---
 
 ## Inventory Administration Hub
+
+<!-- video: 22-quartermaster-01-job.mp4 -->
+<!-- /video -->
 
 <!-- video: 23-inventory-01-job.mp4 -->
 <!-- /video -->

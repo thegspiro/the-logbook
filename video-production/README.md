@@ -197,7 +197,8 @@ and Subscribe there in YouTube Studio, over those 5 seconds. A short's 9:16 end 
 ### Recorded inventory guides
 
 Most guides answer the app's API calls by hand, in the capture. The Inventory
-Manager guides (`23-inventory-*`) cross too many screens that read each other's
+Manager guides (`23-inventory-*`) and the Quartermaster guides
+(`22-quartermaster-*`) cross too many screens that read each other's
 work for that, so theirs were recorded once from a real backend and are kept
 beside the capture as `api.json`. `lib/recorder.ts` writes a recording and
 `lib/replay.ts` plays it back, with the browser's date set to the moment it was
@@ -230,6 +231,13 @@ takes a different path:
 
 The low stock email on screen is `lib/inventory-mail.json`, copied from that
 mail catcher.
+
+The Quartermaster guides start from the same storeroom with members at its
+counter. After both stages above, run `demo/seed_quartermaster.py` and dump the
+database a third time: that is where all fifteen of them start. Their two emails
+are `lib/quartermaster-mail.json`. Episode 3 scans an ID card, so
+`lib/quartermaster.ts` draws one for the browser's camera to look at; its
+barcode is an invented member's number.
 
 ## Thumbnails and playlist covers
 
