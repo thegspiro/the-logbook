@@ -1502,7 +1502,7 @@ Draft → Submitted → Pending Approval → Approved → Issued
 | **Issued**           | The check has been written and issued. Check number and date are recorded. | **Amount is added to budget spent**                        |
 | **Denied**           | An approver has denied the request.                                        | None                                                       |
 | **Voided**           | An issued check has been voided (e.g., lost check, cancelled payment).     | **Spent amount is reversed** (subtracted, floored at zero) |
-| **Cancelled**        | The requester has cancelled the request before issuance.                   | None                                                       |
+| **Cancelled**        | The finance office has cancelled the request before the check was issued.  | None                                                       |
 
 ### Request Numbers
 
@@ -1538,16 +1538,23 @@ _(2026-12-05)_ The purchase request form now does the same; see [Creating a Purc
 
 ### Issuing a Check
 
-**Required Permission:** finance manager
+**Required Permission:** finance manager. The member who asked for the check
+cannot issue it, even with that permission, and nor can the officer who
+raised a cash advance for a member; someone else must.
 
 After a check request is approved:
 
 1. Open the check request's detail page.
-2. Select **Issue Check**.
+2. Select **Issue Check**. It stays unavailable until the receipt or invoice
+   is attached to the request (a cash advance and a reimbursement check
+   need none; their receipts go on the expense report).
 3. Enter the **check number** from your physical check stock (1 to 50 characters; a longer one is refused and nothing is issued).
 4. Select **Issue check**.
 
 The system records the check number and the issuance date. The check amount is added to the linked budget's spent total.
+Approval holds nothing on the line, so its **Committed** figure does not move;
+a line without enough left refuses the check (_"Insufficient available
+budget"_) and nothing is issued.
 
 ![Check request detail with payee, amount and approval status](./images/11-16-check-request-detail.png)
 

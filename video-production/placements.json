@@ -4022,6 +4022,16 @@
       "heading": "## Setting up the year"
     }
   ],
+  "8ii-issue-check": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Issuing a Check"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Raising and approving a request"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

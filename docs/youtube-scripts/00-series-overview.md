@@ -380,6 +380,7 @@ services.
 | 8if | Generating Member Dues                                                                 | Standalone    |
 | 8ig | Creating a Budget Line                                                                 | Standalone    |
 | 8ih | Creating a Budget Category                                                             | Standalone    |
+| 8ii | Issuing a Check                                                                        | Standalone    |
 | 15a | Your Skills Test Results Are on My Training Now                                        | Script 15     |
 | 15b | Void, Cancel, Delete — Which One?                                                      | Script 15     |
 | 15c | Deliver a Failure in Person                                                            | Script 15     |

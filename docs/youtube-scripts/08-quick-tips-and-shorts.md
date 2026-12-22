@@ -16764,3 +16764,83 @@ inherited (open) charge rule. Names are invented. Narration scored 1.00 on
 every line after rewording two (the voice said "parent's" as "parrots" and
 dropped the H of "Hose" at the start of a line); the short runs 40 seconds
 with the end card.]**
+
+## SHORT 8II: Issuing a Check
+
+**Length:** 48 seconds
+**Extracted From:** Standalone (the handbook's "Issuing a Check", Finance)
+**Audience:** Treasurers and Finance managers
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, the **Hose and Nozzles** budget line: **Budgeted**
+$4,000, **Spent** $1,250, **Committed** $0, **Remaining** $2,750.]**
+
+> "The Hose and Nozzles budget line has $1,250 spent so far. A check request
+> charged to it has just been approved."
+
+**[0:08 — SCREEN: The check request: **Example Hose Testing Co.**, badge
+**Approved**, CK-2026-0031, **Amount** $640.00, **Purpose** "Annual service
+test of the hose on Engines 1 and 2".]**
+
+> "Open the request. It is $640 to Example Hose Testing, for the annual hose
+> test."
+
+**[0:15 — SCREEN: **Receipt or invoice** shows the attached **Receipt**;
+back at the top, tap **Issue Check**.]**
+
+> "Only a finance manager can issue a check, never the member who asked for
+> it, and the receipt must be on file. Tap Issue Check."
+
+**[0:25 — SCREEN: The **Issue check** dialog: "Enter the number of the check
+paying $640.00 to Example Hose Testing Co. CK-2026-0031 will be marked as
+issued." Type **Check number** "2117"; tap **Issue check**.]**
+
+> "Enter the check number from your check stock, up to 50 characters, and tap
+> Issue check."
+
+**[0:30 — SCREEN: The toast "Check issued"; the badge reads **Issued**, with
+**Check Number** 2117 and **Check Date**; **Void Request** replaces **Issue
+Check**.]**
+
+> "The request now reads Issued, with the check number and the check date."
+
+**[0:35 — SCREEN: Back on **Hose and Nozzles**: **Spent** $1,890,
+**Remaining** $2,110; **Transaction History** lists **Check request
+CK-2026-0031**, Spent, $640.00, above the earlier check.]**
+
+> "Back on the budget line, the $640 is now spent, $1,890 in all, and the
+> check is in its transaction history."
+
+**Production:** new footage, on a phone, as the Treasurer (`finance.view`,
+`finance.manage`). The page is `CheckRequestDetailPage`
+(`/finance/check-requests/:id`): **Issue Check** shows to a `finance.manage`
+holder on an **Approved** request and stays disabled until a receipt or
+invoice is attached (not needed for a cash advance or a reimbursement
+check). It opens a `PromptDialog` titled **Issue check**, label **Check
+number**, button **Issue check**, which sends
+`POST /finance/check-requests/{id}/issue?check_number=…` with no body. The
+endpoint requires `finance.manage` and a number of 1 to 50 characters that is
+not blank; `FinanceService.issue_check` refuses the requester
+(`assert_different_person`: "You cannot issue your own check request…"), the
+officer who raised a cash advance, anything not Approved, a locked year, a
+missing receipt, and a line without room ("Insufficient available budget"),
+then records the number and today's date and adds the amount to the line's
+spent. Approving a check request holds nothing on the line, so Committed does
+not move. Check numbers are not checked for duplicates.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8ii-issue-check`). As planned;
+the opening budget line shows the "before" figure so the rise is seen. The
+line, Hose and Nozzles ($4,000, owner Engine Captain from its category),
+holds one earlier $1,250 check; the request, raised by Dana Whitlock and
+approved at a Chief review step, carries its invoice. The handbook section
+was corrected with this short: it now says the receipt must be attached
+first and that the requester cannot issue their own check. Asserted: the
+budget figures before and after; the dialog's text; exactly one write,
+`POST /finance/check-requests/{id}/issue` with the query
+`{check_number: "2117"}` and no body, by the Treasurer; the toast "Check
+issued"; Issued, Check Number 2117 and Check Date on the refetched page; the
+new transaction at the top of the history with "Requested by Dana Whitlock ·
+Issued"; no GET is left unmocked. The stand-in server applies the endpoint's
+length rule and `issue_check`'s requester, status and budget checks. Names
+and amounts are invented. Narration scored 1.00 on every line; the short
+runs 48 seconds with the end card.]**
