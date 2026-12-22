@@ -144,6 +144,9 @@ budget**, **Current budget** and the amendments.
 <!-- video: 8ia-who-will-approve-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 8ii-issue-check-vertical.mp4 -->
+<!-- /video -->
+
 A member opens **Purchase Requests**, **Expense Reports** or **Check
 Requests → New …**, picks a budget line (the picker shows how much is left only
 to a finance viewer or manager, or the line's owner), and submits. The form's **Who will approve this** panel shows the route the request

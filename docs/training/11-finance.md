@@ -1538,6 +1538,9 @@ _(2026-12-05)_ The purchase request form now does the same; see [Creating a Purc
 
 ### Issuing a Check
 
+<!-- video: 8ii-issue-check-vertical.mp4 -->
+<!-- /video -->
+
 **Required Permission:** finance manager. The member who asked for the check
 cannot issue it, even with that permission, and nor can the officer who
 raised a cash advance for a member; someone else must.
