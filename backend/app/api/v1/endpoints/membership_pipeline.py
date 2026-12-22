@@ -3289,7 +3289,8 @@ async def get_medical_requirement_progress(
     """
     Which screenings of the applicant's current Medical Screening stage are
     passed, graded as the stage's own completion grades them. Null when the
-    applicant is not on such a stage. Closed to an assigned interviewer.
+    applicant is not on such a stage. Closed to an assigned interviewer. Each
+    read is audit-logged.
 
     **Requires permission: prospective_members.view_all, or an assignment to this applicant as case manager**
     """
@@ -3302,7 +3303,24 @@ async def get_medical_requirement_progress(
     step = prospect.current_step
     if step is None or effective_step_type(step) != PipelineStepType.MEDICAL_SCREENING:
         return None
-    return await service.medical_requirement_progress(prospect, step)
+    progress = await service.medical_requirement_progress(prospect, step)
+    # Passed or not is screening PHI, so the read is logged as the records list
+    # logs its own (MS-12): the applicant and the stage, never which screenings,
+    # which could not be scrubbed from the hash-chained log (MS-18).
+    await log_audit_event(
+        db=db,
+        event_type="medical_screening.applicant_progress_viewed",
+        event_category="medical_screening",
+        severity="info",
+        event_data={
+            "subject_prospect_ids": [str(prospect_id)],
+            "step_id": progress["step_id"],
+        },
+        user_id=str(current_user.id),
+        username=current_user.username,
+    )
+    await db.commit()
+    return progress
 
 
 @router.post(

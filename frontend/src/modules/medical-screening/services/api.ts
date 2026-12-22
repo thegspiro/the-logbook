@@ -84,8 +84,12 @@ export const medicalScreeningService = {
     await api.post(`${BASE}/records/${id}/resend-notice`);
   },
 
-  async listSubjects(): Promise<ScreeningSubjects> {
-    const { data } = await api.get<ScreeningSubjects>(`${BASE}/subjects`);
+  /** `includeRecorded` adds everyone with a record on file, closed applicants too. */
+  async listSubjects(includeRecorded = false): Promise<ScreeningSubjects> {
+    const { data } = await api.get<ScreeningSubjects>(
+      `${BASE}/subjects`,
+      includeRecorded ? { params: { include_recorded: true } } : undefined
+    );
     // expectArray, not asArray: an empty picker reads as "this department has
     // no members", so a malformed body must surface as a load error instead.
     return {

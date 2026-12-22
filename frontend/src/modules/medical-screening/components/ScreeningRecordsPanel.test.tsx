@@ -91,6 +91,13 @@ describe('ScreeningRecordsPanel', () => {
     );
   });
 
+  it('offers everyone with a record on file, closed applicants included', async () => {
+    renderPanel();
+
+    expect(await screen.findByRole('option', { name: 'Rowan Vale' })).toBeInTheDocument();
+    expect(listSubjects).toHaveBeenCalledWith(true);
+  });
+
   it('says the filters found nothing rather than that there are no records', async () => {
     const user = userEvent.setup();
     renderPanel();

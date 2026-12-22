@@ -3693,6 +3693,23 @@ class MembershipPipelineService:
             progress.completed_at = None
             progress.completed_by = None
 
+        # Every other stage becomes theirs too, as it does on arrival. An
+        # applicant is left with no stage when a pipeline lost its last one,
+        # so what is there now was added since; without a row, a required
+        # stage before this one would read as added behind them and be waived
+        # (see _incomplete_required_steps).
+        offered = {str(p.step_id) for p in prospect.step_progress}
+        for other in prospect.pipeline.steps:
+            if str(other.id) not in offered and str(other.id) != str(step.id):
+                self.db.add(
+                    ProspectStepProgress(
+                        id=generate_uuid(),
+                        prospect_id=prospect.id,
+                        step_id=other.id,
+                        status=StepProgressStatus.PENDING,
+                    )
+                )
+
         arrival = await self._run_stage_entry(prospect, step, assigned_by)
 
         await self._log_activity(

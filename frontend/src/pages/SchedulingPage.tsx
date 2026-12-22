@@ -392,7 +392,9 @@ const SchedulingPage: React.FC = () => {
   const [shiftForm, setShiftForm] = useState({
     shiftTemplate: '',
     startDate: '',
-    endDate: '',
+    // Null until the scheduler picks one: the end date then follows the start,
+    // the template and any custom times.
+    endDate: null as string | null,
     notes: '',
     apparatus_id: '',
     shift_officer_id: '',
@@ -400,16 +402,22 @@ const SchedulingPage: React.FC = () => {
     customEndTime: '',
   });
 
+  // Worked out as it is shown, not stored: templates can load after the start
+  // date is entered, and the built-in ones that stand in until then have other
+  // hours. Unknown until the department's own have loaded.
+  const automaticEndDate = templatesReady
+    ? computeEndDate(
+        shiftForm.startDate,
+        effectiveTemplates.find((t) => t.id === shiftForm.shiftTemplate) || defaultTemplate,
+        shiftForm.customStartTime,
+        shiftForm.customEndTime
+      )
+    : '';
+  const shownEndDate = shiftForm.endDate ?? automaticEndDate;
+
   // A custom time can move the end across midnight, so the end date follows it.
   const setCustomTimes = (times: { customStartTime?: string; customEndTime?: string }) => {
-    setShiftForm((prev) => {
-      const next = { ...prev, ...times };
-      const tmpl = effectiveTemplates.find((t) => t.id === next.shiftTemplate) || defaultTemplate;
-      return {
-        ...next,
-        endDate: computeEndDate(next.startDate, tmpl, next.customStartTime, next.customEndTime) || next.endDate,
-      };
-    });
+    setShiftForm((prev) => ({ ...prev, ...times, endDate: null }));
   };
 
   // Load shared reference data once via the Zustand store
@@ -481,7 +489,7 @@ const SchedulingPage: React.FC = () => {
       const endTime = shiftForm.customEndTime || template.end_time_of_day;
 
       // Use the form's end date (auto-computed or user-overridden)
-      const endDate = shiftForm.endDate || computeEndDate(shiftForm.startDate, template) || shiftForm.startDate;
+      const endDate = shiftForm.endDate || automaticEndDate || shiftForm.startDate;
 
       // Convert local times to UTC so the backend stores correct values
       const startDateTime = localToUTC(`${shiftForm.startDate}T${startTime}`, tz);
@@ -531,7 +539,7 @@ const SchedulingPage: React.FC = () => {
       setShiftForm({
         shiftTemplate: defaultTemplate?.id || '',
         startDate: '',
-        endDate: '',
+        endDate: null,
         notes: '',
         apparatus_id: '',
         shift_officer_id: '',
@@ -819,7 +827,7 @@ const SchedulingPage: React.FC = () => {
                             setShiftForm((prev) => ({
                               ...prev,
                               shiftTemplate: e.target.value,
-                              endDate: computeEndDate(prev.startDate, tmpl, prev.customStartTime, prev.customEndTime),
+                              endDate: null,
                               apparatus_id:
                                 tmpl?.apparatus_id && apparatusList.some((a) => a.id === tmpl.apparatus_id)
                                   ? tmpl.apparatus_id
@@ -1002,13 +1010,7 @@ const SchedulingPage: React.FC = () => {
                               onChange={(e) => {
                                 const newStart = e.target.value;
                                 if (newStart) createErrors.setError('start_date', null);
-                                const tmpl =
-                                  effectiveTemplates.find((t) => t.id === shiftForm.shiftTemplate) || defaultTemplate;
-                                setShiftForm((prev) => ({
-                                  ...prev,
-                                  startDate: newStart,
-                                  endDate: computeEndDate(newStart, tmpl, prev.customStartTime, prev.customEndTime),
-                                }));
+                                setShiftForm((prev) => ({ ...prev, startDate: newStart, endDate: null }));
                               }}
                               className="form-input focus:ring-violet-500"
                             />
@@ -1024,7 +1026,7 @@ const SchedulingPage: React.FC = () => {
                               <input
                                 {...field}
                                 type="date"
-                                value={shiftForm.endDate}
+                                value={shownEndDate}
                                 onChange={(e) => {
                                   createErrors.setError('end_date', null);
                                   setShiftForm({
@@ -1036,13 +1038,14 @@ const SchedulingPage: React.FC = () => {
                               />
                             )}
                           </FormField>
-                          {shiftForm.startDate &&
-                            shiftForm.endDate &&
+                          {templatesReady &&
+                            shiftForm.startDate &&
+                            shownEndDate &&
                             (() => {
                               const tmpl =
                                 effectiveTemplates.find((t) => t.id === shiftForm.shiftTemplate) || defaultTemplate;
                               if (!tmpl) return null;
-                              const sameDay = shiftForm.startDate === shiftForm.endDate;
+                              const sameDay = shiftForm.startDate === shownEndDate;
                               return (
                                 <p className="text-theme-text-muted mt-1 text-xs">
                                   {formatTimeOfDay(shiftForm.customStartTime || tmpl.start_time_of_day)} &rarr;{' '}

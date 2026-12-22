@@ -81,7 +81,7 @@ export const ScreeningRecordsPanel: React.FC<ScreeningRecordsPanelProps> = ({
     if (!canManage) return;
     let cancelled = false;
     medicalScreeningService
-      .listSubjects()
+      .listSubjects(true)
       .then((loaded) => {
         if (!cancelled) setSubjects(loaded);
       })

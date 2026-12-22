@@ -904,13 +904,25 @@ export const ApplicantDetailDialog: React.FC<ApplicantDetailDialogProps> = ({
                       which is also what decides whether the stage may complete. */}
                     {applicant.current_stage_type === StageTypeEnum.INTERVIEW_REQUIREMENT &&
                       applicant.status === ApplicantStatus.ACTIVE && (
-                        <InterviewRequirementPanel applicantId={applicant.id} variant="section" />
+                        <InterviewRequirementPanel
+                          key={`${applicant.id}:${applicant.current_stage_id}`}
+                          applicantId={applicant.id}
+                          variant="section"
+                        />
                       )}
 
                     {/* Medical Screening Stage Section — the server's grading, as above. */}
                     {applicant.current_stage_type === StageTypeEnum.MEDICAL_SCREENING &&
                       applicant.status === ApplicantStatus.ACTIVE &&
-                      access.can_see_full && <MedicalRequirementPanel applicantId={applicant.id} />}
+                      access.can_see_full && (
+                        // Keyed by stage, as the one above is: advancing
+                        // refreshes the applicant in place, and the next stage
+                        // has requirements of its own.
+                        <MedicalRequirementPanel
+                          key={`${applicant.id}:${applicant.current_stage_id}`}
+                          applicantId={applicant.id}
+                        />
+                      )}
 
                     {/* Visual Stage Progress */}
                     {applicant.total_stages > 0 && (

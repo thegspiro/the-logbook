@@ -395,19 +395,28 @@ async def list_records(
     response_model=ScreeningSubjects,
 )
 async def list_subjects(
+    include_recorded: bool = Query(
+        False,
+        description=(
+            "Also name everyone who already has a record, closed applicants "
+            "and former members included"
+        ),
+    ),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("medical_screening.manage")),
 ):
     """Members and prospects a new screening record can be filed against.
 
-    Backs the member/prospect picker on the Add Record dialog. Names and ids
-    only, nothing about anyone's screenings, so it is not audit-logged the way
+    Backs the member/prospect picker on the Add Record dialog and, with
+    ``include_recorded``, the Records tab's Person filter. Names and ids only, nothing about anyone's screenings, so it is not audit-logged the way
     the PHI reads are.
 
     **Requires permission: medical_screening.manage**
     """
     service = MedicalScreeningService(db)
-    return await service.list_subjects(current_user.organization_id)
+    return await service.list_subjects(
+        current_user.organization_id, include_recorded=include_recorded
+    )
 
 
 @router.get(

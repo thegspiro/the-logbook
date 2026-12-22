@@ -11,7 +11,7 @@ from decimal import Decimal
 from typing import Dict, Iterable, List, NamedTuple, Optional, Sequence, Set, Tuple
 
 from dateutil.relativedelta import relativedelta
-from sqlalchemy import Select, and_, func, or_, select
+from sqlalchemy import ColumnElement, Select, and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.utils import generate_uuid
@@ -934,19 +934,42 @@ class MedicalScreeningService:
         screening_record: Optional[ScreeningRecord] = result.scalar_one_or_none()
         return screening_record
 
-    async def list_subjects(self, organization_id: str) -> ScreeningSubjects:
+    async def list_subjects(
+        self, organization_id: str, *, include_recorded: bool = False
+    ) -> ScreeningSubjects:
         """Members and prospects a new screening record can be filed against.
 
         Backs the Add Record picker (MS-13). Org-scoped; names only. Bounded by
         the roster and the open pipeline rather than paged, because a picker
         that silently omits someone is worse than a long list.
+
+        ``include_recorded`` adds everyone with a record on file whatever their
+        standing now, for the Person filter over the records list: that list
+        keeps a withdrawn applicant's or a former member's records.
         """
+        member_scope: ColumnElement[bool] = and_(
+            User.deleted_at.is_(None), User.status.in_(_SCREENABLE_MEMBER_STATUSES)
+        )
+        prospect_scope: ColumnElement[bool] = ProspectiveMember.status.in_(
+            _SCREENABLE_PROSPECT_STATUSES
+        )
+        if include_recorded:
+            on_file = ScreeningRecord.organization_id == organization_id
+            member_scope = or_(
+                member_scope,
+                User.id.in_(select(ScreeningRecord.user_id).where(on_file)),
+            )
+            prospect_scope = or_(
+                prospect_scope,
+                ProspectiveMember.id.in_(
+                    select(ScreeningRecord.prospect_id).where(on_file)
+                ),
+            )
         member_rows = await self.db.execute(
             select(User.id, User.first_name, User.last_name, User.preferred_name)
             .where(
                 User.organization_id == organization_id,
-                User.deleted_at.is_(None),
-                User.status.in_(_SCREENABLE_MEMBER_STATUSES),
+                member_scope,
             )
             .order_by(User.last_name, User.first_name, User.id)
         )
@@ -958,7 +981,7 @@ class MedicalScreeningService:
             )
             .where(
                 ProspectiveMember.organization_id == organization_id,
-                ProspectiveMember.status.in_(_SCREENABLE_PROSPECT_STATUSES),
+                prospect_scope,
             )
             .order_by(
                 ProspectiveMember.last_name,

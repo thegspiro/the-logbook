@@ -9,12 +9,17 @@ waived for them; MP2-33 viewing the status page is not activity.
 
 import uuid
 from datetime import datetime
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 import pytest
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.v1.endpoints.membership_pipeline import (
+    get_medical_requirement_progress,
+)
+from app.models.audit import AuditLog
 from app.models.medical_screening import (
     ScreeningRecord,
     ScreeningStatus,
@@ -184,6 +189,31 @@ class TestAStageAddedLater:
         assert refused["success"] is False
         assert "'Background Check'" in refused["message"]
 
+    async def test_a_rebuilt_pipeline_owes_its_stages_to_whoever_is_placed(
+        self, db_session, org, coordinator
+    ):
+        """Deleting the only stage left them with none; the stages added since
+        are all new to them, not added behind them."""
+        svc = MembershipPipelineService(db_session)
+        pipeline_id, stages = await _pipeline(svc, org, ("Review", "checkbox"))
+        prospect_id = str((await _applicant(svc, org, pipeline_id)).id)
+        await svc.delete_step(stages[0], pipeline_id, org)
+        rebuilt = [
+            await svc.add_step(
+                pipeline_id, org, {"name": name, "step_type": "checkbox"}
+            )
+            for name in ("Background Check", "Decision")
+        ]
+        decision = str(rebuilt[1].id)
+        db_session.expire_all()
+
+        placed = await svc.assign_stage(prospect_id, org, decision, coordinator)
+        assert str(placed.current_step_id) == decision
+
+        refused = await svc.transfer_to_membership(prospect_id, org, coordinator)
+        assert refused["success"] is False
+        assert "'Background Check'" in refused["message"]
+
     async def test_moving_the_applicant_back_onto_it_makes_it_theirs(
         self, db_session, org, coordinator
     ):
@@ -293,6 +323,23 @@ async def test_the_screening_grading_is_what_completion_refuses_on(
         ],
         "complete": False,
     }
+
+    reader = SimpleNamespace(id=coordinator, username="coord", organization_id=org)
+    answer = await get_medical_requirement_progress(
+        uuid.UUID(str(prospect.id)), db=db_session, current_user=reader, access=None
+    )
+    assert answer == progress
+    logged = await db_session.scalar(
+        select(AuditLog)
+        .where(AuditLog.user_id == coordinator)
+        .order_by(AuditLog.id.desc())
+        .limit(1)
+    )
+    assert logged.event_type == "medical_screening.applicant_progress_viewed"
+    assert logged.event_data["subject_prospect_ids"] == [str(prospect.id)]
+    # Which screenings they were is never written to the log (MS-18).
+    assert "drug_screening" not in str(logged.event_data)
+
     with pytest.raises(ValueError, match="not yet passed: drug_screening"):
         await svc.advance_prospect(prospect.id, org, coordinator)
 
