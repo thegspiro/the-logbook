@@ -3832,6 +3832,16 @@
       "heading": "## Setting up the year"
     }
   ],
+  "8hp-budget-amendment": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Budget Amendments"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "### Changing a line's amount: amendments"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

@@ -15103,3 +15103,87 @@ both; the toast says which); both corrected, with the Inactive badge and the
 draft's picker added. The categories, lines and draft are invented.
 Narration scored 1.00 on five lines and 0.92 on the draft line ("in active
 category"); the short runs 47 seconds with the end card.]**
+
+---
+
+## SHORT 8HP: A Budget Amendment Needs a Second Officer
+
+**Length:** 49 seconds
+**Extracted From:** Standalone (the handbook's "Budget Amendments" and
+"Confirming an Amendment", Finance guide)
+**Audience:** Treasurers, finance officers, budget reviewers
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, **Finance > Budgets**; tap the **Turnout Gear**
+line.]**
+
+> "The board approved more money for turnout gear. In Finance, under Budgets,
+> open the Turnout Gear line."
+
+**[0:06 — SCREEN: Tap **Add amendment**. The dialog: **Amount added** 2500,
+**Reason**, **Approved by** "Board vote 12/15", **Approval date** moved back
+from today to the vote.]**
+
+> "Tap Add amendment. Enter the amount added, the reason, who approved it, and
+> the approval date."
+
+**[0:18 — SCREEN: Tap **Record amendment**; the toast "Amendment recorded —
+awaiting confirmation by a second officer".]**
+
+> "Tap the Record amendment button. It is saved, waiting for a second officer."
+
+**[0:23 — SCREEN: The card: "1 amendment is awaiting confirmation by a second
+officer and is not yet in these figures.", **Budgeted** still $42,000. Under
+**Amendments**, +$2,500.00 marked **Pending confirmation**, with **Withdraw**
+and no **Confirm**.]**
+
+> "It shows Pending confirmation, and the line's budget has not changed. Your
+> own entry offers Withdraw, but no Confirm."
+
+**[0:31 — SCREEN: Signed in as the President, the same line; tap **Confirm**.
+**Confirm amendment**: "This raises the line's budget by $2,500.00. Confirm
+only if it matches what Board vote 12/15 approved." Tap **Confirm
+amendment**.]**
+
+> "A second officer, here the President, opens the line, taps Confirm, and then
+> Confirm amendment."
+
+**[0:38 — SCREEN: "Amendment confirmed"; the card now shows **Original
+budget** $42,000.00, **Current budget** $44,500.00, **Amendments**
++$2,500.00 (1).]**
+
+> "Now the budget goes up. The line shows the original budget, the current
+> budget, and the amendments."
+
+**Production:** new footage, on a phone. The Treasurer holds `finance.view`
+and `finance.manage`; the President `finance.view` and `finance.budget_review`.
+The page is `BudgetDetailPage` (`/finance/budgets/{id}`) with
+`AmendmentDialog`. `POST /finance/budgets/{id}/amendments` (`finance.manage`)
+enters the amendment pending (`FinanceService.add_budget_amendment`);
+`POST …/amendments/{amendment_id}/confirm` (`finance.budget_review` or
+`finance.manage`) applies it, and `assert_different_person` refuses whoever
+entered it. The line's figures come from `_budget_row`: confirmed amendments
+only, pending ones counted apart, and the original is the current amount less
+the confirmed total.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8hp-budget-amendment`). The
+officers are the Treasurer and the President, a budget reviewer, rather than
+two finance managers: the President has no **Add amendment** or **Edit**, but
+gets **Confirm** and **Reject**. The switch of officer is a cut while the
+Treasurer's list is on screen. The first render showed the line's title
+squeezed to no width beside the finance manager's **Add amendment** and
+**Edit** buttons on a 390px phone; the header now wraps the buttons below the
+title (2026-12-22), and the short was rendered again with that fix. Asserted: the dialog's description,
+both toasts and the confirmation word for word; exactly two writes, the
+amendment's POST with the body `{amount: "2500.00", reason, approvedBy,
+approvedOn}` field for field, and the confirm POST with no body, sent as the
+President; the Treasurer is offered Withdraw and no Confirm; before
+confirming the card reads Budgeted $42,000 with no Original budget, after it
+$42,000.00 / $44,500.00 / +$2,500.00 (1); no GET is left unmocked. The
+stand-in server applies the service's rules (amount above zero, reason and
+approver given, no future approval date, year not locked, a different
+person confirming). The handbook said nothing is emailed when an amendment is
+waiting; the other possible confirmers are emailed (`notify_amendment_pending`,
+_Finance duties_), and **Finance > Budget amendments** lists them; corrected.
+Names and amounts are invented. Narration scored 1.00 on all six lines; the
+short runs 49 seconds with the end card.]**
