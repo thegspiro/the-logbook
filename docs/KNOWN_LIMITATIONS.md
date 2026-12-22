@@ -1109,6 +1109,30 @@ would be looking at a partial schedule with nothing to say so.
 - **Or narrow the promise.** The tile opens the relevant tab at today's date,
   its accessible name drops "filtered", and the script says so.
 
+## Found by the December 21 – 22 Documentation Pass (2026-12-22)
+
+Found while checking the docs against the code for #5485 to #5546. None was
+fixed in this pass, except two video captures. The guides describe each as it
+is. Each was read from the code, not run.
+
+**Needs a fix or a decision:**
+
+- **Event templates do not carry a restriction or attendance mode** (#5524).
+  An event made from a template for a private meeting starts open to every
+  member, so an officer who trusts the template publishes it to everyone. #5537
+  (open when this was written) adds them to templates.
+- **The restricted-event hint is ahead of the calendar** (#5524).
+  `AudienceSection.tsx` says members outside the audience "see only that the
+  room is busy", but no calendar or room schedule shows a busy block; they learn
+  of it only as "Private meeting" when their own booking clashes. The pull
+  request plans the blocks as a later change. **Fix needed:** build them, or
+  reword the hint. An event manager gets no marker on the calendar either.
+- **A series' audience edit cannot be previewed** (#5524). The pickers show
+  this occurrence's lists. If a later date has its own added or removed members
+  and the officer changes that list with **This and all future events**, the new
+  list replaces theirs on every later date without saying so. **Owner check:**
+  whether the scope choice should warn.
+
 ## Found by the December 20 – 21 Documentation Pass (2026-12-21)
 
 Found while checking the docs against the code for #5478 to #5503. None was
@@ -1117,13 +1141,10 @@ guides describe each as it is. Each was read from the code, not run.
 
 **Needs a fix or a decision:**
 
-- **Restricted events have no screen** (#5478). The backend hides a
-  restricted event from everyone outside its audience, but Create Event and
-  Edit Event have no control for the restriction, the audience, the attendance
-  mode or the virtual meeting link, and the calendar shows no marker although
-  `EventListItem.is_restricted` is sent for one. Until a screen exists they
-  are set through the API. **Decision needed:** build the controls, or hold
-  the feature back from the guides' audience.
+- ✅ **Resolved 2026-12-22 (#5524). Restricted events had no screen**
+  (#5478). Create Event, Edit Event and the training-event form now set the
+  restriction, the audience, the attendance mode and the meeting link. What is
+  left is listed under "Found by the December 21 – 22 Documentation Pass".
 - **Restricted meetings still count toward voting attendance** (#5478). The
   PR's notes record the owner's wish to leave them out, but
   `membership_tier_service._load_attendance` still counts them. **Fix needed.**

@@ -1372,7 +1372,13 @@ of **Events Administration**.
    completion settings."_
 2. Set the **event type**, **title**, start and end date and time. Moving the
    start past the end carries the end with it, keeping the event's length.
-3. Add a **location** and a **description**.
+3. Add a **location** and a **description**. Under **How members attend**
+   _(2026-12-22)_, leave **In person**, or choose **Virtual** or **Both** and
+   add the meeting link (see
+   [Virtual and hybrid meetings](#virtual-and-hybrid-meetings)). To keep the
+   event to a board or committee, tick **Only invited members** under **Who
+   Can See It** (see
+   [Restricted events](#restricted-events-who-can-see-an-event-2026-12-20)).
 4. Choose the **Organizer** (it starts as **Me (default)**) and an optional
    **Alternate (optional)**. Attendance requests go to these two (see
    [Organizer, alternate and transferring an event](#organizer-alternate-and-transferring-an-event)).
@@ -1715,11 +1721,53 @@ manager can edit training events."_
 An event can be **restricted** to an audience, such as a board or officers'
 meeting. Everyone else in the department cannot see it at all.
 
-> **Not on the event form yet.** **Create Event** and **Edit Event** have no
-> control for this. Until they do, an event is restricted through the events
-> API (`is_restricted` and the audience lists). Every event made on the form
-> is seen by every member, as before. The rest of this section is what a
-> restricted event does once it exists.
+**Limiting an event** _(on the form since 2026-12-22)_. Only officers who can
+manage events (**Manage all events**) can do this.
+
+1. On **Create Event** or **Edit Event**, find **Who Can See It**, below
+   **Location**. On the training-event form it is at the end of the **Event
+   Details** step.
+2. Tick **Only invited members**.
+3. Under **Limit to these positions**, tick each position that should see it.
+4. Under **Also invite**, choose any member outside those positions, one at a
+   time. Each one is listed below the picker, with an X to take them off.
+5. Under **Leave out**, choose anyone who holds one of those positions but
+   should not see this meeting, such as for a recusal. Nobody can be on both
+   lists.
+6. Save. If nothing is ticked or chosen, the form warns _"No one is invited
+   yet, so only the organizers and event managers will see this meeting."_ It
+   still saves.
+
+The two member pickers offer every current member, including one on leave. A
+member you invited who has since left stays listed as _"A member no longer on
+the roster"_ until you take them off.
+
+To open the event to everyone again, untick **Only invited members** and save.
+That also clears who was invited, so ticking it again later starts from
+nothing.
+
+> **Training managers.** A training manager without **Manage all events** who
+> is in a restricted training event's audience can edit it, but sees a note in
+> place of these controls: _"Only this meeting's audience, its organizers and event managers
+> can see it. An event manager changes who is invited; saving here leaves that
+> as it is."_
+
+> **Templates do not carry this.** An event made from a template starts open
+> and in person, so set both each time. Restricting an event also removes the
+> **Volunteer Sign-Up** section from **Create Event**.
+
+> **Restrict it before you publish it.** Emails and chat posts already sent
+> about an open event are not taken back.
+
+> **Screenshot needed**: `04-197-event-form-who-can-see-it` — at 1280px, as an
+> event manager on **Create Event** for a business meeting, the **Who Can See
+> It** section with **Only invited members** ticked, two positions ticked, one
+> member under **Also invite** and one under **Leave out**.
+
+> **Screenshot needed**: `04-198-event-form-who-can-see-it-read-only` — at
+> 1280px, a training manager without **Manage all events**, in the audience of
+> a restricted training event, on **Edit Event**: the **Who Can See It** note
+> with no controls.
 
 **Who sees a restricted event:**
 
@@ -1788,20 +1836,75 @@ restricted meetings for every reader.
   make them visible to the whole department. Cancel the meeting instead, or
   remove those first."_
 
+- **Restricting an event that applicants are linked to** _(2026-12-21)_:
+  _"Prospective members are linked to this event, so it cannot be made private:
+  their records name it for every applicant reviewer."_ A guest signed in at a
+  restricted event does not become a prospective member either.
+- **Going, from someone outside the audience** _(2026-12-21)_, even an officer
+  who can see the event: _"Only the members this private meeting is for can say
+  they are coming. Add yourself to its audience first."_
+- **Changing who is invited without Manage all events** _(2026-12-21)_:
+  _"Only an events manager can change who a private meeting is for."_
+- **Editing This and all future events when one of those dates is hidden from
+  you** _(2026-12-21)_: _"This series includes dates you cannot see, so it can
+  only be edited by an event manager."_ Nothing is changed.
+
 A restricted apparatus night is never in the **Email members** open-seat email.
 
+**Seats follow the audience** _(2026-12-21)_. On a restricted event with **Max
+Attendees**, only members in the audience take up seats.
+
+- A member who leaves the audience gives up their seat, and the next person on
+  the waitlist gets it. This happens when you edit the lists, transfer the
+  event, or change who holds an invited position.
+- A member who comes back, and had answered **Going** before, has their seat
+  again if there is room. If the event has filled up, they go on the waitlist,
+  behind those already waiting.
+- Someone already checked in stays **Going**, and nothing moves once the event
+  is over or its attendance is finalized.
+
 **Series and copies.** Creating a series gives every occurrence the audience
-you set. Occurrences a series adds later, and a duplicate, copy the
+you set. When you edit a series with **This and all future events**, a list you
+did not change is left as it is on each later date, so someone invited to one
+date keeps their invitation. A list you did change replaces the list on every
+date the save reaches. Making a series open again clears the lists on all of
+them. Occurrences a series adds later, and a duplicate, copy the
 restriction and the positions, but not the members added or removed by name:
 those belong to the one date they were saved on.
 
-**Virtual and hybrid meetings.** An event can also be **in person** (the
-default), **virtual** or **hybrid**. A virtual meeting books no room:
-_"A virtual meeting does not book a room. Choose hybrid to use both."_ The
-meeting link must start with `https://`: _"The virtual meeting link must be
-an https:// address"_. An in-person event keeps no link. The link is part of
-the event, so only those who can see the event see it. Like the restriction,
-these are not on the event form yet.
+### Virtual and hybrid meetings
+
+_(On the form since 2026-12-22.)_ **How members attend**, at the top of
+**Location** on the event form and the training-event form, has three choices.
+Anyone who can edit the event can set it, and it works on open and restricted
+events alike.
+
+| Choice        | Room                                        | Meeting link            |
+| ------------- | ------------------------------------------- | ----------------------- |
+| **In person** | As before. New events start here            | None                    |
+| **Virtual**   | None: _"A virtual meeting books no room."_ | **Meeting Link** appears |
+| **Both**      | As before                                   | **Meeting Link** appears |
+
+- **Choosing Virtual hides the location and directions, and saving clears
+  them.** With **This and all future events**, every later date's room is
+  cleared too.
+- **The link is optional**, and must be a full `https://` address: _"Enter the
+  meeting link as a full https:// address."_ Going back to **In person** and
+  saving removes it.
+- **Members join from the event page.** Its **Overview** shows **Join the
+  meeting** under **Virtual meeting**, or under **Join online or in person**
+  for **Both**. It opens in a new tab, and only members who can see the event
+  see it.
+- **A copy keeps the link.** Duplicating an event carries its mode and link, so
+  change the link if the new meeting has its own.
+
+> **Screenshot needed**: `04-199-event-form-how-members-attend` — at 1280px,
+> **Create Event**'s **Location** section with **Both** chosen, the **Meeting
+> Link** filled in with an invented address and a room picked below it.
+
+> **Screenshot needed**: `04-200-event-page-join-the-meeting` — at 1280px, as
+> an ordinary member, an event's **Overview** with the room and **Join the
+> meeting** under **Join online or in person**.
 
 ---
 

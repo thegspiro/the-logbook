@@ -31,6 +31,27 @@ Not everything pictured is a row of the demo database:
 The rows without an id (the Learning Center lesson images) and every Replace
 row are still open.
 
+## Queued by the December 21 – 22 documentation pass
+
+Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-21--22-2026).
+Nothing was captured by this pass. Every Create row has a
+`> **Screenshot needed**` placeholder in its guide. The three images marked
+Replace were opened and compared with the current screens' code; the Check rows
+were not opened.
+
+| Guide | Screen | Action |
+| --- | --- | --- |
+| 04 | Create Event, **Who Can See It** with **Only invited members** ticked and all three lists in use (#5524) | Create `04-197-event-form-who-can-see-it` |
+| 04 | Edit Event as a training manager: the read-only **Who Can See It** note (#5524) | Create `04-198-event-form-who-can-see-it-read-only` |
+| 04 | Create Event, **How members attend** on **Both** with a **Meeting Link** (#5524) | Create `04-199-event-form-how-members-attend` |
+| 04 | An event page with **Join the meeting** (#5524) | Create `04-200-event-page-join-the-meeting` |
+| 04 | The whole Create Event form: it lacks **How members attend** and **Who Can See It** (#5524) | Replace `04-05-create-event` |
+| 04 | The recurring event form, same two gaps (#5524) | Replace `04-35-recurring-event-form` |
+| 10 | **Phone navigation bar** at 390px: "All changes saved" now sits under the description, which is full width (#5546) | Replace `10-27-phone-nav-bar-setting` |
+| 04, 06 | Create Event shots whose frame may include **Location** (#5524) | Check `04-41-event-create-layout`, `06-27-event-room-picker-path`, `04-38-rolling-recurrence` |
+| 00, 04 | Phone-width RSVP dialogs only: Going / Not Going / Maybe now line up on the left (#5546); laptop shots are unchanged | Check any retaken at 390px |
+| 02 | My Training's upcoming list at phone width: the expiry pill is under the name (#5546); laptop shots are unchanged | Check `10-30-expiring-certs-phone` if it shows that list |
+
 ## Queued by the December 20 – 21 documentation pass
 
 Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-20--21-2026).
