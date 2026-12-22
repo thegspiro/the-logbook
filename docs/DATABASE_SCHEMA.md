@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**473 tables · 7161 columns · 1568 foreign keys**
+**474 tables · 7173 columns · 1571 foreign keys**
 
 ---
 
@@ -674,6 +674,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`prospect_event_links`](#prospect_event_links) | `ProspectEventLink` | 6 | Links a prospective member to an upcoming event. |
 | [`prospect_form_requests`](#prospect_form_requests) | `ProspectFormRequest` | 21 | A follow-up form sent to one applicant from one Follow-up Form stage. |
 | [`prospect_interviews`](#prospect_interviews) | `ProspectInterview` | 13 | Interview record for a prospective member. |
+| [`prospect_references`](#prospect_references) | `ProspectReference` | 12 | One person asked about an applicant: who, when contacted, and the outcome. |
 | [`prospect_step_progress`](#prospect_step_progress) | `ProspectStepProgress` | 10 | Tracks a prospect's progress on each pipeline step. |
 | [`prospective_members`](#prospective_members) | `ProspectiveMember` | 40 | Prospective member record, kept separate from the users table. |
 
@@ -10935,6 +10936,33 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 - `idx_interview_interviewer` (`interviewer_id`)
 - `idx_interview_prospect_interviewer` (`prospect_id`, `interviewer_id`)
 
+### `prospect_references`
+
+**ProspectReference** · `app/models/membership_pipeline.py`
+
+> One person asked about an applicant: who, when contacted, and the outcome. A Reference Check stage is graded on the rows recorded against it (prospect_reference_service.reference_check_progress).
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `prospect_id` | VARCHAR(36) | no | FK, IDX |  | → `prospective_members.id` ON DELETE CASCADE |
+| `step_id` | VARCHAR(36) | yes | FK, IDX |  | → `membership_pipeline_steps.id` ON DELETE SET NULL |
+| `name` | VARCHAR(200) | no |  |  |  |
+| `reference_type` | VARCHAR(100) | yes |  |  |  |
+| `contact_info` | TEXT | yes |  |  |  |
+| `notes` | TEXT | yes |  |  |  |
+| `contacted_on` | DATE | yes |  |  |  |
+| `outcome` | ENUM(`favorable`, `reservations`, `unfavorable`, `not_reached`) | yes |  |  |  |
+| `recorded_by` | VARCHAR(36) | yes | FK, IDX |  | → `users.id` ON DELETE SET NULL |
+| `created_at` | DATETIME | yes |  | `now()` |  |
+| `updated_at` | DATETIME | yes |  | `now()` |  |
+
+**Indexes**
+
+- `idx_prospect_reference_prospect_step` (`prospect_id`, `step_id`)
+- `idx_prospect_reference_recorder` (`recorded_by`)
+- `idx_prospect_reference_step` (`step_id`)
+
 ### `prospect_step_progress`
 
 **ProspectStepProgress** · `app/models/membership_pipeline.py`
@@ -15792,7 +15820,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 Every foreign key in the schema, grouped by the table it points at — the map of which id lives where.
 
-### → `users` (549 references)
+### → `users` (550 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -16193,6 +16221,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `prospect_event_links` | `linked_by` | SET NULL | yes |
 | `prospect_form_requests` | `contact_change_reviewed_by` | SET NULL | yes |
 | `prospect_interviews` | `interviewer_id` | SET NULL | yes |
+| `prospect_references` | `recorded_by` | SET NULL | yes |
 | `prospect_step_progress` | `completed_by` | SET NULL | yes |
 | `prospective_members` | `referred_by` | SET NULL | yes |
 | `prospective_members` | `transferred_user_id` | SET NULL | yes |
@@ -16951,6 +16980,22 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `minutes_signatures` | `minutes_id` | CASCADE | no |
 | `minutes_suggestions` | `minutes_id` | CASCADE | no |
 
+### → `prospective_members` (11 references)
+
+| From table | Column | On delete | Nullable |
+|---|---|---|---|
+| `event_external_attendees` | `prospect_id` | SET NULL | yes |
+| `prospect_activity_log` | `prospect_id` | CASCADE | no |
+| `prospect_assignments` | `prospect_id` | CASCADE | no |
+| `prospect_documents` | `prospect_id` | CASCADE | no |
+| `prospect_election_packages` | `prospect_id` | CASCADE | no |
+| `prospect_event_links` | `prospect_id` | CASCADE | no |
+| `prospect_form_requests` | `prospect_id` | CASCADE | no |
+| `prospect_interviews` | `prospect_id` | CASCADE | no |
+| `prospect_references` | `prospect_id` | CASCADE | no |
+| `prospect_step_progress` | `prospect_id` | CASCADE | no |
+| `screening_records` | `prospect_id` | CASCADE | yes |
+
 ### → `training_records` (11 references)
 
 | From table | Column | On delete | Nullable |
@@ -16966,21 +17011,6 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `training_effectiveness_evaluations` | `training_record_id` | CASCADE | yes |
 | `training_submissions` | `training_record_id` | SET NULL | yes |
 | `xapi_statements` | `training_record_id` | SET NULL | yes |
-
-### → `prospective_members` (10 references)
-
-| From table | Column | On delete | Nullable |
-|---|---|---|---|
-| `event_external_attendees` | `prospect_id` | SET NULL | yes |
-| `prospect_activity_log` | `prospect_id` | CASCADE | no |
-| `prospect_assignments` | `prospect_id` | CASCADE | no |
-| `prospect_documents` | `prospect_id` | CASCADE | no |
-| `prospect_election_packages` | `prospect_id` | CASCADE | no |
-| `prospect_event_links` | `prospect_id` | CASCADE | no |
-| `prospect_form_requests` | `prospect_id` | CASCADE | no |
-| `prospect_interviews` | `prospect_id` | CASCADE | no |
-| `prospect_step_progress` | `prospect_id` | CASCADE | no |
-| `screening_records` | `prospect_id` | CASCADE | yes |
 
 ### → `budgets` (9 references)
 
@@ -17163,6 +17193,18 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `item_variant_groups` | `category_id` | SET NULL | yes |
 | `reorder_requests` | `category_id` | SET NULL | yes |
 
+### → `membership_pipeline_steps` (7 references)
+
+| From table | Column | On delete | Nullable |
+|---|---|---|---|
+| `prospect_documents` | `step_id` | SET NULL | yes |
+| `prospect_election_packages` | `step_id` | SET NULL | yes |
+| `prospect_form_requests` | `step_id` | SET NULL | yes |
+| `prospect_interviews` | `step_id` | SET NULL | yes |
+| `prospect_references` | `step_id` | SET NULL | yes |
+| `prospect_step_progress` | `step_id` | CASCADE | no |
+| `prospective_members` | `current_step_id` | SET NULL | yes |
+
 ### → `storage_areas` (7 references)
 
 | From table | Column | On delete | Nullable |
@@ -17240,17 +17282,6 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `history_events` | `station_id` | SET NULL | yes |
 | `history_media_station_tags` | `station_id` | CASCADE | no |
 | `history_station_names` | `station_id` | CASCADE | no |
-
-### → `membership_pipeline_steps` (6 references)
-
-| From table | Column | On delete | Nullable |
-|---|---|---|---|
-| `prospect_documents` | `step_id` | SET NULL | yes |
-| `prospect_election_packages` | `step_id` | SET NULL | yes |
-| `prospect_form_requests` | `step_id` | SET NULL | yes |
-| `prospect_interviews` | `step_id` | SET NULL | yes |
-| `prospect_step_progress` | `step_id` | CASCADE | no |
-| `prospective_members` | `current_step_id` | SET NULL | yes |
 
 ### → `program_phases` (6 references)
 
@@ -18340,6 +18371,7 @@ These tables are not directly tenant-scoped. Each must reach its organization th
 | `prospect_election_packages` | `elections`, `membership_pipeline_steps`, `membership_pipelines`, `prospective_members` |
 | `prospect_event_links` | `events`, `prospective_members`, `users` |
 | `prospect_interviews` | `membership_pipeline_steps`, `membership_pipelines`, `prospective_members`, `users` |
+| `prospect_references` | `membership_pipeline_steps`, `prospective_members`, `users` |
 | `prospect_step_progress` | `membership_pipeline_steps`, `prospective_members`, `users` |
 | `reimbursement_request_documents` | `documents`, `reimbursement_requests`, `users` |
 | `requirement_progress` | `program_enrollments`, `training_requirements`, `users` |

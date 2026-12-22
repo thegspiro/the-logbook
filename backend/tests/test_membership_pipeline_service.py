@@ -476,33 +476,6 @@ class TestMultiApprovalAndReferenceGates:
                 {"approvals": [{"role": "chief"}, {"role": "president"}]},
             )
 
-    async def test_submitted_references_satisfy_the_gate(self):
-        service = MembershipPipelineService(AsyncMock())
-        step = SimpleNamespace(
-            id="step-1",
-            step_type=PipelineStepType.REFERENCE_CHECK,
-            config={"required_count": 2, "require_all_before_advance": True},
-        )
-        await service._validate_step_completion(
-            self._prospect_without_progress(),
-            step,
-            {"references": [{"name": "A"}, {"name": "B"}]},
-        )
-
-    async def test_too_few_references_still_refused(self):
-        service = MembershipPipelineService(AsyncMock())
-        step = SimpleNamespace(
-            id="step-1",
-            step_type=PipelineStepType.REFERENCE_CHECK,
-            config={"required_count": 2, "require_all_before_advance": True},
-        )
-        with pytest.raises(ValueError, match="only 1 received"):
-            await service._validate_step_completion(
-                self._prospect_without_progress(),
-                step,
-                {"references": [{"name": "A"}]},
-            )
-
 
 class TestCompleteStepActionResult:
     """complete_step feeds the submitted action_result into the gate and

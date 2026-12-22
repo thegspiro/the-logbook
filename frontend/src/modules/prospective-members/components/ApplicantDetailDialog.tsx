@@ -47,6 +47,7 @@ import ElectionPackageSection from './ElectionPackageSection';
 import LinkedEventsSection from './LinkedEventsSection';
 import ApplicantDocumentsSection from './ApplicantDocumentsSection';
 import FollowUpFormsSection from './FollowUpFormsSection';
+import ApplicantReferencesSection from './ApplicantReferencesSection';
 import { ApplicantActionPanels } from './ApplicantActionPanels';
 import ApplicantAssignmentsSection from './ApplicantAssignmentsSection';
 import { InterviewRequirementPanel } from './InterviewRequirementPanel';
@@ -864,40 +865,7 @@ export const ApplicantDetailDialog: React.FC<ApplicantDetailDialogProps> = ({
                         );
                       })()}
 
-                    {/* Reference Check Stage Section */}
-                    {applicant.current_stage_type === StageTypeEnum.REFERENCE_CHECK &&
-                      applicant.status === ApplicantStatus.ACTIVE &&
-                      (() => {
-                        const currentEntry = applicant.stage_history[applicant.stage_history.length - 1];
-                        const actionResult = currentEntry?.action_result ?? {};
-                        const references =
-                          (actionResult.references as
-                            Array<{ name?: string; status?: string; submitted_at?: string }> | undefined) ?? [];
-                        const requiredCount = (actionResult.required_count as number | undefined) ?? 0;
-                        return (
-                          <div className="border-theme-surface-border border-b p-4">
-                            <h3 className="text-theme-text-muted mb-3 text-xs font-medium tracking-wider uppercase">
-                              Reference Checks
-                            </h3>
-                            <div className="space-y-2">
-                              <p className="text-theme-text-secondary text-xs">
-                                {references.length} of {requiredCount || '?'} references received
-                              </p>
-                              {references.map((ref, idx) => (
-                                <div key={idx} className="card flex items-center justify-between p-2 text-xs">
-                                  <span className="text-theme-text-primary">{ref.name ?? `Reference ${idx + 1}`}</span>
-                                  <span className={ref.status === 'completed' ? 'text-emerald-500' : 'text-amber-500'}>
-                                    {ref.status ?? 'pending'}
-                                  </span>
-                                </div>
-                              ))}
-                              {references.length === 0 && (
-                                <p className="text-theme-text-muted text-xs">No references submitted yet.</p>
-                              )}
-                            </div>
-                          </div>
-                        );
-                      })()}
+                    <ApplicantReferencesSection applicant={applicant} tz={tz} />
 
                     {/* Interview Requirement Stage Section — the server's grading,
                       which is also what decides whether the stage may complete. */}

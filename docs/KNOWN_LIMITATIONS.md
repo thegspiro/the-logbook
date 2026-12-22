@@ -1698,10 +1698,8 @@ the guide must be revisited when it is made.
 - **Time off approved after a shift** (SCH2-6). Guide 03 said every shift in
   the dates is cancelled. A finalized shift now keeps the seat (SCH2-16); a
   past shift not yet closed out still loses it.
-- **A Reference Check stage** (MP2-18). Guides 01 and 15 and the wiki
-  described it as working. It cannot be completed, it is Required by default,
-  and it is still offered as a Quick Preset. The guides give the two ways
-  round it.
+- **A Reference Check stage** (MP2-18, built in #PR5N). Guides 01 and 15 and
+  the wiki described it as working before it could be completed.
 - **Signature and File Upload questions** (FORM2-4). Guide 07 listed both as
   ordinary field types and its worked example had a driver sign with a
   finger. On the form's link both are plain text boxes, so any existing form
@@ -13231,7 +13229,7 @@ references are verified" option has no effect.
 **The decision:** build a way to record references (who, contacted when,
 outcome), or stop enforcing the stage until there is one.
 
-✅ **Owner decision 2026-12-16: build reference recording (who, contacted when, outcome).** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: build reference recording (who, contacted when, outcome).** Built in #PR5N. Two choices were made without a ruling: someone who could not be reached does not count toward the number required, and an unfavorable reference stops auto-advance and bulk advance but not a coordinator's own **Advance**.
 
 ### MP2-19 — What undoes a failed membership vote?
 

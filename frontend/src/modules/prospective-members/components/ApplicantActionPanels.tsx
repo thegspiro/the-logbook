@@ -72,7 +72,10 @@ const getStageRequirementHint = (applicant: Applicant): string | null => {
     }
     case StageType.REFERENCE_CHECK: {
       const count = 'required_count' in config ? config.required_count : 1;
-      return `Complete ${count} reference check${count === 1 ? '' : 's'} before advancing.`;
+      const required = 'require_all_before_advance' in config ? config.require_all_before_advance : true;
+      return required
+        ? `Record ${count} reference${count === 1 ? '' : 's'} who answered, under Reference Checks above, before advancing.`
+        : null;
     }
     case StageType.MEDICAL_SCREENING: {
       const screenings = 'required_screenings' in config ? config.required_screenings : [];

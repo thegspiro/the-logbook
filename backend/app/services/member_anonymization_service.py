@@ -102,6 +102,7 @@ from app.models.membership_pipeline import (
     ProspectFormRequest,
     ProspectInterview,
     ProspectiveMember,
+    ProspectReference,
     ProspectStepProgress,
 )
 from app.models.notification import PushSubscription
@@ -705,6 +706,13 @@ class MemberAnonymizationService:
                 update(ProspectInterview)
                 .where(ProspectInterview.prospect_id == prospect.id)
                 .values(notes=None, recommendation_notes=None)
+            )
+            # The references are other people, named because they know the
+            # applicant; only that they were asked, and the outcome, is kept.
+            await self.db.execute(
+                update(ProspectReference)
+                .where(ProspectReference.prospect_id == prospect.id)
+                .values(name="Removed", contact_info=None, notes=None)
             )
             # An election package keeps its own copy of the applicant's
             # details -- contact details, notes, follow-up answers -- taken

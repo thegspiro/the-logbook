@@ -94,6 +94,7 @@ from app.schemas.membership_pipeline import (
     ProspectEventLinkCreate,
     ProspectEventLinkResponse,
     ProspectListResponse,
+    ProspectReferencesResponse,
     ProspectResponse,
     ProspectSourceEventResponse,
     ProspectStatusChangeRequest,
@@ -102,6 +103,10 @@ from app.schemas.membership_pipeline import (
     PurgeInactiveResponse,
     RecruitmentPauseRequest,
     RecruitmentStatusResponse,
+    ReferenceCheckProgress,
+    ReferenceCreate,
+    ReferenceResponse,
+    ReferenceUpdate,
     ReportStageGroupsUpdate,
     StepApprovalRequest,
     StepApprovalResponse,
@@ -133,6 +138,7 @@ from app.services.prospect_access import (
     visible_prospect_ids,
 )
 from app.services.prospect_assignment_service import ProspectAssignmentService
+from app.services.prospect_reference_service import ProspectReferenceService
 from app.services.recruitment_pause_service import (
     RecruitmentPauseService,
     release_held_in_background,
@@ -3374,6 +3380,161 @@ async def delete_interview(
     )
     if not deleted:
         raise HTTPException(status_code=404, detail="Interview not found")
+
+
+# ============================================
+# Reference Endpoints
+# ============================================
+
+
+def _reference_to_response(reference) -> ReferenceResponse:
+    return ReferenceResponse(
+        id=reference.id,
+        prospect_id=reference.prospect_id,
+        step_id=reference.step_id,
+        name=reference.name,
+        reference_type=reference.reference_type,
+        contact_info=reference.contact_info,
+        contacted_on=reference.contacted_on,
+        outcome=reference.outcome,
+        notes=reference.notes,
+        recorded_by_name=(
+            (reference.recorder.display_name or None) if reference.recorder else None
+        ),
+        created_at=reference.created_at,
+        updated_at=reference.updated_at,
+    )
+
+
+@router.get(
+    "/prospects/{prospect_id}/references",
+    response_model=ProspectReferencesResponse,
+)
+async def list_prospect_references(
+    prospect_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+    access: ProspectAccess = Depends(require_prospect_access(Level.FULL)),
+):
+    """
+    The references recorded for an applicant, and how far their current stage
+    has got when it is a Reference Check.
+
+    **Requires permission: prospective_members.view_all, or assignment to this applicant as case manager**
+    """
+    service = ProspectReferenceService(db)
+    org_id = str(current_user.organization_id)
+    try:
+        references = await service.list_references(str(prospect_id), org_id)
+        stage = await service.stage_progress(str(prospect_id), org_id)
+    except LookupError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    return ProspectReferencesResponse(
+        references=[_reference_to_response(r) for r in references],
+        stage=ReferenceCheckProgress(**stage) if stage else None,
+    )
+
+
+@router.post(
+    "/prospects/{prospect_id}/references",
+    response_model=ReferenceResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+async def create_prospect_reference(
+    prospect_id: UUID,
+    data: ReferenceCreate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+    access: ProspectAccess = Depends(
+        require_prospect_access(
+            Level.WORK, manage_permissions=("prospective_members.manage",)
+        )
+    ),
+):
+    """
+    Record a reference against the applicant's current stage.
+
+    **Requires permission: prospective_members.manage, or assignment to this applicant as case manager**
+    """
+    try:
+        reference = await ProspectReferenceService(db).create_reference(
+            str(prospect_id),
+            str(current_user.organization_id),
+            str(current_user.id),
+            data.model_dump(),
+        )
+    except LookupError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=safe_error_detail(e))
+    return _reference_to_response(reference)
+
+
+@router.put(
+    "/prospects/{prospect_id}/references/{reference_id}",
+    response_model=ReferenceResponse,
+)
+async def update_prospect_reference(
+    prospect_id: UUID,
+    reference_id: UUID,
+    data: ReferenceUpdate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+    access: ProspectAccess = Depends(
+        require_prospect_access(
+            Level.WORK, manage_permissions=("prospective_members.manage",)
+        )
+    ),
+):
+    """
+    Update a reference, for example with the outcome once they are contacted.
+
+    **Requires permission: prospective_members.manage, or assignment to this applicant as case manager**
+    """
+    try:
+        reference = await ProspectReferenceService(db).update_reference(
+            str(prospect_id),
+            str(reference_id),
+            str(current_user.organization_id),
+            str(current_user.id),
+            data.model_dump(exclude_unset=True),
+        )
+    except LookupError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=safe_error_detail(e))
+    return _reference_to_response(reference)
+
+
+@router.delete(
+    "/prospects/{prospect_id}/references/{reference_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+async def delete_prospect_reference(
+    prospect_id: UUID,
+    reference_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+    access: ProspectAccess = Depends(
+        require_prospect_access(
+            Level.WORK, manage_permissions=("prospective_members.manage",)
+        )
+    ),
+):
+    """
+    Delete a reference. A stage already completed stays completed.
+
+    **Requires permission: prospective_members.manage, or assignment to this applicant as case manager**
+    """
+    try:
+        await ProspectReferenceService(db).delete_reference(
+            str(prospect_id),
+            str(reference_id),
+            str(current_user.organization_id),
+            str(current_user.id),
+        )
+    except LookupError as e:
+        raise HTTPException(status_code=404, detail=str(e))
 
 
 # ============================================

@@ -474,8 +474,10 @@ from app.models.membership_pipeline import (
     PipelineStepType,
     ProspectActivityLog,
     ProspectiveMember,
+    ProspectReference,
     ProspectStatus,
     ProspectStepProgress,
+    ReferenceOutcome,
     StepProgressStatus,
 )
 from app.models.minute import (
@@ -1148,6 +1150,8 @@ __all__ = [
     "ProspectiveMember",
     "ProspectStepProgress",
     "ProspectActivityLog",
+    "ProspectReference",
+    "ReferenceOutcome",
     "PipelineStepType",
     "ActionType",
     "ProspectStatus",
