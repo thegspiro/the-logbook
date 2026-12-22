@@ -938,9 +938,9 @@ gift is dated the day it was given.
    - **Donor** — choose from the donor directory, or leave it as "Not in the
      donor directory" and enter a name and email for a one-time gift
    - **Pays toward a pledge** — shown once you choose a donor who has an open
-     pledge (Pending, Partial or Overdue). Pick the pledge this gift pays; a
-     completed gift is added to the pledge's amount received, and the pledge
-     becomes Fulfilled once it is paid in full
+     pledge (Pending, Partly received or Overdue). Pick the pledge this gift
+     pays; a completed gift is added to the pledge's amount received, and the
+     pledge becomes Fulfilled once it is paid in full
    - **Anonymous** — hides who gave from members with view access only. The
      Donations list and the dashboard's recent donations show **Anonymous**.
      Officers who can manage fundraising still see the donor, so receipts and
@@ -1029,11 +1029,11 @@ and shows no rows from an earlier filter.
 ### Recording What Came In
 
 Record each payment as a donation and choose the pledge under **Pays toward a
-pledge**: the pledge's **Amount received** and **Status** then follow on their
-own — Partial while money is still owed, Fulfilled once paid in full. If that
-donation is later refunded or its amount corrected, the pledge moves back by
-the difference. A Cancelled pledge stays Cancelled, and an Overdue one stays
-Overdue until it is paid in full.
+pledge**: the pledge's **Received**, **Remaining** and **Status** then follow
+on their own — Partly received while money is still owed, Fulfilled once paid
+in full. If that donation is later refunded or its amount corrected, the
+pledge moves back by the difference. A Cancelled pledge stays Cancelled, and
+an Overdue one stays Overdue until it is paid in full.
 
 For money that arrived some other way, select the pencil on a pledge and enter
 the **Amount received so far** and the **Status** yourself; donations
@@ -1484,7 +1484,7 @@ Lt. Walsh files the final closeout report:
 | No compliance tasks were created at the award         | They need a **Reporting Frequency** and grant dates, set **before** the move to Awarded. Tasks are created only once; add any missing ones with **Add Task**.                                                                                                                              |
 | A campaign's progress does not change                 | Link the donation to the campaign, and make sure its **Payment status** is Completed. Unlinked or pending donations do not count.                                                                                                                                                          |
 | A donor appears twice                                 | The Logbook does not catch duplicates and cannot merge them. Search before adding a donor.                                                                                                                                                                                                 |
-| A pledge's status is wrong                            | Pledge statuses are set by hand. Edit the pledge, enter the amount received, and set the status.                                                                                                                                                                                           |
+| A pledge's status is wrong                            | A donation moves its pledge only when it names the pledge under **Pays toward a pledge** and is Completed. For money that arrived another way, edit the pledge, enter the **Amount received so far**, and set the status.                                                                  |
 | A report shows $0 for a period                        | Check the start and end dates include the donations or applications you expect.                                                                                                                                                                                                            |
 | **Total Awarded** or **Total Grant Funding** reads $0 | Edit each awarded grant and fill in **Amount Awarded**. Only grants in Awarded, Active, Reporting or Closed count. See [Expenditures](#expenditures).                                                                                                                                      |
 | A Zeffy payment is not on its campaign                | Open **Grants & Fundraising → Zeffy** and find the payment's status. Usually its campaign is not linked, or it was made before the link's start date.                                                                                                                                      |
