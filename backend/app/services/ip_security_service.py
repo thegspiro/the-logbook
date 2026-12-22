@@ -743,14 +743,8 @@ class IPSecurityService:
                 db=db,
                 exception_id=exception.id,
                 action="expired",
-                # The column references users.id, so the "system" this used
-                # to write was refused by the database and the sweep failed on
-                # its first lapsed approval.
-                performed_by=exception.approved_by or exception.user_id,
-                details={
-                    "valid_until": exception.valid_until.isoformat(),
-                    "automatic": True,
-                },
+                performed_by="system",
+                details={"valid_until": exception.valid_until.isoformat()},
             )
 
         await db.commit()

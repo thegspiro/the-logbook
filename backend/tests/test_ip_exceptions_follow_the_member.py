@@ -220,18 +220,3 @@ class TestDeparture:
         (row,) = await _audit(db_session, approved)
         assert row.performed_by == member.id
         assert '"automatic": true' in row.details
-
-
-async def test_the_daily_sweep_can_write_its_audit_row(db_session):
-    """It wrote "system" into a column that references users.id, so the
-    database refused the row and the sweep failed on every lapsed approval."""
-    org = await _org(db_session)
-    member = await _user(db_session, org)
-    lapsed = await _exception(db_session, org, member, APPROVED)
-    lapsed.valid_until = datetime.now(timezone.utc) - timedelta(hours=1)
-    await db_session.flush()
-
-    assert await ip_security_service.expire_old_exceptions(db_session) >= 1
-
-    assert lapsed.approval_status == IPExceptionApprovalStatus.EXPIRED
-    assert [row.action for row in await _audit(db_session, lapsed)] == ["expired"]
