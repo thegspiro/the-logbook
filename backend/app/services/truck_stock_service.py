@@ -13,7 +13,7 @@ goes first) is written once in ``EquipmentCheckService`` and holds for both.
 
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple, Union
 
-from sqlalchemy import select
+from sqlalchemy import delete, or_, select, update
 from sqlalchemy.dialects.mysql import insert as mysql_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.attributes import set_committed_value
@@ -24,7 +24,9 @@ from app.models.apparatus import (
     CheckItemTruckStock,
     CheckTemplateCompartment,
     CheckTemplateItem,
+    EquipmentCheckTemplate,
 )
+from app.models.training import Shift, ShiftTemplateEquipmentCheck
 from app.services.equipment_readiness_service import EquipmentReadinessService
 
 _STOCK_FIELDS = frozenset(
@@ -36,6 +38,13 @@ _STOCK_FIELDS = frozenset(
         "restock_note",
         "deployed_lots",
     }
+)
+_COUNT_FIELDS = (
+    "quantity_on_truck",
+    "restock_needed",
+    "restock_reported_at",
+    "restock_reported_by",
+    "restock_note",
 )
 # The checklist's own value stands until this truck records one.
 _STOCK_OR_ITEM_FIELDS = frozenset({"lot_number", "expiration_date"})
@@ -161,6 +170,126 @@ class TruckStockService:
             for row in stocks
         }
 
+    def off_apparatus(
+        self, organization_id: str, items: Iterable[CheckTemplateItem]
+    ) -> Dict[str, TruckPosition]:
+        """Positions for a check of a shared checklist that names no truck.
+
+        Judged like any other, but what it finds is not saved: it would land
+        on the checklist's own items, whose dates stand for every truck that
+        has recorded none.
+        """
+        return {
+            str(item.id): TruckPosition(
+                item,
+                CheckItemTruckStock(
+                    organization_id=organization_id,
+                    template_item_id=str(item.id),
+                    restock_needed=False,
+                    deployed_lots=[],
+                ),
+                "",
+                "Not on an apparatus",
+            )
+            for item in items
+        }
+
+    async def move_with_checklist(
+        self,
+        organization_id: str,
+        template_id: str,
+        *,
+        shared: bool,
+        apparatus_id: str,
+    ) -> None:
+        """Carry one truck's stock across a change in who a checklist covers.
+
+        ``shared`` says it is about to be shared, having been this truck's
+        alone, and its figures move off the items onto the truck's own rows;
+        otherwise it is about to be this truck's alone and they move back.
+        Units aboard were already taken off the shelf, so figures left where
+        the checklist no longer reads them would be stock nobody can find.
+        Other trucks' rows stay, and are read again if it is shared again.
+        """
+        # Re-read: a template fetched to be shown has its items overlaid with
+        # one truck's figures (``EquipmentCheckService._show_one_truck``).
+        items = (
+            await self.db.scalars(
+                select(CheckTemplateItem)
+                .join(
+                    CheckTemplateCompartment,
+                    CheckTemplateCompartment.id == CheckTemplateItem.compartment_id,
+                )
+                .where(CheckTemplateCompartment.template_id == template_id)
+                .order_by(CheckTemplateItem.id)
+                .with_for_update()
+                .execution_options(populate_existing=True)
+            )
+        ).all()
+        if shared:
+            stocks = {
+                key: position.stock
+                for key, position in (
+                    await self.for_update(organization_id, items, apparatus_id)
+                ).items()
+            }
+        else:
+            rows = await self.db.scalars(
+                select(CheckItemTruckStock)
+                .where(
+                    CheckItemTruckStock.organization_id == organization_id,
+                    CheckItemTruckStock.apparatus_id == apparatus_id,
+                    CheckItemTruckStock.template_item_id.in_([i.id for i in items]),
+                )
+                .with_for_update()
+                .execution_options(populate_existing=True)
+            )
+            stocks = {str(row.template_item_id): row for row in rows.all()}
+
+        for item in items:
+            stock = stocks.get(str(item.id))
+            if stock is None:
+                continue
+            source, target = (item, stock) if shared else (stock, item)
+            for name in _COUNT_FIELDS:
+                setattr(target, name, getattr(source, name))
+            for name in _STOCK_OR_ITEM_FIELDS:
+                own = getattr(source, name)
+                if shared or own is not None:
+                    setattr(target, name, own)
+            # Core, not the relationships: each side deletes a lot taken out
+            # of its collection. The target's old lots are out of date; what
+            # it holds is the count being moved in.
+            of_item = CheckItemDeployedLot.template_item_id == item.id
+            on_truck = CheckItemDeployedLot.truck_stock_id == stock.id
+            on_item = CheckItemDeployedLot.truck_stock_id.is_(None)
+            held, moving = (on_truck, on_item) if shared else (on_item, on_truck)
+            await self.db.execute(
+                delete(CheckItemDeployedLot)
+                .where(of_item, held)
+                .execution_options(synchronize_session=False)
+            )
+            await self.db.execute(
+                update(CheckItemDeployedLot)
+                .where(of_item, moving)
+                .values(truck_stock_id=stock.id if shared else None)
+                .execution_options(synchronize_session=False)
+            )
+            if shared:
+                for name in (*_COUNT_FIELDS, *_STOCK_OR_ITEM_FIELDS):
+                    setattr(item, name, False if name == "restock_needed" else None)
+        await self.db.flush()
+        if not shared:
+            await self.db.execute(
+                delete(CheckItemTruckStock)
+                .where(CheckItemTruckStock.id.in_([s.id for s in stocks.values()]))
+                .execution_options(synchronize_session=False)
+            )
+        for row in stocks.values():
+            self.db.expunge(row)
+        for item in items:
+            self.db.expire(item)
+
     async def for_trucks(
         self,
         organization_id: str,
@@ -202,10 +331,10 @@ class TruckStockService:
     ) -> Dict[str, Dict[str, Optional[str]]]:
         """``{template id: {apparatus id: name}}`` for shared checklists.
 
-        The trucks each published shared checklist is offered to: those of its
-        type with no checklist of their own. A checklist with no type reaches
-        a truck only through a shift template, so its trucks are the ones that
-        have recorded something on it.
+        The trucks each published shared checklist is offered to, those of its
+        type with no checklist of their own, and any truck that carries stock
+        recorded on it. A shift template can name a shared checklist for any
+        truck, whatever its type and whether or not it has its own.
         """
         readiness = EquipmentReadinessService(self.db)
         by_apparatus, by_type, by_id = await readiness._load_templates(organization_id)
@@ -218,10 +347,9 @@ class TruckStockService:
             for tmpl in readiness._templates_for(unit, by_apparatus, by_type):
                 if not tmpl.apparatus_id:
                     found.setdefault(str(tmpl.id), {})[key] = unit.name or unit.label
-        untyped = {tid for tid in shared if not by_id[tid].apparatus_type}
-        if untyped and fleet:
+        if fleet:
             for template_id, apparatus_id in await self._recorded_on(
-                organization_id, untyped
+                organization_id, shared
             ):
                 recorded = fleet.get(apparatus_id)
                 if recorded is not None:
@@ -262,6 +390,27 @@ class TruckStockService:
     async def _recorded_on(
         self, organization_id: str, template_ids: Iterable[str]
     ) -> List[Tuple[str, str]]:
+        """(template id, apparatus id) for each truck stocked through one.
+
+        A checklist with a type needs something aboard, or a shift template
+        that names it for the truck, and not just a row: a truck that once
+        answered it and now has its own would otherwise be short for good of
+        everything it last counted at none.
+        """
+        named_for_truck = (
+            select(Shift.id)
+            .join(
+                ShiftTemplateEquipmentCheck,
+                ShiftTemplateEquipmentCheck.shift_template_id == Shift.template_id,
+            )
+            .where(
+                Shift.organization_id == organization_id,
+                Shift.apparatus_id == CheckItemTruckStock.apparatus_id,
+                ShiftTemplateEquipmentCheck.equipment_check_template_id
+                == CheckTemplateCompartment.template_id,
+            )
+            .exists()
+        )
         rows = await self.db.execute(
             select(
                 CheckTemplateCompartment.template_id, CheckItemTruckStock.apparatus_id
@@ -271,12 +420,23 @@ class TruckStockService:
                 CheckTemplateItem.compartment_id == CheckTemplateCompartment.id,
             )
             .join(
+                EquipmentCheckTemplate,
+                EquipmentCheckTemplate.id == CheckTemplateCompartment.template_id,
+            )
+            .join(
                 CheckItemTruckStock,
                 CheckItemTruckStock.template_item_id == CheckTemplateItem.id,
             )
             .where(
                 CheckItemTruckStock.organization_id == organization_id,
                 CheckTemplateCompartment.template_id.in_(template_ids),
+                or_(
+                    EquipmentCheckTemplate.apparatus_type.is_(None),
+                    EquipmentCheckTemplate.apparatus_type == "",
+                    CheckItemTruckStock.quantity_on_truck > 0,
+                    CheckItemTruckStock.deployed_lots.any(),
+                    named_for_truck,
+                ),
             )
             .distinct()
         )

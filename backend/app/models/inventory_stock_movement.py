@@ -176,6 +176,34 @@ def _held_before(session: Session, row: InventoryLot | InventoryItem) -> int:
     return stored.scalar() or 0
 
 
+def _tracking_change(
+    session: Session, item: InventoryItem, notes: List[_Note]
+) -> Optional[tuple[InventoryItem, int, int, List[_Note]]]:
+    """The stock an item gains or gives up by becoming a pool or ceasing to be.
+
+    Only a pool's count can be issued from, so the count a tracked asset
+    carries becomes stock the day it is made a pool, whether or not the number
+    was edited. An item with lots is counted from those instead, and its own
+    figure is one nothing reads. None when this flush changes no mode.
+    """
+    history = instance_state(item).attrs.tracking_type.history
+    if not history.has_changes() or not history.deleted:
+        return None
+    was_pool = history.deleted[0] == TrackingType.POOL
+    is_pool = item.tracking_type == TrackingType.POOL
+    if was_pool == is_pool:
+        return None
+    has_lots = session.connection().execute(
+        select(InventoryLot.id).where(InventoryLot.inventory_item_id == item.id)
+    )
+    if has_lots.first() is not None:
+        return None
+    before = _held_before(session, item) if was_pool else 0
+    after = (item.quantity or 0) if is_pool else 0
+    # One change, however many notes: each noted the raw count, not the stock.
+    return item, before, after, [n._replace(quantity=before) for n in notes[-1:]]
+
+
 @event.listens_for(Session, "before_flush")
 def _plan_stock_movements(session: Session, flush_context: Any, instances: Any) -> None:
     """Work out each count's change while the old counts are still known."""
@@ -196,6 +224,10 @@ def _plan_stock_movements(session: Session, flush_context: Any, instances: Any) 
                 row.tracking_type == TrackingType.POOL
             ):
                 planned.append((row, 0, row.quantity or 0, notes))
+        elif isinstance(row, InventoryItem) and (
+            changed := _tracking_change(session, row, notes)
+        ):
+            planned.append(changed)
         elif state.attrs.quantity.history.has_changes():
             planned.append((row, _held_before(session, row), row.quantity or 0, notes))
     if planned:

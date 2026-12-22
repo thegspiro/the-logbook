@@ -308,10 +308,14 @@ export function useMaintenanceForm({
       // A system belongs to one facility, so the server refuses a move that
       // keeps the old one; the dialog says the link goes.
       if (editingRecord?.systemId && payload.facility_id !== editingRecord.facilityId) payload.system_id = null;
+      // The link comes off only with the move, so a facility that is refused
+      // takes the unlink out of the update with it.
+      const keysFor = (field: MaintenanceField) => (field === 'facility_id' ? ['facility_id', 'system_id'] : [field]);
       if (editingRecord) {
         const { refused } = await saveExceptRefused<MaintenanceField, unknown>({
           payload: { ...payload },
           refused: problems,
+          keysFor,
           send: (body) => facilitiesService.updateMaintenanceRecord(editingRecord.id, body),
           place: (err) => placeApiError(fieldSpecs, err),
         });
