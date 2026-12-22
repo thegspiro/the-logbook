@@ -233,7 +233,8 @@ program and leave the applications started from it without one (#5178).
      ("Only current members can be chosen as the assignee").
    - once decided, **Amount Awarded**, **Submitted** and **Award Date**, and
      under **Reporting** the **Next Report Due** and **Final Report Due**
-3. Select **Create Application**. The application starts in **Researching**.
+3. Select **Create Application**. The application starts in **Researching**
+   unless you chose another **Application Status** on the form.
    When you edit it later, save with **Save Changes**.
 
 ![Create grant application form with program, agency, and amount fields](./images/12-04-create-application.png)
