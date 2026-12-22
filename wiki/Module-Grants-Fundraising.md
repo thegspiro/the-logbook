@@ -31,8 +31,10 @@ organization as well as on the permissions below.
 
 - **Grant opportunity library** — funding programs the department may apply
   to (agency, award range, match requirement, deadline type and date, category,
-  required documents, federal program code), filterable by category and
-  active/inactive. A program is edited from its card and retired (set
+  federal program code), searchable and filterable by category and
+  active/inactive. The API also stores a required-documents list, which the
+  form does not edit. A range whose largest award is below its smallest, and
+  a fixed deadline with no date, are refused by the form and the API alike. A program is edited from its card and retired (set
   inactive, never deleted) when it closes, so applications started from it
   keep their program; **Show retired** lists retired ones to reinstate. Every
   department starts with AFG, SAFER, FP&S and the Firehouse Subs Public
@@ -187,8 +189,9 @@ Every page requires the `grants` module to be enabled.
 | `/grants/reports`                | Reports (Grants / Fundraising tabs) | `fundraising.view`   |
 
 Campaigns, donors, pledges and fundraising events have no separate detail
-routes; they are created and edited in dialogs on their list pages, which offer
-those actions only to `fundraising.manage`. The applications page accepts
+routes; they are created and edited on their list pages (campaigns in a form
+on the page itself, the others in dialogs), which offer those actions
+only to `fundraising.manage`. The applications page accepts
 `?status=<status>` or `?group=active|pending|funded` (the dashboard's KPI cards
 link with `group`).
 
@@ -205,7 +208,7 @@ camelCase (`alias_generator=to_camel` in `app/schemas/grant.py`).
 
 ```
 # Grant opportunities
-GET    /grants                                          # List (category, active_only)
+GET    /grants                                          # List (category, active_only, search)
 POST   /grants                                          # Create
 GET    /grants/{opportunity_id}                         # Get
 PUT    /grants/{opportunity_id}                         # Update
