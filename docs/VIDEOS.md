@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-409 videos, 10 with a link.
+409 videos, 11 with a link.
 
 ## Generated so far
 
@@ -31,7 +31,7 @@ Every file below has been rendered; a video is listed here once its
 YouTube link; an empty one is still to upload.
 
 - [ ] `01-install-01-quick-install.mp4`: What You Need and the One-Line Install
-- [ ] `01-install-02-manual-docker.mp4`: Manual Docker Setup
+- [x] `01-install-02-manual-docker.mp4`: Manual Docker Setup ([ysX1e0CS2uo](https://youtu.be/ysX1e0CS2uo))
 - [ ] `01-install-03-platforms.mp4`: Platform-Specific Notes
 - [ ] `01-install-04-verify.mp4`: Verifying Your Installation
 - [ ] `01-install-05-tls-upgrades.mp4`: TLS and Safe Upgrades
@@ -448,6 +448,7 @@ YouTube link; an empty one is still to upload.
 - `01-install-02-manual-docker.mp4`: Manual Docker Setup
   - Placed in [Installation.md](../wiki/Installation.md) › Docker Compose
   - Placed in [Deployment-Docker.md](../wiki/Deployment-Docker.md) › Install Manually
+  - YouTube: [ysX1e0CS2uo](https://youtu.be/ysX1e0CS2uo)
 - `01-install-03-platforms.mp4`: Platform-Specific Notes
   - Placed in [Installation.md](../wiki/Installation.md) › Choose a Method
   - Placed in [Deployment-Docker.md](../wiki/Deployment-Docker.md) › ARM and Raspberry Pi

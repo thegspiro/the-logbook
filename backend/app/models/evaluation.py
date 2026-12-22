@@ -126,20 +126,6 @@ class EvaluationPartStatus(str, enum.Enum):
     SUBMITTED = "submitted"
 
 
-class SignatureDisposition(str, enum.Enum):
-    """How a signer closed their step.
-
-    A member's signature is an *acknowledgement* of receipt, never agreement.
-    ``refused`` records a member who declined to sign, with their reason; the
-    refusal is noted and the evaluation still finalizes, as the procedural
-    bill-of-rights statutes provide.
-    """
-
-    SIGNED = "signed"
-    ACKNOWLEDGED = "acknowledged"
-    REFUSED = "refused"
-
-
 class EvaluationTemplate(Base):
     """A department's evaluation form for one kind of member.
 
