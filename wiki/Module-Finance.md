@@ -450,6 +450,9 @@ or closes anything.
 
 ## Closing the year
 
+<!-- video: 8hr-close-fiscal-year-vertical.mp4 -->
+<!-- /video -->
+
 1. **Begin year-end close** on the active year. It reads **Closing**: members
    can still file late requests against it, which draw on the budget only once
    approved, and the last bills can still be paid and checks issued. The

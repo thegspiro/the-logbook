@@ -236,6 +236,9 @@ The year becomes the current period for all financial operations, and each line 
 
 ### Closing and Locking a Fiscal Year
 
+<!-- video: 8hr-close-fiscal-year-vertical.mp4 -->
+<!-- /video -->
+
 When the year ends, the Treasurer closes it in two steps. Once the end date has passed, a banner on **Finance > Settings** reminds you, and every finance manager is emailed once, _"{year} has ended: begin its year-end close"_. Likewise, when an adopted year reaches its start date you are emailed _"{year} can be started"_. Neither step happens on its own; the emails come under the _Finance duties_ email kind.
 
 **1. Begin year-end close.** Select **Begin year-end close** on the active year and confirm with **Begin close**. The year's badge reads **Closing**. From now on:
