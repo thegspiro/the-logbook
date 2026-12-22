@@ -414,6 +414,9 @@ not only those in the seat's position _(2026-10-24)_.
   training against another.
 - Approved time off is checked again when the member accepts, not only when
   the list was made.
+- **A seat that changes hands is unconfirmed** _(2026-12-22)_. After a swap, an
+  accepted offer or a pick-up, the seat reads **Assigned** until its new holder
+  selects **Confirm**. Before, it kept the last holder's confirmation.
 
 ### Seat limits and who may sit where
 
@@ -800,9 +803,11 @@ officer knows. Only your own signup is let through. An officer still can't
 assign you, a standing claim won't seat you, and you can't take the seat by
 picking up an open swap or accepting a trade offer (the offer says _"You are
 on a leave of absence on this day. You can still decline so they know."_).
-Approved time off still stops your signup, and a leave that is created, or
-whose dates are changed, still takes you off the shifts it covers, including
-ones you signed up for yourself.
+Approved time off still stops your signup. A leave that is created takes you
+off the shifts it covers that have not started. _(2026-12-22)_ When a leave is
+extended or its dates are changed, you are taken off shifts only on the days
+newly added, and you are told which. Seats you already held during the leave,
+including ones you signed up for yourself, stay yours.
 
 ![The schedule board day panel explains that the member is on leave and can still take a seat](./images/03-159-signup-on-leave.png)
 
@@ -1586,20 +1591,14 @@ To withdraw a pending request, select the **✕** at the end of its row and
 confirm.
 
 > **What happens to my shifts when time off is approved?** Any shift you are
-> assigned to in those dates is cancelled automatically. The officer's notes
-> say how many, for example "(2 conflicting assignments auto-cancelled)". Any
-> pending swap for those seats is cancelled too. While the time off stands,
-> nobody can assign you to a shift in those dates.
+> assigned to in those dates that has not started is cancelled automatically.
+> The officer's notes say how many, for example "(2 conflicting assignments
+> auto-cancelled)". Any pending swap for those seats is cancelled too. While
+> the time off stands, nobody can assign you to a shift in those dates.
 >
-> _(2026-11-27)_ A shift that was already closed out is left alone: you worked
-> it, so your seat and hours stay. Before, time off approved afterwards for
-> those dates cancelled the seat on it too.
->
-> _(2026-12-16)_ A shift dated **before today** is left alone too, closed out
-> or not. Before, approving time off for dates already past took you off a
-> shift you had worked if the officer had not closed it out yet. A shift
-> **today** is still cancelled, even one that has already started, so ask for
-> time off before the day, not on it.
+> _(2026-12-22)_ A shift that has **already started**, or is over, is left
+> alone, closed out or not: you keep the seat and the hours. Before, a shift
+> today was cancelled even after it had begun.
 
 ---
 
@@ -1805,6 +1804,14 @@ officer into a training seat on the same shift does not end their seat, so
 they stay named. Cancelling the whole shift is the other exception: a cancelled shift
 keeps the name, as a record of who was running it. Before, a member who had
 left the crew stayed named and could still run the shift.
+
+**Who can be named Shift Officer** _(2026-12-22)_. Naming a Shift Officer puts
+them in the officer seat, so it is checked as any other seat is. The save is
+refused for a member who is on leave or has approved time off that day, or who
+is not eligible for the Officer seat. A shift at the same time does not stop
+it: one duty officer can be named on two units' shifts. If naming them moves
+the previous officer to another seat, that member is checked for the seat they
+would move to, and the save is refused if they cannot take it.
 
 **A Shift Officer does not record their own hours** _(2026-11-20)_. When you
 run a shift only because you are its Shift Officer (you do not hold
@@ -2248,11 +2255,14 @@ trainer.
 
 ![The trainee's designated trainer is named and can be made their report evaluator](./images/03-633-training-seat-trainer-evaluator.png)
 
-**A trainee keeps the seat if their enrollment ends.** The training seat is
-checked when the member signs up or is assigned, and not again. A trainee who
-is withdrawn from the program, put on hold, fails it or completes it keeps the
-training seats they already hold on future shifts. Move or remove them by hand
-(see [Known Limitations](../KNOWN_LIMITATIONS.md), SCH2-70).
+**A trainee loses the seat if their enrollment ends** _(2026-12-22)_. When a
+trainee completes the program, is withdrawn from it or runs past its deadline,
+or the program itself is deactivated or deleted, they are taken off their
+training seats for it on every shift that has not started. The trainee is told,
+and so is each shift's Shift Officer; if a shift has none, the people your
+department tells about declined shifts are told instead. A trainee who is still
+active in another program for the same seat keeps it. Their ordinary seats are
+not touched.
 
 #### Trainers for other seats _(2026-12-11)_
 
@@ -2437,13 +2447,13 @@ the **Manage schedules** permission. It has five tabs:
 
 Three things to know when you quote these figures (recorded 2026-11-27 in
 [Known Limitations](../KNOWN_LIMITATIONS.md); the owner decided each on
-2026-12-15, and none of the changes is built yet):
+2026-12-15; the **Avg Response** change is built, the others are not yet):
 
 - **Coverage** counts outreach shifts as well as duty shifts. The other duty
   figures leave outreach out. Decided: coverage will mean duty shifts only.
-- **Avg Response** on **Call Volume** is the average of each period's average,
-  not of every call: a day with one slow call weighs as much as a day with
-  forty. Decided: it will become an average over every call.
+- **Avg Response** on **Call Volume** is the average over every call in the
+  dates you chose _(2026-12-22)_. The table under it still shows each period's
+  own average.
 - The page opens with **Manage schedules**, but the reports themselves need
   **View shift reports and analytics** (and **Availability** needs **Assign
   members to shifts**). The built-in positions that have the first have all
@@ -4894,7 +4904,8 @@ When you generate shifts from a platoon pattern:
   off or leave is left off shifts in that time.
 - **Approving time off cancels the member's shifts in that time,** whether the
   shift was generated or made by hand. The number cancelled is added to the
-  reviewer's notes. Shifts already closed out are skipped _(2026-11-27)_.
+  reviewer's notes. Shifts that have already started are skipped
+  _(2026-12-22)_.
 
 ### Who Can See the Platoon Roster
 
@@ -4980,7 +4991,7 @@ A shift made by a platoon pattern shows its platoon on its calendar card, and a
 | Platoons are turned off                      | No platoon fields or roster show; scheduling works as normal              |
 | A member is in no platoon                    | They are listed under **Unassigned** and left off platoon shifts          |
 | Two platoons share a calendar day            | Each shift shows its own platoon correctly                                |
-| Time off is approved after shifts were made  | The member's shifts in that time are cancelled                            |
+| Time off is approved after shifts were made  | The member's shifts in that time that have not started are cancelled      |
 | You use your own platoon names               | They work alongside A to D                                                |
 | You move 50 or more members at once          | It is done in one step and recorded in the audit log                      |
 
@@ -5278,7 +5289,8 @@ seat only. See
 | You name a shift officer who is not cleared for the officer seat            | Under **Block** the shift save is refused. It is refused too if the member it moves out of the officer seat is not cleared for the firefighter seat. Seat them from the crew board first, where the override is offered |
 | You move a shift to another date                                            | Under **Block**, the move is refused if a member in a marked seat is not cleared on the new date, naming them and the seat. That includes one seated by override: remove and reseat them |
 | A member marked their own physical done                                     | It does not clear them for duty until someone who can manage medical screenings saves the record                                                                              |
-| A member who is not cleared is put in the matching training seat            | Allowed: training seats are never checked, and the trainee gets no badge. The owner decided on 2026-12-15 that a training seat will need the clearance of the seat it trains for; not built yet |
+| A member who is not cleared is put in the matching training seat            | _(2026-12-22)_ Treated as the seat it trains for: refused under **Block**, with the same override, and badged on the shift                                                                    |
+| A member who is not cleared looks for a shift to pick up                    | _(2026-12-22)_ Under **Block**, the seats they would be refused are left out of what they are offered. Officers still see every seat                                                         |
 | **Warn** is chosen                                                          | Nobody is told at the moment of assignment. The badges on the shift are the only warning                                                                                     |
 
 ![Medical clearance settings with Block selected and clearance required for the Firefighter and Officer seats](./images/03-636-medical-clearance-card.png)
@@ -5678,7 +5690,7 @@ assigned, time off is approved, shifts are generated, and staffing is checked.
 
 | What happened                                  | What it means / what to do                                                                                                       |
 | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| Time off is approved                           | Every shift the member is assigned to in those dates is cancelled. The officer's notes say how many, e.g. "2 conflicting assignments auto-cancelled" |
+| Time off is approved                           | Every shift the member is assigned to in those dates that has not started is cancelled. The officer's notes say how many, e.g. "2 conflicting assignments auto-cancelled" |
 | Which assignments are cancelled                | Only active ones. Seats they already declined or that were already cancelled are left alone                                      |
 | The dates include a shift already closed out   | _(2026-11-27)_ That seat is kept, with its hours. Before, it was cancelled although the shift had been worked and credited. _(2026-12-16)_ A shift dated before today is kept too, closed out or not. A shift today is still cancelled, even one already under way |
 | Pending swaps for those seats                  | Cancelled, and both members are told                                                                                              |

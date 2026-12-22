@@ -158,7 +158,11 @@ class TestDeleteProgram:
             ]
         )
         svc = TrainingProgramService(db)
-        svc.get_program_by_id = AsyncMock(return_value=SimpleNamespace(id="p"))
+        svc.get_program_by_id = AsyncMock(
+            return_value=SimpleNamespace(id="p", target_position=None, name="P")
+        )
+        # Nobody in a training seat: see test_training_seat_release.py.
+        svc._program_seat_holders = AsyncMock(return_value=[])
 
         ok, error = await svc.delete_training_program(uuid4(), uuid4())
 
@@ -183,7 +187,11 @@ class TestDeleteProgram:
             ]
         )
         svc = TrainingProgramService(db)
-        svc.get_program_by_id = AsyncMock(return_value=SimpleNamespace(id="p"))
+        svc.get_program_by_id = AsyncMock(
+            return_value=SimpleNamespace(id="p", target_position=None, name="P")
+        )
+        # Nobody in a training seat: see test_training_seat_release.py.
+        svc._program_seat_holders = AsyncMock(return_value=[])
 
         ok, error = await svc.delete_training_program(uuid4(), uuid4())
 
@@ -202,9 +210,10 @@ class TestDeleteProgram:
                 MagicMock(),  # withdraw in-progress enrollments
             ]
         )
-        program = SimpleNamespace(id="p", active=True)
+        program = SimpleNamespace(id="p", active=True, target_position=None, name="P")
         svc = TrainingProgramService(db)
         svc.get_program_by_id = AsyncMock(return_value=program)
+        svc._program_seat_holders = AsyncMock(return_value=[])
 
         ok, error = await svc.delete_training_program(uuid4(), uuid4())
 

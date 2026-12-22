@@ -2771,19 +2771,24 @@ class TestSwapRequests:
             uuid.UUID(user_id),
         )
 
-        # Assign user1 to shift_a, user2 to shift_b
-        await svc.create_assignment(
+        # Assign user1 to shift_a, user2 to shift_b, each confirmed
+        seat_a, _ = await svc.create_assignment(
             uuid.UUID(org_id),
             uuid.UUID(shift_a.id),
             {"user_id": user_id, "position": "officer"},
             uuid.UUID(user_id),
         )
-        await svc.create_assignment(
+        seat_b, _ = await svc.create_assignment(
             uuid.UUID(org_id),
             uuid.UUID(shift_b.id),
             {"user_id": user2_id, "position": "firefighter"},
             uuid.UUID(user_id),
         )
+        for seat, holder in ((seat_a, user_id), (seat_b, user2_id)):
+            _, err = await svc.confirm_assignment(
+                uuid.UUID(seat.id), holder, uuid.UUID(org_id)
+            )
+            assert err is None
 
         # User1 wants to swap shift_a for shift_b
         swap, _ = await svc.create_swap_request(
@@ -2804,6 +2809,12 @@ class TestSwapRequests:
         )
         assert err is None
         assert reviewed.status == SwapRequestStatus.APPROVED
+        # Neither new holder has confirmed the seat they were given (SCH2-13).
+        for seat, holder in ((seat_a, user2_id), (seat_b, user_id)):
+            await db_session.refresh(seat)
+            assert str(seat.user_id) == holder
+            assert seat.assignment_status == AssignmentStatus.ASSIGNED
+            assert seat.confirmed_at is None
 
     @pytest.mark.asyncio
     async def test_deny_swap_request(self, db_session, setup_org_and_users):
@@ -4167,9 +4178,43 @@ class TestReporting:
         )
 
         report = await svc.get_call_volume_report(uuid.UUID(org_id), today, today)
-        assert len(report) >= 1
-        assert report[0]["total_calls"] == 2
-        assert "medical" in report[0]["by_type"]
+        assert len(report["periods"]) >= 1
+        assert report["periods"][0]["total_calls"] == 2
+        assert "medical" in report["periods"][0]["by_type"]
+
+    async def test_call_volume_average_response_is_per_call(
+        self, db_session, setup_org_and_users
+    ):
+        """One slow call on its own day weighs one call, not one day."""
+        org_id, user_id, _ = setup_org_and_users
+        svc = SchedulingService(db_session)
+        for day, minutes in ((date(2026, 10, 18), [20]), (date(2026, 10, 19), [5] * 3)):
+            shift, _ = await svc.create_shift(
+                uuid.UUID(org_id),
+                {
+                    "shift_date": day,
+                    "start_time": datetime(day.year, day.month, day.day, 7, 0),
+                },
+                uuid.UUID(user_id),
+            )
+            dispatched = datetime(day.year, day.month, day.day, 9, tzinfo=timezone.utc)
+            for taken in minutes:
+                await svc.create_shift_call(
+                    uuid.UUID(org_id),
+                    uuid.UUID(shift.id),
+                    {
+                        "incident_type": "medical",
+                        "dispatched_at": dispatched,
+                        "on_scene_at": dispatched + timedelta(minutes=taken),
+                    },
+                )
+
+        report = await svc.get_call_volume_report(
+            uuid.UUID(org_id), date(2026, 10, 18), date(2026, 10, 19)
+        )
+
+        assert [p["avg_response_seconds"] for p in report["periods"]] == [1200, 300]
+        assert report["avg_response_seconds"] == 525
 
     async def test_call_volume_weeks_start_on_sunday(
         self, db_session, setup_org_and_users
@@ -4194,7 +4239,7 @@ class TestReporting:
             uuid.UUID(org_id), date(2026, 10, 18), date(2026, 10, 25), group_by="week"
         )
 
-        assert [(row["period"], row["total_calls"]) for row in report] == [
+        assert [(row["period"], row["total_calls"]) for row in report["periods"]] == [
             ("2026-10-18", 2),
             ("2026-10-25", 1),
         ]

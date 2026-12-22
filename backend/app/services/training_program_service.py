@@ -718,6 +718,66 @@ class TrainingProgramService:
                 )
         except Exception as e:
             logger.error(f"Failed to send program completion notification: {e}")
+        await self._release_training_seats(
+            enrollment.program_id, [enrollment.user_id], enrollment.organization_id
+        )
+        await self.db.refresh(enrollment)
+
+    async def _program_seat_holders(self, program_id: UUID | str) -> List[str]:
+        """The members a program's active enrollments put in training seats.
+        ``program_id`` must come from an org-scoped read of the program."""
+        rows = await self.db.execute(
+            select(ProgramEnrollment.user_id).where(
+                ProgramEnrollment.program_id == str(program_id),
+                ProgramEnrollment.status == EnrollmentStatus.ACTIVE,
+            )
+        )
+        return [str(user_id) for user_id in rows.scalars().all()]
+
+    async def _release_training_seats(
+        self,
+        program_id: Any,
+        user_ids: Sequence[Any],
+        organization_id: Any,
+        program: Optional[Tuple[Optional[str], str]] = None,
+    ) -> None:
+        """Take members off the future training seats a program put them in
+        (SCH2-70), after the enrollment change that ended it has committed.
+
+        ``program`` is its (target position, name), for a program that has been
+        deleted. Best-effort: the change is saved, and a failure here must not
+        be answered as that change failing. A failure rolls the session back,
+        so the caller refreshes what it still holds.
+        """
+        # Imported here: the scheduling service reads training programs.
+        from app.services.scheduling_service import SchedulingService
+
+        ids = [str(user_id) for user_id in user_ids]
+        org_id = str(organization_id)
+        try:
+            if program is None:
+                row = (
+                    await self.db.execute(
+                        select(
+                            TrainingProgram.target_position, TrainingProgram.name
+                        ).where(
+                            TrainingProgram.id == str(program_id),
+                            TrainingProgram.organization_id == org_id,
+                        )
+                    )
+                ).first()
+                if row is None:
+                    return
+                program = (row.target_position, row.name)
+            for user_id in ids:
+                await SchedulingService(self.db).release_training_seats(
+                    org_id, user_id, program[0], program[1]
+                )
+        except Exception as e:
+            await self.db.rollback()
+            logger.error(
+                "Could not release training seats for program {}: {}", program_id, e
+            )
 
     # ==================== Training Requirement Methods ====================
 
@@ -1683,10 +1743,13 @@ class TrainingProgramService:
         for field, value in data.items():
             setattr(program, field, value)
 
+        seated: List[str] = []
         if deactivating:
+            seated = await self._program_seat_holders(program.id)
             await self._withdraw_in_progress_enrollments(program.id)
 
         await self.db.commit()
+        await self._release_training_seats(program_id, seated, organization_id)
         await self.db.refresh(program)
         await self.attach_prerequisite_summaries([program], organization_id)
         return program, None
@@ -1749,6 +1812,8 @@ class TrainingProgramService:
             return None, "Training program not found"
 
         pid = str(program_id)
+        seated = await self._program_seat_holders(pid)
+        described = (program.target_position, program.name)
 
         graduated = await self.db.execute(
             select(ProgramEnrollment.id)
@@ -1762,6 +1827,7 @@ class TrainingProgramService:
             program.active = False
             await self._withdraw_in_progress_enrollments(pid)
             await self.db.commit()
+            await self._release_training_seats(pid, seated, organization_id)
             return "deactivated", None
 
         enroll_rows = await self.db.execute(
@@ -1827,6 +1893,7 @@ class TrainingProgramService:
 
         await self.db.execute(delete(TrainingProgram).where(TrainingProgram.id == pid))
         await self.db.commit()
+        await self._release_training_seats(pid, seated, organization_id, described)
         return "deleted", None
 
     @staticmethod
@@ -5578,6 +5645,9 @@ class TrainingProgramService:
                 enrollment.withdrawal_reason = reason
 
         await self.db.commit()
+        await self._release_training_seats(
+            enrollment.program_id, [enrollment.user_id], organization_id
+        )
         await self.db.refresh(enrollment)
         await self._ensure_program_loaded(enrollment)
         return enrollment, None
@@ -5768,6 +5838,10 @@ class TrainingProgramService:
                 await self._notify_enrollment_expired(enrollment, program)
         except Exception as e:
             logger.error(f"Failed to send enrollment-expiry notification: {e}")
+        await self._release_training_seats(
+            enrollment.program_id, [enrollment.user_id], enrollment.organization_id
+        )
+        await self.db.refresh(enrollment)
         return True
 
     async def auto_expire_if_overdue(

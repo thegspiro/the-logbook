@@ -3900,24 +3900,21 @@ async def list_time_off_requests(
         )
     else:
         # The authenticated identity, never a client-provided user_id, defines
-        # the member scope: the caller's own requests, plus those of the
-        # members they supervise today, whose requests they may decide (owner
-        # decision 2026-11-01). A user_id narrows that scope and never widens
-        # it -- one outside it reads the caller's own, as it always has.
+        # the member scope: the caller's own requests, plus the pending ones
+        # of the members they supervise today, which they may decide (owner
+        # decisions 2026-11-01 and 2026-12-15). A user_id narrows that scope
+        # and never widens it -- one outside it reads the caller's own, as it
+        # always has.
         crew = await MemberSupervisorService(db).current_crew_ids(
             str(current_user.organization_id), str(current_user.id)
         )
-        if user_id is not None and str(user_id) in crew:
-            scope = [str(user_id)]
-        elif user_id is None and crew:
-            scope = [str(current_user.id), *crew]
-        else:
-            scope = []
-        if scope:
+        one_member = user_id is not None and str(user_id) in crew
+        if one_member or (user_id is None and crew):
             requests, total = await service.get_time_off_requests(
                 current_user.organization_id,
                 status=time_off_status,
-                user_ids=scope,
+                user_id=None if one_member else current_user.id,
+                supervised_ids=[str(user_id)] if one_member else crew,
                 skip=pagination.skip,
                 limit=pagination.limit,
             )
@@ -4401,7 +4398,11 @@ async def get_call_volume_report(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("scheduling.report")),
 ):
-    """Get call volume report for a date range"""
+    """Get call volume report for a date range
+
+    ``periods`` holds one row per day, week or month; ``avg_response_seconds``
+    beside it is the average over every call in the range.
+    """
     start, end = _parse_and_validate_report_dates(start_date, end_date)
     service = SchedulingService(db)
     report = await service.get_call_volume_report(
@@ -5148,8 +5149,8 @@ async def get_eligible_positions(
     When ``shift_id`` is provided, the result is intersected with the
     shift's defined positions and accounts for the shift's
     ``open_to_all_members`` flag, and ``open_positions`` narrows it further to
-    the seats nobody has claimed yet — what a signup picker should offer, since
-    the seat cap refuses the rest.
+    the seats nobody has claimed yet and the member could take — what a signup
+    picker should offer, since signing up for the rest is refused.
 
     **Authentication required**
     """
@@ -5219,6 +5220,21 @@ async def get_eligible_positions(
                     for position in open_positions
                     if str(position).casefold() not in trainer_only
                 ]
+        if shift is not None:
+            # Nor a seat the department's medical clearance gate would refuse.
+            uncleared = (
+                await scheduling_service.clearance_gated_seats(
+                    current_user.id,
+                    current_user.organization_id,
+                    [shift],
+                    {str(shift.id): open_positions},
+                )
+            ).get(str(shift.id), set())
+            open_positions = [
+                position
+                for position in open_positions
+                if str(position).casefold() not in uncleared
+            ]
 
     return EligiblePositionsResponse(
         positions=positions,
@@ -5271,18 +5287,19 @@ async def get_eligible_positions_bulk(
         organization_id=current_user.organization_id,
         shift_ids=requested,
     )
-    # The calendar claims straight from this answer, so the trainer rule is
-    # applied here as it is to the single-shift picker above: a seat beside a
-    # training seat is offered only to a member holding the trainer card.
+    # The calendar claims straight from this answer, so the trainer rule and
+    # the medical clearance gate are applied here as they are to the
+    # single-shift picker above: a seat beside a training seat is offered only
+    # to a member holding the trainer card, and one the gate would refuse the
+    # member is not offered.
     scheduling_service = SchedulingService(db)
-    training_shifts = (
+    shifts = (
         list(
             (
                 await db.execute(
                     select(Shift).where(
                         Shift.id.in_(list(eligible)),
                         Shift.organization_id == str(current_user.organization_id),
-                        Shift.training_positions.isnot(None),
                     )
                 )
             )
@@ -5293,14 +5310,20 @@ async def get_eligible_positions_bulk(
         else []
     )
     trainer_only = await scheduling_service.trainer_gated_seats(
-        current_user.id, current_user.organization_id, training_shifts
+        current_user.id,
+        current_user.organization_id,
+        [shift for shift in shifts if shift.training_positions is not None],
     )
-    for shift_id, seats in trainer_only.items():
-        eligible[shift_id] = [
-            position
-            for position in eligible.get(shift_id, [])
-            if str(position).casefold() not in seats
-        ]
+    uncleared = await scheduling_service.clearance_gated_seats(
+        current_user.id, current_user.organization_id, shifts, eligible
+    )
+    for withheld in (trainer_only, uncleared):
+        for shift_id, seats in withheld.items():
+            eligible[shift_id] = [
+                position
+                for position in eligible.get(shift_id, [])
+                if str(position).casefold() not in seats
+            ]
     return eligible
 
 

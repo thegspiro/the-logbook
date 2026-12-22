@@ -34,6 +34,7 @@ Recommended crontab (add to host or container cron):
 
 # Daily at 5:15 AM — expire training-program enrollments past their deadline
 15 5 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=enrollment_expiry
+40 * * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=evaluation_credit_retry
 
 # Daily at 7:15 AM — per-requirement due-date reminders and overdue notices
 15 7 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=program_requirement_deadlines
@@ -375,6 +376,15 @@ SCHEDULE = {
         "frequency": "daily",
         "recommended_time": "05:15",
         "cron": "15 5 * * *",
+    },
+    "evaluation_credit_retry": {
+        "description": (
+            "Recompute training-program evaluation credit for the shifts and "
+            "outside shifts whose last recompute failed"
+        ),
+        "frequency": "hourly",
+        "recommended_time": "every hour",
+        "cron": "40 * * * *",
     },
     "recert_resets": {
         "description": "Reset training-program enrollments whose recertification deadline has passed, starting each a fresh certification cycle",
@@ -1559,6 +1569,20 @@ async def run_enrollment_expiry(db: AsyncSession) -> Dict[str, Any]:
         return count
 
     return await _for_each_org(db, "enrollment_expiry", _process)
+
+
+async def run_evaluation_credit_retry(db: AsyncSession) -> Dict[str, Any]:
+    """Put evaluation credit right where bringing it into line failed (SCH2-95).
+
+    Safe to run twice: credit is recomputed from the shift's state at the time,
+    and an occasion whose failure a run has covered is not taken up again.
+    """
+    from app.services.evaluation_credit_retry import retry_failed_resyncs
+
+    async def _process(db_session, org):
+        return await retry_failed_resyncs(db_session, org.id)
+
+    return await _for_each_org(db, "evaluation_credit_retry", _process)
 
 
 async def run_shift_pattern_generation(db: AsyncSession) -> Dict[str, Any]:
@@ -9866,6 +9890,7 @@ TASK_RUNNERS = {
     "struggling_member_check": run_struggling_member_check,
     "enrollment_deadline_warnings": run_enrollment_deadline_warnings,
     "enrollment_expiry": run_enrollment_expiry,
+    "evaluation_credit_retry": run_evaluation_credit_retry,
     "program_requirement_deadlines": run_program_requirement_deadlines,
     "program_milestones": run_program_milestones,
     "recert_resets": run_recert_resets,
@@ -10088,6 +10113,8 @@ TASK_INTERVALS_SECONDS: Dict[str, int] = {
     "membership_recruitment_reopen": 3600,
     "recert_resets": 86400,
     "enrollment_expiry": 86400,
+    # Hourly; a run with nothing outstanding reads the audit log and stops.
+    "evaluation_credit_retry": 3600,
     # Daily; idempotent per (requirement row, due date, ramp step).
     "program_requirement_deadlines": 86400,
     # Every 30 minutes, so a milestone waiting on a course is announced soon

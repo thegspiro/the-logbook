@@ -1483,7 +1483,7 @@ are open, and the guides describe the behaviour as it stands.
   checked. **Owner decision needed:** cancel only on the newly covered days,
   spare assignments the member made themselves, or keep the current rule and
   tell the member.
-  ✅ **Owner decision 2026-12-16: cancel only on the days an edit or extension newly adds to the leave, and tell the member; seats already held, self-signups included, stay.** Recorded, not yet built.
+  ✅ **Owner decision 2026-12-16: cancel only on the days an edit or extension newly adds to the leave, and tell the member; seats already held, self-signups included, stay.** _(Built 2026-12-22.)_
 - **Two rules for "on leave" on a training session** (CLAUDE.md pitfall
   #29). The **On leave** badge (`event_leave`) counts a training waiver that
   names _any_ requirement the session counts toward. The waiver card's
@@ -1697,8 +1697,8 @@ the guide must be revisited when it is made.
   is to measure from the end of the due day, guide 11 and `wiki/Module-Finance`
   go back to "the day after".
 - **Time off approved after a shift** (SCH2-6). Guide 03 said every shift in
-  the dates is cancelled. A finalized shift now keeps the seat (SCH2-16); a
-  past shift not yet closed out still loses it.
+  the dates is cancelled. A finalized shift keeps the seat (SCH2-16), and
+  since 2026-12-22 so does any shift that has started.
 - **A Reference Check stage** (MP2-18). Guides 01 and 15 and the wiki
   described it as working. It cannot be completed, it is Required by default,
   and it is still offered as a Quick Preset. The guides give the two ways
@@ -12514,7 +12514,7 @@ record, grants no training waiver, and blocks sign-in (reproduced).
 **The decision:** which one is the source of truth. At minimum, the widget
 should count only leaves covering today.
 
-✅ **Owner decision 2026-12-15: leave records covering today are the source of truth for "on leave".** The admin hub tile and the leave widget count leaves whose dates cover today. Recorded, not yet built.
+✅ **Owner decision 2026-12-15: leave records covering today are the source of truth for "on leave".** The admin hub tile and the leave widget count leaves whose dates cover today. _(Built 2026-12-22.)_ A leave that has ended or not begun is left out of both.
 
 ### ORU2-7 — Overlapping leaves
 
@@ -12526,7 +12526,7 @@ member's own request path extends an overlapping leave instead (owner decision
 **The decision:** refuse an overlapping leave, or extend the existing one as
 the request path does.
 
-✅ **Owner decision 2026-12-15: an officer's overlapping leave extends the existing one,** as the member's request path does. Recorded, not yet built.
+✅ **Owner decision 2026-12-15: an officer's overlapping leave extends the existing one,** as the member's request path does. _(Built 2026-12-22.)_ The leave keeps its type, reason and training setting, and the officer is told it was extended. Dates touching two leaves are refused, as on the request path.
 
 ### ORU2-8 — Undo-drop can turn a suspension into leave
 
@@ -12673,7 +12673,7 @@ not yet finalized still loses the member's seat, though they may have worked it.
 **The decision:** whether approval should touch only shifts that have not
 started, or leave this to the officer.
 
-✅ **Owner decision 2026-12-15: approving time off cancels seats only on shifts that have not started.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: approving time off cancels seats only on shifts that have not started.** _(Built 2026-12-22.)_ A leave of absence follows the same rule: a shift under way keeps its roster.
 
 **Partly built 2026-12-16 (#5354, SCH2-91):** a shift dated before the
 department's today is no longer touched, finalized or not. A shift dated
@@ -12712,7 +12712,7 @@ appear (pitfall 29).
 **The decision:** show supervisors their crew's history (drop the client
 filter), or have the server return and count only the reviewable ones.
 
-✅ **Owner decision 2026-12-15: the server returns and counts only the requests the supervisor may review.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: the server returns and counts only the requests the supervisor may review.** _(Built 2026-12-22.)_ The server returns the supervisor's own requests, and their crew's pending ones only.
 
 ### SCH2-10 — The coverage report counts outreach shifts
 
@@ -12732,7 +12732,7 @@ per-period counts.
 **The decision:** have the backend return an overall per-call average, or
 relabel the figure.
 
-✅ **Owner decision 2026-12-15: the backend returns an overall per-call average.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: the backend returns an overall per-call average.** _(Built 2026-12-22.)_ `GET /scheduling/reports/call-volume` now answers `{periods, avg_response_seconds}`.
 
 ### SCH2-12 — The reports page and its endpoints ask for different grants
 
@@ -12753,7 +12753,7 @@ time, so the new holder reads as having confirmed.
 **The decision:** whether a moved seat should be unconfirmed until its new
 holder confirms.
 
-✅ **Owner decision 2026-12-15: a moved seat is unconfirmed until its new holder confirms.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: a moved seat is unconfirmed until its new holder confirms.** _(Built 2026-12-22.)_ Every swap, accepted offer, pick-up and one-way move clears it.
 
 ## Training — Decisions From App Review B18 Pass 6 (2026-11-26)
 
@@ -15775,7 +15775,7 @@ for needs. The options are to leave it (today's behaviour: the trainee is
 supervised and is not counted as crew), to gate a training seat whenever its
 own seat is marked, or to let a department mark training seats separately.
 
-✅ **Owner decision 2026-12-15: a training seat is held to medical clearance whenever the seat it trains for is.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: a training seat is held to medical clearance whenever the seat it trains for is.** _(Built 2026-12-22.)_ The badges, the date-change check and the seat override cover training seats too.
 
 ### SCH2-74 (LOW) — The signup picker offers a seat the clearance gate will refuse
 
@@ -15795,7 +15795,7 @@ Fixed in #5297 and not repeated here: three texts that described rules the
 code no longer has (SCH2-75), and close-out writing an override to the audit
 log when nothing was waived (SCH2-76).
 
-✅ **Owner decision 2026-12-15: the member's own signup picker leaves out seats the clearance gate would refuse;** officers still see every seat. Recorded, not yet built.
+✅ **Owner decision 2026-12-15: the member's own signup picker leaves out seats the clearance gate would refuse;** officers still see every seat. _(Built 2026-12-22.)_ Applied to the seat picker, the calendar, the Open Shifts tab and the dashboard, under **Block** only.
 
 ### SCH2-77 (LOW) — A swap request for a specific shift is filed before anyone checks the member could work it
 
@@ -15873,7 +15873,7 @@ would lose that.
 as seating a member from the roster (overlap, leave, time off, eligibility
 for the officer seat), to some of them, or stays as it is.
 
-✅ **Owner decision 2026-12-15: naming a shift officer checks leave, approved time off and eligibility for the officer seat, but not overlap,** so one duty officer can still be named on two units' shifts. The displaced officer's move gets the same checks. Recorded, not yet built.
+✅ **Owner decision 2026-12-15: naming a shift officer checks leave, approved time off and eligibility for the officer seat, but not overlap,** so one duty officer can still be named on two units' shifts. The displaced officer's move gets the same checks. _(Built 2026-12-22.)_ A member already in the officer seat is not checked again. Where the displaced officer cannot take the seat they would move to, the save is refused.
 
 ### SCH2-83 (LOW) — The scheduling summary counts signup sheets as shifts
 
@@ -16011,7 +16011,7 @@ approve.
 - no retry: give the shift paths the same audit record, and correct a
   failure by hand when one is recorded.
 
-✅ **Owner decision 2026-12-16: a scheduled task recomputes evaluation credit for the shifts and entries whose re-sync failed, from their state when it runs.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: a scheduled task recomputes evaluation credit for the shifts and entries whose re-sync failed, from their state when it runs.** _(Built 2026-12-22.)_ `evaluation_credit_retry` runs hourly. The shift paths now write the same audit record as outside shifts, and that record is what the task works from, for 30 days.
 
 ### SCH2-99 (LOW) — A CC'd address gets one copy of the shift reminder per crew member
 
@@ -16110,7 +16110,7 @@ leaves active. The options are to leave them (today's behaviour, with the
 officer moving the member by hand), to tell the shift officer, or to release
 the seat. Completing the program might also offer the member the real seat.
 
-✅ **Owner decision 2026-12-16: when an enrollment leaves active, release its future training seats and tell each shift's officer.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: when an enrollment leaves active, release its future training seats and tell each shift's officer.** _(Built 2026-12-22.)_ Completing, withdrawing, expiring, and deactivating or deleting the program all release them, unless another active program trains the member for that seat. A shift with no officer named tells the department's coverage roles, and the member is told too.
 
 ## Orgs, Roles & Users — Decisions From App Review B21 Pass 9 (2026-12-11)
 
