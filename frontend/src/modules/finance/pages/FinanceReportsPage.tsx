@@ -752,9 +752,10 @@ const FunctionalExpenses: React.FC = () => {
               </table>
             </div>
             <p className="text-theme-text-secondary mt-3 text-xs">
-              The same payments as the payments register for the period, net of voided checks. Each takes its own
-              classification if the finance office set one, otherwise its budget category&apos;s (or the parent
-              category&apos;s). Fundraising is the cost of raising money, not what donations bought.
+              The payments register&apos;s payments for the period, net of voided checks, less cash advances, which are
+              not expenses until they are accounted for. Each takes its own classification if the finance office set
+              one, otherwise its budget category&apos;s (or the parent category&apos;s). Fundraising is the cost of
+              raising money, not what donations bought.
             </p>
           </>
         )}

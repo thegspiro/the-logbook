@@ -2771,9 +2771,9 @@ async def functional_expenses_report(
     **Requires permission: finance.view**
 
     Program services, management & general and fundraising, as IRS Form 990
-    Part IX reports expenses, plus anything not yet classified. The same
-    payments as the payments register for the period, so the totals agree. A
-    period longer than 366 days is 400. ``format=csv`` downloads the same rows.
+    Part IX reports expenses, plus anything not yet classified. The payments
+    register's payments for the period less cash advances, which are not an
+    expense until accounted for. A period longer than 366 days is 400. ``format=csv`` downloads the same rows.
     """
     service = FinanceReportService(db)
     try:
