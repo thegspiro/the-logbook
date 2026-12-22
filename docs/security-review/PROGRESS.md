@@ -270,6 +270,36 @@ has grown rather than cleared across the last three tends, which is
 exactly the condition the ~14:43 note said would warrant a fresh
 notification; notifying the user this tend.
 
+**Watchdog tend (2026-12-22, ~22:47 UTC):** Picked up by the scheduled
+check-in; the dedicated `/loop 30m /security-review` session
+(`session_011T1ZyyLrD5HagusgK9uDw2`) was again reported unreachable via
+`ListAgents`, consistent with every prior pickup in this log. Re-verified
+fresh rather than trusted: only one open `claude/security-review-*` PR
+(`gh api "repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`,
+filtered, confirms #5551 alone — the rotation has not forked), head still
+`0f62ff75` (the ~21:43 note's own commit — a docs-only push, so the
+reviewed code is still unchanged since `76f9523128`), `mergeable: true`,
+`mergeable_state: blocked`, `auto_merge: null`, zero unresolved review
+threads (`gh api .../pulls/5551/ccr/review_threads` → `[]`), no new issue
+comments since the ~21:43 tend's own last one (21:48:10Z) beyond the same
+routine Codex usage-limit notice. Per Step 0's conflict rule, `main`
+gaining one further commit (`ae692432`, a wiki-only Docker-guide link,
+confirmed non-overlapping) with `mergeable: true` still reporting no
+textual conflict means this tend does not merge it in. Every check run on
+this head is still `queued` — none has reached `in_progress`, an hour
+after the ~21:47 push that created it — and repo-wide the backlog has
+**not eased**: 228 runs queued / 0 `in_progress`, up from 212/3 at the
+~21:43 reading (itself already the worst of four consecutive worsening
+tends). No conflicts, no CI failure as distinct from CI congestion, no new
+review activity — nothing in this feature's own code for this iteration to
+fix. **Still needs the CI backlog to finish draining, or a maintainer's
+direct merge or a repo-wide CI/runner check** — this PR has now been
+blocked on this one check for roughly 14.5 hours. Not re-notifying the
+user this tend: the ~21:43 tend already surfaced this exact condition
+under an hour ago, and nothing has changed in kind since — the backlog
+continuing to worsen by degree, not a new or resolved condition, is not
+grounds for a second notification this soon.
+
 <details>
 <summary>Superseded — prior Open PR notes (Feature 12, Facilities,
 pass 22, PR #5500, merged), preserved for history</summary>
