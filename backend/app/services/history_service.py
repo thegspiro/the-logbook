@@ -299,7 +299,9 @@ class HistoryService:
 
         Seeded exactly once: titles are retired, never deleted, so an
         organization with no rows has never been seeded. The organization row
-        is locked so two first visits cannot both seed.
+        is locked so two first visits cannot both seed, and the titles are
+        counted again there with a locking read: a plain one answers from
+        before the wait, when there were none (pitfall #27).
         """
         if await self._title_count(organization_id):
             return
@@ -308,7 +310,7 @@ class HistoryService:
             .where(Organization.id == str(organization_id))
             .with_for_update()
         )
-        if await self._title_count(organization_id):
+        if await self._title_count(organization_id, lock=True):
             return
         names: list[tuple[str, TitleSource]] = []
         ranks = await self.db.execute(
@@ -350,15 +352,15 @@ class HistoryService:
             order += 1
         await self.db.flush()
 
-    async def _title_count(self, organization_id: str) -> int:
-        return int(
-            await self.db.scalar(
-                select(func.count())
-                .select_from(HistoryTitle)
-                .where(HistoryTitle.organization_id == str(organization_id))
-            )
-            or 0
+    async def _title_count(self, organization_id: str, *, lock: bool = False) -> int:
+        query = (
+            select(func.count())
+            .select_from(HistoryTitle)
+            .where(HistoryTitle.organization_id == str(organization_id))
         )
+        if lock:
+            query = query.with_for_update()
+        return int(await self.db.scalar(query) or 0)
 
     async def list_titles(
         self, organization_id: str, *, include_retired: bool

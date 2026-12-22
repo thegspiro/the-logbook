@@ -9,9 +9,9 @@ import enum
 from datetime import datetime
 from typing import TYPE_CHECKING, Any, Optional
 
-from sqlalchemy import JSON, Boolean, DateTime
+from sqlalchemy import JSON, Boolean, Computed, DateTime
 from sqlalchemy import Enum as SQLEnum
-from sqlalchemy import ForeignKey, Index, Integer, String, Text
+from sqlalchemy import ForeignKey, Index, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import func
 
@@ -203,6 +203,16 @@ class EmailTemplate(Base):
         SQLEnum(EmailTemplateType, values_callable=lambda x: [e.value for e in x]),
         nullable=False,
     )
+    # What the unique key below is on: the type, or NULL for ``custom``, the one
+    # type a department may have several templates of. MySQL has no partial
+    # unique index, and it treats NULLs as distinct.
+    single_type: Mapped[Optional[str]] = mapped_column(
+        String(64),
+        Computed(
+            "CASE WHEN template_type = 'custom' THEN NULL ELSE template_type END",
+            persisted=True,
+        ),
+    )
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     description: Mapped[Optional[str]] = mapped_column(Text)
 
@@ -292,6 +302,11 @@ class EmailTemplate(Base):
 
     __table_args__ = (
         Index("idx_email_template_org_type", "organization_id", "template_type"),
+        UniqueConstraint(
+            "organization_id",
+            "single_type",
+            name="uq_email_templates_org_single_type",
+        ),
     )
 
     def __repr__(self):

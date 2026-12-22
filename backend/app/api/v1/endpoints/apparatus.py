@@ -22,7 +22,7 @@ from fastapi.exceptions import RequestValidationError
 from loguru import logger
 from pydantic import ValidationError
 from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError, OperationalError
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import (
@@ -3273,16 +3273,11 @@ async def list_evoc_levels(
     # Auto-seed the standard EVOC 1-4 ladder if the org has none yet. Without
     # levels on file, apparatus carry no EVOC requirement and the driver
     # qualification checks silently pass everyone.
-    try:
-        seeded = await service.seed_defaults(current_user.organization_id)
-        if seeded:
-            await db.commit()
-    except IntegrityError:
-        # Two first-reads raced (two tabs, or a page issuing parallel loads)
-        # and both passed the empty-ladder check. The unique index on
-        # (organization_id, level_number) settles it; keep the winner's rows
-        # rather than turning an org's very first read into a 500.
-        await db.rollback()
+    #
+    # Committed whether or not this request seeded it: a first read that waited
+    # for another one's ladder cannot see it until its own transaction ends.
+    await service.seed_defaults(current_user.organization_id)
+    await db.commit()
 
     return await service.list_levels(
         organization_id=current_user.organization_id,

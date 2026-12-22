@@ -73,6 +73,7 @@ from app.services.integration_services.microsoft_365_service import (
     client_secret_days_left,
     client_secret_warning_level,
 )
+from app.utils.org_locks import FIRST_USE_DEFAULTS, lock_organization_scope
 from app.utils.org_timezone import resolve_org_today
 from app.utils.url_validator import validate_integration_url
 
@@ -1100,10 +1101,17 @@ async def ensure_catalog(db: AsyncSession, organization_id: str) -> None:
     coming soon, a demotion, a reworded description — reaches departments
     seeded before it, not only new ones. Only catalog-owned columns move.
     """
-    result = await db.execute(
-        select(Integration).where(Integration.organization_id == organization_id)
-    )
-    rows = {row.integration_type: row for row in result.scalars().all()}
+    query = select(Integration).where(Integration.organization_id == organization_id)
+    rows = {
+        row.integration_type: row for row in (await db.execute(query)).scalars().all()
+    }
+    if any(item["integration_type"] not in rows for item in INTEGRATION_CATALOG):
+        # Two first visits both find the same types missing, and the second
+        # insert fails on the unique key. Look again once this request alone
+        # may add them.
+        await lock_organization_scope(db, organization_id, FIRST_USE_DEFAULTS)
+        locked = await db.execute(query.with_for_update())
+        rows = {row.integration_type: row for row in locked.scalars().all()}
 
     for item in INTEGRATION_CATALOG:
         row = rows.get(item["integration_type"])

@@ -8,7 +8,6 @@ from typing import Any, Dict, Optional
 from uuid import UUID
 
 from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.training import (
@@ -17,6 +16,7 @@ from app.models.training import (
     TrainingModuleConfig,
 )
 from app.utils.model_updates import apply_updates
+from app.utils.org_locks import FIRST_USE_DEFAULTS, lock_organization_scope
 
 DEFAULT_VISIBILITY: Dict[str, Any] = {
     "show_training_history": True,
@@ -71,56 +71,28 @@ class TrainingModuleConfigService:
 
         Two concurrent first-ever reads (e.g. two members opening a training
         page the same moment a department has never configured) can both find
-        no row and both attempt an insert; ``organization_id`` is unique, so
-        the loser's insert fails. Without the savepoint and re-read below, that
-        raw ``IntegrityError`` surfaced as an unhandled 500 on a plain page
-        load — the same race ``SchedulingModuleConfigService._create_row``
-        already guards against for the sibling settings table.
-
-        The re-read locks for the same reason that one does: under REPEATABLE
-        READ, a plain ``SELECT`` could answer from the snapshot taken at the
-        query above, which is the one that found no row.
-
-        The loser commits before it reads again, as the winner does after its
-        insert, to give up the locks the refused insert took. Kept, its shared
-        lock on the organization deadlocks against another request's when both
-        go on to lock that row for update.
+        no row, and ``organization_id`` is unique. The row is created under
+        the department's lock, after looking again. Inserting first and
+        re-reading on the ``IntegrityError`` is not enough: with two losers,
+        each holds a shared lock from its failed insert that the other's
+        ``FOR UPDATE`` waits on, and InnoDB ends one of them as a deadlock.
         """
-        result = await self.db.execute(
-            select(TrainingModuleConfig).where(
-                TrainingModuleConfig.organization_id == str(organization_id)
-            )
+        query = select(TrainingModuleConfig).where(
+            TrainingModuleConfig.organization_id == str(organization_id)
         )
-        config: Optional[TrainingModuleConfig] = result.scalars().first()
+        config: Optional[TrainingModuleConfig] = (
+            (await self.db.execute(query)).scalars().first()
+        )
+
+        if not config:
+            await lock_organization_scope(self.db, organization_id, FIRST_USE_DEFAULTS)
+            config = (await self.db.execute(query.with_for_update())).scalars().first()
 
         if not config:
             config = TrainingModuleConfig(organization_id=str(organization_id))
-            try:
-                async with self.db.begin_nested():
-                    self.db.add(config)
-                    await self.db.flush()
-            except IntegrityError:
-                await self.db.commit()
-                existing = (
-                    (
-                        await self.db.execute(
-                            select(TrainingModuleConfig)
-                            .where(
-                                TrainingModuleConfig.organization_id
-                                == str(organization_id)
-                            )
-                            .with_for_update()
-                        )
-                    )
-                    .scalars()
-                    .first()
-                )
-                if existing is None:
-                    raise
-                config = existing
-            else:
-                await self.db.commit()
-                await self.db.refresh(config)
+            self.db.add(config)
+            await self.db.commit()
+            await self.db.refresh(config)
 
         return config
 
