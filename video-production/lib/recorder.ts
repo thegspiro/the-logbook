@@ -97,12 +97,14 @@ export async function prepare(page: Page): Promise<void> {
   // A real QR code is never painted, even for the frames before decoyQr()
   // swaps it: the app's codes encode live links a viewer could scan. Not every
   // screen wraps its code in .qr-container, so the second selector catches any
-  // qrcode.react SVG by the crispEdges path that library draws its modules with.
+  // qrcode.react SVG by the crispEdges path that library draws its modules with,
+  // and the third a code drawn on a canvas, which only its label gives away.
   await page.addInitScript(() => {
     const hide = () => {
       const style = document.createElement('style');
       style.textContent =
-        '.qr-container svg:not([data-decoy-qr]), svg:has(> path[shape-rendering="crispEdges"]):not([data-decoy-qr])' +
+        '.qr-container svg:not([data-decoy-qr]), svg:has(> path[shape-rendering="crispEdges"]):not([data-decoy-qr]),' +
+        ' canvas[aria-label^="QR code"]' +
         ' { visibility: hidden !important; }';
       document.head.appendChild(style);
     };
@@ -196,7 +198,7 @@ export async function tap(page: Page, target: Locator): Promise<void> {
  * popup, which the screencast never shows and which swallows the next tap, so
  * this shows the marker on the control and sets the value directly.
  */
-export async function choose(page: Page, select: Locator, value: string): Promise<void> {
+export async function choose(page: Page, select: Locator, value: string | { label: string }): Promise<void> {
   await select.waitFor({ state: 'visible', timeout: 8000 });
   let box = await select.boundingBox();
   const viewHeight = page.viewportSize()?.height ?? SCREEN.height;
@@ -225,11 +227,12 @@ export async function choose(page: Page, select: Locator, value: string): Promis
  */
 export async function decoyQr(container: Locator): Promise<void> {
   // 'attached', not 'visible': prepare() keeps the real code hidden until it is swapped.
-  await container.locator('svg').first().waitFor({ state: 'attached', timeout: 8000 });
+  await container.locator('svg, canvas').first().waitFor({ state: 'attached', timeout: 8000 });
   await container.evaluate((root) => {
-    const svg = root.querySelector('svg');
-    if (!svg) throw new Error('no QR code to replace');
-    const size = svg.getAttribute('width') ?? '300';
+    const code = root.querySelector('svg, canvas');
+    if (!code) throw new Error('no QR code to replace');
+    // A canvas's width attribute is in device pixels, so its drawn size is read instead.
+    const size = code instanceof HTMLCanvasElement ? code.offsetWidth : (code.getAttribute('width') ?? '300');
     const modules = 33;
     const margin = 4;
     const total = modules + margin * 2;
@@ -260,7 +263,7 @@ export async function decoyQr(container: Locator): Promise<void> {
         if (!inFinder(x, y) && next() < 0.5) cell(x, y);
       }
     }
-    svg.outerHTML =
+    code.outerHTML =
       `<svg width="${size}" height="${size}" viewBox="0 0 ${total} ${total}" shape-rendering="crispEdges" data-decoy-qr="1">` +
       `<rect width="${total}" height="${total}" fill="#ffffff"/><path fill="#000000" d="${cells.join('')}"/></svg>`;
   });
@@ -394,7 +397,7 @@ async function nextFrames(page: Page): Promise<void> {
  * that had not started yet as finished, and the tap found its target still off
  * screen (07-secretary-08's officer chip and section tab).
  */
-async function holdStill(target: Locator): Promise<Awaited<ReturnType<Locator['boundingBox']>>> {
+export async function holdStill(target: Locator): Promise<Awaited<ReturnType<Locator['boundingBox']>>> {
   let box = await target.boundingBox();
   for (let i = 0, still = 0; i < 50 && box && still < 4; i += 1) {
     await target.page().waitForTimeout(80);

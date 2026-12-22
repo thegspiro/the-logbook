@@ -1,0 +1,70 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/20-community-outreach-manager-guide.md — EPISODE 10",
+  "series": "The Community Outreach Manager's Guide",
+  "chapter": "Episode 10",
+  "title": "Close It Out",
+  "callout": "No answer isn't a yes.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Count and write it up",
+      "say": "The visit's over. The chairs are away, and somebody's found one small mitten. Give this five minutes now, and you won't have to remember it in December."
+    },
+    {
+      "id": "count",
+      "say": "Open the event, and go to Staffing and outreach. Tap Record headcount, and type in how many guests you counted."
+    },
+    {
+      "id": "real",
+      "say": "A real count beats a guess, and it beats the number the school wrote down in March."
+    },
+    {
+      "id": "write",
+      "say": "Next to it is How it went. Tap Write it up. Say what happened, and anything to follow up."
+    },
+    {
+      "id": "truck",
+      "say": "Add which apparatus came along, and what you handed out. Two hundred coloring books is worth knowing when it's time to order more."
+    },
+    {
+      "id": "photos",
+      "section": "About the photos",
+      "say": "Then photos. Did you take any, and did your host agree to them being used? If they didn't, say so."
+    },
+    {
+      "id": "badge",
+      "say": "The event gets a badge that reads Do not publish photos, so nobody finds out the hard way."
+    },
+    {
+      "id": "members",
+      "say": "For your own members, check Photo Use Consent, under Communications. No answer isn't a yes."
+    },
+    {
+      "id": "final",
+      "section": "Finalize",
+      "say": "Last step. Check who was there, and tap Finalize Attendance."
+    },
+    {
+      "id": "done",
+      "say": "Your volunteers get their hours, the request is marked completed, and the requester gets their final email. Three jobs, one button."
+    },
+    {
+      "id": "hours",
+      "say": "If the hours don't show up, that kind of event probably isn't linked to an hours category. Whoever manages hours can fix that."
+    },
+    {
+      "id": "mitten",
+      "say": "Now, about that mitten. You're on your own with the mitten."
+    }
+  ]
+}

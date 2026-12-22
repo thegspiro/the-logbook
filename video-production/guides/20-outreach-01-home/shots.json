@@ -1,0 +1,67 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/20-community-outreach-manager-guide.md — EPISODE 1",
+  "series": "The Community Outreach Manager's Guide",
+  "chapter": "Episode 1",
+  "title": "Your Home Base",
+  "callout": "Three cards: reply, staff, close out.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Your home base",
+      "say": "You're the community outreach manager. That means the school calls you, the scouts call you, and somebody's nephew is turning five and would like to see the ladder truck. Here's the page that keeps track of all of it."
+    },
+    {
+      "id": "where",
+      "section": "Where it lives",
+      "say": "Open Events Administration, and choose Community Outreach."
+    },
+    {
+      "id": "strip",
+      "say": "The strip along the top is your whole job: the requests that come in, the prevention work you log, the impact you've had, and the nights an engine goes out. You land on the Overview, and that's the page to bookmark."
+    },
+    {
+      "id": "attention",
+      "section": "Needs attention",
+      "say": "Start with Needs attention. Waiting for a reply is new requests nobody has started on."
+    },
+    {
+      "id": "short",
+      "say": "Short of people is events in the next sixty days with seats still open."
+    },
+    {
+      "id": "closeout",
+      "say": "And Waiting to be closed out is events that are over, where nobody has finished the attendance."
+    },
+    {
+      "id": "clear",
+      "say": "If all three are clear, you're caught up. Go and enjoy your evening."
+    },
+    {
+      "id": "calendar",
+      "section": "The calendar and the buttons",
+      "say": "Below that is your calendar. Amber means an event still needs people. Green means it's full."
+    },
+    {
+      "id": "drafts",
+      "say": "Drafts are marked, so you can tell a plan from a promise."
+    },
+    {
+      "id": "buttons",
+      "say": "And the buttons up here start something new. An event, a request from a phone call, prevention work you've already done, or a night out with the apparatus. We'll use every one of them in this series."
+    },
+    {
+      "id": "next",
+      "say": "First, though, the public needs a way to reach you."
+    }
+  ]
+}

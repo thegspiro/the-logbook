@@ -1,0 +1,77 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/20-community-outreach-manager-guide.md — EPISODE 4",
+  "series": "The Community Outreach Manager's Guide",
+  "chapter": "Episode 4",
+  "title": "Answer a Request",
+  "callout": "Take it, and it is yours. Start working, and they hear.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Read the list",
+      "say": "Somebody just asked your department for something. This is where you say yes, or no, or let me find out."
+    },
+    {
+      "id": "list",
+      "say": "Outreach Requests puts everything in order. Needs a reply is at the top. Under it are the ones in progress, scheduled, postponed and closed.",
+      "speak": "Outreach Requests puts everything in order. Needs a reply is at the top. Under it are the ones in progress, sked-yooled, postponed and closed."
+    },
+    {
+      "id": "age",
+      "say": "If a request waits more than two days, its age turns red. That's your nudge."
+    },
+    {
+      "id": "take",
+      "section": "Take it, then start it",
+      "say": "Open one, and tap Take it. Now it's got your name on it, and nobody else calls the same school. The requester doesn't hear about that part."
+    },
+    {
+      "id": "start",
+      "say": "When you're ready to begin, tap Start working. That moves it to In progress, and emails them to say you're on it."
+    },
+    {
+      "id": "checklist",
+      "say": "The checklist on the request keeps you honest from there, and several steps tick themselves as you go."
+    },
+    {
+      "id": "email",
+      "section": "Talk to them",
+      "say": "Need more details? Use Email requester, with one of your templates or in your own words."
+    },
+    {
+      "id": "comments",
+      "say": "Comments are different. Those are notes for your own team, and the requester never sees them. It's still wise to write them as if they could."
+    },
+    {
+      "id": "phone",
+      "section": "When they call instead",
+      "say": "Not everybody fills in a form. When someone phones, tap New request, say how it came in, and type it up while they talk."
+    },
+    {
+      "id": "typed",
+      "say": "A phone number or an email is enough."
+    },
+    {
+      "id": "listed",
+      "say": "Now it's on the same list as everything else."
+    },
+    {
+      "id": "decline",
+      "section": "Saying no",
+      "say": "And sometimes the answer's no. Under More, choose Decline, and give a reason."
+    },
+    {
+      "id": "kind",
+      "say": "That reason goes straight to them, so be kind. We've got a parade that day, and we'd love to come in May, goes a long way."
+    }
+  ]
+}

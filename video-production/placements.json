@@ -3655,5 +3655,111 @@
       "file": "wiki/Module-Skills-Testing.md",
       "heading": "## Where to find it"
     }
+  ],
+  "20-outreach-01-home": [
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### The Outreach Overview"
+    }
+  ],
+  "20-outreach-02-requests-open": [
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### Setting Up Public Requests"
+    },
+    {
+      "file": "wiki/Module-Events.md",
+      "heading": "## Public Outreach Request Pipeline"
+    }
+  ],
+  "20-outreach-03-emails": [
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### Setting Up Public Requests"
+    }
+  ],
+  "20-outreach-04-answer": [
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### Managing Requests"
+    }
+  ],
+  "20-outreach-05-calendar": [
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### Managing Requests"
+    }
+  ],
+  "20-outreach-06-volunteers": [
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### Volunteers for an outreach event you created yourself _(2026-11-21)_"
+    }
+  ],
+  "20-outreach-07-open-house": [
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### Templates"
+    },
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### A guest QR code for an event with no kiosk room _(2026-10-25)_"
+    },
+    {
+      "file": "wiki/Module-Events.md",
+      "heading": "## Event Templates"
+    }
+  ],
+  "20-outreach-08-engine": [
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "## Apparatus Events: Crews Without Shifts"
+    },
+    {
+      "file": "wiki/Module-Events.md",
+      "heading": "## Apparatus Events"
+    }
+  ],
+  "20-outreach-09-prevention": [
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### CRR Activities"
+    },
+    {
+      "file": "wiki/Module-Events.md",
+      "heading": "## Community Risk Reduction (CRR)"
+    }
+  ],
+  "20-outreach-10-close-out": [
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "#### Recording a guest headcount"
+    }
+  ],
+  "20-outreach-11-feedback": [
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "#### Feedback from requesters"
+    }
+  ],
+  "20-outreach-12-impact": [
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### Measuring Outreach: Outreach Impact"
+    },
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### Outreach Goals"
+    },
+    {
+      "file": "wiki/Module-Events.md",
+      "heading": "### Outreach goals"
+    }
+  ],
+  "20-outreach-13-routine": [
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "## Public Outreach Request Pipeline"
+    }
   ]
 }

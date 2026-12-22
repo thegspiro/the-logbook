@@ -1663,6 +1663,9 @@ large messages.
 <!-- video: 04-chief-12-templates.mp4 -->
 <!-- /video -->
 
+<!-- video: 20-outreach-07-open-house.mp4 -->
+<!-- /video -->
+
 `/events/templates` (`EventTemplatesPage`) lists templates with a create/edit
 modal (`EventTemplateForm`), active toggle and delete confirmation.
 
@@ -1722,6 +1725,9 @@ modal (`EventTemplateForm`), active toggle and delete confirmation.
 ---
 
 ## Apparatus Events
+
+<!-- video: 20-outreach-08-engine.mp4 -->
+<!-- /video -->
 
 Outreach that puts an apparatus on the road with a named crew — a Santamobile
 run, a parade, a touch-a-truck — but is **not a shift**. Under **Events
@@ -1968,6 +1974,9 @@ NULL`) and `follow_up_note` (revision `88464fe57186`, additive).
 ## Public Outreach Request Pipeline
 
 <!-- video: 8ca-volunteer-setup-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 20-outreach-02-requests-open.mp4 -->
 <!-- /video -->
 
 Community members submit event requests (fire safety demos, station tours,
@@ -2225,6 +2234,9 @@ Any active status → declined / cancelled
 
 ## Community Risk Reduction (CRR)
 
+<!-- video: 20-outreach-09-prevention.mp4 -->
+<!-- /video -->
+
 _(2026-11-23)_ CRR tracking records the risk-reduction work a department does
 in the community — smoke and CO alarm installs, home safety surveys, car seat
 checks, hands-only CPR and Stop the Bleed classes — what each one counted,
@@ -2338,6 +2350,9 @@ closed as counts only, when there are any. Endpoints are in
 [Events — Developer](Module-Events-Developer#community-risk-reduction-crr).
 
 ### Outreach goals
+
+<!-- video: 20-outreach-12-impact.mp4 -->
+<!-- /video -->
 
 **Event settings → Outreach Goals** (`events.manage`) sets a target for a
 calendar year, for **Events held**, **People reached**, **Member hours** or

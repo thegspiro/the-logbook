@@ -74,6 +74,11 @@
       "name": "Training Officer, Part 2",
       "tag": "Training Officer",
       "description": "Evaluating, reporting and running the calendar"
+    },
+    "20": {
+      "name": "Community Outreach Guide",
+      "tag": "Outreach",
+      "description": "From the first request to the year's report"
     }
   },
   "thumbnails": {
