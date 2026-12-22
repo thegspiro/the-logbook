@@ -48,7 +48,7 @@ def _email_delivery(
     counts the other recipients, are not passed on. Nor is the address it was
     sent to: the row does not say which of them was this member's.
     """
-    failed = message.status == MessageHistoryStatus.FAILED
+    failed = member_id in (message.failed_user_ids or [])
     name = (
         format_display_name(member.first_name, member.last_name, member.preferred_name)
         if member
@@ -388,7 +388,12 @@ class NotificationsService:
                 emails = emails.where(false())
         if failed_only:
             notices = notices.where(NotificationLog.error.is_not(None))
-            emails = emails.where(MessageHistory.status == MessageHistoryStatus.FAILED)
+            emails = emails.where(
+                func.json_contains(
+                    MessageHistory.failed_user_ids, json.dumps(member_id)
+                )
+                == 1
+            )
 
         keys = union_all(notices, emails).subquery()
         total = (

@@ -11,12 +11,14 @@ come back, and to whom.
 
 import uuid
 from datetime import datetime, timedelta, timezone
+from unittest.mock import MagicMock, patch
 
 import pytest
 
 from app.api.v1.endpoints.notifications import list_logs
 from app.api.v1.endpoints.organizations import get_setup_checklist
 from app.models.email_template import MessageHistory, MessageHistoryStatus
+from app.models.membership_pipeline import ProspectiveMember
 from app.models.notification import NotificationLog
 from app.models.user import Organization, User
 from app.schemas.notifications import (
@@ -197,6 +199,45 @@ class TestWhatTheMemberIsShown:
         assert colleague.email not in body
         assert "Colleague" not in body
 
+    @pytest.mark.parametrize(
+        ("voter_taken", "proxy_taken"), [(True, False), (False, True)]
+    )
+    async def test_a_copy_shows_its_own_outcome(
+        self, db_session, voter_taken, proxy_taken
+    ):
+        """A ballot goes to the voter with the proxy copied on it, and the
+        server can take one and refuse the other."""
+        org = await _org(db_session)
+        voter = await _member(db_session, org, "voter")
+        proxy = await _member(db_session, org, "proxy")
+        service = EmailService(org)
+        refused = {
+            m.email: (550, b"no such user")
+            for m, taken in ((voter, voter_taken), (proxy, proxy_taken))
+            if not taken
+        }
+        server = MagicMock()
+        server.sendmail.return_value = refused
+        with patch.object(service, "_smtp_connect", return_value=server):
+            results = service._smtp_send_batch([([voter.email, proxy.email], "mime")])
+        await service._log_message_history(
+            db_session,
+            to_emails=[voter.email],
+            subject="Your ballot",
+            cc_emails=[proxy.email],
+            bcc_emails=None,
+            template_type=None,
+            sent_by=None,
+            results=results,
+        )
+
+        log = NotificationsService(db_session)
+        for member, taken in ((voter, voter_taken), (proxy, proxy_taken)):
+            rows, _, _ = await log.get_logs(org.id, recipient_id=member.id)
+            assert [r.delivered for r in rows] == [taken]
+            failed = await _subjects(db_session, org, member, failed_only=True)
+            assert failed == ([] if taken else ["Your ballot"])
+
 
 class TestTheEmailBelongsToThePersonItWasSentTo:
     async def test_taking_over_an_address_does_not_show_its_earlier_email(
@@ -214,6 +255,29 @@ class TestTheEmailBelongsToThePersonItWasSentTo:
         await db_session.flush()
 
         assert await _subjects(db_session, org, me) == ["Mine, old address"]
+
+    async def test_an_applicants_email_is_not_shown_to_a_member_using_the_address(
+        self, db_session
+    ):
+        # Nothing verifies an address a member types into their own profile.
+        org = await _org(db_session)
+        me = await _member(db_session, org, "me")
+        applicant = ProspectiveMember(
+            organization_id=org.id,
+            first_name="Ada",
+            last_name="Applicant",
+            email=me.email,
+        )
+        db_session.add(applicant)
+        await db_session.flush()
+        await _emailed(db_session, org, [me.email], "Your application")
+        assert await _subjects(db_session, org, me) == []
+
+        # Once the application is the member's own account, their email is theirs.
+        applicant.transferred_user_id = me.id
+        await db_session.flush()
+        await _emailed(db_session, org, [me.email], "Welcome aboard")
+        assert await _subjects(db_session, org, me) == ["Welcome aboard"]
 
     async def test_another_department_s_member_is_not_matched(self, db_session):
         org = await _org(db_session)
@@ -308,3 +372,15 @@ class TestTheCountsReadTheSameHistory:
         assert await _count() == 0
         await _emailed(db_session, org, [me.email], "Welcome")
         assert await _count() == 1
+
+    async def test_clearing_old_history_does_not_reopen_the_setup_step(
+        self, db_session
+    ):
+        # History is kept 90 days by default; the reminder's own row outlives it.
+        org = await _org(db_session)
+        me = await _member(db_session, org, "me")
+        await _notice(db_session, org, me, "Overdue equipment", channel="email")
+
+        response = await get_setup_checklist(db_session, me)
+
+        assert next(i.count for i in response.items if i.key == "email") == 1

@@ -1034,7 +1034,9 @@ Each `message_history` row stores the ids of the members it went to
 (`recipient_user_ids`), settled when the email is sent. Before that the tab read
 only `notification_logs`, where few emails are recorded, so the **Email** filter
 was empty for a member who had been emailed. Emails sent before the upgrade are
-not listed. The organization-wide view still leaves email history out: reading
+not listed. An email to an applicant is not listed for a member whose profile
+carries the applicant's address, because nothing verifies an address a member
+enters. The organization-wide view still leaves email history out: reading
 everyone's email needs `settings.manage` or `organization.update_settings`.
 
 **The organization-wide view survives for auditing deliverability**, as an

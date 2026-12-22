@@ -486,17 +486,26 @@ def _history_subject(subject: str) -> str:
 
 
 def _member_ids(
-    members_by_fingerprint: Dict[str, str], addresses: Sequence[str]
+    members_by_fingerprint: Dict[str, str],
+    addresses: Sequence[str],
+    reached: Sequence[str] = (),
 ) -> List[str]:
-    """The members behind ``addresses``, once each; outsiders are left out."""
-    return list(
-        dict.fromkeys(
+    """The members behind ``addresses``, once each; outsiders are left out.
+
+    ``reached`` names addresses whose members are left out as well: somebody
+    both sent and copied on a message has it once either one arrives.
+    """
+
+    def ids(some: Sequence[str]) -> List[str]:
+        return [
             members_by_fingerprint[fp]
-            for address in addresses
+            for address in some
             for fp in email_fingerprints(address)
             if fp in members_by_fingerprint
-        )
-    )
+        ]
+
+    skip = set(ids(reached))
+    return [m for m in dict.fromkeys(ids(addresses)) if m not in skip]
 
 
 def _batch_message_parts(
@@ -593,6 +602,10 @@ class EmailService:
         # created instead of guessing "the latest row", which races under
         # concurrent sends.
         self.last_message_history_id: Optional[str] = None
+        # Copied address (casefolded) -> whether the server took it, for the
+        # most recent SMTP batch. The batch's own results are per message and
+        # answer for the To address alone.
+        self._copy_outcomes: Dict[str, bool] = {}
 
     def _make_message_id(self) -> str:
         """Generate a unique RFC 5322 Message-ID header value.
@@ -1066,6 +1079,7 @@ class EmailService:
         first connection is open, so messages already delivered are never
         reported as failed.
         """
+        self._copy_outcomes = {}
         server = self._smtp_connect()
         results: List[bool] = []
         from_email = self._smtp_config["from_email"]
@@ -1087,6 +1101,12 @@ class EmailService:
                         # proxy) lands here. The message is the member's: a
                         # copy that reached someone else does not make it sent.
                         sent = not (recipients and recipients[0] in (refused or {}))
+                        for copy in recipients[1:]:
+                            key = copy.casefold()
+                            taken = copy not in (refused or {})
+                            self._copy_outcomes[key] = (
+                                self._copy_outcomes.get(key, False) or taken
+                            )
                         if not sent:
                             logger.error(
                                 "Batch email refused for its primary recipient; "
@@ -2022,6 +2042,12 @@ class EmailService:
         members = await self._members_by_fingerprint(
             db, [*to_emails, *copies], organization_id
         )
+        # Without an answer for the copy itself, it went where the messages did.
+        missed = [
+            a
+            for a in copies
+            if not self._copy_outcomes.get(a.casefold(), bool(delivered))
+        ]
         rows = []
         if delivered:
             rows.append(
@@ -2035,6 +2061,7 @@ class EmailService:
                     error_message=None,
                     organization_id=organization_id,
                     recipient_user_ids=_member_ids(members, [*delivered, *copies]),
+                    failed_user_ids=_member_ids(members, missed, reached=delivered),
                 )
             )
         if refused or not to_emails:
@@ -2057,9 +2084,12 @@ class EmailService:
                     sent_by,
                     error_message=failure,
                     organization_id=organization_id,
-                    # Copies went out with the delivered messages, when any did.
+                    # Copies are on the sent row when there is one.
                     recipient_user_ids=_member_ids(
                         members, refused if delivered else [*refused, *copies]
+                    ),
+                    failed_user_ids=_member_ids(
+                        members, refused if delivered else [*refused, *missed]
                     ),
                 )
             )
@@ -2085,15 +2115,31 @@ class EmailService:
     async def _members_by_fingerprint(
         self, db: Any, addresses: Sequence[str], organization_id: Optional[str]
     ) -> Dict[str, str]:
-        """Email fingerprint -> member id, for the addresses that are members'."""
-        from sqlalchemy import select
+        """Email fingerprint -> member id, for the addresses that are members'.
 
+        An applicant's address is left out unless the application became that
+        member's own account. A member can type any unused address into their
+        profile and nothing verifies it, so without this a member who entered
+        an applicant's address would be shown the subjects of that applicant's
+        later emails.
+        """
+        from sqlalchemy import exists, or_, select
+
+        from app.models.membership_pipeline import ProspectiveMember
         from app.models.user import User
 
         org_id = str(self.organization.id) if self.organization else organization_id
         prints = {fp for a in addresses for fp in email_fingerprints(a)}
         if not org_id or not prints:
             return {}
+        someone_elses_application = exists().where(
+            ProspectiveMember.organization_id == org_id,
+            ProspectiveMember.email_hash == User.email_hash,
+            or_(
+                ProspectiveMember.transferred_user_id.is_(None),
+                ProspectiveMember.transferred_user_id != User.id,
+            ),
+        )
         # In a savepoint so a failure cannot leave the caller's session
         # unusable, and caught so it costs the Send Log entry and not the
         # record that the email was sent.
@@ -2103,6 +2149,7 @@ class EmailService:
                     select(User.email_hash, User.id).where(
                         User.organization_id == org_id,
                         User.email_hash.in_(prints),
+                        ~someone_elses_application,
                     )
                 )
                 return {str(fp): str(member_id) for fp, member_id in result.all()}
@@ -2179,6 +2226,7 @@ class EmailService:
         error_message: Optional[str],
         organization_id: Optional[str] = None,
         recipient_user_ids: Optional[List[str]] = None,
+        failed_user_ids: Optional[List[str]] = None,
     ) -> Any:
         from app.core.utils import generate_uuid
         from app.models.email_template import MessageHistory, MessageHistoryStatus
@@ -2197,6 +2245,7 @@ class EmailService:
             cc_emails=cc_emails,
             bcc_emails=bcc_emails,
             recipient_user_ids=recipient_user_ids,
+            failed_user_ids=failed_user_ids,
             subject=_history_subject(subject),
             template_type=template_type,
             status=(

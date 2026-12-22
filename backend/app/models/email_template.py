@@ -525,6 +525,10 @@ class MessageHistory(Base):
     # member can change their own email, and a match at read time would show
     # them what had been sent to whoever held the new address before.
     recipient_user_ids: Mapped[Optional[list[str]]] = mapped_column(JSON, nullable=True)
+    # The subset of recipient_user_ids it did not reach. Not readable from
+    # ``status``, which is the To addresses' outcome: a server can take a
+    # ballot for the voter and refuse the proxy copied on it, or the reverse.
+    failed_user_ids: Mapped[Optional[list[str]]] = mapped_column(JSON, nullable=True)
 
     # Content snapshot
     subject: Mapped[str] = mapped_column(String(500), nullable=False)

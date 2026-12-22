@@ -1292,6 +1292,7 @@ async def get_setup_checklist(
     from app.models.inventory import MEDICAL_ITEM_TYPES, InventoryCategory
     from app.models.location import Location
     from app.models.membership_pipeline import MembershipPipeline
+    from app.models.notification import NotificationChannel, NotificationLog
     from app.models.public_portal import PublicPortalConfig
     from app.models.storefront import StoreProduct, StoreProductStatus
     from app.models.training import (
@@ -1531,6 +1532,21 @@ async def get_setup_checklist(
             )
         )
     ).scalar() or 0
+    if not delivered_email_count:
+        # The email history is cleared after 90 days by default, and reminder
+        # rows in the notification log are kept. A quiet quarter must not
+        # reopen a step the department has finished.
+        delivered_email_count = (
+            await db.execute(
+                select(func.count())
+                .select_from(NotificationLog)
+                .where(
+                    NotificationLog.organization_id == org_id,
+                    NotificationLog.channel == NotificationChannel.EMAIL,
+                    NotificationLog.delivered.is_(True),
+                )
+            )
+        ).scalar() or 0
 
     # Get organization settings for email/module info
     org_service = OrganizationService(db)
