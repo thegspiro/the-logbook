@@ -38,6 +38,7 @@ services.
 | 17  | The Treasurer's Guide — The Department's Money, Start to Finish         | Treasurers, spending approvers         | 26–31 min   |
 | 18  | The Historian's Guide — Keeping the Department's Story                  | Historians, clearance reviewers        | 24–29 min   |
 | 19  | The Event Manager's Guide — Set It Up, Run the Door, Close It Out       | Event managers, secretaries, officers  | 19–23 min   |
+| 23  | The Inventory Manager's Guide — Know What You Own, and Where It Is      | Inventory managers, supply officers    | 19–23 min   |
 
 > **Scripts 5 and 16 are one guide in two parts.** They were a single 26-minute
 > video; it was the longest thing in the series aimed at somebody with a job to do
@@ -65,6 +66,13 @@ services.
 > setting events up (1–7), check-in, the door and changes of plan (8–10), and closing
 > out, credit and the routine (11–14). Outreach requests and volunteer sheets are left
 > to the community outreach series.
+
+> **Script 23 is a series of 15 short episodes about the stock itself.** Building
+> the catalog (1–5), labels, shelves and counting (6–8), running low, ordering,
+> receiving and expiry dates (9–12), and repairs, write-offs and the routine
+> (13–15). Issuing gear to members is the Quartermaster's guide, Script 22. No
+> Inventory Manager position comes with the application, so the demo department
+> needs one created first.
 
 ### Feature Deep Dives (Medium/Short-Form, focused on one subsystem)
 

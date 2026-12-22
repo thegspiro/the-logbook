@@ -177,7 +177,11 @@ guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-train
   `warning_day` was the day before. _(2026-12-17, #5392)_ That escalation is
   sent as soon as the request is filed, at any hour, so a request made in its
   last hour, after the last hourly sweep, is not missed; the sweep then finds
-  it claimed and sends nothing more. See `backend/app/docs/TRAINING_WAIVERS.md`, "Session Waiver
+  it claimed and sends nothing more. _(2026-12-20)_ It now goes out five
+  minutes after the request is filed (`attendance_waiver_escalations`, every
+  minute), so a member who withdraws and asks again restarts the wait instead
+  of alerting the Chief each time; a request closing too soon for the wait is still
+  told at filing. See `backend/app/docs/TRAINING_WAIVERS.md`, "Session Waiver
   Requests"
 - **Bulk Record Creation** — Up to 500 records per request with duplicate
   detection (same member + course name + completion date within ±1 day)
@@ -194,7 +198,10 @@ guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-train
   skipped as already recorded; one whose hours differ is held for review and
   imported only when the officer ticks **Import anyway**. Repeats within the
   same file are caught the same way, and the confirm step checks again, so a
-  re-uploaded file imports nothing twice.
+  re-uploaded file imports nothing twice. A file holds at most 5,000 rows
+  (blank lines do not count); a longer one is refused when it is uploaded, so
+  split a larger history into several files. The same limit applies to the
+  API-only record upload, `POST /training/records/import-csv`.
 - **Registry Integration** — NFPA Standards, NREMT Certifications and Pro Board
   one-click import with source URL citations and last-updated timestamps
 - **National Registry Standard Linkage** — Training categories link to NREMT
