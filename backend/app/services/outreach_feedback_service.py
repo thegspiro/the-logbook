@@ -451,7 +451,7 @@ class OutreachFeedbackService:
                 stored,
                 organization_id=str(organization.id),
                 submission_id=str(submission.id),
-                form_name=form.name,
+                form=form,
                 kept_ids=sanitized.keys(),
             )
             self.db.add(submission)

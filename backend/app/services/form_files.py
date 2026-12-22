@@ -23,14 +23,14 @@ import binascii
 import io
 import json
 from dataclasses import dataclass
-from typing import Any, Dict, Iterable, List, Optional, Tuple
+from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
 
 from fastapi import HTTPException, UploadFile
 from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.document import FORM_DOCUMENT_SOURCE_TYPE, Document
-from app.models.forms import FieldType, FormSubmission
+from app.models.forms import FieldType, Form, FormField, FormSubmission
 from app.models.pending_file_deletion import PendingDeletionReason
 from app.services import file_storage_service as file_storage
 from app.services import pending_file_deletions
@@ -90,7 +90,6 @@ class FileAnswer(dict):
 class PreparedAnswer:
     field_id: str
     label: str
-    is_sensitive: bool
     upload: PreparedUpload
     answer: FileAnswer
 
@@ -202,10 +201,11 @@ async def prepare(
                 user=user,
                 organization_id=organization_id,
             )
-            # Refuses a type the form does not take now, rather than when the
-            # file is written and the submission is already under way.
-            mime, _extension = FileStorageService(db).inspect(
-                ready.content, ready.original_name, ready.rules
+            # Every file is refused or scanned here, before the submission
+            # writes anything: a detection commits its security alert on this
+            # session, and must not take half a submission with it.
+            ready, mime = await FileStorageService(db).scan_prepared(
+                ready, user=user, organization_id=organization_id
             )
         except HTTPException as exc:
             if exc.status_code >= 500:
@@ -221,12 +221,37 @@ async def prepare(
             PreparedAnswer(
                 field_id=field_id,
                 label=str(field.label),
-                is_sensitive=bool(getattr(field, "is_sensitive", False)),
                 upload=ready,
                 answer=answer,
             )
         )
     return cleaned, prepared
+
+
+async def _sensitive_now(
+    db: AsyncSession, organization_id: str, form_id: str
+) -> Set[str]:
+    """The form's sensitive questions as committed now, held until the caller
+    commits.
+
+    The fields were loaded before the files were scanned, and a manager may
+    have marked one sensitive since. Marking one locks the form, then moves the
+    files already stored (``FormsService._seal_existing_answers``), so the form
+    is locked first here too: that change is either seen here or waits for this
+    submission and moves its file. Both reads lock, because a plain one answers
+    from the transaction's earlier snapshot (CLAUDE.md pitfall #27).
+    """
+    await db.execute(
+        select(Form.id)
+        .where(Form.id == form_id, Form.organization_id == organization_id)
+        .with_for_update(read=True)
+    )
+    rows = await db.execute(
+        select(FormField.id, FormField.is_sensitive)
+        .where(FormField.form_id == form_id)
+        .with_for_update(read=True)
+    )
+    return {str(field_id) for field_id, is_sensitive in rows if is_sensitive}
 
 
 async def store(
@@ -236,7 +261,7 @@ async def store(
     *,
     organization_id: str,
     submission_id: str,
-    form_name: str,
+    form: Form,
     kept_ids: Iterable[str],
     user: Any = None,
 ) -> None:
@@ -248,11 +273,13 @@ async def store(
     after it fails before the commit.
     """
     kept = set(kept_ids)
-    for item in prepared:
-        if item.field_id not in kept:
-            continue
+    kept_files = [item for item in prepared if item.field_id in kept]
+    if not kept_files:
+        return
+    sensitive = await _sensitive_now(db, str(organization_id), str(form.id))
+    for item in kept_files:
         folder = await DocumentsService(db).ensure_form_uploads_folder(
-            organization_id, sensitive=item.is_sensitive
+            organization_id, sensitive=item.field_id in sensitive
         )
         document = await store_as_document(
             db,
@@ -260,7 +287,7 @@ async def store(
             organization_id=organization_id,
             user=user,
             folder=folder,
-            name=f"{form_name}: {item.label}"[:_NAME_LIMIT],
+            name=f"{form.name}: {item.label}"[:_NAME_LIMIT],
             source_type=FORM_DOCUMENT_SOURCE_TYPE,
             source_id=submission_id,
         )

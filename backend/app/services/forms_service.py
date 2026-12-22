@@ -1924,7 +1924,7 @@ class FormsService:
                     stored,
                     organization_id=organization_id,
                     submission_id=str(submission.id),
-                    form_name=form.name,
+                    form=form,
                     kept_ids=answers.keys(),
                     user=await self._submitter(
                         (

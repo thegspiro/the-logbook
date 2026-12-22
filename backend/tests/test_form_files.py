@@ -16,7 +16,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from fastapi import HTTPException
 from PIL import Image
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 
 from app.api.v1.endpoints import membership_pipeline as pipeline_endpoints
 from app.models.document import (
@@ -29,10 +29,11 @@ from app.models.forms import FieldType, FormField, FormSubmission
 from app.models.membership_pipeline import ProspectStatus
 from app.models.pending_file_deletion import PendingFileDeletion
 from app.models.user import Organization
-from app.services import file_storage_service, form_files
+from app.services import file_storage_service, form_files, upload_scanning
 from app.services.documents_service import DocumentsService
 from app.services.follow_up_form_service import FollowUpFormError, FollowUpFormService
 from app.services.forms_service import FormsService
+from app.services.malware_scan_service import ScanResult
 from app.services.membership_pipeline_service import MembershipPipelineService
 from app.services.outreach_feedback_service import OutreachFeedbackService
 from app.services.prospect_access import ProspectAccess
@@ -40,6 +41,7 @@ from app.services.retention_service import RetentionService
 from tests import test_follow_up_forms as follow_up
 from tests import test_form_sensitive_fields as sensitive
 from tests import test_outreach_feedback as outreach
+from tests import test_upload_photo_metadata as photos
 
 pytestmark = pytest.mark.integration
 
@@ -167,6 +169,16 @@ class TestStoring:
         assert await opens(bench.manager, "Sign here") is False
         assert await opens(bench.viewer, "Sign here") is True
         assert await opens(member, "Resume") is False
+
+    async def test_a_photo_is_stored_without_its_metadata(self, bench):
+        form = await bench.make_form(FIELDS)
+        submission = await bench.submit(
+            form["id"], {_ids(form)[1]: _file(photos.JPEG, "IMG_1.jpg")}
+        )
+
+        photo = (await _documents(bench.db, submission["id"]))["Resume"]
+        stored = await file_storage_service.read_bytes(photo.file_path)
+        photos._has_no_metadata(stored, photos.JPEG)
 
     async def test_a_public_submission_has_no_uploader(self, bench):
         form = await bench.make_form(
@@ -342,6 +354,30 @@ class TestDownloading:
 
 
 class TestLaterChanges:
+    async def test_a_question_marked_sensitive_while_its_file_is_scanned(self, bench):
+        """The scan can take seconds, and the manager's change commits in them."""
+        form = await bench.make_form(FIELDS)
+        await bench.reset()
+        resume_id = _ids(form)[1]
+        prepare = form_files.prepare
+
+        async def prepare_then_change(*args, **kwargs):
+            prepared = await prepare(*args, **kwargs)
+            await bench.db.execute(
+                update(FormField)
+                .where(FormField.id == resume_id)
+                .values(is_sensitive=True)
+                .execution_options(synchronize_session=False)
+            )
+            return prepared
+
+        with patch.object(form_files, "prepare", prepare_then_change):
+            submission = await bench.submit(form["id"], {resume_id: _file()})
+
+        document = (await _documents(bench.db, submission["id"]))["Resume"]
+        folder = await bench.db.get(DocumentFolder, document.folder_id)
+        assert folder.required_permissions == ["sensitive_answers.view"]
+
     async def test_marking_the_question_sensitive_moves_the_file(self, bench):
         form, submission = await _submitted(bench)
         changed = await bench.patch_field(
@@ -477,6 +513,52 @@ class TestOtherModules:
         )
         assert signed.media_type == "image/png"
         assert audit.await_args.kwargs["event_data"]["via"] == "interviewer_assignment"
+
+    async def test_every_file_is_scanned_before_anything_is_written(
+        self, db_session, mail, uploads
+    ):
+        """A detection commits its security alert, so one found once the
+        applicant's record has changed would commit that change with it."""
+        seed, token = await self._follow_up(db_session, mail)
+        letter = FormField(
+            form_id=seed.form_id,
+            label="Letter",
+            field_type=FieldType.FILE,
+            sort_order=len(seed.fields),
+        )
+        db_session.add(letter)
+        await db_session.commit()
+        seed.fields["Letter"] = str(letter.id)
+        flagged = PDF + b"flagged"
+
+        async def scan(content: bytes) -> ScanResult:
+            return ScanResult(content == flagged, "Eicar")
+
+        with (
+            patch.object(upload_scanning, "is_malware_scan_enabled", return_value=True),
+            patch.object(upload_scanning, "scan_bytes", scan),
+            pytest.raises(FollowUpFormError, match="'Letter'.*malicious"),
+        ):
+            await FollowUpFormService(db_session).submit(
+                token,
+                follow_up._answers(
+                    seed,
+                    Phone="703-555-0142",
+                    Licence=_file(),
+                    Signature=SIGNATURE,
+                    Letter=_file(flagged),
+                ),
+            )
+        await db_session.rollback()
+
+        assert (await follow_up._prospect(db_session, seed)).phone != "703-555-0142"
+        assert (await follow_up._request(db_session, seed)).submitted_at is None
+        assert _files_on_disk(uploads) == 0
+        filed = select(func.count(Document.id)).where(
+            Document.organization_id == seed.org_id,
+            Document.source_type == FORM_DOCUMENT_SOURCE_TYPE,
+        )
+        assert await db_session.scalar(filed) == 0
 
     async def test_a_draft_does_not_keep_a_cut_off_file(self, db_session, mail):
         seed, token = await self._follow_up(db_session, mail)
