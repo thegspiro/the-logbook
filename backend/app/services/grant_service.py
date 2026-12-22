@@ -741,6 +741,16 @@ class GrantService:
         app = await self.get_application(application_id, organization_id)
         if not app:
             raise ValueError("Application not found")
+        if data.get("sort_order") is None:
+            # The Add Budget Item dialog sends no order, and lines are listed
+            # by (sort_order, id) with random ids, so a line stored at the
+            # default 0 landed anywhere in the table. It goes last instead.
+            highest = await self.db.scalar(
+                select(func.max(GrantBudgetItem.sort_order)).where(
+                    GrantBudgetItem.application_id == application_id
+                )
+            )
+            data = {**data, "sort_order": 0 if highest is None else highest + 1}
         item = GrantBudgetItem(application_id=application_id, **data)
         # Remaining is otherwise set only when an expenditure is recorded, so
         # a new line answered null and an edited budget a stale figure.
