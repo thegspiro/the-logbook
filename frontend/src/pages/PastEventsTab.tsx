@@ -8,7 +8,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { eventService } from '../services/api';
-import type { EventListItem, EventType } from '../types/event';
+import type { EventListItem } from '../types/event';
 import { getEventTypeLabel, getEventTypeBadgeColor } from '../utils/eventHelpers';
 import { useTimezone } from '../hooks/useTimezone';
 import { formatShortDateTime } from '../utils/dateFormatting';
@@ -113,7 +113,7 @@ const PastEventsTab: React.FC = () => {
                   : 'text-theme-text-muted hover:text-theme-text-primary hover:border-theme-surface-border border-transparent'
               } touch:min-w-11 shrink-0 border-b-2 px-1 py-3 text-sm font-medium whitespace-nowrap sm:py-4`}
             >
-              {filter === 'all' ? 'All Types' : getEventTypeLabel(filter as EventType)}
+              {filter === 'all' ? 'All Types' : getEventTypeLabel(filter)}
             </button>
           ))}
         </nav>

@@ -256,7 +256,7 @@ export const GiveUpShiftModal: React.FC<GiveUpShiftModalProps> = ({
           </div>
 
           {standingClaim && (
-            <label className="text-theme-text-secondary mobile-touch-target flex items-start gap-2.5 text-[13px]">
+            <label className="text-theme-text-secondary mobile-touch-target flex items-start justify-start gap-2.5 text-[13px]">
               <input
                 type="checkbox"
                 checked={endSeries}
