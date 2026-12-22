@@ -566,30 +566,33 @@ class MemberAnonymizationService:
         The question, its result and any terms an officer added stay, as the
         record of the vote. A statement an officer has since reworded cannot be
         told apart from their own text, so then the whole description goes.
+
+        Every election in the organization is read, not only the one that was
+        voted on: cloning an election or running it off copies the text and
+        leaves the package link behind.
         """
         config = package.package_config
         statement = config.get("ballot_statement") if isinstance(config, dict) else None
-        if not package.election_id or not statement:
+        if not statement:
             return
-        election = (
-            await self.db.execute(
-                select(Election)
-                .where(
-                    Election.id == package.election_id,
-                    Election.organization_id == organization_id,
-                )
-                .with_for_update()
+        elections = await self.db.execute(
+            select(Election)
+            .where(
+                Election.organization_id == organization_id,
+                Election.ballot_items.is_not(None),
             )
-        ).scalar_one_or_none()
-        if election is None:
-            return
-        items = copy.deepcopy(election.ballot_items or [])
-        for item in items:
-            if item.get("prospect_package_id") == package.id:
+            .with_for_update()
+        )
+        for election in elections.scalars().all():
+            items = copy.deepcopy(election.ballot_items or [])
+            for item in items:
                 text = item.get("description") or ""
-                kept = text.replace(statement, "") if statement in text else ""
-                item["description"] = kept.strip() or None
-        election.ballot_items = items
+                if statement in text:
+                    item["description"] = text.replace(statement, "").strip() or None
+                elif item.get("prospect_package_id") == package.id:
+                    item["description"] = None
+            if items != election.ballot_items:
+                election.ballot_items = items
 
     async def _scrub_prospect(self, user: User, token: str) -> dict[str, int]:
         """Scrub the applicant-era copy of the member's PII."""

@@ -374,6 +374,57 @@ class TestAnonymizeMember:
         assert election.ballot_items == [budget, {**question, "description": after}]
         assert "ballot_statement" not in package.package_config
 
+    async def test_clears_the_statement_from_copies_of_the_election(self, db_session):
+        """Cloning an election copies its questions without the package link."""
+        org = await _make_org(db_session)
+        other_org = await _make_org(db_session, name="Other FD")
+        user = await _make_departed_member(db_session, org)
+        prospect = ProspectiveMember(
+            organization_id=org.id,
+            first_name="Pat",
+            last_name="Firefighter",
+            email="pat.copy@example.org",
+            transferred_user_id=user.id,
+        )
+        now = datetime.now(UTC)
+        statement = "Pat has been a great help"
+
+        def election(organization, items):
+            return Election(
+                organization_id=organization.id,
+                title="Membership Vote",
+                election_type="general",
+                start_date=now - timedelta(days=2),
+                end_date=now - timedelta(days=1),
+                status=ElectionStatus.CLOSED,
+                ballot_items=items,
+            )
+
+        voted = election(org, [])
+        budget = {"id": "budget", "title": "Budget", "description": "For 2027"}
+        copied = {"id": "copy", "title": "Approve Pat", "description": statement}
+        clone = election(org, [budget, copied])
+        elsewhere = election(other_org, [copied])
+        db_session.add_all([prospect, voted, clone, elsewhere])
+        await db_session.flush()
+        db_session.add(
+            ProspectElectionPackage(
+                prospect_id=prospect.id,
+                status="elected",
+                election_id=voted.id,
+                package_config={"ballot_statement": statement},
+            )
+        )
+        await db_session.flush()
+
+        await MemberAnonymizationService(db_session).anonymize_member(user)
+        await db_session.flush()
+        await db_session.refresh(clone)
+        await db_session.refresh(elsewhere)
+
+        assert clone.ballot_items == [budget, {**copied, "description": None}]
+        assert elsewhere.ballot_items == [copied]
+
     async def test_scrubs_applicant_screening_and_source_form(self, db_session):
         org = await _make_org(db_session)
         user = await _make_departed_member(db_session, org)
