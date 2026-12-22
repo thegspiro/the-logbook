@@ -357,12 +357,16 @@ Budget categories organize your department's spending into logical groups. Categ
    (a top-level category)** keeps it at the top.
 6. Optionally choose an **Owner position**. Budget lines in this category that
    have no owner of their own belong to it (see [Budget Owners](#budget-owners)).
-7. Choose its **Expense classification** (see
-   [Classifying Expenses](#classifying-expenses)).
+   Choosing a parent while no owner is picked fills in the parent's owner;
+   change it if the new category answers to someone else.
+7. Optionally choose its **Expense classification** (see
+   [Classifying Expenses](#classifying-expenses)). **Not set (use the parent
+   category's)** leaves it to the parent.
 8. Optionally enter a **QuickBooks account** to set up the export (see
    [QuickBooks Export](#quickbooks-export)).
 9. Set **Who can charge these lines** (see below).
-10. Select **Create Category**.
+10. Select **Create**. The message _"Category created"_ appears, and the
+    category is listed under its parent with its owner.
 
 To change a category later, select the pencil beside it.
 

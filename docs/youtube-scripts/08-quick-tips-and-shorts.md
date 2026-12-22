@@ -16600,3 +16600,80 @@ new record is Pending and did not say who counts as active; it was corrected
 with this short. Names and figures are invented. Narration scored 1.00 on
 four lines and 0.94 on the first; the short runs 39 seconds with the end
 card.]**
+
+---
+
+## SHORT 8IH: Creating a Budget Category
+
+**Length:** 40 seconds
+**Extracted From:** Standalone (the handbook's "Creating a Category", Finance)
+**Audience:** Treasurers and Finance managers
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, **Finance Settings**, the **Budget Categories**
+card: **Apparatus** with **Fuel** indented beneath it, **Training**, **Turnout
+Gear**, each with its owner. Tap **New Category**.]**
+
+> "Hose repairs need a budget category of their own. In Finance Settings,
+> under Budget Categories, tap New Category."
+
+**[0:06 — SCREEN: **Create Budget Category**. Type **Name** "Hose and
+Nozzles"; under **Parent category**, choose **Apparatus**.]**
+
+> "Name it Hose and Nozzles. To nest it, choose Apparatus as the parent
+> category."
+
+**[0:12 — SCREEN: **Owner position** now reads **Fleet Officer**, the owner
+of Apparatus. Choose **Engine Captain**.]**
+
+> "The owner position fills in from Apparatus, the Fleet Officer. Change it to
+> the Engine Captain, who runs hose testing."
+
+**[0:19 — SCREEN: **Expense classification**, showing "Not set (use the
+parent category's)", set to **Program services**. Scroll past **Who can
+charge these lines** and **QuickBooks account**, left as they are; tap
+**Create**.]**
+
+> "Set the expense classification to Program services. If you leave it unset,
+> it follows the parent category. Then tap Create."
+
+**[0:28 — SCREEN: The toast "Category created"; the list now shows **Hose and
+Nozzles** indented under **Apparatus**, after **Fuel**, with "Owner: Engine
+Captain".]**
+
+> "Category created, and the list now shows Hose and Nozzles under Apparatus,
+> with the Engine Captain as its owner."
+
+**Production:** new footage, on a phone, as the Treasurer (`finance.view`,
+`finance.manage`). The page is `FiscalYearSettingsPage` (`/finance/settings`);
+**New Category** opens its `CategoryModal`, titled **Create Budget Category**,
+whose owner picker reads `GET /finance/position-options` (`finance.manage`).
+Choosing a parent while no owner is picked copies the parent's owner into
+**Owner position** (create only). The modal sends
+`POST /finance/budget-categories` with the trimmed name and only the fields
+filled in; the endpoint requires **finance.manage**, and
+`FinanceService.create_budget_category` refuses a parent or owner position
+that is not the department's own ("Invalid Parent category" / "Invalid Owner
+position") and a name over 200 characters. Names are not checked for
+duplicates, and a new category cannot close a cycle, so the cycle check runs
+only on an edit. The list draws the tree with `orderCategoryTree`: parents
+before children, siblings by sort order then name.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8ih-budget-category`). The
+button is **Create**, not "Create Category" as the handbook said (that is the
+empty list's button); the handbook was corrected with this short, and now
+also says a parent's owner is filled in and that the classification may be
+left to the parent. The department has four categories, Apparatus (Fleet
+Officer) with Fuel beneath it, Training (Training Officer) and Turnout Gear
+(Quartermaster), and four positions. Asserted: the parent picker's options in
+tree order; the owner filled in as Fleet Officer once Apparatus is chosen;
+exactly one write, `POST /finance/budget-categories` with the body
+`{name: "Hose and Nozzles", parentCategoryId, ownerPositionId,
+functionalClass: "program"}` and nothing else; the toast; the refetched list
+in tree order with each indent and owner; no GET is left unmocked. The
+stand-in server applies the schema's name length and the service's parent
+and owner checks, and returns the row with its owner's name, path and
+inherited (open) charge rule. Names are invented. Narration scored 1.00 on
+every line after rewording two (the voice said "parent's" as "parrots" and
+dropped the H of "Hose" at the start of a line); the short runs 40 seconds
+with the end card.]**

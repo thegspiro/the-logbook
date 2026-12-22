@@ -4002,6 +4002,16 @@
       "heading": "## Dues"
     }
   ],
+  "8ih-budget-category": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Creating a Category"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Setting up the year"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",
