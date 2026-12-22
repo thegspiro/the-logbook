@@ -12159,7 +12159,7 @@ nobody was offered.
 **The decision:** whether history is judged against the checklist that applied
 at the time (which means recording it) or against today's set.
 
-✅ **Owner decision 2026-12-15: record the checklist revision on each occasion and judge history against it.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: record the checklist revision on each occasion and judge history against it.** Built in #PR3N: `equipment_check_occasions` holds what each started shift owed, written every 15 minutes and just before a checklist changes. Two limits: shifts from before the upgrade are recorded from the checklists published at the upgrade, and the shift detail page's own list of outstanding checklists still reads today's.
 
 ### EC2-23 — Does "required" block filing a check?
 

@@ -3709,6 +3709,14 @@ item picker and **Catalog Links** allow for this:
   moment does, because the crew can still do it. A shift with no recorded end
   owes it from the checklist's creation day. Changing a checklist's apparatus or
   type does not restart this.
+- **Past shifts keep the checklist they had** _(2026-12-22)_. Within 15 minutes
+  of a shift starting, The Logbook records which checklists it owes and which
+  revision of each. Editing, unpublishing or deleting a checklist afterwards
+  does not change what earlier shifts are shown to have missed, passed or
+  failed. Before, an edit took a checklist's past checks out of the counts until
+  it was published again. Each line in the check log names the revision, such
+  as **Revision 3**. Shifts from before the upgrade are recorded from the
+  checklists published at the time of the upgrade.
 - **Check Reports counts what was expected.** Each unit under **Apparatus
   Compliance** reads "_n_ of _m_ expected" and, when any were skipped,
   **Missed: _n_**. The **Missed checks** tile totals them, and the CSV and PDF

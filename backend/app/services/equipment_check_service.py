@@ -55,6 +55,10 @@ from app.models.training import (
 from app.models.user import Organization, User
 from app.schemas.organization import EquipmentCheckAlertSettings
 from app.services.auto_reorder_service import AutoReorderService
+from app.services.equipment_occasion_service import (
+    EDIT_LOOKBACK_DAYS,
+    EquipmentOccasionService,
+)
 from app.services.inventory_service import InventoryService
 from app.services.position_recipients import current_holder_ids
 from app.utils.apparatus_ref import resolve_apparatus_labels, resolve_apparatus_ref
@@ -108,7 +112,20 @@ class EquipmentCheckService:
     )
 
     async def _advance_content_revision(self, template_id: str) -> None:
-        """Atomically move edited content to draft and invalidate stale answers."""
+        """Atomically move edited content to draft and invalidate stale answers.
+
+        Shifts are recorded first, while the checklist still counts as
+        published: the crews who owed it before this edit still do (EC2-22).
+        Only a published one can change what a shift owes.
+        """
+        published = await self.db.scalar(
+            select(EquipmentCheckTemplate.organization_id).where(
+                EquipmentCheckTemplate.id == template_id,
+                EquipmentCheckTemplate.is_active.is_(True),
+            )
+        )
+        if published:
+            await self._record_occasions(published)
         await self.db.execute(
             update(EquipmentCheckTemplate)
             .where(EquipmentCheckTemplate.id == template_id)
@@ -125,6 +142,12 @@ class EquipmentCheckService:
         # can make it low; these are checked for a reorder once the change
         # has committed (see _reorder_after_counts).
         self._counted_inventory_ids: Set[str] = set()
+
+    async def _record_occasions(self, organization_id: str) -> None:
+        """Record what recent shifts owe before a checklist change alters it."""
+        await EquipmentOccasionService(self.db).record(
+            organization_id, lookback_days=EDIT_LOOKBACK_DAYS
+        )
 
     @staticmethod
     def is_check_completed(check: Optional[ShiftEquipmentCheck]) -> bool:
@@ -530,6 +553,8 @@ class EquipmentCheckService:
         # Optional, so an explicit null for a NOT NULL column (name,
         # check_timing, is_active ...) has to surface as the ValueError the
         # handler turns into a 400, not a flush-time IntegrityError (500).
+        if template.is_active:
+            await self._record_occasions(organization_id)
         apply_updates(template, data, skip=self.PROTECTED_FIELDS)
 
         await self.db.commit()
@@ -541,6 +566,10 @@ class EquipmentCheckService:
         if not template:
             return False
 
+        occasions = EquipmentOccasionService(self.db)
+        if template.is_active:
+            await self._record_occasions(organization_id)
+        await occasions.detach_template(str(template.id), organization_id)
         await self.db.delete(template)
         await self.db.commit()
         return True
@@ -2458,6 +2487,7 @@ class EquipmentCheckService:
             notes=data.get("notes"),
             signature_data=data.get("signature_data"),
             client_submission_id=client_submission_id,
+            template_revision=getattr(selected_template, "content_revision", None),
         )
         self.db.add(check)
 
@@ -2782,6 +2812,7 @@ class EquipmentCheckService:
             template = template_result.scalars().first()
             if template is not None:
                 check.check_timing = template.check_timing
+                check.template_revision = template.content_revision
 
         items_data = data.get("items", [])
         seals_data = data.get("seals", []) or []

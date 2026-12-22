@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**471 tables · 7135 columns · 1561 foreign keys**
+**472 tables · 7147 columns · 1564 foreign keys**
 
 ---
 
@@ -230,6 +230,14 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`email_templates`](#email_templates) | `EmailTemplate` | 23 | Configurable email template stored in the database. |
 | [`message_history`](#message_history) | `MessageHistory` | 13 | Log of every email sent by the application. |
 | [`scheduled_emails`](#scheduled_emails) | `ScheduledEmail` | 15 | An email scheduled to be sent at a future date/time. |
+
+### Equipment_Check_Occasion
+
+<sub>`app/models/equipment_check_occasion.py`</sub>
+
+| Table | Model | Columns | Purpose |
+|---|---|---|---|
+| [`equipment_check_occasions`](#equipment_check_occasions) | `EquipmentCheckOccasion` | 10 | A checklist a shift owed, with the revision that applied. |
 
 ### Error Logging
 
@@ -952,7 +960,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`shift_completion_reports`](#shift_completion_reports) | `ShiftCompletionReport` | 28 | Shift Completion Report model |
 | [`shift_equipment_check_items`](#shift_equipment_check_items) | `ShiftEquipmentCheckItem` | 25 | Individual item result within a completed equipment check. |
 | [`shift_equipment_check_seals`](#shift_equipment_check_seals) | `ShiftEquipmentCheckSeal` | 9 | The tamper seal a crew read on one sealed container during a check. |
-| [`shift_equipment_checks`](#shift_equipment_checks) | `ShiftEquipmentCheck` | 18 | A completed equipment checklist submission for a shift. |
+| [`shift_equipment_checks`](#shift_equipment_checks) | `ShiftEquipmentCheck` | 19 | A completed equipment checklist submission for a shift. |
 | [`shift_pattern_occurrences`](#shift_pattern_occurrences) | `ShiftPatternOccurrence` | 7 | One row per occurrence a pattern has generated: the durable key that stops |
 | [`shift_patterns`](#shift_patterns) | `ShiftPattern` | 17 | Recurring shift pattern for automatic schedule generation. |
 | [`shift_pre_work_sessions`](#shift_pre_work_sessions) | `ShiftPreWorkSession` | 15 | Time a member spent preparing for a shift before its check-in opened. |
@@ -961,7 +969,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`shift_templates`](#shift_templates) | `ShiftTemplate` | 19 | Reusable shift template for quick shift creation. |
 | [`shift_time_off`](#shift_time_off) | `ShiftTimeOff` | 12 | Member request for time off / unavailability. |
 | [`shift_waitlist_entries`](#shift_waitlist_entries) | `ShiftWaitlistEntry` | 6 | A member waiting for a role on a full volunteer signup sheet. |
-| [`shifts`](#shifts) | `Shift` | 35 | Shift model (Framework) |
+| [`shifts`](#shifts) | `Shift` | 36 | Shift model (Framework) |
 | [`skill_checkoffs`](#skill_checkoffs) | `SkillCheckoff` | 14 | Skill Checkoff model |
 | [`skill_evaluations`](#skill_evaluations) | `SkillEvaluation` | 13 | Skill Evaluation model |
 | [`standing_shift_claims`](#standing_shift_claims) | `StandingShiftClaim` | 14 | A member's recurring claim on a shift — "every Tuesday night". |
@@ -3561,6 +3569,35 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 - `idx_scheduled_email_org` (`organization_id`, `status`)
 - `idx_scheduled_email_status` (`status`, `scheduled_at`)
+
+## Equipment_Check_Occasion
+
+### `equipment_check_occasions`
+
+**EquipmentCheckOccasion** · `app/models/equipment_check_occasion.py`
+
+> A checklist a shift owed, with the revision that applied. ``template_id`` has no foreign key and the name and timing are copied, so deleting a checklist leaves the shifts that owed it on the record. ``check_id`` is filled only at that point: deleting the checklist also clears the check's own link to it, and this keeps the two together.
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
+| `shift_id` | VARCHAR(36) | no | FK |  | → `shifts.id` ON DELETE CASCADE |
+| `template_id` | VARCHAR(36) | no |  |  |  |
+| `template_name` | VARCHAR(200) | no |  |  |  |
+| `check_timing` | VARCHAR(30) | no |  |  |  |
+| `template_revision` | INTEGER | yes |  |  |  |
+| `source` | VARCHAR(30) | no |  |  |  |
+| `check_id` | VARCHAR(36) | yes | FK |  | → `shift_equipment_checks.id` ON DELETE SET NULL |
+| `recorded_at` | DATETIME | yes |  | `now()` |  |
+
+**Indexes**
+
+- `ix_equipment_check_occasions_org_template` (`organization_id`, `template_id`)
+
+**Constraints**
+
+- UNIQUE `uq_equipment_check_occasion_shift_template` (`shift_id`, `template_id`)
 
 ## Error Logging
 
@@ -14181,6 +14218,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `notes` | TEXT | yes |  |  |  |
 | `signature_data` | TEXT | yes |  |  |  |
 | `client_submission_id` | VARCHAR(100) | yes |  |  |  |
+| `template_revision` | INTEGER | yes |  |  |  |
 | `created_at` | DATETIME | yes |  | `now()` |  |
 | `updated_at` | DATETIME | yes |  | `now()` |  |
 
@@ -14448,6 +14486,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `call_count` | INTEGER | yes |  |  |  |
 | `total_hours` | FLOAT | yes |  |  |  |
 | `closeout_step` | INTEGER | yes |  |  |  |
+| `checks_recorded_for` | VARCHAR(36) | yes |  |  |  |
 | `late_signup_until` | DATETIME | yes |  |  |  |
 | `is_finalized` | BOOL | no |  | `0` |  |
 | `finalized_at` | DATETIME | yes |  |  |  |
@@ -16273,7 +16312,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `youth_firesetter_sessions` | `delivered_by` | SET NULL | yes |
 | `zeffy_campaign_links` | `created_by` | SET NULL | yes |
 
-### → `organizations` (379 references)
+### → `organizations` (380 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -16354,6 +16393,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `email_templates` | `organization_id` | CASCADE | no |
 | `equipment_check_bulk_delete_requests` | `organization_id` | CASCADE | no |
 | `equipment_check_bulk_requests` | `organization_id` | CASCADE | no |
+| `equipment_check_occasions` | `organization_id` | CASCADE | no |
 | `equipment_check_templates` | `organization_id` | CASCADE | no |
 | `equipment_kits` | `organization_id` | CASCADE | no |
 | `equipment_requests` | `organization_id` | CASCADE | no |
@@ -16764,10 +16804,11 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `locations` | `facility_id` | SET NULL | yes |
 | `purchase_requests` | `facility_id` | SET NULL | yes |
 
-### → `shifts` (16 references)
+### → `shifts` (17 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
+| `equipment_check_occasions` | `shift_id` | CASCADE | no |
 | `event_requests` | `staffing_shift_id` | SET NULL | yes |
 | `events` | `staffing_shift_id` | SET NULL | yes |
 | `open_swap_notices` | `offering_shift_id` | CASCADE | no |
@@ -17475,6 +17516,14 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `public_portal_api_keys` | `config_id` | CASCADE | no |
 | `public_portal_data_whitelist` | `config_id` | CASCADE | no |
 
+### → `shift_equipment_checks` (3 references)
+
+| From table | Column | On delete | Nullable |
+|---|---|---|---|
+| `equipment_check_occasions` | `check_id` | SET NULL | yes |
+| `shift_equipment_check_items` | `check_id` | CASCADE | no |
+| `shift_equipment_check_seals` | `check_id` | CASCADE | no |
+
 ### → `shift_evaluation_templates` (3 references)
 
 | From table | Column | On delete | Nullable |
@@ -17716,13 +17765,6 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 |---|---|---|---|
 | `reimbursement_request_documents` | `request_id` | CASCADE | no |
 | `reimbursement_request_payouts` | `request_id` | CASCADE | no |
-
-### → `shift_equipment_checks` (2 references)
-
-| From table | Column | On delete | Nullable |
-|---|---|---|---|
-| `shift_equipment_check_items` | `check_id` | CASCADE | no |
-| `shift_equipment_check_seals` | `check_id` | CASCADE | no |
 
 ### → `skill_templates` (2 references)
 

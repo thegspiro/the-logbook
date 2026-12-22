@@ -92,6 +92,9 @@ Recommended crontab (add to host or container cron):
 # Every 30 minutes — start-of-shift reminders with equipment checklists
 */30 * * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=shift_reminders
 
+# Every 15 minutes — record the equipment checklists each started shift owes
+*/15 * * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=equipment_occasion_recording
+
 # Every 30 minutes — end-of-shift checklist reminders
 */30 * * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=end_of_shift_checklist_reminders
 
@@ -635,6 +638,12 @@ SCHEDULE = {
         "frequency": "every 30 minutes",
         "recommended_time": "*/30 * * * *",
         "cron": "*/30 * * * *",
+    },
+    "equipment_occasion_recording": {
+        "description": "Record which equipment checklists each started shift owes, so later edits to a checklist do not change past results",
+        "frequency": "every 15 minutes",
+        "recommended_time": "*/15 * * * *",
+        "cron": "*/15 * * * *",
     },
     "end_of_shift_checklist_reminders": {
         "description": "Remind assigned members to complete end-of-shift equipment checklists before their shift ends",
@@ -3947,6 +3956,22 @@ async def run_shift_reminders(db: AsyncSession) -> Dict[str, Any]:
         "total_emails_sent": total_emails,
         "organizations": results,
     }
+
+
+async def run_equipment_occasion_recording(db: AsyncSession) -> Dict[str, Any]:
+    """Record the equipment checklists each started shift owes (EC2-22).
+
+    Safe to run twice: a shift already recorded and over is not looked at
+    again, and one under way is rewritten only when what it owes has changed.
+    """
+    from app.services.equipment_occasion_service import EquipmentOccasionService
+
+    async def _process(db_session, org):
+        changed = await EquipmentOccasionService(db_session).record(str(org.id))
+        await db_session.commit()
+        return changed
+
+    return await _for_each_org(db, "equipment_occasion_recording", _process)
 
 
 async def run_end_of_shift_checklist_reminders(
@@ -9900,6 +9925,7 @@ TASK_RUNNERS = {
     "training_approval_reminders": run_training_approval_reminders,
     "post_shift_validation": run_post_shift_validation,
     "shift_reminders": run_shift_reminders,
+    "equipment_occasion_recording": run_equipment_occasion_recording,
     "end_of_shift_checklist_reminders": run_end_of_shift_checklist_reminders,
     "end_of_shift_summary": run_end_of_shift_summary,
     "trainee_report_escalation": run_trainee_report_escalation,
@@ -10009,6 +10035,9 @@ TASK_INTERVALS_SECONDS: Dict[str, int] = {
     "inventory_notifications": 900,
     "election_lifecycle": 900,
     "shift_auto_checkout": 900,
+    # Often enough that a shift's checklists are recorded while they still
+    # apply; an edit in between records them itself.
+    "equipment_occasion_recording": 900,
     "publish_scheduled_messages": 900,
     "storefront_window_lifecycle": 900,
     # Each request lapses once: only a still-pending one is picked up.

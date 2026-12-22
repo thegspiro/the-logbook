@@ -123,6 +123,7 @@ from app.models.email_template import (
     EmailTemplateBackup,
     EmailTemplateType,
 )
+from app.models.equipment_check_occasion import EquipmentCheckOccasion
 from app.models.error_log import ErrorLog
 from app.models.evaluation import (
     Evaluation,
@@ -685,6 +686,7 @@ __all__ = [
     "user_roles",
     "MemberLeaveOfAbsence",
     "MemberServicePeriod",
+    "EquipmentCheckOccasion",
     "InventoryStockMovement",
     "MemberPositionTerm",
     "MemberSupervisorAssignment",

@@ -1496,6 +1496,8 @@ class CheckLogEntry(UTCResponseBase):
     template_id: str
     template_name: str
     check_timing: str
+    # The checklist's revision this occasion is judged against (EC2-22).
+    template_revision: Optional[int] = None
     status: str
     checked_at: Optional[datetime] = None
     checked_by: Optional[str] = None

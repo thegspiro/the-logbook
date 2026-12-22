@@ -71,6 +71,10 @@ from app.services.email_policy import (
     department_required_kinds,
     member_receives_email,
 )
+from app.services.equipment_occasion_service import (
+    EDIT_LOOKBACK_DAYS,
+    EquipmentOccasionService,
+)
 from app.services.external_shift_hours_service import ExternalShiftHoursService
 from app.services.member_leave_service import MemberLeaveService
 from app.services.member_supervisor_service import MemberSupervisorService
@@ -4723,6 +4727,10 @@ class SchedulingService:
         cleared them, which restores apparatus-based resolution — that is a
         real choice, not a no-op.
         """
+        # A shift already run keeps the checklists its template named then.
+        await EquipmentOccasionService(self.db).record(
+            str(organization_id), lookback_days=EDIT_LOOKBACK_DAYS
+        )
         existing = await self.db.execute(
             select(ShiftTemplateEquipmentCheck).where(
                 ShiftTemplateEquipmentCheck.shift_template_id == str(template.id),

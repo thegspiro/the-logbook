@@ -37,6 +37,9 @@ def mock_db():
     db.add = MagicMock()
     db.commit = AsyncMock()
     db.execute = AsyncMock()
+    # The checklist being edited is not published, so an edit has no shifts to
+    # record first; test_equipment_check_occasions.py covers one that is.
+    db.scalar = AsyncMock(return_value=None)
     return db
 
 
