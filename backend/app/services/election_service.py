@@ -386,6 +386,25 @@ def ballot_item_withdrawn(item: Any) -> bool:
     return isinstance(item, dict) and bool(item.get("withdrawn_at"))
 
 
+def called_off_positions(election: Any) -> Set[str]:
+    """The positions that belong only to votes called off mid-election.
+
+    A position some live contest also uses is not one of them: its votes and
+    candidates are still that contest's.
+    """
+    called_off: Set[str] = set()
+    live = set(getattr(election, "positions", None) or [])
+    for item in getattr(election, "ballot_items", None) or []:
+        if not isinstance(item, dict):
+            continue
+        positions = ballot_item_candidate_positions(item)
+        if ballot_item_withdrawn(item):
+            called_off |= positions
+        else:
+            live |= positions
+    return called_off - live
+
+
 WITHDRAWN_ITEM_REASON = (
     "This applicant's application was closed, so this vote was called off"
 )
@@ -1035,6 +1054,32 @@ class ElectionService:
         if not pending:
             return list(votes)
         return [v for v in votes if getattr(v, "manual_batch_id", None) not in pending]
+
+    async def _exclude_called_off(self, election: Election, votes: List) -> List:
+        """Drop the answers to a vote that was called off mid-election.
+
+        Somebody who answered only that question has no counted ballot, so
+        they are not turnout and cannot carry a quorum. A vote stored with
+        no position (legacy rows) is placed by its candidate.
+        """
+        called_off = called_off_positions(election)
+        if not called_off:
+            return votes
+        candidate_ids = set(
+            (
+                await self.db.execute(
+                    select(Candidate.id)
+                    .where(Candidate.election_id == str(election.id))
+                    .where(Candidate.position.in_(called_off))
+                )
+            ).scalars()
+        )
+        return [
+            v
+            for v in votes
+            if v.position not in called_off
+            and not (v.position is None and v.candidate_id in candidate_ids)
+        ]
 
     @staticmethod
     def _is_attested_vote(election_id: UUID | str):
@@ -3777,8 +3822,11 @@ class ElectionService:
             .where(Vote.deleted_at.is_(None))
             .where(Vote.is_test.is_(False))
         )
-        all_votes = await self._exclude_unattested(
-            UUID(str(election.id)), votes_result.scalars().all()
+        all_votes = await self._exclude_called_off(
+            election,
+            await self._exclude_unattested(
+                UUID(str(election.id)), votes_result.scalars().all()
+            ),
         )
         voters = self._count_ballots_cast(
             election,
@@ -4241,8 +4289,9 @@ class ElectionService:
             .where(Vote.deleted_at.is_(None))
             .where(Vote.is_test.is_(False))
         )
-        all_votes = await self._exclude_unattested(
-            election_id, votes_result.scalars().all()
+        all_votes = await self._exclude_called_off(
+            election,
+            await self._exclude_unattested(election_id, votes_result.scalars().all()),
         )
 
         # Get all candidates
@@ -4384,17 +4433,10 @@ class ElectionService:
                 )
             )
 
-        # A vote called off mid-election is left out of the tally: its rows
-        # must not surface in the overall list below either.
-        withdrawn_positions: Set[str] = set()
-        for item in election.ballot_items or []:
-            if ballot_item_withdrawn(item):
-                withdrawn_positions |= ballot_item_candidate_positions(item)
-        candidates = [
-            c
-            for c in candidates
-            if c.position not in withdrawn_positions - reported_positions
-        ]
+        # A vote called off mid-election is left out of the tally: its
+        # candidates must not surface in the overall list below either.
+        called_off = called_off_positions(election)
+        candidates = [c for c in candidates if c.position not in called_off]
 
         # Results are grouped per contest (W50-7, owner decision): the
         # overall list holds only candidates no contest claims — a legacy
@@ -4937,8 +4979,9 @@ class ElectionService:
             .where(Vote.deleted_at.is_(None))
             .where(Vote.is_test.is_(False))
         )
-        all_votes = await self._exclude_unattested(
-            election_id, votes_result.scalars().all()
+        all_votes = await self._exclude_called_off(
+            election,
+            await self._exclude_unattested(election_id, votes_result.scalars().all()),
         )
 
         # Get all candidates
@@ -7054,7 +7097,12 @@ class ElectionService:
                 .where(Candidate.merged_into_candidate_id.is_(None))
                 .order_by(Candidate.position, Candidate.display_order)
             )
+            # The Approve and Deny of a vote that was called off stay behind
+            # with its item, or the copy would list them under no contest.
+            called_off = called_off_positions(source)
             for cand in cand_result.scalars().all():
+                if cand.position in called_off:
+                    continue
                 self.db.add(
                     Candidate(
                         id=str(uuid4()),
@@ -7384,6 +7432,9 @@ class ElectionService:
         )
         organization = org_result.scalar_one_or_none()
 
+        # Before the tally: listing the batches confirms one left pending with
+        # every attestation on file, and the certified totals must include it.
+        batches = await self.list_manual_ballot_batches(election_id, organization_id)
         results = await self.get_election_results(
             election_id, organization_id, _internal_bypass_visibility=True
         )
@@ -7391,7 +7442,6 @@ class ElectionService:
             return None, "Results could not be computed", ""
 
         stats = await self.get_election_stats(election_id, organization_id)
-        batches = await self.list_manual_ballot_batches(election_id, organization_id)
         integrity = await self.verify_vote_integrity(election_id, organization_id)
         # A proxy ballot is attributable even on an anonymous election
         # (W50-2), so the anonymity statement must not claim otherwise.
@@ -8003,14 +8053,21 @@ class ElectionService:
         races = self._runoff_races(election, results.results_by_position)
         by_contests = not self._runs_off_overall(election, results.results_by_position)
         if by_contests:
+            # A race nobody voted in has no tie and no missing majority to
+            # settle: it is an unfilled seat (ELEC2-20). Voiding the last
+            # ballot after close leaves one like that.
             unresolved = [
-                pr for pr in races if not any(c.is_winner for c in pr.candidates)
+                pr
+                for pr in races
+                if pr.total_votes and not any(c.is_winner for c in pr.candidates)
             ]
             if not unresolved:
                 return None
         else:
             unresolved = []
-            if any(candidate.is_winner for candidate in results.overall_results):
+            if not results.total_votes or any(
+                candidate.is_winner for candidate in results.overall_results
+            ):
                 return None
 
         # Ballot order breaks a tie at the cut line: a stable sort by vote
