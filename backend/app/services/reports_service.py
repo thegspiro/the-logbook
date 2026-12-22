@@ -2612,6 +2612,8 @@ class ReportsService:
             return {
                 "report_type": "pipeline_overview",
                 "generated_at": datetime.now(timezone.utc).isoformat(),
+                "period_start": str(start_date) if start_date else None,
+                "period_end": str(end_date) if end_date else None,
                 "pipeline_name": "No pipeline found",
                 "pipeline_id": None,
                 "total_applicants": 0,
@@ -2997,6 +2999,8 @@ class ReportsService:
         return {
             "report_type": "pipeline_overview",
             "generated_at": datetime.now(timezone.utc).isoformat(),
+            "period_start": str(start_date) if start_date else None,
+            "period_end": str(end_date) if end_date else None,
             "pipeline_name": pipeline.name,
             "pipeline_id": pipeline.id,
             "total_applicants": total,

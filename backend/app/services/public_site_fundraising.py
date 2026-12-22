@@ -191,9 +191,11 @@ async def website_goal(
     organization_id: str,
     enabled_modules: Iterable[str],
     slug: str,
+    names_version: Optional[str] = None,
 ) -> Optional[dict[str, Any]]:
     """One listed campaign by its address, with the names approved for it, or
-    ``None`` where the website may not show it."""
+    ``None`` where the website may not show it. ``names_version`` lets the
+    names come from the cache (``campaign_public_names.names_version``)."""
     if FUNDRAISING_MODULE not in enabled_modules or not is_campaign_slug(slug):
         return None
     campaign = await db.scalar(
@@ -209,7 +211,7 @@ async def website_goal(
         else 0
     )
     names = (
-        await approved_names(db, organization_id, campaign.id)
+        await approved_names(db, organization_id, campaign.id, names_version)
         if campaign.public_donor_display == DISPLAY_NAMES
         else []
     )
