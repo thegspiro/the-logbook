@@ -21301,3 +21301,201 @@ Chromium's request interception leaves a file chosen by path out of the
 multipart body it reports, so the upload's content could not otherwise be
 checked. Names, accounts and amounts are invented. Narration scored 1.00 on
 all seven lines; the short runs 49 seconds with the end card.]**
+
+## SHORT 8KD: Starting Next Year's Budget
+
+**Length:** 53 seconds
+**Extracted From:** Standalone (the handbook's "Planning Next Year
+(Treasurer)", steps 1 and 2, Finance guide)
+**Audience:** Treasurers and Finance managers
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, **Finance Settings › Fiscal Years**: next year's
+row, FY 2027-2028, reads **Draft** and **Taking requests**, "No request
+deadline" and **Requests open**. This year is **Active**; last year
+**Closed**.]**
+
+> "Next year's budget starts as a draft fiscal year. In Finance Settings, find
+> the draft that is taking requests."
+
+**[0:07 — SCREEN: Under the draft, **Start from last year** shows FY
+2026-2027, the active year, with its hint: "Copies each line's category,
+station, owner and notes, starting at its current budget. Retired categories
+are left out."]**
+
+> "Under Start from last year, pick the year to copy. It starts on the active
+> year. Each copy keeps the line's category, station, owner and notes."
+
+**[0:17 — SCREEN: Tap **Copy lines**. The dialog "Start from last year": "Copy
+every budget line from FY 2026-2027 into FY 2027-2028? Each copy starts at
+that line's current budget, with nothing spent, and you can change it
+afterwards. Lines FY 2027-2028 already has are left as they are, and lines in
+retired categories are not copied." **Not now** / **Copy lines**; tap **Copy
+lines**.]**
+
+> "Tap Copy lines, then Copy lines again to confirm. Each copy starts at the
+> line's current budget, with nothing spent."
+
+**[0:25 — SCREEN: The toast "5 lines copied, 1 already there, 1 in retired
+categories left out".]**
+
+> "The message counts the lines copied, the ones the draft already had, and any
+> in retired categories, which are left out."
+
+**[0:32 — SCREEN: **Request deadline**, with "Line owners can make and change
+budget requests through the end of this day." A date three weeks out is
+chosen; tap **Save deadline**; the toast "Request deadline saved".]**
+
+> "The amounts are only a starting point. Now choose a request deadline, the
+> last day line owners can ask, and tap Save deadline."
+
+**[0:41 — SCREEN: The row now reads "Requests close <date>" beside **Taking
+requests**, and **Requests open**; **Clear deadline** sits beside **Save
+deadline**.]**
+
+> "The year now says when requests close, and reads Requests open. Line owners
+> are emailed, and can ask through the end of that day."
+
+**Production:** new footage, on a phone, as the Treasurer (`finance.view`,
+`finance.manage`). The controls are `NextYearPlanning` on
+`FiscalYearSettingsPage` (`/finance/settings`), shown under a draft, unlocked
+year in the `requests` stage only. **Copy lines** confirms first, then sends
+`POST /finance/fiscal-years/{draft}/start-from/{source}` with no body;
+`FinanceBudgetRequestService.start_from` copies each source line's category,
+station, own owner position and notes at its current `amount_budgeted`
+(amendments included) with nothing spent or committed, skips a category and
+station the draft already has, and counts a line whose category or any
+category above it is inactive as `retired`. **Save deadline** sends `PUT
+/finance/fiscal-years/{id}` with `{requestDeadline}`; `update_fiscal_year`
+allows a changed deadline only on a draft, and the endpoint emails the year's
+line owners (`notify_requests_open`, subject to their email preferences) when
+requests are open after it. `requests_open` is inclusive of the deadline day on
+the department's calendar. 8IZ covers an owner's request and 8JB adoption;
+deciding requests and the review stages are not shown.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8kd-plan-next-year`). Filmed as
+planned, on a July–June fiscal calendar so the draft is months from starting
+whenever it is rendered; the screen opens on Finance Settings directly rather
+than through the menu. Mocked: last year locked, this year active with seven
+lines, and next year a draft taking requests with no deadline and one line the
+Treasurer added by hand (Training). Radio Repairs is a retired category, so
+the copy reports five copied, one already there and one left out. The stand-in
+server applies `start_from`'s rules (both years the department's, the draft a
+draft and unlocked, a different source, retired then already-there checks in
+the source's creation order) and `update_fiscal_year`'s, and builds rows as
+`fiscal_year_rows` does. Asserted: exactly two writes — the start-from POST
+with no body and the PUT with `{requestDeadline: <three weeks out>}` exactly;
+the picker's default and options, both hints, the confirmation's wording, both
+toasts, the draft's stored lines after the copy (amounts equal to the source's
+current budgets, nothing spent or committed, the Quartermaster's own owner kept
+on Turnout Gear), the row before and after, and no GET left unmocked. Writing
+the entry found the handbook wrong: it said a sub-line under a retired parent
+is still copied, but `start_from` asks `CategoryTree.is_effectively_active`,
+which retires a category's sub-categories with it (owner decision 2026-10-23);
+the handbook is corrected. Names and amounts are invented; no dollar figure or
+month is spoken. Narration scored 1.00 on five lines and 0.96 on one; the short
+runs 53 seconds with the end card.]**
+
+## SHORT 8KE: Marking a QuickBooks File as Imported
+
+**Length:** 51 seconds
+**Extracted From:** Standalone (the handbook's "Export History", under
+QuickBooks Export, Finance guide)
+**Audience:** Treasurers and Finance managers
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, **Finance › QuickBooks Export**: the page title,
+then down past **Run an export** to **Export history**.]**
+
+> "After importing a file into QuickBooks, record it here, on Finance,
+> QuickBooks Export."
+
+**[0:06 — SCREEN: **Export history**, newest first. Today's export of last
+month as a card: **Exported** today 9:42 AM, **Period** last month,
+**Transactions** 3, **Complete**, **By** Avery Quinn, **In QuickBooks**
+**Mark as imported**.]**
+
+> "Export history lists each run: when, the period, the transactions, its
+> status, and who ran it."
+
+**[0:13 — SCREEN: The card below: the attempt two minutes earlier,
+**Interrupted**, "Export stream interrupted before completion", **In
+QuickBooks** —; under it last month's export of the month before,
+**Complete**.]**
+
+> "Complete means the whole file arrived. Only import a Complete one.
+> Interrupted, Failed or Not finished: run the period again."
+
+**[0:21 — SCREEN: On today's Complete card, tap **Mark as imported**. The
+toast "Marked as imported into QuickBooks"; the cell reads **Imported**, today
+10:00 AM by Avery Quinn, with **Undo**.]**
+
+> "Once it's in QuickBooks, tap Mark as imported. The row shows when, and by
+> whom. Undo reverses a mistake."
+
+**[0:28 — SCREEN: Up at **Run an export**, still last month: tick **Include
+payments already sent to QuickBooks**, tap **Download QuickBooks file**. "Send
+payments again?" — **Include them**. Then "Already imported into QuickBooks":
+"3 payments in this period went out in a file already confirmed as imported
+into QuickBooks. Importing them again posts them twice unless you delete those
+entries in QuickBooks first. Have those entries been deleted in
+QuickBooks?"]**
+
+> "Later, if you tick Include payments already sent to QuickBooks for that
+> period, the export stops, and says how many were already imported."
+
+**[0:36 — SCREEN: The same dialog, its two buttons: **Leave them out** and
+**They were deleted, include them**.]**
+
+> "Choose They were deleted, include them, only if you deleted those entries
+> in QuickBooks first."
+
+**[0:42 — SCREEN: Tap **Leave them out**: the dialog closes, no file, no
+message. Untick **Include payments already sent to QuickBooks**.]**
+
+> "Leave them out downloads nothing. To export without them, untick the box
+> instead."
+
+**Production:** new footage, on a phone, as the Treasurer (`finance.view`,
+`finance.manage`). The page is `QuickBooksExportSettingsPage`
+(`/finance/settings/quickbooks`), with `ExportHistorySection` and
+`RunExportSection`. The history is `GET /finance/export/logs`, newest first by
+`exported_at`, 25 to a page; its status words are `STATUS_LABELS`
+(`successful` Complete, `partial` Interrupted, `failed` Failed, `pending` Not
+finished), and **Mark as imported** shows only on a Complete row. It sends
+`POST /finance/export/logs/{id}/imported` with no body;
+`confirm_export_imported` refuses anything but a complete transactions export
+and keeps a first confirmation; **Undo** sends the `DELETE`. With **Include
+payments already sent to QuickBooks** ticked the section first asks "Send
+payments again?" in the browser, then sends `POST /finance/export/transactions`
+with `includeExported: true`; `generate_export` counts the period's payments a
+confirmed-imported export carried (`_count_confirmed_imported`) and refuses
+with 409 `LB-FIN-001` and `ReimportConfirmationRequired`'s message before any
+export log is written. **They were deleted, include them** repeats the request
+with `confirmReimport: true`; **Leave them out** returns without a request, a
+file or a message — it cancels the whole export (FIN2-37; owner decision
+2026-12-16 to relabel it Cancel, not yet built), so it is not filmed as if it
+left anything out. 8JT covers running an export and the download; neither is
+repeated.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8ke-export-history`). Filmed as
+planned; **Undo** is shown, not tapped, and **They were deleted, include
+them** is shown, not chosen. Mocked: three history rows — today's complete
+export of last month (three payments, 9:42 AM), the interrupted attempt at
+9:40 AM (three transactions delivered, stamping nothing, with the backend's
+`error_message`), and last month's complete export of the month before (four
+payments, marked imported) — two mapped categories, no chart, no QuickBooks
+Online connection. The stand-in server applies `confirm_export_imported`, and
+`ExportRequest` with `generate_export`'s reimport count and refusal text.
+Asserted: exactly two writes, in order — the mark, with no body, and the run,
+with exactly `{dateRangeStart: <local midnight on the 1st of last month>,
+dateRangeEnd: <a millisecond before local midnight after its last day>,
+includeExported: true}`; no request before **Include them**; the marked cell's
+date, time and name and its **Undo**; both dialogs' text; after **Leave them
+out** no second run, no download, no message and no new export log; no GET
+left unmocked. The Interrupted card shows the backend's "Export stream
+interrupted before completion", not the section's own hint, because the
+backend always sets `error_message` on an interrupted or failed run; fixed
+after filming (2026-12-22), the card now shows the section's hint. Names
+and amounts are invented. Narration scored 1.00 on six lines and 0.98 on
+"Complete means…"; the short runs 51 seconds with the end card.]**

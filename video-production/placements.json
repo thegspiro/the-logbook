@@ -4500,6 +4500,26 @@
       "heading": "## QuickBooks export"
     }
   ],
+  "8kd-plan-next-year": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Planning Next Year (Treasurer)"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Next year's budget"
+    }
+  ],
+  "8ke-export-history": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Export History"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## QuickBooks export"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

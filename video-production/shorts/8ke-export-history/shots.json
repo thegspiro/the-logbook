@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8KE",
+  "title": "Marking a QuickBooks File as Imported",
+  "callout": "Finance → QuickBooks Export → Export history",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "After importing a file into QuickBooks, record it here, on Finance, QuickBooks Export.",
+      "caption": "Finance › QuickBooks Export"
+    },
+    {
+      "id": "history",
+      "say": "Export history lists each run: when, the period, the transactions, its status, and who ran it.",
+      "caption": "Export history"
+    },
+    {
+      "id": "status",
+      "say": "Complete means the whole file arrived. Only import a Complete one. Interrupted, Failed or Not finished: run the period again.",
+      "caption": "Import only a Complete file"
+    },
+    {
+      "id": "mark",
+      "say": "Once it's in QuickBooks, tap Mark as imported. The row shows when, and by whom. Undo reverses a mistake.",
+      "caption": "Mark as imported"
+    },
+    {
+      "id": "resend",
+      "say": "Later, if you tick Include payments already sent to QuickBooks for that period, the export stops, and says how many were already imported.",
+      "caption": "Include payments already sent to QuickBooks"
+    },
+    {
+      "id": "deleted",
+      "say": "Choose They were deleted, include them, only if you deleted those entries in QuickBooks first.",
+      "caption": "They were deleted, include them"
+    },
+    {
+      "id": "leave",
+      "say": "Leave them out downloads nothing. To export without them, untick the box instead.",
+      "caption": "Untick the box to leave them out"
+    }
+  ]
+}

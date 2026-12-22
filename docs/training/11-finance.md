@@ -281,7 +281,7 @@ A locked year's badge reads **Closed**, and its row shows _"Locked {date} · {no
 
 ### Planning Next Year (Treasurer)
 
-Next year's budget is built in a **Draft** fiscal year. As a finance manager, open **Finance > Settings**; under a draft year you will find two controls.
+Next year's budget is built in a **Draft** fiscal year. As a finance manager, open **Finance > Settings**; under a draft year you will find two controls while it is **Taking requests** (they are hidden once it moves on to review).
 
 **1. Start from last year.** Rather than adding every line by hand:
 
@@ -289,7 +289,7 @@ Next year's budget is built in a **Draft** fiscal year. As a finance manager, op
 2. Select **Copy lines**, then **Copy lines** again in the confirmation.
 3. The message tells you how many lines were copied and how many the draft already had (for example _"12 lines copied, 2 already there"_).
 
-Each copy keeps the line's category, station, notes and its own owner position, and starts at the line's **current** budget (amendments included), with nothing spent. Treat that amount as a starting point and edit it. A category and station the draft already has is left alone, so running it again copies nothing new. **Lines on a category you have retired are not copied** _(2026-10-14)_; the confirmation message counts them as "retired". A sub-line still in use under a retired parent is copied, because only the line's own category is checked. Lines whose owner comes from their category keep getting it from the category.
+Each copy keeps the line's category, station, notes and its own owner position, and starts at the line's **current** budget (amendments included), with nothing spent. Treat that amount as a starting point and edit it. A category and station the draft already has is left alone, so running it again copies nothing new. **Lines on a category you have retired are not copied** _(2026-10-14)_; the message counts them (_"…, 1 in retired categories left out"_). A line on a sub-category is left out too when a category above it is retired, because retiring a category retires the sub-categories beneath it _(corrected 2026-12-22)_. Lines whose owner comes from their category keep getting it from the category.
 
 **2. Set the request deadline.** Budget-line owners propose next year's amounts for their lines until this date:
 
@@ -3190,7 +3190,7 @@ Intuit's requirements for a journal-entry import. They are also listed at the bo
 | **Failed**       | Nothing was delivered                                                                                     |
 | **Not finished** | The log was opened but the download never reported an end. Run the period again                           |
 
-**Mark each file as imported.** After importing a complete file into QuickBooks, select **Mark as imported** on its row (**Undo** reverses a mistake). If you later tick **Include payments already sent to QuickBooks** for a period that includes those payments, the export stops and tells you how many were in a file already imported. Choose **They were deleted, include them** only if you deleted those entries in QuickBooks first. **Leave them out** downloads nothing at all, despite its name (FIN2-37); to export the period without those payments, untick **Include payments already sent to QuickBooks** and run it again. A file you never mark is not protected this way.
+**Mark each file as imported.** After importing a complete file into QuickBooks, select **Mark as imported** on its row (**Undo** reverses a mistake). If you later tick **Include payments already sent to QuickBooks** for a period that includes those payments and confirm **Include them**, the export stops and tells you how many were in a file already imported (**Already imported into QuickBooks**). Choose **They were deleted, include them** only if you deleted those entries in QuickBooks first. **Leave them out** downloads nothing at all, despite its name (FIN2-37); to export the period without those payments, untick **Include payments already sent to QuickBooks** and run it again. A file you never mark is not protected this way.
 
 > **Hint:** Export frequently (monthly or quarterly) rather than waiting for year-end. This makes reconciliation with QuickBooks easier and catches mapping issues early. Each export creates a log entry so you can track what has been exported and when.
 
