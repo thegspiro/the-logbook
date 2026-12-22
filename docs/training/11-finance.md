@@ -583,6 +583,9 @@ line itself and in the year's open items at year-end.
 
 ### Correcting a Mistaken Amendment
 
+<!-- video: 8hu-reverse-amendment-vertical.mp4 -->
+<!-- /video -->
+
 If a **confirmed** amendment was wrong — $2,500 typed for $250, or the wrong
 line — reverse it (one still pending is simply rejected or withdrawn instead).
 A reversal takes back the whole amendment or only the part entered by mistake,
