@@ -4045,7 +4045,9 @@ class InventoryService:
                     update_data["color"], await self._known_colors(organization_id)
                 )
 
-            if "quantity" in update_data:
+            # Becoming a pool, or ceasing to be one, changes what can be issued
+            # even where the number stays.
+            if "quantity" in update_data or "tracking_type" in update_data:
                 note_stock_change(
                     item, StockMovementReason.CORRECTED, actor_id=updated_by
                 )
@@ -10107,16 +10109,47 @@ class InventoryService:
         return all(r.category_id for r in rows)
 
     async def _get_lot(
-        self, lot_id: str, organization_id: str, *, for_update: bool = False
+        self, lot_id: str, organization_id: str
     ) -> Optional[InventoryLot]:
-        """Fetch a lot scoped to the organization, locked and fresh on request."""
-        query = select(InventoryLot).where(
-            InventoryLot.id == lot_id,
-            InventoryLot.organization_id == organization_id,
+        """Fetch a lot scoped to the organization."""
+        lot: Optional[InventoryLot] = await self.db.scalar(
+            select(InventoryLot).where(
+                InventoryLot.id == lot_id,
+                InventoryLot.organization_id == organization_id,
+            )
         )
-        if for_update:
-            query = query.with_for_update().execution_options(populate_existing=True)
-        lot: Optional[InventoryLot] = await self.db.scalar(query)
+        return lot
+
+    async def get_lot_locked(
+        self, lot_id: str, organization_id: str
+    ) -> Optional[InventoryLot]:
+        """A lot re-read under lock, its item locked before it.
+
+        An issue holds the item while it waits for a lot, and writing the
+        stock ledger's row takes a lock on the item, so a path that held only
+        the lot would deadlock with it. A lot never changes items, so which
+        item to lock can be read without a lock.
+        """
+        found = await self._get_lot(lot_id, organization_id)
+        if found is None:
+            return None
+        await self.db.execute(
+            select(InventoryItem.id)
+            .where(
+                InventoryItem.id == found.inventory_item_id,
+                InventoryItem.organization_id == organization_id,
+            )
+            .with_for_update()
+        )
+        lot: Optional[InventoryLot] = await self.db.scalar(
+            select(InventoryLot)
+            .where(
+                InventoryLot.id == lot_id,
+                InventoryLot.organization_id == organization_id,
+            )
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
         return lot
 
     async def list_lots(self, item_id: str, organization_id: str) -> List[InventoryLot]:
@@ -10587,10 +10620,9 @@ class InventoryService:
             [lot.inventory_item_id], organization_id, required_item_types
         ):
             return None
-        # Locked after the item, the order an issue takes them in, and re-read:
-        # the ledger records this count as the one being corrected, so it must
+        # Re-read under its lock: the ledger records this count as the one being corrected, so it must
         # be the committed one and not a copy an issue has since drawn down.
-        lot = await self._get_lot(lot_id, organization_id, for_update=True)
+        lot = await self.get_lot_locked(lot_id, organization_id)
         if not lot:
             return None
         if "quantity" in data:
@@ -10625,7 +10657,7 @@ class InventoryService:
         ):
             return False
         # Re-read under its lock so the ledger records what it really held.
-        lot = await self._get_lot(lot_id, organization_id, for_update=True)
+        lot = await self.get_lot_locked(lot_id, organization_id)
         if not lot:
             return False
         receipt = (
