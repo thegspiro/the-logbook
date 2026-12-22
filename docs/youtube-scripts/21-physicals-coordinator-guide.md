@@ -389,9 +389,9 @@ certification reminders, unless the department has made it required. Shorts 8EC,
 
 > "If the doctor says no, set it to Failed, with the date they were seen. That wins over last year's pass, right away. The Logbook won't tell the member. You should, in person, and in private. And it won't take them off shifts they already have, so let scheduling know they're unavailable. You don't have to say why."
 
-**[SCREEN: Status Pending Review.]**
+**[SCREEN: Status Waiting on the Doctor, with the visit's Completed Date.]**
 
-> "Still waiting on a lab? Use Pending Review. It doesn't count for or against them."
+> "They've been, but the doctor hasn't answered? Use Waiting on the Doctor, with the date of the visit. If they went on time, they stay compliant while you wait. After thirty days, you'll get an email reminding you to call."
 
 ### WAIVED IS NOT A SHORTCUT (1:15 – 1:35)
 

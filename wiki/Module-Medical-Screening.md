@@ -39,12 +39,13 @@ Once it is on, the page is at **Administration → Members → Medical Screening
 | `medical_screening.view`         | The page; the requirements; every member's and applicant's records and their status, dates and outcome; the compliance roster; expiring lists                      |
 | `medical_screening.view_details` | Also a record's clinical detail: provider, result summary, structured results and notes _(2026-11-04)_. `.manage` reads it too                                     |
 | `medical_screening.manage`       | Create, edit and delete requirements and records; the member/applicant picker on **Add Record**; the **Info Page** tab; each visit's **Visit cost** _(2026-12-18)_ |
+| `medical_screening.approve_gap`  | _(2026-12-22)_ **First Annual Approvals**: allow a first annual more than 13 months after the entry screening. Names and dates only. The Fire Chief has it         |
 
 - **Two built-in positions can open it**: the **Physicals Coordinator**
   _(2026-12-21)_, which carries all three permissions and nobody holds until
   the department assigns it, and the IT Manager, whose `*` wildcard grants
-  everything. Not the Chief, not the Safety Officer, not the Membership
-  Coordinator. Assigning the Physicals Coordinator needs all three permissions,
+  everything. Not the Chief, who has only **First Annual Approvals**,
+  not the Safety Officer, not the Membership Coordinator. Assigning the Physicals Coordinator needs all three permissions,
   so at first only the IT Manager can. A department gives anyone else access
   deliberately under **Administration → Organization Settings →
   Role Management** — see [Role System](Role-System).
@@ -134,19 +135,20 @@ could not be checked." with **Check again**, instead of showing no banner.
 
 **Requirements → Add Requirement.**
 
-| Field                                | What it does                                                                                                                                                                                            |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Name, Screening Type, Description    | Type is one of Physical Exam, Medical Clearance, Drug Screening, Vision & Hearing, Fitness Assessment, Psychological Evaluation                                                                         |
-| One-time requirement (not recurring) | Ticked: a screening on file satisfies it indefinitely                                                                                                                                                   |
-| Frequency (months)                   | For a recurring requirement. A record saved without an expiration date falls due this many calendar months after it was completed                                                                       |
-| Applies to Positions                 | Chosen from the department's positions _(2026-12-22)_. None: every member. Listed: only members holding one of them. **Applicants are always graded on every requirement** — they hold no positions yet |
-| Grace Period (days past expiration)  | Days past the due date that still count as compliant, read by the one deadline rule every screen uses (`screening_deadline`). Required; 0 means none. Default 30                                        |
-| Standard                             | _(2026-12-14)_ Where the requirement comes from ("NFPA 1582", a state code section), up to 120 characters. Shown as a badge on the list                                                                 |
-| Required for duty                    | _(2026-12-14)_ Only requirements ticked here decide whether a member is cleared for duty. Shown as a red badge on the list. See [1a](#1a-duty-clearance-and-standards-2026-12-14)                       |
-| Cost per visit                       | What one visit costs the department, for a member no position price applies to. Optional; dollars and cents                                                                                             |
-| Prices for particular positions      | **Add a position price**: a position chosen from the department's list, and its price. A member holding several is priced at the highest                                                                |
-| Billing                              | **Per visit** (default), **Monthly** or **Quarterly** — how the clinic bills                                                                                                                            |
-| Active                               | Only active requirements are graded                                                                                                                                                                     |
+| Field                                | What it does                                                                                                                                                                                                                                                                                  |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Name, Screening Type, Description    | Type is one of Physical Exam, Medical Clearance, Drug Screening, Vision & Hearing, Fitness Assessment, Psychological Evaluation                                                                                                                                                               |
+| One-time requirement (not recurring) | Ticked: a screening on file satisfies it indefinitely                                                                                                                                                                                                                                         |
+| Frequency (months)                   | For a recurring requirement. A record saved without an expiration date falls due this many calendar months after it was completed                                                                                                                                                             |
+| When it is due                       | _(2026-12-22)_ Counted from the last visit, the same date or month for all, or the end of their birth month. A visit up to 6 months early keeps the next yearly date. A first annual more than 13 months after the entry screening is due at 13 months unless the Chief allows the later date |
+| Applies to Positions                 | Chosen from the department's positions _(2026-12-22)_. None: every member. Listed: only members holding one of them. **Applicants are always graded on every requirement** — they hold no positions yet                                                                                       |
+| Grace Period (days past expiration)  | Days past the due date that still count as compliant, read by the one deadline rule every screen uses (`screening_deadline`). Required; 0 means none. Default 30                                                                                                                              |
+| Standard                             | _(2026-12-14)_ Where the requirement comes from ("NFPA 1582", a state code section), up to 120 characters. Shown as a badge on the list                                                                                                                                                       |
+| Required for duty                    | _(2026-12-14)_ Only requirements ticked here decide whether a member is cleared for duty. Shown as a red badge on the list. See [1a](#1a-duty-clearance-and-standards-2026-12-14)                                                                                                             |
+| Cost per visit                       | What one visit costs the department, for a member no position price applies to. Optional; dollars and cents                                                                                                                                                                                   |
+| Prices for particular positions      | **Add a position price**: a position chosen from the department's list, and its price. A member holding several is priced at the highest                                                                                                                                                      |
+| Billing                              | **Per visit** (default), **Monthly** or **Quarterly** — how the clinic bills                                                                                                                                                                                                                  |
+| Active                               | Only active requirements are graded                                                                                                                                                                                                                                                           |
 
 **Deleting a requirement keeps its records.** They are unlinked from it and stay
 in each person's history.
@@ -247,8 +249,14 @@ scheduled-screening email, the form also shows **Email the member a
 confirmation** (**the applicant** for a prospect), ticked. Clear it for an
 appointment the person booked and already knows about.
 
-Statuses: Scheduled, Completed, Passed, Failed, Pending Review, Waived, Expired.
+Statuses: Scheduled, Completed, Passed, Failed, Waiting on the Doctor, Waived,
+Expired.
 
+- **Waiting on the Doctor** _(2026-12-22)_ is a visit with no answer yet. A
+  visit before the due date (or in the grace period) keeps the member
+  compliant until the doctor responds. A later visit does not, and nobody who
+  was never cleared is cleared by one. Whoever manages screenings is emailed at
+  30 days waiting and every 30 days after.
 - **Passed, Completed and Waived satisfy a requirement.** A waiver counts as
   cover until its own expiration date; a lapsing waiver appears in the
   expiring list marked **Waived**, since renewing it is different work from
@@ -298,13 +306,15 @@ the result."
 
 **Compliance** shows a roster of every member and open applicant, graded
 against the requirements that apply to them, with totals (Requirements,
-Compliant, Not compliant, Expiring soon) and a filter:
+Compliant, Not compliant, Expiring soon, Waiting on the doctor) and a filter:
 
-| Filter                             | Means                                                    |
-| ---------------------------------- | -------------------------------------------------------- |
-| Not compliant (overdue or missing) | At least one applicable requirement expired or never met |
-| Expiring within 30 days            | Met today, lapsing within 30 days (today included)       |
-| Compliant                          | Every applicable requirement met                         |
+| Filter                             | Means                                                                                       |
+| ---------------------------------- | ------------------------------------------------------------------------------------------- |
+| Not compliant (overdue or missing) | At least one applicable requirement expired or never met                                    |
+| Expiring within 30 days            | Met today, lapsing within 30 days (today included)                                          |
+| Compliant                          | Every applicable requirement met                                                            |
+| Waiting on the doctor              | _(2026-12-22)_ Has a visit with no answer yet                                               |
+| Birthday needed                    | _(2026-12-22)_ Due by birth month, with no birthday on file; add it from the person's panel |
 
 Each row's "_n_ of _m_ met" counts the requirements that apply to that person,
 not the department's total; a member to whom no requirement applies reads

@@ -192,6 +192,7 @@ groups the Role Management screen shows.
 |                                            | `compliance.manage`                  | Manage compliance records                                                                    |
 |                                            | `medical_screening.view`             | View member medical screenings                                                               |
 |                                            | `medical_screening.manage`           | Manage member medical screenings                                                             |
+|                                            | `medical_screening.approve_gap`      | Allow a first annual screening more than 13 months after the entry screening                 |
 | Scheduling                                 | `scheduling.view`                    | View schedules                                                                               |
 |                                            | `scheduling.manage`                  | Manage schedules                                                                             |
 |                                            | `scheduling.assign`                  | Assign members to shifts                                                                     |
