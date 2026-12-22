@@ -89,6 +89,10 @@ request).
 2. **Finance Settings → New Category.** Categories are the department's own
    (none are seeded) and may be nested. Each can name an owner position, a
    QuickBooks account, a functional class (below) and who may charge it.
+   Deleting one that budget lines, budget requests or approval chains use
+   deactivates it instead (`X-Delete-Outcome: deactivated`): it is listed
+   **Inactive**, its lines take no new charges, and the request forms offer
+   them only to a request already on one, marked "(inactive category)".
 3. **Budgets → Add budget line** — a category, an amount, and optionally a
    **station** and an **owner position**. A line with no owner inherits its
    category's ("Training Officer (from category)").
