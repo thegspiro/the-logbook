@@ -1373,7 +1373,7 @@ per shift) at `/scheduling/admin/history-import`; the full walkthrough is the
   refused with a 400. A draft uploaded before the department's zone was changed
   reports a blocking `timezone_changed` issue until it is re-read in the new
   zone, which clears its answers to existing-shift matches. Batches from a
-  Historical Data Import follow their parent import's zone. An end at or
+  Historical Data Import are held to the same rule _(2026-12-22)_. An end at or
   before the start crosses midnight.
 - Entries for one member on one unit within 30 minutes of each other are joined
   (`keep_separate` splits them).

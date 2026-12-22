@@ -1216,3 +1216,44 @@ describe('ShiftReportsTab — app review B19 pass 7', () => {
     expect(screen.getByText('Second Crew')).toBeInTheDocument();
   });
 });
+
+describe('ShiftReportsTab opened by a dashboard staffing tile', () => {
+  const scope = { station_id: '2', horizon_days: 14 };
+
+  it('filters the list on the server and says the filter emptied it', async () => {
+    searchParams = new URLSearchParams('tab=shift-reports&station_id=2&horizon_days=14');
+    renderWithRouter(<ShiftReportsTab />);
+
+    expect(await screen.findByText('No reports match the filter')).toBeInTheDocument();
+    expect(screen.getByText('Filtered to Station 2, next 14 days')).toBeInTheDocument();
+    expect(mockGetByOfficer).toHaveBeenCalledWith(scope);
+  });
+
+  it('filters the review queue rather than calling it finished', async () => {
+    searchParams = new URLSearchParams('tab=shift-reports&view=pending-review&station_id=2&horizon_days=14');
+    renderWithRouter(<ShiftReportsTab />);
+
+    expect(await screen.findByText('No reports match the filter')).toBeInTheDocument();
+    expect(mockGetPendingReview).toHaveBeenCalledWith(scope);
+    expect(screen.queryByText('All reports have been reviewed.')).not.toBeInTheDocument();
+  });
+
+  it('does not offer Submit All over a filtered list of drafts', async () => {
+    const draft = { id: 'r1', shift_date: '2026-08-20', review_status: 'draft', officer_id: 'user-1' };
+    mockGetDraftReports.mockResolvedValue([draft]);
+    searchParams = new URLSearchParams('tab=shift-reports&view=drafts&station_id=2');
+    renderWithRouter(<ShiftReportsTab />);
+
+    expect(await screen.findByText('1 draft pending')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Submit All Drafts/ })).not.toBeInTheDocument();
+  });
+
+  it('shows no filter over the department totals, which are not filtered', async () => {
+    canViewAnalytics = true;
+    searchParams = new URLSearchParams('tab=shift-reports&view=department&station_id=2');
+    renderWithRouter(<ShiftReportsTab />);
+
+    await waitFor(() => expect(mockGetOfficerAnalytics).toHaveBeenCalledWith('department'));
+    expect(screen.queryByText(/Filtered to/)).not.toBeInTheDocument();
+  });
+});

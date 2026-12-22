@@ -85,6 +85,7 @@ from app.services.shift_eligibility_service import (
     DEFAULT_LATE_SIGNUP_GRACE_MINUTES,
     DEFAULT_SIGNUP_CLOSES_MINUTES_BEFORE,
 )
+from app.services.shift_scope import BoundShiftScope
 from app.services.shift_wording import shift_wording
 from app.services.suspension_policy import (
     SUSPENDED_FROM_SHIFTS,
@@ -8934,6 +8935,7 @@ class SchedulingService:
         user_id: UUID | str | None = None,
         skip: int = 0,
         limit: int = 50,
+        scope: Optional[BoundShiftScope] = None,
     ) -> Tuple[List[ShiftSwapRequest], int]:
         """Get swap requests with optional filtering and pagination"""
         query = select(ShiftSwapRequest).where(
@@ -8949,6 +8951,9 @@ class SchedulingService:
                     ShiftSwapRequest.target_user_id == user_id,
                 )
             )
+
+        if scope is not None:
+            query = query.where(scope.swap_criterion())
 
         # Count
         count_query = select(func.count()).select_from(query.subquery())
@@ -8979,6 +8984,7 @@ class SchedulingService:
         status: Optional[SwapRequestStatus] = None,
         skip: int = 0,
         limit: int = 50,
+        scope: Optional[BoundShiftScope] = None,
     ) -> Tuple[List[ShiftSwapRequest], int]:
         """Get only swaps in which ``user_id`` is a participant.
 
@@ -8986,7 +8992,12 @@ class SchedulingService:
         optional client filter on the organization-wide query.
         """
         return await self.get_swap_requests(
-            organization_id, status=status, user_id=user_id, skip=skip, limit=limit
+            organization_id,
+            status=status,
+            user_id=user_id,
+            skip=skip,
+            limit=limit,
+            scope=scope,
         )
 
     async def get_swap_request_by_id(
@@ -10678,6 +10689,7 @@ class SchedulingService:
         skip: int = 0,
         limit: int = 50,
         user_ids: Optional[Sequence[UUID | str]] = None,
+        scope: Optional[BoundShiftScope] = None,
     ) -> Tuple[List[ShiftTimeOff], int]:
         """Get time-off requests with optional filtering and pagination"""
         query = select(ShiftTimeOff).where(
@@ -10690,6 +10702,9 @@ class SchedulingService:
             query = query.where(ShiftTimeOff.user_id == str(user_id))
         if user_ids is not None:
             query = query.where(ShiftTimeOff.user_id.in_([str(u) for u in user_ids]))
+
+        if scope is not None:
+            query = query.where(scope.time_off_criterion())
 
         # Count
         count_query = select(func.count()).select_from(query.subquery())
@@ -10718,10 +10733,16 @@ class SchedulingService:
         status: Optional[TimeOffStatus] = None,
         skip: int = 0,
         limit: int = 50,
+        scope: Optional[BoundShiftScope] = None,
     ) -> Tuple[List[ShiftTimeOff], int]:
         """Get only ``user_id``'s time-off requests for member-facing reads."""
         return await self.get_time_off_requests(
-            organization_id, status=status, user_id=user_id, skip=skip, limit=limit
+            organization_id,
+            status=status,
+            user_id=user_id,
+            skip=skip,
+            limit=limit,
+            scope=scope,
         )
 
     async def get_time_off_by_id(

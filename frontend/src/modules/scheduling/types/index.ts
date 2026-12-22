@@ -6,6 +6,7 @@
  */
 
 import type { AssignmentStatus, RequestStatus } from '../../../constants/enums';
+import type { StaffingTileParams } from '../utils/staffingTileFilter';
 
 // ============================================================================
 // Shift Create/Update
@@ -428,14 +429,14 @@ export interface BasicApparatusUpdate {
 // Query Filters
 // ============================================================================
 
-export interface SwapRequestFilters {
+export interface SwapRequestFilters extends StaffingTileParams {
   status?: RequestStatus;
   user_id?: string;
   skip?: number;
   limit?: number;
 }
 
-export interface TimeOffFilters {
+export interface TimeOffFilters extends StaffingTileParams {
   status?: RequestStatus;
   user_id?: string;
   skip?: number;

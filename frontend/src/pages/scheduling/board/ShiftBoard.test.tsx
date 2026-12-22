@@ -967,3 +967,47 @@ describe('a slow answer for a month already left behind', () => {
     expect(screen.getByTestId('month-open-seats')).toHaveTextContent('3 open seats this month');
   });
 });
+
+describe('ShiftBoard opened by a dashboard staffing tile', () => {
+  const STATION_TWO = shift({ id: 'st2', shift_date: '2026-08-25', station_id: '2', attendee_count: 1 });
+  const tileFilter = { stationId: '2', specialOperations: false, horizonDays: 14 };
+
+  it('counts and draws only the shifts that match', async () => {
+    mockGetMonth.mockResolvedValue([SHORT_DAY, MINE, STATION_TWO]);
+    renderBoard({ tileFilter });
+
+    expect(await screen.findByTestId('month-open-seats')).toHaveTextContent('3 open seats this month');
+    expect(grid().queryByText(/You \+ 3\/4/)).not.toBeInTheDocument();
+  });
+
+  it('says the filter is why a month with shifts looks empty', async () => {
+    renderBoard({ tileFilter, emptyAction: <button type="button">Create the first shift</button> });
+
+    expect(await screen.findByText(/No shifts this month match the filter/)).toBeInTheDocument();
+    expect(screen.queryByText(/Nothing is scheduled/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Create the first shift' })).not.toBeInTheDocument();
+  });
+
+  it('keeps the shifts it hid through a claim', async () => {
+    const user = userEvent.setup();
+    mockGetMonth.mockResolvedValue([SHORT_DAY, MINE, STATION_TWO]);
+    mockEligible.mockResolvedValue({ st2: ['firefighter'] });
+    mockSignup.mockRejectedValue(new Error('Seat taken'));
+    const { rerender } = renderBoard({ tileFilter });
+    await screen.findByText(/open seats this month/i);
+    await user.click(grid().getByRole('gridcell', { name: /Tuesday, August 25/ }));
+    await user.click((await screen.findAllByRole('button', { name: /take a seat on this shift/i }))[0] as HTMLElement);
+    await waitFor(() => expect(mockSignup).toHaveBeenCalled());
+
+    rerender(
+      <ShiftBoard
+        view="month"
+        visibleDate={new Date(2026, 7, 15)}
+        onVisibleDateChange={vi.fn()}
+        onViewChange={vi.fn()}
+        tileFilter={null}
+      />
+    );
+    await waitFor(() => expect(grid().getAllByText(/You \+ 3\/4/).length).toBeGreaterThan(0));
+  });
+});

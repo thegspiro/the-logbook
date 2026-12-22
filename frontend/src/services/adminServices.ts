@@ -5,6 +5,7 @@
 import type { AxiosRequestConfig } from 'axios';
 import api from './apiClient';
 import { dedupeInFlight } from '../utils/inFlight';
+import type { StaffingTileParams } from '../modules/scheduling/utils/staffingTileFilter';
 import type { SecurityStatus, SecurityAlert } from './facilitiesServices';
 import type {
   DashboardStats,
@@ -1227,10 +1228,12 @@ export interface RoleOption {
 }
 
 export const shiftCompletionService = {
-  async getMyReports(params?: {
-    start_date?: string;
-    end_date?: string;
-  }): Promise<import('../types/training').ShiftCompletionReport[]> {
+  async getMyReports(
+    params?: StaffingTileParams & {
+      start_date?: string;
+      end_date?: string;
+    }
+  ): Promise<import('../types/training').ShiftCompletionReport[]> {
     const response = await api.get<import('../types/training').ShiftCompletionReport[]>(
       '/training/shift-reports/my-reports',
       { params }
@@ -1248,9 +1251,10 @@ export const shiftCompletionService = {
     return response.data;
   },
 
-  async getReportsByOfficer(): Promise<import('../types/training').ShiftCompletionReport[]> {
+  async getReportsByOfficer(params?: StaffingTileParams): Promise<import('../types/training').ShiftCompletionReport[]> {
     const response = await api.get<import('../types/training').ShiftCompletionReport[]>(
-      '/training/shift-reports/by-officer'
+      '/training/shift-reports/by-officer',
+      { params }
     );
     return response.data;
   },
@@ -1279,23 +1283,28 @@ export const shiftCompletionService = {
     return response.data;
   },
 
-  async getPendingReviewReports(): Promise<import('../types/training').ShiftCompletionReport[]> {
+  async getPendingReviewReports(
+    params?: StaffingTileParams
+  ): Promise<import('../types/training').ShiftCompletionReport[]> {
     const response = await api.get<import('../types/training').ShiftCompletionReport[]>(
-      '/training/shift-reports/pending-review'
+      '/training/shift-reports/pending-review',
+      { params }
     );
     return response.data;
   },
 
-  async getFlaggedReports(): Promise<import('../types/training').ShiftCompletionReport[]> {
+  async getFlaggedReports(params?: StaffingTileParams): Promise<import('../types/training').ShiftCompletionReport[]> {
     const response = await api.get<import('../types/training').ShiftCompletionReport[]>(
-      '/training/shift-reports/flagged'
+      '/training/shift-reports/flagged',
+      { params }
     );
     return response.data;
   },
 
-  async getDraftReports(): Promise<import('../types/training').ShiftCompletionReport[]> {
+  async getDraftReports(params?: StaffingTileParams): Promise<import('../types/training').ShiftCompletionReport[]> {
     const response = await api.get<import('../types/training').ShiftCompletionReport[]>(
-      '/training/shift-reports/drafts'
+      '/training/shift-reports/drafts',
+      { params }
     );
     return response.data;
   },

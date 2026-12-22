@@ -14,6 +14,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import (
+    ShiftScopeParams,
     _collect_user_permissions,
     _has_permission,
     get_current_user,
@@ -39,6 +40,7 @@ from app.services.shift_completion_service import (
     reject_future_shift_date,
 )
 from app.services.shift_evaluation_service import ShiftEvaluationService
+from app.services.shift_scope import ShiftScope
 from app.services.suspension_policy import is_suspended
 from app.services.training_module_config_service import TrainingModuleConfigService
 
@@ -391,6 +393,7 @@ async def get_my_shift_reports(
     end_date: date | None = Query(None),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    scope: ShiftScopeParams = ShiftScope(),
 ):
     """Get officer-released reports where the current user is the trainee."""
     service = ShiftCompletionService(db)
@@ -400,6 +403,7 @@ async def get_my_shift_reports(
         start_date=start_date,
         end_date=end_date,
         released_only=True,
+        scope=await scope.bind(db, current_user.organization_id),
     )
 
     config_service = TrainingModuleConfigService(db)
@@ -482,12 +486,14 @@ async def get_officer_analytics(
 async def get_reports_by_officer(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("training.manage")),
+    scope: ShiftScopeParams = ShiftScope(),
 ):
     """Get shift reports filed by the current officer."""
     service = ShiftCompletionService(db)
     return await service.get_reports_by_officer(
         organization_id=current_user.organization_id,
         officer_id=str(current_user.id),
+        scope=await scope.bind(db, current_user.organization_id),
     )
 
 
@@ -565,6 +571,7 @@ async def _get_reports_by_review_status(
     review_status: str,
     db: AsyncSession,
     current_user: User,
+    scope: ShiftScope = ShiftScope(),
 ) -> list:
     """Shared implementation for fetching reports by review status."""
     valid_statuses = {"pending_review", "flagged", "draft"}
@@ -578,6 +585,7 @@ async def _get_reports_by_review_status(
     return await service.get_reports_by_status(
         organization_id=current_user.organization_id,
         review_status=review_status,
+        scope=await scope.bind(db, current_user.organization_id),
     )
 
 
@@ -603,9 +611,12 @@ async def get_reports_by_status(
 async def get_pending_review_reports(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_report_reviewer),
+    scope: ShiftScopeParams = ShiftScope(),
 ):
     """Get shift completion reports pending review for this organization."""
-    reports = await _get_reports_by_review_status("pending_review", db, current_user)
+    reports = await _get_reports_by_review_status(
+        "pending_review", db, current_user, scope
+    )
     return [r for r in reports if _not_about_reviewer(r, current_user)]
 
 
@@ -616,9 +627,10 @@ async def get_pending_review_reports(
 async def get_flagged_reports(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_report_reviewer),
+    scope: ShiftScopeParams = ShiftScope(),
 ):
     """Get shift completion reports that have been flagged for follow-up."""
-    reports = await _get_reports_by_review_status("flagged", db, current_user)
+    reports = await _get_reports_by_review_status("flagged", db, current_user, scope)
     return [r for r in reports if _not_about_reviewer(r, current_user)]
 
 
@@ -626,6 +638,7 @@ async def get_flagged_reports(
 async def get_draft_reports(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    scope: ShiftScopeParams = ShiftScope(),
 ):
     """Get auto-created draft shift completion reports awaiting officer input.
 
@@ -634,7 +647,7 @@ async def get_draft_reports(
     caller sees only drafts assigned to them — a Shift Officer completing
     their own shift's drafts — never the department's.
     """
-    drafts = await _get_reports_by_review_status("draft", db, current_user)
+    drafts = await _get_reports_by_review_status("draft", db, current_user, scope)
     if _manages_training(current_user):
         return drafts
     if is_suspended(current_user):

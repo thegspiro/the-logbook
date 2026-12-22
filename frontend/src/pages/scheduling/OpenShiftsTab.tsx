@@ -13,7 +13,7 @@ import { schedulingService } from '../../modules/scheduling/services/api';
 import type { ShiftRecord } from '../../modules/scheduling/services/api';
 import { useAuthStore } from '../../stores/authStore';
 import { useTimezone } from '../../hooks/useTimezone';
-import { formatCalendarDate, formatTime } from '../../utils/dateFormatting';
+import { formatCalendarDate, formatTime, getTodayLocalDate } from '../../utils/dateFormatting';
 import { getErrorMessage, toAppError } from '../../utils/errorHandling';
 import { positionLabel } from '../../modules/scheduling/utils/positionLabels';
 import { useEligiblePositions } from '../../hooks/useEligiblePositions';
@@ -26,6 +26,9 @@ import {
   shiftNounTitle,
   signupClosedReason,
 } from '../../modules/scheduling/utils/shiftBoard';
+import { FilteredToChip } from '../../modules/scheduling/components/FilteredToChip';
+import { useStaffingTileFilter } from '../../modules/scheduling/hooks/useStaffingTileFilter';
+import { shiftMatchesTileFilter, staffingTileLastDay } from '../../modules/scheduling/utils/staffingTileFilter';
 import { useSignupWindow } from '../../modules/scheduling/hooks/useSignupWindow';
 
 interface OpenShiftsTabProps {
@@ -49,6 +52,7 @@ export const OpenShiftsTab: React.FC<OpenShiftsTabProps> = ({ onViewShift, refre
   );
   const tz = useTimezone();
   const signupWindow = useSignupWindow();
+  const { filter: tileFilter, clear: clearTileFilter } = useStaffingTileFilter();
 
   // A scheduling admin is never bounded by the signup window — that is the
   // records path — so `signupClosedReason` alone left a live Sign Up button on
@@ -144,11 +148,19 @@ export const OpenShiftsTab: React.FC<OpenShiftsTabProps> = ({ onViewShift, refre
       // the board with fully-staffed shifts, which is the very thing a member
       // then gets refused for signing up to. An empty board with an error is
       // honest; a full one that lies is not.
-      const data = await schedulingService.getOpenShifts({
-        start_date: dateFilter || undefined,
-      });
+      const today = getTodayLocalDate(tz);
+      const lastDay = staffingTileLastDay(tileFilter, today);
+      // A From date past the filtered window leaves nothing to ask for, and
+      // the server refuses a range that ends before it starts.
+      const data =
+        lastDay && dateFilter > lastDay
+          ? []
+          : await schedulingService.getOpenShifts({
+              start_date: dateFilter || undefined,
+              ...(lastDay ? { end_date: lastDay } : {}),
+            });
       if (ticket !== loadSeq.current) return;
-      setShifts(data);
+      setShifts(tileFilter ? data.filter((shift) => shiftMatchesTileFilter(shift, tileFilter, today, tz)) : data);
       setLoadFailed(false);
     } catch (err) {
       if (ticket !== loadSeq.current) return;
@@ -158,7 +170,7 @@ export const OpenShiftsTab: React.FC<OpenShiftsTabProps> = ({ onViewShift, refre
     } finally {
       if (ticket === loadSeq.current) setLoading(false);
     }
-  }, [dateFilter]);
+  }, [dateFilter, tileFilter, tz]);
 
   useEffect(() => {
     void loadShifts();
@@ -221,6 +233,7 @@ export const OpenShiftsTab: React.FC<OpenShiftsTabProps> = ({ onViewShift, refre
 
   return (
     <div className="space-y-6">
+      {tileFilter && <FilteredToChip filter={tileFilter} onClear={clearTileFilter} />}
       {/* Filter Bar */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
         <div className="flex flex-1 items-center gap-2">
@@ -280,7 +293,11 @@ export const OpenShiftsTab: React.FC<OpenShiftsTabProps> = ({ onViewShift, refre
         <div className="border-theme-surface-border rounded-xl border border-dashed py-16 text-center">
           <CalendarDays className="text-theme-text-muted mx-auto mb-3 h-12 w-12" />
           <h3 className="text-theme-text-primary mb-1 text-lg font-medium">No open shifts available</h3>
-          <p className="text-theme-text-muted text-sm">Check back later, or change the From date.</p>
+          <p className="text-theme-text-muted text-sm">
+            {tileFilter
+              ? 'No open shifts match the filter. Clear it to see every open shift.'
+              : 'Check back later, or change the From date.'}
+          </p>
         </div>
       ) : (
         <div className="space-y-6">

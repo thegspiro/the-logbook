@@ -448,9 +448,22 @@ a seat is a safety question that doesn't go away when the shift ends.
 Officers who can manage schedules see seven staffing tiles on the dashboard's
 **My Department** tab when Scheduling is turned on: Today's Staffing, Future
 Coverage Gaps, Open Slots, Pending Changes, Incomplete Closeouts, Workload
-Balance and Special Operations. Each opens the schedule already filtered to
-what it counted. Each tile remembers its own time range and filters, for each
-person.
+Balance and Special Operations. Each opens a scheduling tab already filtered to
+the tile's station, platoon and days _(2026-12-22)_. Each tile remembers its own
+time range and filters, for each person.
+
+A label above the list says what it is filtered to, such as **Filtered to
+Station 2, next 14 days**, and **Clear** removes it. The days are counted from
+today, today included. On each tab:
+
+- **Schedule** and **Open Shifts** show only the shifts that match. Outreach
+  events are left off the calendar while it is filtered.
+- **Requests** shows swaps that give up or ask for a matching shift. Time off is
+  kept when it overlaps those days and, with a station or platoon chosen, when
+  the member is rostered on a matching shift in the dates asked for.
+- **Shift Reports** shows reports about matching shifts in every list. The
+  **Department** totals are not filtered, and **Submit All Drafts** is hidden
+  while a filter is on because it submits every draft.
 
 A trainee in a [training seat](#training-shifts-a-training-seat-for-the-driver-or-officer)
 does not fill a crew seat on Open Slots or Future Coverage Gaps _(2026-12-11;
@@ -6211,7 +6224,8 @@ unit and position decisions and row edits are kept. Answers to probable
 matches with shifts already on the schedule (**Add to that shift** /
 **Import separately**) are cleared and asked again, because the new times can
 pair a row with a different shift. Batches sent from a **Historical Data
-Import** keep that import's zone and show no such warning.
+Import** follow the same rule _(2026-12-22; before, they were committed in the
+old zone with no warning)_.
 
 > **Screenshot needed**: `03-651-history-import-stale-zone` — at 1280px, a
 > draft's **Columns & time zone** tab after the department's zone was changed

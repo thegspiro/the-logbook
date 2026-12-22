@@ -53,6 +53,7 @@ from app.services.call_tracking_service import CallTrackingService
 from app.services.shift_eligibility_service import (
     ShiftEligibilityService,
 )
+from app.services.shift_scope import BoundShiftScope
 from app.services.training_module_config_service import (
     TrainingModuleConfigService,
     get_practical_skills_method,
@@ -2270,6 +2271,7 @@ class ShiftCompletionService:
         end_date: Optional[date] = None,
         limit: int = 50,
         released_only: bool = False,
+        scope: Optional[BoundShiftScope] = None,
     ) -> List[ShiftCompletionReport]:
         """Get shift completion reports for a specific trainee."""
         query = (
@@ -2287,6 +2289,8 @@ class ShiftCompletionService:
             query = query.where(ShiftCompletionReport.shift_date <= end_date)
         if released_only:
             query = query.where(ShiftCompletionReport.review_status == "approved")
+        if scope is not None:
+            query = query.where(scope.report_criterion())
 
         result = await self.db.execute(query)
         return await self._attach_shift_labels(
@@ -2298,9 +2302,10 @@ class ShiftCompletionService:
         organization_id: UUID | str,
         officer_id: str,
         limit: int = 50,
+        scope: Optional[BoundShiftScope] = None,
     ) -> List[ShiftCompletionReport]:
         """Get shift completion reports filed by a specific officer."""
-        result = await self.db.execute(
+        query = (
             select(ShiftCompletionReport)
             .where(
                 ShiftCompletionReport.organization_id == str(organization_id),
@@ -2309,6 +2314,9 @@ class ShiftCompletionService:
             .order_by(ShiftCompletionReport.shift_date.desc())
             .limit(limit)
         )
+        if scope is not None:
+            query = query.where(scope.report_criterion())
+        result = await self.db.execute(query)
         return await self._attach_shift_labels(
             list(result.scalars().all()), organization_id
         )
@@ -2375,9 +2383,10 @@ class ShiftCompletionService:
         self,
         organization_id: UUID | str,
         review_status: str,
+        scope: Optional[BoundShiftScope] = None,
     ) -> List[ShiftCompletionReport]:
         """Get reports filtered by review status."""
-        result = await self.db.execute(
+        query = (
             select(ShiftCompletionReport)
             .where(
                 ShiftCompletionReport.organization_id == str(organization_id),
@@ -2385,6 +2394,9 @@ class ShiftCompletionService:
             )
             .order_by(ShiftCompletionReport.shift_date.desc())
         )
+        if scope is not None:
+            query = query.where(scope.report_criterion())
+        result = await self.db.execute(query)
         return await self._attach_shift_labels(
             list(result.scalars().all()), organization_id
         )

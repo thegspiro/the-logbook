@@ -675,3 +675,35 @@ describe('RequestsTab cancelling a request', () => {
     expect(mockCancelTimeOff).toHaveBeenCalledWith('to-1');
   });
 });
+
+describe('RequestsTab opened by a dashboard staffing tile', () => {
+  beforeEach(() => {
+    mockGetSwapRequests.mockReset();
+    mockGetTimeOffRequests.mockReset();
+    mockGetOpenSwaps.mockReset();
+    mockCheckPermission.mockReset();
+    mockCheckPermission.mockReturnValue(true);
+    mockGetOpenSwaps.mockResolvedValue([]);
+    mockGetSwapRequests.mockResolvedValue({ items: [], total: 0, skip: 0, limit: 20 });
+    mockGetTimeOffRequests.mockResolvedValue({ items: [], total: 0, skip: 0, limit: 20 });
+    window.history.replaceState({}, '', '/scheduling?tab=requests&platoon=B&horizon_days=30');
+  });
+
+  it('filters both lists on the server, says so, and clears', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<RequestsTab />);
+
+    expect(await screen.findByText(/Only requests that match the filter are listed/)).toBeInTheDocument();
+    expect(screen.getByText('Filtered to Platoon B, next 30 days')).toBeInTheDocument();
+    const filtered = { status: 'pending', platoon: 'B', horizon_days: 30, skip: 0, limit: 20 };
+    expect(mockGetSwapRequests).toHaveBeenLastCalledWith(filtered);
+    expect(mockGetTimeOffRequests).toHaveBeenLastCalledWith(filtered);
+
+    await user.click(screen.getByRole('button', { name: 'Clear filter' }));
+
+    await waitFor(() =>
+      expect(mockGetSwapRequests).toHaveBeenLastCalledWith({ status: 'pending', skip: 0, limit: 20 })
+    );
+    expect(screen.queryByText(/match the filter/)).not.toBeInTheDocument();
+  });
+});
