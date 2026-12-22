@@ -196,7 +196,14 @@ describe('MemberShiftHistory: outside shifts on My Hours', () => {
     await waitFor(() => expect(mockLog).toHaveBeenCalledTimes(1));
     // 09:00-21:00 in New York (EST, UTC-5), sent as UTC instants.
     const payload = mockLog.mock.calls[0]?.[0] as Record<string, unknown>;
-    expect(Object.keys(payload).sort()).toEqual(['end_at', 'external_apparatus_id', 'notes', 'role', 'start_at']);
+    expect(Object.keys(payload).sort()).toEqual([
+      'client_request_id',
+      'end_at',
+      'external_apparatus_id',
+      'notes',
+      'role',
+      'start_at',
+    ]);
     expect(payload.external_apparatus_id).toBe('u-9');
     expect(payload.role).toBeUndefined();
     expect(payload.notes).toBeUndefined();

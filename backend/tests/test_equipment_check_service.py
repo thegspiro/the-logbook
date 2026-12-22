@@ -931,13 +931,12 @@ class TestAuthoritativeCheckTiming:
             check_timing="start_of_shift",
             items=[item],
         )
-        check_result = MagicMock()
-        check_result.scalars.return_value.first.return_value = check
+        service._lock_check_with_items = AsyncMock(return_value=check)
         template_result = MagicMock()
         template_result.scalars.return_value.first.return_value = MagicMock(
             check_timing="end_of_shift"
         )
-        mock_db.execute.side_effect = [check_result, template_result]
+        mock_db.execute.side_effect = [template_result]
 
         with (
             patch.object(
@@ -1007,9 +1006,7 @@ class TestAuthoritativeCheckTiming:
             check_timing="start_of_shift",
             items=[item],
         )
-        check_result = MagicMock()
-        check_result.scalars.return_value.first.return_value = check
-        mock_db.execute.side_effect = [check_result]
+        service._lock_check_with_items = AsyncMock(return_value=check)
         notify = AsyncMock()
         flag = AsyncMock()
 
@@ -1083,9 +1080,7 @@ class TestCompletingADraftNamesWhoCountedShort:
             apparatus_id=None,
             items=[item],
         )
-        check_result = MagicMock()
-        check_result.scalars.return_value.first.return_value = check
-        mock_db.execute.side_effect = [check_result]
+        service._lock_check_with_items = AsyncMock(return_value=check)
         template_item = MagicMock(check_type="count", deployed_lots=[])
         reconcile = MagicMock()
 

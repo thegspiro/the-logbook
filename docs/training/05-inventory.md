@@ -2102,12 +2102,9 @@ then keep tapping.
 - **Put-away:** taps are sent in order when signal returns, and a message says
   what moved. After that, tap the shelf again.
 - **Shelf audit:** select **Finish audit** as usual. Without signal it is kept
-  on the phone and saved later. If the signal drops just as you finish, the
-  audit can be filed twice, with its missing and unexpected items repeated.
-  Check **Recent audits** and ignore the copy (INV2-32 in
-  `docs/KNOWN_LIMITATIONS.md`; the owner decided on 2026-12-16 that a repeat
-  will be recognised and filed once, which is not built yet). Finish an audit before closing the screen; an
-  unfinished one is not kept.
+  on the phone and saved later. An audit whose signal drops just as you finish
+  is still filed once _(2026-12-22)_. Finish an audit before closing the
+  screen; an unfinished one is not kept.
 
 ![Put Away by NFC with the browser offline: the amber "No signal: keep tapping" banner saying taps are saved on this phone and applied when signal returns](./images/05-116-put-away-offline.png)
 

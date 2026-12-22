@@ -393,7 +393,7 @@ POST   /api/v1/inventory/nfc/put-away                    # Move an item onto a s
 GET    /api/v1/inventory/items/{id}/nfc-scans            # Tap log, newest first (inventory.manage)
 GET    /api/v1/inventory/storage-areas/{id}/nfc-tags     # Tags on a storage area (inventory.manage)
 POST   /api/v1/inventory/storage-areas/{id}/nfc-tags     # Link a tag to a storage area (inventory.manage)
-POST   /api/v1/inventory/nfc/audits                      # Save a shelf audit: shelf + items tapped, <= 500 (inventory.manage)
+POST   /api/v1/inventory/nfc/audits                      # Save a shelf audit: shelf + items tapped, <= 500; resend-safe by client_submission_id, shared with /replay (inventory.manage)
 GET    /api/v1/inventory/nfc/audits                      # Audits, newest first; ?storage_area_id= (inventory.manage)
 GET    /api/v1/inventory/nfc/audits/{id}                 # One audit with its lines (inventory.manage)
 POST   /api/v1/inventory/nfc/audits/{id}/apply           # Move chosen unexpected items onto the shelf (inventory.manage)

@@ -5717,13 +5717,11 @@ class ElectionService:
         if not await self.member_can_hold_office(nominee, organization_id):
             return None, office_ineligible_message(nominee.full_name)
 
-        dup_result = await self.db.execute(
-            select(func.count(Candidate.id))
-            .where(Candidate.election_id == str(election_id))
-            .where(Candidate.user_id == nominee_id)
-            .where(Candidate.position == position)
-        )
-        if (dup_result.scalar() or 0) > 0:
+        # A locking read: the plain one answers from the snapshot this request
+        # took before it waited for the election row (pitfall #27).
+        # ``uq_candidates_election_user_position`` is what makes a duplicate
+        # impossible; this is what makes the refusal readable.
+        if await self.candidate_for_position(election_id, nominee_id, position):
             return None, f"{nominee.full_name} is already nominated for {position}"
 
         is_self = nominee_id == str(nominator_id)
@@ -5789,6 +5787,27 @@ class ElectionService:
             user_id=str(nominator_id),
         )
         return candidate, None
+
+    async def candidate_for_position(
+        self,
+        election_id: UUID | str,
+        user_id: UUID | str,
+        position: str,
+        *,
+        exclude_id: Optional[UUID | str] = None,
+    ) -> bool:
+        """Whether this member already stands for *position* in the election."""
+        query = (
+            select(Candidate.id)
+            .where(Candidate.election_id == str(election_id))
+            .where(Candidate.user_id == str(user_id))
+            .where(Candidate.position == position)
+            .limit(1)
+            .with_for_update()
+        )
+        if exclude_id is not None:
+            query = query.where(Candidate.id != str(exclude_id))
+        return (await self.db.execute(query)).first() is not None
 
     @staticmethod
     def slate_frozen(election: Election) -> bool:
@@ -6037,6 +6056,7 @@ class ElectionService:
         allow_over_count: bool = False,
         ballots_cast: Optional[int] = None,
         ranked_ballots: Optional[List[Dict]] = None,
+        client_batch_key: Optional[str] = None,
     ) -> Tuple[int, Optional[str], Optional[str]]:
         """Record an in-room paper-ballot tally as vote rows.
 
@@ -6063,6 +6083,12 @@ class ElectionService:
         Every vote in the batch shares a ``manual_batch_id`` so a mis-keyed
         batch can be voided in one action (void_manual_ballot_batch).
 
+        ``client_batch_key`` makes a resend safe (ELEC2-31): the browser
+        repeats it until the stack is recorded, and a repeat returns the
+        batch the first request stored. It is checked before everything else,
+        because the first request already passed every check below and the
+        polls may have closed since.
+
         Returns: (recorded_count, batch_id, error)
         """
         result = await self.db.execute(
@@ -6074,6 +6100,12 @@ class ElectionService:
         election = result.scalar_one_or_none()
         if not election:
             return 0, None, "Election not found"
+        if client_batch_key:
+            earlier = await self._recorded_batch_for_key(
+                election_id, client_batch_key, entries, ranked_ballots or []
+            )
+            if earlier is not None:
+                return earlier
         if election.status != ElectionStatus.OPEN:
             return (
                 0,
@@ -6340,6 +6372,7 @@ class ElectionService:
             required_attestations=required_attestations,
             ballots_cast=ballots_cast,
             over_count_override=allow_over_count,
+            client_batch_key=client_batch_key,
             created_at=now,
             confirmed_at=None if required_attestations > 0 else now,
         )
@@ -6443,6 +6476,67 @@ class ElectionService:
             user_id=str(recorded_by),
         )
         return recorded, batch_id, None
+
+    async def _recorded_batch_for_key(
+        self,
+        election_id: UUID | str,
+        client_batch_key: str,
+        entries: List[Dict],
+        ranked_ballots: List[Dict],
+    ) -> Optional[Tuple[int, Optional[str], Optional[str]]]:
+        """What to answer when this key already recorded a batch, else None.
+
+        Called with the election row locked, so the first request's batch is
+        either committed and visible to this locking read or does not exist.
+        A key that comes back with different counts, or for a batch voided
+        since, is refused rather than answered with the old batch: the officer
+        would read it as the corrected stack having been recorded.
+        """
+        batch = (
+            await self.db.execute(
+                select(ManualBallotBatch)
+                .where(ManualBallotBatch.election_id == str(election_id))
+                .where(ManualBallotBatch.client_batch_key == client_batch_key)
+                .with_for_update()
+            )
+        ).scalar_one_or_none()
+        if batch is None:
+            return None
+        if batch.status == "voided":
+            return (
+                0,
+                None,
+                "This stack was already recorded and then voided. Close this "
+                "form and open it again to record it afresh.",
+            )
+
+        rows = await self.db.execute(
+            select(Vote.candidate_id, Vote.vote_rank, func.count(Vote.id))
+            .where(Vote.manual_batch_id == batch.id)
+            .group_by(Vote.candidate_id, Vote.vote_rank)
+            .with_for_update()
+        )
+        stored = {(str(cid), rank): count for cid, rank, count in rows.all()}
+        sent: Dict[Tuple[str, Optional[int]], int] = {}
+        for entry in entries:
+            key: Tuple[str, Optional[int]] = (str(entry["candidate_id"]), None)
+            sent[key] = sent.get(key, 0) + int(entry.get("count", 0))
+        for ballot in ranked_ballots:
+            for rank, cid in enumerate(ballot.get("rankings") or [], start=1):
+                key = (str(cid), rank)
+                sent[key] = sent.get(key, 0) + int(ballot.get("count", 0))
+        if stored != {key: count for key, count in sent.items() if count}:
+            return (
+                0,
+                None,
+                "This stack was already recorded with different counts. Void "
+                "that batch first if it was wrong, then enter the stack again.",
+            )
+        # One paper ballot is one row, or for a ranked race one first choice.
+        recorded = sum(
+            count for (_cid, rank), count in stored.items() if rank in (None, 1)
+        )
+        return recorded, str(batch.id), None
 
     async def attest_manual_ballot_batch(
         self,

@@ -157,6 +157,34 @@ See [RELEASING.md](RELEASING.md#upgrade-and-roll-back).
 Newest first. Every entry here is a change that was safe on a fresh install
 and refused to boot an existing one.
 
+### Duplicate dues, candidates and check results are settled (2026-12-22)
+
+Migration `2d48f7a99f89` adds five unique keys. It settles stored duplicates
+first, and one kind of duplicate stops the upgrade.
+
+- **Can block startup: a member with two dues records on one schedule, both
+  with money.** If each carries a payment, a waiver or a linked online payment,
+  the migration stops with `member_dues holds more than one paid or waived
+record for the same member and schedule` and lists the record ids. Which
+  record should hold the payments is the treasurer's decision. On the previous
+  version, move the payments onto one record, delete the other, and upgrade
+  again. To look first:
+
+  ```sql
+  SELECT dues_schedule_id, user_id, COUNT(*) FROM member_dues
+  GROUP BY dues_schedule_id, user_id HAVING COUNT(*) > 1;
+  ```
+
+- **Settled without asking.** An extra dues record nothing was paid on is
+  deleted. An extra candidate row for the same member and position is deleted if
+  it has no votes; one with votes is merged, so its votes count for the row that
+  is kept. Two results for one line of an equipment check become one, keeping
+  the fault if either was a fault, and the photos and notes of both.
+- **Added.** Every organization without a **Medical Screening** document folder
+  gets one.
+- **Rolling back.** The downgrade drops the keys and columns. It does not bring
+  back the deleted duplicates or remove the new folders.
+
 ### Waiver requests: the last-day escalation waits five minutes (2026-12-20)
 
 Nothing blocks a restart. No migration.

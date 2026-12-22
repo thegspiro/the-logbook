@@ -428,8 +428,8 @@ need nothing.
 - **07 Secretary, Public Website (about line 920).** Still accurate; could
   mention campaign pages (#5083) and scheduled news posts (#5081).
 - **12 Elections, nominations (about line 820).** "Duplicates are rejected"
-  holds in normal use; two simultaneous nominations can still both land
-  (ELEC2-48, open).
+  now holds for two simultaneous nominations as well (ELEC2-48, closed
+  2026-12-22).
 - **12 Elections, write-in merges (about lines 944 and 1474).** Accurate for new
   merges; a two-step merge made before 2026-12-10 keeps its old count
   (ELEC2-50, open).

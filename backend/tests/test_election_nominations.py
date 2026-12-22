@@ -19,7 +19,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from sqlalchemy import select, text
+from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.election import Candidate, Election, ElectionStatus, Vote
@@ -836,6 +836,92 @@ class TestManualBallots(TestNominationSetup):
             uuid.UUID(election_id), uuid.UUID(org_id)
         )
         assert integrity["integrity_status"] == "PASS", integrity
+
+    async def _record_stack(
+        self, db_session, org_id, user_id, election_id, counts, key
+    ):
+        return await ElectionService(db_session).record_manual_ballots(
+            election_id=uuid.UUID(election_id),
+            organization_id=uuid.UUID(org_id),
+            recorded_by=user_id,
+            entries=[{"candidate_id": c, "count": n} for c, n in counts.items()],
+            allow_over_count=True,
+            client_batch_key=key,
+        )
+
+    async def _paper_votes(self, db_session, election_id):
+        return (
+            await db_session.execute(
+                select(func.count(Vote.id)).where(Vote.election_id == election_id)
+            )
+        ).scalar_one()
+
+    async def test_a_resent_paper_stack_is_counted_once(
+        self, db_session: AsyncSession, setup_org_and_users
+    ):
+        """ELEC2-31: the answer to the first send was lost."""
+        org_id, user1_id, _ = setup_org_and_users
+        election_id, (casey, dana) = await self._open_election_with_candidates(
+            db_session, org_id, user1_id
+        )
+        args = (db_session, org_id, user1_id, election_id)
+        first = await self._record_stack(*args, {casey: 3, dana: 2}, "stack-key-1")
+        # The polls closed before the resend arrived.
+        await db_session.execute(
+            text("UPDATE elections SET status = 'closed' WHERE id = :id"),
+            {"id": election_id},
+        )
+        db_session.expire_all()
+
+        again = await self._record_stack(*args, {casey: 3, dana: 2}, "stack-key-1")
+
+        assert first[2] is None
+        assert again == first
+        assert again[0] == 5
+        assert await self._paper_votes(db_session, election_id) == 5
+
+    async def test_a_reused_key_with_other_counts_is_refused(
+        self, db_session: AsyncSession, setup_org_and_users
+    ):
+        org_id, user1_id, _ = setup_org_and_users
+        election_id, (casey, dana) = await self._open_election_with_candidates(
+            db_session, org_id, user1_id
+        )
+        args = (db_session, org_id, user1_id, election_id)
+        await self._record_stack(*args, {casey: 3, dana: 2}, "stack-key-1")
+
+        recorded, _batch, err = await self._record_stack(
+            *args, {casey: 2, dana: 3}, "stack-key-1"
+        )
+
+        assert recorded == 0
+        assert "different counts" in err
+        assert await self._paper_votes(db_session, election_id) == 5
+
+    async def test_a_voided_stack_is_recorded_again_only_under_a_new_key(
+        self, db_session: AsyncSession, setup_org_and_users
+    ):
+        org_id, user1_id, _ = setup_org_and_users
+        election_id, (casey, _dana) = await self._open_election_with_candidates(
+            db_session, org_id, user1_id
+        )
+        args = (db_session, org_id, user1_id, election_id)
+        _n, batch, _err = await self._record_stack(*args, {casey: 3}, "stack-key-1")
+        _voided, err = await ElectionService(db_session).void_manual_ballot_batch(
+            uuid.UUID(election_id), org_id, batch, user1_id, "Miscounted the stack"
+        )
+        assert err is None
+
+        recorded, _batch, err = await self._record_stack(
+            *args, {casey: 3}, "stack-key-1"
+        )
+        assert recorded == 0
+        assert "voided" in err
+
+        recorded, _batch, err = await self._record_stack(
+            *args, {casey: 3}, "stack-key-2"
+        )
+        assert (recorded, err) == (3, None)
 
     async def test_manual_ballots_require_open_election(
         self, db_session: AsyncSession, setup_org_and_users

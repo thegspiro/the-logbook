@@ -1789,6 +1789,9 @@ async def run_action_item_reminders(db: AsyncSession) -> Dict[str, Any]:
     Checks both meeting_action_items and minutes_action_items tables.
     Sends notifications at 3 days before, 1 day before, and on overdue.
 
+    Safe to run twice (pitfall #36): ``reminder_bell_on`` is written in the
+    same commit as the bell entries, so a second run that day adds none.
+
     A meeting-record item's reminder is also emailed (owner decision
     2026-11-01); a minutes item's email comes from
     ``run_minutes_action_item_reminders``. See
@@ -1841,6 +1844,18 @@ async def run_action_item_reminders(db: AsyncSession) -> Dict[str, Any]:
             today = todays.get(str(item.organization_id), fallback_today)
             days_until = (item.due_date - today).days if item.due_date else None
             if days_until is not None and days_until in (3, 1, 0, -1):
+                # The email has a stamp of its own, so a run that finds the
+                # bell already sent today still retries an email that failed.
+                owed_emails.append(
+                    OwedReminder(
+                        item_id=str(item.id),
+                        organization_id=str(item.organization_id),
+                        days_until=days_until,
+                        today=today,
+                    )
+                )
+                if item.reminder_bell_on == today:
+                    continue
                 # Log notification for the assignee
                 try:
                     from app.core.utils import generate_uuid
@@ -1861,15 +1876,8 @@ async def run_action_item_reminders(db: AsyncSession) -> Dict[str, Any]:
                         delivered=True,
                     )
                     db.add(log)
+                    item.reminder_bell_on = today
                     total_reminders += 1
-                    owed_emails.append(
-                        OwedReminder(
-                            item_id=str(item.id),
-                            organization_id=str(item.organization_id),
-                            days_until=days_until,
-                            today=today,
-                        )
-                    )
                 except Exception as e:
                     logger.error(f"Failed to create action item notification: {e}")
 
@@ -1930,7 +1938,11 @@ async def run_action_item_reminders(db: AsyncSession) -> Dict[str, Any]:
                 fallback_today,
             )
             days_until = (due_d - today).days if due_d else None
-            if days_until is not None and days_until in (3, 1, 0, -1):
+            if (
+                days_until is not None
+                and days_until in (3, 1, 0, -1)
+                and minutes_item.reminder_bell_on != today
+            ):
                 try:
                     from app.core.utils import generate_uuid
                     from app.models.notification import NotificationLog
@@ -1954,6 +1966,7 @@ async def run_action_item_reminders(db: AsyncSession) -> Dict[str, Any]:
                         delivered=True,
                     )
                     db.add(log)
+                    minutes_item.reminder_bell_on = today
                     total_reminders += 1
                 except Exception as e:
                     logger.error(

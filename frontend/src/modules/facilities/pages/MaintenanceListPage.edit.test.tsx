@@ -1,9 +1,7 @@
 /**
- * FAC2-8: editing a record from the cross-facility Maintenance list offered a
- * Facility picker. The update schema has no facility_id, so the server dropped
- * the change and answered "Record updated" while the record stayed where it
- * was. The picker is for choosing a facility on create; on edit the record's
- * facility is shown, not offered.
+ * FAC2-8: a record filed under the wrong facility can be moved from the
+ * cross-facility Maintenance list. A system belongs to one facility, so a move
+ * takes the record's system link off and says so.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, within } from '@testing-library/react';
@@ -15,6 +13,7 @@ const record: MaintenanceRecord = {
   id: 'rec-1',
   facilityId: 'fac-2',
   maintenanceTypeId: 'mt-1',
+  systemId: 'sys-1',
   isCompleted: false,
   description: 'Replace bay door seal',
   createdAt: '2026-11-01T00:00:00Z',
@@ -48,21 +47,46 @@ vi.mock('../../../services/api', () => ({
 vi.mock('../../../hooks/useTimezone', () => ({ useTimezone: () => 'UTC' }));
 
 import MaintenanceListPage from './MaintenanceListPage';
+import { facilitiesService } from '../../../services/api';
 
 describe('MaintenanceListPage editing a record', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  it('shows the record’s facility instead of offering to move it', async () => {
+  const openEdit = async () => {
     const user = userEvent.setup();
     renderWithRouter(<MaintenanceListPage />);
     await user.click(await screen.findByRole('button', { name: 'Edit record' }));
-
     const dialog = await screen.findByRole('dialog', { name: 'Edit Maintenance Record' });
-    expect(within(dialog).queryByRole('combobox', { name: /^Facility/ })).not.toBeInTheDocument();
-    // An archived facility, which the create picker leaves out, still names the record.
-    expect(within(dialog).getByText('Old Station')).toBeInTheDocument();
+    return { user, dialog, picker: within(dialog).getByRole('combobox', { name: /^Facility/ }) };
+  };
+
+  it('moves the record and takes off its system link', async () => {
+    const { user, dialog, picker } = await openEdit();
+    // An archived facility, which the create picker leaves out, is still the record's.
+    expect(picker).toHaveDisplayValue('Old Station');
+    expect(within(dialog).queryByText(/Moving it removes that link/)).not.toBeInTheDocument();
+
+    await user.selectOptions(picker, 'Station 1');
+    expect(within(dialog).getByText(/Moving it removes that link/)).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Save Changes' }));
+
+    expect(facilitiesService.updateMaintenanceRecord).toHaveBeenCalledWith(
+      'rec-1',
+      expect.objectContaining({ facility_id: 'fac-1', system_id: null })
+    );
+  });
+
+  it('leaves the system alone when the record is not moved', async () => {
+    const { user, dialog } = await openEdit();
+    await user.type(within(dialog).getByRole('textbox', { name: /^Vendor/ }), 'Door Co');
+    await user.click(within(dialog).getByRole('button', { name: 'Save Changes' }));
+
+    expect(facilitiesService.updateMaintenanceRecord).toHaveBeenCalledWith(
+      'rec-1',
+      expect.not.objectContaining({ system_id: null })
+    );
   });
 
   it('still offers the picker when creating', async () => {

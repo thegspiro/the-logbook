@@ -905,13 +905,11 @@ when it is approved; it simply stops being marked.
 - **Entries logged before your department switched approval on keep
   counting.**
 
-> **Check it yourself (SCH2-41, decided, not yet built).** Logging an outside
-> shift has no protection against a double submit. Tapping **Log shift**
-> twice, or a retry on a poor connection, can save two entries, and with
-> approval off both count. If your hours look doubled, check **All shifts**
-> for a duplicate entry and delete it. The owner decided on 2026-12-15 that a
-> retry will return the first entry, while two genuine shifts on one unit on
-> one day still log.
+**Saving again after a poor connection is safe** _(2026-12-22)_. If **Log
+shift** fails or seems to hang, select it again without changing anything: the
+shift is logged once. Changing the entry first makes it a new shift, so if the
+first one did go through, delete the extra from **All shifts**. Two real shifts
+on one unit on one day still log separately.
 
 **Shift evaluations** _(2026-11-02)_. If your department evaluates shifts on
 that agency's units and you are in a training program with an evaluation form,

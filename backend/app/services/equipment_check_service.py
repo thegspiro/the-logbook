@@ -21,6 +21,7 @@ from sqlalchemy import distinct, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
+from sqlalchemy.orm.attributes import set_committed_value
 
 from app.core.database import async_session_factory
 from app.core.utils import generate_uuid, list_within_detail_limit
@@ -2705,6 +2706,32 @@ class EquipmentCheckService:
             )
         return await self.get_check(filed.id, organization_id)
 
+    async def _lock_check_with_items(
+        self, check_id: str, organization_id: str
+    ) -> Optional[ShiftEquipmentCheck]:
+        """The check and its item rows, locked and read as last committed."""
+        result = await self.db.execute(
+            select(ShiftEquipmentCheck)
+            .where(
+                ShiftEquipmentCheck.id == check_id,
+                ShiftEquipmentCheck.organization_id == organization_id,
+            )
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        check: Optional[ShiftEquipmentCheck] = result.scalars().first()
+        if check is not None:
+            # Read by hand: a relationship loader does not take the lock, so
+            # it would answer from the older snapshot.
+            item_rows = await self.db.execute(
+                select(ShiftEquipmentCheckItem)
+                .where(ShiftEquipmentCheckItem.check_id == check.id)
+                .with_for_update()
+                .execution_options(populate_existing=True)
+            )
+            set_committed_value(check, "items", list(item_rows.scalars().all()))
+        return check
+
     async def complete_incomplete_check(
         self,
         check_id: str,
@@ -2719,20 +2746,25 @@ class EquipmentCheckService:
         unless ``allow_any`` is set (caller holds inventory.check_manage). This
         prevents an IDOR where any member could overwrite another member's
         safety-critical equipment check by supplying its id.
+
+        Two completions arriving together (the crew and an officer, or a
+        retried request) are taken one at a time (EC2-21): the check row is
+        locked, and its items are a locking read, so the second one sees what
+        the first filed rather than its own earlier snapshot (pitfall #27).
         """
-        result = await self.db.execute(
-            select(ShiftEquipmentCheck)
-            .where(
-                ShiftEquipmentCheck.id == check_id,
-                ShiftEquipmentCheck.organization_id == organization_id,
-            )
-            .options(selectinload(ShiftEquipmentCheck.items))
-        )
-        check = result.scalars().first()
+        check = await self._lock_check_with_items(check_id, organization_id)
         # Treat "not yours" the same as "not found" so check ids can't be
         # enumerated by an unauthorized caller.
         if not check or (not allow_any and str(check.checked_by) != str(checked_by)):
             raise ValueError("Check not found")
+        submission_id = data.get("client_submission_id")
+        if (
+            submission_id
+            and check.overall_status != "incomplete"
+            and check.client_submission_id == submission_id
+        ):
+            # This very completion was already filed and its answer lost.
+            return await self.get_check(check.id, organization_id)
         if check.overall_status != "incomplete":
             raise ValueError("Only incomplete checks can be updated")
 

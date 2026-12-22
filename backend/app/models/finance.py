@@ -2118,6 +2118,10 @@ class MemberDues(Base):
         Index("ix_member_dues_org_id", "organization_id"),
         Index("ix_member_dues_user", "user_id", "status"),
         Index("ix_member_dues_schedule", "dues_schedule_id", "status"),
+        # A schedule bills a member once (FIN2-4).
+        UniqueConstraint(
+            "dues_schedule_id", "user_id", name="uq_member_dues_schedule_user"
+        ),
     )
 
 

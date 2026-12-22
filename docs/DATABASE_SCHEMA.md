@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**470 tables · 7117 columns · 1556 foreign keys**
+**470 tables · 7123 columns · 1557 foreign keys**
 
 ---
 
@@ -214,7 +214,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`candidates`](#candidates) | `Candidate` | 17 | Candidate model for election candidates |
 | [`elections`](#elections) | `Election` | 59 | Election model for managing elections within an organization |
 | [`manual_ballot_attestations`](#manual_ballot_attestations) | `ManualBallotAttestation` | 5 | One officer's confirmation that a paper-tally batch matches the |
-| [`manual_ballot_batches`](#manual_ballot_batches) | `ManualBallotBatch` | 14 | One paper-tally entry — the set of manual votes sharing a batch id. |
+| [`manual_ballot_batches`](#manual_ballot_batches) | `ManualBallotBatch` | 15 | One paper-tally entry — the set of manual votes sharing a batch id. |
 | [`saved_ballot_templates`](#saved_ballot_templates) | `SavedBallotTemplate` | 11 | Organization-scoped, reusable snapshot of a structured ballot. |
 | [`votes`](#votes) | `Vote` | 27 | Vote model for recording votes |
 | [`voting_tokens`](#voting_tokens) | `VotingToken` | 17 | Voting token model for secure anonymous ballot access |
@@ -289,7 +289,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 |---|---|---|---|
 | [`external_agencies`](#external_agencies) | `ExternalAgency` | 7 | A department members may staff apparatus for. |
 | [`external_apparatus`](#external_apparatus) | `ExternalApparatus` | 8 | One unit belonging to an :class:`ExternalAgency`. |
-| [`external_shift_hours`](#external_shift_hours) | `ExternalShiftHours` | 19 |  |
+| [`external_shift_hours`](#external_shift_hours) | `ExternalShiftHours` | 20 |  |
 
 ### Facilities
 
@@ -606,7 +606,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 |---|---|---|---|
 | [`meeting_minutes`](#meeting_minutes) | `MeetingMinutes` | 51 | Meeting Minutes model |
 | [`meeting_motions`](#meeting_motions) | `Motion` | 21 | Motion model |
-| [`minutes_action_items`](#minutes_action_items) | `ActionItem` | 15 | Action Item model |
+| [`minutes_action_items`](#minutes_action_items) | `ActionItem` | 18 | Action Item model |
 | [`minutes_attachments`](#minutes_attachments) | `MinutesAttachment` | 14 | A file kept with a set of minutes: reports, handouts, the signed copy. |
 | [`minutes_closed_sessions`](#minutes_closed_sessions) | `MinutesClosedSession` | 13 | A closed (executive) session held during a meeting. |
 | [`minutes_election_results`](#minutes_election_results) | `MinutesElectionResult` | 14 | An election's certified result, frozen into a set of minutes. |
@@ -622,7 +622,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 | Table | Model | Columns | Purpose |
 |---|---|---|---|
-| [`meeting_action_items`](#meeting_action_items) | `MeetingActionItem` | 15 | Meeting Action Item model |
+| [`meeting_action_items`](#meeting_action_items) | `MeetingActionItem` | 16 | Meeting Action Item model |
 | [`meeting_attendees`](#meeting_attendees) | `MeetingAttendee` | 14 | Meeting Attendee model |
 | [`meetings`](#meetings) | `Meeting` | 21 | Meeting model |
 
@@ -3163,6 +3163,10 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 - `ix_candidates_position` (`position`)
 - `ix_candidates_user_id` (`user_id`)
 
+**Constraints**
+
+- UNIQUE `uq_candidates_election_user_position` (`election_id`, `user_id`, `position`)
+
 ### `elections`
 
 **Election** · `app/models/election.py`
@@ -3281,11 +3285,16 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `voided_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `voided_at` | DATETIME | yes |  |  |  |
 | `void_reason` | TEXT | yes |  |  |  |
+| `client_batch_key` | VARCHAR(64) | yes |  |  |  |
 
 **Indexes**
 
 - `ix_manual_ballot_batches_election_id` (`election_id`)
 - `ix_manual_ballot_batches_organization_id` (`organization_id`)
+
+**Constraints**
+
+- UNIQUE `uq_manual_ballot_batches_client_key` (`election_id`, `client_batch_key`)
 
 ### `saved_ballot_templates`
 
@@ -4377,6 +4386,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `reviewed_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `reviewed_at` | DATETIME | yes |  |  |  |
 | `rejection_reason` | TEXT | yes |  |  |  |
+| `client_request_id` | VARCHAR(64) | yes |  |  |  |
 | `created_at` | DATETIME | no |  | `now()` |  |
 | `updated_at` | DATETIME | no |  | `now()` |  |
 
@@ -4390,6 +4400,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 - CHECK `ck_external_shift_hours_ck_external_shift_hours_duration`: `duration_minutes > 0 AND duration_minutes <= 2880`
 - CHECK `ck_external_shift_hours_ck_external_shift_hours_status`: `status IN ('pending', 'counted', 'rejected')`
+- UNIQUE `uq_external_shift_hours_client_request` (`user_id`, `client_request_id`)
 
 ## Facilities
 
@@ -5711,6 +5722,10 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 - `ix_member_dues_org_id` (`organization_id`)
 - `ix_member_dues_schedule` (`dues_schedule_id`, `status`)
 - `ix_member_dues_user` (`user_id`, `status`)
+
+**Constraints**
+
+- UNIQUE `uq_member_dues_schedule_user` (`dues_schedule_id`, `user_id`)
 
 ### `purchase_requests`
 
@@ -7778,7 +7793,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
 | `exception_id` | VARCHAR(36) | no | FK, IDX |  | → `ip_exceptions.id` ON DELETE CASCADE |
 | `action` | VARCHAR(50) | no | IDX |  |  |
-| `performed_by` | VARCHAR(36) | no | FK |  | → `users.id` ON DELETE RESTRICT |
+| `performed_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE RESTRICT |
 | `performed_at` | DATETIME | yes | IDX | `now()` |  |
 | `details` | TEXT | yes |  |  |  |
 | `ip_address` | VARCHAR(45) | yes |  |  |  |
@@ -10150,6 +10165,9 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `carried_from_id` | VARCHAR(36) | yes | FK, IDX |  | → `minutes_action_items.id` ON DELETE SET NULL |
 | `carried_forward_at` | DATETIME | yes |  |  |  |
 | `last_reminded_at` | DATETIME | yes |  |  |  |
+| `reminder_bell_on` | DATE | yes |  |  |  |
+| `assignment_emailed_to` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
+| `assignment_emailed_at` | DATETIME | yes |  |  |  |
 | `created_at` | DATETIME | no |  | `now()` |  |
 | `updated_at` | DATETIME | no |  | `now()` |  |
 
@@ -10420,6 +10438,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `completed_at` | DATETIME | yes |  |  |  |
 | `completion_notes` | TEXT | yes |  |  |  |
 | `reminder_emailed_on` | DATE | yes |  |  |  |
+| `reminder_bell_on` | DATE | yes |  |  |  |
 | `created_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `source` | VARCHAR(32) | yes |  |  |  |
 | `created_at` | DATETIME | yes |  | `now()` |  |
@@ -14076,6 +14095,10 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 - `idx_shift_equip_check_item_check` (`check_id`)
 - `idx_shift_equip_check_item_tmpl` (`template_item_id`)
 
+**Constraints**
+
+- UNIQUE `uq_shift_equip_check_item_line` (`check_id`, `template_item_id`)
+
 ### `shift_equipment_check_seals`
 
 **ShiftEquipmentCheckSeal** · `app/models/training.py`
@@ -15662,7 +15685,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 Every foreign key in the schema, grouped by the table it points at — the map of which id lives where.
 
-### → `users` (545 references)
+### → `users` (546 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -15936,7 +15959,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `inventory_vendors` | `created_by` | SET NULL | yes |
 | `inventory_write_offs` | `requested_by` | RESTRICT | no |
 | `inventory_write_offs` | `reviewed_by` | SET NULL | yes |
-| `ip_exception_audit_log` | `performed_by` | RESTRICT | no |
+| `ip_exception_audit_log` | `performed_by` | RESTRICT | yes |
 | `ip_exceptions` | `approved_by` | RESTRICT | yes |
 | `ip_exceptions` | `rejected_by` | RESTRICT | yes |
 | `ip_exceptions` | `requested_by` | RESTRICT | no |
@@ -16015,6 +16038,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `membership_pipelines` | `recruitment_paused_by` | SET NULL | yes |
 | `message_history` | `sent_by` | SET NULL | yes |
 | `minutes_action_items` | `assignee_id` | RESTRICT | yes |
+| `minutes_action_items` | `assignment_emailed_to` | SET NULL | yes |
 | `minutes_attachments` | `uploaded_by` | SET NULL | yes |
 | `minutes_closed_sessions` | `created_by` | SET NULL | yes |
 | `minutes_election_results` | `captured_by` | SET NULL | yes |

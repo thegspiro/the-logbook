@@ -305,6 +305,9 @@ export function useMaintenanceForm({
     setIsSaving(true);
     try {
       const payload = formToPayload(formData, Boolean(editingRecord));
+      // A system belongs to one facility, so the server refuses a move that
+      // keeps the old one; the dialog says the link goes.
+      if (editingRecord?.systemId && payload.facility_id !== editingRecord.facilityId) payload.system_id = null;
       if (editingRecord) {
         const { refused } = await saveExceptRefused<MaintenanceField, unknown>({
           payload: { ...payload },

@@ -775,6 +775,8 @@ export interface ExternalShiftCreate {
   external_apparatus_id: string;
   role?: string | undefined;
   notes?: string | undefined;
+  /** Repeated when the same entry is sent again, so it is logged once. */
+  client_request_id?: string | undefined;
 }
 
 /** Omit a key to leave it alone; `null` clears an optional field. */

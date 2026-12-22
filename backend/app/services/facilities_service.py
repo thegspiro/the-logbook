@@ -5,7 +5,7 @@ Business logic for facility/building management.
 """
 
 from datetime import date, datetime, timedelta, timezone
-from typing import Any, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 from loguru import logger
 from sqlalchemy import and_, desc, func, or_, select, update
@@ -206,6 +206,28 @@ class FacilitiesService:
         )
         if system_facility is not None and str(system_facility) != str(facility_id):
             raise ValueError("That system belongs to a different facility")
+
+    async def _resolve_facility_move(
+        self,
+        update_data: Dict[str, Any],
+        current_facility_id: str,
+        organization_id: str,
+    ) -> bool:
+        """Check the facility an update moves a record to; True if it moves.
+
+        The edit forms resend the facility on every save, so the id the
+        record already has is not a move and is not checked again.
+        """
+        if "facility_id" not in update_data:
+            return False
+        target = update_data["facility_id"]
+        if target and str(target) == str(current_facility_id):
+            return False
+        if not target or not await self.get_facility(
+            target, organization_id, include_relations=False
+        ):
+            raise ValueError("Invalid facility")
+        return True
 
     async def _ensure_system_defaults(self) -> None:
         """Create system-level facility types and statuses if missing.
@@ -1814,6 +1836,10 @@ class FacilitiesService:
             update_data["maintenance_type_id"], organization_id
         ):
             raise ValueError("Invalid maintenance type")
+        moved = await self._resolve_facility_move(
+            update_data, maintenance.facility_id, organization_id
+        )
+        facility_id = update_data.get("facility_id", maintenance.facility_id)
         if "system_id" in update_data:
             await assert_in_org(
                 self.db,
@@ -1824,7 +1850,11 @@ class FacilitiesService:
                 label="facility system",
             )
             await self._assert_system_on_facility(
-                update_data["system_id"], maintenance.facility_id, organization_id
+                update_data["system_id"], facility_id, organization_id
+            )
+        elif moved:
+            await self._assert_system_on_facility(
+                maintenance.system_id, facility_id, organization_id
             )
 
         # A historic entry is dated by when the work happened; create refuses
@@ -2194,6 +2224,9 @@ class FacilitiesService:
             return None
 
         update_data = inspection_data.model_dump(exclude_unset=True)
+        await self._resolve_facility_move(
+            update_data, inspection.facility_id, organization_id
+        )
 
         apply_updates(inspection, update_data)
 

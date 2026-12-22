@@ -6658,6 +6658,13 @@ class ShiftEquipmentCheckItem(Base):
     __table_args__ = (
         Index("idx_shift_equip_check_item_check", "check_id"),
         Index("idx_shift_equip_check_item_tmpl", "template_item_id"),
+        # One result per checklist line (EC2-21). A deleted line leaves NULL
+        # here, and NULLs never collide.
+        UniqueConstraint(
+            "check_id",
+            "template_item_id",
+            name="uq_shift_equip_check_item_line",
+        ),
     )
 
 

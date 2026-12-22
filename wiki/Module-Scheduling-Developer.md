@@ -630,9 +630,10 @@ DELETE /apparatus/{apparatus_id}        # Refused once shifts are logged on it (
 review paths do _(2026-12-01, SCH2-31)_. Unlocked, an approval landing between
 the read and the write left `update_own` deciding from "pending": it neither
 sent the entry back for review nor stopped its new hours replacing the
-approved ones (Pitfall #27). There is still no idempotency key on `POST /`
-(SCH2-41; owner decision 2026-12-15, not yet built: a client request id), and
-approve/restore do not compare the reviewer with the entry's member (SCH2-40;
+approved ones (Pitfall #27). `POST /` takes a `client_request_id`,
+unique per member, and answers a repeat with the entry already logged
+_(2026-12-22, SCH2-41)_.
+Approve/restore do not compare the reviewer with the entry's member (SCH2-40;
 decided 2026-12-15, not yet built: refused while approval is required).
 
 **A saved entry survives a failed follow-up** _(2026-12-16, #5361, SCH2-94)_.
