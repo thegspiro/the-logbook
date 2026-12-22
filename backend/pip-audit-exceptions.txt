@@ -1,0 +1,11 @@
+# Advisories pip-audit is told to skip, each an owner decision with a lapse
+# date. scripts/check_security_scan_policy.py enforces the format, a cap of 30
+# days from acceptance, and a matching section in docs/KNOWN_LIMITATIONS.md;
+# once an entry lapses the policy check fails every pull request until the
+# package is upgraded or the owner accepts it again with new dates.
+#
+# <advisory id> accepted=YYYY-MM-DD expires=YYYY-MM-DD
+
+# Pillow 13.0.0 has no fixed release. See "Dependencies — Pillow Advisory
+# Accepted Until 2027-01-21" in docs/KNOWN_LIMITATIONS.md.
+CVE-2026-137940 accepted=2026-12-22 expires=2027-01-21
