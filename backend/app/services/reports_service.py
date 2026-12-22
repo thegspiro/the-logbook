@@ -1662,13 +1662,18 @@ class ReportsService:
         period_end: date,
         call_service: "CallTrackingService",
     ) -> Dict[str, Any]:
-        """Call volume for a department on detailed tracking."""
+        """Call volume for a department on detailed tracking.
+
+        Approved reports only, as every other figure taken from a shift report
+        is: a draft, pending or flagged one has not been vouched for.
+        """
 
         reports_result = await self.db.execute(
             select(ShiftCompletionReport).where(
                 ShiftCompletionReport.organization_id == str(organization_id),
                 ShiftCompletionReport.shift_date >= period_start,
                 ShiftCompletionReport.shift_date <= period_end,
+                ShiftCompletionReport.review_status == "approved",
             )
         )
         shift_reports = reports_result.scalars().all()

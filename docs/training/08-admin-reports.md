@@ -1066,7 +1066,7 @@ now.
 | **Fleet / Apparatus Status**            | Operations |            | Vehicle status, inspection due dates, mileage, and open work orders                                                                                         |
 | **Inventory Status**                    | Operations |            | Stock levels, assigned equipment, and low-stock alerts                                                                                                      |
 | **Hours by Position**                   | Operations | ✓          | Each member's credited shift hours, shifts, and calls by the seat they held, with time on other departments' apparatus                                      |
-| **Incident / Call Volume**              | Operations | ✓          | Call volume trends, incident type breakdown, and peak activity                                                                                              |
+| **Incident / Call Volume**              | Operations | ✓          | Call volume trends, incident type breakdown, and peak activity. Calls taken from shift reports count once the report is approved                            |
 | **Pipeline Overview**                   | Member     | ✓          | Applicants in the prospective member pipeline, by stage, year, and referral source                                                                          |
 
 **Event Attendance grades attendance as the events dashboard does**
@@ -1279,12 +1279,9 @@ department's setting.
      cover the report on screen even if you have since changed the
      dates;
    - **Compare** shows the previous period of the same length below the
-     report. It
-     is not offered on a report opened with **Run** from Saved reports
-     _(2026-11-28)_: there it compared against the page's own dates, not the
-     saved report's period. The owner decided on 2026-12-16 that **Compare**
-     will be offered on a saved run too, using the period the server reports
-     for it (RPT2-36); that is not built yet.
+     report. On a report opened with **Run** from Saved reports
+     _(2026-12-22)_ it compares with the period before the one that run
+     covered, keeping the saved report's own filters;
      _(2026-12-05)_ Compare uses the period the open report was run for. A
      report run with the start or end date left blank has no previous period
      of the same length, so **Compare** is greyed out with the note "Compare
