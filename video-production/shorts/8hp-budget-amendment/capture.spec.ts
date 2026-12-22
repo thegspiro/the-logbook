@@ -6,7 +6,6 @@ import {
   SCREEN,
   ZONE,
   centre,
-  offCamera,
   dayKey,
   prepare,
   recordShots,
@@ -510,30 +509,34 @@ test('capture 8hp-budget-amendment', async ({ page }) => {
       await settle(page);
     });
 
-    await shot('pending', async () => {
-      const waiting = main.getByText(
-        '1 amendment is awaiting confirmation by a second officer and is not yet in these figures.',
-        { exact: true }
-      );
-      await expect(waiting).toBeVisible();
-      // The card's first figure is still the budget as set, under "Budgeted".
-      await expect(main.getByText('Budgeted', { exact: true })).toBeVisible();
-      await expect(main.getByText('$42,000', { exact: true })).toBeVisible();
-      await expect(main.getByText('Original budget', { exact: true })).toHaveCount(0);
-      await centre(page, waiting);
-      await page.waitForTimeout(1000);
-      await expect(list.getByText('Pending confirmation', { exact: true })).toBeVisible();
-      await expect(
-        list.getByRole('button', {
-          name: /^Withdraw the .* amendment of \+\$2,500\.00$/,
-        })
-      ).toBeVisible();
-      await expect(list.getByRole('button', { name: /^Confirm/ })).toHaveCount(0);
-      await centre(page, list);
-      await page.waitForTimeout(600);
-      // The President signs in, the same line loaded afresh, while the
-      // narration holds on the Treasurer's list.
-      await offCamera(async () => {
+    await shot(
+      'pending',
+      async () => {
+        const waiting = main.getByText(
+          '1 amendment is awaiting confirmation by a second officer and is not yet in these figures.',
+          { exact: true }
+        );
+        await expect(waiting).toBeVisible();
+        // The card's first figure is still the budget as set, under "Budgeted".
+        await expect(main.getByText('Budgeted', { exact: true })).toBeVisible();
+        await expect(main.getByText('$42,000', { exact: true })).toBeVisible();
+        await expect(main.getByText('Original budget', { exact: true })).toHaveCount(0);
+        await centre(page, waiting);
+        await page.waitForTimeout(1000);
+        await expect(list.getByText('Pending confirmation', { exact: true })).toBeVisible();
+        await expect(
+          list.getByRole('button', {
+            name: /^Withdraw the .* amendment of \+\$2,500\.00$/,
+          })
+        ).toBeVisible();
+        await expect(list.getByRole('button', { name: /^Confirm/ })).toHaveCount(0);
+        await centre(page, list);
+        await page.waitForTimeout(600);
+      },
+      async () => {
+        // Off camera, after the still and the narration hold on the
+        // Treasurer's list: the President signs in and the same line loads
+        // afresh.
         state.who = PRESIDENT.id;
         await page.route('**/api/v1/auth/me', (route) => json(route, { ...TEST_USER, ...PRESIDENT }));
         await page.goto(`/finance/budgets/${LINE}`);
@@ -541,8 +544,8 @@ test('capture 8hp-budget-amendment', async ({ page }) => {
         await expect(list.getByText('Pending confirmation', { exact: true })).toBeVisible();
         await expect(main.getByRole('button', { name: 'Add amendment' })).toHaveCount(0);
         await settle(page);
-      });
-    });
+      }
+    );
 
     await shot('second', async () => {
       const confirmButton = list.getByRole('button', { name: /^Confirm the / });
