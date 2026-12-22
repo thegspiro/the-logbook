@@ -7,10 +7,11 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from fastapi import HTTPException
+from sqlalchemy import select
 
 from app.api.v1.endpoints import apparatus
-
-pytestmark = pytest.mark.unit
+from app.models.apparatus import ApparatusComponentNote, ApparatusMaintenance
+from tests.test_apparatus_component_on_its_apparatus import _scene
 
 USER = SimpleNamespace(id="user-1", username="chief", organization_id="org-1")
 
@@ -26,9 +27,10 @@ def _service(monkeypatch, **methods) -> None:
     monkeypatch.setattr(apparatus, "ApparatusService", lambda _db: MagicMock(**methods))
 
 
+@pytest.mark.unit
 async def test_a_deleted_maintenance_record_is_recorded(monkeypatch, audit):
     _service(monkeypatch, delete_maintenance_record=AsyncMock(return_value=True))
-    db = MagicMock(scalar=AsyncMock(return_value="apparatus-1"))
+    db = MagicMock(scalar=AsyncMock(return_value="apparatus-1"), commit=AsyncMock())
 
     await apparatus.delete_maintenance_record("record-1", db=db, current_user=USER)
 
@@ -41,13 +43,14 @@ async def test_a_deleted_maintenance_record_is_recorded(monkeypatch, audit):
     }
 
 
+@pytest.mark.unit
 async def test_a_deleted_component_note_is_recorded(monkeypatch, audit):
     _service(monkeypatch, delete_component_note=AsyncMock(return_value=True))
     found = MagicMock()
     found.one_or_none.return_value = SimpleNamespace(
         apparatus_id="apparatus-1", component_id="pump-1"
     )
-    db = MagicMock(execute=AsyncMock(return_value=found))
+    db = MagicMock(execute=AsyncMock(return_value=found), commit=AsyncMock())
 
     await apparatus.delete_component_note("note-1", db=db, current_user=USER)
 
@@ -60,6 +63,7 @@ async def test_a_deleted_component_note_is_recorded(monkeypatch, audit):
     }
 
 
+@pytest.mark.unit
 async def test_deleting_what_is_not_there_records_nothing(monkeypatch, audit):
     _service(
         monkeypatch,
@@ -81,3 +85,36 @@ async def test_deleting_what_is_not_there_records_nothing(monkeypatch, audit):
         assert refused.value.status_code == 404
 
     audit.assert_not_awaited()
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("kind", ["maintenance", "note"])
+async def test_a_delete_that_was_not_recorded_is_not_saved(db_session, audit, kind):
+    org, engine, _ladder, pump, maint_type = await _scene(db_session)
+    if kind == "maintenance":
+        row = ApparatusMaintenance(
+            organization_id=org.id,
+            apparatus_id=engine.id,
+            maintenance_type_id=maint_type.id,
+        )
+        delete = apparatus.delete_maintenance_record
+    else:
+        row = ApparatusComponentNote(
+            organization_id=org.id,
+            apparatus_id=engine.id,
+            component_id=pump.id,
+            title="Leak",
+            description="Seal is weeping",
+        )
+        delete = apparatus.delete_component_note
+    db_session.add(row)
+    await db_session.commit()
+    model, row_id = type(row), str(row.id)
+    user = SimpleNamespace(id="user-1", username="chief", organization_id=org.id)
+
+    audit.side_effect = RuntimeError
+    with pytest.raises(RuntimeError):
+        await delete(row_id, db=db_session, current_user=user)
+    await db_session.rollback()
+
+    assert await db_session.scalar(select(model.id).where(model.id == row_id))

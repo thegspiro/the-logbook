@@ -294,6 +294,8 @@ async def test_photos_made_primary_beside_primaries_being_linked_succeed(round_)
                     assert await FacilitiesService(deleter).delete_photo(
                         ids["photos"][facility_id], ids["org_id"]
                     )
+                    # The service leaves this to the caller.
+                    await deleter.commit()
         finally:
             await deleter.close()
 
@@ -364,8 +366,12 @@ def _service(monkeypatch, method: str, attempts: list, *outcomes):
             raise outcome
         return outcome
 
-    # There is no database here for the audit entry of a write that succeeds.
+    # There is no database here for the audit entry of a write that succeeds,
+    # or for the values it compares to name the fields that changed.
     monkeypatch.setattr(facility_endpoints, "log_audit_event", AsyncMock())
+    monkeypatch.setattr(
+        facility_endpoints, "_stored_values", AsyncMock(return_value={})
+    )
     monkeypatch.setattr(
         facility_endpoints,
         "FacilitiesService",

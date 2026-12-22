@@ -1116,6 +1116,7 @@ async def delete_maintenance_record(
         user_id=str(current_user.id),
         username=current_user.username,
     )
+    await db.commit()
 
 
 # ============================================================================
@@ -3171,6 +3172,7 @@ async def delete_component_note(
         user_id=str(current_user.id),
         username=current_user.username,
     )
+    await db.commit()
 
 
 # ============================================================================

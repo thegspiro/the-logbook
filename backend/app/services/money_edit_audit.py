@@ -14,6 +14,7 @@ is read by people who do not hold it. A change of donor is still named in
 from decimal import Decimal
 from enum import Enum
 from typing import Any, Dict, Iterable, Optional
+from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -43,6 +44,9 @@ def _plain(value: Any) -> Any:
         return value.value
     if isinstance(value, Decimal):
         return str(value.quantize(Decimal("0.01")))
+    if isinstance(value, UUID):
+        # A request sets ids as UUID; the column reads back as text.
+        return str(value)
     return value
 
 

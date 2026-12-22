@@ -95,9 +95,16 @@ async def test_update_access_key_records_audit_event_with_field_names_only(
     monkeypatch.setattr(facilities, "FacilitiesService", lambda _db: service)
     audit = AsyncMock()
     monkeypatch.setattr(facilities, "log_audit_event", audit)
+    before = {"key_identifier": "1234", "is_active": True, "notes": "Spare"}
+    after = {"key_identifier": "5678", "is_active": False, "notes": "Spare"}
+    monkeypatch.setattr(
+        facilities, "_stored_values", AsyncMock(side_effect=[before, after])
+    )
     db = MagicMock()
 
-    payload = FacilityAccessKeyUpdate(key_identifier="5678", is_active=False)
+    payload = FacilityAccessKeyUpdate(
+        key_identifier="5678", is_active=False, notes="Spare"
+    )
 
     result = await facilities.update_facility_access_key(key.id, payload, db, _user())
 
@@ -110,7 +117,7 @@ async def test_update_access_key_records_audit_event_with_field_names_only(
         event_data={
             "key_id": key.id,
             "facility_id": key.facility_id,
-            "fields_changed": ["key_identifier", "is_active"],
+            "fields_changed": ["is_active", "key_identifier"],
         },
         user_id="user-1",
         username="chief",
@@ -123,6 +130,7 @@ async def test_update_missing_access_key_is_not_audited(monkeypatch):
     monkeypatch.setattr(facilities, "FacilitiesService", lambda _db: service)
     audit = AsyncMock()
     monkeypatch.setattr(facilities, "log_audit_event", audit)
+    monkeypatch.setattr(facilities, "_stored_values", AsyncMock(return_value={}))
     db = MagicMock()
 
     payload = FacilityAccessKeyUpdate(is_active=False)
@@ -142,7 +150,7 @@ async def test_delete_access_key_records_audit_event(monkeypatch):
     monkeypatch.setattr(facilities, "FacilitiesService", lambda _db: service)
     audit = AsyncMock()
     monkeypatch.setattr(facilities, "log_audit_event", audit)
-    db = MagicMock()
+    db = MagicMock(commit=AsyncMock())
 
     await facilities.delete_facility_access_key(key.id, db, _user())
 
@@ -155,6 +163,8 @@ async def test_delete_access_key_records_audit_event(monkeypatch):
         user_id="user-1",
         username="chief",
     )
+    # The service leaves the commit to the endpoint, after the entry is staged.
+    db.commit.assert_awaited_once_with()
 
 
 async def test_delete_missing_access_key_is_not_audited(monkeypatch):

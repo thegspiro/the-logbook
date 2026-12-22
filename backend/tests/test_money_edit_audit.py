@@ -8,10 +8,10 @@ import pytest
 from sqlalchemy import select
 
 from app.models.audit import AuditLog
-from app.models.grant import Donation, Donor
+from app.models.grant import Donation, Donor, GrantBudgetItem
 from app.services.fundraising_service import FundraisingService
 from tests import test_grants_update_endpoints_integration as grants_http
-from tests.test_grants_update_endpoints_integration import _KINDS, _Bench
+from tests.test_grants_update_endpoints_integration import _KINDS, _Bench, _build
 
 pytestmark = pytest.mark.integration
 
@@ -65,6 +65,44 @@ class TestEachKind:
         assert answer.status_code == 200, answer.text
 
         assert await _rows(bench, row_id) == []
+
+
+@pytest.mark.parametrize("kind", ["donation", "pledge"])
+async def test_the_campaign_is_named_when_switched_and_not_when_kept(
+    bench: _Bench, kind: str
+):
+    row_id = await bench.make(kind)
+    first, second = await bench.make("campaign"), await bench.make("campaign")
+    path = _KINDS[kind][2].format(id=row_id)
+
+    for campaign in (first, second, second):
+        answer = await bench.client.put(path, json={"campaign_id": campaign})
+        assert answer.status_code == 200, answer.text
+        await bench.reset()
+
+    rows = await _rows(bench, row_id)
+    assert [r.event_data["new_campaign_id"] for r in rows] == [first, second]
+    assert rows[1].event_data["old_campaign_id"] == first
+
+
+async def test_an_expenditure_moved_to_another_budget_line_is_recorded(bench: _Bench):
+    row_id = await bench.make("expenditure")
+    application_id = await bench.stored("expenditure", row_id, "application_id")
+    line = _build(GrantBudgetItem, bench.organization_id, application_id=application_id)
+    bench.db.add(line)
+    await bench.db.flush()
+    line_id = str(line.id)
+    await bench.db.commit()
+    await bench.reset()
+
+    answer = await bench.client.put(
+        _KINDS["expenditure"][2].format(id=row_id), json={"budget_item_id": line_id}
+    )
+    assert answer.status_code == 200, answer.text
+
+    (row,) = await _rows(bench, row_id)
+    assert row.event_data["fields_changed"] == ["budget_item_id"]
+    assert row.event_data["new_budget_item_id"] == line_id
 
 
 # Donations and pledges have no delete route.
