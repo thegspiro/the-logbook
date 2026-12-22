@@ -12601,7 +12601,7 @@ can read 70% collected, and the dashboard repeats that figure.
 **The decision:** refuse waiving a paid record, and choose whether waived money
 leaves the collection rate's denominator.
 
-✅ **Owner decision 2026-12-16: waiving a paid record is refused, and waived money leaves the collection rate's denominator.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: waiving a paid record is refused, and waived money leaves the collection rate's denominator.** Built 2026-12-22 (`waive_dues` and `get_dues_summary` in `finance_service.py`).
 
 ### FIN2-6 — When dues become overdue
 

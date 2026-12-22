@@ -10079,6 +10079,16 @@ class FinanceService:
         # re-record one.
         if dues.status == DuesStatus.WAIVED:
             raise ValueError("These dues are already waived.")
+        # A waiver forgives what is still owed. On a record paid in full it
+        # forgave nothing, yet it took the record out of the paid count and
+        # left money collected against dues the department no longer expected
+        # (owner decision 2026-12-16, FIN2-5).
+        if dues.status == DuesStatus.PAID or (
+            dues.amount_due > 0 and dues.amount_paid >= dues.amount_due
+        ):
+            raise ValueError(
+                "These dues are paid in full, so there is nothing left to waive."
+            )
 
         dues.status = DuesStatus.WAIVED
         dues.waived_by = waived_by
@@ -10157,8 +10167,14 @@ class FinanceService:
             Decimal("0.00"),
         )
         total_outstanding = total_expected - total_collected - total_waived
+        # Waived money is not money the department still expects, so it leaves
+        # the denominator: a schedule whose every record is paid or waived
+        # reads 100%, not the share that happened to be paid (owner decision
+        # 2026-12-16, FIN2-5). A part payment made before a waiver stays on
+        # both sides, since only the unpaid part was forgiven.
+        total_collectable = total_expected - total_waived
         collection_rate = (
-            (total_collected / total_expected * 100) if total_expected > 0 else 0
+            (total_collected / total_collectable * 100) if total_collectable > 0 else 0
         )
 
         return {

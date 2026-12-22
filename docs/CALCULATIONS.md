@@ -654,6 +654,21 @@ re-priced if the schedule's fee changes later. A waived, exempt or paid
 record is never charged. Code:
 [`dues_terms.py`](../backend/app/services/dues_terms.py).
 
+### Dues collection rate
+
+```
+waived          = Σ (amount due − amount paid) over waived records, never below 0
+outstanding     = expected − collected − waived
+collection rate = collected / (expected − waived) × 100, 2 decimals
+```
+
+Waived money is not expected any more, so it leaves the denominator (owner
+decision 2026-12-16): a schedule whose every record is paid or waived reads
+100%. Money paid before a waiver stays on both sides. With nothing left to
+collect the rate reads 0. A record paid in full cannot be waived. Code:
+`get_dues_summary` and `waived_portion` in
+[`finance_service.py`](../backend/app/services/finance_service.py).
+
 ### Budget used
 
 ```

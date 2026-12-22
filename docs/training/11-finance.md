@@ -2362,7 +2362,7 @@ The dues summary provides an overview of collection status across all members:
 | **Total Collected**   | What has been paid                                                        |
 | **Total Outstanding** | Total Expected less Total Collected and Total Waived                      |
 | **Total Waived**      | The unpaid part of every waived record: its amount due less what was paid |
-| **Collection Rate**   | Total Collected as a percentage of Total Expected, to two decimal places  |
+| **Collection Rate**   | Total Collected as a percentage of Total Expected less Total Waived       |
 | **Members Paid**      | Count of members with Paid status                                         |
 | **Members Overdue**   | Members with at least one overdue record, each counted once               |
 | **Members Waived**    | Count of members with Waived status                                       |
@@ -2382,9 +2382,12 @@ Total Waived. Before, the whole $100 counted as waived, so the $40 was counted
 twice and **Total Outstanding** read $40 too low (below zero, if nothing else
 was owing). The **Dues delinquency** report uses the same figure.
 
-**Collection Rate** divides by everything expected, waived dues included. A
-schedule where every member has either paid or been waived therefore reads
-below 100%; the dashboard's dues collection figure is the same number.
+**Collection Rate** divides what was collected by what the department still
+expects: Total Expected less Total Waived, to two decimal places
+_(2026-12-22; waived dues used to stay in the figure it divides by)_. A
+schedule where every member has either paid or been waived reads 100%; the
+dashboard's dues collection figure is the same number. Dues that are already
+paid in full cannot be waived, since nothing is left to forgive.
 
 The summary cards are department-wide for everyone who can open the page. A
 finance viewer who is not a finance manager sees the department's totals above

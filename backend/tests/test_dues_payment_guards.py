@@ -300,6 +300,36 @@ class TestWaive:
         assert result.waived_by == officer
         assert result.waive_reason == "Hardship"
 
+    @pytest.mark.parametrize(
+        "paid",
+        [
+            {"status": DuesStatus.PAID, "amount_paid": Decimal("100.00")},
+            # Paid up, with the status not yet caught up to the ledger.
+            {"status": DuesStatus.PARTIAL, "amount_paid": Decimal("100.00")},
+        ],
+        ids=["paid", "paid-in-full-by-amount"],
+    )
+    async def test_waiving_dues_paid_in_full_is_refused(self, paid):
+        dues = _dues(**paid)
+        service = _service_for(dues)
+
+        with pytest.raises(ValueError, match="paid in full"):
+            await service.waive_dues(dues.id, ORG_ID, str(uuid.uuid4()), "Hardship")
+
+        assert dues.status == paid["status"]
+        assert dues.waived_by is None
+        assert dues.waive_reason is None
+
+    async def test_waiving_partly_paid_dues_is_allowed(self):
+        dues = _dues(status=DuesStatus.PARTIAL, amount_paid=Decimal("40.00"))
+        service = _service_for(dues)
+
+        result = await service.waive_dues(
+            dues.id, ORG_ID, str(uuid.uuid4()), "Hardship"
+        )
+
+        assert result.status == DuesStatus.WAIVED
+
     async def test_waiving_already_waived_dues_is_refused_and_keeps_the_first(self):
         first_officer = str(uuid.uuid4())
         dues = _dues(
