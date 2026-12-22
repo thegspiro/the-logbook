@@ -5,16 +5,18 @@ reading its ``created_at`` as the day the stage was reached gave the
 application date for all of them. ``entered_at`` holds the real day.
 
 Existing rows are filled from what was recorded at the time. A stage is
-entered either by completing the one before it (that stage's
-``completed_at``) or by being moved onto directly: sent back to it, placed on
-it, or moved there when another stage was deleted (the activity log). The
+entered by completing the one before it (that stage's ``completed_at``), and
+the activity log names the stage for an Advance, a move back, a placement and
+a move made when another stage was deleted. The log is what still holds after
+the stages have been reordered; a skip or automatic advance has no entry. The
 latest of those that is not after the stage's own completion is used. A stage
 with neither is the one the applicant started on, which its ``created_at``
 does date correctly. A ``pending`` stage has not been reached and stays NULL.
 
-An open applicant can also be sitting on a stage with no progress row, because
+An applicant can also be sitting on a stage with no progress row, because
 advancing onto a stage added after they applied did not create one. That row
-is written here, dated the same way.
+is written here, dated the same way, for closed applications too since those
+can be reopened. A converted applicant cannot be, and gains none.
 
 The downgrade drops the column. It leaves the added rows, which the previous
 release reads correctly and which may since hold a coordinator's work.
@@ -50,11 +52,10 @@ _SOURCES = (
     "membership_pipeline_steps",
     "prospect_activity_log",
 )
-_OPEN_STATUSES = ("active", "on_hold", "inactive")
-
-# Activity entries that move an applicant straight onto a stage, and the
-# details key naming that stage.
+# Activity entries that put an applicant on a stage, and the details key naming
+# that stage.
 _DESTINATION_KEYS = {
+    "prospect_advanced": "to_step_id",
     "prospect_regressed": "to_step_id",
     "stage_assigned": "step_id",
     "step_deleted_auto_moved": "moved_to_step_id",
@@ -100,8 +101,8 @@ def _columns() -> set[str]:
     return {c["name"] for c in sa.inspect(op.get_bind()).get_columns(TABLE)}
 
 
-def _direct_moves(bind) -> dict[tuple[str, str], list[datetime]]:
-    """When each applicant was put on a stage other than by completing one."""
+def _logged_arrivals(bind) -> dict[tuple[str, str], list[datetime]]:
+    """When the activity log says each applicant arrived on a stage."""
     moves: dict[tuple[str, str], list[datetime]] = defaultdict(list)
     for row in bind.execute(
         sa.select(_log).where(_log.c.action.in_(list(_DESTINATION_KEYS)))
@@ -122,7 +123,7 @@ def _direct_moves(bind) -> dict[tuple[str, str], list[datetime]]:
 
 def _backfill(bind) -> None:
     order = {row.id: row.sort_order for row in bind.execute(sa.select(_steps)).all()}
-    moves = _direct_moves(bind)
+    moves = _logged_arrivals(bind)
     rows_by_prospect = defaultdict(list)
     for row in bind.execute(sa.select(_progress)).all():
         rows_by_prospect[row.prospect_id].append(row)
@@ -165,7 +166,7 @@ def _backfill(bind) -> None:
     for prospect in bind.execute(
         sa.select(_prospects).where(
             _prospects.c.current_step_id.is_not(None),
-            _prospects.c.status.in_(_OPEN_STATUSES),
+            _prospects.c.status != "transferred",
         )
     ).all():
         step_id = prospect.current_step_id

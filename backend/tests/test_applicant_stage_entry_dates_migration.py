@@ -171,10 +171,29 @@ def test_a_missing_current_stage_row_is_added_with_its_date(engine):
     assert _entered(engine) == {"s1": "11-01", "s2": "11-10"}
 
 
-def test_a_closed_application_gains_no_row(engine):
+def test_a_rejected_applicant_gains_the_missing_row_too(engine):
+    """They can be reopened, and would then complete an undated stage."""
     _applicant(engine, "s2", {"s1": ("completed", "11-10")}, status="rejected")
     _call(engine, "upgrade")
+    assert _entered(engine) == {"s1": "11-01", "s2": "11-10"}
+
+
+def test_a_converted_applicant_gains_no_row(engine):
+    _applicant(engine, "s2", {"s1": ("completed", "11-10")}, status="transferred")
+    _call(engine, "upgrade")
     assert _entered(engine) == {"s1": "11-01"}
+
+
+def test_an_advance_is_dated_even_after_the_stages_were_reordered(engine):
+    """s1 now sorts before s2, but they went from s2 to s1."""
+    _applicant(
+        engine,
+        "s1",
+        {"s1": ("in_progress", None), "s2": ("completed", "11-20")},
+        moves=[("prospect_advanced", '{"to_step_id": "s1"}', "11-20")],
+    )
+    _call(engine, "upgrade")
+    assert _entered(engine) == {"s1": "11-20", "s2": "11-01"}
 
 
 def test_a_second_run_changes_nothing(engine):
