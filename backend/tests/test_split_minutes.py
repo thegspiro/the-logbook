@@ -66,6 +66,19 @@ class TestSplitMinutes:
         assert shares[0] == 22
         assert sum(shares) == 44
 
+    def test_the_last_minute_goes_to_the_share_furthest_short(self):
+        # 7.8 and 31.2 minutes are owed.
+        assert split_minutes_by_percentage(39, [20, 80]) == [8, 31]
+
+    def test_a_two_way_split_is_each_share_rounded_to_the_nearest_minute(self):
+        for first in range(1, 100):
+            for minutes in range(2, 300):
+                shares = split_minutes_by_percentage(minutes, [first, 100 - first])
+                exact = minutes * first / 100
+                assert sum(shares) == minutes
+                if 1 <= exact <= minutes - 1:
+                    assert abs(shares[0] - exact) <= 0.5 + 1e-9, (minutes, first)
+
     def test_no_share_passes_its_exact_figure_rounded_up(self):
         rng = random.Random(11)
         for _ in range(3000):

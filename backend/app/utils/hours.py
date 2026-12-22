@@ -174,11 +174,13 @@ def split_minutes_by_percentage(
     shares = [1] * len(weights)
     total_weight = sum(weights)
     # The next minute goes to the category with the largest
-    # weight / (share + 1), among those still short of their exact share of
-    # the minutes handed out so far (the Balinski-Young quota method). The
-    # second condition is what a plain divisor rule lacks: without it 44
-    # minutes at 50/30/10/10 gave the 50% share 23 minutes, one more than
-    # the 22 it is exactly owed.
+    # weight / (2 * share + 1), the priority that keeps each share nearest
+    # its exact figure, among those still short of their exact share of the
+    # minutes handed out so far. Each half fixes a case the other gets
+    # wrong: without the second, 44 minutes at 50/30/10/10 gave the 50%
+    # share 23 minutes, one more than the 22 it is exactly owed; with a
+    # priority of weight / (share + 1), 39 minutes at 20/80 gave 7 and 32
+    # where 7.8 and 31.2 are owed.
     for handed_out in range(len(weights) + 1, target + 1):
         best = -1
         for index, weight in enumerate(weights):
@@ -187,8 +189,8 @@ def split_minutes_by_percentage(
             if best < 0:
                 best = index
                 continue
-            ahead = weight * (shares[best] + 1)
-            behind = weights[best] * (shares[index] + 1)
+            ahead = weight * (2 * shares[best] + 1)
+            behind = weights[best] * (2 * shares[index] + 1)
             if ahead > behind or (ahead == behind and weight > weights[best]):
                 best = index
         shares[best] += 1
