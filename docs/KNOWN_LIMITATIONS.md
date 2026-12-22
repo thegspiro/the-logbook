@@ -824,7 +824,7 @@ An installation can now publish a website for its department's community
   way to the next; past 50 it reads "Showing the newest 50 of N posts". An
   older post stays on the website, but nobody can edit, unpublish or delete it
   without the API. **The decision:** add paging to the screen, or accept it
-  for a department that will rarely pass 50 posts. ✅ **Owner decision 2026-12-16: add a Load more control to the screen.** Recorded, not yet built.
+  for a department that will rarely pass 50 posts. ✅ **Owner decision 2026-12-16: add a Load more control to the screen.** Built 2026-12-22 (#5582).
 
 ### What would reopen this
 
@@ -1350,7 +1350,7 @@ item below is a process gap.
   for `axe-core` `4.14.1` (or `>4.14.0` until upstream fixes it), or adapt the
   sweep to 4.14.1's undecidable results. ✅ **Owner decision 2026-12-15:
   add a Dependabot `ignore` for `axe-core` versions above 4.14.0, lifted once
-  upstream fixes it.** Recorded, not yet built.
+  upstream fixes it.** Built 2026-12-22 (#5582).
 
 ## Found by the December 2 – 3 Documentation Pass (2026-12-03)
 
@@ -4729,7 +4729,7 @@ says whether one will be. Two questions are open:
 - **Should a membership number be required when numbering is off?** If so, the rule belongs on `POST /users`, so that both paths and any API caller meet it.
 - **What happens to members already stored without one?** They can be found by a query and given numbers from each profile; no bulk assignment was checked.
 
-✅ **Owner decision 2026-12-15: a membership number is optional everywhere when automatic numbering is off.** Add Member stops requiring one, matching import and `POST /users`. No members are stored, so nothing needs numbering. Recorded, not yet built.
+✅ **Owner decision 2026-12-15: a membership number is optional everywhere when automatic numbering is off.** Add Member stops requiring one, matching import and `POST /users`. No members are stored, so nothing needs numbering. Built 2026-12-22 (#5582).
 
 ## Department Contact Details — Settings Stores Them However They Are Typed (W06-6, 2026-11-08)
 
@@ -4754,7 +4754,7 @@ Three questions are open, the same three as the emergency-contact entry below:
 - **Refuse a bad value, or save it and flag the field** under the 2026-11-05 forms decision?
 - **What happens to values already stored?**
 
-✅ **Owner decision 2026-12-15: the Settings path applies the onboarding website check and the W04-7 phone rule, and refuses a bad value.** No installation exists, so no stored values need settling. Recorded, not yet built.
+✅ **Owner decision 2026-12-15: the Settings path applies the onboarding website check and the W04-7 phone rule, and refuses a bad value.** No installation exists, so no stored values need settling. Built 2026-12-22 (#5582).
 
 ## Emergency Contacts — The Phone Has No Format Check (W04-12, 2026-11-08)
 
@@ -4773,7 +4773,7 @@ member. Three questions are open:
 - **What happens to contacts already stored?** They are encrypted (`emergency_contacts` is an encrypted column), so finding bad ones means decrypting each.
 - **Follow the 2026-11-05 forms decision?** A contact with a bad phone could be kept and flagged rather than refused.
 
-✅ **Owner decision 2026-12-15: the W04-7 rule applies to emergency-contact phones, and a bad number is refused.** No contacts are stored, so none need checking. Recorded, not yet built.
+✅ **Owner decision 2026-12-15: the W04-7 rule applies to emergency-contact phones, and a bad number is refused.** No contacts are stored, so none need checking. Built 2026-12-22 (#5582).
 
 ## Suggestion Boxes — What Anonymity Does and Does Not Cover (2026-09-23)
 
@@ -12537,7 +12537,7 @@ suspension.
 **The decision:** limit the restore status to what the status before the drop
 allows, or keep leave as an allowed restore.
 
-✅ **Owner decision 2026-12-15: leave stays an allowed undo-drop restore, including after a suspension.** The code comment saying undo-drop must not launder a suspension is to be corrected to match. Recorded, not yet built.
+✅ **Owner decision 2026-12-15: leave stays an allowed undo-drop restore, including after a suspension.** The code comment saying undo-drop must not launder a suspension is to be corrected to match. Built 2026-12-22 (#5582).
 
 ### ORU2-9 — Position counts include deleted members
 
@@ -12547,7 +12547,7 @@ members.
 
 **The decision:** whether deleted members should be counted or listed at all.
 
-✅ **Owner decision 2026-12-15: deleted members are left out** of position counts, holder lists and the delete warning. Recorded, not yet built.
+✅ **Owner decision 2026-12-15: deleted members are left out** of position counts, holder lists and the delete warning. Built 2026-12-22 (#5582).
 
 ### ORU2-10 — Two member totals
 
@@ -12987,7 +12987,7 @@ accepts it.
 
 **The decision:** add a Reactivate action, or keep retirement one-way.
 
-✅ **Owner decision 2026-12-16: add a Reactivate action.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: add a Reactivate action.** Built 2026-12-22 (#5582).
 
 ## Reports & Analytics — Decisions From App Review B16 Pass 6 (2026-11-26)
 
@@ -15253,7 +15253,7 @@ row can summarise a long period.
 **The decision:** a per-row ceiling (and what it is), or a preview warning
 above a threshold that the importer must acknowledge.
 
-✅ **Owner decision 2026-12-16: the preview flags a row over 1,000 hours for the importer to confirm, and refuses a row over 10,000 hours.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: the preview flags a row over 1,000 hours for the importer to confirm, and refuses a row over 10,000 hours.** Built 2026-12-22 (#5582).
 
 ### AH2-28 (LOW) — An event-hour mapping's event type is not checked
 
@@ -15265,7 +15265,7 @@ audited, and then never matches an event.
 **The decision:** restrict `event_type` to the `EventType` values (and decide
 what `custom_category` may hold), or only add the length limits.
 
-✅ **Owner decision 2026-12-16: `event_type` must be one of the department's event types, and `custom_category` gets a length limit.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: `event_type` must be one of the department's event types, and `custom_category` gets a length limit.** Built 2026-12-22 (#5582).
 
 ### AH2-29 (LOW) — The admin-hours free-text fields have no length limit
 
@@ -15276,7 +15276,7 @@ The historical import already truncates to 5,000 characters.
 
 **The decision:** the limit. A limit refuses input that is accepted today.
 
-✅ **Owner decision 2026-12-16: 5,000 characters on the description, rejection reason and category description,** matching the import. Recorded, not yet built.
+✅ **Owner decision 2026-12-16: 5,000 characters on the description, rejection reason and category description,** matching the import. Built 2026-12-22 (#5582).
 
 ## Grants & Fundraising — Decisions From App Review B14 Pass 9 (2026-12-10)
 
