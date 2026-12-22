@@ -19,7 +19,7 @@ edits included, before narrowing each enum, since such a row would violate the
 narrowed column.
 
 Revision ID: 5a0c7e93d1b6
-Revises: 58196fa56cd7
+Revises: d3a96f0c57e2
 Create Date: 2026-12-22 13:40:00.000000
 
 """
@@ -31,7 +31,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "5a0c7e93d1b6"
-down_revision: Union[str, None] = "58196fa56cd7"
+down_revision: Union[str, None] = "d3a96f0c57e2"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

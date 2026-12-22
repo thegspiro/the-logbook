@@ -5,6 +5,7 @@ Business logic for custom forms including form definitions,
 fields, submissions, public forms, integrations, and reporting.
 """
 
+import html as html_lib
 import math
 import re
 from collections import Counter

@@ -16,7 +16,7 @@ Downgrade drops both columns. The records stay; undoing a drop after a
 re-upgrade keeps those started before it.
 
 Revision ID: 5b7e1c94a2d6
-Revises: 58196fa56cd7
+Revises: 4e54a410f5a1
 Create Date: 2026-12-21 23:00:00.000000
 
 """
@@ -27,7 +27,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "5b7e1c94a2d6"
-down_revision: Union[str, None] = "58196fa56cd7"
+down_revision: Union[str, None] = "4e54a410f5a1"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

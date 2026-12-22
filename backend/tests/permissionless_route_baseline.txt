@@ -443,6 +443,9 @@ app/api/v1/endpoints/membership_pipeline.py::list_my_sign_offs
 app/api/v1/endpoints/membership_pipeline.py::list_my_applicants
 
 app/api/v1/endpoints/messages.py::acknowledge_message
+# Scoped to the caller: hides one message on their own dashboard only, and the
+# service resolves the message in their organization and their inbox first.
+app/api/v1/endpoints/messages.py::clear_message
 app/api/v1/endpoints/messages.py::get_inbox
 app/api/v1/endpoints/messages.py::get_inbox_message
 app/api/v1/endpoints/messages.py::get_unread_count

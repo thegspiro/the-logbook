@@ -1,7 +1,7 @@
 """Money and record integrity: the columns eight owner decisions need.
 
 Revision ID: a1d7e40c95b2
-Revises: 58196fa56cd7
+Revises: 9e4c27a1f6d3
 Create Date: 2026-12-22 17:15:00.000000
 
 Eight recorded owner decisions (``docs/KNOWN_LIMITATIONS.md``), in one
@@ -22,9 +22,9 @@ revision because each is a few columns and none depends on another:
   before a payment came to more than 10% over it.
 * **INV2-13** ``inventory_stock_requests`` -- one row per client key, unique,
   so a resent delivery, pool issue, return or kit issue moves stock once.
-* **EC2-24** ``equipment_check_template_revisions`` and
-  ``shift_equipment_checks.template_revision`` -- the questions of each
-  published checklist version, and the version a check answered.
+* **EC2-24** ``equipment_check_template_revisions`` -- the questions of each
+  published checklist version. The version a check answered is
+  ``shift_equipment_checks.template_revision``, added by b63f0a9c4e17.
 * **W67b-1** ``store_order_items.product_stock_taken`` and
   ``variant_stock_taken`` -- the units checkout took off each count, which a
   cancellation puts back. Zero is right for the orders already placed: until
@@ -64,7 +64,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "a1d7e40c95b2"
-down_revision: Union[str, None] = "58196fa56cd7"
+down_revision: Union[str, None] = "9e4c27a1f6d3"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
@@ -79,7 +79,6 @@ CHECK_TEMPLATES = "equipment_check_templates"
 CHECK_COMPARTMENTS = "check_template_compartments"
 CHECK_ITEMS = "check_template_items"
 CHECK_REVISIONS = "equipment_check_template_revisions"
-CHECKS = "shift_equipment_checks"
 CHECK_RESULTS = "shift_equipment_check_items"
 CHECK_SEALS = "shift_equipment_check_seals"
 STORE_ORDER_ITEMS = "store_order_items"
@@ -125,9 +124,6 @@ def _added_columns() -> dict[str, list[sa.Column]]:
         ],
         PURCHASE_REQUESTS: [
             sa.Column("reapproval_from_amount", sa.Numeric(12, 2), nullable=True),
-        ],
-        CHECKS: [
-            sa.Column("template_revision", sa.Integer(), nullable=True),
         ],
         STORE_ORDER_ITEMS: [
             sa.Column(name, sa.Integer(), nullable=False, server_default="0")

@@ -58,7 +58,6 @@ _TABLES = (
     "CHECK_COMPARTMENTS",
     "CHECK_ITEMS",
     "CHECK_REVISIONS",
-    "CHECKS",
     "CHECK_RESULTS",
     "CHECK_SEALS",
     "STORE_ORDER_ITEMS",
@@ -119,7 +118,6 @@ CREATE TABLE {CHECK_ITEMS} (id VARCHAR(36) PRIMARY KEY,
   lot_number VARCHAR(100), image_url VARCHAR(500), equipment_id VARCHAR(36),
   inventory_item_id VARCHAR(36), has_expiration TINYINT(1) NOT NULL DEFAULT 0,
   expiration_date DATE, expiration_warning_days INT NOT NULL DEFAULT 30);
-CREATE TABLE {CHECKS} (id VARCHAR(36) PRIMARY KEY);
 CREATE TABLE {CHECK_RESULTS} (id VARCHAR(36) PRIMARY KEY,
   template_item_id VARCHAR(36), KEY by_item (template_item_id),
   CONSTRAINT {RESULT_ITEM_FK} FOREIGN KEY (template_item_id)
@@ -138,7 +136,6 @@ INSERT INTO {MEETING_MINUTES} VALUES ('m1');
 INSERT INTO {APPROVAL_STEPS} VALUES ('a1');
 INSERT INTO {PURCHASE_REQUESTS} VALUES ('p1');
 INSERT INTO {STORE_ORDER_ITEMS} VALUES ('i1');
-INSERT INTO {CHECKS} VALUES ('c1');
 INSERT INTO {SCHEDULED_EMAILS} (id, status) VALUES ('e1', 'pending'), ('e2', 'sent');
 INSERT INTO {CHECK_TEMPLATES} (id, organization_id, name, check_timing,
   assigned_positions, is_active, content_revision) VALUES
@@ -240,7 +237,6 @@ class TestUpgrade:
             "FROM {SAVED_REPORTS}",
         ) == [(None, None, 0, None)]
         assert _all(scratch, "SELECT superseded_at FROM {APPROVAL_STEPS}") == [(None,)]
-        assert _all(scratch, "SELECT template_revision FROM {CHECKS}") == [(None,)]
         assert _all(
             scratch,
             "SELECT product_stock_taken, variant_stock_taken FROM {STORE_ORDER_ITEMS}",

@@ -21,7 +21,7 @@ anyone holds it: deleting the row would clear those links, and upgrading again
 would not bring them back. A second upgrade finds the slug and adds nothing.
 
 Revision ID: 5d1a7c93e0b4
-Revises: 58196fa56cd7
+Revises: 77ddaaf6e89c
 Create Date: 2026-12-21 22:45:00.000000
 """
 
@@ -33,7 +33,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "5d1a7c93e0b4"
-down_revision: Union[str, Sequence[str], None] = "58196fa56cd7"
+down_revision: Union[str, Sequence[str], None] = "77ddaaf6e89c"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

@@ -2219,7 +2219,7 @@ class EquipmentCheckService:
         return resolved
 
     @classmethod
-    def _template_floor(cls, template_item: CheckTemplateItem) -> Optional[int]:
+    def _template_floor(cls, template_item: Position) -> Optional[int]:
         """The count below which this line fails (``_pass_floor``).
 
         A required count with no minimum still fails at zero: a required item
@@ -3141,7 +3141,7 @@ class EquipmentCheckService:
                 ):
                     raise ValueError("Template is not applicable to this shift")
                 check_timing = started.checklist.check_timing
-                template_items_map = started.questions
+                template_items_map: Mapping[str, Position] = started.questions
             else:
                 applicable_templates = await self._resolve_templates(
                     shift, organization_id, position

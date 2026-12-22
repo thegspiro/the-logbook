@@ -22,7 +22,7 @@ accepted, the answers a postponement would restore, and every evaluation's
 history. Members recorded as present without a seat take one again.
 
 Revision ID: f3a8d15c7e42
-Revises: 58196fa56cd7
+Revises: a1d7e40c95b2
 Create Date: 2026-12-22 18:50:00.000000
 
 """
@@ -33,7 +33,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "f3a8d15c7e42"
-down_revision: Union[str, None] = "58196fa56cd7"
+down_revision: Union[str, None] = "a1d7e40c95b2"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

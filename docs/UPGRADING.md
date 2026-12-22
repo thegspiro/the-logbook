@@ -205,7 +205,7 @@ be: migration `c91b7e3a5d20` rewrites encrypted answers as well as plain ones.
 
 Nothing blocks a restart.
 
-- **Schema.** Migration `5a0c7e93d1b6` (on `58196fa56cd7`) adds
+- **Schema.** Migration `5a0c7e93d1b6` (on `d3a96f0c57e2`) adds
   `inventory_request_submitted` to the enums of `notification_rules.trigger`,
   `email_templates.template_type` and `scheduled_emails.template_type`. No
   existing row changes.
@@ -2159,7 +2159,7 @@ should not have to discover by being surprised.
 ### Stock keys, payments over approval and scheduled sends (2026-12-22)
 
 Nothing blocks a restart (#5578). Migration `a1d7e40c95b2` adds columns to
-seven tables and creates two, `inventory_stock_requests` and
+six tables and creates two, `inventory_stock_requests` and
 `equipment_check_template_revisions`. It drops two foreign keys on equipment
 check results. No existing row is changed.
 

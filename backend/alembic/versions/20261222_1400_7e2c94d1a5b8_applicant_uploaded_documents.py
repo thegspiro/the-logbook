@@ -11,7 +11,7 @@ Downgrade drops the column, and with it the record of which documents came from
 the applicant. The files and their rows stay.
 
 Revision ID: 7e2c94d1a5b8
-Revises: 58196fa56cd7
+Revises: 5a0c7e93d1b6
 Create Date: 2026-12-22 14:00:00.000000
 
 """
@@ -22,7 +22,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "7e2c94d1a5b8"
-down_revision: Union[str, None] = "58196fa56cd7"
+down_revision: Union[str, None] = "5a0c7e93d1b6"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

@@ -248,7 +248,7 @@ _PLAIN_COLUMNS = [
     ("message_history", "id", ["bcc_emails", "cc_emails", "to_email"]),
     ("notification_logs", "id", ["recipient_email"]),
     ("onboarding_status", "id", ["admin_email"]),
-    ("saved_reports", "id", ["email_recipients"]),
+    ("saved_reports", "id", ["email_recipients", "retry_recipients"]),
     ("scheduled_emails", "id", ["bcc_emails", "cc_emails", "to_emails"]),
     ("store_payment_events", "id", ["payer_email"]),
     ("xapi_statements", "id", ["actor_email"]),

@@ -46,7 +46,7 @@ the sweep has written a NULL there.
 Every step is guarded on existence (pitfall #26) and safe to run twice.
 
 Revision ID: 2d48f7a99f89
-Revises: 58196fa56cd7
+Revises: 7e2c94d1a5b8
 Create Date: 2026-12-22 15:00:00.000000
 
 """
@@ -59,7 +59,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "2d48f7a99f89"
-down_revision: Union[str, None] = "58196fa56cd7"
+down_revision: Union[str, None] = "7e2c94d1a5b8"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

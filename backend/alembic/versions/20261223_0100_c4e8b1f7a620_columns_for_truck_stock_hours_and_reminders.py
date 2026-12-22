@@ -1,7 +1,7 @@
 """Columns for truck stock, admin hours and decline reminders
 
 Revision ID: c4e8b1f7a620
-Revises: d5a83c6e1f94
+Revises: f3a8d15c7e42
 Create Date: 2026-12-23 01:00:00.000000
 
 Owner decisions of December 2026 that need somewhere to be stored:
@@ -43,7 +43,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "c4e8b1f7a620"
-down_revision: Union[str, None] = "d5a83c6e1f94"
+down_revision: Union[str, None] = "f3a8d15c7e42"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

@@ -5782,7 +5782,7 @@ class TrainingProgramService:
             .execution_options(populate_existing=True)
         )
 
-    async def _member_is_current(self, user_id: Any) -> bool:
+    async def _member_is_current(self, enrollment: ProgramEnrollment) -> bool:
         """Whether the enrolled member is on the roster today.
 
         The sweeps leave a departed member's enrollment as it stood; opening
@@ -5790,7 +5790,8 @@ class TrainingProgramService:
         """
         found = await self.db.execute(
             select(User.id).where(
-                User.id == str(user_id),
+                User.id == str(enrollment.user_id),
+                User.organization_id == str(enrollment.organization_id),
                 User.status.in_(ACTIVE_ACCOUNT_STATUSES),
                 User.deleted_at.is_(None),
             )
@@ -5811,7 +5812,7 @@ class TrainingProgramService:
             today = await resolve_org_today(self.db, enrollment.organization_id)
         if reset_date > today:
             return False
-        if not await self._member_is_current(enrollment.user_id):
+        if not await self._member_is_current(enrollment):
             return False
         # Due on the copy loaded earlier: confirm it on the row as committed,
         # under its lock, before resetting it (TR2-29).
@@ -5893,7 +5894,7 @@ class TrainingProgramService:
             today = await resolve_org_today(self.db, enrollment.organization_id)
         if not self._is_overdue(enrollment, today):
             return False
-        if not await self._member_is_current(enrollment.user_id):
+        if not await self._member_is_current(enrollment):
             return False
         return await self._expire_enrollment(enrollment, today)
 
