@@ -274,6 +274,9 @@ cannot give the second approval as well.
 
 ## Cash advances and reimbursing a purchase
 
+<!-- video: 8it-expense-report-vertical.mp4 -->
+<!-- /video -->
+
 - **Cash advance** — on a new check request, tick **This is a cash advance to
   me**. It charges no budget line. The member accounts for it with an expense
   report (**Accounts for a cash advance**) and the office records any unspent
@@ -649,6 +652,9 @@ until then the card says it is not configured and the export works as above.
   the file.
 
 ## Edge cases
+
+<!-- video: 8is-approval-chain-vertical.mp4 -->
+<!-- /video -->
 
 | Scenario                                                         | Behavior                                                                                                                                                                              |
 | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

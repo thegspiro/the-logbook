@@ -829,6 +829,9 @@ The chain with the highest score wins. If no chain matches at all (or the matchi
 
 ### Creating an Approval Chain
 
+<!-- video: 8is-approval-chain-vertical.mp4 -->
+<!-- /video -->
+
 1. Open **Finance > Settings > Approval Chains**.
 2. Select **New Chain**.
 3. Enter the chain **Name** and optional **Description**.
@@ -1326,6 +1329,9 @@ Draft → Submitted → Pending Approval → Approved → Paid
 Expense report numbers are made automatically in the form **ER-YYYY-0001**, where YYYY is the year the fiscal year starts.
 
 ### Creating an Expense Report
+
+<!-- video: 8it-expense-report-vertical.mp4 -->
+<!-- /video -->
 
 **Required Permission:** every member can raise one
 
