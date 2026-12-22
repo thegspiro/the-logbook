@@ -1578,7 +1578,11 @@ If a check needs to be voided after issuance (e.g., lost in the mail, payment ca
 2. Select **Void Request**.
 3. Confirm with **Void check**.
 
-The check status changes to **Voided**. The amount is taken off the budget's spent total (which never goes below zero).
+Only a finance manager (`finance.manage`) can void, and only a check that has
+been issued. The confirmation names the request, amount and payee and asks
+for no reason.
+
+The check status changes to **Voided**, with the date and time it was voided. The amount is taken off the budget's spent total (which never goes below zero), and the check stays in the budget line's **Transaction History**, marked **Reversed**.
 
 A **cash advance** cannot be voided once an expense report or a returned-cash entry is recorded against it: _"This cash advance has expense reports or returns recorded against it and cannot be voided"_. _(2026-12-01)_ This now holds even when the report or return is saved at the same moment as the void; before, that one could slip through.
 

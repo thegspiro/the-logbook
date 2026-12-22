@@ -16844,3 +16844,86 @@ Issued"; no GET is left unmocked. The stand-in server applies the endpoint's
 length rule and `issue_check`'s requester, status and budget checks. Names
 and amounts are invented. Narration scored 1.00 on every line; the short
 runs 48 seconds with the end card.]**
+
+## SHORT 8IK: Voiding an Issued Check
+
+**Length:** 49 seconds
+**Extracted From:** Standalone (the handbook's "Voiding an Issued Check",
+Finance)
+**Audience:** Treasurers and Finance managers
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, the **Apparatus Repairs** budget line:
+**Budgeted** $6,000, **Spent** $2,310, **Committed** $0, **Remaining**
+$3,690; **Transaction History** lists **Check request CK-2026-0027**, Spent,
+$480.00, to Example Pump Service Co.]**
+
+> "The Apparatus Repairs budget line shows $2,310 spent. $480 of it is a check
+> the pump shop never received."
+
+**[0:10 — SCREEN: The check request: **Example Pump Service Co.**, badge
+**Issued**, CK-2026-0027, **Amount** $480.00, **Check Number** 2093.]**
+
+> "Open its check request. Check 2093 went out to Example Pump Service, and
+> the request reads Issued."
+
+**[0:17 — SCREEN: Tap **Void Request**.]**
+
+> "Only a finance manager can void a check, and only once it has been issued.
+> Tap Void Request."
+
+**[0:23 — SCREEN: The **Void this check?** dialog: "CK-2026-0027, $480.00 to
+Example Pump Service Co., will be marked as voided and its amount taken off
+the budget line's spending. This cannot be undone." Tap **Void check**.]**
+
+> "A warning says the amount comes off the line's spending, and that this
+> cannot be undone. Tap Void check."
+
+**[0:29 — SCREEN: The toast "Check request voided"; the badge reads
+**Voided**, and a **Voided** date and time appears below **Check
+Date**.]**
+
+> "The request now reads Voided, with the time it was voided. It stays on
+> record for the audit trail."
+
+**[0:36 — SCREEN: Back on **Apparatus Repairs**: **Spent** $1,830,
+**Remaining** $4,170; the check is still in **Transaction History**, marked
+**Reversed**, its $480.00 struck through, status Voided.]**
+
+> "Back on the budget line, spent is down to $1,830, and the check is listed
+> as Reversed. To pay again, create a new check request."
+
+**Production:** new footage, on a phone, as the Treasurer (`finance.view`,
+`finance.manage`). The page is `CheckRequestDetailPage`
+(`/finance/check-requests/:id`): **Void Request** shows to a `finance.manage`
+holder on an **Issued** request only. It opens a confirmation titled **Void
+this check?** with **Keep it** and **Void check**, and asks for no reason;
+**Void check** sends `POST /finance/check-requests/{id}/void` with no body.
+The endpoint requires `finance.manage` and writes a `finance.check_voided`
+audit entry; `FinanceService.void_check` refuses a locked fiscal year,
+anything not Issued ("Only issued checks can be voided") and a cash advance
+with expense reports or returns against it, then sets Voided and the void
+time and takes the amount off the line's spent, never below zero. A voided
+check stays in the line's transaction history with effect "none", shown as
+**Reversed**. Not filmed: a reimbursement check's dialog names its expense
+report, which goes back to Approved with its purchase request reopened; a
+check already sent to QuickBooks shows **Void sent to QuickBooks** once the
+next export carries the reversing entry.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8ik-void-check`). The plan had
+the treasurer type a reason such as "lost in the mail"; the app asks for
+none, so the short has no reason step and the lost check is the story's
+premise only. The line, Apparatus Repairs ($6,000, owner Apparatus Officer
+from its category), holds an earlier $1,830 check beside this one; the
+request, raised by Riley Okafor and approved at a Chief review step, was
+issued twelve days before as check 2093. It paid no expense report and was
+never exported, so nothing else moves. Asserted: the budget figures before
+and after; the dialog's text, with no text box; exactly one write,
+`POST /finance/check-requests/{id}/void` with no query and no body, by the
+Treasurer; the toast "Check request voided"; Voided and the Voided date on
+the refetched page, Void Request gone; the check's history row Reversed,
+struck through and "Voided"; no GET is left unmocked. The stand-in server
+applies `void_check`'s year, status and zero-floor rules. Names and amounts
+are invented. Narration scored 1.00 on every line after rewording one (the
+voice dropped "The" from "The dialog warns"); the short runs 49 seconds with
+the end card.]**

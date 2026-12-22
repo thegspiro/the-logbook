@@ -4032,6 +4032,16 @@
       "heading": "## Raising and approving a request"
     }
   ],
+  "8ik-void-check": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Voiding an Issued Check"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Raising and approving a request"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",
