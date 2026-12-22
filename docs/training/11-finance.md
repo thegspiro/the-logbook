@@ -517,6 +517,9 @@ approved it and why.
 
 ### Budget Amendments
 
+<!-- video: 8hp-budget-amendment-vertical.mp4 -->
+<!-- /video -->
+
 An amendment records extra money approved for a budget line — by a board vote,
 the Chief, the membership — and, once a **second officer confirms it**, raises
 the line's budget by that amount. Only a finance manager can enter one.
