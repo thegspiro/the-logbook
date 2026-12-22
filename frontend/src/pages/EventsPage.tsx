@@ -1290,7 +1290,7 @@ export const EventsPage: React.FC = () => {
                   ? 'All Events'
                   : filter.startsWith('cat:')
                     ? customCategories.find((c) => c.value === filter.slice(4))?.label || filter.slice(4)
-                    : getEventTypeLabel(filter as EventType)}
+                    : getEventTypeLabel(filter)}
               </button>
             ))}
           </nav>
