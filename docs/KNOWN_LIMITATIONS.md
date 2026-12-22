@@ -388,6 +388,23 @@ What it leaves open:
   (`16-30-google-workspace-settings.png`) predates the reports folder field
   and should be recaptured.
 
+## Send Log — A Member's Email Is Matched by an Unverified Address (Owner Decision, 2026-12-22)
+
+A member's Send Log lists the emails sent to them. Each email is matched to
+members by address when it is sent (`message_history.recipient_user_ids`), and
+nothing verifies an address a member enters in their own profile.
+
+- **What can happen.** A member who enters an outsider's address, such as a
+  donor's or an event requester's, sees the subject lines of emails sent to that
+  address from then on. They see no body, no other recipient and nothing sent
+  earlier. Their own email goes to that address meanwhile, and the change is in
+  the audit log.
+- **What is protected.** An address on an application is not matched unless the
+  newest application at it became that member's own account.
+- **The decision.** The owner chose to ship this rather than wait for a step
+  where members confirm a new address. If one is built, match only confirmed
+  addresses in `EmailService._members_by_fingerprint`.
+
 ## Email Recipients Tab — Owner Decisions and What It Cannot Show (2026-12-11)
 
 Email Templates → Recipients reports who received each email and in-app
