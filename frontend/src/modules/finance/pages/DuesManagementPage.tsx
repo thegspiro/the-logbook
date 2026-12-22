@@ -27,7 +27,7 @@ import { useAuthStore } from '@/stores/authStore';
 import { useConfirm } from '@/contexts/ConfirmContext';
 import { DuesStatus, DUES_STATUS_COLORS } from '../types';
 import type { DuesSchedule, DuesSummary, MemberDues } from '../types';
-import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
+import { FinancePageHeader } from '../hub/FinancePageHeader';
 import { duesService } from '../services/api';
 import { DuesScheduleDialog } from '../components/DuesScheduleDialog';
 import { DUES_FREQUENCY_LABELS } from '../utils/dues';
@@ -232,7 +232,7 @@ const DuesManagementPage: React.FC = () => {
   };
 
   const header = (
-    <AdminPageHeader
+    <FinancePageHeader
       title="Dues"
       description="What members owe and have paid, by dues schedule"
       actions={

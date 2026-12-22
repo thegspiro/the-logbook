@@ -34,3 +34,10 @@ c9cc55b140d960cc583dcc1c6e699e2397410814:frontend/src/e2e/elections-journey.spec
 # the applicant-reminders video short; the link is on the .invalid decoy
 # origin. Not a credential; reviewed 2026-12-21.
 281c9e6e7937014035564c696a70f2b6d7653cbb:video-production/shorts/8go-applicant-reminders/capture.spec.ts:generic-api-key:80
+
+# Two CDK asset hashes ("objectKey" / "S3Key": the SHA-256 of a bundled asset
+# file) in `cdk synth` output that commit ac42da0a29 committed to PR #5521 by
+# mistake; ebcb0549ce removed the files. Content hashes, not credentials;
+# reviewed 2026-12-21.
+ac42da0a2939a5d25a0ef991378e41f9b55a85ac:infrastructure/aws/cdk.out/TheLogbook.assets.json:generic-api-key:13
+ac42da0a2939a5d25a0ef991378e41f9b55a85ac:infrastructure/aws/cdk.out/TheLogbook.template.json:generic-api-key:1086

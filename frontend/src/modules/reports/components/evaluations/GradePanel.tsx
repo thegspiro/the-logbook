@@ -116,5 +116,3 @@ export const GradePanel: React.FC<GradePanelProps> = ({
     </div>
   );
 };
-
-export default GradePanel;
