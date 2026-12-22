@@ -1868,7 +1868,7 @@ class FormsService:
             assert submission is not None
             assert form is not None
 
-            await self._email_new_submission(submission, form)
+            await self.email_new_submission(submission, form)
 
             # Process integrations
             await self._process_integrations(submission, form)
@@ -2047,7 +2047,7 @@ class FormsService:
             # Sent before the integrations, and only here: a repeat of this
             # submission finds it stored and never reaches this line, so one
             # submission sends one email.
-            await self._email_new_submission(submission, form)
+            await self.email_new_submission(submission, form)
 
             # Process integrations only once a commit has definitely
             # succeeded -- this call is never inside the retry loop above,
@@ -2413,6 +2413,8 @@ class FormsService:
 
         *override_phase_gate* registers the member for an event their training
         phase does not reach yet, which a registration form refuses otherwise.
+        It runs that registration alone: the form's other integrations already
+        ran, and running one again could assign returned gear a second time.
 
         *form_id*, when given, must be the submission's own form; see
         ``get_submission_by_id``.
@@ -2438,10 +2440,11 @@ class FormsService:
             if not submission.form:
                 return None, "Associated form not found"
 
-            # Reset integration state and re-process
-            submission.integration_processed = False
-            submission.integration_result = None
-            await self.db.flush()
+            if not override_phase_gate:
+                # Reset integration state and re-process
+                submission.integration_processed = False
+                submission.integration_result = None
+                await self.db.flush()
 
             await self._process_integrations(
                 submission,
@@ -2663,7 +2666,7 @@ class FormsService:
             await self.db.rollback()
             return False, safe_error_detail(e)
 
-    async def _email_new_submission(
+    async def email_new_submission(
         self, submission: FormSubmission, form: Form
     ) -> None:
         """Email the form's listed addresses that a submission came in.
@@ -2790,15 +2793,21 @@ class FormsService:
         ``integration_type`` set *and* legacy ``FormIntegration`` rows
         for the same type, only the direct path runs to avoid
         duplicate processing.
+
+        ``override_phase_gate`` runs the event registration alone and keeps
+        what the other integrations reported.
         """
-        results: Dict[str, Any] = {}
+        only = IntegrationType.EVENT_REGISTRATION if override_phase_gate else None
+        results: Dict[str, Any] = (
+            dict(submission.integration_result or {}) if only else {}
+        )
         handled_types: set[str] = set()
         # Run last: registering commits (see _process_event_registration).
         registrations: List[Optional[FormIntegration]] = []
 
         # ---- Direct path: form.integration_type ----
         int_type = getattr(form, "integration_type", None)
-        if int_type:
+        if int_type and only in (None, int_type):
             # The form-level marker and a FormIntegration row of the same
             # type can coexist — the event-request form generator creates
             # both. The row stays authoritative: it carries the explicit
@@ -2863,6 +2872,8 @@ class FormsService:
             )
             if it in handled_types:
                 continue  # Already processed via direct path
+            if only not in (None, it):
+                continue
 
             try:
                 if it == IntegrationType.MEMBERSHIP_INTEREST:

@@ -910,6 +910,7 @@ class FollowUpFormService:
         )
         await self.db.commit()
 
+        await FormsService(self.db).email_new_submission(submission, form)
         if email_change is not None and email_change["applied"]:
             await self._notify_previous_address(prospect, old_email)
         told = await self._notify_coordinators_of_submission(

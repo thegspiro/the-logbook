@@ -360,6 +360,48 @@ describe('IntegrationsPage', () => {
     });
   });
 
+  describe('a Generic Webhook whose only event is no longer sent', () => {
+    const reconnect = async (user: ReturnType<typeof userEvent.setup>) => {
+      const webhook = {
+        ...(mockIntegrations[0] ?? {}),
+        id: 'wh-1',
+        integration_type: 'generic-webhook',
+        name: 'Generic Webhooks',
+        category: 'Automation',
+        config: { event_types: ['training.recorded'] },
+      };
+      mockGetIntegrations.mockResolvedValue([webhook]);
+      mockConnectIntegration.mockReset();
+      mockConnectIntegration.mockResolvedValue(webhook);
+      renderPage();
+      const card = await screen.findByTestId('integration-card-generic-webhook');
+      await user.click(within(card).getByRole('button', { name: 'Connect Generic Webhooks' }));
+      return screen.findByRole('dialog', { name: 'Connect Generic Webhooks' });
+    };
+
+    it('keeps sending nothing when only the address changes', async () => {
+      const user = userEvent.setup();
+      const dialog = await reconnect(user);
+      expect(within(dialog).getByText(/it receives nothing/)).toBeInTheDocument();
+      await user.type(within(dialog).getByLabelText('Webhook URL'), 'https://new.example.org/in');
+      await user.click(within(dialog).getByTestId('connect-submit'));
+      expect(mockConnectIntegration).toHaveBeenCalledWith('wh-1', { url: 'https://new.example.org/in', secret: '' });
+    });
+
+    it('sends every event once that is chosen', async () => {
+      const user = userEvent.setup();
+      const dialog = await reconnect(user);
+      await user.click(within(dialog).getByRole('button', { name: 'Send every event' }));
+      await user.type(within(dialog).getByLabelText('Webhook URL'), 'https://new.example.org/in');
+      await user.click(within(dialog).getByTestId('connect-submit'));
+      expect(mockConnectIntegration).toHaveBeenCalledWith('wh-1', {
+        url: 'https://new.example.org/in',
+        secret: '',
+        event_types: [],
+      });
+    });
+  });
+
   it('shows how many calendar removals are pending without calling the card unhealthy', async () => {
     const calendar = {
       ...(mockIntegrations[0] ?? {}),
@@ -1047,7 +1089,7 @@ describe('IntegrationsPage', () => {
       vi.mocked(toast.error).mockClear();
     });
 
-    const openSettings = async (user: ReturnType<typeof userEvent.setup>) => {
+    const reconnect = async (user: ReturnType<typeof userEvent.setup>) => {
       renderPage();
       const card = await screen.findByTestId('integration-card-calcom');
       await user.click(within(card).getByRole('button', { name: 'Cal.com settings' }));
@@ -1056,7 +1098,7 @@ describe('IntegrationsPage', () => {
 
     it('opens prefilled and saves only what was typed', async () => {
       const user = userEvent.setup();
-      const dialog = await openSettings(user);
+      const dialog = await reconnect(user);
 
       expect(within(dialog).getByLabelText('API Key')).toHaveAttribute(
         'placeholder',
@@ -1082,7 +1124,7 @@ describe('IntegrationsPage', () => {
 
     it('asks for the key before moving to a new base URL', async () => {
       const user = userEvent.setup();
-      const dialog = await openSettings(user);
+      const dialog = await reconnect(user);
       const baseUrl = within(dialog).getByLabelText('API Base URL (optional)');
       await user.clear(baseUrl);
       await user.type(baseUrl, 'https://api.cal.com/v1');
@@ -1131,7 +1173,7 @@ describe('IntegrationsPage', () => {
       vi.mocked(toast.error).mockClear();
     });
 
-    const openSettings = async (user: ReturnType<typeof userEvent.setup>) => {
+    const reconnect = async (user: ReturnType<typeof userEvent.setup>) => {
       renderPage();
       const card = await screen.findByTestId('integration-card-documenso');
       await user.click(within(card).getByRole('button', { name: 'Documenso settings' }));
@@ -1140,7 +1182,7 @@ describe('IntegrationsPage', () => {
 
     it('opens prefilled and saves only what was typed', async () => {
       const user = userEvent.setup();
-      const dialog = await openSettings(user);
+      const dialog = await reconnect(user);
 
       expect(within(dialog).getByLabelText('API Token')).toHaveAttribute(
         'placeholder',
@@ -1168,7 +1210,7 @@ describe('IntegrationsPage', () => {
 
     it('asks for the token before moving to a new base URL', async () => {
       const user = userEvent.setup();
-      const dialog = await openSettings(user);
+      const dialog = await reconnect(user);
       const baseUrl = within(dialog).getByLabelText('API Base URL (optional)');
       await user.clear(baseUrl);
       await user.type(baseUrl, 'https://app.documenso.com/api/v1');

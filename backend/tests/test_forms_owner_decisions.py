@@ -20,6 +20,7 @@ from app.models.forms import (
     FieldType,
     Form,
     FormField,
+    FormIntegration,
     FormStatus,
     FormSubmission,
     IntegrationType,
@@ -183,6 +184,38 @@ class TestARegistrationFormFollowsTheRsvpRules:
         assert error is None
         assert done.integration_result["event_registration"]["success"] is True
         assert await self._statuses(db_session, dept) == {dept.first: "going"}
+
+    async def test_the_override_leaves_the_forms_other_integrations_alone(
+        self, db_session, dept
+    ):
+        db_session.add(
+            FormIntegration(
+                form_id=dept.form.id,
+                organization_id=dept.org,
+                target_module="inventory",
+                integration_type=IntegrationType.EQUIPMENT_ASSIGNMENT,
+                field_mappings={},
+                is_active=True,
+            )
+        )
+        await db_session.commit()
+        await db_session.refresh(dept.form, ["integrations"])
+        assigned = {"success": True, "assignment_id": "a-1"}
+        assign = AsyncMock(return_value=assigned)
+        warning = AsyncMock(return_value="This session is for phase 2.")
+        with (
+            patch.object(FormsService, "_process_equipment_assignment", assign),
+            patch.object(EventService, "_evaluate_session_phase_warning", warning),
+        ):
+            submission, refused = await self._register(db_session, dept, dept.first)
+            assert refused["success"] is False
+            done, _ = await FormsService(db_session).reprocess_submission_integrations(
+                submission.id, dept.org, dept.form.id, override_phase_gate=True
+            )
+
+        assign.assert_awaited_once()
+        assert done.integration_result["equipment_assignment"] == assigned
+        assert done.integration_result["event_registration"]["success"] is True
 
 
 @pytest.mark.unit

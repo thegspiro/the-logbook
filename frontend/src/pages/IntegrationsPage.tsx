@@ -85,6 +85,12 @@ const WEBHOOK_EVENT_OPTIONS = [
   { value: 'shift.created', label: 'A shift is created' },
 ] as const;
 
+/** Whether a stored choice names only events that are no longer sent. */
+const sendsNoWebhookEvent = (chosen: unknown): boolean =>
+  Array.isArray(chosen) &&
+  chosen.length > 0 &&
+  !chosen.some((name) => WEBHOOK_EVENT_OPTIONS.some((option) => option.value === name));
+
 /** Event types the department feed can be limited to (backend EventType). */
 const ICAL_EVENT_TYPE_OPTIONS: readonly EventType[] = Object.values(EventType);
 
@@ -492,6 +498,10 @@ const IntegrationsPage: React.FC = () => {
   const [genericWebhookSecret, setGenericWebhookSecret] = useState('');
   /** Events the Generic Webhook is sent; none ticked means all of them. */
   const [webhookEventTypes, setWebhookEventTypes] = useState<string[]>([]);
+  // Sent only once changed: an empty list means every event, which a webhook
+  // whose only event was retired never chose.
+  const [webhookEventTypesChanged, setWebhookEventTypesChanged] = useState(false);
+  const [webhookSendsNothing, setWebhookSendsNothing] = useState(false);
   const [importFormat, setImportFormat] = useState('csv');
   const [sfInstanceUrl, setSfInstanceUrl] = useState('');
   const [sfClientId, setSfClientId] = useState('');
@@ -714,6 +724,8 @@ const IntegrationsPage: React.FC = () => {
         ? stored['event_types'].filter((e): e is string => WEBHOOK_EVENT_OPTIONS.some((option) => option.value === e))
         : []
     );
+    setWebhookEventTypesChanged(false);
+    setWebhookSendsNothing(sendsNoWebhookEvent(stored['event_types']));
     setImportFormat('csv');
     // Seeded from what is stored, so a save from Settings or a reconnection
     // does not put the sync direction, matching or auto-sync back to defaults.
@@ -803,7 +815,11 @@ const IntegrationsPage: React.FC = () => {
       case 'nemsis-export':
         return { state_code: stateCode, agency_id: agencyId };
       case 'generic-webhook':
-        return { url: genericWebhookUrl, secret: genericWebhookSecret, event_types: webhookEventTypes };
+        return {
+          url: genericWebhookUrl,
+          secret: genericWebhookSecret,
+          ...(webhookEventTypesChanged ? { event_types: webhookEventTypes } : {}),
+        };
       case 'epcr-import':
         return { import_format: importFormat };
       case 'ical':
@@ -1472,19 +1488,35 @@ const IntegrationsPage: React.FC = () => {
                       type="checkbox"
                       className="form-checkbox"
                       checked={webhookEventTypes.includes(option.value)}
-                      onChange={(e) =>
+                      onChange={(e) => {
+                        setWebhookEventTypesChanged(true);
                         setWebhookEventTypes((current) =>
                           e.target.checked
                             ? [...current, option.value]
                             : current.filter((value) => value !== option.value)
-                        )
-                      }
+                        );
+                      }}
                     />
                     <span className="text-theme-text-primary">{option.label}</span>
                     <code className="text-theme-text-muted text-xs">{option.value}</code>
                   </label>
                 ))}
               </div>
+              {webhookSendsNothing && !webhookEventTypesChanged && (
+                <div className="alert-warning mt-2 text-sm">
+                  <p>
+                    This webhook was set to an event that is no longer sent, so it receives nothing. Tick the events it
+                    should receive, or send it every event.
+                  </p>
+                  <button
+                    type="button"
+                    className="btn-secondary btn-sm mt-2"
+                    onClick={() => setWebhookEventTypesChanged(true)}
+                  >
+                    Send every event
+                  </button>
+                </div>
+              )}
               <p className="text-theme-text-muted mt-1 text-xs">
                 Leave all unticked to send every event. Each request carries the event name in its event_type field and
                 the X-Webhook-Event header.
