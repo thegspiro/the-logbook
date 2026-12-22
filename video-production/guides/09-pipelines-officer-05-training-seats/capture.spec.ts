@@ -135,7 +135,12 @@ const state = {
     { id: 'a-robin', person: ROBIN, position: 'officer' },
     { id: 'a-sam', person: SAM, position: 'firefighter' },
     { id: 'a-lee', person: LEE, position: 'firefighter' },
-  ].map((a) => ({ ...a, is_training: false, training_program_id: null, training_program_name: null })) as Seated[],
+  ].map((a) => ({
+    ...a,
+    is_training: false,
+    training_program_id: null,
+    training_program_name: null,
+  })) as Seated[],
 };
 const seatBodies: unknown[] = [];
 const assignBodies: Record<string, unknown>[] = [];
@@ -268,7 +273,11 @@ async function mock(page: Page) {
   await page.route('**/api/v1/scheduling/eligibility/positions**', (route) => {
     const url = new URL(route.request().url());
     if (url.pathname.endsWith('/bulk')) return json(route, { [SHIFT_ID]: [] });
-    return json(route, { positions: [], open_positions: [], is_excluded: false });
+    return json(route, {
+      positions: [],
+      open_positions: [],
+      is_excluded: false,
+    });
   });
   await page.route('**/api/v1/training/programs/programs**', (route) => json(route, []));
   await page.route(`**/api/v1/scheduling/shifts/${SHIFT_ID}/unavailable-members`, (route) =>
@@ -337,7 +346,10 @@ test('capture 09-pipelines-officer-05-training-seats', async ({ page }) => {
   const note = seats.getByText('Driver/Operator trainer needed.');
   const search = panel.getByRole('textbox', { name: 'Search members' });
   const picker = panel.getByRole('listbox', { name: 'Select a member' });
-  const assignButton = panel.getByRole('button', { name: 'Assign', exact: true });
+  const assignButton = panel.getByRole('button', {
+    name: 'Assign',
+    exact: true,
+  });
 
   const pickMember = async (person: Person) => {
     await tap(page, search);
@@ -363,7 +375,9 @@ test('capture 09-pipelines-officer-05-training-seats', async ({ page }) => {
     });
 
     await shot('tick', async () => {
-      const box = seats.getByRole('checkbox', { name: 'Driver/Operator training seat' });
+      const box = seats.getByRole('checkbox', {
+        name: 'Driver/Operator training seat',
+      });
       await page.waitForTimeout(600);
       await tap(page, box);
       await expect(box).toBeChecked();
@@ -384,12 +398,18 @@ test('capture 09-pipelines-officer-05-training-seats', async ({ page }) => {
       await tap(page, agree);
       await agree.waitFor({ state: 'hidden' });
       expect(seatBodies).toEqual([
-        { positions: [{ position: 'driver', in_place_of: 'firefighter' }], remove_assignment_id: 'a-lee' },
+        {
+          positions: [{ position: 'driver', in_place_of: 'firefighter' }],
+          remove_assignment_id: 'a-lee',
+        },
       ]);
     });
 
     await shot('board', async () => {
-      const candidate = panel.getByRole('button', { name: 'Assign someone as Driving Candidate', exact: true });
+      const candidate = panel.getByRole('button', {
+        name: 'Assign someone as Driving Candidate',
+        exact: true,
+      });
       await candidate.waitFor();
       await expect(panel.getByText(nameOf(LEE))).toHaveCount(0);
       await centre(page, candidate);
@@ -402,14 +422,20 @@ test('capture 09-pipelines-officer-05-training-seats', async ({ page }) => {
     });
 
     await shot('rule', async () => {
-      const driverSeat = panel.getByRole('button', { name: 'Assign someone as Driver Trainer', exact: true });
+      const driverSeat = panel.getByRole('button', {
+        name: 'Assign someone as Driver Trainer',
+        exact: true,
+      });
       await centre(page, driverSeat);
       await page.waitForTimeout(1200);
       await centre(page, note);
     });
 
     await shot('assign', async () => {
-      const driverSeat = panel.getByRole('button', { name: 'Assign someone as Driver Trainer', exact: true });
+      const driverSeat = panel.getByRole('button', {
+        name: 'Assign someone as Driver Trainer',
+        exact: true,
+      });
       await centre(page, driverSeat);
       await tap(page, driverSeat);
       await expect(panel.locator('#assign-position')).toHaveValue('driver');
@@ -430,7 +456,10 @@ test('capture 09-pipelines-officer-05-training-seats', async ({ page }) => {
     await shot(
       'refused',
       async () => {
-        const assignTrainee = panel.getByRole('button', { name: 'Assign someone as Driving Candidate', exact: true });
+        const assignTrainee = panel.getByRole('button', {
+          name: 'Assign someone as Driving Candidate',
+          exact: true,
+        });
         await centre(page, assignTrainee);
         await tap(page, assignTrainee);
         await expect(panel.locator('#assign-position')).toHaveValue('training:driver');
@@ -491,8 +520,12 @@ test('capture 09-pipelines-officer-05-training-seats', async ({ page }) => {
     });
 
     await shot('cards', async () => {
-      const driverCard = page.getByRole('combobox', { name: 'Driver/Operator trainer card' });
-      const officerCard = page.getByRole('combobox', { name: 'Officer trainer card' });
+      const driverCard = page.getByRole('combobox', {
+        name: 'Driver/Operator trainer card',
+      });
+      const officerCard = page.getByRole('combobox', {
+        name: 'Officer trainer card',
+      });
       await expect(driverCard).toHaveValue('driver_trainer');
       await expect(officerCard).toHaveValue('officer_trainer');
       await centre(page, page.getByText('Choose the qualification that makes a member a designated trainer'));
