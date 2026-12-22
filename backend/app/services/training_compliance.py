@@ -1600,7 +1600,11 @@ def _grade_member_requirement(
                 "expired", exp_comp, lapsed.expiration_date.isoformat(), **progress
             )
 
-        if required > 0 and meets_required_hours(total_hours, required):
+        # A target leave prorated down to nothing is met, as a shift or call
+        # target is: half a day left of an hour's requirement rounds to 0.00.
+        if (required > 0 and meets_required_hours(total_hours, required)) or (
+            base_required > 0 and required <= 0
+        ):
             return _ev("completed", latest_comp, latest_exp, **progress)
         elif total_hours > 0:
             return _ev("in_progress", latest_comp, latest_exp, **progress)

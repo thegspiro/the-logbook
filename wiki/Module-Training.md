@@ -2195,10 +2195,11 @@ template may have left since.
   edit (Update, Cancel, or deleting that submission) empties the form, so the
   next Submit does not file a second copy.
 - **Member Visibility Settings.** A refused save now says why.
-- **Decided, not yet built** (TR2-5 to TR2-9, owner decisions 2026-12-15, in
+- **Leave proration has no one-month floor** _(2026-12-22, TR2-5)_: a period
+  excused for all but part of a month owes only that part.
+- **Decided, not yet built** (TR2-6 to TR2-9, owner decisions 2026-12-15, in
   `docs/KNOWN_LIMITATIONS.md` → "Training — Decisions From App Review B18
-  Pass 6"): remove the one-month floor on leave proration so a fully excused
-  period counts as met; apply the tier's "Exempt from training requirements"
+  Pass 6"): apply the tier's "Exempt from training requirements"
   everywhere members are graded; send a self-report any active requirement
   would credit to review even under auto-approve; require a second officer
   for an officer's own created, imported or edited record (qualifications

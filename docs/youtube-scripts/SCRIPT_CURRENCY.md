@@ -213,8 +213,8 @@ described correctly; the per-department install is not narrated), 05 and 07
 `12-elections-01-setup` (shot "other-rules" shows the old menu) should use
 **Two-thirds**; narration and capture spec change together. Script 08's 8AN
 production note is out of date (#5223). `16-compliance-02-configure` says "a
-month leave covers entirely is always excused", which the one-month floor the
-owner decided (TR2-5) will contradict once it is built.
+month leave covers entirely is always excused", which holds now that the
+one-month floor is gone (TR2-5, built 2026-12-22); nothing to re-capture.
 
 **Checked, nothing needed:** 01 (rc.2 already), 04 (close-out override still
 logged with a reason; RSVP settings), 06 (waitlist and standing-shift beats),

@@ -3552,15 +3552,14 @@ Under every option, a month that leave covers entirely is excused in full. The
 rule applies to leaves of absence and training waivers alike, and to every
 hours, shift and call requirement on every screen above.
 
-> **A period excused in full is met; a period nearly excused still owes one
-> month's share.** When leave or waivers excuse every month of a
-> requirement's period — the whole of a monthly requirement's month, or a
-> whole annual period — the requirement counts as met and reads **Excused**.
-> A period that is excused for all but part of a month is still never reduced
-> below one month of its target: eleven and a half months on leave in a year
-> leaves one twelfth owed, not half of one _(noted 2026-11-27, TR2-5)_. The
-> project owner decided on 2026-12-15 to remove that floor; the "excused in
-> full" half is built, the rest is not yet.
+> **A period excused in full is met; a period nearly excused owes only what
+> is left.** When leave or waivers excuse every month of a requirement's
+> period — the whole of a monthly requirement's month, or a whole annual
+> period — the requirement counts as met and reads **Excused**. A period
+> excused for all but part of a month owes that part: under the **Half** or
+> **Proportional** option, eleven and a half months on leave in a year leaves
+> half of one twelfth owed _(2026-12-22, TR2-5; a whole twelfth was owed
+> before)_.
 
 **Example.** A member's leave covers February through April and May 1–14. The
 requirement is 36 hours a year.
@@ -4667,8 +4666,8 @@ the legend. The printed matrix marks it **Exc**, and the Compliance Report
 CSV and PDF print **Excused** _(2026-12-02; they printed **Met** before)_. Before, a member excused for
 the whole period still owed a twelfth of an annual target and showed as short,
 and a member excused from every session read **Complete**. A requirement with
-even part of one month left, or one session still charged, is graded as
-before. A session requirement with no session held yet still reads **No
+even part of one month left, or one session still charged, is graded on what
+is left. A session requirement with no session held yet still reads **No
 sessions held yet** and is not graded.
 
 ![A My Training hours requirement reads Excused for the whole period, with a grey clock, an Excused footer, and no progress bar.](./images/02-191-requirement-card-excused.png)

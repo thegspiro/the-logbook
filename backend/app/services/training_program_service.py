@@ -4084,7 +4084,14 @@ class TrainingProgramService:
                     else (requirement.required_hours, 0, 0)
                 )
                 progress.progress_percentage = min(
-                    100.0, (updates.progress_value / adj_required) * 100
+                    100.0,
+                    (
+                        (updates.progress_value / adj_required) * 100
+                        # Leave can excuse the whole enrollment, which leaves
+                        # nothing owed.
+                        if adj_required > 0
+                        else 100.0
+                    ),
                 )
             elif (
                 requirement.requirement_type == RequirementType.SHIFTS

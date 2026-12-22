@@ -1687,10 +1687,10 @@ the guide must be revisited when it is made.
   members at the tier are not graded. Only the member's own training report
   honours it.
 - **A whole month on leave** (TR2-5). Guide 02 said it is excused in full; the
-  one-month floor contradicts that for a monthly requirement and for a fully
-  excused period. _(2026-12-16)_ TR2-5 and TR2-6 were decided on 2026-12-15
-  (remove the floor; apply the tier exemption everywhere) and guide 02 says
-  so; both guides need revisiting again when the code is built.
+  one-month floor contradicted that. _(2026-12-22)_ The floor is removed and
+  guide 02 describes the code. TR2-6 (apply the tier exemption everywhere,
+  decided 2026-12-15) is not built; guides 01 and 02 need revisiting when it
+  is.
 - **When dues read Overdue** (FIN2-6). Guide 11 said the day after the due
   date in four places; the code makes it the due date itself. If the decision
   is to measure from the end of the due day, guide 11 and `wiki/Module-Finance`
@@ -12769,7 +12769,7 @@ promises that a month the leave covers entirely is always excused.
 "nothing required means met" rule, which shifts and calls already have), or
 change the documented promise.
 
-✅ **Owner decision 2026-12-15: remove the one-month floor; a fully excused period counts as met.** Partly built: a period excused in full counts as met and reads Excused (`fully_excused` in `training_waiver_service.py`, checked by `_excused_for_whole_period` in `training_compliance.py`). The floor itself is still in `adjust_required`, so a period excused for all but part of a month still owes one month's share. _(Status checked 2026-12-20.)_
+✅ **Owner decision 2026-12-15: remove the one-month floor; a fully excused period counts as met.** Built 2026-12-22: `adjust_required` in `training_waiver_service.py` has no floor, a period excused in full reads Excused (`fully_excused`), and an hours target that prorates to nothing is met.
 
 ### TR2-6 — "Exempt from training requirements" on a membership tier is read by one report
 

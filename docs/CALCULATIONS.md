@@ -495,7 +495,7 @@ month share     = 1 if all days in window are covered     (every rule)
                   or covered days / days in window        (rule "proportional")
                   or 0.5 for 15+ covered days, else 0     (rule "half")
 excused months  = sum of month shares in the window
-active months   = max(total months − excused months, 1)
+active months   = total months − excused months   (never below 0)
 adjusted target = base target × active months / total months
                   hours: rounded to 2 decimals
                   shifts, calls: rounded down to a whole number
@@ -511,8 +511,13 @@ adjusted target = base target × active months / total months
 - **Fully excused.** When leave covers every month of the window, an hours,
   shifts, calls or counted-evaluation requirement is met and labelled
   "Excused": it counts as met in the member's tally rather than leaving them
-  owing one month's share. The one-month floor in `adjust_required` applies
-  only to partly excused periods.
+  owing a share.
+- **No one-month floor** _(owner decision 2026-12-15, TR2-5)_. A period
+  excused for all but part of a month owes only that part: eleven and a half
+  months on leave in a year leaves half of one twelfth owed, where a floor of
+  one active month used to leave a whole twelfth. An hours target that
+  prorates to 0.00 is met, as a shift or call target that rounds down to
+  zero is.
 - A prorated shift or call target can round down to zero, which the member
   has already met.
 - Course-count targets are not prorated: two of four required courses is 50%

@@ -318,7 +318,7 @@ Certification requirements are not adjusted.
 
 ```
 adjusted target = target × (active months ÷ months in the window)
-active months   = months in the window − waived share (never less than 1)
+active months   = months in the window − waived share (never less than 0)
 ```
 
 For a rolling requirement, "months in the window" is the calendar months the
