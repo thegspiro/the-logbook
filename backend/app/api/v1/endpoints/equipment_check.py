@@ -251,8 +251,10 @@ async def get_template_apparatus(
 ):
     """List the apparatus a shared checklist can be filled in for.
 
-    Empty when the checklist was written for one apparatus.
+    Empty when the checklist was written for one apparatus. Not found for a
+    checklist the caller could not open, which would otherwise name its trucks.
     """
+    await get_template(template_id, db=db, current_user=current_user)
     return await TruckStockService(db).trucks_to_check(
         str(current_user.organization_id), template_id
     )

@@ -6,8 +6,9 @@ Records which checklists each shift owed (EC2-22; see
 
 * on a schedule, for every shift that has started, so the record is made while
   the checklists that applied are still the published ones; and
-* just before a checklist is unpublished or deleted, or a shift template's
-  checklist links change, so an edit between two scheduled runs is not missed.
+* just before and just after a checklist is published, changed or deleted, or a
+  shift template's checklist links change, so an edit between two scheduled
+  runs is not missed, nor one made in a shift's last minutes.
 
 A shift is settled again on each run while it is under way, because a
 checklist published during a shift is owed by it. Once it is over, its record

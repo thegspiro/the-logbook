@@ -4759,6 +4759,12 @@ class SchedulingService:
         # Whatever is left was unticked.
         for row in by_check_id.values():
             await self.db.delete(row)
+        await self.db.flush()
+        # A shift under way can end before the next scheduled recording, which
+        # leaves a finished shift alone, so a checklist linked now goes on it.
+        await EquipmentOccasionService(self.db).record(
+            str(organization_id), lookback_days=EDIT_LOOKBACK_DAYS
+        )
 
     async def get_templates(
         self, organization_id: UUID | str, active_only: bool = True

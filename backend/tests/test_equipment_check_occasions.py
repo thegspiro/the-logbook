@@ -269,6 +269,70 @@ class TestRecording:
         assert await service.record(str(fleet.org.id)) == 1
         assert await self._rows(db_session, shift) == ["Any Engine"]
 
+    async def _publish(self, db, fleet):
+        """Publish an end-of-shift checklist for Engine 1, as the builder does."""
+        checks = EquipmentCheckService(db)
+        bag = await checks.create_template(
+            str(fleet.org.id),
+            str(fleet.member.id),
+            {
+                "name": "Drug Bag",
+                "check_timing": "end_of_shift",
+                "apparatus_id": fleet.trucks[0].id,
+                "is_active": False,
+                "compartments": [
+                    {
+                        "name": "Bag",
+                        "items": [{"name": "Seal", "check_type": "pass_fail"}],
+                    }
+                ],
+            },
+        )
+        await checks.update_template(
+            str(bag.id), str(fleet.org.id), {"is_active": True}
+        )
+        return bag
+
+    async def test_publishing_records_the_shift_under_way(self, db_session, fleet):
+        """The shift can end before the next scheduled run, which leaves a
+        finished shift as it was recorded."""
+        shift = await _shift(db_session, fleet, hours_ago=2)
+        await EquipmentOccasionService(db_session).record(str(fleet.org.id))
+        await self._publish(db_session, fleet)
+        assert sorted(await self._rows(db_session, shift)) == [
+            "Drug Bag",
+            "Engine 1 Daily",
+        ]
+
+    async def test_publishing_adds_nothing_to_a_finished_shift(self, db_session, fleet):
+        # Not recorded yet when the checklist is published.
+        shift = await _shift(db_session, fleet, hours_ago=13)
+        await self._publish(db_session, fleet)
+        assert await self._rows(db_session, shift) == ["Engine 1 Daily"]
+
+    async def test_a_checklist_created_as_published_is_recorded(
+        self, db_session, fleet
+    ):
+        shift = await _shift(db_session, fleet, hours_ago=2)
+        await EquipmentOccasionService(db_session).record(str(fleet.org.id))
+        await EquipmentCheckService(db_session).create_template(
+            str(fleet.org.id),
+            str(fleet.member.id),
+            {
+                "name": "Drug Bag",
+                "check_timing": "end_of_shift",
+                "apparatus_id": fleet.trucks[0].id,
+                "is_active": True,
+                "compartments": [
+                    {
+                        "name": "Bag",
+                        "items": [{"name": "Seal", "check_type": "pass_fail"}],
+                    }
+                ],
+            },
+        )
+        assert "Drug Bag" in await self._rows(db_session, shift)
+
     async def test_a_checklist_published_mid_shift_is_added(self, db_session, fleet):
         shift = await _shift(db_session, fleet, hours_ago=2)
         service = EquipmentOccasionService(db_session)

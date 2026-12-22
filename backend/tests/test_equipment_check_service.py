@@ -120,6 +120,20 @@ class TestCloneCompartment:
 
 
 class TestUpdateTemplateApparatusValidation:
+    @pytest.fixture(autouse=True)
+    def _what_an_edit_records(self, service):
+        # Covered against the database in test_equipment_check_occasions.py and
+        # test_truck_stock.py.
+        with (
+            patch.object(service, "_record_occasions", AsyncMock()),
+            patch(
+                "app.services.equipment_check_service.TruckStockService"
+                ".move_with_checklist",
+                AsyncMock(),
+            ),
+        ):
+            yield
+
     async def test_foreign_apparatus_rejected(self, service, mock_db):
         template = MagicMock(is_active=False)
         with (

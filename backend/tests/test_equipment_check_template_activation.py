@@ -109,8 +109,9 @@ async def test_nested_create_rejects_invalid_publication_before_writing():
 
 @pytest.mark.asyncio
 async def test_activation_succeeds_after_blocking_configuration_is_complete():
-    db = SimpleNamespace(commit=AsyncMock())
+    db = SimpleNamespace(commit=AsyncMock(), flush=AsyncMock())
     service = EquipmentCheckService(db)
+    service._record_occasions = AsyncMock()
     template = SimpleNamespace(
         name="Engine check",
         is_active=False,
