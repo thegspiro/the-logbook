@@ -18041,7 +18041,7 @@ card.]**
 
 ## SHORT 8IW: Accounting for a Cash Advance
 
-**Length:** 52 seconds
+**Length:** 53 seconds
 **Extracted From:** Standalone (the handbook's "Accounting for an Advance
 (members)" and "Recording Returned Cash (Treasurer)", Finance)
 **Audience:** Every member; the Treasurer
@@ -18079,7 +18079,7 @@ twice.]**
 
 **[0:24 — SCREEN: Tap **Submit for Approval**. The toast "Expense report
 submitted for approval"; **Pending Approval**; under **Accounts for cash
-advance**: "$593.00 of this report is covered by the advance; the rest is
+advance**: "The advance covers all of this report, so nothing is
 reimbursed".]**
 
 > "Then tap Submit for Approval. The advance covers the whole report."
@@ -18155,12 +18155,12 @@ outstanding; no GET is left unmocked. The stand-in server applies the create
 schemas' limits, `assert_settleable`, the receipt and substantiation rules
 on submit, `_apply_advance`, `advance_balances` and `record_advance_return`'s
 refusals. The browser's clock runs from 10:00 on the capture day rather than
-standing still, so the toasts clear as they would. The covered line reads
-"the rest is reimbursed" even though nothing is left to reimburse here. The
-app has since been corrected to say the advance covers all of the report, so
-nothing is reimbursed; re-film shot 4 before publishing to match. Narration scored 1.00 on six lines, 0.97 on the
-balance line and 0.94 on the items line (the transcriber hears "At each
-expense"); the short runs 52 seconds with the end card.]**
+standing still, so the toasts clear as they would. Because the advance
+covers the whole report, the covered line reads "The advance covers all of
+this report, so nothing is reimbursed" (asserted word for word). Narration
+scored 1.00 on five lines, 0.97 on the balance line, 0.94 on the items line
+(the transcriber hears "At each expense") and 0.92 on the last line; the
+short runs 53 seconds with the end card.]**
 
 ---
 

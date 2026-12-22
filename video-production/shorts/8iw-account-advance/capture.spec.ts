@@ -929,7 +929,7 @@ test('capture 8iw-account-advance', async ({ page }) => {
       expect(state.submits).toEqual([null]);
       await expect(badge('Pending Approval')).toBeVisible();
       await expect(submit).toHaveCount(0);
-      const covered = main.getByText('$593.00 of this report is covered by the advance; the rest is reimbursed', {
+      const covered = main.getByText('The advance covers all of this report, so nothing is reimbursed', {
         exact: true,
       });
       await expect(covered).toBeVisible();
