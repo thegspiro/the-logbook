@@ -2925,7 +2925,7 @@ button to start a clearance by hand.
 > pool units that are not coming back, the note on the line is the record: they
 > stay recorded as issued, and do not count toward return reminders.
 
-> **What if I return the gear on the Members page instead?** The gear goes back,
+> **What if I return the gear from another page instead?** The gear goes back,
 > but the clearance line stays open. Resolve each line on the clearance instead;
 > it performs the return for you.
 
@@ -4033,8 +4033,10 @@ FF Garcia brings his gear to the station. Lt. Park resolves each line with
 **Work Gloves (3 pairs, pool item):**
 
 - He returns 2 pairs; 1 pair was used up.
-- A clearance line takes one decision, so Lt. Park returns the 2 pairs on
-  **Inventory Administration → Members** first, then resolves the line as
+- A clearance line takes one decision, so Lt. Park returns the 2 pairs first,
+  from the gloves' card on **Inventory Administration → Pool Items**. A dropped
+  member is not listed on **Members**, and their row on the card reads "Former
+  member", matched by quantity and issue date. Lt. Park then resolves the line as
   **Waived**, with the note "2 of 3 pairs returned; 1 used up." The used-up
   pair stays recorded as issued to him. Issued stock does not count toward
   return reminders or the former-members list.

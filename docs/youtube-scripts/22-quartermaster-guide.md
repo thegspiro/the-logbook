@@ -575,8 +575,10 @@ members; the Quartermaster position can't do it on day one, and doesn't see the
 former-members panel on the Members page. A clearance is due in 14 days by default. The
 former member is reminded about property they still hold at 30 and 90 days. They are
 archived automatically once the clearance is closed and nothing is outstanding. When
-only some units of a pool line come back, return those units on the Members page first,
-then resolve the line as Waived with a note. Pool units
+only some units of a pool line come back, return those units from Pool Items first
+(expand the item and press Return), then resolve the line as Waived with a note. The row
+reads "Former member" there, so match it by the quantity and the issue date; the Members
+page no longer lists somebody who was dropped. Pool units
 written off or waived stay recorded as issued to the member, but issued stock doesn't
 count toward the return reminders.]**
 
