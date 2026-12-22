@@ -3755,6 +3755,7 @@ async def update_screening_invoice(
             {
                 "invoice_id": invoice_id,
                 "fields": sorted(data.model_dump(exclude_unset=True)),
+                "changes": invoice.pop("audit_changes"),
                 **_visit_subjects(invoice["visits"]),
             },
         )
@@ -3817,11 +3818,15 @@ async def delete_screening_invoice(
     A paid invoice is refused with 400.
     """
     try:
-        await ScreeningInvoiceService(db).delete_invoice(
+        deleted = await ScreeningInvoiceService(db).delete_invoice(
             invoice_id, str(current_user.organization_id)
         )
         await _audit_invoice(
-            db, current_user, "deleted", {"invoice_id": invoice_id}, "warning"
+            db,
+            current_user,
+            "deleted",
+            {"invoice_id": invoice_id, **deleted},
+            "warning",
         )
         await db.commit()
     except Exception as e:

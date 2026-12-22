@@ -600,6 +600,61 @@ class TestTheEndpoints:
         params = inspect.signature(finance_ep.list_screening_visits).parameters
         assert set(params) == {"start", "end", "db", "current_user"}
 
+    async def test_an_edit_keeps_the_amounts_and_dates_it_replaced(
+        self, db_session, monkeypatch
+    ):
+        # A later edit or a deletion must not leave the log unable to say
+        # what was recorded: amount, status and dates go in from and to.
+        org = await _org(db_session)
+        invoice = await _open_invoice(db_session, org)
+        logged = []
+
+        async def _log(**kwargs):
+            logged.append(kwargs["event_data"])
+
+        monkeypatch.setattr(finance_ep, "log_audit_event", _log)
+        caller = _caller(org)
+        answer = await finance_ep.update_screening_invoice(
+            invoice["id"],
+            ScreeningInvoiceUpdate(
+                amount=Decimal("320.00"),
+                status="paid",
+                paid_on=date(2026, 12, 15),
+                notes="Corrected total",
+            ),
+            db=db_session,
+            current_user=caller,
+        )
+        await finance_ep.update_screening_invoice(
+            invoice["id"],
+            ScreeningInvoiceUpdate(status="open"),
+            db=db_session,
+            current_user=caller,
+        )
+        await finance_ep.delete_screening_invoice(
+            invoice["id"], db=db_session, current_user=caller
+        )
+
+        assert "audit_changes" not in answer
+        assert logged[0]["changes"] == {
+            "amount": {"from": "300.00", "to": "320.00"},
+            "status": {"from": "open", "to": "paid"},
+            "paid_on": {"from": None, "to": "2026-12-15"},
+        }
+        assert logged[1]["changes"] == {
+            "status": {"from": "paid", "to": "open"},
+            "paid_on": {"from": "2026-12-15", "to": None},
+        }
+        assert logged[2] == {
+            "invoice_id": invoice["id"],
+            "invoice_number": "INV-100",
+            "invoice_date": "2026-12-01",
+            "amount": "320.00",
+            "status": "open",
+            "paid_on": None,
+        }
+        assert "Corrected" not in str(logged)
+
     async def test_another_departments_invoice_is_a_404(self, db_session):
         org, other = await _org(db_session), await _org(db_session)
         invoice = await _open_invoice(db_session, other)

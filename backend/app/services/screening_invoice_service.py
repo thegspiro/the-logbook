@@ -411,6 +411,25 @@ class ScreeningInvoiceService:
         await self.db.refresh(invoice)
         return await self._current_detail(invoice)
 
+    @staticmethod
+    def _audit_state(invoice: ScreeningInvoice) -> Dict[str, Any]:
+        """The invoice's financial state, as the audit log keeps it.
+
+        The clinic's name and the notes are left out: the name is encrypted
+        at rest and links members to a clinic, and the notes are free text.
+        An edit to either is still recorded by field name.
+        """
+        status = invoice.status
+        return {
+            "invoice_number": invoice.invoice_number,
+            "invoice_date": (
+                invoice.invoice_date.isoformat() if invoice.invoice_date else None
+            ),
+            "amount": str(_money(invoice.amount)),
+            "status": getattr(status, "value", status),
+            "paid_on": invoice.paid_on.isoformat() if invoice.paid_on else None,
+        }
+
     async def update_invoice(
         self,
         invoice_id: str,
@@ -425,6 +444,7 @@ class ScreeningInvoiceService:
         invoice = await self._get(invoice_id, organization_id, for_update=True)
         if invoice is None:
             raise LookupError("Invoice not found")
+        before = self._audit_state(invoice)
         changes = data.model_dump(exclude_unset=True)
         status = changes.pop("status", None)
         paid_on = changes.pop("paid_on", None)
@@ -460,7 +480,15 @@ class ScreeningInvoiceService:
         apply_updates(invoice, changes, skip={"id", "organization_id"})
         await self._flush_unique(vendor, number)
         await self.db.refresh(invoice)
-        return await self._current_detail(invoice)
+        after = self._audit_state(invoice)
+        detail = await self._current_detail(invoice)
+        # Read off by the endpoint for its audit entry; not part of the answer.
+        detail["audit_changes"] = {
+            key: {"from": before[key], "to": after[key]}
+            for key in before
+            if before[key] != after[key]
+        }
+        return detail
 
     async def _lock_visits(self, invoice: ScreeningInvoice) -> Dict[str, Any]:
         """Lock the invoice's visits before it is marked paid.
@@ -494,11 +522,14 @@ class ScreeningInvoiceService:
             "unpriced_visits": sum(1 for c in costs if c is None),
         }
 
-    async def delete_invoice(self, invoice_id: str, organization_id: str) -> None:
+    async def delete_invoice(
+        self, invoice_id: str, organization_id: str
+    ) -> Dict[str, Any]:
         """Delete an open invoice; its visits go back to being unbilled.
 
         A paid invoice is a record of money spent and is refused: mark it
-        open first, which is itself a deliberate step.
+        open first, which is itself a deliberate step. Returns the deleted
+        invoice's financial state for the audit entry.
         """
         invoice = await self._get(invoice_id, organization_id, for_update=True)
         if invoice is None:
@@ -519,8 +550,10 @@ class ScreeningInvoiceService:
             .values(invoice_id=None)
             .execution_options(synchronize_session="fetch")
         )
+        state = self._audit_state(invoice)
         await self.db.delete(invoice)
         await self.db.flush()
+        return state
 
     async def set_charges(
         self,
