@@ -1,16 +1,20 @@
 """
 Tests for security-notification dispatch.
 
-Verifies that the in-app notification is recorded synchronously while the email
-is deferred to a FastAPI background task (rather than sent inline on the request
-path). Uses a stub DB session so no database is required.
+Verifies that a request queues both the in-app notification and the email as a
+background task and writes nothing on its own session (why is in
+``test_security_notice_lock.py``). Uses a stub DB session so no database is
+required.
 """
 
 from unittest.mock import AsyncMock, patch
 
 from fastapi import BackgroundTasks
 
-from app.utils.security_notifications import _send_security_email, notify_security_event
+from app.utils.security_notifications import (
+    deliver_security_notice,
+    notify_security_event,
+)
 
 
 class _StubDB:
@@ -38,7 +42,7 @@ def _user(email="member@example.com"):
 
 
 class TestSecurityNotifications:
-    async def test_records_in_app_and_queues_email(self):
+    async def test_request_queues_the_notice_and_writes_nothing_itself(self):
         db = _StubDB()
         bg = BackgroundTasks()
 
@@ -47,16 +51,37 @@ class TestSecurityNotifications:
             _user(),
             subject="Test subject",
             message="Test body",
+            action_url="/account",
             background_tasks=bg,
         )
 
-        # In-app notification recorded synchronously in the request transaction.
-        assert len(db.added) == 1
-        # Email deferred to the background task runner, not sent inline.
+        assert db.added == []
         assert len(bg.tasks) == 1
         task = bg.tasks[0]
-        assert task.func is _send_security_email
-        assert task.args == ("org1", "member@example.com", "Test subject", "Test body")
+        assert task.func is deliver_security_notice
+        assert task.args == (
+            "org1",
+            "u1",
+            "member@example.com",
+            "Test subject",
+            "Test body",
+            "/account",
+        )
+
+    async def test_to_email_overrides_the_account_address(self):
+        """An email change is reported to the address being replaced."""
+        bg = BackgroundTasks()
+
+        await notify_security_event(
+            _StubDB(),
+            _user(),
+            subject="x",
+            message="y",
+            background_tasks=bg,
+            to_email="previous@example.com",
+        )
+
+        assert [t.args[2] for t in bg.tasks] == ["previous@example.com"]
 
     async def test_no_email_queued_when_member_has_no_address(self):
         db = _StubDB()
@@ -70,11 +95,10 @@ class TestSecurityNotifications:
             background_tasks=bg,
         )
 
-        # Still records the in-app notification, but queues no email.
-        assert len(db.added) == 1
-        assert len(bg.tasks) == 0
+        # The in-app notice is still delivered, with no address to email.
+        assert [t.args[:3] for t in bg.tasks] == [("org1", "u1", None)]
 
-    async def test_send_email_false_skips_queue(self):
+    async def test_send_email_false_delivers_in_app_only(self):
         db = _StubDB()
         bg = BackgroundTasks()
 
@@ -87,8 +111,7 @@ class TestSecurityNotifications:
             send_email=False,
         )
 
-        assert len(db.added) == 1
-        assert len(bg.tasks) == 0
+        assert [t.args[:3] for t in bg.tasks] == [("org1", "u1", None)]
 
     async def test_inline_fallback_escapes_message_html(self):
         """AUTH-22: no ``background_tasks`` (the scheduled-task caller's shape)
@@ -122,5 +145,6 @@ class TestSecurityNotifications:
                 org=object(),  # non-None: skips the db.execute() org lookup
             )
 
+        assert len(db.added) == 1
         assert "<script>" not in captured["body_html"]
         assert "&lt;script&gt;" in captured["body_html"]
