@@ -69,6 +69,8 @@ def _weighted(pairs: Weighted) -> Optional[float]:
     total = sum(weight for weight, _ in pairs)
     if not total:
         return None
+    # Half-way always goes up. round() on the float sends 1.45 down and 2.45
+    # up, since neither is held exactly, and a grade range opens on x.5.
     return round_half_up(sum(weight * value for weight, value in pairs) / total, 1)
 
 
