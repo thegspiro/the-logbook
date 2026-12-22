@@ -300,6 +300,14 @@ export const EventEditPage: React.FC = () => {
     // The form defaults is_draft to false, so leaving it out made every save
     // of a draft publish it.
     is_draft: event.is_draft ?? false,
+    // Restated as loaded, so a save that changes none of them is no change
+    // to who can see the event.
+    is_restricted: event.is_restricted ?? false,
+    attendance_mode: event.attendance_mode ?? 'in_person',
+    virtual_meeting_url: event.virtual_meeting_url ?? '',
+    audience_position_ids: event.audience_position_ids ?? [],
+    audience_added_member_ids: event.audience_added_member_ids ?? [],
+    audience_removed_member_ids: event.audience_removed_member_ids ?? [],
   };
 
   // A later occurrence carries the pattern and nothing else of the series

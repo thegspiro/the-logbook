@@ -15,6 +15,7 @@ import { DetailsSection } from './sections/DetailsSection';
 import { ScheduleSection } from './sections/ScheduleSection';
 import { LocationSection } from './sections/LocationSection';
 import { StaffingSection } from './sections/StaffingSection';
+import { AudienceSection } from './sections/AudienceSection';
 import { AttendanceSection } from './sections/AttendanceSection';
 import { RsvpSection } from './sections/RsvpSection';
 import { CheckInSection } from './sections/CheckInSection';
@@ -65,6 +66,9 @@ export const EventFormView: React.FC<EventFormViewProps> = ({
     <LocationSection model={model} />
 
     <hr className="border-theme-surface-border" />
+
+    {/* === Who can see it (draws its own rule) === */}
+    <AudienceSection model={model} />
 
     {/* === Volunteer signup sheet (new outreach events; draws its own rule) === */}
     <StaffingSection model={model} />

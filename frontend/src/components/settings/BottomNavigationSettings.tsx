@@ -64,8 +64,8 @@ export const BottomNavigationSettings: React.FC = () => {
 
   return (
     <div>
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <div>
+      <div className="split-row mb-3 gap-3 sm:items-center">
+        <div className="split-row-main">
           <h3 className="text-theme-text-primary text-base font-semibold">Phone navigation bar</h3>
           <p className="text-theme-text-muted mt-1 text-sm">
             Choose the two tabs beside Add on the bar at the bottom of the screen on a phone. Saved to your account, so
