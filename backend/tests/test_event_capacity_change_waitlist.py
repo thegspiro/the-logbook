@@ -178,6 +178,19 @@ class TestUpdateEventMovesTheWaitlist:
 
         service.admit_from_waitlist.assert_not_awaited()
 
+    async def test_allowing_guests_again_admits_the_parties_held_for_them(
+        self, quiet_update
+    ):
+        event = _event(10)
+        event.allow_guests = False
+        service = quiet_update(event)
+
+        await service.update_event(
+            "e1", "org-1", EventUpdate(allow_guests=True), "editor"
+        )
+
+        service.admit_from_waitlist.assert_awaited_once_with("e1", "org-1")
+
     async def test_the_event_is_reread_with_its_room_after_admission(
         self, quiet_update
     ):
@@ -251,6 +264,35 @@ class TestSeriesEditMovesEachWaitlist:
         assert [call.args for call in service.admit_from_waitlist.await_args_list] == [
             ("e1", "org-1"),
             ("e2", "org-1"),
+        ]
+
+    async def test_allowing_guests_again_reaches_each_occurrence(self):
+        occurrences = [_event(10), _event(10)]
+        occurrences[1].id = "e2"
+        for occurrence in occurrences:
+            occurrence.allow_guests = False
+            occurrence.recurrence_parent_id = None
+            occurrence.event_type = "social"
+        series = MagicMock()
+        series.scalars.return_value.all.return_value = occurrences
+        service = EventService(_db([_one(occurrences[0]), series]))
+        service.event_credits_training = MagicMock(return_value=False)
+        service._follow_training_changes = AsyncMock(return_value=None)
+        service._reconfirm_waiver_requests_if_moved = AsyncMock(return_value=[])
+        service._reverse_pipeline_after_commit = AsyncMock()
+        service._send_waiver_notices = AsyncMock()
+        service._retry_moved_sheet_waitlists = AsyncMock()
+        service.admit_from_waitlist = AsyncMock(return_value=0)
+
+        await service.update_future_events(
+            "e1", "org-1", EventUpdate(allow_guests=True), "editor"
+        )
+
+        assert [
+            call.args[0] for call in service.admit_from_waitlist.await_args_list
+        ] == [
+            "e1",
+            "e2",
         ]
 
 

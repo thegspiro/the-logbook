@@ -147,6 +147,11 @@ class TestAssigneeReminders:
 
         assert await _run(world) == 1
         assert _sent_to(mail) == [world.assignee.email]
+        # The draft it was carried to is not named to a member who may not
+        # read it.
+        for part in ("html_body", "text_body"):
+            assert "Order hose" in mail.await_args.kwargs[part]
+            assert "Next month" not in mail.await_args.kwargs[part]
 
     async def test_an_item_outside_the_window_is_left_alone(self, world, mail):
         await _approved(world, [_item("Later", world.assignee, 10)])

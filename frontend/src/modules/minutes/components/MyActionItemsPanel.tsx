@@ -80,7 +80,9 @@ export const MyActionItemsPanel: React.FC = () => {
               <p className="text-theme-text-muted text-xs">
                 {/* An item carried forward is theirs at once, but members
                     cannot open minutes until they are approved. */}
-                {item.minutes_status === 'approved' ? (
+                {!item.minutes_title ? (
+                  'From minutes you cannot open'
+                ) : item.minutes_status === 'approved' ? (
                   <Link to={`/minutes/${item.minutes_id}`} className="text-blue-600 hover:text-blue-800">
                     {item.minutes_title}
                   </Link>

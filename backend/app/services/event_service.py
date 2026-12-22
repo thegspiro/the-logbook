@@ -419,6 +419,11 @@ class SeriesPhaseGateWarning(Exception):
 # tell that refusal apart without matching the whole sentence.
 CHECK_IN_CLOSED_PREFIX = "Check-in has closed for this event."
 
+# How far ahead a rolling series looks for its first date. A yearly pattern
+# can skip years: a month has a 5th Monday at most six years apart, twelve
+# across a century that is not a leap year.
+ROLLING_FIRST_DATE_SEARCH = timedelta(days=366 * 12)
+
 CHECK_OUT_CLOSED = (
     "This event has ended, so there is no need to check out. Your attendance "
     "counts to the end of the event."
@@ -1630,6 +1635,7 @@ class EventService:
         old_end = event.end_datetime
         cap_sent = "max_attendees" in update_data
         old_cap = event.max_attendees if cap_sent else None
+        took_guests = event.allow_guests
         seats_before = (
             await self.seat_holders([event])
             if audience or "is_restricted" in update_data
@@ -1642,7 +1648,9 @@ class EventService:
             [event], audience, organization_id, updated_by
         )
         self._forget_sent_reminders_if_moved(event, old_start)
-        capacity_opened = cap_sent and self._capacity_opened(old_cap, event)
+        capacity_opened = (
+            cap_sent and self._capacity_opened(old_cap, event)
+        ) or self._guests_allowed_again(took_guests, event)
         if seats_before is not None:
             freed = await self.settle_seats_after_audience_change([event], seats_before)
             capacity_opened = capacity_opened or bool(freed)
@@ -2324,6 +2332,7 @@ class EventService:
             previous_times.append((event, old_start, event.end_datetime))
             cap_sent = "max_attendees" in update_data
             old_cap = event.max_attendees if cap_sent else None
+            took_guests = event.allow_guests
             for field, value in update_data.items():
                 if field == "custom_fields":
                     value = self._with_own_lifecycle_markers(event, value)
@@ -2346,7 +2355,9 @@ class EventService:
                 await self._move_own_staffing(event, organization_id)
             # After the move: whether an occurrence has ended is judged at
             # the times this save leaves it with, not the ones it had.
-            if cap_sent and self._capacity_opened(old_cap, event):
+            if (
+                cap_sent and self._capacity_opened(old_cap, event)
+            ) or self._guests_allowed_again(took_guests, event):
                 capacity_opened.append(str(event.id))
             self._forget_sent_reminders_if_moved(event, old_start)
             if "rsvp_deadline" in timing:
@@ -4615,6 +4626,17 @@ class EventService:
         if new_cap and new_cap <= old_cap:
             return False
         return EventService._may_admit(event)
+
+    @staticmethod
+    def _guests_allowed_again(took_guests: Optional[bool], event: Event) -> bool:
+        """Whether a save let in the parties EV2-80 holds on the waitlist: one
+        with guests is passed over while the event takes none, so a seat may
+        already be open for it."""
+        return (
+            not took_guests
+            and bool(event.allow_guests)
+            and EventService._may_admit(event)
+        )
 
     async def settle_seats_after_position_changes(self) -> int:
         """After a commit that changed positions: settle the seats it moved
@@ -8564,14 +8586,6 @@ class EventService:
         except ValueError as exc:
             return [], str(exc)
 
-        # Rolling recurrence: auto-set end date to 12 months from start
-        if rolling_recurrence and not recurrence_end_date:
-            # 365 days counting the start: a calendar year on, inclusive, was
-            # 366 occurrences of a daily series (367 across a leap day) and
-            # always over the cap; and `replace(year + 1)` raised on Feb 29.
-            start = event_data["start_datetime"]
-            recurrence_end_date = start + timedelta(days=364)
-
         # Validate the client-supplied location belongs to the caller's org
         # (same guard as create_event): without it a foreign location_id is
         # stored on every occurrence and leaks that org's location name back
@@ -8623,6 +8637,28 @@ class EventService:
 
         # Generate occurrence dates
         tz = await resolve_scheduling_timezone(self.db, organization_id)
+        # Rolling recurrence: auto-set end date to 12 months from start
+        if rolling_recurrence and not recurrence_end_date:
+            # 365 days counting the start: a calendar year on, inclusive, was
+            # 366 occurrences of a daily series (367 across a leap day) and
+            # always over the cap; and `replace(year + 1)` raised on Feb 29.
+            start = event_data["start_datetime"]
+            recurrence_end_date = start + timedelta(days=364)
+            # "4th Monday of July" entered the day after one can next fall
+            # more than a year on. The series needs that first date to exist:
+            # the job that extends it steps from the latest occurrence.
+            start_wall = _wall_time(start, tz)
+            first = self._first_fitting_start(
+                start_wall,
+                recurrence_pattern,
+                start_wall + ROLLING_FIRST_DATE_SEARCH,
+                recurrence_custom_days,
+                recurrence_weekday,
+                recurrence_week_ordinal,
+                recurrence_month,
+            )
+            if first is not None:
+                recurrence_end_date = max(recurrence_end_date, _stored_time(first, tz))
         occurrences = self._generate_recurrence_dates(
             timezone_=tz,
             start_datetime=event_data["start_datetime"],
