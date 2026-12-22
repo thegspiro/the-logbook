@@ -204,7 +204,11 @@ A fiscal year defines the accounting period for your department. All budgets, pu
 4. Set the **Start Date** and **End Date**.
 5. Select **Create**.
 
-The new fiscal year is created in **Draft** status.
+The new fiscal year is created in **Draft** status and listed first. It
+starts in the **Taking requests** stage with no request deadline, so its row
+reads **Requests open** and line owners can make budget requests for it at
+once (see [Planning Next Year](#planning-next-year-treasurer)). Nothing checks
+that it does not overlap another year's dates.
 
 _(2026-11-16)_ A missing name or date is named under its box before anything
 is sent, and so is an **End Date** before the **Start Date** ("The end date
@@ -335,7 +339,7 @@ _(2026-12-01)_ Switching **Fiscal year** while the list is loading now shows the
 | Editing a locked fiscal year                           | Not permitted -- the system rejects modifications with "Fiscal year is locked and cannot be modified" |
 | Setting a request deadline on an active or closed year | Not permitted -- "The request deadline can only be set while the fiscal year is a draft."             |
 | Copying lines into an active year                      | Not permitted -- **Start from last year** only copies into a draft year that is not locked            |
-| Deleting a fiscal year that has requests               | Not permitted                                                                                         |
+| Deleting a fiscal year                                 | Not possible -- there is no delete for a fiscal year, with or without requests                        |
 
 ---
 

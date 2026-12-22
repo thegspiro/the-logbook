@@ -4112,6 +4112,16 @@
       "heading": "## API Endpoints"
     }
   ],
+  "8ir-create-fiscal-year": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Creating a Fiscal Year"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Pages"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

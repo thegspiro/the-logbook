@@ -17572,3 +17572,75 @@ column and `_check_opportunity`. The handbook called Retire and Reinstate
 buttons by name; on screen they are icons, and it was corrected with this
 short. Programs, agencies and amounts are invented. Narration scored 1.00 on
 all six lines; the short runs 43 seconds with the end card.]**
+
+---
+
+## SHORT 8IR: Creating a Fiscal Year
+
+**Length:** 35 seconds
+**Extracted From:** Standalone (the handbook's "Creating a Fiscal Year",
+Finance)
+**Audience:** Treasurers and finance managers
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, **Finance Settings**. Under **Fiscal Years**, this
+year, **FY 2026**, **Active**, 1/1/2026 - 12/31/2026. Tap **New Fiscal
+Year**.]**
+
+> "Next year needs its own fiscal year before it can have a budget. In Finance
+> Settings, tap New Fiscal Year."
+
+**[0:07 — SCREEN: **Create Fiscal Year**: **Name** typed as FY 2027; **Start
+Date** set to 01/01/2027.]**
+
+> "Give it a name, and set the start date to the first of January."
+
+**[0:11 — SCREEN: **End Date** set to 12/31/2026; tap **Create**. Under the
+box: "The end date cannot be before the start date."]**
+
+> "Set an end date before the start, and Create stops you: the end date can't
+> be before the start date."
+
+**[0:18 — SCREEN: **End Date** corrected to 12/31/2027; tap **Create**. The
+toast "Fiscal year created"; **FY 2027**, **Draft**, 1/1/2027 - 12/31/2027,
+heads the list.]**
+
+> "Fix the end date, and tap Create. The new year is listed first, as a Draft."
+
+**[0:23 — SCREEN: The new row: **Taking requests**, "No request deadline",
+**Requests open**, **Review requests**, **Start leadership review**.]**
+
+> "It opens taking budget requests from line owners. Its lines can be spent
+> against once the board adopts it and you start the year."
+
+**Production:** new footage, on a phone. The page is
+`FiscalYearSettingsPage.tsx` and the dialog its `CreateFYModal`; **Finance
+Settings** and `POST /finance/fiscal-years` both need **finance.manage**. The
+dialog names a missing name or date, and an end date before the start, under
+its box before anything is sent; the server refuses a backwards year too
+(`_refuse_backwards_year`, "A fiscal year's end date cannot be before its
+start date."), but does not check for overlapping years.
+`FinanceService.create_fiscal_year` makes the year a draft in the requests
+stage, and `requests_open` reads a draft in that stage with no deadline as
+open. Starting the year needs the board's adoption recorded first
+(`activate_fiscal_year`), which is reached through leadership and board
+review, so it is not shown here.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8ir-create-fiscal-year`). The
+years are built from the capture day: this calendar year is the active one,
+and the new one is next calendar year (FY 2027 when filmed). The slip is
+typed as this year's December 31. Asserted: the active row before; the
+field error word for word with the focus on **End Date** and no request
+sent; exactly one write, `POST /finance/fiscal-years` with exactly `{name,
+startDate, endDate}` as `YYYY-MM-DD` dates; the toast "Fiscal year created";
+the new row first, badged Draft, with its dates, **Taking requests**, "No
+request deadline", **Requests open** and **Start leadership review**, and no
+**Start the year**; no GET is left unmocked. The stand-in server applies
+`FiscalYearCreate`'s fields and limits and the service's backwards-year
+refusal, and answers 201 with the row `fiscal_year_rows` builds. Adoption was
+left out: it is not one step from a new draft. The handbook's "Creating a
+Fiscal Year" did not say a new year opens taking requests or that overlaps
+are not checked, and its Edge Cases said deleting a year with requests is
+refused when no year can be deleted at all; both were corrected with this
+short. Narration scored 1.00 on all five lines; the short runs 35 seconds
+with the end card.]**
