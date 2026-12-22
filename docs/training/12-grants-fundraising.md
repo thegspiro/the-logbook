@@ -874,8 +874,9 @@ business and organization that supports the department.
 2. Fill in the name, email, phone and address, and the **Donor Type**:
    Individual, Business, Foundation, Government or Other.
 3. Names depend on the type. An **Individual** needs a first and last name.
-   Any other type (Business, Foundation, Government, Other) needs only the
-   **Organization Name**; a contact is optional. The list sorts an
+   Any other type (Business, Foundation, Government, Other) needs the
+   **Organization Name** or a contact's first and last name, so the
+   organization's name alone will do; the contact is optional. The list sorts an
    organization by its name among the surnames and leads with that name when
    there is no contact.
 4. Select **Save Donor**. A missing or refused field is flagged on the field

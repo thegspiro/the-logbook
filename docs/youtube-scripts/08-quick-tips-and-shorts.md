@@ -15907,3 +15907,83 @@ server applies `_validate_step_approver`'s position check and
 scored 0.95 on the first line and 1.00 on the other four; the short runs 39
 seconds with the end card. Re-rendered 2026-12-22 after the chain header was
 fixed: its name had been squeezed to a word a line on a phone.]**
+
+---
+
+## SHORT 8HY: A Business Donor Needs No Contact Name
+
+**Length:** 48 seconds
+**Extracted From:** Standalone (the handbook's "Creating a Donor Record",
+Grants & Fundraising)
+**Audience:** Fundraising officers and anyone who keeps the department's donor
+list
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, **Grants & Fundraising → Donors**, three individual
+donors listed; tap **Add Donor**.]**
+
+> "When a business gives to the department, there may be no person to name.
+> Open the Donors page, and tap Add Donor."
+
+**[0:07 — SCREEN: The **New Donor** form, **Donor Type** Individual; **First
+Name \*** and **Last Name \*** carry the required star.]**
+
+> "The type of donor starts at Individual, and an individual needs a first and
+> last name. Both are marked required."
+
+**[0:14 — SCREEN: **Donor Type** changed to Business; the names relabel to
+**Contact First Name** and **Contact Last Name**, with no star, and
+**Organization Name** appears below the type.]**
+
+> "Change the type of donor to Business. The names become an optional contact,
+> and an Organization Name box appears."
+
+**[0:21 — SCREEN: **Save Donor** with everything blank; under **Organization
+Name**: "Enter the organization's name, or a contact's first and last
+name."]**
+
+> "Save with nothing filled in, and the form asks for the organization's name,
+> or the first and last name of a contact."
+
+**[0:28 — SCREEN: **Organization Name** Oakville Lumber & Supply typed; the
+contact boxes left empty.]**
+
+> "Enter the organization's name, and leave the contact empty. Foundation,
+> Government and Other work the same way."
+
+**[0:35 — SCREEN: **Save Donor**; "Donor added"; the list now reads Avery
+Dunn, Lena Marchetti, Oakville Lumber & Supply (**Business**, $0.00), Tobias
+Wren.]**
+
+> "At the foot of the form, tap Save Donor. The new donor is listed by its
+> organization name, sorted among the surnames."
+
+**Production:** new footage. The form is the inline **New Donor** form on
+`DonorsPage.tsx`, opened by **Add Donor** (shown only with
+**fundraising.manage**, the gate on `POST /grants/donors`). An individual needs
+both names; any other type needs the organization's name or a contact's first
+and last name (`handleSubmit` on the page, and
+`FundraisingService.check_donor_name` on the server). A create sends every
+field the form owns, a blank one as `null`. `list_donors` orders by
+`COALESCE(last_name, company_name)`, then first name, and the Name column leads
+with the person's name, else the organization's.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8hy-business-donor`). Filmed as
+planned, with one beat added: a blank **Save Donor** on Business, which shows
+that the organization's name is not strictly required — a contact's full name
+alone is accepted too — so **Organization Name** carries no star. The handbook
+said any other type "needs only the Organization Name"; corrected to say
+either will do. The narration says "the type of donor" rather than "Donor
+Type", which the voice ran together as "donut type", and "Open the Donors page,
+and tap Add Donor" rather than "On Donors, tap the Add Donor button" (0.90 in
+six takes). Asserted: the stars and `aria-required` on the individual's names
+and not on the contact's; the blank save's message word for word, sending
+nothing; exactly one write, `POST /grants/donors` with exactly `{firstName:
+null, lastName: null, email: null, phone: null, donorType: "business",
+companyName: "Oakville Lumber & Supply", addressLine1: null, city: null, state:
+null, postalCode: null}`; the list in the order Dunn, Marchetti, Oakville
+Lumber & Supply, Wren; no GET is left unmocked. The stand-in server applies
+`DonorBase`'s field limits, `check_donor_name` and `list_donors`' order. The
+donors, addresses and figures are invented. Narration scored 0.95 on the first
+line and 1.00 on the other five; the short runs 48 seconds with the end
+card.]**
