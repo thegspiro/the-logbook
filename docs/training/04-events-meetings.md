@@ -3869,6 +3869,8 @@ on draft minutes were reminded and overdue ones were not.
 **When the minutes are adopted**, each assignee is emailed about their items.
 _(2026-11-26)_ The email lists only items still open, so minutes reopened and
 adopted again do not re-send finished or cancelled items.
+_(2026-12-22)_ An item already emailed to its assignee is not emailed again
+either; one given to somebody else in between is emailed to them.
 
 **Reopening an item.** Setting a completed meeting item back to open or in
 progress clears its completion date _(2026-11-26)_.

@@ -970,10 +970,16 @@ describe('EquipmentCheckForm quantity seeding', () => {
       await user.click(screen.getByRole('button', { name: /^Replace$/ }));
 
       await waitFor(() =>
-        expect(mockSwapItemLot).toHaveBeenCalledWith('ti-1', 'inv-lot-1', 1, {
-          disposition: expected,
-          deployedLotId: 'dl-old',
-        })
+        expect(mockSwapItemLot).toHaveBeenCalledWith(
+          'ti-1',
+          'inv-lot-1',
+          1,
+          {
+            disposition: expected,
+            deployedLotId: 'dl-old',
+          },
+          'app-1'
+        )
       );
     });
 
@@ -1012,9 +1018,15 @@ describe('EquipmentCheckForm quantity seeding', () => {
       // No deployedLotId: there is no row to name, and the disposition alone
       // is what tells the server this is a replacement.
       await waitFor(() =>
-        expect(mockSwapItemLot).toHaveBeenCalledWith('ti-1', 'inv-lot-1', 1, {
-          disposition: 'awaiting_exchange',
-        })
+        expect(mockSwapItemLot).toHaveBeenCalledWith(
+          'ti-1',
+          'inv-lot-1',
+          1,
+          {
+            disposition: 'awaiting_exchange',
+          },
+          'app-1'
+        )
       );
     });
 
@@ -1057,7 +1069,7 @@ describe('EquipmentCheckForm quantity seeding', () => {
 
       await user.click(screen.getByRole('button', { name: /^Swap in$/ }));
 
-      await waitFor(() => expect(mockSwapItemLot).toHaveBeenCalledWith('ti-1', 'inv-lot-1', 1, undefined));
+      await waitFor(() => expect(mockSwapItemLot).toHaveBeenCalledWith('ti-1', 'inv-lot-1', 1, undefined, 'app-1'));
     });
   });
 

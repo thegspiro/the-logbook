@@ -275,3 +275,44 @@ class TestDeactivatedOrganization:
         await run_action_item_reminders(db_session)
 
         assert await _notification_count(db_session, assignee.id) == 0
+
+
+class TestTheTaskRunningTwiceInOneDay:
+    """MM6-22: a second run on the same day rings no second bell."""
+
+    async def test_a_minutes_item_is_belled_once(self, db_session):
+        assignee = await _minutes_item(
+            db_session, "approved", MinutesActionItemStatus.PENDING.value
+        )
+
+        await run_action_item_reminders(db_session)
+        await run_action_item_reminders(db_session)
+
+        assert await _notification_count(db_session, assignee.id) == 1
+
+    async def test_a_meeting_item_is_belled_once(self, db_session):
+        org = await _make_org(db_session)
+        assignee = await _make_user(db_session, org)
+        meeting = Meeting(
+            organization_id=org.id,
+            title="Monthly Business Meeting",
+            meeting_date=org_today(org),
+        )
+        db_session.add(meeting)
+        await db_session.flush()
+        db_session.add(
+            MeetingActionItem(
+                meeting_id=meeting.id,
+                organization_id=org.id,
+                description="Inspect ladder truck",
+                assigned_to=assignee.id,
+                due_date=org_today(org) + timedelta(days=1),
+                status=ActionItemStatus.OPEN.value,
+            )
+        )
+        await db_session.flush()
+
+        await run_action_item_reminders(db_session)
+        await run_action_item_reminders(db_session)
+
+        assert await _notification_count(db_session, assignee.id) == 1

@@ -570,28 +570,29 @@ _(corrected 2026-10-04)_.
 All routes under `/api/v1/medical-supplies`. Every one accepts the domain
 permission **or** the broad equivalent.
 
-| Method   | Path                        | Permission |
-| -------- | --------------------------- | ---------- |
-| `GET`    | `/categories`               | view       |
-| `POST`   | `/categories`               | manage     |
-| `PATCH`  | `/categories/{category_id}` | manage     |
-| `DELETE` | `/categories/{category_id}` | manage     |
-| `GET`    | `/items`                    | view       |
-| `GET`    | `/items/{item_id}`          | view       |
-| `POST`   | `/items`                    | manage     |
-| `POST`   | `/items/create-if-absent`   | manage     |
-| `PATCH`  | `/items/{item_id}`          | manage     |
-| `POST`   | `/items/{item_id}/retire`   | manage     |
-| `GET`    | `/items/{item_id}/lots`     | view       |
-| `POST`   | `/items/{item_id}/lots`     | manage     |
-| `POST`   | `/lots/bulk`                | manage     |
-| `PATCH`  | `/lots/{lot_id}`            | manage     |
-| `DELETE` | `/lots/{lot_id}`            | manage     |
-| `GET`    | `/lots/expiring`            | view       |
-| `GET`    | `/recalls`                  | view       |
-| `POST`   | `/recalls`                  | manage     |
-| `POST`   | `/recalls/{recall_id}/lift` | manage     |
-| `GET`    | `/summary`                  | view       |
+| Method   | Path                               | Permission |
+| -------- | ---------------------------------- | ---------- |
+| `GET`    | `/categories`                      | view       |
+| `POST`   | `/categories`                      | manage     |
+| `PATCH`  | `/categories/{category_id}`        | manage     |
+| `DELETE` | `/categories/{category_id}`        | manage     |
+| `GET`    | `/items`                           | view       |
+| `GET`    | `/items/{item_id}`                 | view       |
+| `POST`   | `/items`                           | manage     |
+| `POST`   | `/items/create-if-absent`          | manage     |
+| `PATCH`  | `/items/{item_id}`                 | manage     |
+| `POST`   | `/items/{item_id}/retire`          | manage     |
+| `GET`    | `/items/{item_id}/lots`            | view       |
+| `POST`   | `/items/{item_id}/lots`            | manage     |
+| `GET`    | `/items/{item_id}/stock-movements` | manage     |
+| `POST`   | `/lots/bulk`                       | manage     |
+| `PATCH`  | `/lots/{lot_id}`                   | manage     |
+| `DELETE` | `/lots/{lot_id}`                   | manage     |
+| `GET`    | `/lots/expiring`                   | view       |
+| `GET`    | `/recalls`                         | view       |
+| `POST`   | `/recalls`                         | manage     |
+| `POST`   | `/recalls/{recall_id}/lift`        | manage     |
+| `GET`    | `/summary`                         | view       |
 
 `/summary` reports counts for the landing page. **Low stock is judged against
 the item's own reorder point**, not a global threshold — the department's floor

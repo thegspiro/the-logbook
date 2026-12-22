@@ -1327,6 +1327,8 @@ export interface CheckLogEntry {
   templateId: string;
   templateName: string;
   checkTiming: string;
+  /** Which revision of the checklist this check was judged against. */
+  templateRevision?: number | null;
   status: CheckOutcome;
   checkedAt?: string;
   checkedBy?: string;

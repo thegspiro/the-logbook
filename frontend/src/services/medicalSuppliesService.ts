@@ -24,6 +24,7 @@ import type {
   InventoryLotBulkEntry,
   InventoryLotCreate,
   InventoryLotUpdate,
+  StockMovementPage,
 } from './eventServices';
 
 /**
@@ -364,6 +365,12 @@ export const medicalSuppliesService = {
 
   async getItemLots(itemId: string): Promise<InventoryLot[]> {
     const response = await api.get<InventoryLot[]>(`/medical-supplies/items/${itemId}/lots`);
+    return response.data;
+  },
+
+  /** Every change to the item's on-hand stock, newest first. */
+  async getStockMovements(itemId: string, params: { skip: number; limit: number }): Promise<StockMovementPage> {
+    const response = await api.get<StockMovementPage>(`/medical-supplies/items/${itemId}/stock-movements`, { params });
     return response.data;
   },
 

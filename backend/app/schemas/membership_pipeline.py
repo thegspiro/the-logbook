@@ -22,6 +22,7 @@ from app.models.membership_pipeline import (
     ActionType,
     PipelineStepType,
     ProspectStatus,
+    ReferenceOutcome,
 )
 from app.schemas.base import UTCDateTime, UTCResponseBase
 from app.schemas.column_bounds import INT32_MAX, INT32_MIN
@@ -1203,6 +1204,89 @@ class InterviewResponse(UTCResponseBase):
     model_config = _response_config
 
 
+# --- Reference Schemas ---
+
+
+class ReferenceCreate(BaseModel):
+    """A person asked about the applicant.
+
+    ``outcome`` and ``contacted_on`` stay empty until they are contacted.
+    """
+
+    name: str = Field(..., min_length=1, max_length=200)
+    reference_type: Optional[str] = Field(None, max_length=100)
+    contact_info: Optional[str] = Field(None, max_length=500)
+    contacted_on: Optional[date] = None
+    outcome: Optional[ReferenceOutcome] = None
+    notes: Optional[str] = Field(None, max_length=5000)
+
+    @field_validator("name")
+    @classmethod
+    def _name_is_not_blank(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("Enter the reference's name")
+        return value.strip()
+
+
+class ReferenceUpdate(BaseModel):
+    """A partial update: an absent field is left alone, null clears it."""
+
+    name: Optional[str] = Field(None, min_length=1, max_length=200)
+    reference_type: Optional[str] = Field(None, max_length=100)
+    contact_info: Optional[str] = Field(None, max_length=500)
+    contacted_on: Optional[date] = None
+    outcome: Optional[ReferenceOutcome] = None
+    notes: Optional[str] = Field(None, max_length=5000)
+
+    @field_validator("name")
+    @classmethod
+    def _name_is_not_blank(cls, value: Optional[str]) -> Optional[str]:
+        if value is not None and not value.strip():
+            raise ValueError("Enter the reference's name")
+        return value.strip() if value is not None else None
+
+
+class ReferenceResponse(UTCResponseBase):
+    """A recorded reference"""
+
+    id: UUID
+    prospect_id: UUID
+    step_id: Optional[UUID] = None
+    name: str
+    reference_type: Optional[str] = None
+    contact_info: Optional[str] = None
+    contacted_on: Optional[date] = None
+    outcome: Optional[ReferenceOutcome] = None
+    notes: Optional[str] = None
+    recorded_by_name: Optional[str] = None
+    created_at: datetime
+    updated_at: datetime
+
+    model_config = _response_config
+
+
+class ReferenceCheckProgress(BaseModel):
+    """Where the applicant's current Reference Check stage stands.
+
+    ``complete`` is the server's own grading: it counts references with an
+    outcome, leaving out anyone who could not be reached.
+    """
+
+    step_id: str
+    required_count: int
+    answered_count: int
+    unfavorable_count: int
+    required_before_advance: bool
+    complete: bool
+
+
+class ProspectReferencesResponse(BaseModel):
+    """An applicant's references, and the current stage's progress if it is one."""
+
+    references: List[ReferenceResponse] = []
+    stage: Optional[ReferenceCheckProgress] = None
+
+
 # --- Follow-up Form Schemas ---
 
 # Bounds for what a public follow-up request may carry. The field-by-field
@@ -1328,6 +1412,9 @@ class FollowUpAnswer(BaseModel):
     field_id: str
     label: str
     answer: Optional[str] = None
+    # The answer is a file or signature, downloaded through the interview
+    # route's ``/answers/{field_id}/file``.
+    has_file: bool = False
     is_sensitive: bool = False
     withheld: bool = False
 

@@ -37,6 +37,7 @@ vi.mock('../store/prospectiveMembersStore', () => ({
 vi.mock('../services/api', () => ({
   applicantService: {
     getDocuments: () => Promise.resolve([]),
+    getReferences: () => Promise.resolve({ references: [], stage: null }),
     getActivity: (...a: unknown[]) => mocks.getActivity(...a) as unknown,
     getMyAccess: (...a: unknown[]) => mocks.getMyAccess(...a) as unknown,
     getInterviewRequirement: (...a: unknown[]) => mocks.getInterviewRequirement(...a) as unknown,

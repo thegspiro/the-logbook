@@ -2609,6 +2609,40 @@ export interface InventoryLot {
   created_by?: string;
 }
 
+/** Why an on-hand count changed (backend StockMovementReason). */
+export type StockMovementReason =
+  | 'item_added'
+  | 'lot_added'
+  | 'received'
+  | 'corrected'
+  | 'lot_deleted'
+  | 'moved_to_lots'
+  | 'issued'
+  | 'returned'
+  | 'deployed'
+  | 'other';
+
+/** One change to an on-hand count. No `lot_id` means the item's own count. */
+export interface StockMovement {
+  id: string;
+  lot_id?: string | null;
+  lot_number?: string | null;
+  reason: StockMovementReason;
+  quantity_before: number;
+  quantity_after: number;
+  member_name?: string | null;
+  actor_name?: string | null;
+  detail?: string | null;
+  moved_at: string;
+}
+
+export interface StockMovementPage {
+  items: StockMovement[];
+  total: number;
+  skip: number;
+  limit: number;
+}
+
 export interface InventoryLotCreate {
   lot_number?: string | undefined;
   expiration_date?: string | undefined;

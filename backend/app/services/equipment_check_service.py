@@ -10,7 +10,7 @@ import json
 import math
 from datetime import date, datetime, timedelta, timezone
 from types import SimpleNamespace
-from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple
+from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Set, Tuple
 from uuid import NAMESPACE_URL, uuid5
 from zoneinfo import ZoneInfo
 
@@ -21,6 +21,7 @@ from sqlalchemy import distinct, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
+from sqlalchemy.orm.attributes import set_committed_value
 
 from app.core.database import async_session_factory
 from app.core.utils import generate_uuid, list_within_detail_limit
@@ -28,6 +29,7 @@ from app.models.apparatus import (
     Apparatus,
     ApparatusEquipment,
     CheckItemDeployedLot,
+    CheckItemTruckStock,
     CheckTemplateCompartment,
     CheckTemplateItem,
     EquipmentCheckBulkDeleteRequest,
@@ -38,9 +40,9 @@ from app.models.apparatus import (
 from app.models.inventory import (
     InventoryCategory,
     InventoryItem,
-    InventoryLot,
     lot_key,
 )
+from app.models.inventory_stock_movement import StockMovementReason, note_stock_change
 from app.models.training import (
     AssignmentStatus,
     Shift,
@@ -53,9 +55,19 @@ from app.models.training import (
 from app.models.user import Organization, User
 from app.schemas.organization import EquipmentCheckAlertSettings
 from app.services.auto_reorder_service import AutoReorderService
+from app.services.equipment_occasion_service import (
+    EDIT_LOOKBACK_DAYS,
+    EquipmentOccasionService,
+)
 from app.services.equipment_readiness_service import EquipmentReadinessService
 from app.services.inventory_service import InventoryService
 from app.services.position_recipients import current_holder_ids
+from app.services.truck_stock_service import (
+    Position,
+    PositionKey,
+    TruckPosition,
+    TruckStockService,
+)
 from app.utils.apparatus_ref import resolve_apparatus_labels, resolve_apparatus_ref
 from app.utils.check_types import (
     COUNT,
@@ -107,7 +119,20 @@ class EquipmentCheckService:
     )
 
     async def _advance_content_revision(self, template_id: str) -> None:
-        """Atomically move edited content to draft and invalidate stale answers."""
+        """Atomically move edited content to draft and invalidate stale answers.
+
+        Shifts are recorded first, while the checklist still counts as
+        published: the crews who owed it before this edit still do (EC2-22).
+        Only a published one can change what a shift owes.
+        """
+        published = await self.db.scalar(
+            select(EquipmentCheckTemplate.organization_id).where(
+                EquipmentCheckTemplate.id == template_id,
+                EquipmentCheckTemplate.is_active.is_(True),
+            )
+        )
+        if published:
+            await self._record_occasions(published)
         await self.db.execute(
             update(EquipmentCheckTemplate)
             .where(EquipmentCheckTemplate.id == template_id)
@@ -124,6 +149,12 @@ class EquipmentCheckService:
         # can make it low; these are checked for a reorder once the change
         # has committed (see _reorder_after_counts).
         self._counted_inventory_ids: Set[str] = set()
+
+    async def _record_occasions(self, organization_id: str) -> None:
+        """Record what recent shifts owe, on either side of a checklist change."""
+        await EquipmentOccasionService(self.db).record(
+            organization_id, lookback_days=EDIT_LOOKBACK_DAYS
+        )
 
     @staticmethod
     def is_check_completed(check: Optional[ShiftEquipmentCheck]) -> bool:
@@ -162,6 +193,8 @@ class EquipmentCheckService:
         compartments_data = data.pop("compartments", None) or []
         if data.get("is_active"):
             self._validate_publishable_data(data, compartments_data)
+            # Recorded on both sides of the change, as update_template does.
+            await self._record_occasions(organization_id)
 
         # Same guard as update_template. Without it a foreign org's apparatus id
         # was stored (the FK accepts any apparatus row) and its name read back
@@ -183,6 +216,8 @@ class EquipmentCheckService:
 
         for comp_data in compartments_data:
             await self._create_compartment(template.id, organization_id, comp_data)
+        if template.is_active:
+            await self._record_occasions(organization_id)
 
         await self.db.commit()
         reloaded = await self.get_template(template.id, organization_id)
@@ -306,8 +341,14 @@ class EquipmentCheckService:
         organization_id: str,
         visible_positions: Optional[set[str]] = None,
         submitter_user_id: Optional[str] = None,
+        apparatus_id: Optional[str] = None,
     ) -> Optional[EquipmentCheckTemplate]:
         """Get a template with all compartments and items.
+
+        ``apparatus_id`` is the truck about to be checked. On a checklist
+        trucks share, the counts, lots and dates returned are that truck's;
+        without it none are, since there is no figure that is right for all
+        of them (EC2-49).
 
         ``visible_positions`` restricts submit-only users to active templates
         that are either general or assigned to one of their shift positions.
@@ -353,7 +394,43 @@ class EquipmentCheckService:
             # ORM collection could not carry the expired flag.
             for item in items:
                 item.lots_aboard = self._deployed_lot_payload(item, today)
+            if not template.apparatus_id:
+                await self._show_one_truck(items, organization_id, apparatus_id, today)
         return template
+
+    async def _show_one_truck(
+        self,
+        items: List[CheckTemplateItem],
+        organization_id: str,
+        apparatus_id: Optional[str],
+        today: date,
+    ) -> None:
+        """Put one truck's figures on a shared checklist's items, to be read.
+
+        Set as committed values, so the response shows them and nothing is
+        written back to the checklist.
+        """
+        ref = await resolve_apparatus_ref(self.db, apparatus_id, organization_id)
+        positions: Dict[Tuple[str, str], TruckPosition] = {}
+        if apparatus_id and ref.exists:
+            positions = await TruckStockService(self.db).for_trucks(
+                organization_id, items, {apparatus_id: ref.unit_label}
+            )
+        for item in items:
+            position = positions.get((str(item.id), str(apparatus_id)))
+            if position is None:
+                set_committed_value(item, "quantity_on_truck", None)
+                item.lots_aboard = []
+                continue
+            shown = {
+                "quantity_on_truck": position.quantity_on_truck,
+                "lot_number": position.lot_number,
+                "expiration_date": position.expiration_date,
+                "has_expiration": position.has_expiration,
+            }
+            item.lots_aboard = self._deployed_lot_payload(position, today)
+            for field, value in shown.items():
+                set_committed_value(item, field, value)
 
     async def _attach_unit_labels(
         self,
@@ -529,7 +606,23 @@ class EquipmentCheckService:
         # Optional, so an explicit null for a NOT NULL column (name,
         # check_timing, is_active ...) has to surface as the ValueError the
         # handler turns into a 400, not a flush-time IntegrityError (500).
+        # Before the change, so a finished shift keeps what it owed.
+        await self._record_occasions(organization_id)
+        before = template.apparatus_id
+        after = data.get("apparatus_id", before) or None
+        if bool(before) != bool(after):
+            await TruckStockService(self.db).move_with_checklist(
+                organization_id,
+                str(template.id),
+                shared=after is None,
+                apparatus_id=str(before or after),
+            )
         apply_updates(template, data, skip=self.PROTECTED_FIELDS)
+        await self.db.flush()
+        # And after it, for a shift under way: it can end before the next
+        # scheduled run, which leaves a finished shift as it was recorded.
+        if template.is_active:
+            await self._record_occasions(organization_id)
 
         await self.db.commit()
         return await self.get_template(template_id, organization_id)
@@ -540,6 +633,10 @@ class EquipmentCheckService:
         if not template:
             return False
 
+        occasions = EquipmentOccasionService(self.db)
+        if template.is_active:
+            await self._record_occasions(organization_id)
+        await occasions.detach_template(str(template.id), organization_id)
         await self.db.delete(template)
         await self.db.commit()
         return True
@@ -1544,7 +1641,7 @@ class EquipmentCheckService:
     def _resolve_expiration(
         cls,
         item_data: Dict[str, Any],
-        tmpl_item: Optional[CheckTemplateItem],
+        tmpl_item: Optional[Position],
     ) -> Optional[date]:
         """Resolve the authoritative expiration for this item result.
 
@@ -1577,7 +1674,7 @@ class EquipmentCheckService:
     def _compute_check_status(
         cls,
         items_data: List[Dict[str, Any]],
-        template_items_map: Optional[Dict[str, CheckTemplateItem]] = None,
+        template_items_map: Optional[Mapping[str, Position]] = None,
         *,
         today: date,
     ) -> tuple:
@@ -1636,7 +1733,7 @@ class EquipmentCheckService:
         self,
         check_id: str,
         items_data: List[Dict[str, Any]],
-        template_items_map: Dict[str, CheckTemplateItem],
+        template_items_map: Mapping[str, Position],
         organization_id: str,
         checked_by: Optional[str] = None,
     ) -> List[ShiftEquipmentCheckItem]:
@@ -1698,7 +1795,7 @@ class EquipmentCheckService:
 
     async def _apply_replacement_date(
         self,
-        template_item: CheckTemplateItem,
+        template_item: Position,
         item_data: Dict[str, Any],
         organization_id: str,
         checked_by: Optional[str],
@@ -1757,7 +1854,7 @@ class EquipmentCheckService:
 
     def _reconcile_count_observation(
         self,
-        template_item: CheckTemplateItem,
+        template_item: Position,
         counted: int,
         organization_id: str,
         checked_by: Optional[str] = None,
@@ -1780,7 +1877,7 @@ class EquipmentCheckService:
         # every reader uses.
         if self._deployed_lots(template_item):
             self._reconcile_to_total(template_item, counted, organization_id)
-            template_item.quantity_on_truck = self._on_truck(template_item)
+            template_item.quantity_on_truck = self._lot_total(template_item)
         else:
             template_item.quantity_on_truck = counted
         self._sync_restock_after_restocking(template_item)
@@ -1987,7 +2084,7 @@ class EquipmentCheckService:
     @staticmethod
     def _validate_and_snapshot_submission(
         items_data: List[Dict[str, Any]],
-        template_items_map: Dict[str, CheckTemplateItem],
+        template_items_map: Mapping[str, Position],
         require_all: bool = True,
         *,
         today: date,
@@ -2031,7 +2128,7 @@ class EquipmentCheckService:
 
     @staticmethod
     def _validate_and_normalize_observation(
-        item: Dict[str, Any], template_item: CheckTemplateItem, today: date
+        item: Dict[str, Any], template_item: Position, today: date
     ) -> None:
         """Validate the answer shape selected by the authoritative template."""
         check_type = normalize_check_type(template_item.check_type)
@@ -2111,7 +2208,7 @@ class EquipmentCheckService:
             )
 
     @staticmethod
-    def _takes_crew_replacement_date(template_item: CheckTemplateItem) -> bool:
+    def _takes_crew_replacement_date(template_item: Position) -> bool:
         """Whether a crew may date the unit they put in on this line.
 
         Only a Date line the inventory does not track. A linked line, or one
@@ -2133,7 +2230,7 @@ class EquipmentCheckService:
         status: Optional[str],
         quantity_found: Optional[int],
         level_reading: Optional[float],
-        template_item: Optional[CheckTemplateItem],
+        template_item: Optional[Position],
         submitted_expiration: Optional[date],
         today: date,
     ) -> bool:
@@ -2177,7 +2274,7 @@ class EquipmentCheckService:
     def _require_failure_notes(
         cls,
         items_data: List[Dict[str, Any]],
-        template_items_map: Dict[str, CheckTemplateItem],
+        template_items_map: Mapping[str, Position],
         *,
         today: date,
         existing_map: Optional[Dict[str, ShiftEquipmentCheckItem]] = None,
@@ -2235,7 +2332,7 @@ class EquipmentCheckService:
     @staticmethod
     def _snapshot_from_template(
         item: Dict[str, Any],
-        template_item: CheckTemplateItem,
+        template_item: Position,
     ) -> None:
         """Overwrite an item's descriptive fields with the template's own.
 
@@ -2372,8 +2469,13 @@ class EquipmentCheckService:
             if selected_template is None:
                 raise ValueError("Template is not applicable to this shift")
 
-            template_items_map = await self._load_checkable_template_items(
-                organization_id, str(template_id)
+            template_items_map = await self._positions_answered(
+                str(template_id),
+                organization_id,
+                await self._load_checkable_template_items(
+                    organization_id, str(template_id)
+                ),
+                shift.apparatus_id,
             )
             self._validate_and_snapshot_submission(
                 items_data, template_items_map, today=today
@@ -2467,6 +2569,7 @@ class EquipmentCheckService:
             notes=data.get("notes"),
             signature_data=data.get("signature_data"),
             client_submission_id=client_submission_id,
+            template_revision=getattr(selected_template, "content_revision", None),
         )
         self.db.add(check)
 
@@ -2620,8 +2723,13 @@ class EquipmentCheckService:
         # before the status computation rather than just before the write.
         # Loaded with the compartment label (rather than by submitted id) so the
         # snapshot below can take every identifying field from the template.
-        template_items_map = await self._load_checkable_template_items(
-            organization_id, str(template_id)
+        template_items_map = await self._positions_answered(
+            str(template_id),
+            organization_id,
+            await self._load_checkable_template_items(
+                organization_id, str(template_id)
+            ),
+            apparatus_id,
         )
         # A standalone check may deliberately cover part of a template, so
         # completeness is not required here as it is for a shift check — but
@@ -2654,6 +2762,7 @@ class EquipmentCheckService:
             notes=data.get("notes"),
             signature_data=data.get("signature_data"),
             client_submission_id=client_submission_id,
+            template_revision=template.content_revision,
         )
         self.db.add(check)
         try:
@@ -2716,6 +2825,32 @@ class EquipmentCheckService:
             )
         return await self.get_check(filed.id, organization_id)
 
+    async def _lock_check_with_items(
+        self, check_id: str, organization_id: str
+    ) -> Optional[ShiftEquipmentCheck]:
+        """The check and its item rows, locked and read as last committed."""
+        result = await self.db.execute(
+            select(ShiftEquipmentCheck)
+            .where(
+                ShiftEquipmentCheck.id == check_id,
+                ShiftEquipmentCheck.organization_id == organization_id,
+            )
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        check: Optional[ShiftEquipmentCheck] = result.scalars().first()
+        if check is not None:
+            # Read by hand: a relationship loader does not take the lock, so
+            # it would answer from the older snapshot.
+            item_rows = await self.db.execute(
+                select(ShiftEquipmentCheckItem)
+                .where(ShiftEquipmentCheckItem.check_id == check.id)
+                .with_for_update()
+                .execution_options(populate_existing=True)
+            )
+            set_committed_value(check, "items", list(item_rows.scalars().all()))
+        return check
+
     async def complete_incomplete_check(
         self,
         check_id: str,
@@ -2730,20 +2865,25 @@ class EquipmentCheckService:
         unless ``allow_any`` is set (caller holds inventory.check_manage). This
         prevents an IDOR where any member could overwrite another member's
         safety-critical equipment check by supplying its id.
+
+        Two completions arriving together (the crew and an officer, or a
+        retried request) are taken one at a time (EC2-21): the check row is
+        locked, and its items are a locking read, so the second one sees what
+        the first filed rather than its own earlier snapshot (pitfall #27).
         """
-        result = await self.db.execute(
-            select(ShiftEquipmentCheck)
-            .where(
-                ShiftEquipmentCheck.id == check_id,
-                ShiftEquipmentCheck.organization_id == organization_id,
-            )
-            .options(selectinload(ShiftEquipmentCheck.items))
-        )
-        check = result.scalars().first()
+        check = await self._lock_check_with_items(check_id, organization_id)
         # Treat "not yours" the same as "not found" so check ids can't be
         # enumerated by an unauthorized caller.
         if not check or (not allow_any and str(check.checked_by) != str(checked_by)):
             raise ValueError("Check not found")
+        submission_id = data.get("client_submission_id")
+        if (
+            submission_id
+            and check.overall_status != "incomplete"
+            and check.client_submission_id == submission_id
+        ):
+            # This very completion was already filed and its answer lost.
+            return await self.get_check(check.id, organization_id)
         if check.overall_status != "incomplete":
             raise ValueError("Only incomplete checks can be updated")
 
@@ -2760,6 +2900,7 @@ class EquipmentCheckService:
             template = template_result.scalars().first()
             if template is not None:
                 check.check_timing = template.check_timing
+                check.template_revision = template.content_revision
 
         items_data = data.get("items", [])
         seals_data = data.get("seals", []) or []
@@ -2773,8 +2914,13 @@ class EquipmentCheckService:
         # A replacement logged while finishing an incomplete check has to reach
         # the template too — otherwise which write path the crew happened to
         # take decides whether the truck's record gets updated.
-        template_items_map = await self._load_checkable_template_items(
-            organization_id, str(check.template_id)
+        template_items_map = await self._positions_answered(
+            str(check.template_id),
+            organization_id,
+            await self._load_checkable_template_items(
+                organization_id, str(check.template_id)
+            ),
+            await self._apparatus_checked(check, organization_id),
         )
         today = await resolve_org_today(self.db, organization_id)
         self._validate_and_snapshot_submission(
@@ -2961,6 +3107,21 @@ class EquipmentCheckService:
         await self._reorder_after_counts(organization_id, checked_by)
         return await self.get_check(check.id, organization_id)
 
+    async def _apparatus_checked(
+        self, check: ShiftEquipmentCheck, organization_id: str
+    ) -> Optional[str]:
+        """The truck a stored check is about, as its shift names it."""
+        if check.apparatus_id:
+            return str(check.apparatus_id)
+        if not check.shift_id:
+            return None
+        apparatus_id: Optional[str] = await self.db.scalar(
+            select(Shift.apparatus_id).where(
+                Shift.id == check.shift_id, Shift.organization_id == organization_id
+            )
+        )
+        return apparatus_id
+
     async def get_checks_for_shift(
         self,
         shift_id: str,
@@ -3138,6 +3299,7 @@ class EquipmentCheckService:
                 cl["is_overdue"] = ended and not cl["is_completed"]
                 cl["shift_id"] = assignment.shift_id
                 cl["shift_date"] = shift.shift_date
+                cl["apparatus_id"] = shift.apparatus_id
                 cl["apparatus_name"] = apparatus_name
                 checklists.append(cl)
 
@@ -3211,6 +3373,10 @@ class EquipmentCheckService:
     ) -> Optional[ShiftEquipmentCheck]:
         """The check the next crew is shown as "the last count".
 
+        On a checklist trucks share, only the same truck's checks count, and
+        with no truck named there is none to show: another truck's numbers and
+        seals say nothing about this one (EC2-49).
+
         Shared by the results and seal prefills so the two never describe
         different checks.
 
@@ -3229,6 +3395,8 @@ class EquipmentCheckService:
           prefill; one that recorded every checkable item counts. A shift
           check had to cover the template to be submitted at all.
         """
+        if not apparatus_id and await self._is_shared(template_id, organization_id):
+            return None
         # The rows _load_checkable_template_items treats as questions.
         checkable_ids = list(
             (
@@ -3272,7 +3440,23 @@ class EquipmentCheckService:
             ),
         ]
         if apparatus_id:
-            filters.append(ShiftEquipmentCheck.apparatus_id == apparatus_id)
+            # A check on an onboarding apparatus names it only through its
+            # shift. One that names its truck is that truck's, wherever the
+            # shift was moved afterwards.
+            filters.append(
+                or_(
+                    ShiftEquipmentCheck.apparatus_id == apparatus_id,
+                    and_(
+                        ShiftEquipmentCheck.apparatus_id.is_(None),
+                        ShiftEquipmentCheck.shift_id.in_(
+                            select(Shift.id).where(
+                                Shift.organization_id == organization_id,
+                                Shift.apparatus_id == apparatus_id,
+                            )
+                        ),
+                    ),
+                )
+            )
 
         return (
             await self.db.execute(
@@ -3484,11 +3668,14 @@ class EquipmentCheckService:
             .where(
                 EquipmentCheckTemplate.organization_id == organization_id,
                 EquipmentCheckTemplate.is_active.is_(True),
-                # Two ways onto this worklist. A date the officer can see
+                # Two ways onto this worklist, asked here of a checklist
+                # written for one apparatus. A shared one holds a set of
+                # figures per truck, so _needs_supply asks it of each below. A date the officer can see
                 # coming, and a crew's report that something was used or pulled
                 # — the second has no expiration to sort by and would otherwise
                 # sit unseen until someone ran a check.
                 or_(
+                    EquipmentCheckTemplate.apparatus_id.is_(None),
                     and_(
                         CheckTemplateItem.has_expiration.is_(True),
                         CheckTemplateItem.expiration_date.isnot(None),
@@ -3525,7 +3712,18 @@ class EquipmentCheckService:
             )
             .order_by(CheckTemplateItem.expiration_date.asc())
         )
-        rows = result.all()
+        found = result.all()
+        aboard = await TruckStockService(self.db).expand(
+            organization_id, [(i, str(t.id), t.apparatus_id) for (i, _, t) in found]
+        )
+        rows: List[Tuple[Position, CheckTemplateCompartment, Any]] = [
+            (position, comp, tmpl)
+            for item, comp, tmpl in found
+            for position in aboard[str(item.id)]
+            if tmpl.apparatus_id or self._needs_supply(position, cutoff)
+        ]
+        # The query's own order, which the trucks' dates have replaced.
+        rows.sort(key=lambda r: (r[0].expiration_date or date.min))
 
         apparatus_ids = {t.apparatus_id for (_, _, t) in rows if t.apparatus_id}
         apparatus_names: Dict[str, str] = {}
@@ -3577,11 +3775,11 @@ class EquipmentCheckService:
                     "compartment_path": paths.get(str(comp.id), [comp.name]),
                     "template_id": tmpl.id,
                     "template_name": tmpl.name,
-                    "apparatus_id": tmpl.apparatus_id,
+                    "apparatus_id": self._carried_by(item, tmpl.apparatus_id),
                     "apparatus_name": (
-                        apparatus_names.get(tmpl.apparatus_id)
-                        if tmpl.apparatus_id
-                        else None
+                        item.apparatus_name
+                        if isinstance(item, TruckPosition)
+                        else apparatus_names.get(tmpl.apparatus_id or "")
                     ),
                     "lot_number": self._soonest_lot_number(item),
                     "expiration_date": exp,
@@ -3625,6 +3823,27 @@ class EquipmentCheckService:
 
         return {"days_ahead": days_ahead, "total": len(items), "items": items}
 
+    @staticmethod
+    def _carried_by(position: Position, apparatus_id: Optional[str]) -> Optional[str]:
+        """The truck a position is on, or None if no one truck is named."""
+        if isinstance(position, TruckPosition):
+            return str(position.apparatus_id)
+        return apparatus_id
+
+    @classmethod
+    def _needs_supply(cls, position: Position, cutoff: date) -> bool:
+        """Whether a position belongs on the supply worklist.
+
+        The rule get_supply_overview's query applies to a checklist written
+        for one apparatus; keep the two in step.
+        """
+        soonest = cls._soonest_expiration(position)
+        if soonest is not None and soonest <= cutoff:
+            return True
+        if position.restock_needed:
+            return True
+        return position.quantity_on_truck is not None and cls._is_short(position)
+
     async def get_apparatus_inventory(
         self, apparatus_id: str, organization_id: str
     ) -> Dict[str, Any]:
@@ -3648,6 +3867,14 @@ class EquipmentCheckService:
         if apparatus is None:
             return {}
 
+        stock = TruckStockService(self.db)
+        shared = [
+            template_id
+            for template_id, trucks in (
+                await stock.trucks_by_checklist(organization_id)
+            ).items()
+            if apparatus_id in trucks
+        ]
         result = await self.db.execute(
             select(
                 CheckTemplateItem,
@@ -3664,7 +3891,10 @@ class EquipmentCheckService:
             )
             .where(
                 EquipmentCheckTemplate.organization_id == organization_id,
-                EquipmentCheckTemplate.apparatus_id == apparatus_id,
+                or_(
+                    EquipmentCheckTemplate.apparatus_id == apparatus_id,
+                    EquipmentCheckTemplate.id.in_(shared),
+                ),
                 EquipmentCheckTemplate.is_active.is_(True),
             )
             .order_by(
@@ -3672,7 +3902,17 @@ class EquipmentCheckService:
                 CheckTemplateItem.sort_order.asc(),
             )
         )
-        rows = result.all()
+        found = result.all()
+        await self._attach_unit_labels(organization_id, [i for (i, _, _) in found])
+        carried = await stock.for_trucks(
+            organization_id,
+            [i for (i, _, tmpl) in found if not tmpl.apparatus_id],
+            {apparatus_id: apparatus.name},
+        )
+        rows: List[Tuple[Position, CheckTemplateCompartment, Any]] = [
+            (carried.get((str(item.id), apparatus_id), item), comp, tmpl)
+            for item, comp, tmpl in found
+        ]
 
         inv_ids = [i.inventory_item_id for (i, _, _) in rows if i.inventory_item_id]
         inventory_service = InventoryService(self.db)
@@ -3682,7 +3922,6 @@ class EquipmentCheckService:
         reporter_names = await self._get_user_name_map(
             [i.restock_reported_by for (i, _, _) in rows if i.restock_reported_by]
         )
-        await self._attach_unit_labels(organization_id, [i for (i, _, _) in rows])
 
         compartments: List[Dict[str, Any]] = []
         by_compartment: Dict[str, Dict[str, Any]] = {}
@@ -3753,7 +3992,7 @@ class EquipmentCheckService:
         }
 
     @staticmethod
-    def _target_quantity(item: CheckTemplateItem) -> Optional[int]:
+    def _target_quantity(item: Position) -> Optional[int]:
         """Par: how many this position should hold, or None if not counted.
 
         Par is what a shortfall, a restock and a swap are measured against; it
@@ -3814,7 +4053,7 @@ class EquipmentCheckService:
         return found < critical_minimum
 
     @staticmethod
-    def _deployed_lots(item: CheckTemplateItem) -> List[CheckItemDeployedLot]:
+    def _deployed_lots(item: Position) -> List[CheckItemDeployedLot]:
         """Lots aboard for this position, soonest to expire first.
 
         Sorting is first-expiring-first-out, which is both the order a crew
@@ -3828,7 +4067,7 @@ class EquipmentCheckService:
         )
 
     @classmethod
-    def _soonest_dated_lot(cls, item: CheckTemplateItem):
+    def _soonest_dated_lot(cls, item: Position):
         """The first lot aboard that carries a date, or None."""
         for lot in cls._deployed_lots(item):
             if lot.expiration_date:
@@ -3836,7 +4075,7 @@ class EquipmentCheckService:
         return None
 
     @classmethod
-    def _soonest_expiration(cls, item: CheckTemplateItem):
+    def _soonest_expiration(cls, item: Position):
         """The earliest date aboard — the one that actually puts a truck out.
 
         Falls back to the item's own column for a position with no deployed
@@ -3849,7 +4088,7 @@ class EquipmentCheckService:
         return item.expiration_date if item.has_expiration else None
 
     @classmethod
-    def _soonest_lot_number(cls, item: CheckTemplateItem) -> Optional[str]:
+    def _soonest_lot_number(cls, item: Position) -> Optional[str]:
         """The lot number belonging to the date this position reports.
 
         ``item.lot_number`` is the scalar left over from the last swap, and on
@@ -3867,7 +4106,7 @@ class EquipmentCheckService:
         return item_lot_number
 
     @classmethod
-    def _on_truck(cls, item: CheckTemplateItem) -> Optional[int]:
+    def _on_truck(cls, item: Position) -> Optional[int]:
         """The live count, falling back to what the item was stocked with.
 
         Deployed lots outrank the scalar where they exist: they are a count of
@@ -3888,7 +4127,17 @@ class EquipmentCheckService:
         return cls._target_quantity(item)
 
     @classmethod
-    def _is_short(cls, item: CheckTemplateItem) -> bool:
+    def _lot_total(cls, item: Position) -> int:
+        """Units aboard by the lots alone, for a position tracked by lot.
+
+        What the stored count is set to after its lots change. _on_truck would
+        not do: once the last lot is gone it answers from that stored count,
+        so a truck whose last unit was used still read as holding it.
+        """
+        return sum(lot.quantity for lot in cls._deployed_lots(item))
+
+    @classmethod
+    def _is_short(cls, item: Position) -> bool:
         """True when a counted position holds less than it should."""
         target = cls._target_quantity(item)
         on_truck = cls._on_truck(item)
@@ -3897,9 +4146,7 @@ class EquipmentCheckService:
         return on_truck < target
 
     @classmethod
-    def _materialize_untracked_units(
-        cls, item: CheckTemplateItem, organization_id: str
-    ) -> None:
+    def _materialize_untracked_units(cls, item: Position, organization_id: str) -> None:
         """Give the units already aboard a row before the first lot joins them.
 
         A position counted as 3 with no lot rows, restocked with 1 fresh unit,
@@ -3930,7 +4177,7 @@ class EquipmentCheckService:
 
     @classmethod
     def _reconcile_to_total(
-        cls, item: CheckTemplateItem, total: int, organization_id: str
+        cls, item: Position, total: int, organization_id: str
     ) -> None:
         """Make the lots aboard add up to a counted total.
 
@@ -3964,7 +4211,7 @@ class EquipmentCheckService:
         )
 
     @classmethod
-    def _consume_deployed(cls, item: CheckTemplateItem, quantity: int) -> int:
+    def _consume_deployed(cls, item: Position, quantity: int) -> int:
         """Draw units off the deployed lots, soonest to expire first.
 
         First-expiring-first-out is the order a crew should be pulling from
@@ -3993,7 +4240,7 @@ class EquipmentCheckService:
         return quantity - remaining
 
     @classmethod
-    def _sync_restock_after_restocking(cls, item: CheckTemplateItem) -> None:
+    def _sync_restock_after_restocking(cls, item: Position) -> None:
         """Settle the restock report if the shortfall it described is gone.
 
         A partial restock leaves the report standing: two of the four back on
@@ -4010,6 +4257,7 @@ class EquipmentCheckService:
         user: User,
         note: Optional[str] = None,
         quantity_used: Optional[int] = None,
+        apparatus_id: Optional[str] = None,
     ) -> Optional[Dict[str, Any]]:
         """Record consumption against a checklist item, from whoever used it.
 
@@ -4020,8 +4268,8 @@ class EquipmentCheckService:
         more than the record thought was there is telling you the record was
         wrong, and a negative count is not a fact about any truck.
         """
-        item, template_id = await self._get_item_with_template(
-            template_item_id, organization_id, for_update=True
+        item, template_id = await self._get_position(
+            template_item_id, organization_id, apparatus_id, for_update=True
         )
         if item is None:
             return None
@@ -4048,7 +4296,7 @@ class EquipmentCheckService:
                 # Where lots exist their sum is the authority; the scalar is a
                 # cached mirror of it.
                 if self._target_quantity(item) is not None:
-                    item.quantity_on_truck = self._on_truck(item)
+                    item.quantity_on_truck = self._lot_total(item)
             elif self._target_quantity(item) is not None:
                 item.quantity_on_truck = max(0, (before or 0) - quantity_used)
 
@@ -4078,7 +4326,7 @@ class EquipmentCheckService:
 
     @staticmethod
     def _retire_replaced_units(
-        item: CheckTemplateItem,
+        item: Position,
         lots: List[CheckItemDeployedLot],
         quantity: int,
     ) -> None:
@@ -4102,7 +4350,7 @@ class EquipmentCheckService:
                 item.deployed_lots.remove(lot)
 
     def _deployed_lot_payload(
-        self, item: CheckTemplateItem, today: date
+        self, item: Position, today: date
     ) -> List[Dict[str, Any]]:
         """Each lot aboard, in the order a crew should draw from it."""
         return [
@@ -4117,10 +4365,15 @@ class EquipmentCheckService:
         ]
 
     async def get_item_deployed_lots(
-        self, template_item_id: str, organization_id: str
+        self,
+        template_item_id: str,
+        organization_id: str,
+        apparatus_id: Optional[str] = None,
     ) -> Optional[Dict[str, Any]]:
         """The lots aboard for one position, with the position's totals."""
-        item, _ = await self._get_item_with_template(template_item_id, organization_id)
+        item, _ = await self._get_position(
+            template_item_id, organization_id, apparatus_id
+        )
         if item is None:
             return None
         today = await resolve_org_today(self.db, organization_id)
@@ -4142,6 +4395,7 @@ class EquipmentCheckService:
         user: User,
         updates: Dict[str, Any],
         allow_metadata_change: bool = True,
+        apparatus_id: Optional[str] = None,
     ) -> Optional[Dict[str, Any]]:
         """Correct one lot aboard so the record matches what is in the bag.
 
@@ -4172,8 +4426,8 @@ class EquipmentCheckService:
         if quantity is None or quantity < 0:
             raise ValueError("Quantity cannot be negative")
 
-        item, template_id = await self._get_item_with_template(
-            template_item_id, organization_id
+        item, template_id = await self._get_position(
+            template_item_id, organization_id, apparatus_id, for_update=True
         )
         if item is None:
             return None
@@ -4227,7 +4481,7 @@ class EquipmentCheckService:
                 target.expiration_date = updates["expiration_date"]
 
         if self._target_quantity(item) is not None:
-            item.quantity_on_truck = self._on_truck(item)
+            item.quantity_on_truck = self._lot_total(item)
         self._sync_restock_after_restocking(item)
 
         await self._log_item_action(
@@ -4254,7 +4508,9 @@ class EquipmentCheckService:
             },
         )
         await self.db.commit()
-        return await self.get_item_deployed_lots(template_item_id, organization_id)
+        return await self.get_item_deployed_lots(
+            template_item_id, organization_id, apparatus_id
+        )
 
     async def set_item_quantity(
         self,
@@ -4262,6 +4518,7 @@ class EquipmentCheckService:
         organization_id: str,
         user: User,
         quantity: int,
+        apparatus_id: Optional[str] = None,
     ) -> Optional[Dict[str, Any]]:
         """Set the on-truck count outright — a recount, or a hand restock.
 
@@ -4272,8 +4529,8 @@ class EquipmentCheckService:
         if quantity < 0:
             raise ValueError("Quantity cannot be negative")
 
-        item, template_id = await self._get_item_with_template(
-            template_item_id, organization_id
+        item, template_id = await self._get_position(
+            template_item_id, organization_id, apparatus_id, for_update=True
         )
         if item is None:
             return None
@@ -4283,7 +4540,7 @@ class EquipmentCheckService:
         previous = self._on_truck(item)
         if self._deployed_lots(item):
             self._reconcile_to_total(item, quantity, organization_id)
-            item.quantity_on_truck = self._on_truck(item)
+            item.quantity_on_truck = self._lot_total(item)
         else:
             item.quantity_on_truck = quantity
         self._sync_restock_after_restocking(item)
@@ -4307,10 +4564,11 @@ class EquipmentCheckService:
         template_item_id: str,
         organization_id: str,
         user: User,
+        apparatus_id: Optional[str] = None,
     ) -> Optional[Dict[str, Any]]:
         """Withdraw a restock report — restocked by hand, or raised in error."""
-        item, template_id = await self._get_item_with_template(
-            template_item_id, organization_id
+        item, template_id = await self._get_position(
+            template_item_id, organization_id, apparatus_id, for_update=True
         )
         if item is None:
             return None
@@ -4328,7 +4586,7 @@ class EquipmentCheckService:
         return self._restock_state(item)
 
     @staticmethod
-    def _clear_restock(item: CheckTemplateItem) -> None:
+    def _clear_restock(item: Position) -> None:
         """Drop a restock report and everything that described it.
 
         Leaving the reporter and note behind would attribute a stale report to
@@ -4340,7 +4598,7 @@ class EquipmentCheckService:
         item.restock_note = None
 
     @classmethod
-    def _restock_state(cls, item: CheckTemplateItem) -> Dict[str, Any]:
+    def _restock_state(cls, item: Position) -> Dict[str, Any]:
         return {
             "template_item_id": item.id,
             "restock_needed": bool(item.restock_needed),
@@ -4380,11 +4638,83 @@ class EquipmentCheckService:
         row = result.first()
         return (None, None) if not row else (row[0], row[1])
 
+    async def _is_shared(self, template_id: str, organization_id: str) -> bool:
+        """Whether several trucks answer this checklist, not one named truck."""
+        found = await self.db.scalar(
+            select(EquipmentCheckTemplate.id).where(
+                EquipmentCheckTemplate.id == template_id,
+                EquipmentCheckTemplate.organization_id == organization_id,
+                EquipmentCheckTemplate.apparatus_id.is_(None),
+            )
+        )
+        return found is not None
+
+    async def _get_position(
+        self,
+        template_item_id: str,
+        organization_id: str,
+        apparatus_id: Optional[str],
+        *,
+        for_update: bool = False,
+    ) -> tuple:
+        """One position to act on, with its template id for the log.
+
+        On a shared checklist the position is one truck's, so the caller has
+        to say which. ``for_update`` locks what the caller will change.
+        """
+        item, template_id = await self._get_item_with_template(
+            template_item_id, organization_id, for_update=for_update
+        )
+        if item is None or not await self._is_shared(str(template_id), organization_id):
+            return item, template_id
+        if not apparatus_id:
+            raise ValueError(
+                "Several apparatus share this checklist, so choose which one this is on"
+            )
+        ref = await resolve_apparatus_ref(self.db, apparatus_id, organization_id)
+        if not ref.exists:
+            raise ValueError("Apparatus not found")
+        stock = TruckStockService(self.db)
+        if for_update:
+            positions = await stock.for_update(
+                organization_id, [item], apparatus_id, ref.unit_label
+            )
+            return positions[str(item.id)], template_id
+        read = await stock.for_trucks(
+            organization_id, [item], {apparatus_id: ref.unit_label}
+        )
+        return read[(str(item.id), apparatus_id)], template_id
+
+    async def _positions_answered(
+        self,
+        template_id: str,
+        organization_id: str,
+        items: Mapping[str, CheckTemplateItem],
+        apparatus_id: Optional[str],
+    ) -> Mapping[str, Position]:
+        """The positions a check is about: on a shared checklist, one truck's.
+
+        A check with no apparatus says nothing about any truck. Where trucks
+        carry the checklist it is judged and nothing about them is changed;
+        where none does, a supply closet's say, its own items are the record.
+        """
+        if not items or not await self._is_shared(template_id, organization_id):
+            return items
+        stock = TruckStockService(self.db)
+        if not apparatus_id:
+            carried = await stock.trucks_by_checklist(organization_id)
+            if not carried.get(template_id):
+                return items
+            return stock.off_apparatus(organization_id, items.values())
+        return await stock.for_update(
+            organization_id, items.values(), str(apparatus_id)
+        )
+
     async def _log_item_action(
         self,
         template_id: Optional[str],
         organization_id: str,
-        item: CheckTemplateItem,
+        item: Position,
         user: Optional[User],
         *,
         action: str,
@@ -4393,6 +4723,12 @@ class EquipmentCheckService:
         """Record a mid-shift change to a checklist item in the template log."""
         if user is None or template_id is None:
             return
+        if isinstance(item, TruckPosition):
+            changes = {
+                **(changes or {}),
+                # Read by people in the checklist's change log.
+                "apparatus": item.apparatus_name or item.apparatus_id,
+            }
         first = getattr(user, "first_name", "") or ""
         last = getattr(user, "last_name", "") or ""
         await self.log_template_change(
@@ -4439,9 +4775,19 @@ class EquipmentCheckService:
             )
             .order_by(CheckTemplateItem.expiration_date.asc())
         )
-        rows = result.all()
-        if not rows:
+        found = result.all()
+        if not found:
             return []
+        aboard = await TruckStockService(self.db).expand(
+            organization_id, [(i, str(t.id), t.apparatus_id) for (i, _, t) in found]
+        )
+        rows = [
+            (position, name, tmpl)
+            for item, name, tmpl in found
+            for position in aboard[str(item.id)]
+        ]
+        # The query's own order, which the trucks' dates have replaced.
+        rows.sort(key=lambda r: r[0].expiration_date or date.min)
 
         paths = await self._compartment_paths({str(t.id) for (_, _, t) in rows})
         apparatus_ids = {t.apparatus_id for (_, _, t) in rows if t.apparatus_id}
@@ -4473,11 +4819,11 @@ class EquipmentCheckService:
                     ),
                     "template_id": tmpl.id,
                     "template_name": tmpl.name,
-                    "apparatus_id": tmpl.apparatus_id,
+                    "apparatus_id": self._carried_by(item, tmpl.apparatus_id),
                     "apparatus_name": (
-                        apparatus_names.get(tmpl.apparatus_id)
-                        if tmpl.apparatus_id
-                        else None
+                        item.apparatus_name
+                        if isinstance(item, TruckPosition)
+                        else apparatus_names.get(tmpl.apparatus_id or "")
                     ),
                     # A template defined for an apparatus *type* rather than one
                     # vehicle has no apparatus_id to name; say which type so the
@@ -4601,6 +4947,14 @@ class EquipmentCheckService:
                             ),
                         )
                     ),
+                    CheckTemplateItem.id.in_(
+                        select(CheckItemTruckStock.template_item_id).where(
+                            CheckItemTruckStock.organization_id == organization_id,
+                            CheckItemTruckStock.lot_number.ilike(
+                                pattern, escape=LIKE_ESCAPE_CHAR
+                            ),
+                        )
+                    ),
                 )
             )
 
@@ -4662,6 +5016,9 @@ class EquipmentCheckService:
             )
             names = {str(aid): n for aid, n in named.all() if n}
 
+        aboard = await TruckStockService(self.db).expand(
+            organization_id, [(r[0], str(r[3]), r[5]) for r in positions]
+        )
         rows: List[Dict[str, Any]] = []
         for (
             item,
@@ -4669,10 +5026,13 @@ class EquipmentCheckService:
             item_size,
             tmpl_id,
             tmpl_name,
-            app_id,
+            template_apparatus_id,
             app_type,
-        ) in positions:
-            if app_id:
+        ) in [(held, *r[1:]) for r in positions for held in aboard[str(r[0].id)]]:
+            app_id = self._carried_by(item, template_apparatus_id)
+            if isinstance(item, TruckPosition):
+                carrier = item.apparatus_name or tmpl_name
+            elif app_id:
                 carrier = names.get(str(app_id)) or tmpl_name
             elif app_type:
                 carrier = f"Any {app_type}"
@@ -4730,7 +5090,11 @@ class EquipmentCheckService:
             rows.append(
                 {
                     **base,
-                    "key": f"position:{item.id}",
+                    "key": (
+                        f"position:{item.id}:{app_id}"
+                        if isinstance(item, TruckPosition)
+                        else f"position:{item.id}"
+                    ),
                     "recalled": is_recalled,
                     "lot_number": item.lot_number,
                     "expiration_date": when,
@@ -4759,8 +5123,8 @@ class EquipmentCheckService:
         the checklist's compartment path, one entry per position, in apparatus
         then compartment order. Counted over active templates, as
         ``get_item_deployments`` lists them, so the row and the dialog it
-        opens agree. A template for an apparatus *type* counts once per type:
-        it is one place the supply is carried, even without a named truck.
+        opens agree. A checklist several trucks share counts once for each of
+        them, or once for its type while the department has no such truck.
         """
         ids = list({str(i) for i in inventory_item_ids})
         if not ids:
@@ -4804,24 +5168,36 @@ class EquipmentCheckService:
             )
             names = {str(aid): n for aid, n in named.all() if n}
 
+        shared: Dict[str, Dict[str, Optional[str]]] = {}
+        if any(not r[4] for r in rows):
+            shared = await TruckStockService(self.db).trucks_by_checklist(
+                organization_id
+            )
         found: Dict[str, Dict[str, Any]] = {}
         for item_id, compartment_id, tmpl_id, tmpl_name, app_id, app_type in rows:
+            trucks = {} if app_id else shared.get(str(tmpl_id), {})
+            carriers: List[Tuple[str, Optional[str]]]
             if app_id:
-                key, carrier = (
-                    f"apparatus:{app_id}",
-                    names.get(str(app_id)) or tmpl_name,
-                )
+                carriers = [
+                    (f"apparatus:{app_id}", names.get(str(app_id)) or tmpl_name)
+                ]
+            elif trucks:
+                carriers = [
+                    (f"apparatus:{key}", name or tmpl_name)
+                    for key, name in trucks.items()
+                ]
             elif app_type:
-                key, carrier = f"type:{app_type}", f"Any {app_type}"
+                carriers = [(f"type:{app_type}", f"Any {app_type}")]
             else:
-                key, carrier = f"tmpl:{tmpl_id}", tmpl_name
+                carriers = [(f"tmpl:{tmpl_id}", tmpl_name)]
             entry = found.setdefault(str(item_id), {"carriers": set(), "places": []})
-            entry["carriers"].add(key)
-            entry["places"].append(
-                " › ".join(
-                    [carrier or "Checklist", *paths.get(str(compartment_id), [])]
+            for key, carrier in carriers:
+                entry["carriers"].add(key)
+                entry["places"].append(
+                    " › ".join(
+                        [carrier or "Checklist", *paths.get(str(compartment_id), [])]
+                    )
                 )
-            )
         return {
             item_id: {
                 "count": len(entry["carriers"]),
@@ -4831,18 +5207,24 @@ class EquipmentCheckService:
         }
 
     async def position_places(
-        self, organization_id: str, template_item_ids: Iterable[str]
-    ) -> Dict[str, Dict[str, Optional[str]]]:
-        """``{position_id: {"apparatus_id", "where"}}`` for checklist positions.
+        self, organization_id: str, positions: Iterable[PositionKey]
+    ) -> Dict[PositionKey, Dict[str, Optional[str]]]:
+        """``{position: {"apparatus_id", "where"}}`` for checklist positions.
+
+        A position is (item id, apparatus id), the apparatus given only on a
+        checklist several share (``InventoryService._ready_positions``).
 
         ``where`` names the position as the checklist does ("Medic 1 › Main
         Compartment › Jump Bag"), and ``apparatus_id`` is the vehicle when the
-        template names one, so a screen can link to that truck's inventory. A
-        template for an apparatus *type* has none. Org-scoped through the
+        position names one, so a screen can link to that truck's inventory.
+        Org-scoped through the
         template; a position on an inactive template is left out, as it is
         from every truck figure.
         """
-        ids = list({str(i) for i in template_item_ids})
+        wanted: Dict[str, Set[Optional[str]]] = {}
+        for item_id, truck in positions:
+            wanted.setdefault(str(item_id), set()).add(truck)
+        ids = list(wanted)
         if not ids:
             return {}
         rows = (
@@ -4884,20 +5266,29 @@ class EquipmentCheckService:
             )
             names = {str(aid): n for aid, n in named.all() if n}
 
-        found: Dict[str, Dict[str, Optional[str]]] = {}
-        for position_id, compartment_id, _tmpl_id, tmpl_name, app_id, app_type in rows:
-            if app_id:
-                carrier = names.get(str(app_id)) or tmpl_name
-            elif app_type:
-                carrier = f"Any {app_type}"
-            else:
-                carrier = tmpl_name
-            found[str(position_id)] = {
-                "apparatus_id": str(app_id) if app_id else None,
-                "where": " › ".join(
-                    [carrier or "Checklist", *paths.get(str(compartment_id), [])]
-                ),
-            }
+        shared: Dict[str, Dict[str, Optional[str]]] = {}
+        if any(truck for trucks in wanted.values() for truck in trucks):
+            shared = await TruckStockService(self.db).trucks_by_checklist(
+                organization_id
+            )
+        found: Dict[PositionKey, Dict[str, Optional[str]]] = {}
+        for position_id, compartment_id, tmpl_id, tmpl_name, app_id, app_type in rows:
+            for truck in wanted[str(position_id)]:
+                if truck:
+                    carrier = shared.get(str(tmpl_id), {}).get(truck) or tmpl_name
+                elif app_id:
+                    carrier = names.get(str(app_id)) or tmpl_name
+                elif app_type:
+                    carrier = f"Any {app_type}"
+                else:
+                    carrier = tmpl_name
+                on = truck or app_id
+                found[(str(position_id), truck)] = {
+                    "apparatus_id": str(on) if on else None,
+                    "where": " › ".join(
+                        [carrier or "Checklist", *paths.get(str(compartment_id), [])]
+                    ),
+                }
         return found
 
     async def uncounted_supply_positions(
@@ -4964,6 +5355,7 @@ class EquipmentCheckService:
         disposition: Optional[str] = None,
         allow_first_link: bool = True,
         enforce_submitter_limits: bool = False,
+        apparatus_id: Optional[str] = None,
     ) -> Optional[Dict[str, Any]]:
         """Move units from a ready-stock lot onto the apparatus.
 
@@ -4999,8 +5391,8 @@ class EquipmentCheckService:
             raise ValueError("Restock quantity must be at least 1")
         if replaced_deployed_lot_id and not disposition:
             raise ValueError("A replaced lot must record what became of it")
-        item, template_id = await self._get_item_with_template(
-            template_item_id, organization_id, for_update=True
+        item, template_id = await self._get_position(
+            template_item_id, organization_id, apparatus_id, for_update=True
         )
         if item is None:
             return None
@@ -5075,13 +5467,8 @@ class EquipmentCheckService:
         # swaps of the same unit can't both pass the stock guard and
         # over-consume (matches the with_for_update pattern used across the
         # inventory service's stock mutations).
-        lot = await self.db.scalar(
-            select(InventoryLot)
-            .where(
-                InventoryLot.id == inventory_lot_id,
-                InventoryLot.organization_id == organization_id,
-            )
-            .with_for_update()
+        lot = await InventoryService(self.db).get_lot_locked(
+            inventory_lot_id, organization_id
         )
         if lot is None:
             raise ValueError("Stock lot not found")
@@ -5115,6 +5502,12 @@ class EquipmentCheckService:
             ),
         }
 
+        note_stock_change(
+            lot,
+            StockMovementReason.DEPLOYED,
+            actor_id=user.id if user else None,
+            detail=item.name,
+        )
         lot.quantity -= quantity
         was_restock = bool(item.restock_needed)
 
@@ -5225,7 +5618,7 @@ class EquipmentCheckService:
             self._retire_replaced_units(item, expired, quantity)
 
         if self._target_quantity(item) is not None:
-            item.quantity_on_truck = self._on_truck(item)
+            item.quantity_on_truck = self._lot_total(item)
         self._sync_restock_after_restocking(item)
 
         # A swap rewrites the same safety-critical template row that every

@@ -44,7 +44,6 @@ from sqlalchemy.sql import Select
 
 from app.core.audit import log_audit_event
 from app.models.apparatus import (
-    CheckItemDeployedLot,
     CheckTemplateCompartment,
     CheckTemplateItem,
     EquipmentCheckTemplate,
@@ -94,6 +93,11 @@ from app.models.inventory import (
     WriteOffRequest,
     WriteOffStatus,
     lot_key,
+)
+from app.models.inventory_stock_movement import (
+    InventoryStockMovement,
+    StockMovementReason,
+    note_stock_change,
 )
 from app.models.location import Location
 from app.models.notification import NotificationLog
@@ -2288,6 +2292,7 @@ class InventoryService:
             item = InventoryItem(
                 organization_id=organization_id, created_by=created_by, **item_data
             )
+            note_stock_change(item, StockMovementReason.ITEM_ADDED, actor_id=created_by)
             self.db.add(item)
             await record_creation_sightings(self.db, [item], str(created_by))
             await self.db.commit()
@@ -3812,8 +3817,11 @@ class InventoryService:
         organization_id: UUID | str,
         update_data: Dict[str, Any],
         required_item_types: Optional[Iterable[ItemType]] = None,
+        updated_by: Optional[str] = None,
     ) -> Tuple[Optional[InventoryItem], Optional[str]]:
         """Update an inventory item.
+
+        ``updated_by`` is named in the stock ledger when the count changes.
 
         ``required_item_types``, when given, re-validates under the item's
         lock that the item — and the category it is moving to, if any — is
@@ -4036,6 +4044,12 @@ class InventoryService:
                     update_data["color"], await self._known_colors(organization_id)
                 )
 
+            # Becoming a pool, or ceasing to be one, changes what can be issued
+            # even where the number stays.
+            if "quantity" in update_data or "tracking_type" in update_data:
+                note_stock_change(
+                    item, StockMovementReason.CORRECTED, actor_id=updated_by
+                )
             apply_updates(item, update_data, skip={"id", "organization_id"})
 
             # Keep current_value in sync when purchase_price changes
@@ -4513,7 +4527,13 @@ class InventoryService:
     # ============================================
 
     async def _consume_from_lots(
-        self, item_id: str, organization_id: str, quantity: int
+        self,
+        item_id: str,
+        organization_id: str,
+        quantity: int,
+        *,
+        issued_by: Optional[str] = None,
+        member_id: Optional[str] = None,
     ) -> Tuple[Optional[str], Dict[str, int]]:
         """Draw *quantity* ready units from an item's stock lots, or explain why not.
 
@@ -4577,6 +4597,12 @@ class InventoryService:
             take = min(lot.quantity or 0, remaining)
             if take <= 0:
                 continue
+            note_stock_change(
+                lot,
+                StockMovementReason.ISSUED,
+                actor_id=issued_by,
+                member_id=member_id,
+            )
             lot.quantity -= take
             taken[str(lot.id)] = take
             remaining -= take
@@ -4602,7 +4628,12 @@ class InventoryService:
         return result.scalar_one_or_none() is not None
 
     def _restore_without_allocations(
-        self, item_id: str, organization_id: str, quantity: int, returned_by: str
+        self,
+        item_id: str,
+        organization_id: str,
+        quantity: int,
+        returned_by: str,
+        member_id: Optional[str] = None,
     ) -> None:
         """Return units whose source lot was never recorded.
 
@@ -4618,15 +4649,20 @@ class InventoryService:
         stale residue rather than shelf stock, and turning that into a lot
         would invent units. See tests/test_lot_ledger_carry_forward.py.
         """
-        self.db.add(
-            InventoryLot(
-                organization_id=organization_id,
-                inventory_item_id=item_id,
-                created_by=returned_by,
-                quantity=quantity,
-                notes="Returned stock; original lot not recorded.",
-            )
+        lot = InventoryLot(
+            organization_id=organization_id,
+            inventory_item_id=item_id,
+            created_by=returned_by,
+            quantity=quantity,
+            notes="Returned stock; original lot not recorded.",
         )
+        note_stock_change(
+            lot,
+            StockMovementReason.RETURNED,
+            actor_id=returned_by,
+            member_id=member_id,
+        )
+        self.db.add(lot)
 
     async def _return_units_to_stock(
         self,
@@ -4671,16 +4707,33 @@ class InventoryService:
             # reader consults — issuance, low-stock and the checklist swap all
             # go to the lots — so returned gear simply disappeared from
             # available stock, permanently.
-            await self._restore_to_lots(issuance, organization_id, quantity)
+            await self._restore_to_lots(
+                issuance, organization_id, quantity, returned_by=returned_by
+            )
         elif await self._item_is_lot_stocked(str(item.id), organization_id):
             self._restore_without_allocations(
-                str(item.id), organization_id, quantity, returned_by
+                str(item.id),
+                organization_id,
+                quantity,
+                returned_by,
+                member_id=issuance.user_id,
             )
         else:
+            note_stock_change(
+                item,
+                StockMovementReason.RETURNED,
+                actor_id=returned_by,
+                member_id=issuance.user_id,
+            )
             item.quantity = (item.quantity or 0) + quantity
 
     async def _restore_to_lots(
-        self, issuance, organization_id: str, quantity: int
+        self,
+        issuance,
+        organization_id: str,
+        quantity: int,
+        *,
+        returned_by: Optional[str] = None,
     ) -> None:
         """Put returned units back into the lots the issuance drew them from.
 
@@ -4723,6 +4776,12 @@ class InventoryService:
                     # The lot row is gone. The units are not.
                     owed += give
                     continue
+                note_stock_change(
+                    lot,
+                    StockMovementReason.RETURNED,
+                    actor_id=returned_by,
+                    member_id=issuance.user_id,
+                )
                 lot.quantity = (lot.quantity or 0) + give
                 left = int(remaining.get(lot_id, 0)) - give
                 if left > 0:
@@ -4731,14 +4790,19 @@ class InventoryService:
                     remaining.pop(lot_id, None)
 
         if owed > 0:
-            self.db.add(
-                InventoryLot(
-                    organization_id=organization_id,
-                    inventory_item_id=str(issuance.item_id),
-                    quantity=owed,
-                    notes="Returned stock whose original lot no longer exists.",
-                )
+            lot = InventoryLot(
+                organization_id=organization_id,
+                inventory_item_id=str(issuance.item_id),
+                quantity=owed,
+                notes="Returned stock whose original lot no longer exists.",
             )
+            note_stock_change(
+                lot,
+                StockMovementReason.RETURNED,
+                actor_id=returned_by,
+                member_id=issuance.user_id,
+            )
+            self.db.add(lot)
 
         issuance.lot_allocations = remaining or None
 
@@ -4830,11 +4894,21 @@ class InventoryService:
             allocations: Dict[str, int] = {}
             if lot_stocked:
                 lot_err, allocations = await self._consume_from_lots(
-                    str(item.id), str(organization_id), quantity
+                    str(item.id),
+                    str(organization_id),
+                    quantity,
+                    issued_by=str(issued_by),
+                    member_id=str(user_id),
                 )
                 if lot_err:
                     return None, lot_err
             else:
+                note_stock_change(
+                    item,
+                    StockMovementReason.ISSUED,
+                    actor_id=issued_by,
+                    member_id=user_id,
+                )
                 item.quantity = on_hand - quantity
             item.quantity_issued = (item.quantity_issued or 0) + quantity
 
@@ -8730,6 +8804,7 @@ class InventoryService:
                 created_by=str(created_by),
                 active=True,
             )
+            note_stock_change(item, StockMovementReason.ITEM_ADDED, actor_id=created_by)
             self.db.add(item)
             items_created.append(item)
 
@@ -9641,14 +9716,14 @@ class InventoryService:
 
     async def uncounted_positions(
         self, organization_id: str, item_ids: List[str]
-    ) -> Dict[str, List[str]]:
-        """``{item_id: [position ids]}`` for the positions no crew has counted.
+    ) -> Dict[str, List[Tuple[str, Optional[str]]]]:
+        """``{item_id: [positions]}`` for the positions no crew has counted.
 
         The positions ``apparatus_ready_stock`` tallies as ``uncounted``, by
         the same rule, so the list a screen offers to count holds exactly the
         positions its "uncounted" figure says there are.
         """
-        found: Dict[str, List[str]] = {}
+        found: Dict[str, List[Tuple[str, Optional[str]]]] = {}
         for position_id, item_id, _units, uncounted in await self._ready_positions(
             organization_id, item_ids
         ):
@@ -9707,8 +9782,12 @@ class InventoryService:
 
     async def _ready_positions(
         self, organization_id: str, item_ids: List[str]
-    ) -> List[Tuple[str, str, int, bool]]:
-        """``(position_id, item_id, in-date units, uncounted)`` per position.
+    ) -> List[Tuple[Tuple[str, Optional[str]], str, int, bool]]:
+        """``(position, item_id, in-date units, uncounted)`` per position.
+
+        ``position`` is (checklist item id, apparatus id). The apparatus is
+        given only on a checklist several share, where each truck carries its
+        own stock at that item (EC2-49).
 
         Every position on an active checklist template linked to one of the
         items. A position counts the way ``EquipmentCheckService._on_truck``
@@ -9723,17 +9802,15 @@ class InventoryService:
         if not ids:
             return []
         org = str(organization_id)
-        positions = (
+        # Imported here: the truck stock and readiness services import this one.
+        from app.services.truck_stock_service import TruckPosition, TruckStockService
+
+        placed = (
             await self.db.execute(
                 select(
-                    CheckTemplateItem.id,
-                    CheckTemplateItem.inventory_item_id,
-                    CheckTemplateItem.quantity_on_truck,
-                    CheckTemplateItem.required_quantity,
-                    CheckTemplateItem.expected_quantity,
-                    CheckTemplateItem.has_expiration,
-                    CheckTemplateItem.expiration_date,
-                    CheckTemplateItem.lot_number,
+                    CheckTemplateItem,
+                    EquipmentCheckTemplate.id,
+                    EquipmentCheckTemplate.apparatus_id,
                 )
                 .join(
                     CheckTemplateCompartment,
@@ -9750,68 +9827,53 @@ class InventoryService:
                 )
             )
         ).all()
-        if not positions:
+        if not placed:
             return []
         today = await resolve_org_today(self.db, org)
-        lot_rows = (
-            await self.db.execute(
-                select(
-                    CheckItemDeployedLot.template_item_id,
-                    CheckItemDeployedLot.quantity,
-                    CheckItemDeployedLot.expiration_date,
-                    CheckItemDeployedLot.lot_number,
-                ).where(
-                    CheckItemDeployedLot.organization_id == org,
-                    CheckItemDeployedLot.template_item_id.in_(
-                        [p[0] for p in positions]
-                    ),
-                    CheckItemDeployedLot.quantity > 0,
-                )
-            )
-        ).all()
         recalled = await self.recalled_lot_keys(org, ids)
-        lots: Dict[str, List[Tuple[int, Optional[date], Optional[str]]]] = {}
-        for position_id, quantity, expires, number in lot_rows:
-            lots.setdefault(str(position_id), []).append(
-                (int(quantity), expires, number)
-            )
+        aboard = await TruckStockService(self.db).expand(
+            org, [(item, str(tid), on) for item, tid, on in placed]
+        )
 
-        counted: List[Tuple[str, str, int, bool]] = []
-        for (
-            position_id,
-            item_id,
-            on_truck,
-            required,
-            expected,
-            has_expiration,
-            expires,
-            position_lot,
-        ) in positions:
-            key = (str(position_id), str(item_id))
-            aboard = lots.get(str(position_id))
-            if aboard:
+        counted: List[Tuple[Tuple[str, Optional[str]], str, int, bool]] = []
+        for position in (p for item, _, _ in placed for p in aboard[str(item.id)]):
+            item_id = str(position.inventory_item_id)
+            truck = (
+                str(position.apparatus_id)
+                if isinstance(position, TruckPosition)
+                else None
+            )
+            key = ((str(position.id), truck), item_id)
+            lots = [lot for lot in position.deployed_lots if lot.quantity > 0]
+            if lots:
                 in_date = sum(
-                    qty
-                    for qty, when, number in aboard
-                    if (when is None or when >= today)
-                    and (str(item_id), lot_key(number)) not in recalled
+                    int(lot.quantity)
+                    for lot in lots
+                    if (lot.expiration_date is None or lot.expiration_date >= today)
+                    and (item_id, lot_key(lot.lot_number)) not in recalled
                 )
                 counted.append((*key, in_date, False))
                 continue
             # The position's own date and lot cover every unit when no lot is
             # recorded; past the date, or under a recall, nothing aboard is
             # usable.
-            if has_expiration and expires is not None and expires < today:
+            expires = position.expiration_date if position.has_expiration else None
+            if expires is not None and expires < today:
                 counted.append((*key, 0, False))
                 continue
-            if position_lot and (str(item_id), lot_key(position_lot)) in recalled:
+            if (
+                position.lot_number
+                and (item_id, lot_key(position.lot_number)) in recalled
+            ):
                 counted.append((*key, 0, False))
                 continue
-            if on_truck is not None:
-                counted.append((*key, int(on_truck), False))
+            if position.quantity_on_truck is not None:
+                counted.append((*key, int(position.quantity_on_truck), False))
                 continue
             # Par, as _target_quantity resolves it: the larger of the two.
-            target = max(required or 0, expected or 0)
+            target = max(
+                position.required_quantity or 0, position.expected_quantity or 0
+            )
             counted.append((*key, int(target), bool(target)))
         return counted
 
@@ -10045,6 +10107,38 @@ class InventoryService:
         )
         return lot
 
+    async def get_lot_locked(
+        self, lot_id: str, organization_id: str
+    ) -> Optional[InventoryLot]:
+        """A lot re-read under lock, its item locked before it.
+
+        An issue holds the item while it waits for a lot, and writing the
+        stock ledger's row takes a lock on the item, so a path that held only
+        the lot would deadlock with it. A lot never changes items, so which
+        item to lock can be read without a lock.
+        """
+        found = await self._get_lot(lot_id, organization_id)
+        if found is None:
+            return None
+        await self.db.execute(
+            select(InventoryItem.id)
+            .where(
+                InventoryItem.id == found.inventory_item_id,
+                InventoryItem.organization_id == organization_id,
+            )
+            .with_for_update()
+        )
+        lot: Optional[InventoryLot] = await self.db.scalar(
+            select(InventoryLot)
+            .where(
+                InventoryLot.id == lot_id,
+                InventoryLot.organization_id == organization_id,
+            )
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        return lot
+
     async def list_lots(self, item_id: str, organization_id: str) -> List[InventoryLot]:
         """List all stock lots for an item, soonest-to-expire first."""
         result = await self.db.execute(
@@ -10059,6 +10153,44 @@ class InventoryService:
             )
         )
         return list(result.scalars().all())
+
+    async def list_stock_movements(
+        self, item_id: str, organization_id: str, *, skip: int = 0, limit: int = 25
+    ) -> Tuple[List[Dict[str, Any]], int]:
+        """An item's stock ledger, newest first, with the names it refers to."""
+        scope = (
+            InventoryStockMovement.item_id == item_id,
+            InventoryStockMovement.organization_id == organization_id,
+        )
+        total = await self.db.scalar(
+            select(func.count(InventoryStockMovement.id)).where(*scope)
+        )
+        result = await self.db.execute(
+            select(InventoryStockMovement)
+            .where(*scope)
+            .options(
+                selectinload(InventoryStockMovement.member),
+                selectinload(InventoryStockMovement.actor),
+            )
+            .order_by(InventoryStockMovement.moved_at.desc(), InventoryStockMovement.id)
+            .offset(skip)
+            .limit(limit)
+        )
+        return [
+            {
+                "id": row.id,
+                "lot_id": row.lot_id,
+                "lot_number": row.lot_number,
+                "reason": row.reason,
+                "quantity_before": row.quantity_before,
+                "quantity_after": row.quantity_after,
+                "member_name": row.member.display_name if row.member else None,
+                "actor_name": row.actor.display_name if row.actor else None,
+                "detail": row.detail,
+                "moved_at": row.moved_at,
+            }
+            for row in result.scalars().all()
+        ], total or 0
 
     async def _carry_forward_column_stock(
         self, organization_id: str, item_ids: List[str], created_by: Optional[str]
@@ -10141,15 +10273,18 @@ class InventoryService:
         for item in items:
             if str(item.id) in already:
                 continue
-            self.db.add(
-                InventoryLot(
-                    organization_id=organization_id,
-                    inventory_item_id=str(item.id),
-                    created_by=created_by,
-                    quantity=item.quantity,
-                    notes="Opening balance carried from the item's stock count.",
-                )
+            opening_lot = InventoryLot(
+                organization_id=organization_id,
+                inventory_item_id=str(item.id),
+                created_by=created_by,
+                quantity=item.quantity,
+                notes="Opening balance carried from the item's stock count.",
             )
+            for row in (item, opening_lot):
+                note_stock_change(
+                    row, StockMovementReason.MOVED_TO_LOTS, actor_id=created_by
+                )
+            self.db.add(opening_lot)
             item.quantity = 0
 
     async def add_lot(
@@ -10183,6 +10318,7 @@ class InventoryService:
             created_by=created_by,
             **data,
         )
+        note_stock_change(lot, StockMovementReason.LOT_ADDED, actor_id=created_by)
         self.db.add(lot)
         await self.db.commit()
         await self.db.refresh(lot)
@@ -10249,6 +10385,7 @@ class InventoryService:
                 created_by=created_by,
                 **data,
             )
+            note_stock_change(lot, StockMovementReason.LOT_ADDED, actor_id=created_by)
             self.db.add(lot)
             lots.append(lot)
 
@@ -10334,6 +10471,7 @@ class InventoryService:
             item = InventoryItem(
                 organization_id=organization_id, created_by=created_by, **data
             )
+            note_stock_change(item, StockMovementReason.ITEM_ADDED, actor_id=created_by)
             self.db.add(item)
             items.append(item)
 
@@ -10448,8 +10586,11 @@ class InventoryService:
         organization_id: str,
         data: Dict[str, Any],
         required_item_types: Optional[Iterable[ItemType]] = None,
+        updated_by: Optional[str] = None,
     ) -> Optional[InventoryLot]:
         """Update a stock lot.
+
+        ``updated_by`` is named in the stock ledger when the count changes.
 
         Raises ``ValueError`` if `data` sends an explicit null against a
         NOT NULL column (`quantity`) — callers already catch `ValueError`
@@ -10466,6 +10607,13 @@ class InventoryService:
             [lot.inventory_item_id], organization_id, required_item_types
         ):
             return None
+        # Re-read under its lock: the ledger records this count as the one being corrected, so it must
+        # be the committed one and not a copy an issue has since drawn down.
+        lot = await self.get_lot_locked(lot_id, organization_id)
+        if not lot:
+            return None
+        if "quantity" in data:
+            note_stock_change(lot, StockMovementReason.CORRECTED, actor_id=updated_by)
         apply_updates(lot, data, skip={"id", "organization_id", "inventory_item_id"})
         await self.db.commit()
         await self.db.refresh(lot)
@@ -10476,8 +10624,11 @@ class InventoryService:
         lot_id: str,
         organization_id: str,
         required_item_types: Optional[Iterable[ItemType]] = None,
+        deleted_by: Optional[str] = None,
     ) -> bool:
         """Delete a stock lot.
+
+        ``deleted_by`` is named in the stock ledger.
 
         ``required_item_types``: the lot's item is re-validated under lock
         (``_items_in_domain_locked``); a miss returns ``False``.
@@ -10491,6 +10642,10 @@ class InventoryService:
         if required_item_types is not None and not await self._items_in_domain_locked(
             [lot.inventory_item_id], organization_id, required_item_types
         ):
+            return False
+        # Re-read under its lock so the ledger records what it really held.
+        lot = await self.get_lot_locked(lot_id, organization_id)
+        if not lot:
             return False
         receipt = (
             await self.db.execute(
@@ -10509,6 +10664,7 @@ class InventoryService:
             if po_number:
                 label += f" (PO {po_number})"
             raise LotReceivedAgainstReorderError(label)
+        note_stock_change(lot, StockMovementReason.LOT_DELETED, actor_id=deleted_by)
         await self.db.delete(lot)
         await self.db.commit()
         return True
@@ -11478,6 +11634,14 @@ class InventoryService:
             storage_location=data["storage_location"],
             unit_cost=data["unit_cost"],
             created_by=current_user_id,
+        )
+        note_stock_change(
+            lot,
+            StockMovementReason.RECEIVED,
+            actor_id=current_user_id,
+            detail=(
+                f"PO {row.purchase_order_number}" if row.purchase_order_number else None
+            ),
         )
         self.db.add(lot)
         await self.db.flush()

@@ -905,13 +905,11 @@ when it is approved; it simply stops being marked.
 - **Entries logged before your department switched approval on keep
   counting.**
 
-> **Check it yourself (SCH2-41, decided, not yet built).** Logging an outside
-> shift has no protection against a double submit. Tapping **Log shift**
-> twice, or a retry on a poor connection, can save two entries, and with
-> approval off both count. If your hours look doubled, check **All shifts**
-> for a duplicate entry and delete it. The owner decided on 2026-12-15 that a
-> retry will return the first entry, while two genuine shifts on one unit on
-> one day still log.
+**Saving again after a poor connection is safe** _(2026-12-22)_. If **Log
+shift** fails or seems to hang, select it again without changing anything: the
+shift is logged once. Changing the entry first makes it a new shift, so if the
+first one did go through, delete the extra from **All shifts**. Two real shifts
+on one unit on one day still log separately.
 
 **Shift evaluations** _(2026-11-02)_. If your department evaluates shifts on
 that agency's units and you are in a training program with an evaluation form,
@@ -3355,7 +3353,8 @@ in those seats see it.
 #### Checks without a shift
 
 You do not need a shift to run a check. Select **Unscheduled checklist** at the
-top of My Checklists. It offers every published checklist. The check is saved
+top of My Checklists. It offers every published checklist. If trucks share the
+one you pick, it asks **Which apparatus?** _(2026-12-22)_. The check is saved
 with no shift attached, and it still counts in the reports.
 
 _(2026-11-30)_ If **Submit** says _"Could not submit the check. Try again."_,
@@ -3516,12 +3515,9 @@ _(2026-12-05)_ "The last check" here, and for any answer a new check opens
 with from last time, is the check most recently **finished** on that truck and
 checklist. A check that was started earlier but finished later now counts as
 the later one, and a check done away from a shift that did not cover the whole
-checklist is passed over. On a checklist assigned to a vehicle type rather
-than to one truck, the last check can still be another truck's of that type,
-and the counts it opens with are one running figure shared by every truck of
-that type. So on such a checklist, check that the numbers a check opens with,
-or that **Seal intact** would confirm, are this truck's. Whether to keep these per truck is an owner decision
-(EC2-49 in `docs/KNOWN_LIMITATIONS.md`, recorded 2026-12-10).
+checklist is passed over. A checklist assigned to a vehicle type rather than to
+one truck keeps this separately for each truck _(2026-12-22)_, so the numbers
+and seals a check opens with are always this truck's.
 
 ![Two sealed bags on one check: the drug bag's tag matches the last count and offers Seal intact — clear 1 check; the trauma bag's number differs and offers only Record seal, so its contents are counted by hand](./images/19-40-seal-panel.png)
 
@@ -3648,7 +3644,8 @@ submit equipment checks can run one:
 
 1. Open **Operations → My Checklists**.
 2. Select **Unscheduled checklist**.
-3. Pick the checklist, complete it and submit.
+3. Pick the checklist. If it asks **Which apparatus?**, choose the truck.
+4. Complete the check and submit.
 
 The check is saved with no shift and still counts in the reports.
 

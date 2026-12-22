@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**470 tables · 7117 columns · 1556 foreign keys**
+**474 tables · 7173 columns · 1571 foreign keys**
 
 ---
 
@@ -93,7 +93,8 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`apparatus_status_history`](#apparatus_status_history) | `ApparatusStatusHistory` | 9 | History of status changes for apparatus |
 | [`apparatus_statuses`](#apparatus_statuses) | `ApparatusStatus` | 17 | Apparatus Status model for tracking vehicle availability |
 | [`apparatus_types`](#apparatus_types) | `ApparatusType` | 14 | Apparatus Type model for categorizing vehicles |
-| [`check_item_deployed_lots`](#check_item_deployed_lots) | `CheckItemDeployedLot` | 11 | A lot physically on the apparatus for one checklist position. |
+| [`check_item_deployed_lots`](#check_item_deployed_lots) | `CheckItemDeployedLot` | 12 | A lot physically on the apparatus for one checklist position. |
+| [`check_item_truck_stock`](#check_item_truck_stock) | `CheckItemTruckStock` | 13 | What one truck carries at one position of a checklist trucks share. |
 | [`check_template_compartments`](#check_template_compartments) | `CheckTemplateCompartment` | 13 | A named section/area within a checklist template. |
 | [`check_template_items`](#check_template_items) | `CheckTemplateItem` | 28 | An individual item to check within a compartment. |
 | [`driver_exceptions`](#driver_exceptions) | `DriverException` | 17 | A chief-approved, time-boxed exception to the EVOC driving requirement. |
@@ -214,7 +215,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`candidates`](#candidates) | `Candidate` | 17 | Candidate model for election candidates |
 | [`elections`](#elections) | `Election` | 59 | Election model for managing elections within an organization |
 | [`manual_ballot_attestations`](#manual_ballot_attestations) | `ManualBallotAttestation` | 5 | One officer's confirmation that a paper-tally batch matches the |
-| [`manual_ballot_batches`](#manual_ballot_batches) | `ManualBallotBatch` | 14 | One paper-tally entry — the set of manual votes sharing a batch id. |
+| [`manual_ballot_batches`](#manual_ballot_batches) | `ManualBallotBatch` | 15 | One paper-tally entry — the set of manual votes sharing a batch id. |
 | [`saved_ballot_templates`](#saved_ballot_templates) | `SavedBallotTemplate` | 11 | Organization-scoped, reusable snapshot of a structured ballot. |
 | [`votes`](#votes) | `Vote` | 27 | Vote model for recording votes |
 | [`voting_tokens`](#voting_tokens) | `VotingToken` | 17 | Voting token model for secure anonymous ballot access |
@@ -230,6 +231,14 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`email_templates`](#email_templates) | `EmailTemplate` | 23 | Configurable email template stored in the database. |
 | [`message_history`](#message_history) | `MessageHistory` | 13 | Log of every email sent by the application. |
 | [`scheduled_emails`](#scheduled_emails) | `ScheduledEmail` | 15 | An email scheduled to be sent at a future date/time. |
+
+### Equipment_Check_Occasion
+
+<sub>`app/models/equipment_check_occasion.py`</sub>
+
+| Table | Model | Columns | Purpose |
+|---|---|---|---|
+| [`equipment_check_occasions`](#equipment_check_occasions) | `EquipmentCheckOccasion` | 10 | A checklist a shift owed, with the revision that applied. |
 
 ### Error Logging
 
@@ -289,7 +298,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 |---|---|---|---|
 | [`external_agencies`](#external_agencies) | `ExternalAgency` | 7 | A department members may staff apparatus for. |
 | [`external_apparatus`](#external_apparatus) | `ExternalApparatus` | 8 | One unit belonging to an :class:`ExternalAgency`. |
-| [`external_shift_hours`](#external_shift_hours) | `ExternalShiftHours` | 19 |  |
+| [`external_shift_hours`](#external_shift_hours) | `ExternalShiftHours` | 20 |  |
 
 ### Facilities
 
@@ -509,6 +518,14 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`return_requests`](#return_requests) | `ReturnRequest` | 23 | Member-initiated return request. |
 | [`storage_areas`](#storage_areas) | `StorageArea` | 15 | Storage Area model |
 
+### Inventory_Stock_Movement
+
+<sub>`app/models/inventory_stock_movement.py`</sub>
+
+| Table | Model | Columns | Purpose |
+|---|---|---|---|
+| [`inventory_stock_movements`](#inventory_stock_movements) | `InventoryStockMovement` | 12 | One change to one on-hand count. |
+
 ### Knowledge_Test
 
 <sub>`app/models/knowledge_test.py`</sub>
@@ -606,7 +623,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 |---|---|---|---|
 | [`meeting_minutes`](#meeting_minutes) | `MeetingMinutes` | 51 | Meeting Minutes model |
 | [`meeting_motions`](#meeting_motions) | `Motion` | 21 | Motion model |
-| [`minutes_action_items`](#minutes_action_items) | `ActionItem` | 15 | Action Item model |
+| [`minutes_action_items`](#minutes_action_items) | `ActionItem` | 18 | Action Item model |
 | [`minutes_attachments`](#minutes_attachments) | `MinutesAttachment` | 14 | A file kept with a set of minutes: reports, handouts, the signed copy. |
 | [`minutes_closed_sessions`](#minutes_closed_sessions) | `MinutesClosedSession` | 13 | A closed (executive) session held during a meeting. |
 | [`minutes_election_results`](#minutes_election_results) | `MinutesElectionResult` | 14 | An election's certified result, frozen into a set of minutes. |
@@ -622,7 +639,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 | Table | Model | Columns | Purpose |
 |---|---|---|---|
-| [`meeting_action_items`](#meeting_action_items) | `MeetingActionItem` | 15 | Meeting Action Item model |
+| [`meeting_action_items`](#meeting_action_items) | `MeetingActionItem` | 16 | Meeting Action Item model |
 | [`meeting_attendees`](#meeting_attendees) | `MeetingAttendee` | 14 | Meeting Attendee model |
 | [`meetings`](#meetings) | `Meeting` | 21 | Meeting model |
 
@@ -657,6 +674,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`prospect_event_links`](#prospect_event_links) | `ProspectEventLink` | 6 | Links a prospective member to an upcoming event. |
 | [`prospect_form_requests`](#prospect_form_requests) | `ProspectFormRequest` | 21 | A follow-up form sent to one applicant from one Follow-up Form stage. |
 | [`prospect_interviews`](#prospect_interviews) | `ProspectInterview` | 13 | Interview record for a prospective member. |
+| [`prospect_references`](#prospect_references) | `ProspectReference` | 12 | One person asked about an applicant: who, when contacted, and the outcome. |
 | [`prospect_step_progress`](#prospect_step_progress) | `ProspectStepProgress` | 10 | Tracks a prospect's progress on each pipeline step. |
 | [`prospective_members`](#prospective_members) | `ProspectiveMember` | 40 | Prospective member record, kept separate from the users table. |
 
@@ -944,7 +962,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`shift_completion_reports`](#shift_completion_reports) | `ShiftCompletionReport` | 28 | Shift Completion Report model |
 | [`shift_equipment_check_items`](#shift_equipment_check_items) | `ShiftEquipmentCheckItem` | 25 | Individual item result within a completed equipment check. |
 | [`shift_equipment_check_seals`](#shift_equipment_check_seals) | `ShiftEquipmentCheckSeal` | 9 | The tamper seal a crew read on one sealed container during a check. |
-| [`shift_equipment_checks`](#shift_equipment_checks) | `ShiftEquipmentCheck` | 18 | A completed equipment checklist submission for a shift. |
+| [`shift_equipment_checks`](#shift_equipment_checks) | `ShiftEquipmentCheck` | 19 | A completed equipment checklist submission for a shift. |
 | [`shift_pattern_occurrences`](#shift_pattern_occurrences) | `ShiftPatternOccurrence` | 7 | One row per occurrence a pattern has generated: the durable key that stops |
 | [`shift_patterns`](#shift_patterns) | `ShiftPattern` | 17 | Recurring shift pattern for automatic schedule generation. |
 | [`shift_pre_work_sessions`](#shift_pre_work_sessions) | `ShiftPreWorkSession` | 15 | Time a member spent preparing for a shift before its check-in opened. |
@@ -953,7 +971,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`shift_templates`](#shift_templates) | `ShiftTemplate` | 19 | Reusable shift template for quick shift creation. |
 | [`shift_time_off`](#shift_time_off) | `ShiftTimeOff` | 12 | Member request for time off / unavailability. |
 | [`shift_waitlist_entries`](#shift_waitlist_entries) | `ShiftWaitlistEntry` | 6 | A member waiting for a role on a full volunteer signup sheet. |
-| [`shifts`](#shifts) | `Shift` | 35 | Shift model (Framework) |
+| [`shifts`](#shifts) | `Shift` | 36 | Shift model (Framework) |
 | [`skill_checkoffs`](#skill_checkoffs) | `SkillCheckoff` | 14 | Skill Checkoff model |
 | [`skill_evaluations`](#skill_evaluations) | `SkillEvaluation` | 13 | Skill Evaluation model |
 | [`standing_shift_claims`](#standing_shift_claims) | `StandingShiftClaim` | 14 | A member's recurring claim on a shift — "every Tuesday night". |
@@ -1864,6 +1882,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
 | `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
 | `template_item_id` | VARCHAR(36) | no | FK, IDX |  | → `check_template_items.id` ON DELETE CASCADE |
+| `truck_stock_id` | VARCHAR(36) | yes | FK, IDX |  | → `check_item_truck_stock.id` ON DELETE CASCADE |
 | `inventory_lot_id` | VARCHAR(36) | yes | FK |  | → `inventory_lots.id` ON DELETE SET NULL |
 | `lot_number` | VARCHAR(100) | yes |  |  |  |
 | `expiration_date` | DATE | yes |  |  |  |
@@ -1878,6 +1897,37 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 - `idx_deployed_lot_item_exp` (`template_item_id`, `expiration_date`)
 - `ix_check_item_deployed_lots_organization_id` (`organization_id`)
 - `ix_check_item_deployed_lots_template_item_id` (`template_item_id`)
+- `ix_check_item_deployed_lots_truck_stock_id` (`truck_stock_id`)
+
+### `check_item_truck_stock`
+
+**CheckItemTruckStock** · `app/models/apparatus.py`
+
+> What one truck carries at one position of a checklist trucks share. A checklist written for an apparatus *type* is answered by every truck of that type. Its items used to hold one count, one lot and date and one restock report between them, so each truck's crew was shown whatever the last truck left (owner decision 2026-12-16, EC2-49). These are the same columns, per truck. A checklist written for one apparatus keeps them on the item itself. ``quantity_on_truck`` NULL means not counted on this truck. ``lot_number`` and ``expiration_date`` NULL mean this truck has recorded none, and the checklist's own stand. ``apparatus_id`` is ``shifts.apparatus_id``'s polymorphic id (see ``utils/apparatus_ref``), so a department on onboarding apparatus is covered; hence no foreign key.
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
+| `template_item_id` | VARCHAR(36) | no | FK |  | → `check_template_items.id` ON DELETE CASCADE |
+| `apparatus_id` | VARCHAR(36) | no |  |  |  |
+| `quantity_on_truck` | INTEGER | yes |  |  |  |
+| `lot_number` | VARCHAR(100) | yes |  |  |  |
+| `expiration_date` | DATE | yes |  |  |  |
+| `restock_needed` | BOOL | no |  | `0` |  |
+| `restock_reported_at` | DATETIME | yes |  |  |  |
+| `restock_reported_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
+| `restock_note` | TEXT | yes |  |  |  |
+| `created_at` | DATETIME | yes |  | `now()` |  |
+| `updated_at` | DATETIME | yes |  | `now()` |  |
+
+**Indexes**
+
+- `ix_check_item_truck_stock_org` (`organization_id`)
+
+**Constraints**
+
+- UNIQUE `uq_check_item_truck_stock` (`template_item_id`, `apparatus_id`)
 
 ### `check_template_compartments`
 
@@ -3163,6 +3213,10 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 - `ix_candidates_position` (`position`)
 - `ix_candidates_user_id` (`user_id`)
 
+**Constraints**
+
+- UNIQUE `uq_candidates_election_user_position` (`election_id`, `user_id`, `position`)
+
 ### `elections`
 
 **Election** · `app/models/election.py`
@@ -3281,11 +3335,16 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `voided_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `voided_at` | DATETIME | yes |  |  |  |
 | `void_reason` | TEXT | yes |  |  |  |
+| `client_batch_key` | VARCHAR(64) | yes |  |  |  |
 
 **Indexes**
 
 - `ix_manual_ballot_batches_election_id` (`election_id`)
 - `ix_manual_ballot_batches_organization_id` (`organization_id`)
+
+**Constraints**
+
+- UNIQUE `uq_manual_ballot_batches_client_key` (`election_id`, `client_batch_key`)
 
 ### `saved_ballot_templates`
 
@@ -3544,6 +3603,35 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 - `idx_scheduled_email_org` (`organization_id`, `status`)
 - `idx_scheduled_email_status` (`status`, `scheduled_at`)
+
+## Equipment_Check_Occasion
+
+### `equipment_check_occasions`
+
+**EquipmentCheckOccasion** · `app/models/equipment_check_occasion.py`
+
+> A checklist a shift owed, with the revision that applied. ``template_id`` has no foreign key and the name and timing are copied, so deleting a checklist leaves the shifts that owed it on the record. ``check_id`` is filled only at that point: deleting the checklist also clears the check's own link to it, and this keeps the two together.
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
+| `shift_id` | VARCHAR(36) | no | FK |  | → `shifts.id` ON DELETE CASCADE |
+| `template_id` | VARCHAR(36) | no |  |  |  |
+| `template_name` | VARCHAR(200) | no |  |  |  |
+| `check_timing` | VARCHAR(30) | no |  |  |  |
+| `template_revision` | INTEGER | yes |  |  |  |
+| `source` | VARCHAR(30) | no |  |  |  |
+| `check_id` | VARCHAR(36) | yes | FK |  | → `shift_equipment_checks.id` ON DELETE SET NULL |
+| `recorded_at` | DATETIME | yes |  | `now()` |  |
+
+**Indexes**
+
+- `ix_equipment_check_occasions_org_template` (`organization_id`, `template_id`)
+
+**Constraints**
+
+- UNIQUE `uq_equipment_check_occasion_shift_template` (`shift_id`, `template_id`)
 
 ## Error Logging
 
@@ -4377,6 +4465,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `reviewed_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `reviewed_at` | DATETIME | yes |  |  |  |
 | `rejection_reason` | TEXT | yes |  |  |  |
+| `client_request_id` | VARCHAR(64) | yes |  |  |  |
 | `created_at` | DATETIME | no |  | `now()` |  |
 | `updated_at` | DATETIME | no |  | `now()` |  |
 
@@ -4390,6 +4479,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 - CHECK `ck_external_shift_hours_ck_external_shift_hours_duration`: `duration_minutes > 0 AND duration_minutes <= 2880`
 - CHECK `ck_external_shift_hours_ck_external_shift_hours_status`: `status IN ('pending', 'counted', 'rejected')`
+- UNIQUE `uq_external_shift_hours_client_request` (`user_id`, `client_request_id`)
 
 ## Facilities
 
@@ -5711,6 +5801,10 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 - `ix_member_dues_org_id` (`organization_id`)
 - `ix_member_dues_schedule` (`dues_schedule_id`, `status`)
 - `ix_member_dues_user` (`user_id`, `status`)
+
+**Constraints**
+
+- UNIQUE `uq_member_dues_schedule_user` (`dues_schedule_id`, `user_id`)
 
 ### `purchase_requests`
 
@@ -7778,7 +7872,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
 | `exception_id` | VARCHAR(36) | no | FK, IDX |  | → `ip_exceptions.id` ON DELETE CASCADE |
 | `action` | VARCHAR(50) | no | IDX |  |  |
-| `performed_by` | VARCHAR(36) | no | FK |  | → `users.id` ON DELETE RESTRICT |
+| `performed_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE RESTRICT |
 | `performed_at` | DATETIME | yes | IDX | `now()` |  |
 | `details` | TEXT | yes |  |  |  |
 | `ip_address` | VARCHAR(45) | yes |  |  |  |
@@ -9103,6 +9197,33 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 - `idx_storage_areas_parent` (`parent_id`)
 - `ix_storage_areas_is_active` (`is_active`)
 
+## Inventory_Stock_Movement
+
+### `inventory_stock_movements`
+
+**InventoryStockMovement** · `app/models/inventory_stock_movement.py`
+
+> One change to one on-hand count. ``lot_id`` is NULL when the count is the item's own. It carries no foreign key, and ``lot_number`` is copied, so the trail of a deleted lot still names it. ``member_id`` is the member stock was issued to or came back from; ``actor_id`` is who made the change. Both are SET NULL, so deleting a member keeps the counts.
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
+| `item_id` | VARCHAR(36) | no | FK |  | → `inventory_items.id` ON DELETE CASCADE |
+| `lot_id` | VARCHAR(36) | yes |  |  |  |
+| `lot_number` | VARCHAR(100) | yes |  |  |  |
+| `reason` | VARCHAR(30) | no |  |  |  |
+| `quantity_before` | INTEGER | no |  |  |  |
+| `quantity_after` | INTEGER | no |  |  |  |
+| `member_id` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
+| `actor_id` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
+| `detail` | VARCHAR(255) | yes |  |  |  |
+| `moved_at` | DATETIME(6) | no |  |  |  |
+
+**Indexes**
+
+- `ix_inventory_stock_movements_org_item_moved` (`organization_id`, `item_id`, `moved_at`)
+
 ## Knowledge_Test
 
 ### `knowledge_question_banks`
@@ -10150,6 +10271,9 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `carried_from_id` | VARCHAR(36) | yes | FK, IDX |  | → `minutes_action_items.id` ON DELETE SET NULL |
 | `carried_forward_at` | DATETIME | yes |  |  |  |
 | `last_reminded_at` | DATETIME | yes |  |  |  |
+| `reminder_bell_on` | DATE | yes |  |  |  |
+| `assignment_emailed_to` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
+| `assignment_emailed_at` | DATETIME | yes |  |  |  |
 | `created_at` | DATETIME | no |  | `now()` |  |
 | `updated_at` | DATETIME | no |  | `now()` |  |
 
@@ -10420,6 +10544,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `completed_at` | DATETIME | yes |  |  |  |
 | `completion_notes` | TEXT | yes |  |  |  |
 | `reminder_emailed_on` | DATE | yes |  |  |  |
+| `reminder_bell_on` | DATE | yes |  |  |  |
 | `created_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `source` | VARCHAR(32) | yes |  |  |  |
 | `created_at` | DATETIME | yes |  | `now()` |  |
@@ -10810,6 +10935,33 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 - `idx_interview_interviewer` (`interviewer_id`)
 - `idx_interview_prospect_interviewer` (`prospect_id`, `interviewer_id`)
+
+### `prospect_references`
+
+**ProspectReference** · `app/models/membership_pipeline.py`
+
+> One person asked about an applicant: who, when contacted, and the outcome. A Reference Check stage is graded on the rows recorded against it (prospect_reference_service.reference_check_progress).
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `prospect_id` | VARCHAR(36) | no | FK, IDX |  | → `prospective_members.id` ON DELETE CASCADE |
+| `step_id` | VARCHAR(36) | yes | FK, IDX |  | → `membership_pipeline_steps.id` ON DELETE SET NULL |
+| `name` | VARCHAR(200) | no |  |  |  |
+| `reference_type` | VARCHAR(100) | yes |  |  |  |
+| `contact_info` | TEXT | yes |  |  |  |
+| `notes` | TEXT | yes |  |  |  |
+| `contacted_on` | DATE | yes |  |  |  |
+| `outcome` | ENUM(`favorable`, `reservations`, `unfavorable`, `not_reached`) | yes |  |  |  |
+| `recorded_by` | VARCHAR(36) | yes | FK, IDX |  | → `users.id` ON DELETE SET NULL |
+| `created_at` | DATETIME | yes |  | `now()` |  |
+| `updated_at` | DATETIME | yes |  | `now()` |  |
+
+**Indexes**
+
+- `idx_prospect_reference_prospect_step` (`prospect_id`, `step_id`)
+- `idx_prospect_reference_recorder` (`recorded_by`)
+- `idx_prospect_reference_step` (`step_id`)
 
 ### `prospect_step_progress`
 
@@ -14076,6 +14228,10 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 - `idx_shift_equip_check_item_check` (`check_id`)
 - `idx_shift_equip_check_item_tmpl` (`template_item_id`)
 
+**Constraints**
+
+- UNIQUE `uq_shift_equip_check_item_line` (`check_id`, `template_item_id`)
+
 ### `shift_equipment_check_seals`
 
 **ShiftEquipmentCheckSeal** · `app/models/training.py`
@@ -14123,6 +14279,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `notes` | TEXT | yes |  |  |  |
 | `signature_data` | TEXT | yes |  |  |  |
 | `client_submission_id` | VARCHAR(100) | yes |  |  |  |
+| `template_revision` | INTEGER | yes |  |  |  |
 | `created_at` | DATETIME | yes |  | `now()` |  |
 | `updated_at` | DATETIME | yes |  | `now()` |  |
 
@@ -14390,6 +14547,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `call_count` | INTEGER | yes |  |  |  |
 | `total_hours` | FLOAT | yes |  |  |  |
 | `closeout_step` | INTEGER | yes |  |  |  |
+| `checks_recorded_for` | VARCHAR(36) | yes |  |  |  |
 | `late_signup_until` | DATETIME | yes |  |  |  |
 | `is_finalized` | BOOL | no |  | `0` |  |
 | `finalized_at` | DATETIME | yes |  |  |  |
@@ -15662,7 +15820,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 Every foreign key in the schema, grouped by the table it points at — the map of which id lives where.
 
-### → `users` (545 references)
+### → `users` (550 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -15720,6 +15878,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `candidates` | `nominated_by` | SET NULL | yes |
 | `candidates` | `user_id` | SET NULL | yes |
 | `check_item_deployed_lots` | `deployed_by` | SET NULL | yes |
+| `check_item_truck_stock` | `restock_reported_by` | SET NULL | yes |
 | `check_requests` | `approved_by` | SET NULL | yes |
 | `check_requests` | `first_approved_by` | SET NULL | yes |
 | `check_requests` | `raised_by` | SET NULL | yes |
@@ -15933,10 +16092,12 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `inventory_nfc_tags` | `linked_by` | SET NULL | yes |
 | `inventory_notification_queue` | `performed_by` | RESTRICT | yes |
 | `inventory_notification_queue` | `user_id` | CASCADE | no |
+| `inventory_stock_movements` | `actor_id` | SET NULL | yes |
+| `inventory_stock_movements` | `member_id` | SET NULL | yes |
 | `inventory_vendors` | `created_by` | SET NULL | yes |
 | `inventory_write_offs` | `requested_by` | RESTRICT | no |
 | `inventory_write_offs` | `reviewed_by` | SET NULL | yes |
-| `ip_exception_audit_log` | `performed_by` | RESTRICT | no |
+| `ip_exception_audit_log` | `performed_by` | RESTRICT | yes |
 | `ip_exceptions` | `approved_by` | RESTRICT | yes |
 | `ip_exceptions` | `rejected_by` | RESTRICT | yes |
 | `ip_exceptions` | `requested_by` | RESTRICT | no |
@@ -16015,6 +16176,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `membership_pipelines` | `recruitment_paused_by` | SET NULL | yes |
 | `message_history` | `sent_by` | SET NULL | yes |
 | `minutes_action_items` | `assignee_id` | RESTRICT | yes |
+| `minutes_action_items` | `assignment_emailed_to` | SET NULL | yes |
 | `minutes_attachments` | `uploaded_by` | SET NULL | yes |
 | `minutes_closed_sessions` | `created_by` | SET NULL | yes |
 | `minutes_election_results` | `captured_by` | SET NULL | yes |
@@ -16059,6 +16221,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `prospect_event_links` | `linked_by` | SET NULL | yes |
 | `prospect_form_requests` | `contact_change_reviewed_by` | SET NULL | yes |
 | `prospect_interviews` | `interviewer_id` | SET NULL | yes |
+| `prospect_references` | `recorded_by` | SET NULL | yes |
 | `prospect_step_progress` | `completed_by` | SET NULL | yes |
 | `prospective_members` | `referred_by` | SET NULL | yes |
 | `prospective_members` | `transferred_user_id` | SET NULL | yes |
@@ -16212,7 +16375,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `youth_firesetter_sessions` | `delivered_by` | SET NULL | yes |
 | `zeffy_campaign_links` | `created_by` | SET NULL | yes |
 
-### → `organizations` (378 references)
+### → `organizations` (381 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -16258,6 +16421,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `budgets` | `organization_id` | CASCADE | no |
 | `calendar_sync_mappings` | `organization_id` | CASCADE | no |
 | `check_item_deployed_lots` | `organization_id` | CASCADE | no |
+| `check_item_truck_stock` | `organization_id` | CASCADE | no |
 | `check_requests` | `organization_id` | CASCADE | no |
 | `checkout_records` | `organization_id` | CASCADE | no |
 | `competency_matrices` | `organization_id` | CASCADE | no |
@@ -16293,6 +16457,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `email_templates` | `organization_id` | CASCADE | no |
 | `equipment_check_bulk_delete_requests` | `organization_id` | CASCADE | no |
 | `equipment_check_bulk_requests` | `organization_id` | CASCADE | no |
+| `equipment_check_occasions` | `organization_id` | CASCADE | no |
 | `equipment_check_templates` | `organization_id` | CASCADE | no |
 | `equipment_kits` | `organization_id` | CASCADE | no |
 | `equipment_requests` | `organization_id` | CASCADE | no |
@@ -16402,6 +16567,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `inventory_nfc_scans` | `organization_id` | CASCADE | no |
 | `inventory_nfc_tags` | `organization_id` | CASCADE | no |
 | `inventory_notification_queue` | `organization_id` | CASCADE | no |
+| `inventory_stock_movements` | `organization_id` | CASCADE | no |
 | `inventory_vendor_contacts` | `organization_id` | CASCADE | no |
 | `inventory_vendors` | `organization_id` | CASCADE | no |
 | `inventory_write_offs` | `organization_id` | CASCADE | no |
@@ -16625,7 +16791,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `training_records` | `source_event_id` | SET NULL | yes |
 | `training_sessions` | `event_id` | CASCADE | no |
 
-### → `inventory_items` (22 references)
+### → `inventory_items` (23 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -16642,6 +16808,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `inventory_nfc_scans` | `item_id` | CASCADE | no |
 | `inventory_nfc_tags` | `item_id` | CASCADE | yes |
 | `inventory_notification_queue` | `item_id` | SET NULL | yes |
+| `inventory_stock_movements` | `item_id` | CASCADE | no |
 | `inventory_write_offs` | `item_id` | SET NULL | yes |
 | `item_assignments` | `item_id` | CASCADE | no |
 | `item_issuances` | `item_id` | CASCADE | no |
@@ -16701,10 +16868,11 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `locations` | `facility_id` | SET NULL | yes |
 | `purchase_requests` | `facility_id` | SET NULL | yes |
 
-### → `shifts` (16 references)
+### → `shifts` (17 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
+| `equipment_check_occasions` | `shift_id` | CASCADE | no |
 | `event_requests` | `staffing_shift_id` | SET NULL | yes |
 | `events` | `staffing_shift_id` | SET NULL | yes |
 | `open_swap_notices` | `offering_shift_id` | CASCADE | no |
@@ -16812,6 +16980,22 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `minutes_signatures` | `minutes_id` | CASCADE | no |
 | `minutes_suggestions` | `minutes_id` | CASCADE | no |
 
+### → `prospective_members` (11 references)
+
+| From table | Column | On delete | Nullable |
+|---|---|---|---|
+| `event_external_attendees` | `prospect_id` | SET NULL | yes |
+| `prospect_activity_log` | `prospect_id` | CASCADE | no |
+| `prospect_assignments` | `prospect_id` | CASCADE | no |
+| `prospect_documents` | `prospect_id` | CASCADE | no |
+| `prospect_election_packages` | `prospect_id` | CASCADE | no |
+| `prospect_event_links` | `prospect_id` | CASCADE | no |
+| `prospect_form_requests` | `prospect_id` | CASCADE | no |
+| `prospect_interviews` | `prospect_id` | CASCADE | no |
+| `prospect_references` | `prospect_id` | CASCADE | no |
+| `prospect_step_progress` | `prospect_id` | CASCADE | no |
+| `screening_records` | `prospect_id` | CASCADE | yes |
+
 ### → `training_records` (11 references)
 
 | From table | Column | On delete | Nullable |
@@ -16827,21 +17011,6 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `training_effectiveness_evaluations` | `training_record_id` | CASCADE | yes |
 | `training_submissions` | `training_record_id` | SET NULL | yes |
 | `xapi_statements` | `training_record_id` | SET NULL | yes |
-
-### → `prospective_members` (10 references)
-
-| From table | Column | On delete | Nullable |
-|---|---|---|---|
-| `event_external_attendees` | `prospect_id` | SET NULL | yes |
-| `prospect_activity_log` | `prospect_id` | CASCADE | no |
-| `prospect_assignments` | `prospect_id` | CASCADE | no |
-| `prospect_documents` | `prospect_id` | CASCADE | no |
-| `prospect_election_packages` | `prospect_id` | CASCADE | no |
-| `prospect_event_links` | `prospect_id` | CASCADE | no |
-| `prospect_form_requests` | `prospect_id` | CASCADE | no |
-| `prospect_interviews` | `prospect_id` | CASCADE | no |
-| `prospect_step_progress` | `prospect_id` | CASCADE | no |
-| `screening_records` | `prospect_id` | CASCADE | yes |
 
 ### → `budgets` (9 references)
 
@@ -17024,6 +17193,18 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `item_variant_groups` | `category_id` | SET NULL | yes |
 | `reorder_requests` | `category_id` | SET NULL | yes |
 
+### → `membership_pipeline_steps` (7 references)
+
+| From table | Column | On delete | Nullable |
+|---|---|---|---|
+| `prospect_documents` | `step_id` | SET NULL | yes |
+| `prospect_election_packages` | `step_id` | SET NULL | yes |
+| `prospect_form_requests` | `step_id` | SET NULL | yes |
+| `prospect_interviews` | `step_id` | SET NULL | yes |
+| `prospect_references` | `step_id` | SET NULL | yes |
+| `prospect_step_progress` | `step_id` | CASCADE | no |
+| `prospective_members` | `current_step_id` | SET NULL | yes |
+
 ### → `storage_areas` (7 references)
 
 | From table | Column | On delete | Nullable |
@@ -17101,17 +17282,6 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `history_events` | `station_id` | SET NULL | yes |
 | `history_media_station_tags` | `station_id` | CASCADE | no |
 | `history_station_names` | `station_id` | CASCADE | no |
-
-### → `membership_pipeline_steps` (6 references)
-
-| From table | Column | On delete | Nullable |
-|---|---|---|---|
-| `prospect_documents` | `step_id` | SET NULL | yes |
-| `prospect_election_packages` | `step_id` | SET NULL | yes |
-| `prospect_form_requests` | `step_id` | SET NULL | yes |
-| `prospect_interviews` | `step_id` | SET NULL | yes |
-| `prospect_step_progress` | `step_id` | CASCADE | no |
-| `prospective_members` | `current_step_id` | SET NULL | yes |
 
 ### → `program_phases` (6 references)
 
@@ -17364,6 +17534,14 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `advance_statements` | `advance_id` | CASCADE | no |
 | `expense_reports` | `advance_id` | SET NULL | yes |
 
+### → `check_template_items` (3 references)
+
+| From table | Column | On delete | Nullable |
+|---|---|---|---|
+| `check_item_deployed_lots` | `template_item_id` | CASCADE | no |
+| `check_item_truck_stock` | `template_item_id` | CASCADE | no |
+| `shift_equipment_check_items` | `template_item_id` | SET NULL | yes |
+
 ### → `course_cohort_classes` (3 references)
 
 | From table | Column | On delete | Nullable |
@@ -17411,6 +17589,14 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `public_portal_access_log` | `config_id` | CASCADE | yes |
 | `public_portal_api_keys` | `config_id` | CASCADE | no |
 | `public_portal_data_whitelist` | `config_id` | CASCADE | no |
+
+### → `shift_equipment_checks` (3 references)
+
+| From table | Column | On delete | Nullable |
+|---|---|---|---|
+| `equipment_check_occasions` | `check_id` | SET NULL | yes |
+| `shift_equipment_check_items` | `check_id` | CASCADE | no |
+| `shift_equipment_check_seals` | `check_id` | CASCADE | no |
 
 ### → `shift_evaluation_templates` (3 references)
 
@@ -17464,13 +17650,6 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 |---|---|---|---|
 | `apparatus` | `status_id` | RESTRICT | no |
 | `apparatus_status_history` | `status_id` | RESTRICT | no |
-
-### → `check_template_items` (2 references)
-
-| From table | Column | On delete | Nullable |
-|---|---|---|---|
-| `check_item_deployed_lots` | `template_item_id` | CASCADE | no |
-| `shift_equipment_check_items` | `template_item_id` | SET NULL | yes |
 
 ### → `crr_activity_measures` (2 references)
 
@@ -17654,13 +17833,6 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `reimbursement_request_documents` | `request_id` | CASCADE | no |
 | `reimbursement_request_payouts` | `request_id` | CASCADE | no |
 
-### → `shift_equipment_checks` (2 references)
-
-| From table | Column | On delete | Nullable |
-|---|---|---|---|
-| `shift_equipment_check_items` | `check_id` | CASCADE | no |
-| `shift_equipment_check_seals` | `check_id` | CASCADE | no |
-
 ### → `skill_templates` (2 references)
 
 | From table | Column | On delete | Nullable |
@@ -17722,6 +17894,12 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
 | `votes` | `candidate_id` | CASCADE | no |
+
+### → `check_item_truck_stock` (1 references)
+
+| From table | Column | On delete | Nullable |
+|---|---|---|---|
+| `check_item_deployed_lots` | `truck_stock_id` | CASCADE | yes |
 
 ### → `checkout_records` (1 references)
 
@@ -18193,6 +18371,7 @@ These tables are not directly tenant-scoped. Each must reach its organization th
 | `prospect_election_packages` | `elections`, `membership_pipeline_steps`, `membership_pipelines`, `prospective_members` |
 | `prospect_event_links` | `events`, `prospective_members`, `users` |
 | `prospect_interviews` | `membership_pipeline_steps`, `membership_pipelines`, `prospective_members`, `users` |
+| `prospect_references` | `membership_pipeline_steps`, `prospective_members`, `users` |
 | `prospect_step_progress` | `membership_pipeline_steps`, `prospective_members`, `users` |
 | `reimbursement_request_documents` | `documents`, `reimbursement_requests`, `users` |
 | `requirement_progress` | `program_enrollments`, `training_requirements`, `users` |

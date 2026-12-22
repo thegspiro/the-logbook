@@ -1018,6 +1018,13 @@ class ApparatusInventoryCompartment(BaseModel):
     items: List[ApparatusInventoryItem] = []
 
 
+class ChecklistApparatusOption(BaseModel):
+    """One apparatus a shared checklist can be filled in for."""
+
+    id: str
+    name: str
+
+
 class ApparatusInventoryResponse(BaseModel):
     """What an apparatus is carrying right now.
 
@@ -1496,6 +1503,8 @@ class CheckLogEntry(UTCResponseBase):
     template_id: str
     template_name: str
     check_timing: str
+    # The checklist's revision this occasion is judged against (EC2-22).
+    template_revision: Optional[int] = None
     status: str
     checked_at: Optional[datetime] = None
     checked_by: Optional[str] = None

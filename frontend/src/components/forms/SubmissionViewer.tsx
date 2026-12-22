@@ -44,6 +44,8 @@ import { buildCsv, downloadCsv } from '../../utils/csv';
 import { getErrorMessage } from '../../utils/errorHandling';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import toast from 'react-hot-toast';
+import FileAnswerButton from './FileAnswerButton';
+import { asStoredFile } from './fileAnswers';
 
 /** The list endpoint's largest page (PaginationParams caps `limit` at 1000). */
 const EXPORT_PAGE_SIZE = 500;
@@ -233,6 +235,8 @@ const SubmissionViewer = ({
   const formatValue = (fieldId: string, value: unknown): string => {
     if (value === null || value === undefined) return '—';
     const type = getFieldType(fieldId);
+    const file = asStoredFile(value);
+    if (file) return type === FieldType.SIGNATURE ? 'Signed' : file.file_name;
     const strVal =
       typeof value === 'string'
         ? value
@@ -257,6 +261,18 @@ const SubmissionViewer = ({
       default:
         return strVal;
     }
+  };
+
+  const renderAnswer = (submission: FormSubmission, fieldId: string, value: unknown) => {
+    const file = asStoredFile(value);
+    if (!file) return formatValue(fieldId, value);
+    return (
+      <FileAnswerButton
+        text={formatValue(fieldId, value)}
+        fileName={file.file_name}
+        load={() => formsService.getSubmissionFile(submission.form_id, submission.id, fieldId)}
+      />
+    );
   };
 
   // Every submission, not the page on screen: the list shows 20 at a time,
@@ -458,7 +474,9 @@ const SubmissionViewer = ({
                     {Object.entries(sub.data).map(([fieldId, value]) => (
                       <div key={fieldId} className="bg-theme-surface-secondary rounded-lg px-3 py-2">
                         <p className="text-theme-text-muted mb-0.5 text-xs font-medium">{getFieldLabel(fieldId)}</p>
-                        <p className="text-theme-text-primary text-sm wrap-break-word">{formatValue(fieldId, value)}</p>
+                        <p className="text-theme-text-primary text-sm wrap-break-word">
+                          {renderAnswer(sub, fieldId, value)}
+                        </p>
                       </div>
                     ))}
                     {Object.entries(sub.sensitive_answers ?? {}).map(([fieldId, value]) => (
@@ -468,7 +486,9 @@ const SubmissionViewer = ({
                           {getFieldLabel(fieldId)}
                           <span className="sr-only">(sensitive)</span>
                         </p>
-                        <p className="text-theme-text-primary text-sm wrap-break-word">{formatValue(fieldId, value)}</p>
+                        <p className="text-theme-text-primary text-sm wrap-break-word">
+                          {renderAnswer(sub, fieldId, value)}
+                        </p>
                       </div>
                     ))}
                   </div>

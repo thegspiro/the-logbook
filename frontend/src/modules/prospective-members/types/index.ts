@@ -237,7 +237,6 @@ export interface AutomatedEmailStageConfig {
 export interface ReferenceCheckConfig {
   required_count: number;
   reference_types: string[];
-  collect_method: 'form' | 'manual';
   require_all_before_advance: boolean;
   auto_advance?: boolean | undefined;
 }
@@ -351,7 +350,6 @@ export const DEFAULT_STAGE_CONFIGS: Record<StageType, () => StageConfig> = {
   reference_check: () => ({
     required_count: 3,
     reference_types: ['Professional', 'Personal'],
-    collect_method: 'manual',
     require_all_before_advance: true,
   }),
   checklist: () => ({
@@ -470,6 +468,8 @@ export interface FollowUpAnswer {
   field_id: string;
   label: string;
   answer?: string | null | undefined;
+  /** The answer is a file or signature that can be downloaded. */
+  has_file?: boolean | undefined;
   is_sensitive: boolean;
   withheld: boolean;
 }
@@ -1618,6 +1618,60 @@ export interface InterviewPositionProgress {
  * complete. `recommendation_met` is null when the stage asks for none, and
  * for a caller who sees only their own interview.
  */
+export const ReferenceOutcome = {
+  FAVORABLE: 'favorable',
+  RESERVATIONS: 'reservations',
+  UNFAVORABLE: 'unfavorable',
+  NOT_REACHED: 'not_reached',
+} as const;
+export type ReferenceOutcome = (typeof ReferenceOutcome)[keyof typeof ReferenceOutcome];
+
+export const REFERENCE_OUTCOME_LABELS: Record<ReferenceOutcome, string> = {
+  favorable: 'Favorable',
+  reservations: 'Favorable with reservations',
+  unfavorable: 'Unfavorable',
+  not_reached: 'Could not reach them',
+};
+
+export interface ApplicantReference {
+  id: string;
+  prospect_id: string;
+  step_id?: string | null;
+  name: string;
+  reference_type?: string | null;
+  contact_info?: string | null;
+  /** A calendar date, YYYY-MM-DD. */
+  contacted_on?: string | null;
+  outcome?: ReferenceOutcome | null;
+  notes?: string | null;
+  recorded_by_name?: string | null;
+}
+
+/** The server's grading of the applicant's current Reference Check stage. */
+export interface ReferenceCheckProgress {
+  step_id: string;
+  required_count: number;
+  answered_count: number;
+  unfavorable_count: number;
+  required_before_advance: boolean;
+  complete: boolean;
+}
+
+export interface ApplicantReferences {
+  references: ApplicantReference[];
+  /** Null when the current stage is not a Reference Check. */
+  stage: ReferenceCheckProgress | null;
+}
+
+export interface ReferenceInput {
+  name: string;
+  reference_type: string | null;
+  contact_info: string | null;
+  contacted_on: string | null;
+  outcome: ReferenceOutcome | null;
+  notes: string | null;
+}
+
 export interface InterviewRequirementProgress {
   step_id: string;
   required_count: number;

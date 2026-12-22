@@ -123,6 +123,7 @@ from app.models.email_template import (
     EmailTemplateBackup,
     EmailTemplateType,
 )
+from app.models.equipment_check_occasion import EquipmentCheckOccasion
 from app.models.error_log import ErrorLog
 from app.models.evaluation import (
     Evaluation,
@@ -398,6 +399,7 @@ from app.models.inventory import (
     WriteOffRequest,
     WriteOffStatus,
 )
+from app.models.inventory_stock_movement import InventoryStockMovement
 from app.models.ip_security import (
     BlockedAccessAttempt,
     CountryBlockRule,
@@ -472,8 +474,10 @@ from app.models.membership_pipeline import (
     PipelineStepType,
     ProspectActivityLog,
     ProspectiveMember,
+    ProspectReference,
     ProspectStatus,
     ProspectStepProgress,
+    ReferenceOutcome,
     StepProgressStatus,
 )
 from app.models.minute import (
@@ -684,6 +688,8 @@ __all__ = [
     "user_roles",
     "MemberLeaveOfAbsence",
     "MemberServicePeriod",
+    "EquipmentCheckOccasion",
+    "InventoryStockMovement",
     "MemberPositionTerm",
     "MemberSupervisorAssignment",
     "LeaveType",
@@ -1144,6 +1150,8 @@ __all__ = [
     "ProspectiveMember",
     "ProspectStepProgress",
     "ProspectActivityLog",
+    "ProspectReference",
+    "ReferenceOutcome",
     "PipelineStepType",
     "ActionType",
     "ProspectStatus",

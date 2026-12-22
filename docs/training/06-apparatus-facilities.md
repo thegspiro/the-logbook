@@ -1124,14 +1124,11 @@ The maintenance types offered are your department's own list, set up in
 
 If a save is refused, the message gives the reason.
 
-**A record stays with its facility** _(2026-11-23)_. When you edit a record
-from the department-wide **Maintenance** page, the dialog shows
-**Facility:** and the facility's name as text, not a picker. The facility is
-chosen when the record is created. Before, the picker was there on edit, but
-the change was ignored on save while the page still said the record was
-updated. If a record went to the wrong facility, delete it and create it
-again under the right one. The same applies to inspections edited from the
-department-wide **Inspections** page.
+**Moving a record to another facility** _(2026-12-22)_. If a record went to the
+wrong facility, edit it from the department-wide **Maintenance** page, choose
+the right **Facility** and save. A record linked to a system at its old facility
+loses that link when it moves, and the form says so before you save. Inspections
+move the same way from the department-wide **Inspections** page.
 
 ![New facility maintenance record form with its facility, type, date, vendor and cost fields](./images/06-15-facility-maintenance-form.png)
 

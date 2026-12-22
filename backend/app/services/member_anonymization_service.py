@@ -102,6 +102,7 @@ from app.models.membership_pipeline import (
     ProspectFormRequest,
     ProspectInterview,
     ProspectiveMember,
+    ProspectReference,
     ProspectStepProgress,
 )
 from app.models.notification import PushSubscription
@@ -121,6 +122,7 @@ from app.models.user import (
     UserStatus,
 )
 from app.services import file_storage_service as file_storage
+from app.services import form_files
 from app.services.attendance_waiver_attachments import remove_member_attachments
 from app.services.attendance_waiver_service import MEETING_WAIVER_TEXT
 from app.services.file_storage_service import StorageArea
@@ -644,6 +646,10 @@ class MemberAnonymizationService:
                 form_request.changes = None
 
             if submission_ids:
+                # The files too, not only the links to them.
+                await form_files.delete_for_submissions(
+                    self.db, submission_ids, user.organization_id
+                )
                 result = await self.db.execute(
                     update(FormSubmission)
                     .where(
@@ -705,6 +711,13 @@ class MemberAnonymizationService:
                 update(ProspectInterview)
                 .where(ProspectInterview.prospect_id == prospect.id)
                 .values(notes=None, recommendation_notes=None)
+            )
+            # The references are other people, named because they know the
+            # applicant; only that they were asked, and the outcome, is kept.
+            await self.db.execute(
+                update(ProspectReference)
+                .where(ProspectReference.prospect_id == prospect.id)
+                .values(name="Removed", contact_info=None, notes=None)
             )
             # An election package keeps its own copy of the applicant's
             # details -- contact details, notes, follow-up answers -- taken

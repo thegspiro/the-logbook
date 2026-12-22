@@ -16,6 +16,7 @@ from sqlalchemy import (
     JSON,
     Boolean,
     Computed,
+    Date,
     DateTime,
     Enum,
     ForeignKey,
@@ -124,6 +125,15 @@ class InterviewRecommendation(str, enum.Enum):
     RECOMMEND_WITH_RESERVATIONS = "recommend_with_reservations"
     DO_NOT_RECOMMEND = "do_not_recommend"
     UNDECIDED = "undecided"
+
+
+class ReferenceOutcome(str, enum.Enum):
+    """What a contacted reference said about the applicant"""
+
+    FAVORABLE = "favorable"
+    RESERVATIONS = "reservations"
+    UNFAVORABLE = "unfavorable"
+    NOT_REACHED = "not_reached"
 
 
 class AssignmentRole(str, enum.Enum):
@@ -955,6 +965,64 @@ class ProspectInterview(Base):
 
     def __repr__(self):
         return f"<ProspectInterview(prospect={self.prospect_id}, interviewer={self.interviewer_id})>"
+
+
+class ProspectReference(Base):
+    """
+    One person asked about an applicant: who, when contacted, and the outcome.
+
+    A Reference Check stage is graded on the rows recorded against it
+    (prospect_reference_service.reference_check_progress).
+    """
+
+    __tablename__ = "prospect_references"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    prospect_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("prospective_members.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    step_id: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey("membership_pipeline_steps.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    # One of the stage's configured reference types, or free text.
+    reference_type: Mapped[Optional[str]] = mapped_column(String(100))
+    # Encrypted: a phone number or address of someone outside the department,
+    # and what they said in confidence.
+    contact_info: Mapped[Optional[str]] = mapped_column(EncryptedText)
+    notes: Mapped[Optional[str]] = mapped_column(EncryptedText)
+    # Both NULL until the reference is contacted. A date, not a time: it is
+    # the department's calendar day.
+    contacted_on: Mapped[Optional[date]] = mapped_column(Date)
+    outcome: Mapped[Optional[ReferenceOutcome]] = mapped_column(
+        Enum(ReferenceOutcome, values_callable=lambda x: [e.value for e in x]),
+        nullable=True,
+    )
+    recorded_by: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    created_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    updated_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+    recorder: Mapped[Optional["User"]] = relationship(
+        "User", foreign_keys=[recorded_by]
+    )
+
+    __table_args__ = (
+        Index("idx_prospect_reference_prospect_step", "prospect_id", "step_id"),
+        Index("idx_prospect_reference_step", "step_id"),
+        Index("idx_prospect_reference_recorder", "recorded_by"),
+    )
 
 
 class ProspectEventLink(Base):

@@ -144,7 +144,9 @@ def scans(monkeypatch):
     """Every malware scan, as ``(detected_mime, sha256)``."""
     seen: list = []
 
-    async def _record(db, content, *, upload_kind, detected_mime, user):
+    async def _record(
+        db, content, *, upload_kind, detected_mime, user, organization_id=None
+    ):
         seen.append((detected_mime, hashlib.sha256(content).hexdigest()))
 
     monkeypatch.setattr(file_storage_service, "reject_if_malicious", _record)
@@ -236,7 +238,9 @@ class TestTheHelper:
     ):
         stripped: list = []
 
-        async def _unavailable(db, content, *, upload_kind, detected_mime, user):
+        async def _unavailable(
+            db, content, *, upload_kind, detected_mime, user, organization_id=None
+        ):
             raise CodedHTTPException(
                 status_code=503,
                 detail="Malware scanning is unavailable.",
@@ -1210,6 +1214,9 @@ def test_the_paths_under_test_are_the_store_upload_callers():
         # Not for a lock: its stored size is reserved against the evidence
         # budgets before it is written.
         ("api/v1/endpoints/knowledge_tests.py", "upload_evidence"),
+        # Before the form is locked, and scanned once more as it will be
+        # stored, so it has its own tests (test_form_files.py).
+        ("services/form_files.py", "prepare"),
     }
 
 

@@ -26,7 +26,12 @@ import { FIELD_ERROR_CLASS, FormField } from '@/components/ux/FormField';
 import { useFieldErrors, type FieldErrors, type FieldSpecs } from '@/hooks/useFieldErrors';
 import { useDiscardGuard } from '@/hooks/useDiscardGuard';
 
+import { StockMovementsSection } from './StockMovementsSection';
 import { useConfirm } from '../../../contexts/ConfirmContext';
+// Declared once, outside the component: a new function each render would reload the history.
+const fetchMovements = (itemId: string, params: { skip: number; limit: number }) =>
+  inventoryService.getStockMovements(itemId, params);
+
 interface StockLotsPanelProps {
   itemId: string;
   canManage: boolean;
@@ -83,6 +88,8 @@ const StockLotsPanel: React.FC<StockLotsPanelProps> = ({ itemId, canManage }) =>
   useLayoutEffect(() => {
     lotsRef.current = lots;
   }, [lots]);
+  // Moves on each saved change, so an open history shows it.
+  const [savedChanges, setSavedChanges] = useState(0);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState<LotForm>(emptyForm);
@@ -163,6 +170,7 @@ const StockLotsPanel: React.FC<StockLotsPanelProps> = ({ itemId, canManage }) =>
       const created = await inventoryService.addItemLot(itemId, payload);
       setLots((prev) => [...prev, created]);
       closeForm();
+      setSavedChanges((n) => n + 1);
       toast.success('Stock lot added');
     } catch (err: unknown) {
       // A refused field is flagged on that field (forms review F-2); anything
@@ -186,6 +194,7 @@ const StockLotsPanel: React.FC<StockLotsPanelProps> = ({ itemId, canManage }) =>
     try {
       await inventoryService.deleteItemLot(lot.id);
       setLots((prev) => prev.filter((l) => l.id !== lot.id));
+      setSavedChanges((n) => n + 1);
       toast.success('Stock lot deleted');
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Failed to delete stock lot'));
@@ -212,6 +221,7 @@ const StockLotsPanel: React.FC<StockLotsPanelProps> = ({ itemId, canManage }) =>
     pendingSaves.current.set(lotId, save);
     try {
       await save;
+      setSavedChanges((n) => n + 1);
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Failed to update quantity'));
       // Re-sync from the server rather than guessing the pre-click value.
@@ -479,7 +489,10 @@ const StockLotsPanel: React.FC<StockLotsPanelProps> = ({ itemId, canManage }) =>
           </p>
           <ul className="divide-theme-surface-border border-theme-surface-border divide-y rounded-lg border">
             {deployments.map((d) => (
-              <li key={d.templateItemId} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+              <li
+                key={`${d.templateItemId}:${d.apparatusId ?? ''}`}
+                className="flex flex-wrap items-center justify-between gap-2 px-3 py-2"
+              >
                 <div className="min-w-0">
                   <span className="text-theme-text-primary text-sm font-medium">
                     {d.apparatusName || d.apparatusType || d.templateName || 'Unassigned'}
@@ -512,6 +525,8 @@ const StockLotsPanel: React.FC<StockLotsPanelProps> = ({ itemId, canManage }) =>
           </ul>
         </div>
       )}
+
+      {canManage && <StockMovementsSection itemId={itemId} fetchPage={fetchMovements} version={savedChanges} />}
     </div>
   );
 };

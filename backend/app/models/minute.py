@@ -4,11 +4,11 @@ Meeting Minutes Models
 Database models for meeting minutes, motions, action items, and templates.
 """
 
-from datetime import datetime
+from datetime import date, datetime
 from enum import Enum
 from typing import TYPE_CHECKING, Any, Optional
 
-from sqlalchemy import JSON, Boolean, DateTime
+from sqlalchemy import JSON, Boolean, Date, DateTime
 from sqlalchemy import Enum as SQLEnum
 from sqlalchemy import Float, ForeignKey, Index, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -996,6 +996,24 @@ class ActionItem(Base):
     # reminder task reads it to send each reminder once, and to space repeat
     # reminders on an overdue item.
     last_reminded_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    # The department-local day the due-date reminder last went to the bell, so
+    # a second run that day adds nothing (MM6-22, pitfall #36).
+    reminder_bell_on: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    # Who was emailed that this item is theirs, and when. Re-approving
+    # reopened minutes emails only an assignee this does not already name, so
+    # an item handed to somebody else in the correction is still announced.
+    assignment_emailed_to: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey(
+            "users.id",
+            ondelete="SET NULL",
+            name="fk_minutes_action_items_assignment_emailed_to",
+        ),
+        nullable=True,
+    )
+    assignment_emailed_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
 
