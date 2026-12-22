@@ -592,11 +592,18 @@ by `frontend/src/utils/hoursFormatting.ts`.
 - **A session split between categories keeps every minute.** An event or
   activity mapped to more than one hours category is divided in whole
   minutes, and the minutes left over go to the shares cut hardest, so the
-  shares add up to the session: 45 minutes at 50/50 is 23 and 22, not 22 and 22. Code: `split_minutes_by_percentage` in
+  shares add up to the session: 45 minutes at 50/50 is 23 and 22, not 22
+  and 22. A mapped category always gets at least one minute, taken from the
+  largest share (38 minutes at 99/1 is 37 and 1). Code:
+  `split_minutes_by_percentage` in
   [`hours.py`](../backend/app/utils/hours.py).
-- **The admin hours summary total is the sum of its category rows as
-  shown**, and a member's at-risk share of an admin hours requirement is of
-  the quarter-hour figure on the card, like the bar beside it.
+- **The admin hours summary is built from one set of rounded cells**, the
+  minutes of each category in each status. A category row is its approved
+  cell plus its pending one, Approved and Needs review are the columns, and
+  the total is all of them, so the three always agree. A member's at-risk
+  share of an admin hours requirement is of the quarter-hour figure on the
+  card, like the bar beside it, and a share exactly on the threshold is at
+  risk.
 
 ---
 
