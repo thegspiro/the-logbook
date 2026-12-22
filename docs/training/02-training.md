@@ -3951,6 +3951,9 @@ those two choices above.
 
 ## Waivers
 
+<!-- video: 19-events-15-waivers.mp4 -->
+<!-- /video -->
+
 **Who can do this:** officers who can manage member profiles open the page.
 Creating or changing a training waiver also needs the training-manage
 permission (`training.manage`), and nobody can create or change their own.

@@ -1863,6 +1863,9 @@ is now **No sessions yet**. The API adds `excused` to the matrix cell
 <!-- video: 8ex-copying-decisions-to-positions-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 19-events-15-waivers.mp4 -->
+<!-- /video -->
+
 Officer guide: [Training & Certification](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-training.md).
 
 **Training setup forms follow "save with an error"** (#4609, #4604, #4605;

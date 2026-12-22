@@ -1,18 +1,19 @@
 # Script 19: The Event Manager's Guide — Set It Up, Run the Door, Close It Out
 
 **Video Type:** Role-Based Guide (Medium-Form series)
-**Estimated Length:** 19–23 minutes across 14 episodes
+**Estimated Length:** 20–25 minutes across 15 episodes
 **Target Audience:** Whoever keeps the department's calendar: event managers, secretaries, hall coordinators and officers who run drills, meetings and social events
 **Roles Covered:** any position with the **Manage all events** permission, plus what an event's organizer and its attendees see of the same work
-**Chapters:** 14 (each designed as a standalone video with its own clock starting at 0:00)
+**Chapters:** 15 (each designed as a standalone video with its own clock starting at 0:00)
 
 > **Companion material:** Training guide 04 (Events & Meetings) is the written
 > version of every episode.
 
 > **How the series is split.** Episodes 1–7 set events up. Episodes 8–10 are
 > check-in, the door, and changes of plan. Episodes 11–14 are closing out, credit,
-> and the routine that ties it together. Somebody who only runs one event needs
-> Episodes 8, 9 and 12.
+> and the routine that ties it together. Episode 15 is about waivers, and is for
+> training officers and secretaries as much as event managers. Somebody who only
+> runs one event needs Episodes 8, 9 and 12.
 
 > **Not repeated here.** Outreach requests, volunteer sheets, apparatus events and
 > outreach reports belong to the community outreach series. Training details and
@@ -43,6 +44,7 @@
 | 12      | Event Manager: "But I Was There"                      | 1:05   |
 | 13      | Event Manager: Decide Where the Hours Go              | 1:40   |
 | 14      | Event Manager: Your Weekly Routine                    | 1:15   |
+| 15      | Event Manager: Can't Make It? How Waivers Work        | 1:35   |
 
 ---
 
@@ -665,6 +667,69 @@ decided on newest first, which is not built yet.]**
 
 ---
 
+## EPISODE 15: Event Manager: Can't Make It? How Waivers Work (0:00 – 1:35)
+
+### NOT GOING ISN'T EXCUSED (0:00 – 0:12)
+
+**[SCREEN: Jordan, a member, on the page of Thursday's Hose and Ladder Drill. Scroll to the card with Request to be excused.]**
+
+> "Somebody can't make Thursday's drill. They answer Not Going, and figure that covers it. It doesn't. If the drill counts toward their attendance, it still counts as one they missed. What they need is a waiver."
+
+### TURN WAIVERS ON (0:12 – 0:32)
+
+**[SCREEN: As the training officer: Training Administration → Settings & Data → Session Waivers. Tick Members may ask to be excused.]**
+
+> "Waivers are off until somebody turns them on. For training, that's under Training Administration, in Session Waivers. Tick Members may ask to be excused."
+
+**[SCREEN: The deadline choices. Tick Limit how many waivers a member can have. Under Who decides, tick Captain. Save.]**
+
+> "Then set the rules. How late people can ask, how many waivers each member gets, and which positions decide. Business meetings have their own settings, under Meeting Attendance."
+
+### HOW A MEMBER ASKS (0:32 – 0:46)
+
+**[SCREEN: Jordan's RSVP form. Choose Not Going, and the Ask to be excused section opens, already ticked. Pick Work, write a line, Submit RSVP.]**
+
+> "Now, when a member answers Not Going, the same form lets them ask to be excused. They pick a reason, write a line, and submit. Only they and the officers who decide can read it."
+
+### DECIDE A REQUEST (0:46 – 1:12)
+
+**[SCREEN: Waiver Requests, as the officer. Open Jordan's request: the reason, Waivers used, and Ask for more information.]**
+
+> "Whoever decides gets an email, and the request waits in Waiver Requests. Open it, and you'll see who's asking, why, and how many waivers they've used. If you need to know more, you can ask them right there."
+
+**[SCREEN: Choose Approve, show If nobody decides, then Record decision and confirm.]**
+
+> "Then approve it or deny it. If you deny it, you have to say why. And don't let it sit. If nobody decides within seven days after the drill, the request closes, and the drill counts as missed."
+
+### WHAT APPROVAL DOES (1:12 – 1:19)
+
+**[SCREEN: Jordan's event page: You are excused from this session.]**
+
+> "Once it's approved, the drill comes out of their attendance. It doesn't help them, and it doesn't hurt them."
+
+### OUT FOR LONGER? (1:19 – 1:35)
+
+**[SCREEN: Members → Admin → Waivers, Create Waiver. Pick Sam, leave both Applies To boxes ticked, set the dates, Create Waiver.]**
+
+> "That's for one drill. If somebody's going to be out for months, don't make them ask every week. An officer who manages members can create one waiver, with a start and an end date, and it covers their training, meetings and shifts."
+
+**[CALLOUT: "Not Going isn't excused. Ask for a waiver"]**
+
+**[SCREEN: End card: TheLogbook.us/help]**
+
+**[PRODUCTION NOTE — 2026-12-21. Managing events is not enough for either half of
+this. Session Waivers needs **Manage training**, meeting waiver settings need
+**Manage meetings**, and the Waivers page needs **Manage members** (with **Manage
+training** for the training part), so the officer shots are signed in as the
+training officer. With no position chosen under **Who decides**, training requests
+go to the Chief, and meeting requests to the Secretary. The request section appears
+on the RSVP form only for a training session or business meeting that counts toward
+that member's attendance. A leave of absence covers training unless somebody unticks
+it. Nobody can create a waiver for themselves. Each step has its own vertical short:
+8EN, 8EP, 8ER, 8CG and 8DA among them.]**
+
+---
+
 ## Where The Existing Videos Fit
 
 | Topic                                                       | Already covered in                               |
@@ -701,3 +766,4 @@ decided on newest first, which is not built yet.]**
 | 19m | Don't Finalize in the Parking Lot      | Episode 12 |
 | 19n | Where Did My Banquet Hours Go?         | Episode 13 |
 | 19o | Fifteen Minutes a Week for Events      | Episode 14 |
+| 19p | Not Going Isn't Excused                | Episode 15 |

@@ -3803,5 +3803,19 @@
       "file": "wiki/Module-Events.md",
       "heading": "## Event Settings"
     }
+  ],
+  "19-events-15-waivers": [
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "## Waivers"
+    },
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### Leave of Absence & Meeting Attendance"
+    },
+    {
+      "file": "wiki/Module-Training.md",
+      "heading": "## Training, compliance and waivers, 2026-11-23"
+    }
   ]
 }

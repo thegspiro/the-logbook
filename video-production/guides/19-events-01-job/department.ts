@@ -245,6 +245,8 @@ export class Department {
   refuseMappings = false;
   viewer: Viewer = 'manager';
   me: Person = TAYLOR;
+  /** What `me` may do, when the viewer's usual grants are not enough (a training officer, say). */
+  grants: string[] | null = null;
   now: Date;
   /** Answers a write (or a read) before the stand-in does: "POST evt-1/notify". */
   readonly handlers = new Map<string, Handler>();
@@ -627,11 +629,12 @@ export class Department {
   /** GET /auth/me for whoever is signed in. */
   private whoami() {
     const permissions =
-      this.viewer === 'manager'
+      this.grants ??
+      (this.viewer === 'manager'
         ? MANAGER_GRANTS
         : this.viewer === 'chief'
           ? [...MANAGER_GRANTS, 'events.reopen_attendance']
-          : MEMBER_GRANTS;
+          : MEMBER_GRANTS);
     return { ...TEST_USER, ...this.user(this.me), permissions };
   }
 
@@ -973,7 +976,7 @@ export class Department {
       (route) =>
         json(
           route,
-          EVERYONE.map((p) => this.user(p))
+          EVERYONE.map((p) => ({ ...this.user(p), full_name: nameOf(p) }))
         )
     );
     await page.route('**/api/v1/users/me/crew', (route) => json(route, { members: [] }));
