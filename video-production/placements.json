@@ -3872,6 +3872,16 @@
       "heading": "## Closing the year"
     }
   ],
+  "8hu-reverse-amendment": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Correcting a Mistaken Amendment"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "### Changing a line's amount: amendments"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

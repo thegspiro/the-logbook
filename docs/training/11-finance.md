@@ -584,30 +584,43 @@ line itself and in the year's open items at year-end.
 ### Correcting a Mistaken Amendment
 
 If a **confirmed** amendment was wrong — $2,500 typed for $250, or the wrong
-line — reverse it (one still pending is simply rejected or withdrawn instead), then record the correct amendment if one is needed. A reversal is a
-new entry with its own reason and approval; the original stays on the list.
-Only a finance manager can do this.
+line — reverse it (one still pending is simply rejected or withdrawn instead).
+A reversal takes back the whole amendment or only the part entered by mistake,
+so $2,500 typed for $250 is corrected by one reversal of $2,250; a whole
+amendment on the wrong line is reversed in full and the correct one recorded
+on the right line. A reversal is a new entry with its own reason and approval;
+the original stays on the list. Only a finance manager can do this.
 
 1. Open the budget line from **Finance > Budgets**.
 2. In the **Amendments** section, select **Reverse** on the amendment.
-3. Read the note — _Once a second officer confirms it, this lowers the current
-   budget by $X. The original amendment stays on record._ — and fill in:
+3. Fill in:
+   - **Amount to reverse** — filled in with the whole amendment; lower it to
+     take back only the part entered by mistake. The note above it follows
+     the amount: _Once a second officer confirms it, this lowers the current
+     budget by $X. The original amendment stays on record._, or for part of
+     it _… lowers the current budget by $X. $Y of the amendment stays, and
+     the original amendment stays on record._
    - **Reason** — what went wrong, for example _Entered $2,500 instead of
      $250_.
    - **Approved by** — who approved the correction.
    - **Approval date** — defaults to today; it cannot be in the future.
 4. Select **Record reversal**.
 
-The reversal is saved **pending**, like any amendment; until a second officer
-confirms it the original reads **Reversal entered {date} by {name}, awaiting
-confirmation** and the budget is unchanged. Once confirmed, the current budget
-drops by the amendment's amount; the **Original budget** does not change. The
-list then shows the reversal as **−$X · Reverses the {date} amendment of +$Y**,
-and the original amendment struck through with **Reversed {date} by {name}**.
-If the reversal is rejected instead, the original can be reversed again.
+The reversal is saved **pending**, like any amendment, and is confirmed or
+rejected the same way (see above) — by someone other than whoever entered it.
+Until then the original reads **Reversal entered {date} by {name}, awaiting
+confirmation** (**Reversal of $X entered …** for part of it) and the budget is
+unchanged. Once confirmed, the current budget drops by the amount reversed;
+the **Original budget** does not change. The list then shows the reversal as
+**−$X · Reverses the {date} amendment of +$Y**. A wholly reversed amendment is
+struck through with **Reversed {date} by {name}**; a partly reversed one is
+not, since the rest of it still counts, and reads **Reduced by $X on {date} by
+{name}**. The date and name are when the reversal was entered and by whom. If
+the reversal is rejected instead, the original can be reversed again.
 
-- The whole amendment is reversed — there is no partial reversal. To lower it
-  from $2,500 to $250, reverse it and record a new $250 amendment.
+- A reversal takes back more than zero and no more than the amendment
+  (_A reversal can take back at most $X._). Since an amendment is reversed
+  only once, take back the whole mistake in that one reversal.
 - Only a confirmed amendment can be reversed.
 - An amendment can be reversed only once, and a reversal cannot itself be
   reversed. If the money turns out to be needed after all, record a new

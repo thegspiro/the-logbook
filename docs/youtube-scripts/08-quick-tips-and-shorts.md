@@ -15461,3 +15461,106 @@ requests can be raised or submitted against a closing year, which the service
 (owner decision 2026-12-18) and the confirmation contradict; reported, not
 changed. Names and amounts are invented. Narration scored 1.00 on all six
 lines; the short runs 50 seconds with the end card.]**
+
+---
+
+## SHORT 8HU: Correcting a Mistaken Amendment
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (the handbook's "Correcting a Mistaken
+Amendment", Finance guide)
+**Audience:** Treasurers, finance officers, budget reviewers
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, the **Turnout Gear** budget line: **Original
+budget** $42,000.00, **Current budget** $44,500.00, **Amendments** +$2,500.00
+(1). Under **Amendments**, the +$2,500.00 amendment, approved by "Board vote
+12/12", confirmed by Jordan Avery.]**
+
+> "This turnout gear amendment is already confirmed, but it was typed with an
+> extra zero."
+
+**[0:05 — SCREEN: Tap **Reverse** on it. The **Reverse amendment** dialog:
+"Reversing the +$2,500.00 amendment approved 12/12/2026 by Board vote 12/12."
+and "Once a second officer confirms it, this lowers the current budget by
+$2,500.00. The original amendment stays on record."]**
+
+> "An amendment can't be edited or deleted. To correct it, tap Reverse on it."
+
+**[0:10 — SCREEN: **Amount to reverse**, filled in with 2500.00, changed to
+2250; the note now reads "… lowers the current budget by $2,250.00. $250.00 of
+the amendment stays, and the original amendment stays on record." **Reason**
+"Entered $2,500 instead of the $250 the board approved.", **Approved by**
+"Board vote 12/12", **Approval date** left at today.]**
+
+> "Enter the amount to reverse, just the part entered by mistake, then the
+> reason and who approved it."
+
+**[0:21 — SCREEN: Tap **Record reversal**; the toast "Reversal recorded —
+awaiting confirmation by a second officer".]**
+
+> "Tap the Record reversal button. Like any amendment, it waits for a second
+> officer."
+
+**[0:26 — SCREEN: "1 amendment is awaiting confirmation by a second officer
+and is not yet in these figures."; the reversal "−$2,250.00 · Reverses the
+12/12/2026 amendment of +$2,500.00", **Pending confirmation**, with
+**Withdraw** and no **Confirm**; the original "Reversal of $2,250.00 entered
+12/21/2026 by Alex Tester, awaiting confirmation".]**
+
+> "The budget hasn't moved yet, and the original reads Reversal entered,
+> awaiting confirmation."
+
+**[0:35 — SCREEN: Signed in as the President, the same line; tap **Confirm**
+on the reversal. **Confirm amendment**: "This lowers the line's budget by
+$2,250.00. Confirm only if the reversal matches what was approved." Tap
+**Confirm amendment**.]**
+
+> "Someone other than you, here the President, a budget reviewer, taps Confirm,
+> then Confirm amendment."
+
+**[0:41 — SCREEN: "Amendment confirmed"; the list keeps both entries, the
+reversal "Confirmed … by Jordan Avery" and the original, not struck through,
+"Reduced by $2,250.00 on 12/21/2026 by Alex Tester"; the card shows
+**Original budget** $42,000.00, **Current budget** $42,250.00,
+**Amendments** +$250.00 (2).]**
+
+> "Both entries stay on the record, and the current budget drops by the
+> mistake."
+
+**Production:** new footage, on a phone. The Treasurer holds `finance.view`
+and `finance.manage`; the President `finance.view` and `finance.budget_review`.
+The page is `BudgetDetailPage` (`/finance/budgets/{id}`) with
+`ReverseAmendmentDialog`. `POST /finance/budgets/{id}/amendments/{amendment_id}/reverse`
+(`finance.manage`) enters the reversal pending as a negative row
+(`FinanceService.reverse_budget_amendment`): an optional `amount`, up to the
+amendment's, left out for the whole; only a confirmed amendment that is not
+itself a reversal and has not been reversed; not in a locked year; refused
+with "Insufficient available budget" if the lower budget would not cover what
+is spent and committed. `POST …/amendments/{amendment_id}/confirm`
+(`finance.budget_review` or `finance.manage`) applies it, and
+`assert_different_person` refuses whoever entered it. The figures come from
+`_budget_row` (confirmed rows only, reversals included, so the amendments
+total is net) and the reversed-amendment fields from `list_budget_amendments`.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8hu-reverse-amendment`). The
+handbook section, written before partial reversals were built (owner decision
+2026-11-01), said the whole amendment is always reversed and a $2,500-for-$250
+mistake is fixed by reversing it and recording a new $250 amendment; the
+dialog has had **Amount to reverse** since, and the code's own example is one
+reversal of $2,250. The short films that partial reversal, so the original is
+not struck through but reads **Reduced by**, and the card's **Amendments**
+reads the net +$250.00 over two confirmed rows. The handbook section is
+corrected (the **Amount to reverse** field and its two notes, the partly
+reversed wording, who may confirm). The line opens directly on its page rather
+than from **Finance > Budgets**, and the officer switch is a cut while the
+Treasurer's pending list is on screen. Asserted: the dialog's description in
+full and its partial-reversal note, both toasts and the confirmation word for
+word; the Treasurer offered **Withdraw** and no **Confirm** or **Reverse**
+while the reversal is pending; exactly two writes, the reverse POST with the
+body `{reason, approvedBy, approvedOn, amount: "2250.00"}` field for field
+from the Treasurer, and the confirm POST with no body from the President;
+the figures before and after; no GET is left unmocked. The stand-in server
+applies the service's rules above. Names and amounts are invented. Narration
+scored 1.00 on six lines and 0.93 on the President's line ("here" heard as
+"hear"); the short runs 50 seconds with the end card.]**
