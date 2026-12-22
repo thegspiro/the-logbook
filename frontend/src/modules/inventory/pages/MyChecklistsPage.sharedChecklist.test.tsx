@@ -80,7 +80,7 @@ describe('MyChecklistsPage opening a shared checklist', () => {
     renderWithRouter(<MyChecklistsPage />);
     await user.click(await screen.findByRole('button', { name: 'Open checklist' }));
     expect(await screen.findByText('Checking e2 as E2')).toBeInTheDocument();
-    expect(mockGetTemplate).toHaveBeenCalledWith('tmpl-1', 'e2');
+    expect(mockGetTemplate).toHaveBeenCalledWith('tmpl-1', 'e2', undefined);
   });
 
   it('asks which truck a check outside a shift is for', async () => {
@@ -90,7 +90,7 @@ describe('MyChecklistsPage opening a shared checklist', () => {
     expect(mockGetTemplate).not.toHaveBeenCalled();
     await user.click(screen.getByRole('button', { name: 'E2' }));
     expect(await screen.findByText('Checking e2 as E2')).toBeInTheDocument();
-    expect(mockGetTemplate).toHaveBeenCalledWith('tmpl-1', 'e2');
+    expect(mockGetTemplate).toHaveBeenCalledWith('tmpl-1', 'e2', undefined);
   });
 
   it('can be filled in for no truck', async () => {
