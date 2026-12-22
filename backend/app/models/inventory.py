@@ -28,8 +28,10 @@ from sqlalchemy import (
     event,
 )
 from sqlalchemy import inspect as sa_inspect
+from sqlalchemy import or_
+from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from sqlalchemy.sql import func
+from sqlalchemy.sql import ColumnElement, func
 
 from app.core.database import Base
 from app.core.encrypted_types import EncryptedText
@@ -524,6 +526,11 @@ class InventoryCategory(Base):
     )
 
 
+# Compared by equality, not set membership: a status reaches the model as the
+# enum or as its raw string, and the two hash differently.
+_MISSING_STATUSES = (ItemStatus.LOST, ItemStatus.STOLEN)
+
+
 class InventoryItem(Base):
     """
     Inventory Item model
@@ -807,6 +814,21 @@ class InventoryItem(Base):
         apparatus_uncounted: Optional[int]
         is_low_stock: Optional[bool]
 
+    @hybrid_property
+    def is_findable(self) -> bool:
+        """Whether a scan or search should still bring the item up.
+
+        Lost and stolen items are out of the active set, but the scan that
+        finds one is how it comes back, so lookups ask this rather than
+        ``active``. A retired item is not found.
+        """
+        return bool(self.active) or self.status in _MISSING_STATUSES
+
+    @is_findable.inplace.expression
+    @classmethod
+    def _is_findable_expression(cls) -> ColumnElement[bool]:
+        return or_(cls.active.is_(True), cls.status.in_(_MISSING_STATUSES))
+
     __table_args__ = (
         Index("idx_inventory_items_org_category", "organization_id", "category_id"),
         Index("idx_inventory_items_org_status", "organization_id", "status"),
@@ -872,6 +894,26 @@ def _clear_stale_label_mark(_mapper, _connection, target: "InventoryItem") -> No
 
 
 event.listen(InventoryItem, "before_update", _clear_stale_label_mark)
+
+
+def _leave_active_set(
+    target: InventoryItem, value: Any, oldvalue: Any, _initiator: Any
+) -> None:
+    """Take a lost or stolen item out of the active set, and put it back.
+
+    INV2-31, owner decision 2026-12-16. ``active`` is what the totals, lists and
+    pickers read. On the attribute rather than in each service method because a
+    status is set from many places: a write-off, an item edit, and a return of
+    gear that turned up, which must not come back available yet hidden. A
+    retired item stays inactive; nothing brings one back.
+    """
+    if value in _MISSING_STATUSES:
+        target.active = False
+    elif oldvalue in _MISSING_STATUSES and value != ItemStatus.RETIRED:
+        target.active = True
+
+
+event.listen(InventoryItem.status, "set", _leave_active_set, active_history=True)
 
 
 class InventoryLot(Base):

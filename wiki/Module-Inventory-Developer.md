@@ -280,6 +280,9 @@ DELETE /api/v1/inventory/lots/{lot_id}                   # Remove a lot
 GET    /api/v1/inventory/lots/expiring                   # Shelf lots nearing their date
 ```
 
+`PATCH` takes `expected_quantity`, the count the form loaded; a mismatch is a
+409 and nothing is written. `DELETE` answers 409 while the lot holds units.
+
 > **Expired lots are not ready stock.** They are excluded from the on-hand
 > count, flagged in the payload, struck through in the UI and **refused by the
 > equipment-check swap** — putting expired supplies in service would fail the
@@ -293,7 +296,7 @@ POST   /api/v1/inventory/items/{id}/unassign             # Unassign from member
 POST   /api/v1/inventory/items/{id}/issue                # Issue from pool
 POST   /api/v1/inventory/items/{id}/bulk-issue           # Issue from pool to several members
 POST   /api/v1/inventory/issuances/{id}/return           # Return to pool
-PUT    /api/v1/inventory/issuances/{id}/charge           # Set a charge on an issuance
+PUT    /api/v1/inventory/issuances/{id}/charge           # Set a charge on an issuance (reason needed to reverse one)
 GET    /api/v1/inventory/items/{id}/issuances            # Item's issuance records (inventory.manage)
 GET    /api/v1/inventory/users/{id}/assignments          # User's assignments (self or inventory.manage)
 GET    /api/v1/inventory/users/{id}/issuances            # User's issuances (self or inventory.manage)
@@ -329,7 +332,7 @@ longer changes its condition or status.
 ```
 GET    /api/v1/inventory/lookup                          # Search by code/name
 POST   /api/v1/inventory/distribute-items                # Item distribution
-POST   /api/v1/inventory/transfer                        # Transfer serialized gear between holders
+POST   /api/v1/inventory/transfer                        # Transfer serialized gear; a damaged item is returned and quarantined instead
 POST   /api/v1/inventory/batch-return                    # Batch return
 ```
 
@@ -715,7 +718,11 @@ GET    /api/v1/inventory/write-offs                      # List write-off reques
 PUT    /api/v1/inventory/write-offs/{id}/review          # Approve/deny write-off
 ```
 
-All three take `inventory.manage`.
+All three take `inventory.manage`. Create refuses pool items, an item already
+lost, stolen or retired, and a second pending request. Review refuses approval
+by the requester. Setting `InventoryItem.status` to lost or stolen clears
+`active` (a model listener); lookups that must still find such an item filter on
+`InventoryItem.is_findable`, not `active`.
 
 ### Variant Groups, Gear Kits & Size Preferences
 

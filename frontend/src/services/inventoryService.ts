@@ -43,6 +43,7 @@ import type {
   DistributeItemsRequest,
   DistributeItemsResponse,
   InventoryTransferRequest,
+  InventoryTransferResponse,
   BatchReturnRequest,
   BatchReturnResponse,
   NFPACompliance,
@@ -696,10 +697,17 @@ export const inventoryService = {
   },
 
   // Cost recovery
-  async updateIssuanceCharge(issuanceId: string, chargeStatus: string, chargeAmount?: number): Promise<ItemIssuance> {
+  async updateIssuanceCharge(
+    issuanceId: string,
+    chargeStatus: string,
+    chargeAmount?: number,
+    /** Required to change a charge already applied; kept in the audit log. */
+    reason?: string
+  ): Promise<ItemIssuance> {
     const response = await api.put<ItemIssuance>(`/inventory/issuances/${issuanceId}/charge`, {
       charge_status: chargeStatus,
       charge_amount: chargeAmount,
+      reason,
     });
     return response.data;
   },
@@ -937,8 +945,9 @@ export const inventoryService = {
     return response.data;
   },
 
-  async transferItem(data: InventoryTransferRequest): Promise<void> {
-    await api.post('/inventory/transfer', data);
+  async transferItem(data: InventoryTransferRequest): Promise<InventoryTransferResponse> {
+    const response = await api.post<InventoryTransferResponse>('/inventory/transfer', data);
+    return response.data;
   },
 
   async batchReturn(data: BatchReturnRequest): Promise<BatchReturnResponse> {

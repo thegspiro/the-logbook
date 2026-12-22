@@ -57,6 +57,8 @@ export interface CheckItemAnswer {
 export interface CheckItemSpec {
   id: string;
   name: string;
+  /** Has to be passed or failed before the check can be filed; "n/a" is not an answer to it. */
+  isRequired?: boolean;
   /** The test, written on the item so two people run it the same way. */
   description?: string | null | undefined;
   checkType?: string | null | undefined;

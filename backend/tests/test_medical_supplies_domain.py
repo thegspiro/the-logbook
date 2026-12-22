@@ -693,7 +693,7 @@ class TestEveryWriteRechecksUnderTheLock:
         )
         await ms.update_medical_lot(
             "lot-1",
-            InventoryLotUpdate(quantity=2),
+            InventoryLotUpdate(quantity=2, expected_quantity=1),
             db=AsyncMock(),
             current_user=_user(),
         )

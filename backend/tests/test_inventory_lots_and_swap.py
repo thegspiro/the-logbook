@@ -4,6 +4,9 @@ Pure Pydantic-schema tests (no database) covering the lot CRUD schemas,
 the camelCase supply-overview serialization, and the lot-swap request/response.
 """
 
+import pytest
+from pydantic import ValidationError
+
 from app.schemas.equipment_check import (
     ApparatusInventoryCompartment,
     ApparatusInventoryItem,
@@ -44,9 +47,14 @@ class TestInventoryLotSchemas:
         raise AssertionError("negative quantity should be rejected")
 
     def test_update_is_partial(self):
-        update = InventoryLotUpdate(quantity=3)
+        update = InventoryLotUpdate(lot_number="A1")
         dumped = update.model_dump(exclude_unset=True)
-        assert dumped == {"quantity": 3}
+        assert dumped == {"lot_number": "A1"}
+
+    def test_a_quantity_names_the_count_it_replaces(self):
+        with pytest.raises(ValidationError, match="expected_quantity"):
+            InventoryLotUpdate(quantity=3)
+        assert InventoryLotUpdate(quantity=3, expected_quantity=5).quantity == 3
 
     def test_expiring_lot_carries_item_name(self):
         resp = ExpiringLotResponse.model_validate(

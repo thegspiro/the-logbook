@@ -1031,7 +1031,11 @@ async def _shift_report_attention(ctx: MetricContext) -> list[AdminAttentionItem
 
 
 def _in_service_criteria():
-    return (InventoryItem.status != ItemStatus.RETIRED,)
+    # ``active`` as well: a lost or stolen item is not in service either.
+    return (
+        InventoryItem.active.is_(True),
+        InventoryItem.status != ItemStatus.RETIRED,
+    )
 
 
 async def _below_par_on_hand(ctx: MetricContext) -> list[int]:

@@ -611,6 +611,9 @@ class TestLotReceivedAgainstReorder:
 
     async def test_unreceived_lot_is_still_deleted(self, db_session, org):
         lot_id = await self._lot(db_session, org, received=False)
+        lot = await db_session.get(InventoryLot, lot_id)
+        lot.quantity = 0
+        await db_session.flush()
 
         assert await InventoryService(db_session).delete_lot(lot_id, org.id)
 

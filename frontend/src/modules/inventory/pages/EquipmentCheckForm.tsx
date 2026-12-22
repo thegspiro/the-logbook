@@ -300,9 +300,15 @@ function getExpirationStatus(item: CheckTemplateItem, today: string): 'ok' | 'ex
  * item is effectively failed even when its persisted answer is absent (or
  * stale). Keeping that derivation out of state also lets a corrected lot make
  * the original answer visible again immediately.
+ *
+ * "Not on truck" does not answer a required item (EC2-23): the server refuses
+ * it, so a draft holding one, from before the item was made required, leaves
+ * the item to be answered again.
  */
 function getEffectiveStatus(item: CheckTemplateItem, result: ItemResult | undefined, today: string): CheckItemStatus {
-  return getExpirationStatus(item, today) === 'expired' ? 'fail' : (result?.status ?? 'not_checked');
+  if (getExpirationStatus(item, today) === 'expired') return 'fail';
+  const status = result?.status ?? 'not_checked';
+  return item.isRequired && status === 'not_applicable' ? 'not_checked' : status;
 }
 
 /**
@@ -1936,6 +1942,14 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
   }, [compartments, sealClearableIn, seals]);
 
   const handleSubmit = async () => {
+    // Submit is greyed out for this on the list; the guided sweep's own finish
+    // screen calls straight in here.
+    if (!allRequiredChecked) {
+      toast.error(
+        `${unansweredRequiredCount} required item${unansweredRequiredCount === 1 ? '' : 's'} still to answer before you can submit.`
+      );
+      return;
+    }
     if (failuresMissingNoteCount > 0) {
       toast.error("Add a note to each failed item saying what's wrong.");
       return;
@@ -2188,12 +2202,14 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
      * It is not offered for an expired item: the department's own record says
      * the unit aboard is out of date, and that verdict is the server's to make
      * (see `_compute_check_status`), not something an answer here can retire.
+     * Nor for a required item, which has to be passed or failed: one that is
+     * missing is a failure.
      */
     const showFailureOptions =
       effectiveStatus === 'fail' || effectiveStatus === 'not_applicable' || effectiveStatus === 'out_of_service';
 
     const notApplicableButton =
-      isExpired || !showFailureOptions ? null : (
+      isExpired || item.isRequired || !showFailureOptions ? null : (
         <button
           type="button"
           data-action="not_applicable"
@@ -2445,8 +2461,9 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
             </div>
             {/* A counter cannot express "this is not on this apparatus": zero is
                 a shortfall, which the server force-fails. The answer clears the
-                count, because there is no number to record. */}
-            {!isExpired && (
+                count, because there is no number to record. A required item is
+                never answered this way: zero is its answer. */}
+            {!isExpired && !item.isRequired && (
               <button
                 type="button"
                 data-action="not_applicable"

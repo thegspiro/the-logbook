@@ -95,6 +95,7 @@ function toItemSpec(item: CheckTemplateItem, source: SweepSource): CheckItemSpec
     id: item.id,
     name: item.name,
     checkType: normalizeCheckType(item.checkType),
+    ...(item.isRequired ? { isRequired: true } : {}),
     ...(item.description !== undefined ? { description: item.description } : {}),
     ...(item.minLevel !== undefined ? { minLevel: item.minLevel } : {}),
     ...(item.levelUnit !== undefined ? { levelUnit: item.levelUnit } : {}),

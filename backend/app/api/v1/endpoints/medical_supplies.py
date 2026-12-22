@@ -88,6 +88,8 @@ from app.services.inventory_service import (
     InventoryService,
     ItemNameTakenOutsideDomainError,
     ItemOutsideDomainError,
+    LotHoldsUnitsError,
+    LotQuantityChangedError,
     LotReceivedAgainstReorderError,
     is_pool_without_stock,
 )
@@ -2178,6 +2180,9 @@ async def update_medical_lot(
     """
     Update a medical stock lot (quantity, expiration, lot number, notes)
 
+    A quantity is sent with `expected_quantity`, the count it was loaded with;
+    409 when the lot has changed since.
+
     **Authentication required**
     **Requires permission: inventory.manage_medical or inventory.manage**
     """
@@ -2192,6 +2197,10 @@ async def update_medical_lot(
             organization_id=org_id,
             data=data.model_dump(exclude_unset=True),
             required_item_types=MEDICAL_ITEM_TYPES,
+        )
+    except LotQuantityChangedError as e:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail=safe_error_detail(e)
         )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=safe_error_detail(e))
@@ -2211,6 +2220,9 @@ async def delete_medical_lot(
     """
     Delete a medical stock lot
 
+    Refused (409) while it holds units, or when it was received against a
+    reorder.
+
     **Authentication required**
     **Requires permission: inventory.manage_medical or inventory.manage**
     """
@@ -2223,7 +2235,7 @@ async def delete_medical_lot(
         deleted = await service.delete_lot(
             lot_id, org_id, required_item_types=MEDICAL_ITEM_TYPES
         )
-    except LotReceivedAgainstReorderError as e:
+    except (LotHoldsUnitsError, LotReceivedAgainstReorderError) as e:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail=safe_error_detail(e)
         )

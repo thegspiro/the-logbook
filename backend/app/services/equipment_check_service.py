@@ -2221,6 +2221,69 @@ class EquipmentCheckService:
             f"Out of service: {shown}"
         )
 
+    @classmethod
+    def _require_answers(
+        cls,
+        items_data: List[Dict[str, Any]],
+        template_items_map: Dict[str, CheckTemplateItem],
+        *,
+        today: date,
+        existing_map: Optional[Dict[str, ShiftEquipmentCheckItem]] = None,
+    ) -> None:
+        """Refuse a check with a required item unanswered (EC2-23).
+
+        "Not on truck" is not an answer to a required item: a required item
+        that is missing is a failure, with a note saying so. Items the request
+        leaves out count as unanswered, which only a standalone check can do.
+
+        Runs before anything is written, so it reads the verdict the server is
+        about to reach: an expired unit, or a count under its floor, is a
+        failure whatever was tapped, and so is answered. ``existing_map`` as in
+        ``_require_failure_notes``.
+        """
+        submitted = {str(i.get("template_item_id") or ""): i for i in items_data}
+        unanswered: List[str] = []
+        for tmpl_id, template_item in template_items_map.items():
+            if not template_item.is_required:
+                continue
+            item = submitted.get(tmpl_id, {})
+            existing = (existing_map or {}).get(tmpl_id)
+            status = item.get("status", "not_checked")
+            quantity = item.get("quantity_found")
+            if existing is not None:
+                if status == "not_checked":
+                    status = existing.status
+                quantity = item.get("quantity_found", existing.quantity_found)
+            if status not in ("not_checked", "not_applicable"):
+                continue
+            expiration = cls._resolve_expiration(item, template_item)
+            if expiration is not None and expiration < today:
+                continue
+            floor = cls._pass_floor(
+                template_item.required_quantity,
+                template_item.critical_minimum_quantity,
+            )
+            if (
+                status == "not_checked"
+                and floor is not None
+                and quantity is not None
+                and quantity < floor
+            ):
+                continue
+            name = str(template_item.name or "Unnamed item")
+            unanswered.append(name if len(name) <= 40 else name[:39] + "…")
+
+        if not unanswered:
+            return
+        # Bounded for the same reason as _require_failure_notes.
+        shown = ", ".join(unanswered[:3])
+        if len(unanswered) > 3:
+            shown += f" and {len(unanswered) - 3} more"
+        raise ValueError(
+            "Answer every required item before filing the check. If one is not "
+            f"on the truck, mark it Fail: {shown}"
+        )
+
     @staticmethod
     def _snapshot_from_template(
         item: Dict[str, Any],
@@ -2416,6 +2479,10 @@ class EquipmentCheckService:
                     "been submitted for this shift"
                 )
 
+        # Not before the resume above: a saved check keeps the answers it already
+        # holds, and is judged on those and these together.
+        self._require_answers(items_data, template_items_map, today=today)
+
         # Loaded before the status computation, not after: expiry is decided
         # from the template item (see _compute_check_status), so the map has to
         # exist before any item can be force-failed.
@@ -2525,14 +2592,16 @@ class EquipmentCheckService:
                 await self._sealed_compartment_ids(template_id),
             )
 
+        # A failed line alerts and flags the truck whatever else was left
+        # unanswered (EC2-19): a check with one optional item blank is filed as
+        # incomplete, and that hid an out-of-service SCBA from everyone.
         await self._update_apparatus_deficiency(
-            shift.apparatus_id, organization_id, overall_status
+            shift.apparatus_id,
+            organization_id,
+            "fail" if failed else overall_status,
         )
-
-        critical_items, warning_items = self._failure_alert_items(items_data)
-
-        # Send failure notifications
-        if overall_status == "fail":
+        if failed:
+            critical_items, warning_items = self._failure_alert_items(items_data)
             await self._send_check_failure_notification(
                 organization_id=organization_id,
                 shift=shift,
@@ -2542,6 +2611,7 @@ class EquipmentCheckService:
                 total_count=total,
                 critical_items=critical_items,
                 warning_items=warning_items,
+                unfinished=overall_status == "incomplete",
             )
 
         try:
@@ -2622,6 +2692,7 @@ class EquipmentCheckService:
             items_data, template_items_map, require_all=False, today=today
         )
         self._require_failure_notes(items_data, template_items_map, today=today)
+        self._require_answers(items_data, template_items_map, today=today)
         total, completed, failed, overall_status = self._compute_check_status(
             items_data, template_items_map, today=today
         )
@@ -2670,8 +2741,21 @@ class EquipmentCheckService:
             )
 
         await self._update_apparatus_deficiency(
-            apparatus_id, organization_id, overall_status
+            apparatus_id, organization_id, "fail" if failed else overall_status
         )
+        if failed:
+            critical_items, warning_items = self._failure_alert_items(items_data)
+            await self._send_check_failure_notification(
+                organization_id=organization_id,
+                shift=self._alert_context(None, apparatus_id, today),
+                checked_by=checked_by,
+                template_id=template_id,
+                failed_count=failed,
+                total_count=total,
+                critical_items=critical_items,
+                warning_items=warning_items,
+                unfinished=overall_status == "incomplete",
+            )
 
         try:
             await self.db.commit()
@@ -2772,6 +2856,15 @@ class EquipmentCheckService:
         self._require_failure_notes(
             items_data, template_items_map, today=today, existing_map=existing_map
         )
+        self._require_answers(
+            items_data, template_items_map, today=today, existing_map=existing_map
+        )
+        # Officers were told about these when the check was first filed.
+        already_reported = {
+            str(item.template_item_id or "")
+            for item in check.items
+            if item.status in ("fail", "out_of_service")
+        }
 
         for item_data in items_data:
             tmpl_id = item_data.get("template_item_id")
@@ -2912,11 +3005,18 @@ class EquipmentCheckService:
 
         # Finishing a check is where most failures are found, so it alerts and
         # flags the apparatus exactly as a first submit does (EC2-16; keeps
-        # the two write paths consistent, per EC-10 above).
+        # the two write paths consistent, per EC-10 above). The alert goes out
+        # for a failure this save found, not again for one already reported.
         await self._update_apparatus_deficiency(
-            check.apparatus_id, organization_id, check.overall_status
+            check.apparatus_id,
+            organization_id,
+            "fail" if failed else check.overall_status,
         )
-        if check.overall_status == "fail":
+        if any(
+            i.status in ("fail", "out_of_service")
+            and str(i.template_item_id or "") not in already_reported
+            for i in all_items
+        ):
             critical_items, warning_items = self._failure_alert_items(
                 [
                     {
@@ -2933,17 +3033,24 @@ class EquipmentCheckService:
                     for i in all_items
                 ]
             )
+            shift = None
+            if check.shift_id:
+                shift = await self.db.scalar(
+                    select(Shift).where(
+                        Shift.id == check.shift_id,
+                        Shift.organization_id == organization_id,
+                    )
+                )
             await self._send_check_failure_notification(
                 organization_id=organization_id,
-                # The alert reads only the apparatus, which the check row
-                # carries, copied from its shift when the check was created.
-                shift=SimpleNamespace(apparatus_id=check.apparatus_id),
+                shift=self._alert_context(shift, check.apparatus_id, today),
                 checked_by=checked_by,
                 template_id=check.template_id,
                 failed_count=failed,
                 total_count=total,
                 critical_items=critical_items,
                 warning_items=warning_items,
+                unfinished=check.overall_status == "incomplete",
             )
 
         await self.db.commit()
@@ -6394,6 +6501,22 @@ class EquipmentCheckService:
     # Failure Notifications
     # ============================================
 
+    @staticmethod
+    def _alert_context(
+        shift: Optional[Shift], apparatus_id: Optional[str], today: date
+    ) -> Any:
+        """What the failure alert reads off a shift, for a check without one.
+
+        Every field is stated. A stand-in that carried only the apparatus made
+        the alert raise on the shift officer, and since the alert swallows its
+        errors, finishing a saved check told nobody.
+        """
+        if shift is not None:
+            return shift
+        return SimpleNamespace(
+            apparatus_id=apparatus_id, shift_officer_id=None, shift_date=today
+        )
+
     async def _send_check_failure_notification(
         self,
         organization_id: str,
@@ -6404,9 +6527,13 @@ class EquipmentCheckService:
         total_count: int,
         critical_items: Optional[List[Dict[str, Any]]] = None,
         warning_items: Optional[List[Dict[str, Any]]] = None,
+        unfinished: bool = False,
     ) -> None:
         """Send in-app (and optionally email) notifications when an
-        equipment check fails.
+        equipment check finds a failure.
+
+        ``unfinished`` says some items were left unanswered, so more may be
+        wrong than the lines listed.
 
         Reads ``org.settings["equipment_check_alerts"]`` to decide
         who to notify and whether to send email.  When critical_items
@@ -6494,6 +6621,8 @@ class EquipmentCheckService:
                 f"Checked by {checker_name} "
                 f"on {shift_date_str}."
             )
+            if unfinished:
+                message += " Some items were not checked."
 
             # Build per-item detail lines for the message. An out-of-service
             # item is labeled as such: it is aboard but unusable, which is a
@@ -6663,6 +6792,7 @@ class EquipmentCheckService:
                             f"{failed_count} of {total_count} "
                             f"items. Checked by {_esc(str(checker_name))} "
                             f"on {_esc(str(shift_date_str))}."
+                            f"{' Some items were not checked.' if unfinished else ''}"
                         )
                         html_body = wrap_email_body(
                             org,

@@ -18,7 +18,7 @@ import toast from 'react-hot-toast';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { medicalSuppliesService } from '../../../services/medicalSuppliesService';
 import type { InventoryItem, InventoryLot } from '../../../services/eventServices';
-import { getErrorMessage } from '../../../utils/errorHandling';
+import { getErrorMessage, toAppError } from '../../../utils/errorHandling';
 import { formatCalendarDate, formatNumber, getTodayLocalDate } from '../../../utils/dateFormatting';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { useConfirm } from '../../../contexts/ConfirmContext';
@@ -110,12 +110,15 @@ export const MedicalItemLotsModal: React.FC<MedicalItemLotsModalProps> = ({ item
   // is counted, and dated, on the apparatus checklists.
   const apparatusOnly = Boolean(item.apparatus_only);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (): Promise<InventoryLot[]> => {
     setLoadError(null);
     try {
-      setLots(await medicalSuppliesService.getItemLots(item.id));
+      const loaded = await medicalSuppliesService.getItemLots(item.id);
+      setLots(loaded);
+      return loaded;
     } catch (err: unknown) {
       setLoadError(getErrorMessage(err, 'Failed to load stock lots'));
+      return [];
     }
   }, [item.id]);
 
@@ -168,6 +171,12 @@ export const MedicalItemLotsModal: React.FC<MedicalItemLotsModalProps> = ({ item
       problems.quantity = 'Enter a whole number, 0 or more.';
     editErrors.setFormError(null);
     editErrors.setErrors(problems);
+    // The count is sent only when it was changed, with the one the row opened
+    // on: a date corrected while a crew drew units must neither put those
+    // units back nor be refused for it (INV2-11).
+    const loadedQuantity = Number(editBaseline.quantity);
+    const quantityChange =
+      problems.quantity || quantity !== loadedQuantity ? { quantity, expected_quantity: loadedQuantity } : {};
     setBusy(true);
     try {
       // Update: a cleared box is sent as null so the clear persists, rather
@@ -177,9 +186,10 @@ export const MedicalItemLotsModal: React.FC<MedicalItemLotsModalProps> = ({ item
         payload: {
           lot_number: editForm.lot_number.trim() || null,
           expiration_date: editForm.expiration_date || null,
-          quantity,
+          ...quantityChange,
         },
         refused: problems,
+        keysFor: (field) => (field === 'quantity' ? ['quantity', 'expected_quantity'] : [field]),
         send: (body) => medicalSuppliesService.updateLot(lot.id, body),
         place: (err) => placeApiError(EDIT_FIELDS, err),
       });
@@ -200,15 +210,30 @@ export const MedicalItemLotsModal: React.FC<MedicalItemLotsModalProps> = ({ item
       toast.success('Lot updated');
     } catch (err: unknown) {
       editErrors.focusFirst(editErrors.setFromApiError(err, 'Failed to update the lot'));
+      if (toAppError(err).status === 409) {
+        // Show the count as it is now, keeping whatever else was typed.
+        const current = (await load()).find((l) => l.id === lot.id);
+        if (current) {
+          const now = String(current.quantity);
+          setEditForm((f) => ({ ...f, quantity: now }));
+          setEditBaseline((b) => ({ ...b, quantity: now }));
+        }
+      }
     } finally {
       setBusy(false);
     }
   };
 
   const remove = async (lot: InventoryLot) => {
+    // The server refuses it too; asking for confirmation first would only
+    // lead to the refusal (INV2-14).
+    if (lot.quantity > 0) {
+      toast.error('This lot still holds units. Set its quantity to 0 before deleting it.');
+      return;
+    }
     const confirmed = await confirm({
       title: 'Delete lot',
-      message: `Delete lot ${lot.lot_number || 'without a number'} (${formatNumber(lot.quantity)} on hand) from ${label}? Its units leave the count.`,
+      message: `Delete empty lot ${lot.lot_number || 'without a number'} from ${label}? This cannot be undone.`,
       confirmLabel: 'Delete lot',
     });
     if (!confirmed) return;

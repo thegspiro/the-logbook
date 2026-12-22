@@ -66,6 +66,9 @@ every screen. Some screens still use older wording: the expanded row on
   them would hide the shortage most in need of ordering. One shared helper
   backs the reorder alert, the items grid, the CSV export and the item detail
   page, so they cannot disagree
+- **Lot edits** _(2026-12-22)_ — a changed quantity is refused with a 409 if
+  the lot moved since the form loaded; a lot holding units cannot be deleted;
+  the item quantity of a lot-stocked item cannot be edited (INV2-11, INV2-14)
 - **Receive Stock (bulk lots)** — record a whole delivery in one pass: item,
   lot number, expiration and quantity per line, one received date for the lot
   of it. `POST /inventory/lots/bulk` validates every item is in the caller's
@@ -113,7 +116,9 @@ every screen. Some screens still use older wording: the expanded row on
   views and the admin dashboard
 - **Charges & Cost Recovery** — damage fees or replacement costs attached to
   return/write-off events; pool items snapshot a per-unit replacement cost on
-  each issuance. **Apply Charge** requires an amount above $0
+  each issuance. **Apply Charge** requires an amount above $0. **Reverse
+  charge** (`inventory.manage`) returns an applied charge to pending with a
+  reason, recorded in the audit log _(2026-12-22)_
 - **Overdue Tracking** — computed at read time; the
   `inventory_overdue_alerts` scheduled task reports it daily
 - **Notification Netting** — offsetting actions (assign → unassign) cancel
@@ -179,11 +184,10 @@ every screen. Some screens still use older wording: the expanded row on
   damaged or obsolete items before they are removed from inventory. Approval
   ends the holder's assignment, closes any open checkout as returned **Out of
   Service** _(2026-11-30)_, and marks the item Lost, Stolen or Retired; a
-  retired write-off leaves the active totals, as **Retire** does. Nothing yet
-  refuses a second pending request for one item or the requester approving
-  their own (INV2-31 in `docs/KNOWN_LIMITATIONS.md`; owner decision
-  2026-12-16, not yet built: refuse both, and Lost and Stolen items leave the
-  active set)
+  retired write-off leaves the active totals, as **Retire** does.
+  _(2026-12-22)_ Lost and Stolen items leave the active set too, and a scan or
+  search still finds them. A second pending request for one item, approval by
+  the requester, and a write-off of pool stock are refused (INV2-26, INV2-31)
 - **Retirement** — the retire action is the only way to deactivate an item
   (see [Retiring an item](#retiring-an-item))
 
@@ -636,8 +640,11 @@ resolves by apparatus.
 - **Finishing a draft.** `complete_incomplete_check` (`PUT
 /checks/{id}/complete`) updates the apparatus deficiency flag and sends the
   failure alert exactly as a first submit does, from the shared
-  `_failure_alert_items` (2026-11-26). A check whose overall status is still
-  `incomplete` does neither. An item left `not_checked` is sent without
+  `_failure_alert_items` (2026-11-26). Any failed or out-of-service line alerts
+  and flags on every path, including a check still `incomplete` and a
+  standalone one, and failures already reported are not sent again
+  (2026-12-22, EC2-19). A required item left unanswered or marked
+  `not_applicable` is refused with a 400 (EC2-23). An item left `not_checked` is sent without
   `quantity_found` or `level_reading`, because the server treats any
   `quantity_found` as a recount. The end-of-shift reminder task ignores
   `incomplete` rows, so a draft is still reminded. A recount here passes
@@ -952,8 +959,6 @@ Open items, each tracked in
   any screen.
 - A reorder request made in the app cannot be received until an inventory
   item is linked to it.
-- A write-off raised for one returned unit of pool stock retires the whole
-  item.
 - The check log and fleet board count a checklist as missed on days before it
   existed.
 - A department on basic apparatus cannot pin a checklist to one unit.
@@ -963,10 +968,6 @@ Open items, each tracked in
 - Two issues at once to one member, from different items in a category, can
   both pass the category allowance (INV2-62; accepted 2026-12-16 as a soft
   cap, no counter table).
-- The charges screen says a charge is final once applied, and the backend
-  still lets it be changed back (INV2-63; decided 2026-12-16, not yet built:
-  `inventory.manage` may reverse an applied charge with a reason, audited,
-  the screen will say so, and "charged" will require an amount).
 
 ---
 
