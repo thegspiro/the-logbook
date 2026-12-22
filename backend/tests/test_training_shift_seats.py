@@ -1596,6 +1596,23 @@ class TestWhetherATraineeFillsTheSeatTheyRideIn:
         seat = body["roster"][0]
         assert (seat["crew_seat"], seat["counts_as_crew"]) == ("firefighter", True)
 
+    async def test_the_shift_panel_reads_the_same_answer(
+        self, db_session, dept, monkeypatch
+    ):
+        from app.api.v1.endpoints import scheduling as scheduling_endpoints
+
+        monkeypatch.setattr(
+            scheduling_endpoints, "user_has_permission", lambda *_a, **_k: True
+        )
+        svc, shift = await self._crewed(db_session, dept, "firefighter")
+        caller = SimpleNamespace(id=dept.users["cody"], organization_id=dept.org)
+        detail = await scheduling_endpoints.get_shift(
+            shift_id=shift.id, db=db_session, current_user=caller
+        )
+        listed = await _riders(svc, dept, shift)
+        assert detail["roster"] == listed["roster"]
+        assert detail["roster"][0]["counts_as_crew"] is True
+
     async def test_a_member_not_cleared_for_the_seat_does_not(self, db_session, dept):
         svc, shift = await self._crewed(db_session, dept, "ems", AMBULANCE)
         body = await _riders(svc, dept, shift)

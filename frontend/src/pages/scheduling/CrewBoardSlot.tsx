@@ -146,7 +146,7 @@ export const CrewBoardSlot: React.FC<CrewBoardSlotProps> = ({
               )}
               {assignment.is_training && (
                 <span
-                  className="mt-0.5 inline-block rounded-full border border-sky-500/20 bg-sky-500/10 px-1.5 py-0.5 text-[10px] font-medium text-sky-700 dark:text-sky-300"
+                  className="mt-0.5 ml-1.5 inline-block rounded-full border border-sky-500/20 bg-sky-500/10 px-1.5 py-0.5 text-[10px] font-medium text-sky-700 dark:text-sky-300"
                   title={
                     assignment.training_program_name
                       ? `Training slot — ${assignment.training_program_name}`
