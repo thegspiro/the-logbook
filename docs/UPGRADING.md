@@ -4488,7 +4488,8 @@ sees them start working at the upgrade:
   `training.recorded`. A webhook's settings pick which; **none ticked means
   all**, so a webhook connected earlier starts receiving every event at its
   URL. Check that the receiving URL is still yours, or tick the events you
-  want, before upgrading. Each delivery is recorded in the integration's run
+  want, before upgrading. (`training.recorded` was retired on 2026-12-22: training
+  is no longer sent to webhooks or chat.) Each delivery is recorded in the integration's run
   history.
 - Migration `f90b1124e6f4` only creates the empty `weather_alerts` table. The
   downgrade drops it, so alerts still active after a later re-upgrade are

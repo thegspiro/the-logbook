@@ -62,6 +62,23 @@ describe('MessageComposeForm editing a published message', () => {
     expect(payload).not.toHaveProperty('scheduled_at');
   });
 
+  it('offers only the statuses a message reaches, and drops a stored one it does not', async () => {
+    const user = userEvent.setup();
+    const message = { ...published, target_type: 'statuses', target_statuses: ['active', 'retired'] };
+    render(<MessageComposeForm message={message as never} onSaved={vi.fn()} onCancel={vi.fn()} />);
+
+    expect(screen.getByRole('checkbox', { name: 'Active' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Probationary' })).toBeInTheDocument();
+    for (const name of ['Leave', 'Inactive', 'Retired']) {
+      expect(screen.queryByRole('checkbox', { name })).not.toBeInTheDocument();
+    }
+    await user.click(screen.getByRole('button', { name: /save changes/i }));
+
+    await waitFor(() => expect(mockUpdate).toHaveBeenCalledTimes(1));
+    const [, payload] = mockUpdate.mock.calls[0] as [string, Record<string, unknown>];
+    expect(payload.target_statuses).toEqual(['active']);
+  });
+
   it('still clears an expiry the officer removed', async () => {
     const user = userEvent.setup();
     render(<MessageComposeForm message={published as never} onSaved={vi.fn()} onCancel={vi.fn()} />);

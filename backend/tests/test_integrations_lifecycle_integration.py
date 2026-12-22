@@ -28,7 +28,7 @@ from app.api.dependencies import get_current_user
 from app.api.v1.endpoints import integrations as endpoints
 from app.core.database import get_db
 from app.models.audit import AuditLog
-from app.models.integration import Integration
+from app.models.integration import CalendarSyncMapping, Integration
 from app.models.user import User
 from app.schemas.integration import SECRET_CONFIG_KEYS
 
@@ -231,12 +231,11 @@ class TestConnectNeedsADestination:
             )
             response = await client.patch(
                 f"/integrations/{row.id}",
-                json={"config": {"webhook_url": "", "channel": "#ops"}},
+                json={"config": {"webhook_url": ""}},
             )
         assert response.status_code == 200
         await db_session.refresh(row)
         assert row.get_secret("webhook_url") == url
-        assert (row.config or {}).get("channel") == "#ops"
 
     async def test_an_integration_without_a_destination_still_connects(
         self, db_session: AsyncSession, user: User
@@ -327,3 +326,85 @@ class TestLifecycleAuditRowsCarryTheCaller:
             # httpx's ASGI transport presents the peer as 127.0.0.1.
             assert row.ip_address == "127.0.0.1", event_type
             assert row.user_agent == "W75-bench/1.0", event_type
+
+
+class TestTheCardAndTheStoredSettings:
+    async def test_the_card_counts_the_removals_still_pending(
+        self, db_session: AsyncSession, user: User
+    ) -> None:
+        """INT2-41: a cancelled event's copy that could not be removed yet."""
+        row = await _row(db_session, user, "google-calendar")
+        other = await _row(db_session, user, "outlook")
+        for status, content_hash, external_id in (
+            ("pending", None, "evt-1"),
+            ("failed", None, "evt-2"),
+            ("synced", None, "evt-3"),
+            ("pending", "h", "evt-4"),
+            ("pending", None, None),
+        ):
+            db_session.add(
+                CalendarSyncMapping(
+                    organization_id=user.organization_id,
+                    integration_id=row.id,
+                    event_id=str(uuid.uuid4()),
+                    external_event_id=external_id,
+                    external_calendar_id="cal",
+                    content_hash=content_hash,
+                    status=status,
+                )
+            )
+        await db_session.commit()
+
+        async with _client(db_session, user) as client:
+            listed = (await client.get("/integrations")).json()
+            single = (await client.get(f"/integrations/{row.id}")).json()
+
+        counts = {i["id"]: i["removals_pending"] for i in listed}
+        assert counts[row.id] == 2
+        assert counts[other.id] == 0
+        assert single["removals_pending"] == 2
+
+    @pytest.mark.parametrize(
+        ("integration_type", "stored", "change", "kept"),
+        [
+            (
+                "slack",
+                {"channel": "#ops", "event_types": ["event"]},
+                {"webhook_url": "https://hooks.slack.com/services/T0/B0/y"},
+                {},
+            ),
+            (
+                "generic-webhook",
+                {"event_types": ["training.recorded", "event.created"]},
+                {"url": "https://example.org/other"},
+                {"event_types": ["event.created"]},
+            ),
+        ],
+    )
+    async def test_settings_saved_before_a_field_was_retired_can_still_be_changed(
+        self,
+        db_session: AsyncSession,
+        user: User,
+        integration_type,
+        stored,
+        change,
+        kept,
+    ) -> None:
+        row = await _row(db_session, user, integration_type)
+        first = {
+            "slack": {"webhook_url": "https://hooks.slack.com/services/T0/B0/x"},
+            "generic-webhook": {"url": "https://example.org/hook"},
+        }[integration_type]
+        async with _client(db_session, user) as client:
+            await client.post(f"/integrations/{row.id}/connect", json={"config": first})
+            await db_session.refresh(row)
+            row.config = {**(row.config or {}), **stored}
+            await db_session.commit()
+
+            response = await client.patch(
+                f"/integrations/{row.id}", json={"config": change}
+            )
+
+        assert response.status_code == 200, response.text
+        for key, value in kept.items():
+            assert response.json()["config"][key] == value

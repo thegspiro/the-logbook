@@ -1138,6 +1138,8 @@ export const ApplicantDetailDialog: React.FC<ApplicantDetailDialogProps> = ({
                                               <p className="text-theme-text-secondary mb-1.5 flex items-center gap-1 text-xs font-medium">
                                                 <FileText className="h-3 w-3" />
                                                 {artifact.name}
+                                                {artifact.id.includes('-form-earlier-') &&
+                                                  `, sent ${formatDate(artifact.created_at, tz)}`}
                                               </p>
                                               <dl className="grid grid-cols-2 gap-x-3 gap-y-1">
                                                 {Object.entries(fields).map(([key, value]) => (

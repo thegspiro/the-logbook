@@ -2626,7 +2626,7 @@ require acknowledgement with a report of who has not acknowledged, can be
 scheduled, and can be edited after posting.
 
 1. Open **Department Messages** and select **New message**.
-2. Enter the title and body, and set the priority and audience. _(2026-10-18)_ An audience of **By status → Probationary** or **Retired** now matches a member on either their membership status or their account status, so a new member added as a probationary member is included without an admin changing the account status. Active, Leave and Inactive still match the account status only.
+2. Enter the title and body, and set the priority and audience. _(2026-10-18)_ An audience of **By status → Probationary** matches a member on either their membership status or their account status, so a new member added as a probationary member is included without an admin changing the account status. **Active** matches the account status only.
 3. Optionally tick **Keep in inbox after it is read** (persistent) or **Require
    acknowledgment**, or set a send time.
 4. Members see it in the app, and **every message is also emailed**. A member
@@ -2700,12 +2700,12 @@ notification is what the member reads.
 The Notifications page has four tabs, and each has its own link, so you can send
 a colleague straight to one:
 
-| Tab                    | Who sees it                                                                |
-| ---------------------- | -------------------------------------------------------------------------- |
-| **My Notifications**   | Everyone                                                                   |
-| **Notification Rules** | Officers who can view notification rules                                   |
-| **Email Templates**    | Officers with **settings.manage**. It points to the Email Templates screen |
-| **Send Log**           | Everyone (each member sees their own deliveries)                           |
+| Tab                    | Who sees it                                                                                                    |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------- |
+| **My Notifications**   | Everyone                                                                                                       |
+| **Notification Rules** | Officers who can view notification rules                                                                       |
+| **Email Templates**    | Officers with **settings.manage** or **organization.update_settings**. It points to the Email Templates screen |
+| **Send Log**           | Everyone (each member sees their own deliveries)                                                               |
 
 A link to a tab you do not have permission for opens a tab you can see instead.
 
@@ -3238,8 +3238,8 @@ every email your department sends looks in a mail app set to dark mode:
 
 - The choice saves as soon as you pick it ("Email appearance saved"); there is
   no **Save** button.
-- Changing it needs **settings.manage**, which the Email Templates page
-  itself requires, so anyone who can open the page can change it.
+- Changing it needs **settings.manage** or **organization.update_settings**, the
+  same as opening the Email Templates page.
 - It applies to every email, test sends and the template preview included.
   Under **Always light** the preview has no **Light** / **Dark** switch. An
   open template's preview renders again as soon as the choice saves, so you
@@ -4947,7 +4947,7 @@ spreadsheet import did most of the data entry.
 | The Reports menu is missing                                                                                                                                                                    | You need **reports.view**, and the **Reports & Analytics** module must be on                                                                                                                                                                                                       |
 | Cannot assign a position to a member                                                                                                                                                           | You need permission to manage members, and you cannot give a position that carries more access than you hold                                                                                                                                                                       |
 | A role change is refused                                                                                                                                                                       | The message names the reason. You cannot edit a position holding access you do not have, or remove the last position that can manage members                                                                                                                                       |
-| Email Templates is missing                                                                                                                                                                     | It is under **Administration > Forms & Comms > Email Templates** and needs **settings.manage**                                                                                                                                                                                     |
+| Email Templates is missing                                                                                                                                                                     | It is under **Administration > Forms & Comms > Email Templates** and needs **settings.manage** or **organization.update_settings**                                                                                                                                                 |
 | **Send Test to Me** fails                                                                                                                                                                      | The department's email settings are missing or wrong. The message gives the reason. Check **Settings → Email** and use **Test Connection**                                                                                                                                         |
 | Emails stopped going out                                                                                                                                                                       | **First check Settings → Email** for a section that is turned on but incomplete: when turned on, it is the only route email takes. Complete it or turn it off. For Gmail or Microsoft 365, choose that platform, enter an app password, and select **Test Connection**             |
 | Emailed links open "localhost" or will not load                                                                                                                                                | Check the [email link address](#the-email-link-address)                                                                                                                                                                                                                            |

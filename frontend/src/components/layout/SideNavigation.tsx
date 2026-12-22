@@ -634,7 +634,7 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
                 label: 'Email Templates',
                 path: '/communications/email-templates',
                 icon: Mail,
-                permission: 'settings.manage',
+                anyPermission: ['settings.manage', 'organization.update_settings'],
               },
               {
                 label: 'Member Emails & Texts',

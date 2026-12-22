@@ -88,7 +88,8 @@ entries); `statuses` → the account status is targeted, or the
 membership-ladder status for probationary and retired; `members` → the user id
 is listed. Only accounts with `User.is_active` (active or probationary, not
 deleted) are considered, so a `statuses` target of `leave` or `inactive`
-matches nobody (MSG2-13, open).
+matches nobody; the picker has offered only active and probationary since
+2026-12-22 (MSG2-13). The author is left out of every audience (MSG2-15).
 
 The audience is resolved at publish and again only when an edit changes the
 **stored** audience (`_stored_audience` compared before and after,
@@ -156,10 +157,9 @@ is present.
   backoff has run out: 5, 10, 20, 40 then 80 minutes, then `failed`.
 - `run_recover_stranded_message_deliveries` (every 30 minutes) re-delivers
   claims a worker never resolved.
-- Open defect MSG2-12: a retry whose channel no longer applies (Twilio off,
-  consent withdrawn, phone or address removed) is never retired, and each pass
-  counts against the hourly email limit before skipping the member. See
-  `docs/KNOWN_LIMITATIONS.md`.
+- A delivery whose channel no longer applies (Twilio off, consent withdrawn,
+  phone or address removed) is written down as failed, and the hourly limit
+  counts only a send with somebody claimed for it (MSG2-12, 2026-12-22).
 
 ## Dashboard clear
 

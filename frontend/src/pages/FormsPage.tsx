@@ -45,6 +45,7 @@ import {
   type FormIntegrationCreate,
 } from '../services/api';
 import { FormBuilder, FormRenderer, SubmissionViewer, FormResultsPanel } from '../components/forms';
+import { FormNotifySettings } from '../components/forms/FormNotifySettings';
 import { FormEmbedShare } from '../components/forms/FormEmbedShare';
 import { FormStatus, FieldType, FORM_STATUS_LABELS } from '../constants/enums';
 import {
@@ -1235,6 +1236,11 @@ const FormsPage: React.FC = () => {
                       <span className="text-theme-text-muted mt-0.5 block text-xs">{ONE_PER_PERSON_HINT}</span>
                     </span>
                   </label>
+                  <FormNotifySettings
+                    key={editingForm.id}
+                    form={editingForm}
+                    onSaved={(savedSetting) => setEditingForm({ ...editingForm, ...savedSetting })}
+                  />
                   <div className="card-secondary p-6">
                     <FormBuilder formId={editingForm.id} />
                   </div>

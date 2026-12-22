@@ -20,7 +20,11 @@ from app.models.notification import (
     NotificationLog,
     NotificationRule,
 )
-from app.utils.cursor_pagination import keyset_before, trim_to_page
+from app.utils.cursor_pagination import (
+    keyset_before,
+    pinned_keyset_before,
+    trim_to_page,
+)
 from app.utils.model_updates import apply_updates
 from app.utils.org_timezone import (
     local_day_start_utc,
@@ -174,6 +178,7 @@ class NotificationsService:
         try:
             async with self.db.begin_nested():
                 log = NotificationLog(organization_id=organization_id, **log_data)
+                log.sends_own_push = True  # _maybe_push below
                 self.db.add(log)
         except Exception as e:
             return None, safe_error_detail(e)
@@ -313,7 +318,8 @@ class NotificationsService:
         Paginates by cursor when one is given and by offset otherwise, on the
         same terms as :meth:`get_logs` — the inbox grows at the front for the
         same reason the send log does, so its Load more had the same skipped-row
-        problem.
+        problem. Pinned notifications come first across every page, not only the
+        one the browser holds (NOTIF2-15).
         """
         query = (
             select(NotificationLog)
@@ -344,7 +350,12 @@ class NotificationsService:
         # it was continuing, quietly duplicating rows.
         if cursor is not None:
             query = query.where(
-                keyset_before(NotificationLog.sent_at, NotificationLog.id, cursor)
+                pinned_keyset_before(
+                    NotificationLog.pinned,
+                    NotificationLog.sent_at,
+                    NotificationLog.id,
+                    cursor,
+                )
             )
         else:
             query = query.offset(skip)
@@ -352,10 +363,14 @@ class NotificationsService:
         # One row beyond the page: its presence is what proves another page
         # exists. A page that is merely full proves nothing.
         query = query.order_by(
-            NotificationLog.sent_at.desc(), NotificationLog.id.desc()
+            NotificationLog.pinned.desc(),
+            NotificationLog.sent_at.desc(),
+            NotificationLog.id.desc(),
         ).limit(limit + 1)
         result = await self.db.execute(query)
-        logs, next_cursor = trim_to_page(list(result.scalars().all()), limit)
+        logs, next_cursor = trim_to_page(
+            list(result.scalars().all()), limit, pinned_first=True
+        )
 
         return logs, total, next_cursor
 

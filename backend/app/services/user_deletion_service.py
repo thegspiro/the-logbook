@@ -552,8 +552,13 @@ async def delete_transferred_applications(
         )
     ).scalars()
     for action_result in progress:
-        if isinstance(action_result, dict) and action_result.get("form_submission_id"):
-            submission_ids.add(str(action_result["form_submission_id"]))
+        if not isinstance(action_result, dict):
+            continue
+        # An applicant who sent the form more than once has an earlier set of
+        # answers for each, and each names its own submission.
+        for answers in (action_result, *(action_result.get("earlier_answers") or [])):
+            if answers.get("form_submission_id"):
+                submission_ids.add(str(answers["form_submission_id"]))
     follow_ups = (
         await db.execute(
             select(ProspectFormRequest.submission_id).where(

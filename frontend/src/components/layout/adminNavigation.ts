@@ -21,6 +21,8 @@ export const ADMIN_NAVIGATION_PERMISSIONS = [
   'medical_screening.view',
   'positions.manage_permissions',
   'settings.manage',
+  // Opens Email Templates and Member Emails & Texts on its own (MSG2-26).
+  'organization.update_settings',
   'forms.manage',
   'notifications.manage',
   'suggestions.manage',

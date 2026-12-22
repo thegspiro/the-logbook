@@ -37,8 +37,9 @@ from datetime import datetime, timedelta, timezone
 from typing import List, Optional, Set, Union
 
 from loguru import logger
+from sqlalchemy import and_
 from sqlalchemy import inspect as sa_inspect
-from sqlalchemy import select
+from sqlalchemy import or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -83,6 +84,7 @@ _SMS_ESCALATION_LIMIT = 10
 MAX_DELIVERY_RETRIES = 5
 _RETRY_BASE_DELAY = timedelta(minutes=5)
 THROTTLED_REASON = "Held back by the department's hourly sending limit"
+UNREACHABLE_REASON = "The member can no longer be reached this way"
 
 
 def retry_delay(attempt_count: int) -> Optional[timedelta]:
@@ -288,26 +290,53 @@ class MessageDeliveryService:
             attempt.delivered_at = now
         await self.db.commit()
 
-    async def _record_throttled(
-        self, message_id: str, user_ids: List[str], channel: str
-    ) -> int:
-        """Write a retriable row for each member a throttled send skipped.
+    async def _escalation_throttled(
+        self, channel: str, limit: int, organization_id: str
+    ) -> bool:
+        """Count one broadcast against the hourly cap, and say if it is over.
 
-        A throttled send used to return before claiming anyone, which left no
-        row at all — nothing to retry and nothing for an administrator to find
-        (MSG-12). Each member is now claimed and the attempt recorded as held
-        back, so the retry task sends it once the hour has room. A member
-        whose row already exists and is not due (delivered, or waiting out an
-        earlier backoff) is left alone by the claim.
+        Called only with members claimed and about to be sent to: the check
+        itself spends a slot, so a retry with nobody to reach must not run it
+        (MSG2-12).
         """
-        recorded = 0
-        for user_id in user_ids:
-            attempt = await self._claim_delivery(message_id, user_id, channel)
-            if attempt is None:
-                continue
-            await self._finish_delivery(attempt, THROTTLED_REASON)
-            recorded += 1
-        return recorded
+        from app.core.security import is_rate_limited
+
+        return await is_rate_limited(
+            f"deptmsg_{channel}:{organization_id}",
+            limit,
+            _ESCALATION_WINDOW_SECONDS,
+            fail_closed=False,
+        )
+
+    async def _retire_unreachable(
+        self, message_id: str, channel: str, user_ids: List[str]
+    ) -> None:
+        """Give up on deliveries whose channel no longer applies to the member.
+
+        The address or number was removed, consent withdrawn, or texting turned
+        off. The senders skip such a member, so their row would stay due and be
+        picked up again by every pass of the retry task (MSG2-12).
+        """
+        if not user_ids:
+            return
+        await self.db.execute(
+            update(DepartmentMessageDelivery)
+            .where(
+                DepartmentMessageDelivery.message_id == message_id,
+                DepartmentMessageDelivery.channel == channel,
+                DepartmentMessageDelivery.recipient_id.in_(user_ids),
+                or_(
+                    DepartmentMessageDelivery.status == "retrying",
+                    and_(
+                        DepartmentMessageDelivery.status == "pending",
+                        DepartmentMessageDelivery.attempted_at
+                        < datetime.now(timezone.utc) - _STALE_CLAIM_AFTER,
+                    ),
+                ),
+            )
+            .values(status="failed", next_attempt_at=None, error=UNREACHABLE_REASON)
+        )
+        await self.db.commit()
 
     async def deliver(
         self,
@@ -343,8 +372,6 @@ class MessageDeliveryService:
             recipients = await MessagingService(self.db)._targeted_users(
                 message, str(message.organization_id)
             )
-            # Don't notify the author about their own post.
-            recipients = [u for u in recipients if str(u.id) != str(message.posted_by)]
             if only_user_ids is not None:
                 recipients = [u for u in recipients if str(u.id) in only_user_ids]
             if not recipients:
@@ -395,6 +422,9 @@ class MessageDeliveryService:
                     select(User).where(User.id.in_(recipient_ids))
                 )
                 await self._send_sms(facts, list(fresh.scalars().all()), org)
+            else:
+                # No longer urgent, so a text still waiting to retry is not due.
+                await self._retire_unreachable(facts.id, "sms", recipient_ids)
         except Exception as e:
             # The type, not the text: an exception's text can carry a
             # member's address (pitfall #33).
@@ -458,27 +488,10 @@ class MessageDeliveryService:
             # cannot opt out of being told. Channel preferences still govern
             # SMS and the in-app inbox.
             email_recipients = [u for u in recipients if u.email]
+            await self._retire_unreachable(
+                message.id, "email", [u.id for u in recipients if not u.email]
+            )
             if not email_recipients:
-                return
-
-            from app.core.security import is_rate_limited
-
-            if await is_rate_limited(
-                f"deptmsg_email:{message.organization_id}",
-                _EMAIL_ESCALATION_LIMIT,
-                _ESCALATION_WINDOW_SECONDS,
-                fail_closed=False,
-            ):
-                recorded = await self._record_throttled(
-                    message.id, [u.id for u in email_recipients], "email"
-                )
-                logger.warning(
-                    "Email escalation throttled for org {} (message {}); "
-                    "{} delivery(ies) queued for retry",
-                    message.organization_id,
-                    message.id,
-                    recorded,
-                )
                 return
 
             from app.services.email_service import EmailService, wrap_email_body
@@ -500,6 +513,20 @@ class MessageDeliveryService:
                     claimed.append((user, attempt))
                     addresses.append(user.email)
             if not claimed:
+                return
+
+            if await self._escalation_throttled(
+                "email", _EMAIL_ESCALATION_LIMIT, message.organization_id
+            ):
+                for _, attempt in claimed:
+                    await self._finish_delivery(attempt, THROTTLED_REASON)
+                logger.warning(
+                    "Email escalation throttled for org {} (message {}); "
+                    "{} delivery(ies) queued for retry",
+                    message.organization_id,
+                    message.id,
+                    len(claimed),
+                )
                 return
 
             # Built after the claims, on an organization read again: the body
@@ -571,6 +598,8 @@ class MessageDeliveryService:
                 resolve_sms_targets,
             )
 
+            # Read before anything below can expire the rows.
+            recipient_ids = [str(user.id) for user in recipients]
             # Pairs, not bare numbers: a number does not identify a member, and
             # rebuilding the pairing here by matching on the number attributed
             # the delivery row to whichever recipient came first in this list
@@ -578,30 +607,36 @@ class MessageDeliveryService:
             targets = await resolve_sms_targets(
                 self.db, recipients, SmsAlert.URGENT_DEPARTMENT_MESSAGE
             )
-            if not targets:
+            reachable = {user_id for user_id, _ in targets}
+            await self._retire_unreachable(
+                message.id,
+                "sms",
+                [user_id for user_id in recipient_ids if user_id not in reachable],
+            )
+
+            claimed = []
+            for user_id, number in targets:
+                attempt = await self._claim_delivery(message.id, user_id, "sms")
+                if attempt is not None:
+                    claimed.append((user_id, number, attempt))
+            if not claimed:
                 return
 
-            from app.core.security import is_rate_limited
-
-            if await is_rate_limited(
-                f"deptmsg_sms:{message.organization_id}",
-                _SMS_ESCALATION_LIMIT,
-                _ESCALATION_WINDOW_SECONDS,
-                fail_closed=False,
+            if await self._escalation_throttled(
+                "sms", _SMS_ESCALATION_LIMIT, message.organization_id
             ):
-                recorded = await self._record_throttled(
-                    message.id, [user_id for user_id, _ in targets], "sms"
-                )
+                for _, _, attempt in claimed:
+                    await self._finish_delivery(attempt, THROTTLED_REASON)
                 logger.warning(
                     "SMS escalation throttled for org {} (message {}); "
                     "{} delivery(ies) queued for retry",
                     message.organization_id,
                     message.id,
-                    recorded,
+                    len(claimed),
                 )
                 return
 
-            # The email step ran first and may have rolled back (see _reload).
+            # The email step or a claim may have rolled back (see _reload).
             await self._reload(org)
             org_name = (org.name if org and org.name else "Department").strip()
             body = f"{org_name} URGENT: {message.title}"
@@ -611,10 +646,7 @@ class MessageDeliveryService:
             from app.services.sms_service import SMSService
 
             sms = SMSService()
-            for user_id, number in targets:
-                attempt = await self._claim_delivery(message.id, user_id, "sms")
-                if attempt is None:
-                    continue
+            for user_id, number, attempt in claimed:
                 try:
                     if await sms.send_bulk_sms([number], body):
                         await self._finish_delivery(attempt)

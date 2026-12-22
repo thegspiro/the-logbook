@@ -107,7 +107,7 @@ search", as if none existed.
 | Category           | Integration        | What it does today                                                                               |
 | ------------------ | ------------------ | ------------------------------------------------------------------------------------------------ |
 | **Calendar**       | iCalendar (ICS)    | A subscribe link to the department's published events — see [below](#icalendar-ics-feed)         |
-| **Messaging**      | Slack              | Posts new events, shifts and training records to a channel                                       |
+| **Messaging**      | Slack              | Posts new events and shifts to a channel                                                         |
 | **Messaging**      | Discord            | The same, to a Discord channel                                                                   |
 | **Messaging**      | Microsoft Teams    | The same, to a Teams channel                                                                     |
 | **CRM**            | Salesforce         | Sends members, events and training to Salesforce; brings contacts edited there back to members   |
@@ -115,7 +115,7 @@ search", as if none existed.
 | **Scheduling**     | Cal.com            | Shows bookings and moves applicants on after a meeting                                           |
 | **Payments**       | PayPal             | Matches incoming store payments to Department Store orders                                       |
 | **Payments**       | Zeffy              | Reads donations, event tickets and memberships sold through Zeffy into fundraising and dues      |
-| **Automation**     | Generic Webhooks   | Sends a signed message to a web address when an event, shift or training record is created       |
+| **Automation**     | Generic Webhooks   | Sends a signed message to a web address when an event or shift is created                        |
 | **Safety**         | NWS Weather Alerts | Shows severe weather alerts for your zone on the dashboard, in the bell or by email              |
 | **Access Control** | NFC ID Cards       | ID cards with a tap-in chip, and a check-in station that reads them                              |
 | **Access Control** | Google Workspace   | Creates a Google account for each applicant converted to a member; suspends it when they leave   |
@@ -901,9 +901,8 @@ into the same calendar if it still exists.
 > _(2026-12-06)_ The health page now shows such a sync as failed, naming how
 > many events could not be published. Before, it could read **Healthy** with
 > no errors while they were missing. An event that could not be removed from
-> the calendar is not counted yet; the owner decided on 2026-12-16 that it
-> will stay out of that count and the card will show "N removals pending"
-> instead (INT2-41, not built yet).
+> the calendar does not mark the card as failing _(2026-12-22)_: the card shows
+> **N removals pending** instead. Reconnect the calendar to clear any that stay.
 >
 > _(2026-12-06)_ Disconnecting, or saving the calendar's settings, while a
 > sync is running now sticks. Before, the sync could write its older copy
@@ -1081,25 +1080,15 @@ A connected chat integration posts when someone:
   until it is published _(2026-11-26; before, the draft was posted when it was
   created and nothing was posted when it was published)_
 - creates a shift (making shifts from a pattern posts one summary)
-- adds a **completed** training record. The post reads "_member_ completed
-  _course_", so a record added on its own as scheduled, cancelled or failed is
-  not posted _(2026-11-26; before, every new record was posted as a
-  completion)_. Adding several at once posts one summary to the chat channel,
-  "_N_ completed training record(s) were added.", which counts the completed
-  ones, and nothing when none is completed _(2026-12-05; before, it counted
-  every record added, whatever its status)_
+  _(2026-12-10)_ **Event and shift times read in your department's time zone**,
+  written the way emailed times are, for example "January 15, 2026 at 07:00 PM
+  CST". Before, a post's **When** showed the stored UTC time as raw text, such
+  as `2026-01-16T01:00:00+00:00`, hours off for most departments. The generic
+  webhook is unchanged: it still sends `start_time` and `end_time` in ISO 8601,
+  for a program to read.
 
-_(2026-12-10)_ **Event and shift times read in your department's time zone**,
-written the way emailed times are, for example "January 15, 2026 at 07:00 PM
-CST". Before, a post's **When** showed the stored UTC time as raw text, such
-as `2026-01-16T01:00:00+00:00`, hours off for most departments. The generic
-webhook is unchanged: it still sends `start_time` and `end_time` in ISO 8601,
-for a program to read.
-
-The training post names a member and a course in a service outside The
-Logbook. The owner decided on 2026-12-16 that training will no longer be
-posted to chat or webhooks (INT2-15 in `docs/KNOWN_LIMITATIONS.md`); until
-that is built, it still is.
+**Training is not posted** _(2026-12-22; before, a completed record was)_. The
+post named a member and a course in a service outside The Logbook.
 
 **You cannot choose which of these post.** A chat integration has one setting,
 the webhook address. Nothing else is posted: not new members, not equipment
@@ -1488,11 +1477,10 @@ A generic webhook sends signed messages to a web address that you choose.
 The Logbook sends a message when one of these happens. They are the same
 events Slack, Discord and Teams are told about:
 
-| Event                      | Event name          | Sent when                                                                          |
-| -------------------------- | ------------------- | ---------------------------------------------------------------------------------- |
-| An event is created        | `event.created`     | Someone creates a calendar event, or publishes a draft _(2026-11-26)_              |
-| A shift is created         | `shift.created`     | Someone creates a shift                                                            |
-| A training record is added | `training.recorded` | A completed training record is added _(2026-11-26; scheduled ones no longer send)_ |
+| Event               | Event name      | Sent when                                                             |
+| ------------------- | --------------- | --------------------------------------------------------------------- |
+| An event is created | `event.created` | Someone creates a calendar event, or publishes a draft _(2026-11-26)_ |
+| A shift is created  | `shift.created` | Someone creates a shift                                               |
 
 **Test** sends one `test.ping` message, so you can check your system receives
 it before anything real happens. A webhook connected before 2026-10-29 has no
@@ -1551,11 +1539,10 @@ The body of the test message:
 
 The other events carry the same three keys, with these fields in `data`:
 
-| Event name          | `data` fields                                              |
-| ------------------- | ---------------------------------------------------------- |
-| `event.created`     | `title`, `event_type`, `start_time` (ISO 8601), `location` |
-| `shift.created`     | `type`, `start_time`, `end_time` (ISO 8601), `crew`        |
-| `training.recorded` | `member_name`, `course_name`, `hours`                      |
+| Event name      | `data` fields                                              |
+| --------------- | ---------------------------------------------------------- |
+| `event.created` | `title`, `event_type`, `start_time` (ISO 8601), `location` |
+| `shift.created` | `type`, `start_time`, `end_time` (ISO 8601), `crew`        |
 
 Answer with any 2xx status, such as 200 or 204.
 

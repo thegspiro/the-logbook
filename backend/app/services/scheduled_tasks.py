@@ -6089,9 +6089,7 @@ async def run_recover_stranded_message_deliveries(db: AsyncSession) -> Dict[str,
             targeted = await MessagingService(db)._targeted_users(
                 message, str(message.organization_id)
             )
-            still_targeted = {
-                str(u.id) for u in targeted if str(u.id) != str(message.posted_by)
-            }
+            still_targeted = {str(u.id) for u in targeted}
             dropped = sorted(user_ids - still_targeted)
             if dropped:
                 await db.execute(
@@ -6258,9 +6256,7 @@ async def run_retry_message_deliveries(db: AsyncSession) -> Dict[str, Any]:
             targeted = await MessagingService(db)._targeted_users(
                 message, str(message.organization_id)
             )
-            still_targeted = {
-                str(u.id) for u in targeted if str(u.id) != str(message.posted_by)
-            }
+            still_targeted = {str(u.id) for u in targeted}
             dropped = sorted(user_ids - still_targeted)
             if dropped:
                 await db.execute(

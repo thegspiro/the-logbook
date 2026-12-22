@@ -34,6 +34,7 @@ def _msg(
         target_statuses=statuses,
         target_member_ids=members,
         requires_acknowledgment=requires_acknowledgment,
+        posted_by=None,
         deleted_at=None,
     )
 
@@ -767,6 +768,7 @@ class TestRescheduleGuard:
             target_statuses=None,
             organization_id="org-1",
             id="m1",
+            posted_by="author",
         )
         db = self._db_with(published)
         svc = MessagingService(db)

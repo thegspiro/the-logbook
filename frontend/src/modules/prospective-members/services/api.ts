@@ -297,6 +297,13 @@ function mapStageUpdateToBackend(stage: PipelineStageUpdate): BackendStepUpdateP
 const BACKEND_STATUS_TO_FRONTEND: Record<string, string> = { transferred: 'converted' };
 const FRONTEND_STATUS_TO_BACKEND: Record<string, string> = { converted: 'transferred' };
 
+/** One set of form answers a later submission replaced (merge_form_answers). */
+interface EarlierAnswers {
+  form_submission_id?: string | undefined;
+  mapped_data?: Record<string, unknown> | null | undefined;
+  answers_submitted_at?: string | null | undefined;
+}
+
 /** Extract a plain string status from a backend status value that may be a string or object. */
 function extractStatus(status: string | { value: string }): string {
   const raw = typeof status === 'object' && status !== null ? (status.value ?? JSON.stringify(status)) : status;
@@ -336,6 +343,19 @@ export function mapProspectToApplicant(data: BackendProspectResponse): Applicant
             name: 'Membership Interest Form',
             data: mappedData,
             created_at: sp.completed_at ?? sp.created_at,
+          });
+          // Anyone who knows an applicant's email can send the form again, so
+          // the sets the newest one replaced stay readable, newest first.
+          const earlier = (actionResult['earlier_answers'] as EarlierAnswers[] | undefined) ?? [];
+          [...earlier].reverse().forEach((set, index) => {
+            if (!set.mapped_data) return;
+            artifacts.push({
+              id: `${sp.id}-form-earlier-${set.form_submission_id ?? index}`,
+              type: StageTypeConst.FORM_SUBMISSION,
+              name: 'Earlier answers',
+              data: set.mapped_data,
+              created_at: set.answers_submitted_at ?? sp.created_at,
+            });
           });
         }
       }

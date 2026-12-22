@@ -254,11 +254,12 @@ When an internal form has an **Inventory** integration:
   `_process_integrations`) returns the request already filed for that
   `form_submission_id` instead of filing another and resending its emails
   _(2026-11-27)_. There is no unique index on `form_submission_id`.
-- **Event Registration**: `_process_event_registration` writes the submitter's
-  RSVP as going itself, checking only that attendance is not finalized. It
-  skips the rules `EventService.create_or_update_rsvp` applies (event status,
-  deadline, capacity and waitlist, phase gate). Open defect FORM2-3 in
-  `docs/KNOWN_LIMITATIONS.md`.
+- **Event Registration**: `_process_event_registration` registers a signed-in
+  submitter through `EventService.create_or_update_rsvp`, so every RSVP rule
+  applies _(FORM2-3, 2026-12-22)_. That method commits, so registrations run
+  after the form's other integrations. A phase warning is stored as
+  `warning_type: "phase_gate"`, and reprocessing with
+  `override_phase_gate=true` (`forms.manage`) registers the member anyway.
 
 ### Field Mappings
 
@@ -614,9 +615,10 @@ Integration configuration includes a visual field mapping interface:
   moved under its original with `fields/reorder`, a new field is appended by
   the server, and moves are by position; the public page renders `multiselect`
   as checkboxes.
-- Seven items are open in `docs/KNOWN_LIMITATIONS.md` (FORM2-3 to FORM2-9),
-  among them `notify_on_submission` / `notification_emails`, which are stored
-  and never read: the module sends no email on submission.
+- Seven items were open in `docs/KNOWN_LIMITATIONS.md` (FORM2-3 to FORM2-9).
+  FORM2-3, -6, -7 and -8 were built on 2026-12-22: `notify_on_submission` now
+  emails `notification_emails` after each new submission
+  (`FormsService._email_new_submission`), never with an answer in it.
 
 ### September 29 – October 3, 2026
 

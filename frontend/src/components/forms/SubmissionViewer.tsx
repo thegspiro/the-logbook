@@ -206,12 +206,14 @@ const SubmissionViewer = ({
     }
   };
 
-  const handleReprocess = async (submissionId: string) => {
+  const handleReprocess = async (submissionId: string, options?: { overridePhaseGate?: boolean }) => {
     if (!formId) return;
     setActionError(null);
     try {
       setReprocessing(submissionId);
-      const updated = await formsService.reprocessSubmission(formId, submissionId);
+      const updated = options
+        ? await formsService.reprocessSubmission(formId, submissionId, options)
+        : await formsService.reprocessSubmission(formId, submissionId);
       setSubmissions((prev) => prev.map((s) => (s.id === submissionId ? updated : s)));
     } catch {
       setActionError('Failed to reprocess integrations.');
@@ -522,6 +524,18 @@ const SubmissionViewer = ({
                               )}
                               {!succeeded && typeof result.error === 'string' && (
                                 <p className="ml-5 text-xs text-red-700 dark:text-red-300">{result.error}</p>
+                              )}
+                              {result.warning_type === 'phase_gate' && allowDelete && formId && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    void handleReprocess(sub.id, { overridePhaseGate: true });
+                                  }}
+                                  disabled={reprocessing === sub.id}
+                                  className="btn-secondary mt-2 ml-5 text-xs"
+                                >
+                                  Register anyway
+                                </button>
                               )}
                             </div>
                           );

@@ -70,12 +70,13 @@ const MESSAGE_FIELD_KEYS: Record<MessageField, readonly string[]> = {
   expires_at: ['expires_at'],
 };
 
+/**
+ * Only the statuses a message reaches: it is delivered to current members, so
+ * leave, inactive and retired would post it to nobody (MSG2-13).
+ */
 const STATUS_OPTIONS: { value: string; label: string }[] = [
   { value: UserStatus.ACTIVE, label: 'Active' },
   { value: UserStatus.PROBATIONARY, label: 'Probationary' },
-  { value: UserStatus.LEAVE, label: 'Leave' },
-  { value: UserStatus.INACTIVE, label: 'Inactive' },
-  { value: UserStatus.RETIRED, label: 'Retired' },
 ];
 
 const MessageComposeForm: React.FC<MessageComposeFormProps> = ({ message, onSaved, onCancel }) => {
@@ -86,7 +87,10 @@ const MessageComposeForm: React.FC<MessageComposeFormProps> = ({ message, onSave
   const [priority, setPriority] = useState<string>(message?.priority ?? 'normal');
   const [targetType, setTargetType] = useState<TargetType>(message?.target_type ?? 'all');
   const [targetRoles, setTargetRoles] = useState<string[]>(message?.target_roles ?? []);
-  const [targetStatuses, setTargetStatuses] = useState<string[]>(message?.target_statuses ?? []);
+  const [targetStatuses, setTargetStatuses] = useState<string[]>(() =>
+    // A status no longer offered cannot be shown or unticked, so it is dropped.
+    (message?.target_statuses ?? []).filter((status) => STATUS_OPTIONS.some((option) => option.value === status))
+  );
   const [targetMembers, setTargetMembers] = useState<string[]>(message?.target_member_ids ?? []);
   const [isPinned, setIsPinned] = useState(message?.is_pinned ?? false);
   const [isPersistent, setIsPersistent] = useState(message?.is_persistent ?? false);

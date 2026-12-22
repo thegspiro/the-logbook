@@ -350,14 +350,38 @@ describe('IntegrationsPage', () => {
     await user.click(within(screen.getByTestId('integration-card-generic-webhook')).getByText('Connect'));
     await user.type(screen.getByLabelText('Webhook URL'), 'https://hooks.example.org/in');
     await user.click(screen.getByRole('checkbox', { name: /A shift is created/ }));
-    await user.click(screen.getByRole('checkbox', { name: /A training record is added/ }));
+    expect(screen.queryByRole('checkbox', { name: /training/i })).not.toBeInTheDocument();
     await user.click(screen.getByTestId('connect-submit'));
 
     expect(mockConnectIntegration).toHaveBeenCalledWith('wh-1', {
       url: 'https://hooks.example.org/in',
       secret: '',
-      event_types: ['shift.created', 'training.recorded'],
+      event_types: ['shift.created'],
     });
+  });
+
+  it('shows how many calendar removals are pending without calling the card unhealthy', async () => {
+    const calendar = {
+      ...(mockIntegrations[0] ?? {}),
+      id: 'cal-1',
+      integration_type: 'google-calendar',
+      name: 'Google Calendar',
+      category: 'Calendar',
+      status: 'connected',
+      enabled: true,
+      health: 'healthy',
+      removals_pending: 2,
+    };
+    mockGetIntegrations.mockResolvedValue([
+      calendar,
+      { ...calendar, id: 'cal-2', integration_type: 'outlook', name: 'Outlook Calendar', removals_pending: 0 },
+    ]);
+
+    renderPage();
+
+    const card = await screen.findByTestId('integration-card-google-calendar');
+    expect(within(card).getByText('2 removals pending')).toBeInTheDocument();
+    expect(screen.getAllByText(/removals? pending/)).toHaveLength(1);
   });
 
   it('connects NWS Weather Alerts with the channels the department chose', async () => {

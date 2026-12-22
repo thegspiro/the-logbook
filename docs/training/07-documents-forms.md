@@ -682,6 +682,11 @@ Fields**, **Submissions**, **Share**, **Integrations**, **Unpublish**,
 **Archive** and **Delete**. **Unpublish** and **Archive** appear on a
 published form only.
 
+**A required choice question needs its choices first** _(2026-12-22)_.
+Publishing is refused while a required dropdown, radio, checkbox or multi-select
+question has none, and the message names the question. Nobody could have
+submitted that form. The starter templates come with their choices filled in.
+
 **Unpublish** _(2026-12-06)_ returns a published form to draft, so it stops
 taking submissions while you change it. **Unpublish this form?** names the
 form and says its existing submissions are kept; on a public form it adds that
@@ -854,6 +859,18 @@ who can manage events. See
 
 ---
 
+## Emailing Someone About Each Response
+
+_(2026-12-22)_ On the form's **Form Builder** tab, tick **Email someone about
+each response**, enter up to 20 addresses separated by commas, and select **Save
+email setting**. Each new response then sends one email to those addresses,
+whether it came from the app or the form's link.
+
+- The email names the form, who sent the response and when, and links to
+  **Forms**. It never includes the answers, which can hold private information.
+- The addresses do not have to belong to members.
+- A test response from **Preview & Submit** sends the email too.
+
 ## Viewing Submissions
 
 1. Open the **Submissions** tab and choose the form (or select
@@ -939,14 +956,15 @@ failed one again.
   on 2026-12-16 that reprocessing a successful assignment will be refused, not
   built yet.)
 
-> **Known problem: an Event Registration form skips the RSVP rules.** It marks
-> the signed-in member as going whenever attendance has not been finalized. It
-> does not check that the event is published and not cancelled or over, the
-> RSVP deadline, the attendee limit or the waitlist. Until this is fixed, do
-> not use a registration form for an event with limited places or a deadline;
-> have members RSVP on the event page. (FORM2-3 in
-> `docs/KNOWN_LIMITATIONS.md`; the owner decided on 2026-12-16 that a
-> registration will go through the RSVP rules, not built yet.)
+**An Event Registration form follows the RSVP rules** _(2026-12-22; before, it
+marked the member as going whatever the event's state)_. The answer appears
+under **Integration Results**:
+
+- A full event puts the member on its **waitlist**.
+- An event that is cancelled, not published, over or past its RSVP deadline
+  refuses the registration and says why. The submission itself is kept.
+- An event ahead of the member's training phase refuses with a warning. Someone
+  who can manage forms can select **Register anyway** on that submission.
 
 ---
 
@@ -957,12 +975,12 @@ and, for officers, the department's notification rules.
 
 ### Four tabs
 
-| Tab                    | What it is for                                                                                                        | Who sees it                              |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
-| **My Notifications**   | Your in-app inbox, with an unread count, a **Show read** switch and **Mark all as read**. Pinned ones stay at the top | Everyone                                 |
-| **Notification Rules** | Switch a built-in notification off for the whole department                                                           | Roles that can view notifications        |
-| **Email Templates**    | A link to change the wording of the emails                                                                            | Administrators with full settings access |
-| **Send Log**           | Your own delivery history, email and in-app, with **All**, **Email** and **In-App** filters                           | Everyone                                 |
+| Tab                    | What it is for                                                                                                                                                                          | Who sees it                                                          |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| **My Notifications**   | Your in-app inbox, with an unread count, a **Show read** switch and **Mark all as read**. Pinned ones stay at the top of the whole list, not only the part loaded so far _(2026-12-22)_ | Everyone                                                             |
+| **Notification Rules** | Switch a built-in notification off for the whole department                                                                                                                             | Roles that can view notifications                                    |
+| **Email Templates**    | A link to change the wording of the emails                                                                                                                                              | Members with **settings.manage** or **organization.update_settings** |
+| **Send Log**           | Your own delivery history, email and in-app, with **All**, **Email** and **In-App** filters                                                                                             | Everyone                                                             |
 
 **Notifications of the same kind stack.** Two or more in-app notifications of
 one kind fold into one row, such as "5 attendance validations". The row shows
@@ -1137,13 +1155,8 @@ or a chosen group.
 4. Choose the **audience**:
    - **Everyone** — the whole department.
    - **By role** — one or more roles, such as Probationary Members.
-   - **By status** — **Active** or **Probationary**. The list also offers
-     **Leave**, **Inactive** and **Retired**, but messages reach only accounts
-     that can sign in, so **Leave** and **Inactive** reach nobody and
-     **Retired** reaches only a retired member whose account is still active.
-     The message posts with no warning _(checked 2026-11-28; MSG2-13 in
-     `docs/KNOWN_LIMITATIONS.md`; the owner decided on 2026-12-16 to remove
-     those statuses from the list, not built yet)_.
+   - **By status** — **Active** or **Probationary**. Messages reach only
+     accounts that can sign in, so no other status is offered _(2026-12-22)_.
    - **Specific members** — people you pick from a searchable list. The list
      offers current members only _(2026-11-20)_. When you edit a saved message
      whose audience already names someone who has since left, they stay
@@ -1176,7 +1189,8 @@ and bell) **and by email**, at every priority. **Urgent** messages also go by
 - A member cannot opt out of a department message email: the department must
   be able to show the member was told. Important and urgent emails start with
   **[IMPORTANT]** or **[URGENT]**.
-- The author is not notified about their own message.
+- The author is not in the audience of their own message, so they are not asked
+  to acknowledge it or counted in its report _(2026-12-22)_.
 
 **Email is tried, and retried when it does not go out:**
 
@@ -1186,6 +1200,9 @@ and bell) **and by email**, at every priority. **Urgent** messages also go by
 - **Delivery failures:** a send the email service refuses, or cannot be
   reached for, is retried five times — 5, 10, 20, 40 and 80 minutes apart.
   After that it is marked failed.
+- **No longer reachable** _(2026-12-22)_: a retry stops when the member's
+  address or number is removed or they withdraw consent to texts. The report
+  says "The member can no longer be reached this way".
 
 The **acknowledgment report** shows each member's email (and text) when it has
 not simply gone out: _"Email not sent yet, trying again …"_ while a retry is

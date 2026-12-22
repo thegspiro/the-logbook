@@ -12214,7 +12214,7 @@ names a member and their training to a third-party service.
 
 **The decision:** keep announcing completions, or stop announcing training.
 
-✅ **Owner decision 2026-12-16: stop announcing training to chat and webhooks.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: stop announcing training to chat and webhooks.** Built 2026-12-22 (#PRNUM).
 
 ### INT2-16 — Is a Microsoft 365 client ID secret?
 
@@ -12235,7 +12235,7 @@ name, that nothing reads. No screen offers them.
 **The decision:** remove them, or make them choose what is announced and
 where.
 
-✅ **Owner decision 2026-12-16: remove them.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: remove them.** Built 2026-12-22 (#PRNUM).
 
 ## Forms — Decisions and Open Defects From App Review B13 Pass 6 (2026-11-26)
 
@@ -12260,7 +12260,7 @@ submission's own transaction, so it needs its own change and tests.
 registration (as the RSVP screen does unless an officer overrides) or lets it
 through.
 
-✅ **Owner decision 2026-12-16: register through the RSVP service, and a phase-gate warning refuses the registration unless an officer overrides.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: register through the RSVP service, and a phase-gate warning refuses the registration unless an officer overrides.** Built 2026-12-22 (#PRNUM).
 
 ### FORM2-4 — File and signature answers cannot be submitted
 
@@ -12302,7 +12302,7 @@ form being published.
 **The decision:** ship choices with the templates, refuse or warn when
 publishing a required choice question with no choices, or both.
 
-✅ **Owner decision 2026-12-16: both: the templates ship with choices, and publishing is refused while a required choice question has none.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: both: the templates ship with choices, and publishing is refused while a required choice question has none.** Built 2026-12-22 (#PRNUM).
 
 ### FORM2-7 — "Notify on submission" is stored and never read
 
@@ -12312,7 +12312,7 @@ when a form is submitted. No screen offers the setting.
 
 **The decision:** wire an email sender, or remove the two columns.
 
-✅ **Owner decision 2026-12-16: wire the email sender, with the setting on the form screen.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: wire the email sender, with the setting on the form screen.** Built 2026-12-22 (#PRNUM).
 
 ### FORM2-8 — A repeat application replaces the answers on the applicant's stage
 
@@ -12324,7 +12324,7 @@ submission.
 
 **The decision:** keep every set of answers, or keep the first.
 
-✅ **Owner decision 2026-12-16: keep every set of answers, showing the newest.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: keep every set of answers, showing the newest.** Built 2026-12-22 (#PRNUM).
 
 ### FORM2-9 — An equipment-assignment form assigns gear without an inventory permission
 
@@ -12380,7 +12380,7 @@ lock screen" reads as covering all of them.
 **The decision:** extend push to every source, or say on the settings screen
 which notifications push.
 
-✅ **Owner decision 2026-12-16: extend push to every source.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: extend push to every source.** Built 2026-12-22 (#PRNUM).
 
 ### NOTIF2-15 — Pinned notifications past the first page
 
@@ -12390,7 +12390,7 @@ the first page stays out of sight until "Load more".
 
 **The decision:** order pinned first on the server, or change the wording.
 
-✅ **Owner decision 2026-12-16: order pinned notifications first on the server.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: order pinned notifications first on the server.** Built 2026-12-22 (#PRNUM).
 
 ### NOTIF2-16 — Push after signing out on a shared device
 
@@ -13150,7 +13150,7 @@ This is a defect, not a choice. It is recorded here because it was not fixed
 in the review pass that found it. The fix is to retire a retry whose channel no
 longer applies, and to count the limit only when a send is actually attempted.
 
-✅ **Owner decision 2026-12-16: fix as described: retire a retry whose channel no longer applies, and count the limit only on a real send.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: fix as described: retire a retry whose channel no longer applies, and count the limit only on a real send.** Built 2026-12-22 (#PRNUM).
 
 ### MSG2-13 — Statuses the audience picker offers but cannot reach
 
@@ -13161,7 +13161,7 @@ Retired almost nobody. The message posts with no warning.
 **The decision:** remove those statuses from the picker, or deliberately reach
 members on leave or inactive (by email, since they may not sign in).
 
-✅ **Owner decision 2026-12-16: remove those statuses from the picker.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: remove those statuses from the picker.** Built 2026-12-22 (#PRNUM).
 
 ### MSG2-14 — Is a published message's audience fixed or live?
 
@@ -13184,7 +13184,7 @@ but is never sent the message.
 
 **The decision:** leave the author out of the audience, or send it to them.
 
-✅ **Owner decision 2026-12-16: leave the author out of the audience.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: leave the author out of the audience.** Built 2026-12-22 (#PRNUM).
 
 ### MSG2-16 — Acknowledgments after an edit
 
@@ -15497,7 +15497,7 @@ scheduled emails and history all accept `settings.manage` or
 **The decision:** open the screen to `organization.update_settings` as well,
 in the route, the navigation and the three route registries.
 
-✅ **Owner decision 2026-12-16: open the screen to `organization.update_settings` too, in the route, the navigation and the three registries.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: open the screen to `organization.update_settings` too, in the route, the navigation and the three registries.** Built 2026-12-22 (#PRNUM).
 
 ## Integrations — Decisions From App Review B12 Pass 9 (2026-12-10)
 
@@ -15544,7 +15544,7 @@ reconnect clears it, so counting it would keep the card failing until then.
 
 **The decision:** count it (accurate, but sticky), or leave it out as now.
 
-✅ **Owner decision 2026-12-16: leave it out, and show "N removals pending" on the card.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: leave it out, and show "N removals pending" on the card.** Built 2026-12-22 (#PRNUM).
 
 ### INT2-42 — Salesforce authorize returns JSON to a signed-out browser
 
@@ -17108,4 +17108,4 @@ submissions for people; to read the counter without incrementing it on the
 caught path, at the cost of a second Redis call; or to accept this, since it
 only appears once the form is already at its limit.
 
-✅ **Owner decision 2026-12-16: a honeypot-caught submission reads the day's counter without spending it, so at the limit it is refused like a person's.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: a honeypot-caught submission reads the day's counter without spending it, so at the limit it is refused like a person's.** Built 2026-12-22 (#PRNUM).

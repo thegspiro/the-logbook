@@ -386,6 +386,8 @@ async def test_in_app_submit_skips_the_check_when_repeats_are_allowed():
             status=FormStatus.PUBLISHED,
             fields=[],
             allow_multiple_submissions=True,
+            notify_on_submission=False,
+            notification_emails=None,
         )
     )
     service._process_integrations = AsyncMock()

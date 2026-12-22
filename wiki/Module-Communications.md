@@ -41,16 +41,16 @@ _rules_ and the member notification inbox are covered under
 
 ## Pages
 
-| Page                        | Route                                         | Audience    | Permission                                                                                                                                                               |
-| --------------------------- | --------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Messages (inbox)            | `/messages`                                   | All members | Authenticated                                                                                                                                                            |
-| Department Messages (admin) | `/communications/messages`                    | Officers    | `notifications.manage`                                                                                                                                                   |
-| Email Templates             | `/communications/email-templates`             | Admins      | `settings.manage` (every backend route it calls also accepts `organization.update_settings`; MSG2-26, owner decision 2026-12-16 to open the screen to it, not yet built) |
-| ↳ **Footers** tab           | `/communications/email-templates?tab=footers` | Admins      | `settings.manage`, as the page; its routes also accept `organization.update_settings` _(2026-08-10; linkable 2026-08-11)_                                                |
-| Suggestions                 | `/suggestions`                                | All members | Authenticated — the **Review** tab appears only for a box's reviewers _(2026-09-23)_                                                                                     |
-| Suggestion Box Management   | `/communications/suggestion-boxes`            | Admins      | `suggestions.manage` — configures boxes, **does not read them** _(2026-09-23)_                                                                                           |
-| Member Emails & Texts       | `/communications/member-emails`               | Admins      | View: `settings.manage`, `organization.update_settings` or `notifications.manage`; make an email required: the first two _(2026-09-28)_                                  |
-| Member Email Opt-Outs       | `/communications/member-emails/opt-outs`      | Admins      | `settings.manage`, `organization.update_settings` or `notifications.manage` — read-only _(2026-11-05)_                                                                   |
+| Page                        | Route                                         | Audience    | Permission                                                                                                                              |
+| --------------------------- | --------------------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Messages (inbox)            | `/messages`                                   | All members | Authenticated                                                                                                                           |
+| Department Messages (admin) | `/communications/messages`                    | Officers    | `notifications.manage`                                                                                                                  |
+| Email Templates             | `/communications/email-templates`             | Admins      | `settings.manage` or `organization.update_settings` _(the second since 2026-12-22)_                                                     |
+| ↳ **Footers** tab           | `/communications/email-templates?tab=footers` | Admins      | `settings.manage` or `organization.update_settings`, as the page _(2026-08-10; linkable 2026-08-11)_                                    |
+| Suggestions                 | `/suggestions`                                | All members | Authenticated — the **Review** tab appears only for a box's reviewers _(2026-09-23)_                                                    |
+| Suggestion Box Management   | `/communications/suggestion-boxes`            | Admins      | `suggestions.manage` — configures boxes, **does not read them** _(2026-09-23)_                                                          |
+| Member Emails & Texts       | `/communications/member-emails`               | Admins      | View: `settings.manage`, `organization.update_settings` or `notifications.manage`; make an email required: the first two _(2026-09-28)_ |
+| Member Email Opt-Outs       | `/communications/member-emails/opt-outs`      | Admins      | `settings.manage`, `organization.update_settings` or `notifications.manage` — read-only _(2026-11-05)_                                  |
 
 Members also see messages needing their attention (unread, unacknowledged, or
 persistent) on the **dashboard** "Department Messages" card and in the
@@ -189,15 +189,13 @@ rows in one savepoint, so a message that fails to publish stays scheduled and
 is tried on the next run instead of going live for nobody. The edit form hides
 the schedule field on a published message, sends the expiry and schedule only
 when changed (an expired message can now be edited), and a published message's
-audience is re-resolved only when its stored audience changes. Open items from
-that review (MSG2-12 to MSG2-16) are in `docs/KNOWN_LIMITATIONS.md`; the one
-officers meet first is that a **Leave** or **Inactive** status target reaches
-nobody. The owner decided all five on 2026-12-16, none built yet: retire a
-retry whose channel no longer applies and count the limit only on a real
-send (MSG2-12), remove the unreachable statuses from the picker (MSG2-13),
-standing notices follow the roster with a per-member Dashboard clear
-(MSG2-14), leave the author out of the audience (MSG2-15), and ask for
-re-acknowledgment only when the editor ticks "ask again" (MSG2-16).
+audience is re-resolved only when its stored audience changes. Of that
+review's open items, three were built on 2026-12-22: a retry whose channel no
+longer applies is retired and the limit counts only a real send (MSG2-12), the
+picker offers only **Active** and **Probationary** (MSG2-13), and the author is
+left out of the audience (MSG2-15). Still to come: standing notices that follow
+the roster with a per-member Dashboard clear (MSG2-14), and re-acknowledgment
+only when the editor ticks "ask again" (MSG2-16).
 
 ## Recent Changes (2026-07-17)
 

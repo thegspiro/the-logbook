@@ -23,7 +23,7 @@ from app.models.notification import (
     NotificationLog,
 )
 from app.models.user import Role, User, UserStatus
-from app.services.message_delivery_service import THROTTLED_REASON
+from app.services.message_delivery_service import THROTTLED_REASON, UNREACHABLE_REASON
 from app.utils.member_names import format_display_name
 from app.utils.membership import MemberStatus
 from app.utils.model_updates import reject_null_for_required
@@ -70,6 +70,7 @@ def _validate_expiry(
 _PLAIN_DELIVERY_REASONS = frozenset(
     {
         THROTTLED_REASON,
+        UNREACHABLE_REASON,
         "email reported not sent",
         "sms reported 0 sent",
         "Message is no longer active; delivery abandoned",
@@ -210,6 +211,7 @@ class MessagingService:
                 target_member_ids,
                 target_roles,
                 target_statuses,
+                posted_by,
             )
             target_roles, target_statuses, target_member_ids = self._audience_for_type(
                 target_type, target_roles, target_statuses, target_member_ids
@@ -435,6 +437,7 @@ class MessagingService:
                     effective_member_ids,
                     effective_roles,
                     effective_statuses,
+                    message.posted_by,
                 )
                 roles, statuses, member_ids = self._audience_for_type(
                     effective_target_type,
@@ -1071,6 +1074,7 @@ class MessagingService:
         target_member_ids: Optional[List[str]],
         target_roles: Optional[List[str]],
         target_statuses: Optional[List[str]],
+        posted_by: Optional[str] = None,
     ) -> None:
         """Reject invalid or empty audiences before persisting a message.
 
@@ -1093,6 +1097,12 @@ class MessagingService:
             if not target_member_ids:
                 raise AudienceError(
                     "At least one target member is required", "target_member_ids"
+                )
+            if posted_by and {str(m) for m in target_member_ids} == {str(posted_by)}:
+                # The author is left out of the audience, so this reaches no one.
+                raise AudienceError(
+                    "A message is not sent to its author. Select someone else.",
+                    "target_member_ids",
                 )
             valid_members = await self._existing_member_ids(
                 organization_id, target_member_ids
@@ -1215,8 +1225,9 @@ class MessagingService:
         Loads the org's active users (with roles) once and reuses _is_targeted
         so delivery, reports, and the stats denominator agree exactly with what
         the inbox delivers. Deleted or inactive accounts must not receive
-        external message delivery. Bounded by org size, so an in-Python filter
-        is acceptable for this admin-only, low-frequency path.
+        external message delivery, and the author is not in their own audience
+        (MSG2-15). Bounded by org size, so an in-Python filter is acceptable for
+        this admin-only, low-frequency path.
         """
         users_result = await self.db.execute(
             select(User)
@@ -1229,6 +1240,8 @@ class MessagingService:
         users = users_result.scalars().all()
         targeted = []
         for u in users:
+            if message.posted_by and str(u.id) == str(message.posted_by):
+                continue
             role_ids, role_names, status, member_status = self._user_targeting_context(
                 u
             )

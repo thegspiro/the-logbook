@@ -272,6 +272,10 @@ class NotificationLog(Base):
         DateTime(timezone=True), server_default=func.now()
     )
 
+    # Not a column. Set on a row whose sender queues its own web push, so the
+    # row is not pushed twice (see app/services/notification_push.py).
+    sends_own_push = False
+
     # Relationships
     # `rule` is eager (lazy="joined") like `recipient` because the rule_name
     # property below reads self.rule during response serialization: for a log

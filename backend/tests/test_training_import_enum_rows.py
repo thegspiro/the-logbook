@@ -113,7 +113,7 @@ class TestBulkRows:
             ]
         )
 
-        result = await create_records_bulk(payload, MagicMock(), db, _user())
+        result = await create_records_bulk(payload, db, _user())
 
         assert result.created == 1
         assert result.failed == 1
@@ -127,7 +127,7 @@ class TestBulkRows:
         db = _Session(results=[_scalars([member])])
         payload = BulkTrainingRecordCreate(records=[_entry(member_id, status="done")])
 
-        result = await create_records_bulk(payload, MagicMock(), db, _user())
+        result = await create_records_bulk(payload, db, _user())
 
         assert result.failed == 1
         assert result.errors == [
@@ -146,7 +146,7 @@ class TestBulkRows:
             ]
         )
 
-        result = await create_records_bulk(payload, MagicMock(), db, _user())
+        result = await create_records_bulk(payload, db, _user())
 
         assert result.created == 1
         record = db.added[0]
@@ -162,7 +162,7 @@ class TestBulkRows:
             records=[_entry(member_id), _entry(member_id, course_name="Ladders")]
         )
 
-        result = await create_records_bulk(payload, MagicMock(), db, _user())
+        result = await create_records_bulk(payload, db, _user())
 
         assert result.created == 1
         assert result.failed == 1

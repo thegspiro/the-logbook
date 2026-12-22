@@ -83,7 +83,6 @@ import { AdminPageHeader } from '../components/admin/AdminPageHeader';
 const WEBHOOK_EVENT_OPTIONS = [
   { value: 'event.created', label: 'An event is created' },
   { value: 'shift.created', label: 'A shift is created' },
-  { value: 'training.recorded', label: 'A training record is added' },
 ] as const;
 
 /** Event types the department feed can be limited to (backend EventType). */
@@ -712,7 +711,7 @@ const IntegrationsPage: React.FC = () => {
     setGenericWebhookSecret('');
     setWebhookEventTypes(
       Array.isArray(stored['event_types'])
-        ? stored['event_types'].filter((e): e is string => typeof e === 'string')
+        ? stored['event_types'].filter((e): e is string => WEBHOOK_EVENT_OPTIONS.some((option) => option.value === e))
         : []
     );
     setImportFormat('csv');
@@ -2789,6 +2788,14 @@ const IntegrationsPage: React.FC = () => {
                             </span>
                           </span>
                         )}
+                      {(integration.removals_pending ?? 0) > 0 && (
+                        <span
+                          className="bg-theme-surface-secondary text-theme-text-secondary flex items-center space-x-1 rounded-lg px-3 py-1.5 text-sm"
+                          title="Cancelled events still in the external calendar. Reconnect to clear any that stay."
+                        >
+                          {integration.removals_pending} removal{integration.removals_pending === 1 ? '' : 's'} pending
+                        </span>
+                      )}
                       {isDirectory(integration.integration_type) && googleAttention.length > 0 && (
                         <button
                           onClick={() => setShowGoogleAttention(!showGoogleAttention)}
