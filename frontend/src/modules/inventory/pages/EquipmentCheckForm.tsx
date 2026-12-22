@@ -130,6 +130,12 @@ import { displayNameOf } from '../../../utils/memberName';
 interface EquipmentCheckFormProps {
   shiftId?: string | undefined;
   template: EquipmentCheckTemplate;
+  /**
+   * The truck being checked, for a checklist several trucks share. Its counts,
+   * lots and last check are that truck's alone. A checklist written for one
+   * truck names its own, which wins.
+   */
+  apparatusId?: string | undefined;
   onComplete?: () => void;
   onBack?: () => void;
   previewMode?: boolean;
@@ -394,6 +400,7 @@ const CHECK_TYPE_ICONS: Partial<Record<CheckType, React.ElementType>> = {
 const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
   shiftId,
   template,
+  apparatusId,
   onComplete,
   onBack,
   previewMode,
@@ -401,6 +408,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
   shiftContext,
   experience = 'accordion',
 }) => {
+  const checkedApparatusId = template.apparatusId || apparatusId || undefined;
   // The form replaces the page it was opened from, so nothing kept focus and a
   // keyboard user was left at <body>. The heading takes it once, on first
   // render, which also announces which check has started.
@@ -809,7 +817,8 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
           1,
           // The lot id is sent when there is one to send; the disposition on
           // its own is what tells the server this is a replacement.
-          disposition ? { disposition, ...(replacedLot ? { deployedLotId: replacedLot.id } : {}) } : undefined
+          disposition ? { disposition, ...(replacedLot ? { deployedLotId: replacedLot.id } : {}) } : undefined,
+          checkedApparatusId
         );
         setSwapOverrides((prev) => ({
           ...prev,
@@ -838,7 +847,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
         setSwapping(false);
       }
     },
-    [swapTarget, updateResult, replacedLot, disposition, isReplacement]
+    [swapTarget, updateResult, replacedLot, disposition, isReplacement, checkedApparatusId]
   );
 
   const toggleNotes = useCallback((itemId: string) => {
@@ -915,11 +924,12 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
     return {
       organizationId: user.organization_id,
       userId: user.id,
-      shiftId: shiftId ?? 'standalone',
+      // Two trucks checked off one shared checklist are two drafts.
+      shiftId: shiftId ?? (!template.apparatusId && apparatusId ? `standalone:${apparatusId}` : 'standalone'),
       templateId: template.id,
       templateRevision: String(template.contentRevision),
     };
-  }, [shiftId, template.contentRevision, template.id, user]);
+  }, [apparatusId, shiftId, template.apparatusId, template.contentRevision, template.id, user]);
   const [draftReady, setDraftReady] = useState(false);
   // What the last draft write actually did. The sweep's save chip reports this
   // rather than connectivity: the draft goes to IndexedDB, which can be
@@ -1118,7 +1128,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
     if (previewMode) return;
     let cancelled = false;
     equipmentCheckService
-      .getLastCheckResults(template.id, template.apparatusId)
+      .getLastCheckResults(template.id, checkedApparatusId)
       .then((data) => {
         if (cancelled) return;
         setLastCheckData(data);
@@ -1160,7 +1170,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [template.id, template.apparatusId, previewMode]);
+  }, [template.id, checkedApparatusId, previewMode]);
 
   // --------------------------------------------------------------------------
   // Previous seals — what each sealed bag's tag read at the last count
@@ -1173,7 +1183,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
     if (!compartments.some((comp) => comp.isSealed)) return;
     let cancelled = false;
     equipmentCheckService
-      .getLastCheckSeals(template.id, template.apparatusId)
+      .getLastCheckSeals(template.id, checkedApparatusId)
       .then((data) => {
         if (!cancelled) setLastSeals(data);
       })
@@ -1185,7 +1195,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [template.id, template.apparatusId, previewMode]);
+  }, [template.id, checkedApparatusId, previewMode]);
 
   // --------------------------------------------------------------------------
   // Pre-populate from existing incomplete check (resume flow)
@@ -2017,7 +2027,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
       } else {
         const payload: StandaloneEquipmentCheckCreate = {
           ...basePayload,
-          apparatus_id: template.apparatusId || undefined,
+          apparatus_id: checkedApparatusId,
         };
         checkResult = await equipmentCheckService.submitStandaloneCheck(payload);
       }

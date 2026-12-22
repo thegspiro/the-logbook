@@ -700,6 +700,7 @@ class TestEquipmentChecks:
         db.execute = AsyncMock(side_effect=[_one(_org())])
         service = EquipmentCheckService(db)
         service._get_item_with_template = AsyncMock(return_value=(item, "tpl-1"))
+        service._is_shared = AsyncMock(return_value=False)
 
         result = await service.get_item_deployed_lots("ti-1", "org-1")
 

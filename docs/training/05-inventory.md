@@ -3752,12 +3752,20 @@ item picker and **Catalog Links** allow for this:
   files the check without answering that item, the number is no longer recorded
   as a count, so it cannot reset the truck's stock.
 
-  > **Known limitation (EC2-49):** on a type-wide checklist, one used by every
-  > engine for example, that number and the seal shortcut come from whichever
-  > truck filed the checklist last, not necessarily the one in front of you,
-  > and the running total is one figure shared by every truck of that type.
-  > Count the item rather than accepting the number shown. This is waiting on
-  > an owner decision; see `docs/KNOWN_LIMITATIONS.md`.
+- **A shared checklist keeps its numbers for each truck** _(2026-12-22)_. When
+  one checklist is used by several trucks, every engine for example, each truck
+  has its own counts, lots, dates and restock reports. The numbers a check opens
+  with, and the seal it compares against, come from the last check of the truck
+  in front of you. **Apparatus Inventory** lists the shared checklist under each
+  truck, and the supply lists name the truck a shortage or an expiring lot is
+  on.
+  - A truck nobody has counted yet shows no number to start from. Count it once
+    and the next check opens with that figure.
+  - Counts recorded on a shared checklist before this change are not used,
+    because nothing says which truck they came from.
+  - When you start an **Unscheduled checklist** that trucks share, you are asked
+    **Which apparatus?** Choose the truck. **Not on an apparatus** files the
+    check without changing any truck's numbers.
 
 - **A dated item is judged on the earliest expiry date aboard**
   _(2026-11-26)_. After a

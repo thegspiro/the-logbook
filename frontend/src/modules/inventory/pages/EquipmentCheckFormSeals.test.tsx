@@ -227,4 +227,10 @@ describe('EquipmentCheckForm tamper seals', () => {
     render();
     await waitFor(() => expect(mockGetLastCheckSeals).toHaveBeenCalledWith('tmpl-1', 'app-1'));
   });
+
+  it('asks about the truck being checked when several share the checklist', async () => {
+    const shared = { ...sealedTemplate(), apparatusId: undefined };
+    renderWithRouter(<EquipmentCheckForm shiftId="shift-1" template={shared as never} apparatusId="e2" />);
+    await waitFor(() => expect(mockGetLastCheckSeals).toHaveBeenCalledWith('tmpl-1', 'e2'));
+  });
 });

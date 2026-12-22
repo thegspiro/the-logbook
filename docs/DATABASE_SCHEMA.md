@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**472 tables · 7147 columns · 1564 foreign keys**
+**473 tables · 7161 columns · 1568 foreign keys**
 
 ---
 
@@ -93,7 +93,8 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`apparatus_status_history`](#apparatus_status_history) | `ApparatusStatusHistory` | 9 | History of status changes for apparatus |
 | [`apparatus_statuses`](#apparatus_statuses) | `ApparatusStatus` | 17 | Apparatus Status model for tracking vehicle availability |
 | [`apparatus_types`](#apparatus_types) | `ApparatusType` | 14 | Apparatus Type model for categorizing vehicles |
-| [`check_item_deployed_lots`](#check_item_deployed_lots) | `CheckItemDeployedLot` | 11 | A lot physically on the apparatus for one checklist position. |
+| [`check_item_deployed_lots`](#check_item_deployed_lots) | `CheckItemDeployedLot` | 12 | A lot physically on the apparatus for one checklist position. |
+| [`check_item_truck_stock`](#check_item_truck_stock) | `CheckItemTruckStock` | 13 | What one truck carries at one position of a checklist trucks share. |
 | [`check_template_compartments`](#check_template_compartments) | `CheckTemplateCompartment` | 13 | A named section/area within a checklist template. |
 | [`check_template_items`](#check_template_items) | `CheckTemplateItem` | 28 | An individual item to check within a compartment. |
 | [`driver_exceptions`](#driver_exceptions) | `DriverException` | 17 | A chief-approved, time-boxed exception to the EVOC driving requirement. |
@@ -1880,6 +1881,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
 | `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
 | `template_item_id` | VARCHAR(36) | no | FK, IDX |  | → `check_template_items.id` ON DELETE CASCADE |
+| `truck_stock_id` | VARCHAR(36) | yes | FK, IDX |  | → `check_item_truck_stock.id` ON DELETE CASCADE |
 | `inventory_lot_id` | VARCHAR(36) | yes | FK |  | → `inventory_lots.id` ON DELETE SET NULL |
 | `lot_number` | VARCHAR(100) | yes |  |  |  |
 | `expiration_date` | DATE | yes |  |  |  |
@@ -1894,6 +1896,37 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 - `idx_deployed_lot_item_exp` (`template_item_id`, `expiration_date`)
 - `ix_check_item_deployed_lots_organization_id` (`organization_id`)
 - `ix_check_item_deployed_lots_template_item_id` (`template_item_id`)
+- `ix_check_item_deployed_lots_truck_stock_id` (`truck_stock_id`)
+
+### `check_item_truck_stock`
+
+**CheckItemTruckStock** · `app/models/apparatus.py`
+
+> What one truck carries at one position of a checklist trucks share. A checklist written for an apparatus *type* is answered by every truck of that type. Its items used to hold one count, one lot and date and one restock report between them, so each truck's crew was shown whatever the last truck left (owner decision 2026-12-16, EC2-49). These are the same columns, per truck. A checklist written for one apparatus keeps them on the item itself. ``quantity_on_truck`` NULL means not counted on this truck. ``lot_number`` and ``expiration_date`` NULL mean this truck has recorded none, and the checklist's own stand. ``apparatus_id`` is ``shifts.apparatus_id``'s polymorphic id (see ``utils/apparatus_ref``), so a department on onboarding apparatus is covered; hence no foreign key.
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
+| `template_item_id` | VARCHAR(36) | no | FK |  | → `check_template_items.id` ON DELETE CASCADE |
+| `apparatus_id` | VARCHAR(36) | no |  |  |  |
+| `quantity_on_truck` | INTEGER | yes |  |  |  |
+| `lot_number` | VARCHAR(100) | yes |  |  |  |
+| `expiration_date` | DATE | yes |  |  |  |
+| `restock_needed` | BOOL | no |  | `0` |  |
+| `restock_reported_at` | DATETIME | yes |  |  |  |
+| `restock_reported_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
+| `restock_note` | TEXT | yes |  |  |  |
+| `created_at` | DATETIME | yes |  | `now()` |  |
+| `updated_at` | DATETIME | yes |  | `now()` |  |
+
+**Indexes**
+
+- `ix_check_item_truck_stock_org` (`organization_id`)
+
+**Constraints**
+
+- UNIQUE `uq_check_item_truck_stock` (`template_item_id`, `apparatus_id`)
 
 ### `check_template_compartments`
 
@@ -15759,7 +15792,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 Every foreign key in the schema, grouped by the table it points at — the map of which id lives where.
 
-### → `users` (548 references)
+### → `users` (549 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -15817,6 +15850,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `candidates` | `nominated_by` | SET NULL | yes |
 | `candidates` | `user_id` | SET NULL | yes |
 | `check_item_deployed_lots` | `deployed_by` | SET NULL | yes |
+| `check_item_truck_stock` | `restock_reported_by` | SET NULL | yes |
 | `check_requests` | `approved_by` | SET NULL | yes |
 | `check_requests` | `first_approved_by` | SET NULL | yes |
 | `check_requests` | `raised_by` | SET NULL | yes |
@@ -16312,7 +16346,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `youth_firesetter_sessions` | `delivered_by` | SET NULL | yes |
 | `zeffy_campaign_links` | `created_by` | SET NULL | yes |
 
-### → `organizations` (380 references)
+### → `organizations` (381 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -16358,6 +16392,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `budgets` | `organization_id` | CASCADE | no |
 | `calendar_sync_mappings` | `organization_id` | CASCADE | no |
 | `check_item_deployed_lots` | `organization_id` | CASCADE | no |
+| `check_item_truck_stock` | `organization_id` | CASCADE | no |
 | `check_requests` | `organization_id` | CASCADE | no |
 | `checkout_records` | `organization_id` | CASCADE | no |
 | `competency_matrices` | `organization_id` | CASCADE | no |
@@ -17468,6 +17503,14 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `advance_statements` | `advance_id` | CASCADE | no |
 | `expense_reports` | `advance_id` | SET NULL | yes |
 
+### → `check_template_items` (3 references)
+
+| From table | Column | On delete | Nullable |
+|---|---|---|---|
+| `check_item_deployed_lots` | `template_item_id` | CASCADE | no |
+| `check_item_truck_stock` | `template_item_id` | CASCADE | no |
+| `shift_equipment_check_items` | `template_item_id` | SET NULL | yes |
+
 ### → `course_cohort_classes` (3 references)
 
 | From table | Column | On delete | Nullable |
@@ -17576,13 +17619,6 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 |---|---|---|---|
 | `apparatus` | `status_id` | RESTRICT | no |
 | `apparatus_status_history` | `status_id` | RESTRICT | no |
-
-### → `check_template_items` (2 references)
-
-| From table | Column | On delete | Nullable |
-|---|---|---|---|
-| `check_item_deployed_lots` | `template_item_id` | CASCADE | no |
-| `shift_equipment_check_items` | `template_item_id` | SET NULL | yes |
 
 ### → `crr_activity_measures` (2 references)
 
@@ -17827,6 +17863,12 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
 | `votes` | `candidate_id` | CASCADE | no |
+
+### → `check_item_truck_stock` (1 references)
+
+| From table | Column | On delete | Nullable |
+|---|---|---|---|
+| `check_item_deployed_lots` | `truck_stock_id` | CASCADE | yes |
 
 ### → `checkout_records` (1 references)
 

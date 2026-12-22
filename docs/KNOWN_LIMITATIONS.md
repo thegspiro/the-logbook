@@ -12159,7 +12159,7 @@ nobody was offered.
 **The decision:** whether history is judged against the checklist that applied
 at the time (which means recording it) or against today's set.
 
-✅ **Owner decision 2026-12-15: record the checklist revision on each occasion and judge history against it.** Built in #PR3N: `equipment_check_occasions` holds what each started shift owed, written every 15 minutes and just before a checklist changes. Two limits: shifts from before the upgrade are recorded from the checklists published at the upgrade, and the shift detail page's own list of outstanding checklists still reads today's.
+✅ **Owner decision 2026-12-15: record the checklist revision on each occasion and judge history against it.** Built in #5569: `equipment_check_occasions` holds what each started shift owed, written every 15 minutes and just before a checklist changes. Two limits: shifts from before the upgrade are recorded from the checklists published at the upgrade, and the shift detail page's own list of outstanding checklists still reads today's.
 
 ### EC2-23 — Does "required" block filing a check?
 
@@ -16638,7 +16638,7 @@ per truck, in which case the prefill, the seal shortcut and the restock
 figures can all be per truck, or keep one shared figure, in which case the
 seal shortcut should not confirm a count on a shared checklist.
 
-✅ **Owner decision 2026-12-16: a shared checklist tracks one running quantity per truck, so the prefill, the seal shortcut and the restock figures are all per truck.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: a shared checklist tracks one running quantity per truck, so the prefill, the seal shortcut and the restock figures are all per truck.** Built in #5569. Figures recorded on a shared checklist before the change are kept but no longer read: nothing says which truck they came from, so each truck reads as uncounted until it is next counted. A check outside a shift that is filed for no apparatus sets no truck's figures.
 
 ## Core Infrastructure — Decisions From App Review B24 Pass 8 (2026-12-05)
 

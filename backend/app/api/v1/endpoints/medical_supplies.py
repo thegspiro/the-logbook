@@ -572,7 +572,7 @@ async def _attach_medical_list_extras(
         item.apparatus_uncounted = parts["uncounted"]
         item.apparatus_uncounted_places = sorted(
             (
-                {"template_item_id": position, **places[position]}
+                {"template_item_id": position[0], **places[position]}
                 for position in unseen.get(str(item.id), [])
                 if position in places
             ),

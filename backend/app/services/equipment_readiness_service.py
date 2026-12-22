@@ -1152,6 +1152,58 @@ class EquipmentReadinessService:
     # Fleet readiness detail
     # ------------------------------------------------------------------
 
+    async def _shared_supply_counts(
+        self, organization_id: str, fleet: Dict[str, FleetUnit], cutoff: date
+    ) -> Dict[str, Dict[str, int]]:
+        """The same counts, from the checklists trucks share."""
+        # Imported here: that service resolves trucks through this one.
+        from app.services.truck_stock_service import TruckPosition, TruckStockService
+
+        placed = (
+            await self.db.execute(
+                select(CheckTemplateItem, EquipmentCheckTemplate.id)
+                .join(
+                    CheckTemplateCompartment,
+                    CheckTemplateCompartment.id == CheckTemplateItem.compartment_id,
+                )
+                .join(
+                    EquipmentCheckTemplate,
+                    EquipmentCheckTemplate.id == CheckTemplateCompartment.template_id,
+                )
+                .where(
+                    EquipmentCheckTemplate.organization_id == organization_id,
+                    EquipmentCheckTemplate.is_active.is_(True),
+                    EquipmentCheckTemplate.apparatus_id.is_(None),
+                )
+            )
+        ).all()
+        counts: Dict[str, Dict[str, int]] = {}
+        if not placed:
+            return counts
+        aboard = await TruckStockService(self.db).expand(
+            organization_id, [(item, str(tid), None) for item, tid in placed]
+        )
+        for position in (p for held in aboard.values() for p in held):
+            if not isinstance(position, TruckPosition):
+                continue
+            if position.apparatus_id not in fleet:
+                continue
+            bucket = counts.setdefault(
+                position.apparatus_id, {"expiring": 0, "restock": 0}
+            )
+            dates = [
+                lot.expiration_date
+                for lot in position.deployed_lots
+                if lot.quantity > 0 and lot.expiration_date
+            ]
+            if position.has_expiration and position.expiration_date:
+                dates.append(position.expiration_date)
+            if any(when <= cutoff for when in dates):
+                bucket["expiring"] += 1
+            if position.restock_needed:
+                bucket["restock"] += 1
+        return counts
+
     async def _supply_counts(
         self,
         organization_id: str,
@@ -1161,12 +1213,11 @@ class EquipmentReadinessService:
     ) -> Dict[str, Dict[str, int]]:
         """Expiring and restock-needed item counts per apparatus.
 
-        Only apparatus-scoped templates can attribute an item to a truck; a
-        type-level template describes every rig of that type and its items are
-        deliberately left out of a per-rig count rather than counted against
-        all of them.
+        An item on a checklist written for one apparatus is that truck's; on a
+        shared one, each truck is counted by its own dates and reports.
         """
         cutoff = today + timedelta(days=expiring_days)
+        counts = await self._shared_supply_counts(organization_id, fleet, cutoff)
         result = await self.db.execute(
             select(
                 EquipmentCheckTemplate.apparatus_id,
@@ -1191,7 +1242,7 @@ class EquipmentReadinessService:
         )
         rows = result.all()
         if not rows:
-            return {}
+            return counts
 
         item_ids = [row[1] for row in rows]
         lot_result = await self.db.execute(
@@ -1211,7 +1262,6 @@ class EquipmentReadinessService:
         # one, so this map is exact rather than lossy.
         by_full_id = {u.full_id: u.key for u in fleet.values() if u.full_id}
 
-        counts: Dict[str, Dict[str, int]] = {}
         for apparatus_id, item_id, has_expiration, expiration, restock in rows:
             key = by_full_id.get(str(apparatus_id))
             if key is None:
