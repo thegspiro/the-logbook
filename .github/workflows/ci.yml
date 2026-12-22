@@ -401,8 +401,15 @@ jobs:
           # of a line, which is what stops a comment or a quoted string from
           # satisfying the policy — wrapping the call in `if ...; then` hides
           # the invocation from that check and fails the gate.
+          #
+          # The only advisories skipped are the owner-accepted, dated entries
+          # in pip-audit-exceptions.txt; the policy script prints their flags
+          # and drops any that have lapsed. Its output is advisory IDs it has
+          # already matched against a fixed pattern, so the unquoted expansion
+          # splits into arguments and nothing else.
+          ignore_args=$(python3 ../scripts/check_security_scan_policy.py --pip-audit-args)
           for attempt in 1 2 3; do
-            pip-audit -r requirements.txt && exit 0
+            pip-audit -r requirements.txt $ignore_args && exit 0
             if [ "$attempt" -eq 3 ]; then
               exit 1
             fi

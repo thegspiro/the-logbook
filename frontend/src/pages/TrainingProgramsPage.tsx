@@ -450,7 +450,7 @@ const TrainingProgramsPage: React.FC<{ embedded?: boolean }> = ({ embedded = fal
             />
           </div>
           {canManage && visibleTab !== 'requirements' && (
-            <label className="text-theme-text-secondary mobile-touch-target mt-2 inline-flex items-center gap-2 text-sm">
+            <label className="text-theme-text-secondary mobile-touch-target mt-2 inline-flex items-center justify-start gap-2 text-sm">
               <input
                 type="checkbox"
                 className="form-checkbox"
