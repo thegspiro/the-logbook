@@ -223,7 +223,9 @@ class TestEachPathIsRecorded:
     async def test_an_edit_that_leaves_the_count_records_nothing(self, stock):
         lot = await stock.lot(5)
         await stock.service.update_lot(
-            lot.id, stock.org.id, {"quantity": 5, "notes": "shelf 2"}
+            lot.id,
+            stock.org.id,
+            {"quantity": 5, "expected_quantity": 5, "notes": "shelf 2"},
         )
         assert await stock.ledger() == []
 
@@ -235,9 +237,15 @@ class TestEachPathIsRecorded:
             created_by=stock.officer.id,
         )
         lot_id = lot.id
-        await stock.service.update_lot(
-            lot_id, stock.org.id, {"quantity": 3}, updated_by=stock.officer.id
-        )
+        # A lot is deleted only once it is empty, so its units leave the count
+        # on the edits before.
+        for before, after in ((5, 3), (3, 0)):
+            await stock.service.update_lot(
+                lot_id,
+                stock.org.id,
+                {"quantity": after, "expected_quantity": before},
+                updated_by=stock.officer.id,
+            )
         assert await stock.service.delete_lot(
             lot_id, stock.org.id, deleted_by=stock.officer.id
         )
@@ -245,7 +253,7 @@ class TestEachPathIsRecorded:
         assert await stock.ledger() == [
             ("lot_added", 0, 5, None, by),
             ("corrected", 5, 3, None, by),
-            ("lot_deleted", 3, 0, None, by),
+            ("corrected", 3, 0, None, by),
         ]
         rows = (await stock.db.scalars(select(InventoryStockMovement))).all()
         # The lot is gone, and its trail still says which lot it was.
@@ -423,7 +431,7 @@ class TestLockOrder:
 
     @pytest.mark.parametrize("path", ["edit", "delete", "swap"])
     async def test_the_item_is_locked_before_its_lot(self, stock, monkeypatch, path):
-        lot = await stock.lot(5)
+        lot = await stock.lot(0 if path == "delete" else 5)
         line = None
         if path == "swap":
             line = await _checklist_line(stock)
@@ -433,7 +441,9 @@ class TestLockOrder:
         locked, stop = self._locks(stock.db)
         try:
             if path == "edit":
-                await stock.service.update_lot(lot.id, stock.org.id, {"quantity": 4})
+                await stock.service.update_lot(
+                    lot.id, stock.org.id, {"quantity": 4, "expected_quantity": 5}
+                )
             elif path == "delete":
                 await stock.service.delete_lot(lot.id, stock.org.id)
             else:
@@ -478,7 +488,7 @@ class TestReading:
         await stock.service.update_lot(
             lot.id,
             stock.org.id,
-            {"quantity": 4},
+            {"quantity": 4, "expected_quantity": 5},
             required_item_types=MEDICAL_ITEM_TYPES,
             updated_by=stock.officer.id,
         )

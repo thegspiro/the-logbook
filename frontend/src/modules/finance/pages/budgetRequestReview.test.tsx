@@ -115,7 +115,9 @@ describe('Budget request review — the list', () => {
     ]);
     renderPage();
     await row('Line f');
-    const approved = screen.getByRole('row', { name: 'Totals' }).querySelector('[data-label="Approved"]');
+    const approved = within(screen.getByRole('row', { name: 'Totals' }))
+      .getAllByRole('cell')
+      .find((cell) => cell.getAttribute('data-label') === 'Approved');
     expect(approved).toHaveTextContent('$750.00');
   });
 

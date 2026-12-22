@@ -76,6 +76,11 @@ class TrainingModuleConfigService:
         re-reading on the ``IntegrityError`` is not enough: with two losers,
         each holds a shared lock from its failed insert that the other's
         ``FOR UPDATE`` waits on, and InnoDB ends one of them as a deadlock.
+
+        The request that finds the row on its second look commits too. Taking
+        the department's lock also takes a shared one on the organization, and
+        kept, it deadlocks against another request's when both go on to lock
+        that row for update, as submitting a shift report does.
         """
         query = select(TrainingModuleConfig).where(
             TrainingModuleConfig.organization_id == str(organization_id)
@@ -87,10 +92,9 @@ class TrainingModuleConfigService:
         if not config:
             await lock_organization_scope(self.db, organization_id, FIRST_USE_DEFAULTS)
             config = (await self.db.execute(query.with_for_update())).scalars().first()
-
-        if not config:
-            config = TrainingModuleConfig(organization_id=str(organization_id))
-            self.db.add(config)
+            if not config:
+                config = TrainingModuleConfig(organization_id=str(organization_id))
+                self.db.add(config)
             await self.db.commit()
             await self.db.refresh(config)
 

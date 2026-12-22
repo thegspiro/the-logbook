@@ -550,6 +550,12 @@ class TestTwoUploadsAtOnce:
             ]
         finally:
             async with engine.begin() as conn:
+                # First: deleting its stage clears the applicant's own link to
+                # it, which InnoDB refuses once the organization is gone.
+                await conn.execute(
+                    text("DELETE FROM prospective_members WHERE organization_id = :id"),
+                    {"id": org_id},
+                )
                 await conn.execute(
                     text("DELETE FROM organizations WHERE id = :id"), {"id": org_id}
                 )

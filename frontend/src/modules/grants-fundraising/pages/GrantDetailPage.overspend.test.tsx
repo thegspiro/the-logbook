@@ -4,7 +4,7 @@
  * expenditures stay recorded.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { ConfirmProvider } from '@/contexts/ConfirmContext';
@@ -103,9 +103,10 @@ describe('GrantDetailPage overspend warning', () => {
     await user.click(screen.getByRole('button', { name: /^Budget/ }));
 
     expect(screen.getByRole('row', { name: /^Uncharged/ })).toHaveTextContent('$300.00');
-    const total = screen.getByRole('row', { name: /^Total/ });
-    expect(total.querySelector('[data-label="Spent"]')).toHaveTextContent('$700.00');
-    expect(total.querySelector('[data-label="Remaining"]')).toHaveTextContent('$300.00');
+    const totals = within(screen.getByRole('row', { name: /^Total/ })).getAllByRole('cell');
+    const total = (label: string) => totals.find((cell) => cell.getAttribute('data-label') === label);
+    expect(total('Spent')).toHaveTextContent('$700.00');
+    expect(total('Remaining')).toHaveTextContent('$300.00');
     expect(screen.getByText('$300.00 charged to no budget line')).toBeInTheDocument();
   });
 
