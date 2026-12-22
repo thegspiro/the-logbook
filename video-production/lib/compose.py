@@ -29,6 +29,8 @@ GUIDE_END_SCREEN = 5.0
 VOICE_LEAD = 0.12  # a line starts just after its cut, not on it
 TITLE_CARD = 3.0  # a guide opens on its chapter title over the first line
 BANNER = 3.5  # seconds a guide's section banner stays over the screen
+CHAPTER_MIN = 10  # YouTube shows no chapters at all if one is shorter, in seconds
+QUIET_HOLD = 0.8  # the longest a still screen is held with nobody speaking
 
 
 def ffmpeg(*args: str) -> None:
@@ -54,9 +56,60 @@ def end_card_seconds(spec: dict) -> float:
     return END_CARD
 
 
+def trim_quiet(cap: dict, dur: dict, shots: list[str]) -> dict:
+    """The capture with its silent, motionless stretches shortened.
+
+    A capture runs in real time, so a page that loads between two lines leaves
+    the last frame on screen, in silence, for as long as the load took. Only
+    time after a line has been spoken and while no new frame arrives is cut:
+    narration keeps its length and every frame is still shown. The last shot
+    is left alone, because the closing callout is timed from its narration.
+    """
+    times = [f["t"] for f in cap["frames"]]
+    marks = cap["marks"]
+    cuts: list[tuple[float, float]] = []
+    for shot, following in zip(shots, shots[1:]):
+        spoken = marks[shot] + VOICE_LEAD + dur[shot]
+        edges = [spoken, *(t for t in times if spoken < t < marks[following])]
+        for a, b in zip(edges, [*edges[1:], marks[following]]):
+            if b - a > QUIET_HOLD:
+                cuts.append((a + QUIET_HOLD, b))
+
+    def moved(t: float) -> float:
+        return t - sum(min(t, b) - a for a, b in cuts if t > a)
+
+    return {
+        **cap,
+        "frames": [{**f, "t": moved(f["t"])} for f in cap["frames"]],
+        "marks": {k: moved(v) for k, v in marks.items()},
+    }
+
+
+def without_half_drawn(frames: list[dict], sizes: list[int]) -> list[dict]:
+    """Leave out frames Chromium captured before it had painted the page.
+
+    A long scroll outruns the painter, and the capture keeps a frame or two of
+    bare background, which flashes white in the finished video. Such a frame is
+    much smaller than the ones on either side and gone within half a second.
+    The frame before it is held instead. The first and last frames always stay.
+    """
+    kept = []
+    for i, frame in enumerate(frames):
+        if 0 < i < len(frames) - 1:
+            near = sorted(sizes[max(0, i - 4) : i] + sizes[i + 1 : i + 5])
+            held = frames[i + 1]["t"] - frame["t"]
+            if held < 0.5 and sizes[i] < 0.7 * near[len(near) // 2]:
+                continue
+        kept.append(frame)
+    return kept
+
+
 def main(short_dir: Path, build: Path, fmt: str, out: Path) -> None:
     spec = json.loads((short_dir / "shots.json").read_text(encoding="utf-8"))
     cap = json.loads((build / "frames.json").read_text(encoding="utf-8"))
+    cap["frames"] = without_half_drawn(
+        cap["frames"], [(build / f["file"]).stat().st_size for f in cap["frames"]]
+    )
     dur = json.loads((build / "audio" / "durations.json").read_text(encoding="utf-8"))
     layout = json.loads(
         (build / "overlays" / "layout.json").read_text(encoding="utf-8")
@@ -64,6 +117,8 @@ def main(short_dir: Path, build: Path, fmt: str, out: Path) -> None:
     ov = build / "overlays" / fmt
 
     shots = [s["id"] for s in spec["shots"]]
+    if spec.get("kind") == "guide":
+        cap = trim_quiet(cap, dur, shots)
     t0 = cap["marks"][shots[0]]
     at = {k: v - t0 for k, v in cap["marks"].items()}
 
@@ -234,7 +289,13 @@ def write_chapters(spec: dict, at: dict, path: Path) -> None:
     rows = [(at[s["id"]], s["section"]) for s in spec["shots"] if s.get("section")]
     if rows:
         rows[0] = (0.0, rows[0][1])
-    path.write_text("".join(f"{clock(t)} {title}\n" for t, title in rows), "utf-8")
+    # A section that starts too soon after the last chapter joins that chapter;
+    # its banner still shows in the video. Whole seconds, as YouTube reads them.
+    kept: list[tuple[float, str]] = []
+    for t, title in rows:
+        if not kept or int(t) - int(kept[-1][0]) >= CHAPTER_MIN:
+            kept.append((t, title))
+    path.write_text("".join(f"{clock(t)} {title}\n" for t, title in kept), "utf-8")
 
 
 def srt_time(t: float) -> str:

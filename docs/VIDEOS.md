@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-378 videos, 10 with a link.
+384 videos, 10 with a link.
 
 ## Generated so far
 
@@ -408,6 +408,12 @@ YouTube link; an empty one is still to upload.
 - [ ] `16-training-06-wrap-up.mp4`: What to Watch Next
 - [ ] `16-training-07-knowledge-tests.mp4`: Online Knowledge Tests
 - [ ] `16-training-08-test-records.mp4`: Test Records
+- [ ] `27-testing-01-make-knowledge-test.mp4`: Make a Knowledge Test
+- [ ] `27-testing-02-knowledge-test.mp4`: A Knowledge Test, Start to Finish
+- [ ] `27-testing-03-make-skills-test.mp4`: Make a Skills Test
+- [ ] `27-testing-04-skills-test-phone.mp4`: Run a Skills Test on Your Phone
+- [ ] `27-testing-05-test-day.mp4`: Test Day
+- [ ] `27-testing-06-audit-day.mp4`: Audit Day: Prove They're Qualified
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
@@ -1569,4 +1575,28 @@ YouTube link; an empty one is still to upload.
   - Placed in [02-knowledge-tests.md](../docs/training/02-knowledge-tests.md) › Build and publish a test
 - `16-training-08-test-records.mp4`: Test Records
   - Placed in [Module-Skills-Testing.md](../wiki/Module-Skills-Testing.md) › Where to find it
+  - Placed in [09-skills-testing.md](../docs/training/09-skills-testing.md) › Test History
+
+## Knowledge and Skills Tests (`27-knowledge-and-skills-tests-guide.md`)
+
+- `27-testing-01-make-knowledge-test.mp4`: Make a Knowledge Test
+  - Placed in [02-knowledge-tests.md](../docs/training/02-knowledge-tests.md) › Build and publish a test
+  - Placed in [02-knowledge-tests.md](../docs/training/02-knowledge-tests.md) › Draw size, topic and type quotas
+- `27-testing-02-knowledge-test.mp4`: A Knowledge Test, Start to Finish
+  - Placed in [02-training.md](../docs/training/02-training.md) › Online Knowledge Tests
+  - Placed in [02-knowledge-tests.md](../docs/training/02-knowledge-tests.md) › Take a test
+  - Placed in [02-knowledge-tests.md](../docs/training/02-knowledge-tests.md) › Grade an attempt
+- `27-testing-03-make-skills-test.mp4`: Make a Skills Test
+  - Placed in [09-skills-testing.md](../docs/training/09-skills-testing.md) › Creating a Template
+  - Placed in [09-skills-testing.md](../docs/training/09-skills-testing.md) › Publishing Templates
+- `27-testing-04-skills-test-phone.mp4`: Run a Skills Test on Your Phone
+  - Placed in [09-skills-testing.md](../docs/training/09-skills-testing.md) › Who can run a test
+  - Placed in [09-skills-testing.md](../docs/training/09-skills-testing.md) › Scoring with no signal
+  - Placed in [09-skills-testing.md](../docs/training/09-skills-testing.md) › If you are a training officer
+- `27-testing-05-test-day.mp4`: Test Day
+  - Placed in [09-skills-testing.md](../docs/training/09-skills-testing.md) › Effect on Training Pipeline Progress
+  - Placed in [02-knowledge-tests.md](../docs/training/02-knowledge-tests.md) › Requirements and training pipelines
+- `27-testing-06-audit-day.mp4`: Audit Day: Prove They're Qualified
+  - Placed in [02-training.md](../docs/training/02-training.md) › Exporting a Single Member's Records
+  - Placed in [02-training.md](../docs/training/02-training.md) › Compliance Matrix
   - Placed in [09-skills-testing.md](../docs/training/09-skills-testing.md) › Test History

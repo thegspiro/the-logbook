@@ -194,6 +194,44 @@ title) and closes on an end card that keeps its right half empty for YouTube's
 end screen, and is held for its last 5 seconds: add two "next video" elements
 and Subscribe there in YouTube Studio, over those 5 seconds. A short's 9:16 end card stays centred, since Shorts have no end screen.
 
+## Recorded testing guides
+
+The Knowledge and Skills Tests guides (`27-testing-*`) are filmed from answers
+recorded once from a real backend and kept beside each capture as `api.json`,
+so rendering one needs no backend. `lib/recorded.ts` is what such a guide starts
+from, and `lib/replay.ts` records the answers and plays them back.
+
+To record them again, bring up a throwaway database, a backend on port 3001 and
+the frontend's dev server as `scripts/screenshots/README.md` describes, run its
+`bootstrap_demo.py`, and export the backend's `DB_*` settings. Then run
+`demo/seed_testing.py` once for each stage, in this order, and dump the database
+after each:
+
+| Stage      | Guides filmed from that dump                                          |
+| ---------- | --------------------------------------------------------------------- |
+| `people`   | `27-testing-01-make-knowledge-test`, `27-testing-03-make-skills-test` |
+| `ladders`  | `27-testing-02-knowledge-test`                                        |
+| `written`  | `27-testing-04-skills-test-phone`                                     |
+| `scba`     | `27-testing-05-test-day`                                              |
+| `finished` | `27-testing-06-audit-day`                                             |
+
+Each guide changes the data it films, so restore its dump first, and record one
+guide at a time with nothing else running, all on the same day. From `frontend/`:
+
+```sh
+VIDEO_RECORD_API=1 npx --no-install playwright test \
+  --config ../video-production/playwright.config.ts guides/<id>/capture.spec.ts
+```
+
+Add `VIDEO_DRY_RUN=1` to do it before there is any narration. Leave it off for
+the two that run a skills test: the scorecard shows how long the test took, and
+that is only right when it was recorded at the speed it is watched. The
+application picks the questions in `27-testing-02-knowledge-test`, so each
+recording of that one shows a different paper.
+
+`27-testing-04-skills-test-phone` is filmed on a phone. It passes `PHONE` as its
+screen, and its `shots.json` names the same size.
+
 ## Thumbnails and playlist covers
 
 YouTube shows a thumbnail beside every guide and a cover on every playlist.

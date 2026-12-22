@@ -3655,5 +3655,77 @@
       "file": "wiki/Module-Skills-Testing.md",
       "heading": "## Where to find it"
     }
+  ],
+  "27-testing-01-make-knowledge-test": [
+    {
+      "file": "docs/training/02-knowledge-tests.md",
+      "heading": "## Build and publish a test"
+    },
+    {
+      "file": "docs/training/02-knowledge-tests.md",
+      "heading": "### Draw size, topic and type quotas"
+    }
+  ],
+  "27-testing-02-knowledge-test": [
+    {
+      "file": "docs/training/02-knowledge-tests.md",
+      "heading": "## Take a test"
+    },
+    {
+      "file": "docs/training/02-knowledge-tests.md",
+      "heading": "## Grade an attempt"
+    },
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### Online Knowledge Tests"
+    }
+  ],
+  "27-testing-03-make-skills-test": [
+    {
+      "file": "docs/training/09-skills-testing.md",
+      "heading": "## Creating a Template"
+    },
+    {
+      "file": "docs/training/09-skills-testing.md",
+      "heading": "## Publishing Templates"
+    }
+  ],
+  "27-testing-04-skills-test-phone": [
+    {
+      "file": "docs/training/09-skills-testing.md",
+      "heading": "### Who can run a test"
+    },
+    {
+      "file": "docs/training/09-skills-testing.md",
+      "heading": "### Scoring with no signal"
+    },
+    {
+      "file": "docs/training/09-skills-testing.md",
+      "heading": "### If you are a training officer"
+    }
+  ],
+  "27-testing-05-test-day": [
+    {
+      "file": "docs/training/02-knowledge-tests.md",
+      "heading": "## Requirements and training pipelines"
+    },
+    {
+      "file": "docs/training/09-skills-testing.md",
+      "heading": "### Effect on Training Pipeline Progress"
+    }
+  ],
+  "27-testing-06-audit-day": [
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### Exporting a Single Member's Records"
+    },
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "## Compliance Matrix"
+    },
+    {
+      "file": "docs/training/09-skills-testing.md",
+      "heading": "### Test History"
+    }
   ]
 }

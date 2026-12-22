@@ -79,10 +79,16 @@ services.
 | 13  | The Department Store — Selling Merch Without Becoming a Payment Processor | Quartermasters, secretaries, treasurers, members                                                  | 17–21 min   |
 | 14  | Multi-Class Courses & Cohorts — Scheduling a Whole Class Series           | Training officers running recruit schools / academies                                             | 10–14 min   |
 | 15  | Skills Testing — Running an Evaluation the Member Can Actually See        | Training officers, evaluators, FTOs/preceptors, EMS officers, **and senior members who evaluate** | 21–25 min   |
+| 27  | Knowledge and Skills Tests — Make Them, Give Them, Prove It               | Training officers, examiners, recruits                                                            | 8–10 min    |
 
 > Scripts 9–11 form a **training-pipeline mini-series**: 11 builds a pipeline, 9
 > runs it day to day, and 10 shows the member's side. They complement Scripts 5
 > and 16 (the broad Training Officer guide) rather than replacing it.
+
+> **Script 27 is a series of six short episodes** covering both kinds of test:
+> making and taking a knowledge test (1–2), making a skills test and running it on a
+> phone (3–4), one recruit's test day (5), and proving a member is qualified (6).
+> Script 15 stays the full treatment of skills testing.
 
 > Script 14 is the scheduling counterpart to Script 11: 11 defines what a recruit
 > must _accomplish_ (the pipeline), 14 defines _when the classes meet_ (the course

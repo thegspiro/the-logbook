@@ -7,6 +7,9 @@ Training officers create and publish tests in **Training Administration → Eval
 <!-- video: 16-training-07-knowledge-tests.mp4 -->
 <!-- /video -->
 
+<!-- video: 27-testing-01-make-knowledge-test.mp4 -->
+<!-- /video -->
+
 1. In **Tests**, select **New test**. Enter a name; optionally add instructions, a description, a passing score and a time limit. Choose **All or nothing** or **Partial credit** and decide whether members should see the correct answers after grading.
 2. Add questions under **Questions & results**, link reusable banks under **Settings**, or do both. For a question, select the type, enter the prompt and answer key or rubric, and assign points. You can add an explanation and change its scoring mode instead of inheriting the test default.
 3. Check the draw settings and links below, then **Publish**. A test needs an active, drawable paper. If the bank, quotas or draw size cannot make that paper, publication fails. To retire a test that has attempts, **Archive** it rather than deleting its results.
@@ -18,6 +21,9 @@ Use **Question Banks & Topics** to create shared banks and topic labels. Add com
 ![Reusable question bank with a shared dispatch scenario](./images/02-156-knowledge-banks.png)
 
 ### Draw size, topic and type quotas
+
+<!-- video: 27-testing-01-make-knowledge-test.mp4 -->
+<!-- /video -->
 
 In **Draw and shuffle**, a unit is one standalone question or one whole scenario. With no draw size or quotas, the test includes all active units. With a size but no quotas, it draws that many units. For a blueprint, use **Draw quotas**: set **Units to draw** and filter by bank, topic, question type, or a combination. A unit must meet all filters on a row, and it can only fill one quota slot. For example, draw one EMS-topic matching unit and one Apparatus-topic image-based unit, then set a draw size of three to get a third unit from the remaining pool. If the size is blank, the quotas alone determine the draw; a size smaller than the sum of the quotas does not reduce the quota draw.
 
@@ -155,6 +161,9 @@ Ask for a photo of a completed training equipment checklist or a short video of 
 
 ## Requirements and training pipelines
 
+<!-- video: 27-testing-05-test-day.mp4 -->
+<!-- /video -->
+
 In test settings, use **Counts toward requirements** to select up to 25 knowledge-test requirements across training programs. The test detail's **Test usage** shows linked requirements and pipelines, including pipelines that refer to the test through a milestone. A passed test can satisfy a milestone item that names it even if no requirement is linked.
 
 An explicit **Passing score %** applies to the test result and to the linked requirements for that online attempt. If blank, the test result uses the first linked requirement that has a score, or 70% if none does. Each linked requirement then uses its own threshold if it has one, or the test result threshold otherwise. For example, if the first link requires 70% and another requires 80%, an online score of 75% can pass the test and meet the first but not the second. An officer-entered score still uses the requirement's own threshold.
@@ -170,6 +179,9 @@ The test grade stands even when the score is not recorded on a linked requiremen
 <!-- video: 6-member-10-knowledge-tests.mp4 -->
 <!-- /video -->
 
+<!-- video: 27-testing-02-knowledge-test.mp4 -->
+<!-- /video -->
+
 1. Open **Training → Knowledge Tests** and choose **Start** (**Take again** for a retake). Choosing **Continue** resumes the same open paper instead of drawing another. When you cannot start yet, the card says why: **Officer unlock needed**, **Retake cooldown** with the **Next eligible** time, or **Retake unavailable**. Questions, keys and the passing score are fixed when the attempt starts.
 2. Answer the questions. Ordinary answers save as you go: wait for **Saved** before closing the page. If you see **Confirm locked answers to save them**, use **Lock answer and continue** on those questions. If there is a time limit, the server grades what was saved when time expires.
 3. Select **Submit answers** and confirm. If no response needs an officer, the score is available immediately. Otherwise the attempt reads **Awaiting officer review**; the score and requirement credit are pending.
@@ -180,6 +192,9 @@ The test grade stands even when the score is not recorded on a linked requiremen
 ## Grade an attempt
 
 <!-- video: 8bx-awaiting-review-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 27-testing-02-knowledge-test.mp4 -->
 <!-- /video -->
 
 Open **Training Administration → Evaluations → Knowledge Tests → Grading Queue**. It lists the attempts awaiting review, oldest first; pick a test under **Filter by test** to see every attempt on it instead. Select **Review attempt** on the member's row. Submitted open-ended responses and evidence need an officer’s grade; short text, fill-in-the-blank and numeric questions can also be configured to hold an answer for review instead of finalizing its automatic grade.

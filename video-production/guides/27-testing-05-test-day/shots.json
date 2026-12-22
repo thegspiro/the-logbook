@@ -1,0 +1,73 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/27-knowledge-and-skills-tests-guide.md — EPISODE 5",
+  "series": "Knowledge and Skills Tests",
+  "chapter": "Episode 5",
+  "title": "Test Day",
+  "callout": "A written test and a hands-on test. One program.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "The plan",
+      "say": "It's test day. Theo Marsh has two things to do this morning. Pass a written test, and get an air pack on in under a minute."
+    },
+    {
+      "id": "phase",
+      "say": "Here's Theo's program. Ladders are done. Breathing apparatus needs two check marks, and by lunch it should have both."
+    },
+    {
+      "id": "written",
+      "section": "The written test",
+      "say": "First, the written. Theo opens it, and starts."
+    },
+    {
+      "id": "answers",
+      "say": "Four questions. Pick one, true or false, match the part to what it does, and pick one more."
+    },
+    {
+      "id": "instant",
+      "say": "This test has no typed answers, so there's nothing for an officer to grade. Submit, and the result is right there. That's half the morning done."
+    },
+    {
+      "id": "setup",
+      "section": "The hands-on test",
+      "say": "Now, out to the bay. Captain Renee Castillo starts the skills test on a tablet, and adds Theo. Testing the whole class? Add every name, and work down the list.",
+      "speak": "Now, out to the bay. Captain Renay Castillo starts the skills test on a tablet, and adds Theo. Testing the whole class? Add every name, and work down the list."
+    },
+    {
+      "id": "checks",
+      "say": "Checks first. The gauge is a pass. Straps and mask ready, five out of five."
+    },
+    {
+      "id": "don",
+      "say": "Then the clock. Go."
+    },
+    {
+      "id": "air",
+      "say": "On air in forty-four seconds. The mask is sealed. And one point off for a loose strap."
+    },
+    {
+      "id": "submit",
+      "say": "Look it over, and submit. Renee is a training officer, so this one counts right away. Nobody else has to sign off.",
+      "speak": "Look it over, and submit. Renay is a training officer, so this one counts right away. Nobody else has to sign off."
+    },
+    {
+      "id": "done",
+      "section": "Both in one place",
+      "say": "Now look at Theo's program again. Two tests, two check marks, and nobody filled out a form. The phase is done, and Theo has moved on to live fire."
+    },
+    {
+      "id": "everyone",
+      "say": "You can see the same thing from your side. Open the program, and there's Theo, with one thing left to go."
+    }
+  ]
+}

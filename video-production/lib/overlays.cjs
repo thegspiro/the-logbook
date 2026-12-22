@@ -49,7 +49,14 @@ function guideLayout() {
   const w = even(Math.min(R.w, R.h * ratio));
   const h = even(w / ratio);
   const screen = { x: R.x + Math.round((R.w - w) / 2), y: R.y + Math.round((R.h - h) / 2), w, h, r: 24 };
-  const banner = { x: screen.x + 40, y: screen.y + screen.h - 190, w: 1040, h: 150 };
+  // Tall enough for a callout that wraps to three lines; a banner sits at the
+  // bottom of its box, so a one-line banner is drawn where it always was.
+  // A phone is narrower than its banners and would be half hidden by them, so
+  // there they stand in the empty space to its left, one or two lines taller.
+  const beside = SCREEN_SIZE.width < 600;
+  const banner = beside
+    ? { x: R.x, y: screen.y + screen.h - 445, w: screen.x - R.x - 50, h: 405 }
+    : { x: screen.x + 40, y: screen.y + screen.h - 305, w: 1240, h: 265 };
   return { W: 1920, H: 1080, screen, caption: banner, banner };
 }
 const LAYOUTS = GUIDE

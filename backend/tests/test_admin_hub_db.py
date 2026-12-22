@@ -795,6 +795,30 @@ class TestUnlinkedCourseNames:
         assert queue["expired_certifications"].count == 1
 
 
+class TestExpiringCertificationsTitle:
+    """The row's title is a sentence, so its verb follows the count."""
+
+    @pytest.mark.parametrize(
+        ("count", "title"),
+        [
+            (1, "1 certification expires within 60 days"),
+            (2, "2 certifications expire within 60 days"),
+        ],
+    )
+    async def test_the_verb_agrees_with_the_count(self, db_session, count, title):
+        org = await _org(db_session)
+        member = await _member(db_session, org)
+        for n in range(count):
+            record = await _named_record(db_session, org, member, f"EMT-{n}")
+            record.training_type = TrainingType.CERTIFICATION
+            record.expiration_date = TODAY + timedelta(days=5)
+        await db_session.flush()
+
+        queue = await _queue(db_session, org, member, "training")
+
+        assert queue["expiring_certifications"].title == title
+
+
 class TestQueueAgreesWithItsMetrics:
     # Two numbers on one page disagreeing about one person is worse than
     # either being absent. Both now come from the Compliance tab's roster,
