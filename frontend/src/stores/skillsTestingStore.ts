@@ -19,7 +19,6 @@ import type {
   SkillTestListParams,
   SkillTestingSummary,
   CriterionResult,
-  SectionResult,
 } from '../types/skillsTesting';
 import { getErrorMessage, isNetworkError } from '../utils/errorHandling';
 import { useAuthStore } from './authStore';
@@ -41,6 +40,7 @@ import {
   rememberCandidate,
   type SkillsPendingEntry,
 } from '../utils/skillsTestOffline';
+import type { SentScoring } from '../utils/skillsTestScoring';
 import { requestBackgroundSync } from '../utils/backgroundSyncRegistration';
 import { registerSessionReset } from '../utils/sessionReset';
 
@@ -108,7 +108,7 @@ interface SkillsTestingState {
   holdSaveBehind: (
     test: SkillTest,
     data: SkillTestUpdate,
-    sent: SectionResult[][],
+    sent: SentScoring | null,
     inFlight: Promise<unknown>
   ) => Promise<void>;
   completeTest: (id: string) => Promise<SkillTest>;

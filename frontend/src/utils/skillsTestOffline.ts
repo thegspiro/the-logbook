@@ -29,7 +29,8 @@
 import type { AxiosInstance } from 'axios';
 import { isNetworkError, toAppError, getErrorMessage } from './errorHandling';
 import { currentQueueOwner, isOwnedByCurrentMember, requireQueueOwner } from './offlineQueueOwner';
-import type { SectionResult, SkillTemplate, SkillTest, SkillTestUpdate } from '../types/skillsTesting';
+import type { SentScoring } from './skillsTestScoring';
+import type { SkillTemplate, SkillTest, SkillTestUpdate } from '../types/skillsTesting';
 import { flushSkillsEntry, type SkillsTransport } from './skillsTestFlush';
 import { requestBackgroundSync } from './backgroundSyncRegistration';
 import { withOfflineDrainLock } from '../sw/backgroundSyncProtocol';
@@ -186,11 +187,11 @@ export async function enqueueSkillsUpdate(
 export async function holdSkillsUpdate(
   test: { id: string; label: string; version?: number | undefined },
   update: SkillTestUpdate,
-  sent: SectionResult[][]
+  sent: SentScoring | null
 ): Promise<SkillsPendingEntry | null> {
   return mutatePending(test.id, (existing) => ({
     ...mergedEntry(existing, test, update),
-    sentScoring: sent,
+    sentScoring: sent ?? undefined,
   }));
 }
 

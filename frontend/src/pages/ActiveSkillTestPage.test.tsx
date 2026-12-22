@@ -1282,10 +1282,30 @@ describe('ActiveSkillTestPage', () => {
       expect(mockHoldSaveBehind).toHaveBeenCalledWith(
         expect.objectContaining({ id: 'test-1' }),
         expect.objectContaining({ section_results: newer, expected_version: 7 }),
-        [scored],
+        { section_results: scored, elapsed_seconds: 0 },
         expect.any(Promise)
       );
       expect(mockSaveTestOnExit).not.toHaveBeenCalled();
+    });
+
+    it('holds nothing behind a submission, whose review notes it would take off', async () => {
+      const user = userEvent.setup();
+      currentMockTest = mockFullyScoredTest;
+      mockUpdateTest.mockResolvedValueOnce(mockFullyScoredTest);
+      renderWithRouter(<ActiveSkillTestPage />);
+      await user.click(screen.getByRole('button', { name: /finish/i }));
+      const [notes] = await screen.findAllByPlaceholderText('Add notes for this section...');
+      await user.type(notes as HTMLElement, 'Repeat the equipment check');
+      mockUpdateTest.mockReturnValueOnce(new Promise(() => undefined));
+
+      await user.click(screen.getByRole('button', { name: /view results/i }));
+      await waitFor(() => expect(mockUpdateTest).toHaveBeenCalledTimes(2));
+      expect(JSON.stringify(mockUpdateTest.mock.calls[1])).toContain('Repeat the equipment check');
+      const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+      document.dispatchEvent(new Event('visibilitychange'));
+      visibility.mockRestore();
+
+      expect(mockHoldSaveBehind).not.toHaveBeenCalled();
     });
 
     it('saves nothing on the way out when nothing changed', async () => {

@@ -201,7 +201,14 @@ describe('skillsTestOffline', () => {
 
   describe('marks queued behind a save whose answer was never heard', () => {
     const held = () =>
-      holdSkillsUpdate({ id: 't1', label: 'SCBA', version: 3 }, { section_results: section(false) }, [section(true)]);
+      holdSkillsUpdate(
+        { id: 't1', label: 'SCBA', version: 3 },
+        { section_results: section(false) },
+        {
+          section_results: section(true),
+          elapsed_seconds: 45,
+        }
+      );
     const answers = (current: SkillTest) =>
       fakeAxios(({ method, body }) => {
         if (method === 'get') return current;
@@ -216,7 +223,7 @@ describe('skillsTestOffline', () => {
       const landed = [
         { section_id: 's1', notes: null, criteria_results: [{ criterion_id: 'c1', passed: true, score: null }] },
       ] as unknown as SkillTest['section_results'];
-      const { axios, calls } = answers(test({ version: 4, section_results: landed }));
+      const { axios, calls } = answers(test({ version: 4, section_results: landed, elapsed_seconds: 45 }));
 
       const result = await drainSkillsQueue(axios);
 
@@ -225,10 +232,13 @@ describe('skillsTestOffline', () => {
       expect(await skillsPendingCount()).toBe(0);
     });
 
-    it('are kept, not sent, when somebody else has marked the test', async () => {
+    it.each([
+      ['marked the test', [{ section_id: 's1', criteria_results: [{ criterion_id: 'c2', passed: true }] }], 45, 4],
+      ['saved a later time with the same marks', section(true), 90, 4],
+      ['changed a mark and put it back', section(true), 45, 5],
+    ])('are kept, not sent, when another device has %s', async (_what, theirs, elapsed, version) => {
       await held();
-      const theirs = [{ section_id: 's1', criteria_results: [{ criterion_id: 'c2', passed: true }] }];
-      const { axios, calls } = answers(test({ version: 4, section_results: theirs }));
+      const { axios, calls } = answers(test({ version, section_results: theirs, elapsed_seconds: elapsed }));
 
       const result = await drainSkillsQueue(axios);
 

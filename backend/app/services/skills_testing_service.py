@@ -1053,7 +1053,9 @@ async def revert_test_pass_from_pipeline(
     With ``voided_test``, a requirement stays met while another official,
     validated pass by the member stands (owner decision CS6-9), if that pass
     was validated in the enrollment's current cycle. One from before a
-    recertification reset earned the cycle that reset ended, not this one.
+    recertification reset earned the cycle that reset ended, not this one. For
+    the same reason voiding a pass from an earlier cycle takes nothing from
+    this one.
 
     Runs after the void has committed; failures are logged, never surfaced,
     since the void itself is already saved.
@@ -1099,15 +1101,17 @@ async def revert_test_pass_from_pipeline(
             if voided_test is not None
             else None
         )
+        voided_at = as_utc(voided_test.validated_at) if voided_test else None
         service = TrainingProgramService(db)
         for progress in progress_rows:
-            if latest_pass is not None:
-                enrollment = progress.enrollment
-                cycle_start = as_utc(
-                    enrollment.cycle_started_at or enrollment.enrolled_at
-                )
-                if cycle_start is None or latest_pass >= cycle_start:
-                    continue
+            enrollment = progress.enrollment
+            cycle_start = as_utc(enrollment.cycle_started_at or enrollment.enrolled_at)
+            if voided_at and cycle_start and voided_at < cycle_start:
+                continue
+            if latest_pass is not None and (
+                cycle_start is None or latest_pass >= cycle_start
+            ):
+                continue
             _, error = await service.update_requirement_progress(
                 progress_id=progress.id,
                 organization_id=organization_id,

@@ -183,12 +183,12 @@ describe('skillsTestingStore offline', () => {
 
     const holding = useSkillsTestingStore
       .getState()
-      .holdSaveBehind(liveTest(), { section_results: scored, expected_version: 4 }, [[]], inFlight);
+      .holdSaveBehind(liveTest(), { section_results: scored, expected_version: 4 }, { section_results: [] }, inFlight);
     await vi.waitFor(async () =>
       expect(await getOwnSkillsPending('t1')).toMatchObject({
         update: { section_results: scored },
         baseVersion: 4,
-        sentScoring: [[]],
+        sentScoring: { section_results: [] },
       })
     );
     expect(announced).not.toHaveBeenCalled();

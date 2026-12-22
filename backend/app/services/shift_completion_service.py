@@ -11,7 +11,7 @@ from typing import Any, Dict, List, Optional
 from uuid import UUID
 
 from loguru import logger
-from sqlalchemy import desc, func, or_, select
+from sqlalchemy import delete, desc, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -65,6 +65,7 @@ from app.services.training_module_config_service import (
 )
 from app.services.training_program_service import TrainingProgramService
 from app.utils.call_type_matching import matching_call_types
+from app.utils.edit_window import as_utc
 from app.utils.member_names import format_display_name
 from app.utils.model_updates import reject_null_for_required
 from app.utils.org_scoping import assert_all_in_org, assert_current_members
@@ -1356,15 +1357,25 @@ class ShiftCompletionService:
     ) -> None:
         """Delete this report's sign-offs for skills it no longer lists.
 
-        ``pending_only`` keeps the ones an evaluator has already decided.
+        ``pending_only`` keeps the ones an evaluator has already decided. The
+        delete itself asks, because one may be decided after the read here.
         """
-        for checkoff in await self._report_checkoffs(
-            organization_id, trainee_id, report_id
-        ):
-            if pending_only and checkoff.status != PENDING:
-                continue
-            if str(checkoff.skill_evaluation_id) not in keep_skill_ids:
-                await self.db.delete(checkoff)
+        stale = [
+            str(checkoff.id)
+            for checkoff in await self._report_checkoffs(
+                organization_id, trainee_id, report_id
+            )
+            if str(checkoff.skill_evaluation_id) not in keep_skill_ids
+        ]
+        if not stale:
+            return
+        removal = delete(SkillCheckoff).where(
+            SkillCheckoff.id.in_(stale),
+            SkillCheckoff.organization_id == str(organization_id),
+        )
+        if pending_only:
+            removal = removal.where(SkillCheckoff.status == PENDING)
+        await self.db.execute(removal)
 
     async def _report_checkoffs(
         self, organization_id: UUID | str, trainee_id: str, report_id: str
@@ -1609,7 +1620,7 @@ class ShiftCompletionService:
         matched_skill_ids: Optional[List[str]] = None,
         source_id: Optional[str] = None,
         prior_entries: Optional[list] = None,
-        restored_progress_ids: Optional[set] = None,
+        restored_progress: Optional[Dict[str, datetime]] = None,
     ) -> list:
         """
         Find active enrollment requirements for the trainee and
@@ -1632,7 +1643,7 @@ class ShiftCompletionService:
         (or is a linked requirement that keeps no ledger): its units cannot be
         measured, so it is left alone rather than credited a second time.
 
-        ``restored_progress_ids`` are the requirements a flag took this
+        ``restored_progress`` holds the requirements a flag took this
         report's credit off (see ``_credit_a_flag_withdrew``). They have no
         ledger row now, so without this an enrollment or requirement that was
         already complete would be passed over and never get its credit back.
@@ -1674,7 +1685,8 @@ class ShiftCompletionService:
 
         # Find active enrollments for this trainee, and any this report
         # already credited (its credit may have completed one).
-        restored = set(restored_progress_ids or ())
+        withdrawn_at = restored_progress or {}
+        restored = set(withdrawn_at)
         revisited = list(set(credited_units) | restored)
         enrollment_open = ProgramEnrollment.status == EnrollmentStatus.ACTIVE
         if revisited:
@@ -1704,6 +1716,7 @@ class ShiftCompletionService:
         program_service = TrainingProgramService(self.db)
 
         for enrollment in enrollments:
+            cycle_start = as_utc(enrollment.cycle_started_at)
             # Get requirement progress records for this enrollment
             progress_result = await self.db.execute(
                 select(RequirementProgress, TrainingRequirement)
@@ -1730,6 +1743,11 @@ class ShiftCompletionService:
 
             for progress, requirement in progress_entries:
                 if str(progress.id) in unledgered:
+                    continue
+                flagged_at = withdrawn_at.get(str(progress.id))
+                if flagged_at and cycle_start and cycle_start > flagged_at:
+                    # A recertification reset has reused this row since. The
+                    # credit belonged to the cycle that ended.
                     continue
                 has_credit = str(progress.id) in credited_units
                 value_to_add = 0.0
@@ -2302,24 +2320,28 @@ class ShiftCompletionService:
             matched_skill_ids=matched_skill_ids,
             source_id=str(report.id),
             prior_entries=report.requirements_progressed,
-            restored_progress_ids=self._credit_a_flag_withdrew(report),
+            restored_progress=self._credit_a_flag_withdrew(report),
         )
         if requirements_progressed or report.requirements_progressed:
             report.requirements_progressed = requirements_progressed or None
 
     @staticmethod
-    def _credit_a_flag_withdrew(report: ShiftCompletionReport) -> set:
-        """Progress ids flagging took credit off since the last approval."""
+    def _credit_a_flag_withdrew(
+        report: ShiftCompletionReport,
+    ) -> Dict[str, datetime]:
+        """Progress ids flagging took credit off since the last approval, and
+        when it did."""
         history = [e for e in (report.review_history or []) if isinstance(e, dict)]
         # review_report records its decision before it credits, so the last
         # entry is the approval being carried out.
         if history and history[-1].get("status") == "approved":
             history.pop()
-        withdrawn: set = set()
+        withdrawn: Dict[str, datetime] = {}
         for entry in reversed(history):
             if entry.get("status") == "approved":
                 break
-            withdrawn.update(str(pid) for pid in entry.get("credit_withdrawn") or [])
+            for progress_id in entry.get("credit_withdrawn") or []:
+                withdrawn[str(progress_id)] = datetime.fromisoformat(entry["timestamp"])
         return withdrawn
 
     async def _drop_unlisted_pending_signoffs(
