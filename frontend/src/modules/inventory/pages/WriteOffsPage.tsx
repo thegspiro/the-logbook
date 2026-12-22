@@ -9,7 +9,7 @@ import { FileX, RefreshCw, Check, XCircle, Loader2, Filter, AlertTriangle } from
 import { FloatingActionButton } from '../../../components/ux/FloatingActionButton';
 import { inventoryService } from '../../../services/api';
 import type { WriteOffRequestItem } from '../types';
-import { REQUEST_STATUS_BADGES } from '../types';
+import { getStatusLabel, getWriteOffReasonLabel, REQUEST_STATUS_BADGES } from '../types';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { useAuthStore } from '../../../stores/authStore';
 import { useTimezone } from '../../../hooks/useTimezone';
@@ -228,8 +228,8 @@ const WriteOffsPage: React.FC = () => {
                       </span>
                     </div>
                     <p className="text-theme-text-muted text-xs">
-                      Reason: {wo.reason} &middot; Requested by {wo.requester_name ?? 'Unknown'} on{' '}
-                      {fmtDate(wo.created_at)}
+                      Reason: {getWriteOffReasonLabel(wo.reason)} &middot; Requested by {wo.requester_name ?? 'Unknown'}{' '}
+                      on {fmtDate(wo.created_at)}
                     </p>
                     {wo.description && <p className="text-theme-text-secondary mt-1 text-xs">{wo.description}</p>}
                     {(wo.item_serial_number || wo.item_asset_tag) && (
@@ -342,7 +342,7 @@ const WriteOffsPage: React.FC = () => {
                 <div>
                   <dt className="text-theme-text-muted">Current status</dt>
                   <dd className="text-theme-text-primary font-medium">
-                    {reviewModal.item.current_status || 'Unknown'}
+                    {reviewModal.item.current_status ? getStatusLabel(reviewModal.item.current_status) : 'Unknown'}
                   </dd>
                 </div>
                 <div>
@@ -369,7 +369,7 @@ const WriteOffsPage: React.FC = () => {
                 </div>
               </dl>
               <div className="text-theme-text-secondary text-sm">
-                <p>Reason: {reviewModal.item.reason}</p>
+                <p>Reason: {getWriteOffReasonLabel(reviewModal.item.reason)}</p>
                 <p>Description: {reviewModal.item.description}</p>
               </div>
 

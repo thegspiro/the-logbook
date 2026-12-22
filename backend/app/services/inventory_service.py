@@ -8286,7 +8286,8 @@ class InventoryService:
                 else None
             ),
             "open_maintenance_record": (
-                f"{maintenance.maintenance_type.value} — {maintenance.description or 'No description'}"
+                f"{maintenance.maintenance_type.value.replace('_', ' ').capitalize()}"
+                f" — {maintenance.description or 'No description'}"
                 if maintenance
                 else None
             ),
