@@ -47,8 +47,18 @@ export const ApparatusDetailPage: React.FC = () => {
   const tz = useTimezone();
   const { enabled: nfpaEnabled } = useApparatusNfpaSettings();
 
-  const { currentApparatus, types, statuses, isLoading, error, fetchApparatus, fetchTypes, fetchStatuses, clearError } =
-    useApparatusStore();
+  const {
+    currentApparatus,
+    types,
+    statuses,
+    isLoading,
+    error,
+    fetchApparatus,
+    reloadApparatus,
+    fetchTypes,
+    fetchStatuses,
+    clearError,
+  } = useApparatusStore();
 
   useEffect(() => {
     if (!id) return;
@@ -106,6 +116,13 @@ export const ApparatusDetailPage: React.FC = () => {
   const handleTabRefresh = useCallback(() => {
     void loadTabData(activeTab);
   }, [activeTab, loadTabData]);
+
+  // A fuel log's mileage and hours readings move the vehicle's own figures up
+  // on the server, so the vehicle is re-read as well as the list.
+  const handleFuelLogSaved = useCallback(() => {
+    void loadTabData('fuel');
+    if (id) void reloadApparatus(id);
+  }, [id, loadTabData, reloadApparatus]);
 
   const handleTabChange = (tab: TabType) => {
     setActiveTab(tab);
@@ -258,7 +275,7 @@ export const ApparatusDetailPage: React.FC = () => {
             loadingTab={loadingTab}
             timezone={tz}
             apparatusId={id || ''}
-            onRefresh={handleTabRefresh}
+            onRefresh={handleFuelLogSaved}
           />
         )}
 

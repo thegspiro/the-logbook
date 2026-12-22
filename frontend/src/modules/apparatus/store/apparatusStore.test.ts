@@ -357,6 +357,39 @@ describe('apparatusStore', () => {
   // fetchApparatus
   // =========================================================================
 
+  // A fuel log can raise the vehicle's mileage or hours on the server. The
+  // detail page re-reads the vehicle after one, and must do it without the
+  // loading state that swaps the whole page for a skeleton mid-task.
+  describe('reloadApparatus', () => {
+    it('replaces the current apparatus without entering the loading state', async () => {
+      useApparatusStore.setState({ currentApparatus: makeApparatus({ id: 'app1', currentMileage: 51820 }) as never });
+      mockGetApparatus.mockReset();
+      mockGetApparatus.mockResolvedValue(makeApparatus({ id: 'app1', currentMileage: 52000 }));
+
+      const promise = getState().reloadApparatus('app1');
+      expect(getState().isLoading).toBe(false);
+      await promise;
+
+      expect(getState().isLoading).toBe(false);
+      expect(getState().currentApparatus?.currentMileage).toBe(52000);
+      expect(mockGetApparatus).toHaveBeenCalledWith('app1');
+    });
+
+    it('keeps the apparatus on screen when the re-read fails', async () => {
+      useApparatusStore.setState({
+        currentApparatus: makeApparatus({ id: 'app1', currentMileage: 51820 }) as never,
+        error: null,
+      });
+      mockGetApparatus.mockReset();
+      mockGetApparatus.mockRejectedValue(new Error('offline'));
+
+      await getState().reloadApparatus('app1');
+
+      expect(getState().currentApparatus?.currentMileage).toBe(51820);
+      expect(getState().error).toBeNull();
+    });
+  });
+
   describe('fetchApparatus', () => {
     it('should set isLoading and populate currentApparatus on success', async () => {
       const apparatus = makeApparatus();
