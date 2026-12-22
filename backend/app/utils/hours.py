@@ -136,33 +136,49 @@ def split_minutes_by_percentage(
     """Whole-minute shares of a session split between categories.
 
     Cutting each share down to a whole minute on its own loses the odd
-    minute: 45 minutes split 50/50 credited 22 and 22. The shares are cut
-    down together instead and the minutes left over go to the shares that
-    lost the largest fraction, earliest first on a tie, so they add up to the
-    session (45 gives 23 and 22). The percentages need not total 100; the
-    shares then add up to that percentage of the session, cut to a whole
-    minute.
+    minute: 45 minutes split 50/50 credited 22 and 22. The session's minutes
+    are handed out one at a time instead, each to the category furthest
+    behind its percentage, so the shares add up to the session (45 gives 23
+    and 22). The percentages need not total 100; the shares then add up to
+    that percentage of the session, cut to a whole minute.
 
-    A share is never less than one minute: a category the department mapped
-    is credited something for any attendance. That minute comes out of the
-    largest share, so 38 minutes at 99/1 is 37 and 1, not 38 and 1. Only a
-    session with fewer minutes than categories credits more than it ran.
+    Three properties the callers rely on:
 
-    Worked in exact fractions. As floats, 7.35 and 21.35 lose different
-    amounts to their whole minutes and the tie between them went to the
-    later share.
+    * A share is never less than one minute: a category the department
+      mapped is credited something for any attendance. Every category gets
+      its minute first, so 38 minutes at 99/1 is 37 and 1. Only a session
+      with fewer minutes than categories credits more than it ran.
+    * A longer session never lowers a share. Minutes are only ever added, so
+      correcting an attendance from 74 to 75 minutes cannot take a minute
+      off one category to round another. Handing the left-over minutes to
+      the largest remainders does not have this property.
+    * The result does not depend on the order the categories arrive in,
+      beyond which of two equal percentages gets an odd minute. A tie goes
+      to the larger percentage, so the event card's preview, which sees the
+      mappings in a different order from the crediting, adds up the same.
+
+    Whole numbers throughout: as floats, 7.35 and 21.35 minutes lose
+    different amounts to rounding and a tie between them is decided by
+    noise.
     """
-    exact = [Fraction(minutes) * Fraction(str(pct)) / 100 for pct in percentages]
-    shares = [int(value) for value in exact]
-    left = int(sum(exact)) - sum(shares)
-    by_loss = sorted(range(len(exact)), key=lambda i: (shares[i] - exact[i], i))
-    for index in by_loss[: max(left, 0)]:
-        shares[index] += 1
-    for index, share in enumerate(shares):
-        if share >= 1:
-            continue
-        shares[index] = 1
-        largest = max(range(len(shares)), key=lambda i: (shares[i], -i))
-        if shares[largest] > 1:
-            shares[largest] -= 1
+    exact = [Fraction(str(pct)) for pct in percentages]
+    if not exact:
+        return []
+    target = int(Fraction(minutes) * sum(exact) / 100)
+    # The same weights as whole numbers, which is all the comparison below
+    # needs and far quicker over a day-long session.
+    scale = math.lcm(*(value.denominator for value in exact))
+    weights = [int(value * scale) for value in exact]
+    shares = [1] * len(weights)
+    # Next minute to the category with the largest weight / (2 * share + 1):
+    # the divisor rule (Webster's) that tracks each exact share most closely
+    # while only ever adding.
+    for _ in range(target - len(weights)):
+        best = 0
+        for index in range(1, len(weights)):
+            ahead = weights[index] * (2 * shares[best] + 1)
+            behind = weights[best] * (2 * shares[index] + 1)
+            if ahead > behind or (ahead == behind and weights[index] > weights[best]):
+                best = index
+        shares[best] += 1
     return shares

@@ -37,9 +37,44 @@ class TestSplitMinutes:
         # two still add up to the 38 attended.
         assert split_minutes_by_percentage(38, [99, 1]) == [37, 1]
 
-    def test_an_exact_tie_goes_to_the_earlier_share(self):
-        # 7.35, 21.35 and 6.30: the first two lose the same 0.35.
-        assert split_minutes_by_percentage(35, [21, 61, 18]) == [8, 21, 6]
+    def test_a_tie_goes_to_the_larger_percentage_whatever_the_order(self):
+        # 52.5 and 22.5 minutes: the odd minute goes to the 70% share.
+        assert split_minutes_by_percentage(75, [70, 30]) == [53, 22]
+        assert split_minutes_by_percentage(75, [30, 70]) == [22, 53]
+
+    def test_the_order_of_the_categories_does_not_change_the_shares(self):
+        # The event card's preview and the crediting read the mappings in
+        # different orders and must add up the same.
+        rng = random.Random(7)
+        for _ in range(2000):
+            percentages = [rng.randint(1, 60) for _ in range(rng.randint(2, 4))]
+            minutes = rng.randint(1, 600)
+            shares = split_minutes_by_percentage(minutes, percentages)
+            order = list(range(len(percentages)))
+            rng.shuffle(order)
+            shuffled = split_minutes_by_percentage(
+                minutes, [percentages[i] for i in order]
+            )
+            assert sorted(zip(percentages, shares)) == sorted(
+                zip([percentages[i] for i in order], shuffled)
+            )
+
+    def test_a_longer_session_never_lowers_a_share(self):
+        # 74 to 75 minutes at 45/45/10 took the 10% share from 8 to 7 when
+        # the left-over minutes went to the largest remainders.
+        for percentages in ([45, 45, 10], [50, 30, 20], [21, 61, 18], [70, 30]):
+            previous = split_minutes_by_percentage(1, percentages)
+            for minutes in range(2, 481):
+                shares = split_minutes_by_percentage(minutes, percentages)
+                assert all(b >= a for a, b in zip(previous, shares)), minutes
+                previous = shares
+
+    def test_every_share_stays_within_a_minute_of_its_exact_figure(self):
+        for percentages in ([45, 45, 10], [50, 30, 20], [21, 61, 18], [70, 30]):
+            for minutes in range(100, 481):
+                shares = split_minutes_by_percentage(minutes, percentages)
+                for share, pct in zip(shares, percentages):
+                    assert abs(share - minutes * pct / 100) < 1, (minutes, shares)
 
     def test_shares_short_of_the_whole_do_not_grow_to_fill_it(self):
         assert split_minutes_by_percentage(45, [50]) == [22]

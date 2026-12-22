@@ -591,11 +591,13 @@ by `frontend/src/utils/hoursFormatting.ts`.
   shows as 0 where the minutes show 0.25.
 - **A session split between categories keeps every minute.** An event or
   activity mapped to more than one hours category is divided in whole
-  minutes, and the minutes left over go to the shares cut hardest, so the
-  shares add up to the session: 45 minutes at 50/50 is 23 and 22, not 22
-  and 22. A mapped category always gets at least one minute, taken from the
-  largest share (38 minutes at 99/1 is 37 and 1). Code:
-  `split_minutes_by_percentage` in
+  minutes that add up to the session: 45 minutes at 50/50 is 23 and 22, not
+  22 and 22. Each mapped category gets one minute first, and the rest are
+  handed out one at a time to the category furthest behind its percentage
+  (38 minutes at 99/1 is 37 and 1). Because minutes are only ever added, a
+  corrected, longer attendance never lowers a category, and a tie goes to
+  the larger percentage, so the result does not depend on the order of the
+  mappings. Code: `split_minutes_by_percentage` in
   [`hours.py`](../backend/app/utils/hours.py).
 - **The admin hours summary is built from one set of rounded cells**, the
   minutes of each category in each status. A category row is its approved
