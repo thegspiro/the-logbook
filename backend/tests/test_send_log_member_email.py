@@ -310,33 +310,35 @@ class TestTheEmailBelongsToThePersonItWasSentTo:
         # Nothing verifies an address a member types into their own profile.
         org = await _org(db_session)
         me = await _member(db_session, org, "me")
-        applicant = ProspectiveMember(
-            organization_id=org.id,
-            first_name="Ada",
-            last_name="Applicant",
-            email=me.email,
-        )
-        db_session.add(applicant)
-        await db_session.flush()
+
+        async def _application(status, day, member=None):
+            db_session.add(
+                ProspectiveMember(
+                    organization_id=org.id,
+                    first_name="Ada",
+                    last_name="Applicant",
+                    email=me.email,
+                    status=status,
+                    transferred_user_id=member.id if member else None,
+                    created_at=BASE + timedelta(days=day),
+                )
+            )
+            await db_session.flush()
+
+        await _application(ProspectStatus.WITHDRAWN, 0)
         await _emailed(db_session, org, [me.email], "Your application")
         assert await _subjects(db_session, org, me) == []
 
-        # Once an application is the member's own account, their email is
-        # theirs, even with an earlier withdrawn application still on file.
-        applicant.status = ProspectStatus.WITHDRAWN
-        await db_session.flush()
-        db_session.add(
-            ProspectiveMember(
-                organization_id=org.id,
-                first_name="Me",
-                last_name="Member",
-                email=me.email,
-                status=ProspectStatus.TRANSFERRED,
-                transferred_user_id=me.id,
-            )
-        )
-        await db_session.flush()
+        # A second application becomes the member's own account, so their email
+        # is theirs with the withdrawn one still on file.
+        await _application(ProspectStatus.TRANSFERRED, 1, me)
         await _emailed(db_session, org, [me.email], "Welcome aboard")
+        assert await _subjects(db_session, org, me) == ["Welcome aboard"]
+
+        # Somebody else then applies from the address, and the member, who had
+        # moved off it, enters it again.
+        await _application(ProspectStatus.ACTIVE, 2)
+        await _emailed(db_session, org, [me.email], "Your interview")
         assert await _subjects(db_session, org, me) == ["Welcome aboard"]
 
     async def test_another_department_s_member_is_not_matched(self, db_session):

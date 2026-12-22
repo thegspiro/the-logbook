@@ -2132,13 +2132,14 @@ class EmailService:
     ) -> Dict[str, str]:
         """Email fingerprint -> member id, for the addresses that are members'.
 
-        An applicant's address is left out unless an application at that
-        address became that member's own account. A member can type any unused address into their
+        An applicant's address is left out unless the newest application at
+        that address is the one that became the member's own account. A member can type any unused address into their
         profile and nothing verifies it, so without this a member who entered
         an applicant's address would be shown the subjects of that applicant's
         later emails.
         """
         from sqlalchemy import exists, or_, select
+        from sqlalchemy.orm import aliased
 
         from app.models.membership_pipeline import ProspectiveMember
         from app.models.user import User
@@ -2151,10 +2152,24 @@ class EmailService:
             ProspectiveMember.organization_id == org_id,
             ProspectiveMember.email_hash == User.email_hash,
         )
-        # Any one of them is enough: a member who withdrew once and then
-        # joined on a second application still has the first on file.
+        # An older application does not count: a member who withdrew once and
+        # then joined on a second still has the first on file. A newer one
+        # does: the address has since passed to somebody else.
+        newer = aliased(ProspectiveMember)
         became_this_member = application.where(
-            ProspectiveMember.transferred_user_id == User.id
+            ProspectiveMember.transferred_user_id == User.id,
+            ~exists()
+            .where(
+                newer.organization_id == org_id,
+                newer.email_hash == User.email_hash,
+                newer.created_at >= ProspectiveMember.created_at,
+                newer.id != ProspectiveMember.id,
+                or_(
+                    newer.transferred_user_id.is_(None),
+                    newer.transferred_user_id != User.id,
+                ),
+            )
+            .correlate(User, ProspectiveMember),
         )
         # In a savepoint so a failure cannot leave the caller's session
         # unusable, and caught so it costs the Send Log entry and not the
