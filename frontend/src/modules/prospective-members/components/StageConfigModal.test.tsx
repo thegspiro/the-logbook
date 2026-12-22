@@ -1624,4 +1624,15 @@ describe('StageConfigModal documents the applicant can upload', () => {
     await waitFor(() => expect(onSave).toHaveBeenCalled());
     expect(saved()).toMatchObject({ applicant_document_types: ['Background Check'] });
   });
+
+  it('does not require a document whose row was left blank', async () => {
+    const user = userEvent.setup();
+    open({ applicant_document_types: ['Photo ID'] });
+
+    await user.click(screen.getByRole('button', { name: 'Add document type' }));
+    await user.click(screen.getByRole('button', { name: /Save|Update/ }));
+
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+    expect(saved()).toMatchObject({ required_document_types: ['Photo ID', 'Background Check'] });
+  });
 });

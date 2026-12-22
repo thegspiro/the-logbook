@@ -772,6 +772,20 @@ def _vote_stage_percentage(value: Any) -> Optional[int]:
     return value
 
 
+def _assert_document_stage_config(step_type: Any, config: Any) -> None:
+    """Refuse a required document whose name no upload could be filed under."""
+    if (
+        getattr(step_type, "value", step_type) != PipelineStepType.DOCUMENT_UPLOAD.value
+        or not isinstance(config, dict)
+        or not isinstance(config.get("required_document_types"), list)
+    ):
+        return
+    limit = ProspectDocument.document_type.type.length
+    for name in config["required_document_types"]:
+        if len(str(name).strip()) > limit:
+            raise ValueError(f"A document name can be up to {limit} characters long.")
+
+
 def _assert_vote_stage_config(step_type: Any, config: Any) -> None:
     """Refuse a vote stage config whose pass rule no ballot item can carry.
 
@@ -1180,6 +1194,7 @@ class MembershipPipelineService:
         )
         await self._assert_form_in_org(data.get("config"), organization_id)
         _assert_vote_stage_config(data.get("step_type"), data.get("config"))
+        _assert_document_stage_config(data.get("step_type"), data.get("config"))
 
         # Determine sort_order if not provided — or if the one provided would
         # collide. sort_order is not just display order: "the next stage" is
@@ -1289,6 +1304,9 @@ class MembershipPipelineService:
         if "config" in data:
             await self._assert_form_in_org(data.get("config"), organization_id)
             _assert_vote_stage_config(
+                data.get("step_type") or step.step_type, data.get("config")
+            )
+            _assert_document_stage_config(
                 data.get("step_type") or step.step_type, data.get("config")
             )
 
@@ -2615,7 +2633,9 @@ class MembershipPipelineService:
                 missing = [
                     str(document_type)
                     for document_type in required_document_types
-                    if normalize_document_type(document_type) not in uploaded_types
+                    # A row left blank in the editor names nothing to upload.
+                    if normalize_document_type(document_type)
+                    and normalize_document_type(document_type) not in uploaded_types
                 ]
                 if missing:
                     raise ValueError(
@@ -7941,13 +7961,15 @@ class MembershipPipelineService:
         return doc
 
     async def applicant_upload_target(
-        self, token: str, document_type: str, *, lock: bool = False
+        self, token: str, document_type: str, stage_id: str, *, lock: bool = False
     ) -> Optional[Tuple[ProspectiveMember, str]]:
         """The applicant behind ``token`` and the document they may upload now.
 
         None wherever the status page would not open or would not offer the
         document, so the endpoint answers 404 and says nothing the page does
-        not. Raises ValueError when the document is already on file: one of
+        not. ``stage_id`` is the stage whose card the applicant used: a page left
+        open while they were moved on must not file under a later stage that
+        asks for the same document. Raises ValueError when the document is already on file: one of
         each, because nobody but the department can take a file back out.
 
         With ``lock`` the applicant's row is held until the caller commits, so
@@ -7963,7 +7985,11 @@ class MembershipPipelineService:
         if prospect is None or prospect.status != ProspectStatus.ACTIVE:
             return None
         step = prospect.current_step
-        if step is None or not self._current_stage_shown(prospect):
+        if (
+            step is None
+            or str(step.id) != stage_id
+            or not self._current_stage_shown(prospect)
+        ):
             return None
         wanted = normalize_document_type(document_type)
         name = next(
@@ -9380,11 +9406,12 @@ class MembershipPipelineService:
         """The status page's upload card: each document, and whether it is in."""
         step = prospect.current_step
         names = applicant_document_types(step)
-        if not names:
+        if step is None or not names:
             return None
         filed = await self._filed_document_types(prospect, step)
         return {
             "type": "document_upload",
+            "stage_id": str(step.id),
             "label": "Upload Your Documents",
             "message": "Send these to the department from this page.",
             "documents": [

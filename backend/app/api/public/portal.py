@@ -841,6 +841,12 @@ async def upload_application_document(
         max_length=100,
         description="Which of the documents the status page asks for this is.",
     ),
+    stage_id: str = Form(
+        ...,
+        min_length=1,
+        max_length=36,
+        description="The stage that asked, from the status page's action.",
+    ),
     file: UploadFile = File(..., description="PDF, JPEG, PNG or HEIC, up to 20 MB"),
     db: AsyncSession = Depends(get_db),
 ):
@@ -848,8 +854,9 @@ async def upload_application_document(
     Public endpoint for a prospect to upload a document their stage asks for.
 
     Authenticated by the emailed status token. Accepts only a document the
-    status page is offering: the applicant's current stage must be a Document
-    Upload stage that lets the applicant provide it; anything else answers 404.
+    status page is offering: ``stage_id`` must be the applicant's current stage,
+    and a Document Upload stage that lets the applicant provide it; anything
+    else answers 404.
     A document already on file answers 409. The file cannot be read back here.
 
     Rate limit: 20 uploads an hour per IP, and the shared per-IP default.
@@ -869,7 +876,7 @@ async def upload_application_document(
     async def target(*, lock: bool = False):
         try:
             found = await service.applicant_upload_target(
-                token, document_type, lock=lock
+                token, document_type, stage_id, lock=lock
             )
         except ValueError as e:
             raise HTTPException(
@@ -878,7 +885,10 @@ async def upload_application_document(
         if found is None:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
-                detail="This document is not being asked for",
+                detail=(
+                    "This document is not being asked for right now. "
+                    "Reload the page to see your current stage."
+                ),
             )
         return found
 

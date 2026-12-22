@@ -359,6 +359,7 @@ describe('ApplicationStatusPage document uploads', () => {
     ...baseStatus,
     current_stage_action: {
       type: 'document_upload',
+      stage_id: 'stage-1',
       label: 'Upload Your Documents',
       documents: [
         { name: 'Photo ID', received },
@@ -384,7 +385,7 @@ describe('ApplicationStatusPage document uploads', () => {
 
     await user.upload(screen.getByLabelText('Choose a document to upload'), photo);
 
-    expect(mockUploadDocument).toHaveBeenCalledWith('tok123', 'Photo ID', photo);
+    expect(mockUploadDocument).toHaveBeenCalledWith('tok123', 'stage-1', 'Photo ID', photo);
     expect(await screen.findByText('Received')).toBeInTheDocument();
     expect(mockToastSuccess).toHaveBeenCalledWith('The department has your Photo ID.');
     expect(screen.queryByRole('button', { name: 'Upload your Photo ID' })).not.toBeInTheDocument();

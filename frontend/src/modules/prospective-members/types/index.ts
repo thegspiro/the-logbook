@@ -1025,6 +1025,8 @@ export interface CurrentStageAction {
   label: string;
   url?: string | undefined;
   message?: string | undefined;
+  /** For `document_upload`: the stage asking, which an upload must name. */
+  stage_id?: string | undefined;
   /** For `document_upload`: what the applicant may send, and what has arrived. */
   documents?: { name: string; received: boolean }[] | undefined;
 }

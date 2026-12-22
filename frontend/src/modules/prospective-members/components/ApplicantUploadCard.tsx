@@ -45,7 +45,7 @@ const ApplicantUploadCard: React.FC<ApplicantUploadCardProps> = ({ action, token
     }
     setUploading(name);
     try {
-      const { message } = await publicStatusService.uploadDocument(token, name, file);
+      const { message } = await publicStatusService.uploadDocument(token, action.stage_id ?? '', name, file);
       toast.success(message);
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'The file could not be sent. Try again, or contact the department.'));

@@ -1317,8 +1317,14 @@ export const publicStatusService = {
   },
 
   /** Upload a document the status page is asking the applicant for. */
-  async uploadDocument(token: string, documentType: string, file: File): Promise<{ status: string; message: string }> {
+  async uploadDocument(
+    token: string,
+    stageId: string,
+    documentType: string,
+    file: File
+  ): Promise<{ status: string; message: string }> {
     const body = new FormData();
+    body.append('stage_id', stageId);
     body.append('document_type', documentType);
     body.append('file', file);
     const response = await axios.post<{ status: string; message: string }>(

@@ -8,6 +8,7 @@ for.
 """
 
 import asyncio
+import base64
 import importlib.util
 from pathlib import Path
 from types import SimpleNamespace
@@ -32,6 +33,7 @@ from app.models.membership_pipeline import (
 from app.services import file_storage_service as file_storage
 from app.services import upload_scanning
 from app.services.email_service import EmailService
+from app.services.malware_scan_service import ScanResult
 from app.services.membership_pipeline_service import (
     MembershipPipelineService,
     applicant_document_types,
@@ -41,6 +43,11 @@ from tests.audit_cleanup import discard_committed_audit_rows
 PDF = (
     b"%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n"
     b"2 0 obj<</Type/Pages/Kids[]/Count 0>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n"
+)
+#: One pixel. Its metadata is stripped, so it is scanned before it is stored too.
+PNG = base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYPhfDwAChwGA60e6"
+    "kgAAAABJRU5ErkJggg=="
 )
 CONFIG = {
     "required_document_types": ["Photo ID", "Background Check"],
@@ -157,10 +164,23 @@ class TestUploadFromTheStatusPage:
         ) as client:
             yield client
 
-    async def _send(self, client, token, kind="Photo ID", content=PDF, name="id.pdf"):
+    async def _send(
+        self,
+        client,
+        token,
+        kind="Photo ID",
+        content=PDF,
+        name="id.pdf",
+        stage=None,
+    ):
+        """Send a file as the page does: naming the stage whose card asked."""
+        if stage is None:
+            page = await client.get(f"/api/public/v1/application-status/{token}")
+            action = page.json().get("current_stage_action") or {}
+            stage = action.get("stage_id", "none")
         return await client.post(
             f"/api/public/v1/application-status/{token}/documents",
-            data={"document_type": kind},
+            data={"document_type": kind, "stage_id": stage},
             files={"file": (name, content, "application/pdf")},
         )
 
@@ -311,6 +331,111 @@ class TestUploadFromTheStatusPage:
         assert await _documents(db_session, prospect.id) == []
         assert _files(uploads) == []
 
+    async def test_a_page_left_open_cannot_file_under_a_later_stage(
+        self, db_session, client, uploads, setup_org_and_admin
+    ):
+        """The next stage asks for the same document, but was never seen."""
+        org_id, admin_id = setup_org_and_admin
+        prospect = await _seed(db_session, org_id, admin_id)
+        page = f"/api/public/v1/application-status/{prospect.status_token}"
+        seen = (await client.get(page)).json()["current_stage_action"]["stage_id"]
+        prospect_id, token = prospect.id, prospect.status_token
+        later = await MembershipPipelineService(db_session).add_step(
+            prospect.pipeline_id,
+            org_id,
+            {
+                "name": "Verification",
+                "step_type": "document_upload",
+                "config": CONFIG,
+            },
+        )
+        await db_session.execute(
+            update(ProspectiveMember)
+            .where(ProspectiveMember.id == prospect.id)
+            .values(current_step_id=later.id)
+        )
+        later_id = later.id
+        await db_session.commit()
+        # A new request reads the database, not this session's copies.
+        db_session.expunge_all()
+
+        refused = await self._send(client, token, stage=seen)
+        accepted = await self._send(client, token, stage=later_id)
+
+        assert refused.status_code == 404
+        assert accepted.status_code == 201, accepted.text
+        (document,) = await _documents(db_session, prospect_id)
+        assert document.step_id == later_id
+
+    async def test_a_malware_detection_is_in_the_departments_audit_log(
+        self, db_session, client, uploads, setup_org_and_admin, monkeypatch
+    ):
+        org_id, admin_id = setup_org_and_admin
+        prospect = await _seed(db_session, org_id, admin_id)
+        logged = AsyncMock()
+        monkeypatch.setattr(upload_scanning, "is_malware_scan_enabled", lambda: True)
+        monkeypatch.setattr(
+            upload_scanning,
+            "scan_bytes",
+            AsyncMock(return_value=ScanResult(infected=True, signature="Test-Sig")),
+        )
+        monkeypatch.setattr(upload_scanning, "log_audit_event", logged)
+
+        for content in (PDF, PNG):
+            refused = await self._send(client, prospect.status_token, content=content)
+            assert refused.status_code == 400
+
+        assert [c.kwargs["organization_id"] for c in logged.await_args_list] == [
+            org_id,
+            org_id,
+        ]
+        assert _files(uploads) == []
+
+    async def test_a_blank_requirement_does_not_hold_the_stage(
+        self, db_session, client, setup_org_and_admin
+    ):
+        prospect = await _seed(
+            db_session,
+            *setup_org_and_admin,
+            config={
+                "required_document_types": ["Photo ID", " "],
+                "applicant_document_types": ["Photo ID"],
+                "auto_advance": True,
+            },
+        )
+        first_stage = prospect.current_step_id
+
+        await self._send(client, prospect.status_token)
+
+        now_on = (
+            await db_session.execute(
+                select(ProspectiveMember.current_step_id).where(
+                    ProspectiveMember.id == prospect.id
+                )
+            )
+        ).scalar_one()
+        assert now_on != first_stage
+
+    async def test_a_document_name_too_long_to_file_is_refused_at_the_stage(
+        self, db_session, setup_org_and_admin
+    ):
+        org_id, admin_id = setup_org_and_admin
+        with pytest.raises(ValueError, match="100 characters"):
+            await _seed(
+                db_session,
+                org_id,
+                admin_id,
+                config={"required_document_types": ["Photo ID", "x" * 101]},
+            )
+        prospect = await _seed(db_session, org_id, admin_id)
+        with pytest.raises(ValueError, match="100 characters"):
+            await MembershipPipelineService(db_session).update_step(
+                prospect.current_step_id,
+                prospect.pipeline_id,
+                org_id,
+                {"config": {"required_document_types": ["x" * 101]}},
+            )
+
     async def test_a_file_stored_after_the_applicant_moved_on_is_removed(
         self, db_session, client, uploads, setup_org_and_admin, monkeypatch
     ):
@@ -318,8 +443,8 @@ class TestUploadFromTheStatusPage:
         prospect = await _seed(db_session, *setup_org_and_admin)
         real = MembershipPipelineService.applicant_upload_target
 
-        async def moved_on(self, token, kind, *, lock=False):
-            return None if lock else await real(self, token, kind)
+        async def moved_on(self, token, kind, stage_id, *, lock=False):
+            return None if lock else await real(self, token, kind, stage_id)
 
         monkeypatch.setattr(
             MembershipPipelineService, "applicant_upload_target", moved_on
@@ -389,17 +514,18 @@ class TestTwoUploadsAtOnce:
             prospect = await _seed(db, org_id, None)
         try:
             token = prospect.status_token
+            stage = str(prospect.current_step_id)
             path = uploads / "organizations" / "x.pdf"
             both_looked = asyncio.Barrier(2)
 
             async def upload() -> str:
                 async with AsyncSession(engine, expire_on_commit=False) as db:
                     svc = MembershipPipelineService(db)
-                    assert await svc.applicant_upload_target(token, "Photo ID")
+                    assert await svc.applicant_upload_target(token, "Photo ID", stage)
                     await both_looked.wait()
                     try:
                         found = await svc.applicant_upload_target(
-                            token, "Photo ID", lock=True
+                            token, "Photo ID", stage, lock=True
                         )
                     except ValueError:
                         return "refused"

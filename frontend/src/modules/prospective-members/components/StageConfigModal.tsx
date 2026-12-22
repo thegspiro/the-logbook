@@ -71,6 +71,9 @@ import ReferenceCheckStageConfig from './stage-config/ReferenceCheckConfig';
 import FollowUpFormConfig from './stage-config/FollowUpFormConfig';
 import InterviewerPositionsConfig from './stage-config/InterviewerPositionsConfig';
 
+/** The server files a document under this name, and refuses a longer one. */
+const DOCUMENT_NAME_MAX_LENGTH = 100;
+
 interface StageConfigModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -761,11 +764,11 @@ export const StageConfigModal: React.FC<StageConfigModalProps> = ({ isOpen, onCl
     }
 
     if (stageType === StageTypeConst.DOCUMENT_UPLOAD) {
-      // A blank row stays in required_document_types, where every reader skips
-      // it; a tick left on one would name nothing.
+      // A row left blank names nothing to upload, so it is not a requirement.
       const docCfg = config as DocumentStageConfig;
       finalConfig = {
         ...docCfg,
+        required_document_types: docCfg.required_document_types.filter((name) => name.trim()),
         applicant_document_types: (docCfg.applicant_document_types ?? []).filter((name) => name.trim()),
       };
     }
@@ -970,6 +973,7 @@ export const StageConfigModal: React.FC<StageConfigModalProps> = ({ isOpen, onCl
                       <div key={idx} className="mb-2 flex flex-wrap items-center gap-2">
                         <input
                           type="text"
+                          maxLength={DOCUMENT_NAME_MAX_LENGTH}
                           value={docType}
                           onChange={(e) => {
                             const updated = [...docConfig.required_document_types];
