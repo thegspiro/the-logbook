@@ -91,6 +91,9 @@ beside the built-in types.
   shows how many members answered **Going** as "_N_ replied going". It is the
   RSVP count, not attendance _(2026-12-13; it used to read "N attended")_. Open
   the event to see who checked in.
+  **Past** lists the most recent events first, 100 at a time _(2026-12-22)_.
+  **Load older events**, below the list or the calendar, brings in the next
+  100. A search or filter covers only the events loaded so far.
 - The **Search events...** box matches an event's title, location or
   category.
 - **My Events** shows events you have responded to, plus any that still need
@@ -255,7 +258,9 @@ green **Check In** sits beside it: that one is your own check-in.
 An organizer or training manager who does not manage events has no **More**
 menu; their buttons sit beside the title (see
 [Who runs an event's attendance](#who-runs-an-events-attendance-2026-10-27)).
-A cancelled event has no buttons beside its title.
+_(2026-12-22)_ A cancelled event offers an event manager **Duplicate Event**
+and **Delete Event** beside its title, and nothing else: it cannot be edited.
+**Delete Event** is not offered once its attendance is finalized.
 
 ![An upcoming Training event's page as a member: RSVP Now and Add to Calendar beside the title and no View QR Code, then the summary strip reading RSVP Required, and the Event Details and Training details cards](./images/04-02-event-detail.png)
 
@@ -406,6 +411,8 @@ overrides the default in either direction.
    guests, or an officer removes a **Going** attendee — the people at the
    front of the queue are moved to **Going**, in the order they joined the
    waitlist. Several places can promote several people at once.
+  _(2026-12-22)_ If the event has stopped taking guests, someone waiting with
+  guests is passed over until they remove them; the event page tells them so.
 4. You are told in the app and by email (_"You're off the waitlist: …"_, with
    the event's time and place and a link to it).
 
@@ -748,7 +755,9 @@ your department shares it.
 3. Tap **Check In to This Event**. The confirmation reads **You're Checked
    In**.
 4. When you leave, scan again and tap **Check Out of This Event** (**You're
-   Checked Out**).
+   Checked Out**). _(2026-12-22)_ Once the event has ended there is no need:
+   the page says so instead of offering the button, and your attendance counts
+   to the end of the event.
 
 If you check in without having answered the RSVP, The Logbook records you as
 **Going**. _(2026-12-15)_ The same is true if you had answered **Maybe** or
@@ -1459,12 +1468,10 @@ of **Events Administration**.
 > opened earlier dropped a file another officer had attached in the meantime,
 > or brought back one they had removed.
 >
-> **Check it yourself (EV2-41):** saving an edit still writes back the event's
-> other stored settings (its custom fields) as they were when you opened the
-> form, so a change made elsewhere while it was open can be undone. Avoid
-> leaving the edit form open for long. The owner decided on 2026-12-16 that
-> a save will send the custom fields only when the form changed them; that
-> is not built yet.
+> _(2026-12-22)_ Saving no longer touches the event's other stored settings
+> (its custom fields) either, so a change made elsewhere while the form was
+> open is kept. The one exception is a Training event, where the save removes
+> old copies of settings that Training Info now holds.
 
 **Mandatory attendance.** Ticking **Mandatory attendance** opens **Mandatory
 for**, with two choices _(2026-11-11)_: **All members**, or **Only these member
@@ -1875,11 +1882,9 @@ Once an event has ended, the event page offers **Finalize Attendance**.
 lets you record the real start and end first;
 recording an end time also finalizes attendance.
 
-> **Correcting only the start of an event still running?** **Record Times**
-> opens with the scheduled end already filled in. Clear the end before you
-> save; a save with that end is refused while it is still in the future (see
-> below). The owner decided on 2026-12-16 that the end will be filled in only
-> once the event is over or has a recorded end; that is not built yet.
+> **Correcting only the start of an event still running?** Type the start and
+> leave the end blank. _(2026-12-22)_ The end is filled in for you only once
+> the event is over or already has a recorded end.
 
 **What Record Times refuses** _(2026-12-15)_:
 
@@ -2214,11 +2219,10 @@ which is not in your outreach roles.") and left out of the copy.
 **Using one:** pick it under **Start from a Template** on **Create Event**, or
 choose it from **Create from Template** in the Events page's **⋯** menu.
 
-**Check it yourself (EV2-40):** a template chosen from the **⋯** menu opens
-**Create Event** and fills the form once the template has loaded. Anything you
-type before that is lost, so wait for the template's title to appear before
-you start. The owner decided on 2026-12-16 that the form will appear only once
-the template has loaded; that is not built yet.
+_(2026-12-22)_ A template chosen from the **⋯** menu opens **Create Event**
+with _"Loading the template..."_ in place of the form, which appears once the
+template has loaded. Before, the form showed at once and anything typed early
+was lost.
 
 **Managing them** (Events page → **⋯** → **Event Templates**):
 
@@ -2262,6 +2266,15 @@ A series can have at most 365 occurrences. A longer one is refused with "Too
 many occurrences (max 365). Please narrow the date range." _(2026-11-27)_
 Dates you skip do not count toward the 365, and each occurrence's end time
 must be after its start time, as on a single event.
+
+_(2026-12-22)_ **The series starts on the first date that fits the pattern**,
+on or after the start date you choose. "2nd Tuesday" with a start date on a
+Wednesday begins on the next 2nd Tuesday. Before, the start date itself was
+always the first event, whatever the pattern said.
+
+_(2026-12-22)_ An event cannot be longer than 30 days. A longer one is refused
+with "An event cannot be longer than 30 days. Check the end date.", on the
+form, in a series, when postponing and in a CSV import.
 
 ![The event form with recurrence switched on, showing the pattern and series end date](./images/04-35-recurring-event-form.png)
 
@@ -2513,9 +2526,11 @@ way the shift crew board does _(2026-11-23)_: the member holding it, with
 **(You)** beside your own, or **Open position** (**Optional position** for a
 seat the night can run without). Essential seats are listed first. Select
 **Sign myself up** on an open seat; you are added as going to the event.
-Select **Give up my spot** to give it back before the night (once you have
-checked in, the coordinator corrects attendance instead). You can hold one
-seat per night. On a phone the buttons read **Sign up** and **Give up**.
+Select **Give up my spot** to give it back before the night starts; after that
+the coordinator changes the crew. You can hold one seat per night, and not on
+two nights at the same time. While you hold a seat, the event page shows it in
+place of the **RSVP** button, for example **You're on the crew: Officer on
+E-1**. Give up the seat to answer differently. On a phone the buttons read **Sign up** and **Give up**.
 
 On a run of several nights, the **Nights:** row under the card's heading
 links to the other nights, each coloured by how full it is; the night you are
@@ -2532,19 +2547,16 @@ EVOC rule the seat uses. If that check fails to load, the dialog says "Could not
 who can drive. Assigning still checks it." and you can still pick someone:
 the seat refuses a member who does not qualify when you assign.
 
-Things the crew card does not yet stop, so check them yourself _(2026-11-30)_:
+Crew seats and the event's own list work together _(2026-12-22)_:
 
-- A member can be seated on two nights whose times overlap.
-- A crew seat and the event's RSVP list count separately: a seated member can
-  also RSVP, and the RSVP screen does not show crew seats, so the two totals
-  can count the same person twice.
-- A member can still give up a seat after the night has ended.
-
-The owner decided all three on 2026-12-15; none is built yet. Overlapping
-seats will be refused, with an officer override. A seated member's RSVP will
-count as a volunteer RSVP, the RSVP screen will show the seat instead of
-asking, and a released seat will be offered to the event's waitlist. Giving
-up a seat will close at the night's start, as signing up does.
+- Crew count as volunteers, so they take none of the event's attendee places.
+- When someone gives up a seat, members on the event's waitlist who can sign up
+  for crew are emailed that it is open. They keep their place in line.
+- Assigning someone who is already on another night's crew at the same time
+  asks first: **Assign anyway** seats them on both, **Choose someone else**
+  changes nothing.
+- Once the night starts, members can no longer take or give up a seat.
+  Coordinators still can change it, to match who rode.
 
 ![The second Santamobile night's apparatus crew shows two of three essential seats filled and the optional Elf seats](./images/04-119-apparatus-crew-card-essential.png)
 
@@ -2757,6 +2769,11 @@ the **Period** you choose:
 > running events are left out, so RSVPs to future events do not pull the
 > figure down. **Top Events by Attendance** still lists upcoming events, at 0%
 > until they happen.
+>
+> **Check-in Rate** covers the same events _(2026-12-22)_: every check-in
+> divided by every **Going** answer across all of them, so a large event counts
+> for more than a small one. The average check-in time counts only times
+> members recorded by checking themselves in, not ones an officer entered.
 
 **The Period runs to the end of its last day** _(2026-12-18)_, in your
 department's time zone, as the reports do. Before, an evening event on the
@@ -3804,12 +3821,10 @@ again, members see only the versions approved after the change. The earlier
 version, sealed while the minutes were executive, holds the closed-session
 record and is shown only to members who manage minutes.
 
-> **Check it yourself (MM7-8):** nothing stops a reopened set of
-> executive minutes being changed to another meeting type and approved, which
-> then shows them to every member who can read minutes. Check the meeting
-> type before approving minutes you reopened. The owner decided on
-> 2026-12-16 that the meeting type will be locked once any version of the
-> minutes is approved; that is not built yet.
+> **The meeting type is locked after the first approval** _(2026-12-22)_. Once
+> any version of the minutes has been approved, reopening them does not let you
+> change the meeting type. If the type was wrong, start new minutes with the
+> right one.
 
 ![Minutes Settings, Signatures: the Recording Secretary and Presiding Officer slots, each open to anyone who manages minutes](./images/04-74-minutes-settings-signatures.png)
 
@@ -3870,6 +3885,9 @@ mark an item done or start it, it keeps your other items and shows the change
 you made: a finished item leaves the list and a started one reads **In
 progress**. Before, a failed refresh emptied the list, as if nothing were
 assigned to you.
+_(2026-12-22)_ An item carried forward into later minutes stays on your list while
+those minutes are still being written. It reads **Carried to** with their title,
+which is not a link until they are approved.
 
 **Deleting from the minutes.** While minutes can still be edited, each motion
 and action item has its own **Delete**, and a linked event has **Unlink**.
@@ -3981,13 +3999,10 @@ This dashboard and the voting-eligibility check count meetings the same way.
 **Not yet on this screen:** granting a waiver for one meeting. Waivers are
 granted from the meeting.
 
-> **Check it yourself (MM7-9):** a meeting card's **Attendance
-> Waivers** list on the Minutes page shows every waiver granted for that
-> meeting, including one for a member who was also marked present or was on
-> leave that day. This dashboard counts that member as attended or on leave,
-> not waived, so the two can disagree. Go by the dashboard. The owner
-> decided on 2026-12-16 that the list will mark such a waiver as superseded,
-> by the dashboard's rule; that is not built yet.
+> **A waiver that was not needed** _(2026-12-22)_. A meeting card's
+> **Attendance Waivers** list on the Minutes page marks a waiver **Not used:
+> attended** or **Not used: on leave** when the member was there or on leave
+> that day. This dashboard counts the member the same way.
 
 ### Business-meeting waiver report _(2026-12-15)_
 
@@ -4794,14 +4809,10 @@ request (ask from the request instead), and is refused once the event is over
 or cancelled. _(2026-12-01)_ On a draft it is refused too: "This event has
 not been published yet." Publish first.
 
-**Check it yourself (EV2-38):** **Open signups** works on a draft. The sheet
-becomes an open shift under **Scheduling → Open Shifts**, which members can
-see, its note opening "Community outreach: _event title_" ("Recruitment:
-_event title_" for a recruitment event, since 2026-12-12), before the event is
-published. Open signups after publishing if the event should stay private
-until then. The owner decided on 2026-12-16 that signups may be opened on a
-draft but stay hidden from members until the event is published; that is not
-built yet.
+_(2026-12-22)_ **On a draft the button reads Save roles**, or **Open signups
+when published** when none are saved yet. The roles are kept on the event, no
+shift is put on the schedule, and members see nothing. Publishing the event
+opens the signups. You can change the roles until then.
 
 - **An event scheduled from a request** is staffed from the request; it
   cannot open a sheet of its own. Once the request's sheet is open, the card

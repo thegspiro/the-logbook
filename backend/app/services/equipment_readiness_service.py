@@ -45,7 +45,7 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -53,7 +53,6 @@ from app.models.apparatus import (
     Apparatus,
     ApparatusStatus,
     ApparatusStatusHistory,
-    CheckItemDeployedLot,
     CheckTemplateCompartment,
     CheckTemplateItem,
     EquipmentCheckTemplate,
@@ -63,6 +62,7 @@ from app.models.training import (
     BasicApparatus,
     Shift,
     ShiftEquipmentCheck,
+    ShiftEquipmentCheckItem,
     ShiftStatus,
     ShiftTemplateEquipmentCheck,
 )
@@ -73,6 +73,11 @@ from app.services.equipment_occasion_service import (
     is_recorded,
     is_under_way,
     settle,
+)
+from app.services.published_checklists import (
+    PublishedChecklists,
+    in_supply_use,
+    only,
 )
 from app.utils.apparatus_ref import ApparatusRef
 from app.utils.org_timezone import (
@@ -406,6 +411,29 @@ class EquipmentReadinessService:
             for row in basic_result.scalars().all()
         }
 
+    async def _load_unit(
+        self, organization_id: str, apparatus_id: str
+    ) -> Optional[FleetUnit]:
+        """What checklist resolution needs to know about one full apparatus."""
+        apparatus = (
+            await self.db.execute(
+                select(Apparatus)
+                .options(selectinload(Apparatus.apparatus_type))
+                .where(
+                    Apparatus.id == apparatus_id,
+                    Apparatus.organization_id == organization_id,
+                )
+            )
+        ).scalar_one_or_none()
+        if apparatus is None:
+            return None
+        return FleetUnit(
+            key=str(apparatus.id),
+            label=apparatus.unit_number or "",
+            full_id=str(apparatus.id),
+            type_slug=ApparatusRef(full=apparatus).type_slug,
+        )
+
     async def apparatus_with_checklists(
         self, organization_id: str, apparatus: Sequence[Apparatus]
     ) -> Set[str]:
@@ -448,7 +476,9 @@ class EquipmentReadinessService:
             if self._templates_for(unit, by_apparatus, by_type)
         }
 
-    async def _load_templates(self, organization_id: str) -> Tuple[
+    async def _load_templates(
+        self, organization_id: str, *, supply_use: bool = False
+    ) -> Tuple[
         Dict[str, List[EquipmentCheckTemplate]],
         Dict[str, List[Any]],
         Dict[str, EquipmentCheckTemplate],
@@ -464,11 +494,18 @@ class EquipmentReadinessService:
         through. It holds only *active* templates, which is why a link to a
         deactivated checklist contributes no expected check rather than a
         permanently missed one.
+
+        ``supply_use`` also takes one being edited since it was published, for
+        what the trucks carry rather than what a crew owes.
         """
         result = await self.db.execute(
             select(EquipmentCheckTemplate).where(
                 EquipmentCheckTemplate.organization_id == organization_id,
-                EquipmentCheckTemplate.is_active.is_(True),
+                (
+                    in_supply_use()
+                    if supply_use
+                    else EquipmentCheckTemplate.is_active.is_(True)
+                ),
             )
         )
         by_apparatus: Dict[str, List[EquipmentCheckTemplate]] = {}
@@ -521,7 +558,7 @@ class EquipmentReadinessService:
             if specific:
                 return specific
         if unit.type_slug:
-            return by_type.get(unit.type_slug, [])
+            return by_type.get(unit.type_slug.lower(), [])
         return []
 
     # ------------------------------------------------------------------
@@ -1172,11 +1209,17 @@ class EquipmentReadinessService:
                 )
                 .where(
                     EquipmentCheckTemplate.organization_id == organization_id,
-                    EquipmentCheckTemplate.is_active.is_(True),
+                    in_supply_use(),
                     EquipmentCheckTemplate.apparatus_id.is_(None),
                 )
             )
         ).all()
+        placed = only(
+            await PublishedChecklists(self.db).as_published(
+                [(item, str(tid)) for item, tid in placed]
+            ),
+            placed,
+        )
         counts: Dict[str, Dict[str, int]] = {}
         if not placed:
             return counts
@@ -1196,7 +1239,12 @@ class EquipmentReadinessService:
                 for lot in position.deployed_lots
                 if lot.quantity > 0 and lot.expiration_date
             ]
-            if position.has_expiration and position.expiration_date:
+            # Its own date is for units aboard with no lot recorded.
+            if (
+                not any(lot.quantity > 0 for lot in position.deployed_lots)
+                and position.has_expiration
+                and position.expiration_date
+            ):
                 dates.append(position.expiration_date)
             if any(when <= cutoff for when in dates):
                 bucket["expiring"] += 1
@@ -1220,11 +1268,9 @@ class EquipmentReadinessService:
         counts = await self._shared_supply_counts(organization_id, fleet, cutoff)
         result = await self.db.execute(
             select(
+                CheckTemplateItem,
                 EquipmentCheckTemplate.apparatus_id,
-                CheckTemplateItem.id,
-                CheckTemplateItem.has_expiration,
-                CheckTemplateItem.expiration_date,
-                CheckTemplateItem.restock_needed,
+                EquipmentCheckTemplate.id,
             )
             .join(
                 CheckTemplateCompartment,
@@ -1236,25 +1282,19 @@ class EquipmentReadinessService:
             )
             .where(
                 EquipmentCheckTemplate.organization_id == organization_id,
-                EquipmentCheckTemplate.is_active.is_(True),
+                in_supply_use(),
                 EquipmentCheckTemplate.apparatus_id.isnot(None),
             )
         )
-        rows = result.all()
+        found = result.all()
+        rows = only(
+            await PublishedChecklists(self.db).as_published(
+                [(item, str(tid)) for item, _, tid in found]
+            ),
+            found,
+        )
         if not rows:
             return counts
-
-        item_ids = [row[1] for row in rows]
-        lot_result = await self.db.execute(
-            select(CheckItemDeployedLot.template_item_id).where(
-                CheckItemDeployedLot.organization_id == organization_id,
-                CheckItemDeployedLot.template_item_id.in_(item_ids),
-                CheckItemDeployedLot.quantity > 0,
-                CheckItemDeployedLot.expiration_date.isnot(None),
-                CheckItemDeployedLot.expiration_date <= cutoff,
-            )
-        )
-        expiring_by_lot = {str(r) for r in lot_result.scalars().all()}
 
         # Templates key on the full apparatus id; the fleet keys on the shift's
         # polymorphic one. They are the same value for a full-Apparatus
@@ -1262,15 +1302,20 @@ class EquipmentReadinessService:
         # one, so this map is exact rather than lossy.
         by_full_id = {u.full_id: u.key for u in fleet.values() if u.full_id}
 
-        for apparatus_id, item_id, has_expiration, expiration, restock in rows:
+        for item, apparatus_id, _ in rows:
             key = by_full_id.get(str(apparatus_id))
             if key is None:
                 continue
             bucket = counts.setdefault(key, {"expiring": 0, "restock": 0})
-            soon = bool(has_expiration and expiration and expiration <= cutoff)
-            if soon or str(item_id) in expiring_by_lot:
+            aboard = [lot for lot in item.deployed_lots if lot.quantity > 0]
+            dates = (
+                [lot.expiration_date for lot in aboard]
+                if aboard
+                else [item.expiration_date if item.has_expiration else None]
+            )
+            if any(when is not None and when <= cutoff for when in dates):
                 bucket["expiring"] += 1
-            if restock:
+            if item.restock_needed:
                 bucket["restock"] += 1
         return counts
 
@@ -1308,6 +1353,110 @@ class EquipmentReadinessService:
                 elif item.status == "fail":
                     bucket["failed"] += 1
         return counts
+
+    async def has_open_findings(self, organization_id: str, apparatus_id: str) -> bool:
+        """Whether any checklist's latest check found something wrong.
+
+        ``_open_findings``'s rule for one truck and with no window: the
+        apparatus's deficiency flag stands until each checklist has been run
+        clean, however long ago the failing one was. A checklist the truck's
+        crews are no longer given (withdrawn, or a type's default replaced by
+        one written for this truck) holds nothing open, as on the board. An
+        unfinished check counts only for a fault it found, which raised the
+        flag when it was filed (EC2-19); it cannot say that one is gone.
+        """
+        unit = await self._load_unit(organization_id, apparatus_id)
+        if unit is None:
+            return False
+        by_apparatus, by_type, by_id = await self._load_templates(organization_id)
+        own = [str(t.id) for t in self._templates_for(unit, by_apparatus, by_type)]
+        # What each linking shift template gives its crews, as _expected_pairs
+        # reads it. A link to a withdrawn checklist gives them nothing.
+        linked = {
+            shift_template_id: [tid for tid in template_ids if tid in by_id]
+            for shift_template_id, template_ids in (
+                await self._load_shift_template_links(organization_id)
+            ).items()
+        }
+        # No shift says which set a check run on demand came from, so any this
+        # truck could have been given counts, and so does a checklist written
+        # for no vehicle in particular.
+        on_demand = {
+            *own,
+            *(tid for template_ids in linked.values() for tid in template_ids),
+            *(
+                template_id
+                for template_id, tmpl in by_id.items()
+                if not tmpl.apparatus_id and not tmpl.apparatus_type
+            ),
+        }
+        standalone = ShiftEquipmentCheck.shift_id.is_(None)
+        given = [
+            and_(standalone, ShiftEquipmentCheck.template_id.in_(on_demand)),
+            and_(
+                ShiftEquipmentCheck.shift_id.is_not(None),
+                or_(
+                    Shift.template_id.is_(None),
+                    Shift.template_id.not_in(list(linked)),
+                ),
+                ShiftEquipmentCheck.template_id.in_(own),
+            ),
+            *(
+                and_(
+                    Shift.template_id == shift_template_id,
+                    ShiftEquipmentCheck.template_id.in_(template_ids),
+                )
+                for shift_template_id, template_ids in linked.items()
+            ),
+        ]
+        ranked = (
+            select(
+                ShiftEquipmentCheck.id.label("check_id"),
+                ShiftEquipmentCheck.template_id,
+                ShiftEquipmentCheck.checked_at,
+                func.row_number()
+                .over(
+                    partition_by=(ShiftEquipmentCheck.template_id, standalone),
+                    order_by=(
+                        Shift.shift_date.desc(),
+                        ShiftEquipmentCheck.checked_at.desc(),
+                        ShiftEquipmentCheck.id.desc(),
+                    ),
+                )
+                .label("position"),
+            )
+            .outerjoin(Shift, Shift.id == ShiftEquipmentCheck.shift_id)
+            .where(
+                ShiftEquipmentCheck.organization_id == organization_id,
+                ShiftEquipmentCheck.apparatus_id == apparatus_id,
+                or_(
+                    ShiftEquipmentCheck.overall_status != "incomplete",
+                    ShiftEquipmentCheck.failed_items > 0,
+                ),
+                or_(*given),
+            )
+            .subquery()
+        )
+        # At most two rows a checklist: its latest shift check, by duty date
+        # as on the board, and its latest check run on demand, which has no
+        # duty date. Between those two, the one filed later is the last look.
+        candidates = await self.db.execute(
+            select(ranked.c.check_id, ranked.c.template_id)
+            .where(ranked.c.position == 1)
+            .order_by(ranked.c.checked_at, ranked.c.check_id)
+        )
+        latest = {row.template_id: row.check_id for row in candidates}
+        if not latest:
+            return False
+        found = await self.db.execute(
+            select(ShiftEquipmentCheckItem.id)
+            .where(
+                ShiftEquipmentCheckItem.check_id.in_(list(latest.values())),
+                ShiftEquipmentCheckItem.status.in_(sorted(FINDING_STATUSES)),
+            )
+            .limit(1)
+        )
+        return found.first() is not None
 
     def _readiness_record(
         self,

@@ -816,9 +816,12 @@ export const TrainingEventWizard: React.FC<TrainingEventWizardProps> = ({
     const { training_details: _none, ...eventFields } = model.buildSinglePayload();
     // Only where every session setting is sent: a finalized edit sends the
     // attendance links alone, and a reader nothing, so there the copies are
-    // still news.
-    if (trainingAccess === 'edit' && eventFields.custom_fields) {
-      eventFields.custom_fields = withoutSessionSettingCopies(eventFields.custom_fields, keptSettingCopies);
+    // still news. Sent only when there is a copy to drop: anything else in
+    // there may have been changed elsewhere since the page loaded.
+    const stored = model.formData.custom_fields;
+    if (trainingAccess === 'edit' && stored) {
+      const kept = withoutSessionSettingCopies(stored, keptSettingCopies);
+      if (Object.keys(kept).length < Object.keys(stored).length) eventFields.custom_fields = kept;
     }
     const details = trainingUpdate();
     const payload: EventUpdate = details ? { ...eventFields, training_details: details } : eventFields;

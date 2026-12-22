@@ -165,8 +165,8 @@ guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-train
   which it leaves out and why, and warns when they would pass the member's
   limit _(2026-12-05, #4973)_. The event's **Attendance** tab shows
   **Excuse pending**, **Excused**, **Excuse denied** or **Excuse expired**
-  beside a decliner, never the reason. A decliner who has not asked is reminded once, 24 hours
-  before the deadline, in the app and by email (Training and certification
+  beside a decliner, never the reason. A decliner who has not asked is reminded once for each deadline
+  (a moved session is reminded about again, MM7-10, 2026-12-22), 24 hours before it, in the app and by email (Training and certification
   reminders). With the policy off, the event page says the department does
   not take requests instead of showing nothing; a request's history names the
   officer whose move or cancellation reopened or voided it _(2026-12-02,

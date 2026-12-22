@@ -2585,6 +2585,9 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
             apparatus_type: form.apparatusType || null,
             apparatus_id: form.apparatusId || null,
             is_active: false,
+            // The start of an edit, not taking the checklist out of use: the
+            // supply views stay on the published version until it is replaced.
+            draft_edit: true,
           });
           if (form.apparatusId !== savedApparatusIdRef.current) {
             // Into the form as well as this save: if a later request fails,

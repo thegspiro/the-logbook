@@ -12,10 +12,14 @@ from datetime import timedelta
 from types import SimpleNamespace
 
 import pytest
+from fastapi import HTTPException
 from sqlalchemy import func, select, text
 
 from app.api.v1.endpoints.attendance_waiver_requests import (
     declined_training_session_without_asking,
+)
+from app.api.v1.endpoints.meeting_waiver_requests import (
+    declined_meeting_without_asking,
 )
 from app.core.utils import generate_uuid
 from app.models.attendance_waiver import (
@@ -381,6 +385,7 @@ class TestOnce:
                 workflow=TRAINING,
                 event_id=dept.drill,
                 user_id=dept.member,
+                deadline_at=DRILL,
             )
         )
         await db_session.commit()
@@ -494,6 +499,23 @@ class TestDeclinedWithoutAsking:
         assert recorded is False
         assert await _claims(db_session, dept.member) == 0
 
+    async def test_a_training_session_is_refused_by_the_meeting_route(
+        self, db_session, dept, clock, outbox
+    ):
+        """EV2-45: each route answers for its own kind of event."""
+        await _rsvp(db_session, dept.org, dept.drill, dept.member)
+
+        with pytest.raises(HTTPException) as refused:
+            await declined_meeting_without_asking(
+                AttendanceWaiverDeclinedWithoutAsking(event_id=dept.drill),
+                db=db_session,
+                current_user=await load(db_session, dept.member),
+            )
+
+        assert refused.value.status_code == 400
+        assert refused.value.detail == "This answer is only for a business meeting."
+        assert await _claims(db_session, dept.member) == 0
+
     async def test_the_route_records_it_for_the_caller(
         self, db_session, dept, clock, outbox
     ):
@@ -507,3 +529,92 @@ class TestDeclinedWithoutAsking:
         await _sweep(db_session, [dept.org], INSIDE)
 
         assert await _bell(db_session, dept.member) == []
+
+
+class TestAMovedSession:
+    """MM7-10: the reminder is keyed on the deadline, so a session that moves
+    is reminded about again. The time the first one stated is no longer true."""
+
+    async def _move(self, db, event_id, by):
+        await db.execute(
+            text(
+                "UPDATE events SET start_datetime = :start, end_datetime = :end "
+                "WHERE id = :id"
+            ),
+            {
+                "start": DRILL + by,
+                "end": DRILL + by + timedelta(hours=2),
+                "id": event_id,
+            },
+        )
+        db.expire_all()
+
+    async def test_is_reminded_about_again(self, db_session, dept, clock, outbox):
+        week = timedelta(days=7)
+        await _rsvp(db_session, dept.org, dept.drill, dept.member)
+        await _sweep(db_session, [dept.org], clock.now)
+        await self._move(db_session, dept.drill, week)
+
+        early = await _sweep(db_session, [dept.org], clock.now)
+        clock.now = INSIDE + week
+        due = await _sweep(db_session, [dept.org], clock.now)
+        repeat = await _sweep(db_session, [dept.org], clock.now + timedelta(minutes=15))
+
+        assert [r["reminders_sent"] for r in (early, due, repeat)] == [0, 1, 0]
+        assert [r["errors"] for r in (early, due, repeat)] == [[], [], []]
+        assert len(outbox) == 2
+        assert "close Friday, November 27, 2026 at 06:00 PM" in outbox[1].text_body
+        stored = await db_session.scalars(
+            select(AttendanceWaiverDeclineReminder.deadline_at).order_by(
+                AttendanceWaiverDeclineReminder.deadline_at
+            )
+        )
+        assert [d.replace(tzinfo=None) for d in stored] == [
+            DRILL.replace(tzinfo=None),
+            (DRILL + week).replace(tzinfo=None),
+        ]
+
+    async def test_a_later_deadline_policy_is_a_new_deadline(
+        self, db_session, dept, clock, outbox
+    ):
+        await _rsvp(db_session, dept.org, dept.drill, dept.member)
+        await _sweep(db_session, [dept.org], clock.now)
+        await set_policy(db_session, dept.org, deadline="24h_after_end")
+
+        # 24 hours after a drill that ends at 01:00Z on the 21st.
+        clock.now = utc(2026, 11, 21, 12)
+        result = await _sweep(db_session, [dept.org], clock.now)
+
+        assert result["reminders_sent"] == 1
+        assert await _claims(db_session, dept.member) == 2
+
+    async def test_choosing_not_to_ask_is_an_answer_for_that_time_only(
+        self, db_session, dept, clock, outbox
+    ):
+        week = timedelta(days=7)
+        await _rsvp(db_session, dept.org, dept.drill, dept.member)
+        await record_declined_without_asking(
+            db_session,
+            dept.org,
+            await load(db_session, dept.member),
+            dept.drill,
+            TRAINING,
+        )
+        await self._move(db_session, dept.drill, week)
+
+        clock.now = INSIDE + week
+        await _sweep(db_session, [dept.org], clock.now)
+
+        assert len(outbox) == 1
+
+    async def test_the_notice_says_a_new_deadline_is_reminded(
+        self, db_session, dept, clock, outbox
+    ):
+        await _rsvp(db_session, dept.org, dept.drill, dept.member)
+
+        await _sweep(db_session, [dept.org], clock.now)
+
+        assert (
+            "You will not be reminded about this training session again unless "
+            "its deadline changes." in outbox[0].text_body
+        )

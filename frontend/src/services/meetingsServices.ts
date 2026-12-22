@@ -17,6 +17,8 @@ export interface MeetingAttendanceWaiver {
   user_id: string;
   member_name: string;
   waiver_reason: string | null;
+  /** Why the attendance figures do not count it: the member was there, or on leave. */
+  superseded_by?: 'attended' | 'on_leave' | null;
   granted_by: string | null;
   granted_by_name: string | null;
   granted_at: string | null;

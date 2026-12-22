@@ -4254,8 +4254,9 @@ titled _"You declined "*session*" — ask to be excused by_ date _"_, with the
 deadline, how many waivers you have left (when your department sets a
 limit) and an **Ask to Be Excused** button that opens the session's event
 page. Decline later than that, while requests are still open, and the
-reminder comes within 15 minutes. You are reminded once per session, and
-never if you change your answer, ask to be excused, untick **Ask to be
+reminder comes within 15 minutes. You are reminded once per session, and once more if
+the session moves to a new time, because the deadline moves with it
+_(2026-12-22)_. You are never reminded if you change your answer, ask to be excused, untick **Ask to be
 excused** when you decline _(2026-12-05)_, check in, have no waivers left, are already on leave for the session _(2026-11-30)_, or the
 deadline has passed, or while the department has session waivers turned off. A member who never answered the RSVP is not
 reminded. The email is a **Training and certification reminders** email, so

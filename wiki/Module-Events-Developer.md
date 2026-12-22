@@ -406,9 +406,9 @@ Upload and delete rewrite the JSON `events.attachments` list whole, so both
 re-read the event `FOR UPDATE` before the rewrite _(2026-12-01, #4845,
 EV2-33)_; the upload takes the lock after the file is stored and scanned, and
 deletes the stored file if the event vanished meanwhile. The edit form leaves
-`attachments` out of the `PATCH` (`useEventFormModel`, EV2-34); it still sends
-`custom_fields` as loaded (EV2-41; owner decision 2026-12-16: send them only
-when the form changed them, not yet built).
+`attachments` out of the `PATCH` (`useEventFormModel`, EV2-34), and
+`custom_fields` too _(2026-12-22, EV2-41)_, except where a Training edit drops
+old copies of its session's settings.
 
 `POST /events/import-csv` reads naive times in
 `resolve_scheduling_timezone` and stores UTC _(2026-12-01, EV2-29)_. Title
@@ -645,9 +645,9 @@ DELETE /event-requests/email-templates/{id}           # Delete
   existing rows NULL) and is audited as `event_volunteer_call_sent`. Refused
   (400) for a cancelled or past event, one with no sheet, and one linked to a
   request, and _(2026-12-01, #4845)_ for a draft ("This event has not been
-  published yet."). Opening the sheet on a draft is still allowed (EV2-38, in
-  `KNOWN_LIMITATIONS.md`; owner decision 2026-12-16: allowed, with the shift
-  hidden from members until the event is published, not yet built). Email only — not an `SmsAlert`.
+  published yet."). Opening staffing on a draft
+  saves the roles to `events.staffing_roles` and opens no shift; publishing
+  opens it _(2026-12-22, EV2-38)_. Email only — not an `SmsAlert`.
 - **Phone-only requests on a skipped migration.** Migration `c4e7a9d2f1b8`
   re-applies `5a41041e328b` (nullable `contact_email`, `source`) on an
   installation stamped past it by the "already exists" fallback in `main.py`,

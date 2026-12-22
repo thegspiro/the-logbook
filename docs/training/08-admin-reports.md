@@ -2458,13 +2458,15 @@ same days.
   **Max hours per session** are set on each category in the **Categories** tab.
 - **Export CSV** on the **All Entries** tab ends with a **Source** column
   _(2026-11-19)_: **Imported** for an entry the Historical Data Import wrote,
-  **The Logbook** for the rest.
+  **The Logbook** for the rest. After it come **System Note** and
+  **Times Changed By Member** _(2026-12-22)_, described below.
 
 > **What if a member forgets to clock out?** A session that runs past its
 > category's **Max hours per session** is closed for the member. Every 30
 > minutes, The Logbook caps a forgotten clock-in at the limit, sets it to
 > **Pending Review** and notes "Auto-closed: exceeded \_N_h session limit" on the
-> entry. Each one is recorded in the audit log — the member, the entry, the
+> entry. The note is kept apart from the description, so the member cannot edit
+> or remove it _(2026-12-22)_. Each one is recorded in the audit log — the member, the entry, the
 > capped times, and whether the regular check or an officer's **Close Stale
 > Sessions** (Categories tab) closed it — so a disputed session can be looked
 > up.
@@ -2510,6 +2512,18 @@ percentage you have typed but not yet saved. If the rules cannot be loaded,
 the tab shows the error with **Try again**.
 
 ![Admin Hours Review Rules: Let an approver approve their own entries, off, and the percentage a corrected event entry may grow before it goes back for review, 25](./images/08-109-admin-hours-review-rules.png)
+
+**What The Logbook did to an entry** _(2026-12-22)_. **Pending Review**, **All
+Entries** and the member's own list show, apart from the description:
+
+- how a session was closed for the member: at its category's limit, or
+  "Session ended by admin" when an officer ended it
+- **Times changed by member**, when the member changed the start or end of a
+  session they did not type in by hand (a QR code or an ID card station, for example).
+  Its hours are then the member's statement, not the clock's. The mark stays
+  even if the times are put back. An officer's own correction does not set it.
+
+Notes written into a description before this update stay where they are.
 
 **Reviewing entries on Pending Review** _(2026-12-06)_:
 

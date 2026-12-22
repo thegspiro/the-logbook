@@ -441,6 +441,10 @@ class EquipmentCheckTemplateUpdate(BaseModel):
     assigned_positions: Optional[List[str]] = None
     is_active: Optional[bool] = None
     sort_order: Optional[int] = Field(None, ge=INT32_MIN, le=INT32_MAX)
+    # Sent with ``is_active: false`` by the builder, whose save starts an edit
+    # rather than taking the checklist out of use: the supply views stay on
+    # the version last published (owner decision EC2-41).
+    draft_edit: Optional[bool] = None
 
 
 class EquipmentCheckTemplateResponse(UTCResponseBase):

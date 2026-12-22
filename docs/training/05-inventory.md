@@ -3454,16 +3454,9 @@ the three can no longer offer different sections.
 
 The checklist console links to **Fleet readiness** and **Check log** too.
 
-> **Check it yourself (EC2-36, decided, not yet built).** **Fleet Readiness**, **One apparatus**
-> and the **Fleet readiness** card on the dashboard open for anyone who manages
-> schedules, but the readiness data behind them needs **View equipment check
-> templates and results**. A position with only the scheduling permission (the
-> standard President, for example) sees the card, opens the board and gets
-> "Fleet readiness could not be loaded, so no apparatus is shown." Give that
-> position **View equipment check templates and results** if it should see the
-> board. The owner decided on 2026-12-15 to drop the scheduling permission
-> from these screens and the card, so **View equipment check templates and
-> results** alone will open them.
+**View equipment check templates and results** opens **Fleet Readiness**, **One
+apparatus** and the **Fleet readiness** card on the dashboard _(2026-12-22)_.
+Managing schedules alone no longer does.
 
 Checklists need the Inventory module. If an administrator switches Inventory
 off, the checklist entries disappear rather than showing errors.
@@ -3554,12 +3547,17 @@ Build checklists in the **Template builder**, from the checklist console.
   **Leave this checklist unpublished?**, with **Stay here** and **Leave
   unpublished**.
 
-  > **Check it yourself (EC2-41, decided, not yet built).** While a checklist
-  > is unpublished, that truck's stock also drops out of **Expiring on
-  > Apparatus**, the supply overview and the weekly supply email, so an
-  > expiring or short item on it is not reported. Publish again as soon as the
-  > edit is done. The owner decided on 2026-12-15 that these views will read
-  > the last published version instead.
+  > **The truck's stock stays reported while you edit** _(2026-12-22)_.
+  > **Expiring on Apparatus**, the supply overview and the weekly supply email
+  > go on reading the version last published: its items, their names and their
+  > targets. Counts, lots and dates are always what is aboard now. Your changes
+  > to the wording and targets appear there when you publish. An item you
+  > delete leaves those lists at once, because its count and lots go with it.
+  >
+  > Turning a checklist off from the checklist list is different. It takes the
+  > checklist out of use, and its stock leaves those lists. A checklist that
+  > was already unpublished on the day of this update shows no stock until it
+  > is published again.
 
 - **It says which vehicles a checklist reaches**: "Used on …". When it reaches
   none, it warns: "Not tied to a vehicle — crews will only see it on shifts
@@ -3597,15 +3595,9 @@ Build checklists in the **Template builder**, from the checklist console.
   units are offered. The copy is named "_apparatus_ - _template_" and starts
   switched off, which the window says.
 
-  > **Check it yourself (EC2-37, decided, not yet built).** A clone also copies each item's
-  > serial number, lot number and expiry date from the source truck. Until
-  > lots are recorded on the new truck, its positions show the old truck's
-  > expiry dates in the supply views and the weekly email, its checks record
-  > the old truck's serial numbers, and an item can fail on the old truck's
-  > date. Before publishing a clone, clear or correct those fields on every
-  > item that has them. The owner decided on 2026-12-15 that a clone, a
-  > compartment clone included, will clear the serial, lot and expiry and keep
-  > only the configuration.
+  The copy keeps each item's setup and leaves its serial number, lot number and
+  expiry date empty _(2026-12-22)_: those belong to the equipment on the first
+  truck. Fill them in for the new one. Copying a compartment works the same way.
 
 ![Linked Inventory Item in the checklist builder, searched for tourniquet: Tourniquet, CAT with its Medical badge, then Create in Medical Supplies and Create as equipment or gear](./images/05-123-builder-medical-picker.png)
 
@@ -3777,7 +3769,8 @@ item picker and **Catalog Links** allow for this:
   note was saved but not shown there.
 - **Finishing a check that was filed part-way alerts like any other**
   _(2026-11-26)_. If the finished check fails, the failure notice goes out and
-  the rig gets its **Deficiency** badge; if it passes, the badge clears. Before,
+  the rig gets its **Deficiency** badge; if it passes, the badge clears once no
+  other checklist on that rig has an open finding _(2026-12-22)_. Before,
   a check that was ever filed part-way did neither when it was finished.
 - **A check filed part-way alerts too** _(2026-12-22)_. If any item failed or
   is out of service, officers are told and the rig gets its **Deficiency**
@@ -3898,13 +3891,11 @@ total. Gear is unchanged: it is still judged on the shelf alone.
   compartment and links to that apparatus's inventory, where the swap and
   restock are done.
 
-> **Check it yourself (EC2-38, decided, not yet built).** Using a lot up, or correcting a
-> mistyped lot date, does not change the item's own expiry date on the
-> checklist, and the supply views fall back to it. A position with nothing
-> left can then still show as expiring, and the weekly email can count a
-> corrected lot as one to restock. Correct the item's own expiry date on the
-> checklist as well. The owner decided on 2026-12-15 that once an item has had
-> any lot, its own date will no longer be used.
+> **An item's own lot and date end where its lots begin** _(2026-12-22)_. The
+> lot number and date typed on a checklist item describe units aboard before
+> any lot was recorded. Once a lot is swapped in or added, the lots aboard are
+> the only record, so an item whose last lot is used up no longer shows as
+> expiring, and a corrected lot date is corrected everywhere.
 
 ![The Expiring tab of Medical Supplies with Look ahead set to 90 days: the recalled Nasal Cannula lot listed first and marked Recalled, then shelf lots and the stock on trucks, each truck row naming its apparatus and compartment with a Swap or restock link](./images/05-154-medical-expiring-lookahead.png)
 
@@ -4022,6 +4013,10 @@ delivery of the same lot.
    example the manufacturer's notice number) and select **Recall lot**.
 
    ![The Recall this lot dialog for Hemostatic Gauze lot HG-2607, saying the units stop counting as stock and cannot be swapped onto a truck, with a reason typed and Recall lot](./images/05-143-recall-lot-dialog.png)
+
+A recall follows the units, not the checklist's wording _(2026-12-22)_. If a
+checklist item has since been linked to a different supply, or to none, the
+units already aboard are still found under the supply they are.
 
 **While a lot is recalled:**
 
@@ -4401,7 +4396,7 @@ the item list.
 | The location filter shows nothing                                     | Check that storage areas are set up in rooms. Items with no place are under **no location at all**                                                                                                                 |
 | A size variant's stock does not match the total                       | Each size keeps its own count. The total is the sum of all sizes. Check the **Stock Matrix** on **Variant Groups**                                                                                                 |
 | Labels print sideways on a thermal printer                            | Turn on **Auto-rotate for roll-fed**, and use the **PDF**                                                                                                                                                          |
-| Fleet Readiness says readiness could not be loaded                    | Select **Try again**. If it never loads for one position, that position may hold only the scheduling permission; it also needs **View equipment check templates and results** (EC2-36)                             |
+| Fleet Readiness says readiness could not be loaded                    | Select **Try again**. If it never loads for one position, that position needs **View equipment check templates and results**                                                                                       |
 | My Checklists says your checklists could not be loaded                | A check may be due. Select **Try again**, or ask your shift officer; do not skip the shift check                                                                                                                   |
 | My Checklists says your check history could not be loaded             | Your past checks are still filed. Select **Try again** under **Completed checklists**                                                                                                                              |
 

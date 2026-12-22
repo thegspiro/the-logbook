@@ -84,6 +84,13 @@ def _template_item(**kwargs) -> CheckTemplateItem:
     return CheckTemplateItem(**defaults)
 
 
+def _no_drafts():
+    """The answer when no checklist found is being edited."""
+    result = MagicMock()
+    result.all.return_value = []
+    return result
+
+
 class TestResolveExpiration:
     # Since 2026-10-18 a crew may record a replacement's date on a Date line
     # with no inventory link (the date it read off the unit it put aboard).
@@ -433,8 +440,12 @@ class TestSwapItemLot:
         result = await service.swap_item_lot("ti-1", "lot-1", "org-1")
 
         assert lot.quantity == 4
-        assert item.expiration_date == NEXT_YEAR
-        assert item.lot_number == "LOT-9"
+        assert [(d.lot_number, d.expiration_date) for d in item.deployed_lots] == [
+            ("LOT-9", NEXT_YEAR)
+        ]
+        # The lot aboard is the one record of what is there (EC2-38).
+        assert item.expiration_date is None
+        assert item.lot_number is None
         assert result["expiration_date"] == NEXT_YEAR
 
     async def test_lot_without_an_expiration_is_allowed(self, service, mock_db):
@@ -1158,7 +1169,9 @@ class TestApparatusInventory:
         units_result = MagicMock()
         units_result.all.return_value = list(units)
         mock_db.scalar = AsyncMock(return_value=apparatus)
-        mock_db.execute = AsyncMock(side_effect=[rows_result, units_result])
+        mock_db.execute = AsyncMock(
+            side_effect=[rows_result, units_result, _no_drafts()]
+        )
 
     def _compartment(self, name="Compartment 1", cid="c-1"):
         compartment = MagicMock(id=cid)
@@ -1454,7 +1467,7 @@ class TestItemDeployments:
     """The supply link read from the item's side — which trucks carry this."""
 
     async def test_rows_carry_apparatus_and_expiry(self, service, mock_db):
-        item = _template_item(lot_number="LOT-2")
+        item = _template_item(lot_number="LOT-2", inventory_item_id="inv-1")
         compartment_name = "Compartment 1"
         template = MagicMock(id="tmpl-1", apparatus_id="app-1", apparatus_type=None)
         template.name = "Engine 1 Daily"
@@ -1470,7 +1483,9 @@ class TestItemDeployments:
         ]
         names = MagicMock()
         names.all.return_value = [("app-1", "Engine 1")]
-        mock_db.execute = AsyncMock(side_effect=[rows, compartments, names])
+        mock_db.execute = AsyncMock(
+            side_effect=[rows, _no_drafts(), compartments, names]
+        )
 
         result = await service.get_item_deployments("inv-1", "org-1")
 
@@ -1488,7 +1503,7 @@ class TestItemDeployments:
         monkeypatch.setattr(
             TruckStockService, "trucks_by_checklist", AsyncMock(return_value={})
         )
-        item = _template_item(has_expiration=False)
+        item = _template_item(has_expiration=False, inventory_item_id="inv-1")
         template = MagicMock(id="tmpl-1", apparatus_id=None, apparatus_type="engine")
         template.name = "Engine Daily"
 
@@ -1496,7 +1511,7 @@ class TestItemDeployments:
         rows.all.return_value = [(item, "Compartment 1", template)]
         compartments = MagicMock()
         compartments.all.return_value = []
-        mock_db.execute = AsyncMock(side_effect=[rows, compartments])
+        mock_db.execute = AsyncMock(side_effect=[rows, _no_drafts(), compartments])
 
         result = await service.get_item_deployments("inv-1", "org-1")
 
@@ -1517,7 +1532,11 @@ class TestCloneCompartment:
     async def test_clone_keeps_the_inventory_link(self, service, mock_db):
         source = MagicMock()
         source.name = "Compartment 1"
-        source.items = [_template_item(inventory_item_id="inv-1")]
+        source.items = [
+            _template_item(
+                inventory_item_id="inv-1", serial_number="SN-1", lot_number="LOT-1"
+            )
+        ]
         source.children = []
         mock_db.flush = AsyncMock()
 
@@ -1532,4 +1551,8 @@ class TestCloneCompartment:
         # Without the link the clone loses ready-stock tracking and lot swaps,
         # which is exactly how a second engine gets stood up.
         assert cloned_items[0].inventory_item_id == "inv-1"
-        assert cloned_items[0].expiration_date == YESTERDAY
+        # A serial, lot and expiry belong to the unit aboard the first engine
+        # (EC2-37); the second engine's own are filled in when it is stocked.
+        assert cloned_items[0].serial_number is None
+        assert cloned_items[0].lot_number is None
+        assert cloned_items[0].expiration_date is None

@@ -1144,10 +1144,8 @@ department's timezone; a shift that has already started is skipped. The
 checklists are resolved by `resolve_check_templates`, which since 2026-11-30
 (EC2-35) reads a BasicApparatus's type too and names no type-level checklist
 when the unit has no type, matching what the crew is offered. Recipients are
-every assignment not declined or cancelled, so pending and no-show members
-are reminded and listed on the roster (EC2-40; owner decision 2026-12-15, not
-yet built: pending members stay reminded, no-shows are neither reminded nor
-listed).
+every assignment not declined, cancelled or marked a no-show, and the roster
+lists the same members (EC2-40, 2026-12-22). A pending member is reminded.
 _(2026-12-05, #4942)_ The apparatus line is resolved through
 `resolve_apparatus_display_map`, org-scoped, in the reminder and the
 end-of-shift summary alike, so departments on the full Apparatus module get

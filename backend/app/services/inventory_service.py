@@ -7764,6 +7764,7 @@ class InventoryService:
                 serial_number=item.serial_number if show_serial else None,
                 show_name=show_name,
                 extra=_build_extra_lines(item, extra_lines, area_paths) or None,
+                record_id=str(item.id),
             )
             for item in items
         ]
@@ -10169,45 +10170,24 @@ class InventoryService:
     ) -> List[str]:
         """Items of ``item_types`` carried on a position nobody has counted.
 
-        The candidates are every item linked to a position on an active
-        template; ``uncounted_positions`` then decides, so this cannot come to
-        disagree with the per-row figure.
+        ``uncounted_positions`` decides, so this cannot come to disagree with
+        the per-row figure.
         """
         org = str(organization_id)
         carried = (
-            (
-                await self.db.execute(
-                    select(CheckTemplateItem.inventory_item_id)
-                    .join(
-                        CheckTemplateCompartment,
-                        CheckTemplateCompartment.id == CheckTemplateItem.compartment_id,
-                    )
-                    .join(
-                        EquipmentCheckTemplate,
-                        EquipmentCheckTemplate.id
-                        == CheckTemplateCompartment.template_id,
-                    )
-                    .join(
-                        InventoryItem,
-                        InventoryItem.id == CheckTemplateItem.inventory_item_id,
-                    )
-                    .join(
-                        InventoryCategory,
-                        InventoryCategory.id == InventoryItem.category_id,
-                    )
-                    .where(
-                        EquipmentCheckTemplate.organization_id == org,
-                        EquipmentCheckTemplate.is_active.is_(True),
-                        InventoryItem.organization_id == org,
-                        InventoryCategory.organization_id == org,
-                        InventoryCategory.item_type.in_(list(item_types)),
-                    )
-                    .distinct()
+            await self.db.scalars(
+                select(InventoryItem.id)
+                .join(
+                    InventoryCategory,
+                    InventoryCategory.id == InventoryItem.category_id,
+                )
+                .where(
+                    InventoryItem.organization_id == org,
+                    InventoryCategory.organization_id == org,
+                    InventoryCategory.item_type.in_(list(item_types)),
                 )
             )
-            .scalars()
-            .all()
-        )
+        ).all()
         if not carried:
             return []
         found = await self.uncounted_positions(org, [str(i) for i in carried])
@@ -10222,8 +10202,8 @@ class InventoryService:
         given only on a checklist several share, where each truck carries its
         own stock at that item (EC2-49).
 
-        Every position on an active checklist template linked to one of the
-        items. A position counts the way ``EquipmentCheckService._on_truck``
+        Every position linked to one of the items on a published checklist, or
+        on the published version of one being edited (EC2-41). A position counts the way ``EquipmentCheckService._on_truck``
         does — its in-stock deployed lots where it has any, else the last
         count, else the position's target, since an uncounted position is
         assumed full until a crew says otherwise (``uncounted`` marks those, so
@@ -10236,9 +10216,15 @@ class InventoryService:
             return []
         org = str(organization_id)
         # Imported here: the truck stock and readiness services import this one.
+        from app.services.published_checklists import (
+            PublishedChecklists,
+            in_supply_use,
+            linked_to,
+            only,
+        )
         from app.services.truck_stock_service import TruckPosition, TruckStockService
 
-        placed = (
+        found = (
             await self.db.execute(
                 select(
                     CheckTemplateItem,
@@ -10254,18 +10240,40 @@ class InventoryService:
                     EquipmentCheckTemplate.id == CheckTemplateCompartment.template_id,
                 )
                 .where(
-                    CheckTemplateItem.inventory_item_id.in_(ids),
+                    linked_to(ids),
                     EquipmentCheckTemplate.organization_id == org,
-                    EquipmentCheckTemplate.is_active.is_(True),
+                    in_supply_use(),
                 )
             )
         ).all()
+        placed = [
+            row
+            for row in only(
+                await PublishedChecklists(self.db).as_published(
+                    [(item, str(tid)) for item, tid, _ in found]
+                ),
+                found,
+            )
+            if str(row[0].inventory_item_id) in ids
+        ]
         if not placed:
             return []
         today = await resolve_org_today(self.db, org)
-        recalled = await self.recalled_lot_keys(org, ids)
         aboard = await TruckStockService(self.db).expand(
             org, [(item, str(tid), on) for item, tid, on in placed]
+        )
+        recalled = await self.recalled_lot_keys(
+            org,
+            {
+                *ids,
+                *(
+                    str(lot.inventory_item_id)
+                    for held in aboard.values()
+                    for position in held
+                    for lot in position.deployed_lots
+                    if lot.inventory_item_id
+                ),
+            },
         )
 
         counted: List[Tuple[Tuple[str, Optional[str]], str, int, bool]] = []
@@ -10283,7 +10291,11 @@ class InventoryService:
                     int(lot.quantity)
                     for lot in lots
                     if (lot.expiration_date is None or lot.expiration_date >= today)
-                    and (item_id, lot_key(lot.lot_number)) not in recalled
+                    and (
+                        str(lot.inventory_item_id or item_id),
+                        lot_key(lot.lot_number),
+                    )
+                    not in recalled
                 )
                 counted.append((*key, in_date, False))
                 continue

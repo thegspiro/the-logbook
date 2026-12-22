@@ -744,13 +744,13 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
       {
         path: '/inventory/checklists',
         label: 'Fleet board',
-        anyPermission: ['inventory.check_view', 'scheduling.manage'],
+        permission: 'inventory.check_view',
         module: 'inventory',
       },
       {
         path: '/inventory/checklists/apparatus/:apparatusId',
         label: 'Apparatus check detail',
-        anyPermission: ['inventory.check_view', 'scheduling.manage'],
+        permission: 'inventory.check_view',
         module: 'inventory',
       },
       {

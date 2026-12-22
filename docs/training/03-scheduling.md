@@ -1231,13 +1231,10 @@ A shift reminder carries the shift's full briefing: your crew by position, the
 apparatus, and the start-of-shift checklists assigned to it, or a line saying
 _"No equipment checklists are assigned for this shift."_
 
-> **Check it yourself (EC2-40, decided, not yet built).** The reminder goes
-> to everyone on the shift except those who declined or were cancelled, so a
-> member whose assignment is still pending, or who was marked a no-show, is
-> reminded and listed on the crew roster the others receive. Only assigned or
-> confirmed members can submit the shift's checks. The owner decided on
-> 2026-12-15 that pending members will still be reminded, and no-shows will
-> be neither reminded nor listed.
+The reminder goes to everyone on the shift except members who declined, were
+cancelled or were marked a no-show _(2026-12-22)_. The crew list in it leaves
+the same members out. A member whose assignment is still pending is reminded,
+but only assigned or confirmed members can submit the shift's checks.
 
 ![The notification inbox with a shift reminder expanded — the crew by position, the apparatus checklists, and a View Shift button — between collapsed cards showing only a summary line](./images/03-97-shift-reminder-expanded.png)
 

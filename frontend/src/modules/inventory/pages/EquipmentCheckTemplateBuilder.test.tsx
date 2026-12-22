@@ -1607,7 +1607,8 @@ describe('EquipmentCheckTemplateBuilder remaining mutation regressions', () => {
     await waitFor(() =>
       expect(updateEquipmentCheckTemplate).toHaveBeenLastCalledWith(
         'template-1',
-        expect.objectContaining({ is_active: false })
+        // Marked as an edit: the supply views stay on the published version.
+        expect.objectContaining({ is_active: false, draft_edit: true })
       )
     );
     await user.click(screen.getByRole('button', { name: 'Publish' }));

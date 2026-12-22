@@ -84,6 +84,8 @@ from app.utils.email_providers import (
     connection_identity,
     normalize_stored_platform,
 )
+from app.utils.phone_numbers import validate_member_phone
+from app.utils.website_address import validate_website
 
 router = APIRouter()
 
@@ -2019,6 +2021,20 @@ async def update_organization_profile(
     update_data = updates.model_dump(
         exclude_unset=True, exclude={"mailing_address", "physical_address"}
     )
+
+    # Checked here rather than on the schema because a value sent back exactly
+    # as stored is accepted: the Settings screen sends the whole profile.
+    for field, label, check in (
+        ("phone", "Phone", validate_member_phone),
+        ("website", "Website", validate_website),
+    ):
+        if field in update_data:
+            try:
+                update_data[field] = check(update_data[field], getattr(org, field))
+            except ValueError as e:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST, detail=f"{label}: {e}"
+                ) from e
 
     # A new logo goes through the same validation onboarding applies: PNG or
     # JPEG only, bounded size and dimensions, re-encoded to strip anything

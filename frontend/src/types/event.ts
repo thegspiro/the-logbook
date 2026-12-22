@@ -176,10 +176,14 @@ export interface Event {
    * queue (1-based). Position is null unless the caller is waitlisted. */
   waitlist_count?: number | null;
   user_waitlist_position?: number | null;
+  /** The viewer's seat on this apparatus night, as "Officer on E-1", or null. */
+  user_crew_seat?: string | null;
   /** True when the caller is waitlisted with a party larger than the event
    * holds. Promotion passes such a party over, so they have no position and
    * must not be told a spot will open for them. */
   user_waitlist_exceeds_capacity?: boolean;
+  /** Waiting with guests on an event that no longer takes them. */
+  user_waitlist_held_for_guests?: boolean;
   /** Seats taken. See EventListItem.occupied_seats. */
   occupied_seats?: number | null;
 
@@ -724,6 +728,8 @@ export interface QRCheckInData {
   check_in_end: string;
   is_valid: boolean;
   can_check_in: boolean;
+  /** The event is over, so a member still checked in is not asked to check out. */
+  has_ended?: boolean | undefined;
   location?: string | undefined;
   location_id?: string | undefined;
   location_name?: string | undefined;

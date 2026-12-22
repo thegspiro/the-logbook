@@ -545,9 +545,9 @@ officers.
 | Page                                             | URL                                          | Permission                                                              |
 | ------------------------------------------------ | -------------------------------------------- | ----------------------------------------------------------------------- |
 | My checklists (the checks you owe)               | `/inventory/checklists/my`                   | none — every member                                                     |
-| Fleet readiness board                            | `/inventory/checklists`                      | `inventory.check_view` or `scheduling.manage`                           |
+| Fleet readiness board                            | `/inventory/checklists`                      | `inventory.check_view`                                                  |
 | Check log (expected vs. actual)                  | `/inventory/checklists/log`                  | `inventory.check_submit`, `inventory.check_view` or `scheduling.manage` |
-| One apparatus's checks                           | `/inventory/checklists/apparatus/{id}`       | `inventory.check_view` or `scheduling.manage`                           |
+| One apparatus's checks                           | `/inventory/checklists/apparatus/{id}`       | `inventory.check_view`                                                  |
 | Apparatus inventory (standing view of one truck) | `/inventory/checklists/apparatus-inventory`  | `inventory.check_submit`, `inventory.check_view` or `inventory.view`    |
 | Checklists admin (the list itself)               | `/inventory/admin/checklists`                | `inventory.check_manage`                                                |
 | Checklist builder (new)                          | `/inventory/admin/checklists/templates/new`  | `inventory.check_manage`                                                |
@@ -556,13 +556,9 @@ officers.
 | Expiring on apparatus                            | `/inventory/admin/checklists/supply`         | `inventory.check_view` or `inventory.manage`                            |
 | Checklist settings                               | `/inventory/admin/checklists/settings`       | `settings.manage` or `organization.update_settings`                     |
 
-The fleet board, one-apparatus page and dashboard "Fleet readiness" card admit
-`scheduling.manage`, but `GET /equipment-checks/fleet` requires
-`inventory.check_view` only, so a `scheduling.manage`-only role (the seeded
-President) opens the board and is told readiness could not be loaded (EC2-36
-in `KNOWN_LIMITATIONS.md`; owner decision 2026-12-15, not yet built: drop
-`scheduling.manage` from the routes and the card, so `inventory.check_view`
-owns the board).
+The fleet board, the one-apparatus page and the "Fleet readiness" card need
+`inventory.check_view`, the permission `GET /equipment-checks/fleet` requires.
+Holding only `scheduling.manage` (the seeded President) does not open them.
 
 The API lives under `/api/v1/equipment-checks` and is gated on the
 **Inventory** module.
@@ -622,10 +618,19 @@ resolves by apparatus.
   when it reaches none.
 - **Editing a live checklist unpublishes it**; the builder shows a banner
   with **Publish now** and asks before leaving. The supply overview, Expiring
-  on Apparatus and the weekly supply email filter on active checklists, so the
-  truck's stock is unreported until it is republished (EC2-41; decided 2026-12-15, not yet built: the supply views read the last published version).
-- **Cloning** copies each item's `serial_number`, `lot_number`,
-  `has_expiration` and `expiration_date` from the source truck (EC2-37; decided 2026-12-15, not yet built: a clone clears serial, lot and expiry).
+  on Apparatus and the weekly supply email go on reading the version last
+  published (EC2-41, 2026-12-22): `equipment_check_templates.published_items`
+  holds each line's name, link and targets, written on publish by
+  `services/published_checklists.py`; counts, lots and dates are read live.
+  `is_active: false` without `draft_edit: true` takes a checklist out of use
+  and clears it.
+- **Lots are the record of what is aboard** _(2026-12-22)_. A position's own
+  `lot_number` and `expiration_date` are cleared once a lot is recorded there
+  (EC2-38), and each deployed lot carries its own `inventory_item_id`, which a
+  recall is matched on after the position is linked elsewhere (EC2-39).
+- **Cloning** a checklist or a compartment copies each item's configuration and
+  leaves `serial_number`, `lot_number` and `expiration_date` empty (EC2-37,
+  2026-12-22).
 - **Submission key.** `EquipmentCheckForm` keeps one `client_submission_id`
   across retries of an identical payload until the server has the check or the
   offline queue holds it, so a retried standalone check matches the replay
@@ -649,7 +654,8 @@ resolves by apparatus.
   checklist**, and a check that took an item out of service counts as
   expected and completed.
 - **Finishing a draft.** `complete_incomplete_check` (`PUT
-/checks/{id}/complete`) updates the apparatus deficiency flag and sends the
+/checks/{id}/complete`) updates the apparatus deficiency flag (a pass clears it only
+  when no checklist's latest check on that truck has an open finding, EC2-20) and sends the
   failure alert exactly as a first submit does, from the shared
   `_failure_alert_items` (2026-11-26). Any failed or out-of-service line alerts
   and flags on every path, including a check still `incomplete` and a

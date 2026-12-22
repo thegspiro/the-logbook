@@ -8,7 +8,7 @@ Supports fire engines, ambulances, utility vehicles, and custom apparatus types.
 import enum
 from datetime import date, datetime
 from decimal import Decimal
-from typing import TYPE_CHECKING, Any, Optional
+from typing import TYPE_CHECKING, Any, Optional, Union
 
 from sqlalchemy import (
     JSON,
@@ -25,6 +25,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    event,
 )
 from sqlalchemy.orm import Mapped, backref, mapped_column, relationship
 from sqlalchemy.sql import func
@@ -2388,6 +2389,14 @@ class EquipmentCheckTemplate(Base):
     content_revision: Mapped[int] = mapped_column(
         Integer, default=1, server_default="1", nullable=False
     )
+    # What each line said when this checklist was last published, by item id
+    # (services/published_checklists.py). The supply views read it while an
+    # edit has the checklist off the crews' list (EC2-41). NULL: never
+    # published, or taken out of use on purpose. Deferred, because only those
+    # views want it and it is as long as the checklist.
+    published_items: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON(none_as_null=True), nullable=True, deferred=True
+    )
 
     created_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
@@ -2870,6 +2879,11 @@ class CheckItemTruckStock(Base):
         String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
     restock_note: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    # A lot has been recorded on this truck here, so the checklist's own lot
+    # and date no longer stand in for the truck's (EC2-38).
+    lots_recorded: Mapped[bool] = mapped_column(
+        Boolean, default=False, nullable=False, server_default="0"
+    )
 
     created_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
@@ -2946,6 +2960,15 @@ class CheckItemDeployedLot(Base):
         ForeignKey("inventory_lots.id", ondelete="SET NULL"),
         nullable=True,
     )
+    # The catalog item these units are, which a recall is matched on. Kept
+    # here because the position can be linked to a different item, or to none,
+    # while they are still aboard (EC2-39). NULL: read the position's link.
+    inventory_item_id: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey("inventory_items.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
 
     lot_number: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
     expiration_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
@@ -2977,3 +3000,29 @@ class CheckItemDeployedLot(Base):
             f"<CheckItemDeployedLot(item={self.template_item_id}, "
             f"lot={self.lot_number}, qty={self.quantity})>"
         )
+
+
+def _retire_own_lot_and_date(
+    holder: Union[CheckTemplateItem, CheckItemTruckStock],
+    lot: CheckItemDeployedLot,
+    _initiator: Any,
+) -> None:
+    """A position's own lot and date end where its lots begin (EC2-38).
+
+    They describe the units aboard before any lot was recorded. Left in place
+    they came back as the answer once the last lot was used or removed, so an
+    empty bracket was listed as expiring. Listening on the collection covers
+    every way a lot is added or taken off.
+    """
+    holder.lot_number = None
+    holder.expiration_date = None
+    if isinstance(holder, CheckItemTruckStock):
+        holder.lots_recorded = True
+
+
+for _lots_aboard in (
+    CheckTemplateItem.deployed_lots,
+    CheckItemTruckStock.deployed_lots,
+):
+    event.listen(_lots_aboard, "append", _retire_own_lot_and_date)
+    event.listen(_lots_aboard, "remove", _retire_own_lot_and_date)

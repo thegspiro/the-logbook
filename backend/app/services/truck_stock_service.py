@@ -28,6 +28,7 @@ from app.models.apparatus import (
 )
 from app.models.training import Shift, ShiftTemplateEquipmentCheck
 from app.services.equipment_readiness_service import EquipmentReadinessService
+from app.services.published_checklists import Line, PublishedLine
 
 _STOCK_FIELDS = frozenset(
     {
@@ -46,7 +47,7 @@ _COUNT_FIELDS = (
     "restock_reported_by",
     "restock_note",
 )
-# The checklist's own value stands until this truck records one.
+# The checklist's own value stands until this truck records one, or a lot.
 _STOCK_OR_ITEM_FIELDS = frozenset({"lot_number", "expiration_date"})
 
 
@@ -61,7 +62,7 @@ class TruckPosition:
 
     def __init__(
         self,
-        item: CheckTemplateItem,
+        item: Line,
         stock: CheckItemTruckStock,
         apparatus_id: str,
         apparatus_name: Optional[str] = None,
@@ -76,7 +77,9 @@ class TruckPosition:
             return getattr(self.stock, name)
         if name in _STOCK_OR_ITEM_FIELDS:
             own = getattr(self.stock, name)
-            return own if own is not None else getattr(self.item, name)
+            if own is not None or self.stock.lots_recorded:
+                return own
+            return getattr(self.item, name)
         if name == "has_expiration":
             return bool(
                 self.item.has_expiration
@@ -96,7 +99,7 @@ class TruckPosition:
             setattr(self.item, name, value)
 
 
-Position = Union[CheckTemplateItem, TruckPosition]
+Position = Union[CheckTemplateItem, PublishedLine, TruckPosition]
 # (checklist item id, apparatus id), the apparatus only on a shared checklist.
 PositionKey = Tuple[str, Optional[str]]
 
@@ -259,7 +262,7 @@ class TruckStockService:
                 setattr(target, name, getattr(source, name))
             for name in _STOCK_OR_ITEM_FIELDS:
                 own = getattr(source, name)
-                if shared or own is not None:
+                if shared or own is not None or stock.lots_recorded:
                     setattr(target, name, own)
             # Core, not the relationships: each side deletes a lot taken out
             # of its collection. The target's old lots are out of date; what
@@ -319,7 +322,7 @@ class TruckStockService:
     async def for_trucks(
         self,
         organization_id: str,
-        items: Iterable[CheckTemplateItem],
+        items: Iterable[Line],
         trucks: Dict[str, Optional[str]],
     ) -> Dict[Tuple[str, str], TruckPosition]:
         """Positions to read, by (item id, apparatus id).
@@ -357,13 +360,16 @@ class TruckStockService:
     ) -> Dict[str, Dict[str, Optional[str]]]:
         """``{template id: {apparatus id: name}}`` for shared checklists.
 
-        The trucks each published shared checklist is offered to, those of its
+        Published ones, and those being edited since, which the supply views
+        still read (EC2-41). The trucks each is offered to, those of its
         type with no checklist of their own, and any truck that carries stock
         recorded on it. A shift template can name a shared checklist for any
         truck, whatever its type and whether or not it has its own.
         """
         readiness = EquipmentReadinessService(self.db)
-        by_apparatus, by_type, by_id = await readiness._load_templates(organization_id)
+        by_apparatus, by_type, by_id = await readiness._load_templates(
+            organization_id, supply_use=True
+        )
         shared = {tid for tid, tmpl in by_id.items() if not tmpl.apparatus_id}
         if not shared:
             return {}
@@ -479,7 +485,7 @@ class TruckStockService:
     async def expand(
         self,
         organization_id: str,
-        placed: Sequence[Tuple[CheckTemplateItem, str, Optional[str]]],
+        placed: Sequence[Tuple[Line, str, Optional[str]]],
     ) -> Dict[str, List[Position]]:
         """``{item id: positions}``, one per truck for a shared checklist.
 
@@ -490,7 +496,7 @@ class TruckStockService:
         trucks: Dict[str, Dict[str, Optional[str]]] = {}
         if any(not apparatus_id for _, _, apparatus_id in placed):
             trucks = await self.trucks_by_checklist(organization_id)
-        shared: Dict[str, List[CheckTemplateItem]] = {}
+        shared: Dict[str, List[Line]] = {}
         for item, template_id, apparatus_id in placed:
             if not apparatus_id and trucks.get(str(template_id)):
                 shared.setdefault(str(template_id), []).append(item)

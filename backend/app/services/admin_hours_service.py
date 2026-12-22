@@ -107,6 +107,10 @@ def _require_utc(dt: datetime, field: str) -> datetime:
     return dt.astimezone(timezone.utc)
 
 
+def _utc_or_none(dt: Optional[datetime]) -> Optional[datetime]:
+    return _ensure_utc(dt) if dt is not None else None
+
+
 def mapping_effect(event_type: Optional[str]) -> Dict[str, Any]:
     """Whether a mapping can credit anything, for the settings screen.
 
@@ -146,10 +150,7 @@ def _cap_over_limit(
         return False
     entry.clock_out_at = clock_in + max_duration
     entry.duration_minutes = int(max_hours * 60)
-    entry.description = (
-        f"{entry.description + ' — ' if entry.description else ''}"
-        f"Auto-closed: exceeded {max_hours}h session limit"
-    )
+    entry.system_note = f"Auto-closed: exceeded {max_hours}h session limit"
     entry.status = AdminHoursEntryStatus.PENDING
     return True
 
@@ -694,10 +695,7 @@ class AdminHoursService:
         entry.duration_minutes = int(duration.total_seconds() / 60)
 
         # Force-ended sessions go to pending for review
-        entry.description = (
-            f"{entry.description + ' — ' if entry.description else ''}"
-            f"Session ended by admin"
-        )
+        entry.system_note = "Session ended by admin"
         entry.status = AdminHoursEntryStatus.PENDING
         await self.db.flush()
         await self.db.refresh(entry, ["created_at", "updated_at"])
@@ -1184,6 +1182,10 @@ class AdminHoursService:
         previous decision is cleared, because the officer's rejection applied
         to hours that no longer exist. Returns the entry and whether it was
         resubmitted.
+
+        Changing the times of a session the member did not type in by hand
+        marks it, so the reviewer does not read the new times as the clock's
+        (owner decision AH2-2). The mark stays, even if the times are put back.
         """
         entry = await self._get_own_open_entry(entry_id, organization_id, user_id)
 
@@ -1196,6 +1198,10 @@ class AdminHoursService:
                 "Ask an officer to correct the attendance instead."
             )
 
+        times_before = (
+            _utc_or_none(entry.clock_in_at),
+            _utc_or_none(entry.clock_out_at),
+        )
         await self._apply_entry_edits(
             entry,
             organization_id,
@@ -1204,6 +1210,15 @@ class AdminHoursService:
             description=description,
             category_id=category_id,
         )
+        times_after = (
+            _utc_or_none(entry.clock_in_at),
+            _utc_or_none(entry.clock_out_at),
+        )
+        if (
+            entry.entry_method != AdminHoursEntryMethod.MANUAL
+            and times_after != times_before
+        ):
+            entry.times_changed_by_member = True
 
         resubmitted = entry.status == AdminHoursEntryStatus.REJECTED
         if resubmitted:
@@ -1652,10 +1667,12 @@ class AdminHoursService:
                 "Status",
                 "Approved By",
                 "Description",
-                # Last, so a sheet that reads the columns by position keeps
+                # Added at the end, as anything new is, so a sheet that reads the columns by position keeps
                 # working. "Method" says how it was entered; this says whether
                 # it came from an import or from The Logbook itself.
                 "Source",
+                "System Note",
+                "Times Changed By Member",
             ]
         )
         yield writer.drain()
@@ -1715,6 +1732,8 @@ class AdminHoursService:
                             else entry.description or ""
                         ),
                         label_for(admin_hours_imported(entry.entry_method)),
+                        entry.system_note or "",
+                        "Yes" if entry.times_changed_by_member else "",
                     ]
                 )
             yield writer.drain()
@@ -1910,6 +1929,8 @@ class AdminHoursService:
             "clock_out_at": entry.clock_out_at,
             "duration_minutes": entry.duration_minutes,
             "description": entry.description,
+            "system_note": entry.system_note,
+            "times_changed_by_member": entry.times_changed_by_member,
             "entry_method": (
                 entry.entry_method.value if entry.entry_method else "manual"
             ),

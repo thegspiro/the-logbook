@@ -35,6 +35,13 @@ export interface CSVImportResponse {
   errors: CSVImportRowError[];
 }
 
+export interface BulkAddAttendeesResult {
+  created_count: number;
+  /** Members left alone because they had already answered. */
+  skipped_count: number;
+  errors: Array<{ user_id: string; error: string }>;
+}
+
 export const eventService = {
   /**
    * Get all events with optional filtering
@@ -51,6 +58,8 @@ export const eventService = {
       mandatory_only?: boolean;
       /** A series' first event: lists that series alone. */
       recurrence_series_id?: string;
+      /** Most recent first, to page back through past events. */
+      newest_first?: boolean;
       skip?: number;
       limit?: number;
     },
@@ -498,15 +507,11 @@ export const eventService = {
   /**
    * Bulk-add multiple attendees to an event (manager action)
    */
-  async bulkAddAttendees(
-    eventId: string,
-    userIds: string[],
-    status?: string
-  ): Promise<{ created_count: number; errors: Array<{ user_id: string; error: string }> }> {
-    const response = await api.post<{ created_count: number; errors: Array<{ user_id: string; error: string }> }>(
-      `/events/${eventId}/bulk-add-attendees`,
-      { user_ids: userIds, status: status || 'going' }
-    );
+  async bulkAddAttendees(eventId: string, userIds: string[], status?: string): Promise<BulkAddAttendeesResult> {
+    const response = await api.post<BulkAddAttendeesResult>(`/events/${eventId}/bulk-add-attendees`, {
+      user_ids: userIds,
+      status: status || 'going',
+    });
     return response.data;
   },
 

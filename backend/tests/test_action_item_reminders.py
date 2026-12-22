@@ -110,7 +110,7 @@ class TestMinutesActionItemReminder:
         assert await _notification_count(db_session, assignee.id) == 1
 
 
-async def _minutes_item(db, status: str, item_status: str):
+async def _minutes_item(db, status: str, item_status: str, carried: bool = False):
     org = await _make_org(db)
     assignee = await _make_user(db, org)
     minutes = MeetingMinutes(
@@ -132,6 +132,16 @@ async def _minutes_item(db, status: str, item_status: str):
         ),
         status=item_status,
     )
+    if carried:
+        original = ActionItem(
+            minutes_id=minutes.id,
+            description="Order new hose",
+            status=item_status,
+            carried_forward_at=datetime.now(timezone.utc),
+        )
+        db.add(original)
+        await db.flush()
+        item.carried_from_id = original.id
     db.add(item)
     await db.flush()
     db.expunge(minutes)
@@ -151,6 +161,14 @@ class TestWhichMinutesItemsAreReminded:
         )
         await run_action_item_reminders(db_session)
         assert await _notification_count(db_session, assignee.id) == 0
+
+    async def test_an_item_carried_into_a_draft_is_reminded(self, db_session):
+        """It was a commitment in the minutes it came from (MM6-21)."""
+        assignee = await _minutes_item(
+            db_session, "draft", MinutesActionItemStatus.PENDING.value, carried=True
+        )
+        await run_action_item_reminders(db_session)
+        assert await _notification_count(db_session, assignee.id) == 1
 
     async def test_an_overdue_item_on_approved_minutes_is_reminded(self, db_session):
         assignee = await _minutes_item(

@@ -7,7 +7,7 @@
 
 import React, { useState, useCallback } from 'react';
 import { Link } from 'react-router';
-import { Plus, Pencil, Trash2, QrCode, Clock, AlertTriangle, Download } from 'lucide-react';
+import { Plus, Pencil, RotateCcw, Trash2, QrCode, Clock, AlertTriangle, Download } from 'lucide-react';
 import { useAdminHoursStore } from '../store/adminHoursStore';
 import { adminHoursEntryService, adminHoursSeedService } from '../services/api';
 import type { AdminHoursCategory, AdminHoursCategoryCreate, AdminHoursCategoryUpdate } from '../types';
@@ -178,6 +178,16 @@ const CategoriesTab: React.FC<CategoriesTabProps> = ({ onDataReload }) => {
     }
   };
 
+  const handleReactivate = (cat: AdminHoursCategory) =>
+    run(async () => {
+      try {
+        await updateCategory(cat.id, { is_active: true });
+        toast.success('Category reactivated');
+      } catch {
+        // error handled by store
+      }
+    });
+
   const startEdit = (cat: AdminHoursCategory) => {
     // The last category's refusals are not this one's.
     setFieldErrors({});
@@ -346,6 +356,20 @@ const CategoriesTab: React.FC<CategoriesTabProps> = ({ onDataReload }) => {
                 >
                   <Pencil className="h-4 w-4" />
                 </button>
+                {!cat.isActive && (
+                  <button
+                    onClick={() => {
+                      void handleReactivate(cat);
+                    }}
+                    type="button"
+                    disabled={busy}
+                    className="text-theme-text-secondary touch-target-phone p-2 transition hover:text-green-600"
+                    title="Reactivate"
+                    aria-label={`Reactivate ${cat.name}`}
+                  >
+                    <RotateCcw className="h-4 w-4" />
+                  </button>
+                )}
                 {cat.isActive && (
                   <button
                     onClick={() => {

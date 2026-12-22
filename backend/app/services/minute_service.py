@@ -6,7 +6,7 @@ Business logic for meeting minutes management.
 
 import copy
 from datetime import datetime, time, timezone
-from typing import List, Optional, Tuple
+from typing import Any, List, Optional, Tuple
 from uuid import UUID
 
 from fastapi import HTTPException
@@ -39,6 +39,7 @@ from app.models.minute import (
     MinutesAttachment,
     MinutesMeetingType,
     MinutesPublicCopy,
+    MinutesRevision,
     MinutesStatus,
     MinutesTemplate,
     Motion,
@@ -107,6 +108,20 @@ def member_visible_conditions() -> tuple:
         ),
         MeetingMinutes.meeting_type != MinutesMeetingType.EXECUTIVE.value,
     )
+
+
+def member_facing_title(minutes: MeetingMinutes) -> Optional[str]:
+    """What an assignee who does not manage minutes is told their action item
+    came from: the title, or ``None`` for minutes ``member_visible_conditions``
+    keeps from them. A carried item reaches its assignee while the minutes it
+    was carried to are a draft, and an executive session's at any stage.
+    """
+    executive = minutes.meeting_type == MinutesMeetingType.EXECUTIVE.value
+    circulated = minutes.status in (
+        MinutesStatus.SUBMITTED.value,
+        MinutesStatus.APPROVED.value,
+    )
+    return minutes.title if circulated and not executive else None
 
 
 # The newest minutes read by one archive search. Section text is JSON and is
@@ -1163,6 +1178,34 @@ class MinuteService:
         result = await self.db.execute(query)
         return list(result.scalars().all())
 
+    async def _refuse_type_change_once_approved(
+        self, minutes: MeetingMinutes, update_data: dict[str, Any]
+    ) -> None:
+        """The meeting type is settled by the first approval (MM7-8).
+
+        Executive minutes could otherwise be reopened, retyped as a business
+        meeting and approved again, which published them to the members they
+        were closed to.
+        """
+        wanted = update_data.get("meeting_type")
+        if wanted is None or getattr(wanted, "value", wanted) == getattr(
+            minutes.meeting_type, "value", minutes.meeting_type
+        ):
+            return
+        approved_before = await self.db.scalar(
+            select(MinutesRevision.id)
+            .where(
+                MinutesRevision.minutes_id == str(minutes.id),
+                MinutesRevision.organization_id == str(minutes.organization_id),
+            )
+            .limit(1)
+        )
+        if approved_before:
+            raise ValueError(
+                "The meeting type cannot be changed once a version of these "
+                "minutes has been approved."
+            )
+
     async def update_minutes(
         self, minutes_id: str, organization_id: UUID | str, data: MinutesUpdate
     ) -> Optional[MeetingMinutes]:
@@ -1195,6 +1238,8 @@ class MinuteService:
                     "Reload to see their changes, then make yours again."
                 ),
             )
+
+        await self._refuse_type_change_once_approved(minutes, update_data)
 
         # Clear event_id if empty string
         if "event_id" in update_data and not update_data["event_id"]:

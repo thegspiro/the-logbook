@@ -619,7 +619,8 @@ class EventRSVP(Base):
         Integer, nullable=False, default=0, server_default="0"
     )  # Number of additional guests
     # Crew, not audience (owner decision, 2026-11-21): set while the member
-    # holds a role on the signup sheet that staffs this outreach event. The
+    # holds a role on the signup sheet that staffs this outreach event, or a
+    # seat on the apparatus night's crew (AP2-22). The
     # member takes no attendee seat — the sheet's role counts cap the crew —
     # though any guests they bring still do. See ``rsvp_seats``.
     is_volunteer: Mapped[bool] = mapped_column(
@@ -716,11 +717,7 @@ class EventRSVP(Base):
         # endpoint can audit it. Declared only for the type checker: an annotation
         # SQLAlchemy sees would have to be mapped.
         was_update: bool
-        # Likewise not a column: manager_add_attendee flags a response that
-        # gave up Going seats on a capped event, for a caller filling the
-        # waitlist once after several changes.
-        freed_seats: bool
-        # Nor this: override_rsvp_attendance added the member with the times.
+        # Nor is this: override_rsvp_attendance added the member with the times.
         was_added: bool
 
     __table_args__ = (

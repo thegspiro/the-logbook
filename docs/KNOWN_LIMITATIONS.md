@@ -862,7 +862,7 @@ An installation can now publish a website for its department's community
   way to the next; past 50 it reads "Showing the newest 50 of N posts". An
   older post stays on the website, but nobody can edit, unpublish or delete it
   without the API. **The decision:** add paging to the screen, or accept it
-  for a department that will rarely pass 50 posts. ✅ **Owner decision 2026-12-16: add a Load more control to the screen.** Recorded, not yet built.
+  for a department that will rarely pass 50 posts. ✅ **Owner decision 2026-12-16: add a Load more control to the screen.** Built 2026-12-22 (#5582).
 
 ### What would reopen this
 
@@ -1364,7 +1364,7 @@ correction to wording. The guides describe what the server does.
   allowed answers include Maybe. **Decision needed:** whether Maybe should
   withdraw the request (change the server) or leave it (narrow the warning to
   Going and the waitlist). Guides 02 and 04 follow the server.
-  ✅ **Owner decision 2026-12-22: Maybe leaves the request pending; the warning is narrowed to Going and the waitlist.** Recorded, not yet built.
+  ✅ **Owner decision 2026-12-22: Maybe leaves the request pending; the warning is narrowed to Going and the waitlist.** Built 2026-12-22 (#5586).
 - **Scheduled reminder delivery is not atomic with its database stamp.**
   Event reminders, post-shift validation, and end-of-shift summaries commit
   their delivery stamps per event or shift, so a later item cannot roll back
@@ -1399,7 +1399,7 @@ item below is a process gap.
   for `axe-core` `4.14.1` (or `>4.14.0` until upstream fixes it), or adapt the
   sweep to 4.14.1's undecidable results. ✅ **Owner decision 2026-12-15:
   add a Dependabot `ignore` for `axe-core` versions above 4.14.0, lifted once
-  upstream fixes it.** Recorded, not yet built.
+  upstream fixes it.** Built 2026-12-22 (#5582).
 
 ## Found by the December 2 – 3 Documentation Pass (2026-12-03)
 
@@ -4838,7 +4838,7 @@ says whether one will be. Two questions are open:
 - **Should a membership number be required when numbering is off?** If so, the rule belongs on `POST /users`, so that both paths and any API caller meet it.
 - **What happens to members already stored without one?** They can be found by a query and given numbers from each profile; no bulk assignment was checked.
 
-✅ **Owner decision 2026-12-15: a membership number is optional everywhere when automatic numbering is off.** Add Member stops requiring one, matching import and `POST /users`. No members are stored, so nothing needs numbering. Recorded, not yet built.
+✅ **Owner decision 2026-12-15: a membership number is optional everywhere when automatic numbering is off.** Add Member stops requiring one, matching import and `POST /users`. No members are stored, so nothing needs numbering. Built 2026-12-22 (#5582).
 
 ## Department Contact Details — Settings Stores Them However They Are Typed (W06-6, 2026-11-08)
 
@@ -4863,7 +4863,7 @@ Three questions are open, the same three as the emergency-contact entry below:
 - **Refuse a bad value, or save it and flag the field** under the 2026-11-05 forms decision?
 - **What happens to values already stored?**
 
-✅ **Owner decision 2026-12-15: the Settings path applies the onboarding website check and the W04-7 phone rule, and refuses a bad value.** No installation exists, so no stored values need settling. Recorded, not yet built.
+✅ **Owner decision 2026-12-15: the Settings path applies the onboarding website check and the W04-7 phone rule, and refuses a bad value.** No installation exists, so no stored values need settling. Built 2026-12-22 (#5582).
 
 ## Emergency Contacts — The Phone Has No Format Check (W04-12, 2026-11-08)
 
@@ -4882,7 +4882,7 @@ member. Three questions are open:
 - **What happens to contacts already stored?** They are encrypted (`emergency_contacts` is an encrypted column), so finding bad ones means decrypting each.
 - **Follow the 2026-11-05 forms decision?** A contact with a bad phone could be kept and flagged rather than refused.
 
-✅ **Owner decision 2026-12-15: the W04-7 rule applies to emergency-contact phones, and a bad number is refused.** No contacts are stored, so none need checking. Recorded, not yet built.
+✅ **Owner decision 2026-12-15: the W04-7 rule applies to emergency-contact phones, and a bad number is refused.** No contacts are stored, so none need checking. Built 2026-12-22 (#5582).
 
 ## Suggestion Boxes — What Anonymity Does and Does Not Cover (2026-09-23)
 
@@ -12047,7 +12047,7 @@ log but does not move the vehicle), or refuse a lower one outright. Either
 needs a way through for a replaced or corrected odometer, such as an officer
 override on the apparatus edit.
 
-✅ **Owner decision 2026-12-15: a status change also only ever raises the reading; lowering it takes an officer on the apparatus edit, with a reason, audited.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: a status change also only ever raises the reading; lowering it takes an officer on the apparatus edit, with a reason, audited.** Built 2026-12-22 (#5583).
 
 ### AP2-14 — Re-activating a former member's operator record skips the current-member check
 
@@ -12061,7 +12061,7 @@ notes and dates on them can still be corrected.
 counts as a new certification, and so refuses a former member the way adding
 one does.
 
-✅ **Owner decision 2026-12-15: setting an operator record back to active or certified refuses a member who is not current, as adding one does.** Notes and dates stay editable. Recorded, not yet built.
+✅ **Owner decision 2026-12-15: setting an operator record back to active or certified refuses a member who is not current, as adding one does.** Notes and dates stay editable. Built 2026-12-22 (#5583).
 
 ### AP2-15 — Apparatus custom-field definitions are stored and never read
 
@@ -12207,7 +12207,7 @@ manager's open count includes it.
 **The decision:** show the carried copy to its assignee from the moment it is
 carried, or keep reminding about the original until the copy is approved.
 
-✅ **Owner decision 2026-12-16: a carried-forward copy is shown and reminded to its assignee from the moment it is carried.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: a carried-forward copy is shown and reminded to its assignee from the moment it is carried.** Built 2026-12-22 (#5586).
 
 ### MM6-22 — Reminders that can repeat
 
@@ -12252,7 +12252,7 @@ service.
 **The decision:** one rule for both, most likely the board's (the flag clears
 only when every checklist's latest check is free of open findings).
 
-✅ **Owner decision 2026-12-15: the fleet board's rule for both: the flag clears only when every checklist's latest check is free of open findings.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: the fleet board's rule for both: the flag clears only when every checklist's latest check is free of open findings.** Built 2026-12-22 (#5583).
 
 ### EC2-21 — Completing a check twice at once
 
@@ -12658,7 +12658,7 @@ suspension.
 **The decision:** limit the restore status to what the status before the drop
 allows, or keep leave as an allowed restore.
 
-✅ **Owner decision 2026-12-15: leave stays an allowed undo-drop restore, including after a suspension.** The code comment saying undo-drop must not launder a suspension is to be corrected to match. Recorded, not yet built.
+✅ **Owner decision 2026-12-15: leave stays an allowed undo-drop restore, including after a suspension.** The code comment saying undo-drop must not launder a suspension is to be corrected to match. Built 2026-12-22 (#5582).
 
 ### ORU2-9 — Position counts include deleted members
 
@@ -12668,7 +12668,7 @@ members.
 
 **The decision:** whether deleted members should be counted or listed at all.
 
-✅ **Owner decision 2026-12-15: deleted members are left out** of position counts, holder lists and the delete warning. Recorded, not yet built.
+✅ **Owner decision 2026-12-15: deleted members are left out** of position counts, holder lists and the delete warning. Built 2026-12-22 (#5582).
 
 ### ORU2-10 — Two member totals
 
@@ -12996,7 +12996,12 @@ same check-out is refused.
 **The decision:** whether check-out is allowed after the window closes, and
 capping the measured time at the event's end either way.
 
-✅ **Owner decision 2026-12-16: no self check-out after a window event ends, and measured time is capped at the event's end.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: no self check-out after a window event ends, and measured time is capped at the event's end.** Built 2026-12-22 (#5586).
+
+Until an officer records the actual end, "ended" is the scheduled end. When a
+window event runs late and its later end is recorded afterwards, a member who
+left between the two is credited to the later one, because their tap was
+refused. Correct those members' times on the event page.
 
 ### EV2-10 — Self check-in needs no presence
 
@@ -13018,7 +13023,7 @@ promotes the waitlist when it moves someone off "going".
 **The decision:** skip existing responses as documented, or document the
 overwrite (and promote after it).
 
-✅ **Owner decision 2026-12-16: bulk add skips members who already responded, as documented.** Recorded, not yet built. #5317 (EV2-90, merged the same day) took the other option meanwhile: bulk add still overwrites an existing response and now moves the waitlist after it, so building this decision will reverse part of that change.
+✅ **Owner decision 2026-12-16: bulk add skips members who already responded, as documented.** Built 2026-12-22 (#5586). #5317 (EV2-90, merged the same day) took the other option meanwhile: bulk add still overwrites an existing response and now moves the waitlist after it, so building this decision will reverse part of that change.
 
 ### EV2-12 — The Past view shows the oldest past events
 
@@ -13029,7 +13034,7 @@ in that mode shows recent months empty.
 **The decision:** a newest-first sort on `/events` (or paging) for the Past
 view; there is no frontend-only fix.
 
-✅ **Owner decision 2026-12-16: the Past view sorts newest first on the server, with paging.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: the Past view sorts newest first on the server, with paging.** Built 2026-12-22 (#5586).
 
 ### EV2-13 — Record Times fills in the scheduled end
 
@@ -13040,7 +13045,7 @@ start closes check-in and locks attendance.
 **The decision:** pre-fill the end only once the event is over (or has a
 recorded end), if that matches how officers use it.
 
-✅ **Owner decision 2026-12-16: Record Times pre-fills the end only once the event is over or has a recorded end.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: Record Times pre-fills the end only once the event is over or has a recorded end.** Built 2026-12-22 (#5586).
 
 ### EV2-14 — A cancelled event has no header actions
 
@@ -13050,7 +13055,7 @@ hidden from the list by default.
 **The decision:** whether Delete and Duplicate should stay available on a
 cancelled event.
 
-✅ **Owner decision 2026-12-16: a cancelled event offers Delete and Duplicate;** editing stays off. Recorded, not yet built.
+✅ **Owner decision 2026-12-16: a cancelled event offers Delete and Duplicate;** editing stays off. Built 2026-12-22 (#5586).
 
 ## Admin Hours — Decisions From App Review B15 Pass 6 (2026-11-26)
 
@@ -13071,7 +13076,7 @@ but the review screen does not show the audit.
 mark such an edit as manual, or keep system notes out of the description the
 member can edit.
 
-✅ **Owner decision 2026-12-16: system notes are kept apart from the editable description, and a member's time edit marks the entry as manually changed for the reviewer.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: system notes are kept apart from the editable description, and a member's time edit marks the entry as manually changed for the reviewer.** Built 2026-12-22 (#5599).
 
 ### AH2-3 — A category with no session limit approves a session of any length
 
@@ -13108,7 +13113,7 @@ accepts it.
 
 **The decision:** add a Reactivate action, or keep retirement one-way.
 
-✅ **Owner decision 2026-12-16: add a Reactivate action.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: add a Reactivate action.** Built 2026-12-22 (#5582).
 
 ## Reports & Analytics — Decisions From App Review B16 Pass 6 (2026-11-26)
 
@@ -14016,7 +14021,7 @@ the event's waitlist.
 **The decision:** whether a crew seat should count as a volunteer RSVP, and
 whether a released seat should be offered to the waitlist.
 
-✅ **Owner decision 2026-12-15: a seated crew member's RSVP counts as a volunteer RSVP, and a released seat is offered to the event's waitlist.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: a seated crew member's RSVP counts as a volunteer RSVP, and a released seat is offered to the event's waitlist.** Built 2026-12-22 (#5583).
 
 ### AP2-23 — A member can hold seats on two overlapping nights
 
@@ -14026,7 +14031,7 @@ units at the same time on different events.
 **The decision:** whether overlapping crew seats should be refused, and whether
 an officer can override that.
 
-✅ **Owner decision 2026-12-15: overlapping crew seats are refused, with an officer override.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: overlapping crew seats are refused, with an officer override.** Built 2026-12-22 (#5583).
 
 ### AP2-24 — The RSVP screen does not know about crew seats
 
@@ -14036,7 +14041,7 @@ can end up counted twice.
 **The decision:** whether the RSVP screen should show the seat in place of
 asking.
 
-✅ **Owner decision 2026-12-15: the RSVP screen shows the member's seat in place of asking.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: the RSVP screen shows the member's seat in place of asking.** Built 2026-12-22 (#5583).
 
 ### AP2-25 — A member can leave their seat after the night has ended
 
@@ -14046,7 +14051,7 @@ themselves from the record of who rode after the night is over.
 **The decision:** whether leaving should end at the night's start or end, the
 same as claiming.
 
-✅ **Owner decision 2026-12-15: leaving a seat closes at the night's start, the same as claiming.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: leaving a seat closes at the night's start, the same as claiming.** Built 2026-12-22 (#5583).
 
 ## Apparatus — Decisions From App Review B2 Pass 8 (2026-12-04)
 
@@ -14079,7 +14084,7 @@ that sets one up never receives a report (pitfall #19).
 **The decision:** build the scheduled sender, or retire the configs and their
 routes.
 
-✅ **Owner decision 2026-12-16: retire the apparatus report configs and their routes.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: retire the apparatus report configs and their routes.** Built 2026-12-22 (#5583). The unused table is still there; dropping it deletes data, so it waits for the owner.
 
 ### AP2-50 — Maintenance records and component notes are deleted with no trace
 
@@ -14100,7 +14105,7 @@ multi-select would mislabel a test print or drop a vehicle.
 **The decision:** have the preview return each item's id, a change to the
 shared label service and every module that prints labels.
 
-✅ **Owner decision 2026-12-16: the label preview returns each item's id, in the shared label service, for every module.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: the label preview returns each item's id, in the shared label service, for every module.** Built 2026-12-22 (#5583).
 
 ## Facilities — Decisions From App Review B4 Pass 9 (2026-12-10)
 
@@ -14604,7 +14609,7 @@ the start date is "no earlier than". (b) A start date that does not fit the
 pattern is refused, and the form says which day would. Daily, weekly,
 every-two-weeks and same-date patterns are unaffected either way.
 
-✅ **Owner decision 2026-12-16: a series start means "no earlier than" (the first fitting date), and the yearly step is fixed.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: a series start means "no earlier than" (the first fitting date), and the yearly step is fixed.** Built 2026-12-22 (#5586).
 
 ### EV2-83 (MED) — A member who checks in without a Going answer is counted three different ways
 
@@ -14699,7 +14704,7 @@ time. An officer's check-in after the start is stored as the scheduled start,
 so every such row counts as zero minutes and pulls the average toward the
 start.
 
-✅ **Owner decision 2026-12-16: Check-in Rate is check-ins over Going for ended events, pooled; the officer check-in time is fixed for the minutes-before average.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: Check-in Rate is check-ins over Going for ended events, pooled; the officer check-in time is fixed for the minutes-before average.** Built 2026-12-22 (#5586).
 
 ### EV2-90 (LOW) — Add a member could free or queue a seat without the waitlist following
 
@@ -14777,7 +14782,7 @@ passes. The default event length in settings is already limited to 30 days.
 **The decision:** whether an event's own length should have the same limit,
 or another.
 
-✅ **Owner decision 2026-12-16: an event's own length is capped at 30 days, the same limit as the default-length setting.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: an event's own length is capped at 30 days, the same limit as the default-length setting.** Built 2026-12-22 (#5586).
 
 ### EV2-98 (LOW) — An attendance correction is not held to the event it is for
 
@@ -14886,7 +14891,7 @@ them, (a) hold it on the waitlist until the member changes their response, or
 (b) admit the member alone and drop the guests. And whether Promote should be
 refused on a draft.
 
-✅ **Owner decision 2026-12-16: a party with guests stays on the waitlist after guests are turned off; Promote is refused on a draft.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: a party with guests stays on the waitlist after guests are turned off; Promote is refused on a draft.** Built 2026-12-22 (#5586).
 
 ### EV2-81 (LOW) — Two first RSVPs to different capped events can deadlock
 
@@ -15122,7 +15127,7 @@ and the reverse. The only effect is on that member's own reminder.
 **The decision:** refuse an event of the other type on each route, or leave
 both routes accepting either.
 
-✅ **Owner decision 2026-12-16: each declined-without-asking route refuses the other event type.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: each declined-without-asking route refuses the other event type.** Built 2026-12-22 (#5586).
 
 ### EV2-59 (LOW) — A series decline asks to be excused from one session only
 
@@ -15163,7 +15168,7 @@ because setting one up before publishing may be intended.
 **The decision:** refuse to open a sheet for a draft, or keep the shift hidden
 until the event is published.
 
-✅ **Owner decision 2026-12-16: signups may be opened on a draft event, and stay hidden from members until it is published.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: signups may be opened on a draft event, and stay hidden from members until it is published.** Built 2026-12-22 (#5586).
 
 ### EV2-39 (LOW) — Event-change notices reach members who have left
 
@@ -15191,7 +15196,7 @@ the officer has started typing by then, the input is lost.
 **The decision:** skip the template once the form has changed, or show the
 form only after the template has loaded.
 
-✅ **Owner decision 2026-12-16: a template link shows the form only once the template has loaded.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: a template link shows the form only once the template has loaded.** Built 2026-12-22 (#5586).
 
 ### EV2-41 (LOW) — The edit form sends back the event's custom fields as loaded
 
@@ -15204,7 +15209,7 @@ fields was not traced, so leaving them out is a decision.
 **The decision:** send `custom_fields` only when the form changes them, or
 keep them as part of the save.
 
-✅ **Owner decision 2026-12-16: saving sends custom fields only when the form changed them,** as EV2-34 did for attachments. Recorded, not yet built.
+✅ **Owner decision 2026-12-16: saving sends custom fields only when the form changed them,** as EV2-34 did for attachments. Built 2026-12-22 (#5586).
 
 ## Compliance & Skills — Decisions From App Review B22 Pass 8 (2026-12-05)
 
@@ -15376,7 +15381,7 @@ row can summarise a long period.
 **The decision:** a per-row ceiling (and what it is), or a preview warning
 above a threshold that the importer must acknowledge.
 
-✅ **Owner decision 2026-12-16: the preview flags a row over 1,000 hours for the importer to confirm, and refuses a row over 10,000 hours.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: the preview flags a row over 1,000 hours for the importer to confirm, and refuses a row over 10,000 hours.** Built 2026-12-22 (#5582).
 
 ### AH2-28 (LOW) — An event-hour mapping's event type is not checked
 
@@ -15388,7 +15393,7 @@ audited, and then never matches an event.
 **The decision:** restrict `event_type` to the `EventType` values (and decide
 what `custom_category` may hold), or only add the length limits.
 
-✅ **Owner decision 2026-12-16: `event_type` must be one of the department's event types, and `custom_category` gets a length limit.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: `event_type` must be one of the department's event types, and `custom_category` gets a length limit.** Built 2026-12-22 (#5582).
 
 ### AH2-29 (LOW) — The admin-hours free-text fields have no length limit
 
@@ -15399,7 +15404,7 @@ The historical import already truncates to 5,000 characters.
 
 **The decision:** the limit. A limit refuses input that is accepted today.
 
-✅ **Owner decision 2026-12-16: 5,000 characters on the description, rejection reason and category description,** matching the import. Recorded, not yet built.
+✅ **Owner decision 2026-12-16: 5,000 characters on the description, rejection reason and category description,** matching the import. Built 2026-12-22 (#5582).
 
 ## Grants & Fundraising — Decisions From App Review B14 Pass 9 (2026-12-10)
 
@@ -16572,7 +16577,7 @@ the retyped minutes themselves are a choice someone made.
 **The decision:** whether the type may change once a version has been approved,
 and if so whether moving away from executive needs a stated reason.
 
-✅ **Owner decision 2026-12-16: the meeting type is locked once any version of the minutes is approved.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: the meeting type is locked once any version of the minutes is approved.** Built 2026-12-22 (#5586).
 
 ### MM7-9 — A meeting's waiver list shows waivers that no longer count
 
@@ -16584,7 +16589,7 @@ therefore says "waived" for a member the dashboard counts as present.
 **The decision:** whether the list should mark such a waiver as superseded, by
 the same rule the tally uses.
 
-✅ **Owner decision 2026-12-16: the waiver list marks a waiver superseded by the tally's rule.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: the waiver list marks a waiver superseded by the tally's rule.** Built 2026-12-22 (#5586).
 
 ### MM7-10 — A decline reminder is not resent after the session moves
 
@@ -16596,7 +16601,7 @@ session".
 **The decision:** confirm the rule holds across a reschedule, or key the
 reminder on the deadline.
 
-✅ **Owner decision 2026-12-16: the decline reminder is keyed on the deadline;** a reschedule sends a fresh one. Recorded, not yet built.
+✅ **Owner decision 2026-12-16: the decline reminder is keyed on the deadline;** a reschedule sends a fresh one. Built 2026-12-22 (#5599). A member who chose not to ask is asked again too when the session moves.
 
 ## Elections — Decisions From App Review B5 Pass 8 (2026-11-30)
 
@@ -16852,7 +16857,7 @@ empty fleet (EC2-31, EC2-34), but the role still cannot see the board.
 **The decision:** drop `scheduling.manage` from the routes and the card, or
 have the endpoints accept it.
 
-✅ **Owner decision 2026-12-15: drop `scheduling.manage` from the routes and the card;** `inventory.check_view` owns the board. Recorded, not yet built.
+✅ **Owner decision 2026-12-15: drop `scheduling.manage` from the routes and the card;** `inventory.check_view` owns the board. Built 2026-12-22 (#5583).
 
 ### EC2-37 — Cloning a checklist copies one truck's identity onto another
 
@@ -16866,7 +16871,7 @@ date.
 configuration, and whether cloning a compartment inside one checklist does the
 same.
 
-✅ **Owner decision 2026-12-15: a clone clears the per-unit fields (serial, lot, expiry) and keeps only the configuration, compartment clones included.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: a clone clears the per-unit fields (serial, lot, expiry) and keeps only the configuration, compartment clones included.** Built 2026-12-22 (#5583).
 
 ### EC2-38 — A used-up or corrected lot leaves a phantom expiry date
 
@@ -16880,7 +16885,7 @@ item's own `expiration_date`, which `_soonest_expiration` falls back to.
 **The decision:** keep the item's date in step with its lots, or stop using it
 as a fallback once any lot has existed.
 
-✅ **Owner decision 2026-12-15: stop using the item's own date as a fallback once any lot has existed.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: stop using the item's own date as a fallback once any lot has existed.** Built 2026-12-22 (#5599).
 
 ### EC2-39 — Re-linking or unlinking a catalog item hides lots from recall
 
@@ -16893,7 +16898,7 @@ ordering.
 **The decision:** refuse to re-link or unlink while lots are aboard, or key
 recall on the lot's own catalog item.
 
-✅ **Owner decision 2026-12-15: key recall on the lot's own catalog item.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: key recall on the lot's own catalog item.** Built 2026-12-22 (#5599).
 
 ### EC2-40 — Pending and no-show assignees are reminded
 
@@ -16903,7 +16908,7 @@ Submitting a check refuses anyone not assigned or confirmed.
 
 **The decision:** whether pending members should be reminded.
 
-✅ **Owner decision 2026-12-15: pending assignees are reminded; no-shows are not reminded or listed.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: pending assignees are reminded; no-shows are not reminded or listed.** Built 2026-12-22 (#5583).
 
 ### EC2-41 — An edit hides the truck's stock from the supply officer
 
@@ -16915,7 +16920,7 @@ truck disappears until someone republishes.
 **The decision:** whether the supply views should read the last published
 version, or count a draft's stock.
 
-✅ **Owner decision 2026-12-15: the supply views read the last published version.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: the supply views read the last published version.** Built 2026-12-22 (#5599). An item deleted in the edit leaves the supply views at once, because its count and lots go with it.
 
 ## Reports & Analytics — Decisions From App Review B16 Pass 7 (2026-12-01)
 
