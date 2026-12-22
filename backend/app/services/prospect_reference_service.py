@@ -254,6 +254,18 @@ class ProspectReferenceService:
     ) -> None:
         if not reference.step_id or reference.outcome not in ANSWERED_OUTCOMES:
             return
+        # Counted here because the stage's own check may not be: with "Require
+        # all references before advancing" off, it lets a coordinator go early,
+        # and would let the first answer move the applicant too.
+        progress = await self.stage_progress(
+            str(reference.prospect_id), organization_id
+        )
+        if (
+            progress is None
+            or progress["step_id"] != str(reference.step_id)
+            or not progress["complete"]
+        ):
+            return
         from app.services.membership_pipeline_service import MembershipPipelineService
 
         await MembershipPipelineService(self.db).try_auto_advance_step(

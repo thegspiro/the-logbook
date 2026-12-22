@@ -193,6 +193,19 @@ class TestAutoAdvance:
         assert res.status_code == 200, res.text
         assert await _stage(db_session, w) == w.after_id
 
+    async def test_it_waits_for_all_of_them_when_a_manual_move_need_not(
+        self, db_session
+    ):
+        """The two boxes are separate: letting a coordinator move somebody
+        early does not make the first answer move them."""
+        w = await _setup(
+            db_session, auto_advance=True, require_all_before_advance=False
+        )
+        await _call(db_session, w.coordinator, "POST", w.path, json=_answer("A"))
+        assert await _stage(db_session, w) == w.stage_id
+        await _call(db_session, w.coordinator, "POST", w.path, json=_answer("B"))
+        assert await _stage(db_session, w) == w.after_id
+
     async def test_an_unfavorable_reference_waits_for_a_person(self, db_session):
         w = await _setup(db_session, auto_advance=True)
         await _call(
