@@ -1,0 +1,56 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/23-inventory-manager-guide.md — EPISODE 14",
+  "series": "The Inventory Manager's Guide",
+  "chapter": "Episode 14",
+  "title": "Let It Go",
+  "callout": "Your write-off? Somebody else's signature.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Retire what is worn out",
+      "say": "Every storeroom has a shelf of things that are broken, but nobody wants to be the one to throw them out. That's you now."
+    },
+    {
+      "id": "retire",
+      "say": "If it's worn out, retire it. Tick it on the items list, and choose Retire."
+    },
+    {
+      "id": "stays",
+      "say": "It comes off the active list, but the record stays. You can still find it by filtering for retired items. If somebody still has it signed out, it won't let you. Get it back first."
+    },
+    {
+      "id": "lost",
+      "section": "Lost or stolen",
+      "say": "If it's gone, don't retire it. Say what happened. Tick it, choose Change Status, and pick lost or stolen."
+    },
+    {
+      "id": "tell",
+      "say": "If it was stolen, or it was expensive, tell your chief too. The Logbook doesn't file the police report or the insurance claim.",
+      "speak": "If it was stolen, or it was expensive, tell your chief too. The Log Book doesn't file the police report or the insurance claim."
+    },
+    {
+      "id": "queue",
+      "section": "Write-offs",
+      "say": "Then there's the Write-Offs page. When gear is turned in and it isn't worth fixing, whoever receives it can send it here for a decision."
+    },
+    {
+      "id": "review",
+      "say": "Read the reason, check what it's worth and who had it, and write a note. You can't skip the note. Then approve it, or deny it."
+    },
+    {
+      "id": "second",
+      "say": "Let somebody else approve the ones you sent in yourself. The Logbook doesn't stop you. Do it anyway. When you're the one who controls the stock, a second signature protects you.",
+      "speak": "Let somebody else approve the ones you sent in yourself. The Log Book doesn't stop you. Do it anyway. When you're the one who controls the stock, a second signature protects you."
+    }
+  ]
+}

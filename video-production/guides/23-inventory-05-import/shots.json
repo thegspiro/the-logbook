@@ -1,0 +1,51 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/23-inventory-manager-guide.md — EPISODE 5",
+  "series": "The Inventory Manager's Guide",
+  "chapter": "Episode 5",
+  "title": "Bring In the Old Spreadsheet",
+  "callout": "Fix it in the file first. Then import.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "The old spreadsheet",
+      "say": "Somebody before you kept a spreadsheet. It's messy, but it's a hundred hours of work, and you're not going to retype it."
+    },
+    {
+      "id": "template",
+      "say": "Under Setup and Tools, open Import, and download the template. Copy your columns into it. Only the name is required, but bring over the serial numbers, the category and the quantity if you have them. Save it as a CSV file."
+    },
+    {
+      "id": "check",
+      "section": "Let it check your work",
+      "say": "Choose your file, and wait a second. The Logbook checks every row before it saves anything. It tells you which ones it would skip, and why.",
+      "speak": "Choose your file, and wait a second. The Log Book checks every row before it saves anything. It tells you which ones it would skip, and why."
+    },
+    {
+      "id": "why",
+      "say": "This one has no name. That serial number is in there twice. Fix them in the spreadsheet, choose the file again, and then import."
+    },
+    {
+      "id": "warning",
+      "say": "Watch the warnings, too. If your file says Helmet, and your category is called Helmets, the item comes in with no category at all."
+    },
+    {
+      "id": "several",
+      "section": "A short list",
+      "say": "For a short list, you don't need a file. Use Add Several on the items list, and paste one item per line."
+    },
+    {
+      "id": "double",
+      "say": "If you already have one by that name, it gets skipped, so you can't double it up by accident. And try five rows before you try five hundred."
+    }
+  ]
+}
