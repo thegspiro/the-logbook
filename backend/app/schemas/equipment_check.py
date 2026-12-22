@@ -1018,6 +1018,13 @@ class ApparatusInventoryCompartment(BaseModel):
     items: List[ApparatusInventoryItem] = []
 
 
+class ChecklistApparatusOption(BaseModel):
+    """One apparatus a shared checklist can be filled in for."""
+
+    id: str
+    name: str
+
+
 class ApparatusInventoryResponse(BaseModel):
     """What an apparatus is carrying right now.
 

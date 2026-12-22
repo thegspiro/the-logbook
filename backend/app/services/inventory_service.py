@@ -44,7 +44,6 @@ from sqlalchemy.sql import Select
 
 from app.core.audit import log_audit_event
 from app.models.apparatus import (
-    CheckItemDeployedLot,
     CheckTemplateCompartment,
     CheckTemplateItem,
     EquipmentCheckTemplate,
@@ -9714,14 +9713,14 @@ class InventoryService:
 
     async def uncounted_positions(
         self, organization_id: str, item_ids: List[str]
-    ) -> Dict[str, List[str]]:
-        """``{item_id: [position ids]}`` for the positions no crew has counted.
+    ) -> Dict[str, List[Tuple[str, Optional[str]]]]:
+        """``{item_id: [positions]}`` for the positions no crew has counted.
 
         The positions ``apparatus_ready_stock`` tallies as ``uncounted``, by
         the same rule, so the list a screen offers to count holds exactly the
         positions its "uncounted" figure says there are.
         """
-        found: Dict[str, List[str]] = {}
+        found: Dict[str, List[Tuple[str, Optional[str]]]] = {}
         for position_id, item_id, _units, uncounted in await self._ready_positions(
             organization_id, item_ids
         ):
@@ -9780,8 +9779,12 @@ class InventoryService:
 
     async def _ready_positions(
         self, organization_id: str, item_ids: List[str]
-    ) -> List[Tuple[str, str, int, bool]]:
-        """``(position_id, item_id, in-date units, uncounted)`` per position.
+    ) -> List[Tuple[Tuple[str, Optional[str]], str, int, bool]]:
+        """``(position, item_id, in-date units, uncounted)`` per position.
+
+        ``position`` is (checklist item id, apparatus id). The apparatus is
+        given only on a checklist several share, where each truck carries its
+        own stock at that item (EC2-49).
 
         Every position on an active checklist template linked to one of the
         items. A position counts the way ``EquipmentCheckService._on_truck``
@@ -9796,17 +9799,15 @@ class InventoryService:
         if not ids:
             return []
         org = str(organization_id)
-        positions = (
+        # Imported here: the truck stock and readiness services import this one.
+        from app.services.truck_stock_service import TruckPosition, TruckStockService
+
+        placed = (
             await self.db.execute(
                 select(
-                    CheckTemplateItem.id,
-                    CheckTemplateItem.inventory_item_id,
-                    CheckTemplateItem.quantity_on_truck,
-                    CheckTemplateItem.required_quantity,
-                    CheckTemplateItem.expected_quantity,
-                    CheckTemplateItem.has_expiration,
-                    CheckTemplateItem.expiration_date,
-                    CheckTemplateItem.lot_number,
+                    CheckTemplateItem,
+                    EquipmentCheckTemplate.id,
+                    EquipmentCheckTemplate.apparatus_id,
                 )
                 .join(
                     CheckTemplateCompartment,
@@ -9823,68 +9824,53 @@ class InventoryService:
                 )
             )
         ).all()
-        if not positions:
+        if not placed:
             return []
         today = await resolve_org_today(self.db, org)
-        lot_rows = (
-            await self.db.execute(
-                select(
-                    CheckItemDeployedLot.template_item_id,
-                    CheckItemDeployedLot.quantity,
-                    CheckItemDeployedLot.expiration_date,
-                    CheckItemDeployedLot.lot_number,
-                ).where(
-                    CheckItemDeployedLot.organization_id == org,
-                    CheckItemDeployedLot.template_item_id.in_(
-                        [p[0] for p in positions]
-                    ),
-                    CheckItemDeployedLot.quantity > 0,
-                )
-            )
-        ).all()
         recalled = await self.recalled_lot_keys(org, ids)
-        lots: Dict[str, List[Tuple[int, Optional[date], Optional[str]]]] = {}
-        for position_id, quantity, expires, number in lot_rows:
-            lots.setdefault(str(position_id), []).append(
-                (int(quantity), expires, number)
-            )
+        aboard = await TruckStockService(self.db).expand(
+            org, [(item, str(tid), on) for item, tid, on in placed]
+        )
 
-        counted: List[Tuple[str, str, int, bool]] = []
-        for (
-            position_id,
-            item_id,
-            on_truck,
-            required,
-            expected,
-            has_expiration,
-            expires,
-            position_lot,
-        ) in positions:
-            key = (str(position_id), str(item_id))
-            aboard = lots.get(str(position_id))
-            if aboard:
+        counted: List[Tuple[Tuple[str, Optional[str]], str, int, bool]] = []
+        for position in (p for item, _, _ in placed for p in aboard[str(item.id)]):
+            item_id = str(position.inventory_item_id)
+            truck = (
+                str(position.apparatus_id)
+                if isinstance(position, TruckPosition)
+                else None
+            )
+            key = ((str(position.id), truck), item_id)
+            lots = [lot for lot in position.deployed_lots if lot.quantity > 0]
+            if lots:
                 in_date = sum(
-                    qty
-                    for qty, when, number in aboard
-                    if (when is None or when >= today)
-                    and (str(item_id), lot_key(number)) not in recalled
+                    int(lot.quantity)
+                    for lot in lots
+                    if (lot.expiration_date is None or lot.expiration_date >= today)
+                    and (item_id, lot_key(lot.lot_number)) not in recalled
                 )
                 counted.append((*key, in_date, False))
                 continue
             # The position's own date and lot cover every unit when no lot is
             # recorded; past the date, or under a recall, nothing aboard is
             # usable.
-            if has_expiration and expires is not None and expires < today:
+            expires = position.expiration_date if position.has_expiration else None
+            if expires is not None and expires < today:
                 counted.append((*key, 0, False))
                 continue
-            if position_lot and (str(item_id), lot_key(position_lot)) in recalled:
+            if (
+                position.lot_number
+                and (item_id, lot_key(position.lot_number)) in recalled
+            ):
                 counted.append((*key, 0, False))
                 continue
-            if on_truck is not None:
-                counted.append((*key, int(on_truck), False))
+            if position.quantity_on_truck is not None:
+                counted.append((*key, int(position.quantity_on_truck), False))
                 continue
             # Par, as _target_quantity resolves it: the larger of the two.
-            target = max(required or 0, expected or 0)
+            target = max(
+                position.required_quantity or 0, position.expected_quantity or 0
+            )
             counted.append((*key, int(target), bool(target)))
         return counted
 

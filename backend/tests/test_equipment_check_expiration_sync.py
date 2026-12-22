@@ -28,6 +28,7 @@ from app.services.equipment_check_service import (
     EquipmentCheckService,
 )
 from app.services.inventory_service import InventoryService
+from app.services.truck_stock_service import TruckStockService
 from tests.clock_support import reread_each_test
 
 
@@ -64,7 +65,10 @@ def mock_db():
 
 @pytest.fixture
 def service(mock_db):
-    return EquipmentCheckService(mock_db)
+    service = EquipmentCheckService(mock_db)
+    # A checklist written for one apparatus; test_truck_stock.py covers shared.
+    service._is_shared = AsyncMock(return_value=False)
+    return service
 
 
 def _template_item(**kwargs) -> CheckTemplateItem:
@@ -955,6 +959,8 @@ class TestUpdateDeployedLotAuthorization:
     def _wire(mock_db, item):
         result = MagicMock()
         result.first.return_value = (item, "tmpl-1")
+        # Not a checklist several trucks share.
+        mock_db.scalar = AsyncMock(return_value=None)
         mock_db.execute = AsyncMock(return_value=result)
         mock_db.flush = AsyncMock()
         mock_db.add = MagicMock()
@@ -1137,6 +1143,13 @@ class TestUnitLabels:
 
 class TestApparatusInventory:
     """The standing view: what a truck carries, read at any hour, no check."""
+
+    @pytest.fixture(autouse=True)
+    def _no_shared_checklists(self, monkeypatch):
+        """test_truck_stock.py covers a truck whose checklist others share."""
+        monkeypatch.setattr(
+            TruckStockService, "trucks_by_checklist", AsyncMock(return_value={})
+        )
 
     def _wire(self, mock_db, rows, units=(), apparatus=MagicMock(id="app-1")):
         """Rows first, then the unit-label lookup that follows it."""
@@ -1469,8 +1482,12 @@ class TestItemDeployments:
         assert result[0]["is_expired"] is True
 
     async def test_untracked_expiration_is_not_reported_as_expired(
-        self, service, mock_db
+        self, service, mock_db, monkeypatch
     ):
+        # No engine in the fleet yet, so the row is the type's.
+        monkeypatch.setattr(
+            TruckStockService, "trucks_by_checklist", AsyncMock(return_value={})
+        )
         item = _template_item(has_expiration=False)
         template = MagicMock(id="tmpl-1", apparatus_id=None, apparatus_type="engine")
         template.name = "Engine Daily"

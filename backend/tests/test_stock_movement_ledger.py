@@ -15,6 +15,9 @@ import pytest
 from sqlalchemy import select
 
 from app.models.apparatus import (
+    Apparatus,
+    ApparatusStatus,
+    ApparatusType,
     CheckTemplateCompartment,
     CheckTemplateItem,
     EquipmentCheckTemplate,
@@ -288,8 +291,25 @@ class TestEachPathIsRecorded:
             EquipmentCheckService, "_raise_low_stock_reorder", AsyncMock()
         )
         lot = await stock.lot(6)
+        kind = ApparatusType(organization_id=stock.org.id, name="Engine", code="engine")
+        in_service = ApparatusStatus(
+            organization_id=stock.org.id, name="In Service", code="in_service"
+        )
+        stock.db.add_all([kind, in_service])
+        await stock.db.flush()
+        truck = Apparatus(
+            organization_id=stock.org.id,
+            unit_number="E1",
+            apparatus_type_id=kind.id,
+            status_id=in_service.id,
+        )
+        stock.db.add(truck)
+        await stock.db.flush()
         template = EquipmentCheckTemplate(
-            organization_id=stock.org.id, name="Engine 1", check_timing="start_of_shift"
+            organization_id=stock.org.id,
+            name="Engine 1",
+            check_timing="start_of_shift",
+            apparatus_id=truck.id,
         )
         stock.db.add(template)
         await stock.db.flush()
