@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-453 videos, 10 with a link.
+455 videos, 10 with a link.
 
 ## Generated so far
 
@@ -363,6 +363,8 @@ YouTube link; an empty one is still to upload.
 - [ ] `8jf-pay-report-by-check-vertical.mp4`: Paying an Expense Report by Check
 - [ ] `8jg-edit-budget-line-vertical.mp4`: Editing a Budget Line
 - [ ] `8jh-retire-dues-schedule-vertical.mp4`: Editing and Retiring a Dues Schedule
+- [ ] `8ji-fix-draft-report-vertical.mp4`: Fixing a Draft Expense Report
+- [ ] `8jj-reconcile-register-vertical.mp4`: Reconciling the Check Register with the Bank
 - [ ] `8k-data-export-vertical.mp4`: Download Your Whole Record
 - [ ] `8l-texts-vertical.mp4`: Not Getting Department Texts?
 - [ ] `8m-unwaive-vertical.mp4`: You Waived Dues by Mistake? Undo It
@@ -1489,6 +1491,12 @@ YouTube link; an empty one is still to upload.
 - `8jh-retire-dues-schedule-vertical.mp4`: Editing and Retiring a Dues Schedule
   - Placed in [11-finance.md](../docs/training/11-finance.md) › Dues Schedules
   - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Dues
+- `8ji-fix-draft-report-vertical.mp4`: Fixing a Draft Expense Report
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Correcting or Withdrawing a Draft Report
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Raising and approving a request
+- `8jj-reconcile-register-vertical.mp4`: Reconciling the Check Register with the Bank
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Reconciling the register with the bank
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Reports
 - `8k-data-export-vertical.mp4`: Download Your Whole Record
   - Placed in [Security-Privacy.md](../wiki/Security-Privacy.md) › Personal Data Export
   - Placed in [17-privacy-data-rights.md](../docs/training/17-privacy-data-rights.md) › Downloading Your Data

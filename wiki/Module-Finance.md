@@ -166,6 +166,9 @@ budget**, **Current budget** and the amendments.
 <!-- video: 8je-purchase-fulfilment-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 8ji-fix-draft-report-vertical.mp4 -->
+<!-- /video -->
+
 A member opens **Purchase Requests**, **Expense Reports** or **Check
 Requests → New …**, picks a budget line (the picker shows how much is left only
 to a finance viewer or manager, or the line's owner), and submits. The form's **Who will approve this** panel shows the route the request
@@ -596,6 +599,9 @@ a transaction reference cannot be recorded twice.
   payment onto their own dues.
 
 ## Reports
+
+<!-- video: 8jj-reconcile-register-vertical.mp4 -->
+<!-- /video -->
 
 **Reports** (`finance.view`) has eleven tabs, each with a CSV download and a
 **Print** view (use the browser's _Save as PDF_ for a PDF):

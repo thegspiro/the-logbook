@@ -1448,6 +1448,9 @@ Each line item on an expense report has an expense type that classifies the spen
 
 ### Correcting or Withdrawing a Draft Report
 
+<!-- video: 8ji-fix-draft-report-vertical.mp4 -->
+<!-- /video -->
+
 While an expense report is a **Draft**, its detail page lets you fix it before
 anyone is asked to approve it:
 
@@ -2651,6 +2654,9 @@ date, so a report for a past date leaves the column out rather than guess.
 > payments register.
 
 ### Reconciling the register with the bank
+
+<!-- video: 8jj-reconcile-register-vertical.mp4 -->
+<!-- /video -->
 
 Set **From** and **To** to the statement period (at most 366 days) and compare
 the register with the statement. A check written and voided in the period
