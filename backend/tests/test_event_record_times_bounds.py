@@ -54,6 +54,8 @@ def _service(event):
     db.refresh = AsyncMock()
     service = EventService(db)
     service.finalize_event_attendance = AsyncMock(return_value=(0, None))
+    # What a new start does to stored attendance: test_event_credit_owner_rules.py.
+    service._follow_actual_start = AsyncMock()
     return service
 
 

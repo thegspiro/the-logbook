@@ -168,7 +168,9 @@ Going**. The Dashboard timeline shows the badge in place of **Going** /
 **Can't**. The event's page shows the badge with a plain **Respond** button and
 no countdown. The event never appears under **Needs you**, and is not marked
 missed afterwards. For a training session, a training waiver counts the same
-way when it covers every requirement or names one the session counts toward.
+way when it covers everything, or names **every** requirement the session
+counts toward for you _(2026-12-22)_. A waiver for only some of them leaves the
+session asking for your answer, and you can still ask to be excused.
 Nothing is recorded for you: you can still answer, and once you do your answer
 shows as usual. Other event types are not affected. Reminders asking for an
 answer leave you out too (see [Event Reminders](#event-reminders)).
@@ -1016,7 +1018,7 @@ Monitoring Dashboard**. It shows:
   checked in, on average. _(2026-12-15)_ An average of exactly zero now reads
   **0m** **before event start**; it used to read **N/A**. A roster checked in
   by an officer after the start averages zero, because those check-ins are
-  recorded at the scheduled start.
+  recorded at the event's start.
 
 _(2026-11-27)_ If the dashboard cannot reach the server it keeps the last
 figures on screen and adds "Not updating: …" with the reason, then carries on
@@ -1044,6 +1046,10 @@ cancelled), **Check In** offers **Add a member**. Pick the member, enter when th
 arrived and left (prefilled with the event's actual or scheduled span), and select
 **Record attendance**. They appear on the attendance list and the approval page
 like any other correction. Times outside the event are warned about, not refused.
+_(2026-12-22)_ Times that are not on the event's day, or that run longer than the
+event did, are asked about before they save. This covers **Edit Times**, **Add a
+member** and approving an attendance request. **Save these times** keeps them;
+**Change the times** goes back to what you typed.
 _(2026-12-01)_ If the member is added but their times are refused, the form
 shows why and the attendance list now shows the member as **Going**, so try
 the times again against what is there. Before, the list was not refreshed and
@@ -1073,7 +1079,7 @@ check-out before the check-in, which the save then refuses.
 _(2026-12-20)_ The check is made against the check-in that will actually be
 credited, not only against a check-in you typed. Clearing the **Check-in
 Time** box under a check-out you set earlier, so that the member's own tap
-(credited from the scheduled start) would apply again, is refused with
+(credited from the event's start) would apply again, is refused with
 "Check-out must be after check-in" when that check-out falls at or before it. Before, the save was
 accepted and the member was credited zero minutes. Set the check-out after
 the credited check-in, or keep a check-in time of your own.
@@ -1095,8 +1101,9 @@ Check-in usually opens an hour before the event. So a member can tap their ID
 card or scan the QR code well before the event actually starts. When that
 happens:
 
-- **Their hours are credited from the event's scheduled start**, not from the
-  tap. A drill that runs 19:00–21:00 credits two hours whether the member
+- **Their hours are credited from when the event started**, not from the
+  tap. That is the actual start if one is recorded (**Record Times**), and the
+  scheduled start if not _(2026-12-22)_. A drill that runs 19:00–21:00 credits two hours whether the member
   arrived at 18:20 or at 19:00. Arriving _late_ still costs the time missed.
 - **The tap time is kept** as the true record of when they arrived.
 - The monitoring view lists everyone who tapped in before the start and how
@@ -1112,7 +1119,7 @@ the event's organizer or alternate, checks someone in from **Check In
 Members** (the **Check In** button beside the title, under it on a phone;
 before check-in opens, **More → Check In Members**) or with the **Check In**
 on a member's line under **Attendance** after the event has started, the member is credited from
-the **scheduled start**, not from the moment of the click. Working down the
+the **event's start** (the actual start if one is recorded), not from the moment of the click. Working down the
 list ten minutes in used to cost everyone near the bottom ten minutes they were
 present for. An officer checking someone in is vouching that they were there.
 
@@ -1125,7 +1132,7 @@ present for. An officer checking someone in is vouching that they were there.
   arrival. The time you actually clicked is still kept in the audit log.
 
 The dialog's own text now says this: _"Anyone you check in after it starts is
-credited from the scheduled start; use Edit Times for someone who arrived
+credited from the event's start; use Edit Times for someone who arrived
 late."_ _Screenshot: create one of the Check In Members dialog showing this
 line (the guide has no image of the dialog yet)._
 
@@ -1134,7 +1141,7 @@ is there for the other case: somebody who really **was** working before the
 event, setting up or on another task. Use **Edit Times** to set their
 check-in, and that time is credited exactly as entered.
 
-**Edit Times** opens on the **scheduled start** for an early member, because
+**Edit Times** opens on the **event's start** for an early member, because
 that is what they are credited from. Saving it unchanged changes nothing. To
 credit time before the start, set the earlier time yourself.
 
@@ -1427,7 +1434,10 @@ of **Events Administration**.
 > deadline two days before at 5:00 PM is still two days before at 5:00 PM,
 > across a daylight-saving change too. Before, it stayed where it was, so an
 > event moved a month later closed RSVPs a month early. Check the deadline
-> after moving the start if you want it somewhere else.
+> after moving the start if you want it somewhere else. _(2026-12-22)_ The same
+> happens when something else moves the event, such as rescheduling an outreach
+> request or moving a class in a cohort. A deadline at or after the start is
+> refused everywhere.
 
 > **Attaching files** _(2026-10-31)_. Files are attached from the event's own
 > page, not this form. If you can manage events, its **Overview** has an
@@ -1909,6 +1919,9 @@ they are credited nothing (for example, the check-out set to the same time as
 the check-in), the admin hours the earlier close-out credited them are
 removed when you finalize again. Before, the old credit stayed. An entry an
 officer has already edited by hand in Admin Hours is left alone.
+_(2026-12-22)_ The same applies when the event's type changes or its admin hours
+mapping is removed. An entry an officer had **approved** is not removed: it goes
+back to **Pending** with a note, so somebody decides.
 
 **A change refused because attendance is finalized** says so in one sentence:
 _"Attendance for this event has been finalized, so … is no longer available.
@@ -2300,6 +2313,10 @@ the events list. On any occurrence's page:
 - A change to the time **moves** each later occurrence by the same amount, in
   your department's clock time, and gives it the new length.
 - An RSVP deadline keeps the same lead time before each occurrence's start.
+- _(2026-12-22)_ **Members are told once.** A change to the title, time or
+  location sends each member who has not declined one notification and one
+  email for the whole series, listing the dates they answered for. Drafts and
+  dates already over are left out, and a change to anything else tells nobody.
 - Leaving the time alone leaves every date where it was, including
   occurrences you had moved one by one.
 - _(2026-11-21)_ A time change is refused when members are already checked in

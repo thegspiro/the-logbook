@@ -1491,7 +1491,7 @@ are open, and the guides describe the behaviour as it stands.
   _all_ of them. A member can see **On leave** while the card still offers
   **Request to be excused** without the warning. **Decision:** which rule is
   right. The other should then call it.
-  ✅ **Owner decision 2026-12-16: **On leave** only when the waiver covers every requirement the session counts toward; `event_leave` calls the waiver card's rule.** Recorded, not yet built.
+  ✅ **Owner decision 2026-12-16: **On leave** only when the waiver covers every requirement the session counts toward; `event_leave` calls the waiver card's rule.** _(Built 2026-12-22.)_ Only requirements that grade the member count, as on the card. Missed mandatory events keeps its own rule (owner decision 2026-11-08): a waiver naming any one of the session's requirements takes it off that list.
 - **The event page shows On leave on a cancelled or ended event.** The
   dashboard and the events list do not. It is cosmetic, but the screens
   disagree.
@@ -12850,7 +12850,7 @@ after). Training credit is withdrawn in the same case; admin hours are not.
 **The decision inside it:** whether an entry a supervisor already approved may
 be removed this way, or should go back to review.
 
-✅ **Owner decision 2026-12-16: re-finalizing withdraws admin hours no longer earned;** an approved entry goes back to Pending with a note. Recorded, not yet built.
+✅ **Owner decision 2026-12-16: re-finalizing withdraws admin hours no longer earned;** an approved entry goes back to Pending with a note. _(Built 2026-12-22.)_ `withdraw_unearned_event_entries` runs when attendance is finalized again: an entry an officer approved returns to Pending saying why; one nobody approved is removed. An entry already sent back is left alone.
 
 ### EV2-8 — Changing an event's capacity and the waitlist
 
@@ -14558,7 +14558,7 @@ credit. An officer who checks a member in after the start is recorded at the
 scheduled start (owner decision, 2026-11-16), which (a) would also need to
 follow.
 
-✅ **Owner decision 2026-12-16: (a): credit runs from the recorded actual start; self check-outs, officer check-ins and the signup-sheet mirror are recomputed from it.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: (a): credit runs from the recorded actual start; self check-outs, officer check-ins and the signup-sheet mirror are recomputed from it.** _(Built 2026-12-22.)_ `credit_start` in `volunteer_setup.py` is the one reading of it. Recording a later or earlier start moves the check-ins stored at the old one. A volunteer asked to set up early still counts from the time they were asked to arrive. Already finalized events are not re-credited.
 
 ### EV2-86 (LOW/MED) — The dashboard's "Check-in Rate" counts answers that cannot be check-ins
 
@@ -14635,7 +14635,7 @@ dozens for each member. The alternatives are one notice per member for the
 series ("Tuesday drills now start at 6pm, from 12 January"), or a notice for
 the next occurrence only.
 
-✅ **Owner decision 2026-12-16: a "this and future events" edit sends one notice per affected member for the series.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: a "this and future events" edit sends one notice per affected member for the series.** _(Built 2026-12-22.)_ One bell and one email each, naming the dates the member answered for. Drafts, dates already over and members who declined are left out.
 
 ### EV2-95 (MED) — "Remind everyone" reminded members on leave
 
@@ -14670,7 +14670,7 @@ of hours for a two-hour drill, and nothing on the page questions it.
 the event's length, warn and let the officer confirm, or leave corrections
 free as they are.
 
-✅ **Owner decision 2026-12-16: a correction whose times fall outside the event's day, or run longer than the event, needs the officer to confirm before it saves.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: a correction whose times fall outside the event's day, or run longer than the event, needs the officer to confirm before it saves.** _(Built 2026-12-22.)_ Edit Times and approving an attendance request answer 409 `correction_outside_event`; the screen asks, and saves with `confirm_outside_event`. The event is measured from the earlier of its scheduled and actual starts to the later of its two ends.
 
 ### EV2-99 (LOW/MED) — Moving one event's start can leave its RSVP deadline behind
 
@@ -14686,7 +14686,7 @@ only a new start leaves the stored deadline where it was, and so does
 rescheduling an outreach request whose event is already on the calendar. The
 API also accepts a deadline after the start; only the form refuses one.
 
-✅ **Owner decision 2026-12-16: the API matches the form: a new start carries the RSVP deadline the same distance (outreach reschedules included), and a deadline after the start is refused.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: the API matches the form: a new start carries the RSVP deadline the same distance (outreach reschedules included), and a deadline after the start is refused.** _(Built 2026-12-22.)_ Series edits follow the same rule for each date, and so do creating an event and creating a series. A late deadline stored before this does not refuse an edit that leaves both times alone.
 
 ### EV2-101 (LOW) — The request lead time was saved on every keystroke
 

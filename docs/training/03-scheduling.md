@@ -763,7 +763,8 @@ toward a shift requirement. This applies to sheets worked before the change
 too, so a member's shift hours can drop on upgrade; their outreach hours
 appear in Admin Hours once the event is ended, or once an officer has
 [credited past outreach sheets](#crediting-past-outreach-sheets). Hours
-credit from the event's scheduled start, as any event check-in does, so set
+credit from the event's start (the actual start if one is recorded), as any
+event check-in does, so set
 an early arrival right with **Edit Times** on the event.
 
 You see **Signed up for shift**, and the shift appears on **My Shifts**,

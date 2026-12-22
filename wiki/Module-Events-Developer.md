@@ -114,10 +114,12 @@ carry a derived `user_on_leave` (default `false`, never stored), set by
 `services/event_leave.py`. It is true for a `training` or `business_meeting`
 event when, on the event's day in the department's scheduling timezone, the
 caller has an active `MemberLeaveOfAbsence` covering it, or (training only) an
-active `TrainingWaiver` covering it that is blanket or names a requirement
-the session counts toward (`EventService._excused_by_training_waiver`, the
-missed-mandatory rule). `on_leave_by_event` answers for many members and
-events in a fixed number of queries. The frontend (`OnLeaveBadge`,
+active `TrainingWaiver` covering it that is blanket or names every requirement
+the session counts toward for the member (`waiver_covers_session`, the waiver
+card's rule, _2026-12-22_). The missed-mandatory list keeps
+`EventService._excused_by_training_waiver`, where any one is enough.
+`on_leave_by_event` answers for many members and events in a fixed number of
+queries, plus a few for each member whose waiver names some of them. The frontend (`OnLeaveBadge`,
 `EventListCard`, `Dashboard`, `EventDetailPage`) shows **On leave** when the
 caller has not answered. `getEventUrgency` returns `routine` for an on-leave
 caller who has not answered; one who has gets the ordinary states, but never
@@ -204,7 +206,8 @@ session's phase is ahead of their current phase, they answer `409` with
 
 **`credited_check_in_at`** on `GET /events/{id}/rsvps` is the check-in the
 credit is computed from — the officer's override if one is set, otherwise
-the tap clamped forward to the scheduled start. Other RSVP responses leave it
+the tap clamped forward to the event's start (`credit_start`: the actual start,
+else the scheduled one). Other RSVP responses leave it
 null.
 
 ### Community risk reduction (CRR)
@@ -542,8 +545,8 @@ DELETE /event-requests/email-templates/{id}           # Delete
   calculation, used by `create_outreach_shift`, `move_event_staffing`,
   `sync_staffing_shift_date`, `sheet_owner_times` and
   `_sheet_is_on_its_events_time`; `frontend/src/utils/volunteerSetup.ts` is
-  its client twin. Credit is unchanged: `outreach_sheet_credit` still counts
-  from the event's scheduled start.
+  its client twin. `outreach_sheet_credit` counts from `credited_from`: the
+  arrival time for a volunteer, else the event's start.
 - **A calendar edit moves its request** _(2026-12-17, #5409)_. When the event
   has no sheet of its own, `_move_own_staffing` calls
   `follow_calendar_event` (`event_request_service.py`), which writes the
@@ -790,7 +793,8 @@ prompt, and **Print Roster** omits them (owner decision 2026-12-03, #4896; `SHAR
 `early_check_in_minutes` records how many minutes before the scheduled
 start a _self_ check-in landed (null when it did not precede the start, and
 never set for a manager-recorded check-in). The tap time stays the arrival
-record, but credited attendance starts at the scheduled start: a
+record, but credited attendance starts at the event's start (the actual one
+when recorded, else the scheduled one): a
 self-recorded early check-in is clamped forward, while a late one is left
 alone. A manager's `override_check_in_at` is honoured verbatim. Check-In
 Monitoring (`GET /events/{id}/check-in-monitoring`) lists taps at least 10

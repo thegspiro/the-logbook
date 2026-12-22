@@ -12,6 +12,7 @@
 import React, { useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import DateTimeQuarterHour from '../ux/DateTimeQuarterHour';
+import { useConfirmedCorrection } from '../../hooks/useConfirmedCorrection';
 import { eventService } from '../../services/api';
 import { formatForDateTimeInput, formatTime, localToUTC } from '../../utils/dateFormatting';
 import { getErrorDetail } from '../../utils/errorHandling';
@@ -43,6 +44,7 @@ const EventLateAttendeeForm: React.FC<EventLateAttendeeFormProps> = ({
   timezone,
   onRecorded,
 }) => {
+  const { saveCorrection } = useConfirmedCorrection();
   const [userId, setUserId] = useState('');
   const [arrived, setArrived] = useState(() => formatForDateTimeInput(eventStart, timezone));
   const [left, setLeft] = useState(() => formatForDateTimeInput(eventEnd, timezone));
@@ -81,10 +83,18 @@ const EventLateAttendeeForm: React.FC<EventLateAttendeeFormProps> = ({
     try {
       await eventService.addAttendee(eventId, { user_id: userId, status: 'going', checked_in: false });
       added = true;
-      await eventService.overrideAttendance(eventId, userId, {
-        override_check_in_at: arrivedAt,
-        override_check_out_at: leftAt,
-      });
+      const outcome = await saveCorrection((confirmed) =>
+        eventService.overrideAttendance(eventId, userId, {
+          override_check_in_at: arrivedAt,
+          override_check_out_at: leftAt,
+          ...(confirmed ? { confirm_outside_event: true } : {}),
+        })
+      );
+      if (outcome === null) {
+        setError('No times were recorded. The member is on the list as Going; change the times and record them again.');
+        onRecorded();
+        return;
+      }
       const name = members.find((m) => m.id === userId);
       toast.success(`${name ? formatMemberName(name) : 'Member'} recorded as present`);
       setUserId('');

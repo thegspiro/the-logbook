@@ -41,6 +41,10 @@ from app.schemas.event import (
     AttendancePetitionCreate,
     AttendancePetitionReject,
 )
+from app.services.attendance_correction import (
+    CorrectionNeedsConfirmation,
+    correction_warning,
+)
 from app.services.email_policy import (
     EmailKind,
     department_required_kinds,
@@ -496,6 +500,15 @@ class EventAttendancePetitionService:
         else:
             # They were there, whatever they answered beforehand.
             rsvp.status = RSVPStatus.GOING
+
+        if not data.confirm_outside_event:
+            warning = await correction_warning(
+                self.db, organization_id, event, rsvp, check_in_at, check_out_at
+            )
+            if warning:
+                # Leaves no RSVP behind for a request nobody approved.
+                await self.db.rollback()
+                raise CorrectionNeedsConfirmation(warning)
 
         # The same fields EventService.override_rsvp_attendance writes, so
         # finalize credits this exactly as it credits an officer's Edit Times.

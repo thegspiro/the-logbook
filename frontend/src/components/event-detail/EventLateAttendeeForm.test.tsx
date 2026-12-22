@@ -4,8 +4,9 @@
  * Edit Times dialog makes for someone never checked in.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { renderWithRouter } from '../../test/utils';
 
 const mockAdd = vi.fn();
 const mockOverride = vi.fn();
@@ -31,7 +32,7 @@ const members = [
 
 const openForm = () => {
   const onRecorded = vi.fn();
-  render(
+  renderWithRouter(
     <EventLateAttendeeForm
       eventId="evt-1"
       members={members}
@@ -116,5 +117,49 @@ describe('EventLateAttendeeForm', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Times out of range');
     expect(onRecorded).toHaveBeenCalledTimes(1);
+  });
+
+  describe('when the server says the times do not match the event', () => {
+    const recordOddTimes = async () => {
+      mockOverride.mockRejectedValueOnce({
+        response: {
+          status: 409,
+          data: {
+            detail: {
+              warning_type: 'correction_outside_event',
+              message: 'This credits 5 hours for an event that ran 2 hours.',
+            },
+          },
+        },
+      });
+      const user = userEvent.setup();
+      const onRecorded = openForm();
+      await user.selectOptions(screen.getByLabelText('Member'), 'u-blair');
+      await user.click(screen.getByRole('button', { name: 'Record attendance' }));
+      expect(await screen.findByText(/an event that ran 2 hours/)).toBeInTheDocument();
+      return { user, onRecorded };
+    };
+
+    it('records them once confirmed', async () => {
+      const { user, onRecorded } = await recordOddTimes();
+      await user.click(screen.getByRole('button', { name: 'Save these times' }));
+
+      await waitFor(() => expect(onRecorded).toHaveBeenCalledTimes(1));
+      expect(mockAdd).toHaveBeenCalledTimes(1);
+      expect(mockOverride).toHaveBeenLastCalledWith(
+        'evt-1',
+        'u-blair',
+        expect.objectContaining({ confirm_outside_event: true })
+      );
+    });
+
+    it('says the member is listed without times when the officer goes back', async () => {
+      const { user, onRecorded } = await recordOddTimes();
+      await user.click(screen.getByRole('button', { name: 'Change the times' }));
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('No times were recorded');
+      expect(mockOverride).toHaveBeenCalledTimes(1);
+      expect(onRecorded).toHaveBeenCalledTimes(1);
+    });
   });
 });

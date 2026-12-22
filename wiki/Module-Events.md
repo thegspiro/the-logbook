@@ -619,8 +619,8 @@ all read `getEventUrgency`, so they agree.
   deadline, so the RSVP deadline does not end the chance to ask.
 - **On leave** _(2026-12-01, #4858)_. A member on an active leave of absence
   for the day of a training session or business meeting (or, for a session,
-  an active training waiver that is blanket or names a requirement the
-  session counts toward) sees an **On leave** badge instead of the RSVP
+  an active training waiver that is blanket or names every requirement the
+  session counts toward for them, _2026-12-22_) sees an **On leave** badge instead of the RSVP
   prompt: on the list card with a **Respond anyway** link, on the Dashboard
   timeline in place of **Going** / **Can't**, and on the event page beside a
   plain **Respond** button with no countdown. The event is never urgent or
@@ -946,7 +946,8 @@ scheduled start it was.
   column does not replace it; it saves the event's manager from comparing
   timestamps by eye.
 - **An early check-in is never credited as attendance.** Attendance credit
-  runs from the scheduled start. (A manager's override, by contrast, is taken
+  runs from the actual start when one is recorded, else the scheduled start
+  _(2026-12-22, EV2-84)_. (A manager's override, by contrast, is taken
   verbatim — see [Edit Times](#edit-times).)
 
 ### Manager check-in and monitoring
@@ -961,8 +962,9 @@ scheduled start it was.
   (`GET /events/{id}/eligible-members`) and checks them in
   (`POST /events/{id}/check-in`); its buttons are named "Check in {name}", and
   it offers bulk add.
-- **An officer check-in after the scheduled start is stored at the scheduled
-  start** _(2026-11-17, #4395)_: the officer is vouching for attendance, so a
+- **An officer check-in after the start is stored at the event's start**
+  _(2026-11-17, #4395)_, the actual one when recorded _(2026-12-22)_; recording
+  a different start later moves it: the officer is vouching for attendance, so a
   member is not docked the minutes it took to reach their name. It is written
   as `checked_in_at`, not `override_check_in_at`, so the row is not marked
   "(times edited)". Self check-ins (QR, ID card, the member's own button) still
@@ -1414,9 +1416,15 @@ zero minutes, and clearing the check-in override beneath a stored check-out
 could reach the same state. When a request sets the check-out or clears the
 check-in and a check-out override would stand with no check-in override, the
 check-out is now compared with `_credited_tap_check_in_time` (the tap clamped
-forward to the scheduled start — the crediting rule, split out of
+forward to the event's start — the crediting rule, split out of
 `_credited_check_in_time`) and refused with 400 "Check-out must be after
 check-in" before anything is written.
+
+**Times that do not match the event** _(2026-12-22, EV2-98)_. Times off the
+event's day in the department's timezone, or longer than the event ran, answer
+409 with `{"warning_type": "correction_outside_event", "message": "…"}`. Repeat
+with `confirm_outside_event: true` to save. Approving an attendance request
+follows the same rule (`services/attendance_correction.py`).
 
 ---
 
@@ -2077,7 +2085,7 @@ event type is not on it.
   arrive** line. The starter templates carry 15 to 60 minutes. A signup-sheet
   volunteer is credited from the arrival time (`credited_from`, used by
   `EventService._credited_check_in_time` and `outreach_sheet_credit._mirror`);
-  any other early check-in is still clamped to the scheduled start.
+  any other early check-in is still clamped to the event's start.
   On an event with a setup time the sheet reminds every volunteer
   (`_reminded_by_event` returns no one), since only its reminder gives the
   arrival time. The field is not offered while creating a recurring series;

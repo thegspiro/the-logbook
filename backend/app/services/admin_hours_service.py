@@ -57,6 +57,13 @@ MEMBER_EDITABLE_STATUSES = (
 )
 
 
+# Opens the description of an approved entry its event stopped earning, which
+# goes back for review (EV2-7). Matched on, so an entry is sent back only once.
+UNEARNED_NOTE = (
+    "Sent back for review: the event's attendance no longer earns these hours."
+)
+
+
 def _ensure_utc(dt: datetime) -> datetime:
     """Ensure a datetime is timezone-aware (UTC).
 
@@ -2410,7 +2417,7 @@ class AdminHoursService:
                 )
             )
             for stale in stale_result.scalars().all():
-                await self.db.delete(stale)
+                await self._withdraw_unearned(stale)
 
         # Checked after the cleanup, not before: an event corrected to a type
         # that maps to nothing maps the member to no category at all, so every
@@ -2510,6 +2517,56 @@ class AdminHoursService:
 
         return created_count
 
+    async def _withdraw_unearned(self, entry: AdminHoursEntry) -> bool:
+        """Take back one entry its event's attendance no longer earns.
+
+        Owner decision 2026-12-16 (EV2-7): an entry nobody approved by hand is
+        removed; one a supervisor approved goes back to Pending with a note,
+        because the decision to undo is theirs. One already waiting on that
+        review is left for it, however often the event is finalized again.
+        Returns True when the entry was removed.
+        """
+        if entry.description and entry.description.startswith(UNEARNED_NOTE):
+            return False
+        if (
+            entry.status == AdminHoursEntryStatus.APPROVED
+            and entry.approved_by is not None
+        ):
+            entry.status = AdminHoursEntryStatus.PENDING
+            entry.approved_by = None
+            entry.approved_at = None
+            entry.description = f"{UNEARNED_NOTE} {entry.description or ''}".strip()
+            return False
+        await self.db.delete(entry)
+        return True
+
+    async def withdraw_unearned_event_entries(
+        self,
+        organization_id: str,
+        *,
+        rsvp_id: Optional[str] = None,
+        event_id: Optional[str] = None,
+    ) -> int:
+        """``_withdraw_unearned`` for every attendance-derived entry of one
+        attendee, or of a whole event, when it is finalized again.
+
+        A Training event's finalize calls this too: it credits training records
+        instead, and an entry from before it was re-typed would count the same
+        hours twice. Returns how many were removed, not those sent back."""
+        query = select(AdminHoursEntry).where(
+            AdminHoursEntry.organization_id == organization_id,
+            AdminHoursEntry.entry_method == AdminHoursEntryMethod.EVENT_ATTENDANCE,
+        )
+        if rsvp_id is not None:
+            query = query.where(AdminHoursEntry.source_rsvp_id == rsvp_id)
+        elif event_id is not None:
+            query = query.where(AdminHoursEntry.source_event_id == event_id)
+        else:
+            raise ValueError("Name the attendee or the event")
+        entries = list((await self.db.execute(query)).scalars().all())
+        removed = [await self._withdraw_unearned(entry) for entry in entries]
+        return sum(removed)
+
     async def delete_event_attendance_entries(
         self, rsvp_id: str, organization_id: str
     ) -> int:
@@ -2537,36 +2594,13 @@ class AdminHoursService:
             await self.db.delete(entry)
         return len(entries)
 
-    async def delete_event_attendance_entries_for_event(
-        self, event_id: str, organization_id: str
-    ) -> int:
-        """Remove every admin-hours entry an event's attendance credited.
-
-        Called when a Training event's attendance is finalized. Training events
-        no longer credit admin hours, but one mapped before that rule — or a
-        business meeting reopened and re-typed as training — still carries the
-        entries its earlier finalize wrote, and they would keep counting the
-        same hours the training records now hold. Only attendance-derived
-        entries go; one a member or officer took over by hand is theirs.
-        """
-        result = await self.db.execute(
-            select(AdminHoursEntry).where(
-                AdminHoursEntry.organization_id == organization_id,
-                AdminHoursEntry.source_event_id == event_id,
-                AdminHoursEntry.entry_method == AdminHoursEntryMethod.EVENT_ATTENDANCE,
-            )
-        )
-        entries = list(result.scalars().all())
-        for entry in entries:
-            await self.db.delete(entry)
-        return len(entries)
-
     async def delete_event_attendance_entries_for_events(
         self, event_ids: List[str], organization_id: str
     ) -> int:
-        """``delete_event_attendance_entries_for_event`` for a whole series,
-        in one read: the entries the attendance of any of *event_ids*
-        credited. The same rule about which entries go."""
+        """Remove every entry the attendance of any of *event_ids* credited,
+        for occurrences cancelled or deleted together, in one read. Only
+        attendance-derived entries go; one a member or officer took over by
+        hand is theirs."""
         if not event_ids:
             return 0
         result = await self.db.execute(
