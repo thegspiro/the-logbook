@@ -59,6 +59,7 @@ import {
   QrCode,
   Repeat,
   StopCircle,
+  Truck,
   Unlock,
   UserRound,
   Zap,
@@ -432,6 +433,17 @@ export const EventDetailPage: React.FC = () => {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [eventId, canManageAttendance, canViewAttendees]);
+
+  // Quietly: fetchEvent shows the page's loading state, which would close the
+  // crew card the member just acted on. A failed read leaves the page as it was.
+  const refreshAfterSeatChange = async () => {
+    if (!eventId) return;
+    try {
+      setEvent(await eventService.getEvent(eventId));
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Your seat was saved, but this page could not be refreshed.'));
+    }
+  };
 
   const fetchEvent = async () => {
     if (!eventId) return;
@@ -1092,7 +1104,11 @@ export const EventDetailPage: React.FC = () => {
   // permitted". A member may always tell the department they are coming.
   // is_draft is included because the API refuses drafts outright, and an
   // enabled button that always 400s is worse than an absent one.
+  // A crew seat answers the RSVP (AP2-24): the page shows the seat in place of
+  // asking, and giving it up is done on the crew card.
+  const crewSeat = event.user_crew_seat ?? null;
   const canRSVP =
+    !crewSeat &&
     !event.is_cancelled &&
     !event.is_draft &&
     !isPastEvent &&
@@ -1397,6 +1413,12 @@ export const EventDetailPage: React.FC = () => {
                 {/* On leave that day: shown, not asked whether they are going;
                     they may still answer (owner decision 2026-12-01). */}
                 {onLeaveUnanswered && <OnLeaveBadge />}
+                {crewSeat && !event.is_cancelled && !isPastEvent && (
+                  <span className="badge inline-flex items-center gap-1.5 bg-green-500/10 text-sm text-green-800 dark:text-green-300">
+                    <Truck className="h-4 w-4" aria-hidden="true" />
+                    You&apos;re on the crew: {crewSeat}
+                  </span>
+                )}
                 {canRSVP && (
                   <button
                     onClick={rsvpForm.openModal}
@@ -2123,8 +2145,13 @@ export const EventDetailPage: React.FC = () => {
                   {event.user_rsvp_status && (
                     <div className="card p-6">
                       <h2 className="text-theme-text-primary mb-4 text-lg font-medium">Your RSVP</h2>
-                      <div className="flex items-center space-x-4">
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                         <RSVPStatusBadge status={event.user_rsvp_status} />
+                        {crewSeat && (
+                          <span className="text-theme-text-secondary text-sm">
+                            On the crew: {crewSeat}. To change your answer, give up the seat under Apparatus &amp; Crew.
+                          </span>
+                        )}
                         {canRSVP && (
                           <button
                             onClick={rsvpForm.openModal}
@@ -2235,7 +2262,11 @@ export const EventDetailPage: React.FC = () => {
                       nothing on an ordinary event; asked only of someone who could
                       take or assign a seat. */}
                   {(checkPermission('apparatus_events.signup') || checkPermission('apparatus_events.manage')) && (
-                    <EventApparatusCrewCard eventId={event.id} timezone={tz} />
+                    <EventApparatusCrewCard
+                      eventId={event.id}
+                      timezone={tz}
+                      onMySeatChange={() => void refreshAfterSeatChange()}
+                    />
                   )}
                   {/* Volunteers for an outreach event: its own signup sheet, or the
                       request's when it was scheduled from one. */}

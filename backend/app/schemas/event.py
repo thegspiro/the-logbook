@@ -919,6 +919,9 @@ class EventResponse(EventBase, UTCResponseBase):
     not_going_count: Optional[int] = None
     maybe_count: Optional[int] = None
     user_rsvp_status: Optional[str] = None  # Current user's RSVP status
+    # The caller's seat on this apparatus night, as "Officer on E-1". Holding
+    # one answers the RSVP (AP2-24), so the page shows it in place of asking.
+    user_crew_seat: Optional[str] = None
     # The caller is on leave for this training session or business meeting
     # (event_leave): shown "On leave", not asked to RSVP. Derived, never
     # stored (owner decision 2026-12-01).

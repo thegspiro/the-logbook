@@ -3388,16 +3388,9 @@ the three can no longer offer different sections.
 
 The checklist console links to **Fleet readiness** and **Check log** too.
 
-> **Check it yourself (EC2-36, decided, not yet built).** **Fleet Readiness**, **One apparatus**
-> and the **Fleet readiness** card on the dashboard open for anyone who manages
-> schedules, but the readiness data behind them needs **View equipment check
-> templates and results**. A position with only the scheduling permission (the
-> standard President, for example) sees the card, opens the board and gets
-> "Fleet readiness could not be loaded, so no apparatus is shown." Give that
-> position **View equipment check templates and results** if it should see the
-> board. The owner decided on 2026-12-15 to drop the scheduling permission
-> from these screens and the card, so **View equipment check templates and
-> results** alone will open them.
+**View equipment check templates and results** opens **Fleet Readiness**, **One
+apparatus** and the **Fleet readiness** card on the dashboard _(2026-12-22)_.
+Managing schedules alone no longer does.
 
 Checklists need the Inventory module. If an administrator switches Inventory
 off, the checklist entries disappear rather than showing errors.
@@ -3531,15 +3524,9 @@ Build checklists in the **Template builder**, from the checklist console.
   units are offered. The copy is named "_apparatus_ - _template_" and starts
   switched off, which the window says.
 
-  > **Check it yourself (EC2-37, decided, not yet built).** A clone also copies each item's
-  > serial number, lot number and expiry date from the source truck. Until
-  > lots are recorded on the new truck, its positions show the old truck's
-  > expiry dates in the supply views and the weekly email, its checks record
-  > the old truck's serial numbers, and an item can fail on the old truck's
-  > date. Before publishing a clone, clear or correct those fields on every
-  > item that has them. The owner decided on 2026-12-15 that a clone, a
-  > compartment clone included, will clear the serial, lot and expiry and keep
-  > only the configuration.
+  The copy keeps each item's setup and leaves its serial number, lot number and
+  expiry date empty _(2026-12-22)_: those belong to the equipment on the first
+  truck. Fill them in for the new one. Copying a compartment works the same way.
 
 ![Linked Inventory Item in the checklist builder, searched for tourniquet: Tourniquet, CAT with its Medical badge, then Create in Medical Supplies and Create as equipment or gear](./images/05-123-builder-medical-picker.png)
 
@@ -3703,7 +3690,8 @@ item picker and **Catalog Links** allow for this:
   note was saved but not shown there.
 - **Finishing a check that was filed part-way alerts like any other**
   _(2026-11-26)_. If the finished check fails, the failure notice goes out and
-  the rig gets its **Deficiency** badge; if it passes, the badge clears. Before,
+  the rig gets its **Deficiency** badge; if it passes, the badge clears once no
+  other checklist on that rig has an open finding _(2026-12-22)_. Before,
   a check that was ever filed part-way did neither when it was finished. A
   check still left incomplete does neither, whatever it found, so ask crews to
   finish a check that found a problem.
@@ -4305,7 +4293,7 @@ the item list.
 | The location filter shows nothing                                     | Check that storage areas are set up in rooms. Items with no place are under **no location at all**                                                                                                                 |
 | A size variant's stock does not match the total                       | Each size keeps its own count. The total is the sum of all sizes. Check the **Stock Matrix** on **Variant Groups**                                                                                                 |
 | Labels print sideways on a thermal printer                            | Turn on **Auto-rotate for roll-fed**, and use the **PDF**                                                                                                                                                          |
-| Fleet Readiness says readiness could not be loaded                    | Select **Try again**. If it never loads for one position, that position may hold only the scheduling permission; it also needs **View equipment check templates and results** (EC2-36)                             |
+| Fleet Readiness says readiness could not be loaded                    | Select **Try again**. If it never loads for one position, that position needs **View equipment check templates and results**                             |
 | My Checklists says your checklists could not be loaded                | A check may be due. Select **Try again**, or ask your shift officer; do not skip the shift check                                                                                                                   |
 | My Checklists says your check history could not be loaded             | Your past checks are still filed. Select **Try again** under **Completed checklists**                                                                                                                              |
 

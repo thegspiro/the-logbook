@@ -3380,7 +3380,7 @@ async def run_shift_reminders(db: AsyncSession) -> Dict[str, Any]:
                             .where(ShiftAssignment.shift_id == str(shift.id))
                             .where(
                                 ShiftAssignment.assignment_status.notin_(
-                                    ["declined", "cancelled"]
+                                    ["declined", "cancelled", "no_show"]
                                 )
                             )
                         )
@@ -4011,7 +4011,9 @@ async def run_end_of_shift_checklist_reminders(
                 .join(User, User.id == ShiftAssignment.user_id)
                 .where(ShiftAssignment.shift_id.in_(shift_ids))
                 .where(
-                    ShiftAssignment.assignment_status.notin_(["declined", "cancelled"])
+                    ShiftAssignment.assignment_status.notin_(
+                        ["declined", "cancelled", "no_show"]
+                    )
                 )
                 # Exclude inactive users — matches run_shift_reminders (a
                 # member assigned before being deactivated should not

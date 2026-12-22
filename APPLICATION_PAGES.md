@@ -1129,9 +1129,9 @@ resumes rather than restarting:
 | `/inventory/admin/checklists/catalog-links`         | Catalog Links                    | `inventory.check_manage`                                                     |
 | `/inventory/admin/checklists/settings`              | Checklist Settings               | any of `settings.manage`, `organization.update_settings`                     |
 | `/inventory/checklists/apparatus-inventory`         | Apparatus Inventory              | any of `inventory.check_submit`, `inventory.check_view`, `inventory.view`    |
-| `/inventory/checklists`                             | Fleet Board                      | any of `inventory.check_view`, `scheduling.manage`                           |
+| `/inventory/checklists`                             | Fleet Board                      | `inventory.check_view`                                                       |
 | `/inventory/checklists/log`                         | Check Log                        | any of `inventory.check_submit`, `inventory.check_view`, `scheduling.manage` |
-| `/inventory/checklists/apparatus/:apparatusId`      | Apparatus Detail                 | any of `inventory.check_view`, `scheduling.manage`                           |
+| `/inventory/checklists/apparatus/:apparatusId`      | Apparatus Detail                 | `inventory.check_view`                                                       |
 
 > The **Template Builder** provides a drag-and-drop interface for creating structured checklists with nested compartments and multiple check types (pass/fail, quantity, level, date/lot, reading). Its quick-add bar searches the inventory catalog as you type, so **adding a position and linking it to a catalog item are one act** _(2026-08-10)_ — and the toolbar carries a linked/unlinked count, because everything the supply screens can do hangs off `inventory_item_id`. For checklists that already exist there is a reviewed bulk pass that proposes a catalog item for every unlinked position; **only exact name matches are pre-selected**, since "Oxygen Mask" scores high against both the adult and the pediatric mask. The **Reports** page has three tabs: Compliance Dashboard, Failure/Deficiency Log, and Item Trend History with CSV and PDF export.
 

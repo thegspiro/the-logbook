@@ -50,6 +50,8 @@ from app.core.event_audience import (
     rsvp_holds_seat,
 )
 from app.models.admin_hours import EVENT_TYPES_WITHOUT_ADMIN_HOURS, AdminHoursCategory
+from app.models.apparatus import Apparatus
+from app.models.apparatus_event import EventApparatusSeat, EventApparatusUnit
 from app.models.attendance_waiver import (
     AttendanceWaiverRequest,
     AttendanceWaiverStatus,
@@ -297,6 +299,30 @@ def rsvp_deadline_after_move(
         return None
     lead = rsvp_deadline_lead(deadline, _wall_time(old_start, tz), tz)
     return rsvp_deadline_at(new_start, lead, tz)
+
+
+async def crew_seat_label(
+    db: AsyncSession,
+    event_id: UUID | str,
+    user_id: UUID | str,
+    organization_id: UUID | str,
+) -> Optional[str]:
+    """A member's seat on an apparatus night, as "Officer on E-1", or None."""
+    row = (
+        await db.execute(
+            select(EventApparatusSeat.name, Apparatus.unit_number)
+            .join(
+                EventApparatusUnit, EventApparatusUnit.id == EventApparatusSeat.unit_id
+            )
+            .join(Apparatus, Apparatus.id == EventApparatusUnit.apparatus_id)
+            .where(
+                EventApparatusSeat.event_id == str(event_id),
+                EventApparatusSeat.user_id == str(user_id),
+                EventApparatusSeat.organization_id == str(organization_id),
+            )
+        )
+    ).first()
+    return f"{row.name} on {row.unit_number}" if row else None
 
 
 def rsvp_seats(rsvp: Any) -> int:
@@ -4003,13 +4029,24 @@ class EventService:
             if "guest_count" in rsvp_data.model_fields_set or existing_rsvp is None
             else (existing_rsvp.guest_count or 0)
         )
-        # A volunteer holds a role on the event's signup sheet and takes no
+        # A volunteer holds a role on the event's crew and takes no
         # seat of their own (rsvp_seats); only their guests are audience.
         # getattr, as in rsvp_seats: callers in tests hand in plain stand-ins.
         volunteer = existing_rsvp is not None and bool(
             getattr(existing_rsvp, "is_volunteer", False)
         )
         member_seat = 0 if volunteer else 1
+        # A crew seat answers the RSVP (AP2-24). Another answer would leave the
+        # member on the crew of a night their RSVP says they miss. Everyone
+        # holding a seat has a volunteer RSVP, so nobody else is looked up.
+        if volunteer and rsvp_status != RSVPStatus.GOING.value:
+            seat = await crew_seat_label(self.db, event_id, user_id, organization_id)
+            if seat is not None:
+                return None, (
+                    f"You are on the crew for this night ({seat}). Give up that "
+                    "seat under Apparatus & Crew on the event page to change "
+                    "your answer."
+                )
 
         # Validate RSVP status against allowed statuses
         allowed_statuses = event.allowed_rsvp_statuses or DEFAULT_ALLOWED_RSVP_STATUSES
@@ -4086,7 +4123,7 @@ class EventService:
                 if effective_guest_count > room:
                     return (
                         None,
-                        "Your role on the signup sheet holds your own place, "
+                        "Your crew role holds your own place, "
                         f"but the event has room for {room} more "
                         f"guest{'' if room == 1 else 's'}.",
                     )

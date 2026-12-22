@@ -193,6 +193,39 @@ class TestShiftRemindersRosterFilter:
     """Verifies fix #1: deactivated members no longer get pre-shift
     reminders or appear in the broadcast roster."""
 
+    async def test_a_no_show_is_excluded_from_the_pre_shift_reminder(
+        self,
+        db_session: AsyncSession,
+    ):
+        """EC2-40, for a shift whose no-show was recorded before it began."""
+        org_id = await _insert_org(db_session)
+        aboard = await _insert_user(db_session, org_id=org_id, first_name="Alice")
+        absent = await _insert_user(db_session, org_id=org_id, first_name="Bob")
+        shift_id, _, _ = await _insert_shift(
+            db_session, org_id=org_id, start_offset_minutes=30
+        )
+        for user_id, status in ((aboard, "assigned"), (absent, "no_show")):
+            await _insert_assignment(
+                db_session,
+                org_id=org_id,
+                shift_id=shift_id,
+                user_id=user_id,
+                status_str=status,
+            )
+        await db_session.flush()
+
+        await run_shift_reminders(db_session)
+
+        told = (
+            await db_session.execute(
+                select(NotificationLog.recipient_id).where(
+                    NotificationLog.organization_id == org_id,
+                    NotificationLog.category == "shift_reminder",
+                )
+            )
+        ).scalars()
+        assert set(told) == {aboard}
+
     async def test_inactive_users_excluded_from_pre_shift_reminder(
         self,
         db_session: AsyncSession,
@@ -908,6 +941,45 @@ class TestEndOfShiftChecklistReminderDedupFlag:
             await db_session.execute(select(Shift).where(Shift.id == shift_id))
         ).scalar_one()
         assert not (shift.activities or {}).get("eos_checklist_reminder_sent")
+
+    async def test_a_member_marked_no_show_is_not_reminded(
+        self,
+        db_session: AsyncSession,
+    ):
+        """EC2-40: they are not on the truck, so the check is not theirs."""
+        from app.services.scheduled_tasks import run_end_of_shift_checklist_reminders
+
+        org_id = await _insert_org(db_session)
+        aboard = await _insert_user(db_session, org_id=org_id, first_name="Alice")
+        absent = await _insert_user(db_session, org_id=org_id, first_name="Bob")
+        shift_id, _, _ = await _insert_shift(
+            db_session,
+            org_id=org_id,
+            start_offset_minutes=-650,
+            duration_minutes=680,
+            apparatus_id="apparatus-fixture-9",
+        )
+        for user_id, status in ((aboard, "confirmed"), (absent, "no_show")):
+            await _insert_assignment(
+                db_session,
+                org_id=org_id,
+                shift_id=shift_id,
+                user_id=user_id,
+                status_str=status,
+            )
+        await self._make_eos_template(db_session, org_id, "apparatus-fixture-9")
+        await db_session.flush()
+
+        await run_end_of_shift_checklist_reminders(db_session)
+
+        told = (
+            await db_session.execute(
+                select(NotificationLog.recipient_id).where(
+                    NotificationLog.organization_id == org_id
+                )
+            )
+        ).scalars()
+        assert set(told) == {aboard}
 
     async def test_flag_set_and_reminder_sent_for_active_users(
         self,

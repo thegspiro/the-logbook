@@ -508,6 +508,19 @@ describe('EventDetailPage', () => {
       });
     });
 
+    it('shows the crew seat in place of the RSVP button', async () => {
+      vi.mocked(eventService.getEvent).mockResolvedValue({
+        ...mockEvent,
+        user_rsvp_status: 'going',
+        user_crew_seat: 'Officer on E-1',
+      });
+      renderWithRouter(<EventDetailPage />);
+
+      expect(await screen.findByText(/You're on the crew: Officer on E-1/)).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /RSVP/ })).not.toBeInTheDocument();
+      expect(screen.getByText(/give up the seat under Apparatus & Crew/)).toBeInTheDocument();
+    });
+
     it('should not show RSVP button for cancelled events', async () => {
       vi.mocked(eventService.getEvent).mockResolvedValue({
         ...mockEvent,

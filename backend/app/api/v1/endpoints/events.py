@@ -147,6 +147,7 @@ from app.services.event_service import (
     FinalizeOutcome,
     SeriesPhaseGateWarning,
     attendance_lock_reason,
+    crew_seat_label,
     members_to_tell_of_a_change,
     resolve_attendee_visibility,
     rsvp_seats,
@@ -2045,6 +2046,9 @@ async def get_event(
             )
             if user_rsvp
             else None
+        ),
+        user_crew_seat=await crew_seat_label(
+            db, event.id, current_user.id, current_user.organization_id
         ),
         waitlist_count=waitlist_count,
         user_waitlist_position=user_waitlist_position,

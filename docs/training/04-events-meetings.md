@@ -2491,9 +2491,11 @@ way the shift crew board does _(2026-11-23)_: the member holding it, with
 **(You)** beside your own, or **Open position** (**Optional position** for a
 seat the night can run without). Essential seats are listed first. Select
 **Sign myself up** on an open seat; you are added as going to the event.
-Select **Give up my spot** to give it back before the night (once you have
-checked in, the coordinator corrects attendance instead). You can hold one
-seat per night. On a phone the buttons read **Sign up** and **Give up**.
+Select **Give up my spot** to give it back before the night starts; after that
+the coordinator changes the crew. You can hold one seat per night, and not on
+two nights at the same time. While you hold a seat, the event page shows it in
+place of the **RSVP** button, for example **You're on the crew: Officer on
+E-1**. Give up the seat to answer differently. On a phone the buttons read **Sign up** and **Give up**.
 
 On a run of several nights, the **Nights:** row under the card's heading
 links to the other nights, each coloured by how full it is; the night you are
@@ -2510,19 +2512,16 @@ EVOC rule the seat uses. If that check fails to load, the dialog says "Could not
 who can drive. Assigning still checks it." and you can still pick someone:
 the seat refuses a member who does not qualify when you assign.
 
-Things the crew card does not yet stop, so check them yourself _(2026-11-30)_:
+Crew seats and the event's own list work together _(2026-12-22)_:
 
-- A member can be seated on two nights whose times overlap.
-- A crew seat and the event's RSVP list count separately: a seated member can
-  also RSVP, and the RSVP screen does not show crew seats, so the two totals
-  can count the same person twice.
-- A member can still give up a seat after the night has ended.
-
-The owner decided all three on 2026-12-15; none is built yet. Overlapping
-seats will be refused, with an officer override. A seated member's RSVP will
-count as a volunteer RSVP, the RSVP screen will show the seat instead of
-asking, and a released seat will be offered to the event's waitlist. Giving
-up a seat will close at the night's start, as signing up does.
+- Crew count as volunteers, so they take none of the event's attendee places.
+- When someone gives up a seat, members on the event's waitlist who can sign up
+  for crew are emailed that it is open. They keep their place in line.
+- Assigning someone who is already on another night's crew at the same time
+  asks first: **Assign anyway** seats them on both, **Choose someone else**
+  changes nothing.
+- Once the night starts, members can no longer take or give up a seat.
+  Coordinators still can change it, to match who rode.
 
 ![The second Santamobile night's apparatus crew shows two of three essential seats filled and the optional Elf seats](./images/04-119-apparatus-crew-card-essential.png)
 

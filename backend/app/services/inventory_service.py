@@ -7360,6 +7360,7 @@ class InventoryService:
                 serial_number=item.serial_number if show_serial else None,
                 show_name=show_name,
                 extra=_build_extra_lines(item, extra_lines, area_paths) or None,
+                record_id=str(item.id),
             )
             for item in items
         ]

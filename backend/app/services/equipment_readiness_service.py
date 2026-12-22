@@ -42,7 +42,7 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -59,6 +59,7 @@ from app.models.training import (
     BasicApparatus,
     Shift,
     ShiftEquipmentCheck,
+    ShiftEquipmentCheckItem,
     ShiftStatus,
     ShiftTemplateEquipmentCheck,
 )
@@ -1177,6 +1178,60 @@ class EquipmentReadinessService:
                 elif item.status == "fail":
                     bucket["failed"] += 1
         return counts
+
+    async def has_open_findings(self, organization_id: str, apparatus_id: str) -> bool:
+        """Whether any checklist's latest finished check found something wrong.
+
+        ``_open_findings``'s rule for one truck and with no window: the
+        apparatus's deficiency flag stands until each checklist has been run
+        clean, however long ago the failing one was. A checklist that is no
+        longer published, or belongs to another truck, holds nothing open, as
+        on the board; nor can an unfinished check say that a fault is gone.
+        """
+        ranked = (
+            select(
+                ShiftEquipmentCheck.id.label("check_id"),
+                func.row_number()
+                .over(
+                    partition_by=ShiftEquipmentCheck.template_id,
+                    order_by=(
+                        func.coalesce(
+                            Shift.shift_date, func.date(ShiftEquipmentCheck.checked_at)
+                        ).desc(),
+                        ShiftEquipmentCheck.checked_at.desc(),
+                        ShiftEquipmentCheck.id.desc(),
+                    ),
+                )
+                .label("position"),
+            )
+            .join(
+                EquipmentCheckTemplate,
+                EquipmentCheckTemplate.id == ShiftEquipmentCheck.template_id,
+            )
+            .outerjoin(Shift, Shift.id == ShiftEquipmentCheck.shift_id)
+            .where(
+                ShiftEquipmentCheck.organization_id == organization_id,
+                ShiftEquipmentCheck.apparatus_id == apparatus_id,
+                ShiftEquipmentCheck.overall_status != "incomplete",
+                EquipmentCheckTemplate.organization_id == organization_id,
+                EquipmentCheckTemplate.is_active.is_(True),
+                or_(
+                    EquipmentCheckTemplate.apparatus_id.is_(None),
+                    EquipmentCheckTemplate.apparatus_id == apparatus_id,
+                ),
+            )
+            .subquery()
+        )
+        found = await self.db.execute(
+            select(ShiftEquipmentCheckItem.id)
+            .join(ranked, ranked.c.check_id == ShiftEquipmentCheckItem.check_id)
+            .where(
+                ranked.c.position == 1,
+                ShiftEquipmentCheckItem.status.in_(sorted(FINDING_STATUSES)),
+            )
+            .limit(1)
+        )
+        return found.first() is not None
 
     def _readiness_record(
         self,
