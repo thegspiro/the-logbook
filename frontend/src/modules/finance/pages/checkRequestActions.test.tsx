@@ -63,7 +63,7 @@ vi.mock('../services/api', () => ({
 
 import CheckRequestDetailPage from './CheckRequestDetailPage';
 
-const renderPage = (status: string) => {
+const renderPage = (status: string, extra: Record<string, unknown> = {}) => {
   storeState.current = {
     selectedCheckRequest: {
       id: 'cr-1',
@@ -81,6 +81,7 @@ const renderPage = (status: string) => {
       approvalSteps: [],
       createdAt: '2026-10-14T16:52:00Z',
       updatedAt: '2026-10-14T16:52:00Z',
+      ...extra,
     },
     isLoading: false,
     error: null,
@@ -150,5 +151,14 @@ describe('Issuing and voiding a check (W65)', () => {
 
     await waitFor(() => expect(voidCheck).toHaveBeenCalledWith('cr-1'));
     await waitFor(() => expect(toastError).toHaveBeenCalledWith(expect.stringContaining('Only issued checks')));
+  });
+});
+
+describe('Payee address', () => {
+  it('keeps the lines it was typed on', () => {
+    renderPage('approved', { payeeAddress: '100 Example Street\nOakville, IL 60000' });
+    // The address is typed in a textarea, one line per line of the envelope;
+    // collapsing the newline ran street and town together.
+    expect(screen.getByText(/100 Example Street/)).toHaveClass('whitespace-pre-line');
   });
 });
