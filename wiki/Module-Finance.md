@@ -283,6 +283,9 @@ cannot give the second approval as well.
 <!-- video: 8iv-cash-advance-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 8iw-account-advance-vertical.mp4 -->
+<!-- /video -->
+
 - **Cash advance** — on a new check request, tick **This is a cash advance to
   me**. It charges no budget line. The member accounts for it with an expense
   report (**Accounts for a cash advance**) and the office records any unspent
@@ -370,6 +373,9 @@ that you do not own yourself.
 <!-- /video -->
 
 <!-- video: 8by-reimbursement-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8ix-course-completion-vertical.mp4 -->
 <!-- /video -->
 
 Approval asked for **before** a member spends, to be paid back later — EMT

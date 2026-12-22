@@ -1849,6 +1849,9 @@ files it was decided on, and Documents refuses to delete such a file.
 
 ### Claiming the Course Is Done (members)
 
+<!-- video: 8ix-course-completion-vertical.mp4 -->
+<!-- /video -->
+
 Once your request is approved and the course is over, open the request. Its
 **Completion** section asks the type's questions.
 
@@ -2017,6 +2020,9 @@ The member **holds** the advance: it is paid to them, they account for it, its s
 
 ### Accounting for an Advance (members)
 
+<!-- video: 8iw-account-advance-vertical.mp4 -->
+<!-- /video -->
+
 When you have spent the money, create an expense report as usual and choose the advance under **Accounts for a cash advance** (it appears only when you have one open). Attach every receipt and submit.
 
 - The report is taken off what you owe on the advance as soon as you submit it, while it still waits for approval. If it is denied or cancelled, that amount is owed again. If you spent **more** than the advance, the rest is reimbursed to you as usual.
@@ -2026,6 +2032,9 @@ When you have spent the money, create an expense report as usual and choose the 
 Once its check is issued, the advance's own page (open the check request) shows **Accounting for this advance**: what was advanced, what your reports cover, what you returned, what is outstanding and the date it is due by. Under the quarterly-statement method it also lists the **Quarterly statements**: each quarter's date, the date to account for it by, when it was emailed and what it listed, and the next one coming.
 
 ### Recording Returned Cash (Treasurer)
+
+<!-- video: 8iw-account-advance-vertical.mp4 -->
+<!-- /video -->
 
 1. Open the advance (its check request).
 2. Select **Record returned cash**. The amount is filled with what is outstanding; change it if they returned less.
