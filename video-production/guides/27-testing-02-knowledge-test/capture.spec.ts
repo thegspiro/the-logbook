@@ -46,7 +46,14 @@ testingGuide(
     });
     await shot('answers', async () => {
       await settle(page);
-      const missed = (await question('How far from the wall').count()) > 0 ? 'numeric' : 'angle';
+      // The result shot shows a question marked incorrect, so one on this paper is
+      // missed on purpose. Four of the six are drawn, so one of these always is.
+      const drawn = async (words: string) => (await question(words).count()) > 0;
+      const missed = (await drawn('How far from the wall'))
+        ? 'numeric'
+        : (await drawn('What climbing angle'))
+          ? 'angle'
+          : 'commands';
       for (const [words, answer] of [
         [
           'What climbing angle',
@@ -61,7 +68,10 @@ testingGuide(
             await pickAnswer(page, question('Which two keep'), 'Tying');
           },
         ],
-        ['Who gives the commands', () => pickAnswer(page, question('Who gives the commands'), 'at the heel')],
+        [
+          'Who gives the commands',
+          () => pickAnswer(page, question('Who gives the commands'), missed === 'commands' ? 'taller' : 'at the heel'),
+        ],
         [
           'Put the steps',
           async () => {
