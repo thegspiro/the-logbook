@@ -375,7 +375,7 @@ describe('apparatusStore', () => {
       expect(mockGetApparatus).toHaveBeenCalledWith('app1');
     });
 
-    it('keeps the apparatus on screen when the re-read fails', async () => {
+    it('rejects when the re-read fails, keeping the apparatus on screen', async () => {
       useApparatusStore.setState({
         currentApparatus: makeApparatus({ id: 'app1', currentMileage: 51820 }) as never,
         error: null,
@@ -383,7 +383,7 @@ describe('apparatusStore', () => {
       mockGetApparatus.mockReset();
       mockGetApparatus.mockRejectedValue(new Error('offline'));
 
-      await getState().reloadApparatus('app1');
+      await expect(getState().reloadApparatus('app1')).rejects.toThrow('offline');
 
       expect(getState().currentApparatus?.currentMileage).toBe(51820);
       expect(getState().error).toBeNull();

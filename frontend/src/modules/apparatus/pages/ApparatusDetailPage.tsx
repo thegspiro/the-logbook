@@ -7,6 +7,7 @@
 
 import React, { useEffect, useState, useCallback } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
+import toast from 'react-hot-toast';
 import { Truck, Wrench, Fuel, Users, Package, FileText, AlertTriangle, Info, Shield } from 'lucide-react';
 import { useApparatusStore } from '../store/apparatusStore';
 import { ApparatusDetailHeader } from '../components/ApparatusDetailHeader';
@@ -121,7 +122,12 @@ export const ApparatusDetailPage: React.FC = () => {
   // on the server, so the vehicle is re-read as well as the list.
   const handleFuelLogSaved = useCallback(() => {
     void loadTabData('fuel');
-    if (id) void reloadApparatus(id);
+    if (!id) return;
+    reloadApparatus(id).catch(() => {
+      toast.error(
+        "The fuel log is saved, but the vehicle's mileage and hours could not be refreshed. Reopen the vehicle to see them."
+      );
+    });
   }, [id, loadTabData, reloadApparatus]);
 
   const handleTabChange = (tab: TabType) => {

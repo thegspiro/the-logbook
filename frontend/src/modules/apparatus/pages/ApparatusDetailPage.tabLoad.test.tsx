@@ -4,12 +4,17 @@
  * Record…"), inviting a duplicate entry for work already on file.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 
 const mockGetMaintenance = vi.fn();
 const mockReloadApparatus = vi.fn();
+const mockToastError = vi.fn();
+
+vi.mock('react-hot-toast', () => ({
+  default: { error: (...a: unknown[]) => mockToastError(...a) as unknown },
+}));
 
 vi.mock('../services/api', () => ({
   apparatusMaintenanceService: {
@@ -100,6 +105,7 @@ describe('ApparatusDetailPage after a fuel log is saved', () => {
   beforeEach(() => {
     mockReloadApparatus.mockReset();
     mockReloadApparatus.mockResolvedValue(undefined);
+    mockToastError.mockReset();
   });
 
   it('re-reads the vehicle, so its mileage and hours are current', async () => {
@@ -115,5 +121,22 @@ describe('ApparatusDetailPage after a fuel log is saved', () => {
     await user.click(await screen.findByRole('button', { name: 'Fuel log saved' }));
 
     expect(mockReloadApparatus).toHaveBeenCalledWith('ap-1');
+  });
+
+  it('says so when the vehicle could not be re-read', async () => {
+    mockReloadApparatus.mockRejectedValue(new Error('offline'));
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={['/apparatus/ap-1?tab=fuel']}>
+        <Routes>
+          <Route path="/apparatus/:id" element={<ApparatusDetailPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    await user.click(await screen.findByRole('button', { name: 'Fuel log saved' }));
+
+    await waitFor(() => expect(mockToastError).toHaveBeenCalledTimes(1));
+    expect(String(mockToastError.mock.calls[0]?.[0])).toMatch(/could not be refreshed/);
   });
 });
