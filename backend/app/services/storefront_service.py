@@ -3433,6 +3433,21 @@ class StorefrontService:
         if order is None:
             raise ValueError("Order not found")
 
+        # The order carries no currency and record_payment adds the bare
+        # amount, so a capture in another currency would count at face value
+        # (SF-4). The webhook already refuses to auto-apply one; applying by
+        # hand is refused the same way, and the payment stays for a person to
+        # settle with the converted figure.
+        store_currency = (
+            (await self.get_settings(organization_id)).currency or "USD"
+        ).upper()
+        if (event.currency or "USD").upper() != store_currency:
+            raise ValueError(
+                f"This payment is in {event.currency}, not the store currency "
+                f"{store_currency}. Record the converted amount on the order "
+                "and dismiss this payment."
+            )
+
         # Pending until record_payment commits, which writes these with the
         # payment or, if it refuses, leaves them for the caller's rollback.
         event.matched_order_id = order.id
