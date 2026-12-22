@@ -30,6 +30,7 @@ import app.api.public.display as display
 import app.api.v1.endpoints.locations as locations
 import app.services.location_display as location_display
 from app.models.event import CheckInWindowType, EventType
+from app.services.event_check_in_code import admits
 
 pytestmark = [pytest.mark.unit]
 
@@ -58,6 +59,7 @@ PUBLIC_EVENT_KEYS = {
     "check_in_end",
     "is_valid",
     "can_check_in",
+    "has_ended",
     "location",
     "location_id",
     "location_name",
@@ -68,18 +70,25 @@ PUBLIC_EVENT_KEYS = {
     "training_requires_approval",
     "user_checked_in_at",
     "user_checked_out_at",
+    "check_in_code",
+    "nfc_tag_key",
+    "check_in_pass",
 }
 # Fields the kiosk carries only at their empty defaults. Each would say more
 # about the event or a member than a room display may: the description is
 # not audience-filtered (LOC5-32-1), the training flags describe the event's
 # credit rules, and the check-in times belong to whoever asked.
 PUBLIC_EVENT_DEFAULTS = {
+    # Read by the member's own check-in page; the kiosk lists open events only.
+    "has_ended": False,
     "event_description": None,
     "timezone": None,
     "records_training": False,
     "training_requires_approval": False,
     "user_checked_in_at": None,
     "user_checked_out_at": None,
+    "nfc_tag_key": None,
+    "check_in_pass": None,
 }
 
 
@@ -175,10 +184,20 @@ class TestPublicKioskShape:
 
 class TestBothEndpointsFillTheSameFields:
     async def test_an_open_event_reads_the_same_on_both(self, room):
-        """With the window open both rules say yes, so nothing may differ."""
+        """With the window open both rules say yes, so only the code differs."""
         room.events = [_event(CheckInWindowType.FLEXIBLE, starts_in_minutes=20)]
+        room_page, kiosk = await _authenticated(), await _public()
 
-        assert await _authenticated() == await _public()
+        # EV2-10: any member can read the room page from anywhere.
+        assert room_page["current_events"][0].pop("check_in_code") is None
+        code = kiosk["current_events"][0].pop("check_in_code")
+        assert admits(
+            code,
+            SimpleNamespace(
+                id=room.events[0].id, organization_id="org-1", location_id=None
+            ),
+        )
+        assert room_page == kiosk
 
     async def test_the_room_page_reports_guest_check_in(self, room):
         room.events = [_event()]
@@ -224,4 +243,5 @@ class TestTheWindowRuleIsTheParameter:
         for body in (public, authed):
             for event in body["current_events"]:
                 del event["is_valid"], event["can_check_in"]
+                del event["check_in_code"]
         assert public == authed

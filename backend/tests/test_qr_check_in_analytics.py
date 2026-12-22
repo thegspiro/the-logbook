@@ -24,6 +24,8 @@ from app.core.constants import (
     ANALYTICS_QR_SCAN,
 )
 from app.models.analytics import AnalyticsEvent
+from app.schemas.event import SelfCheckInRequest
+from app.services.event_check_in_code import display_code, issue_pass
 from app.services.event_service import (
     ATTENDANCE_LOCKED_PREFIX,
     PHASE_GATE_PREFIX,
@@ -98,9 +100,11 @@ class TestScans:
         assert sorted(r.user_id for r in rows) == sorted([member, other])
         assert {r.event_type for r in rows} == {ANALYTICS_QR_SCAN}
 
-    async def _qr_data(self, db_session, scan):
+    async def _qr_data(self, db_session, scan, scanned_code=True):
         org, event = _uid(), _uid()
         user = SimpleNamespace(id=_uid(), organization_id=org)
+        row = SimpleNamespace(id=event, organization_id=org, location_id=None)
+        code = display_code(org, event) if scanned_code else None
         data = {
             "event_id": event,
             "event_name": "Drill",
@@ -115,12 +119,17 @@ class TestScans:
             ep.EventService,
             "get_qr_check_in_data",
             AsyncMock(return_value=(data, None)),
+        ), patch.object(
+            ep, "_event_for_guest_link", AsyncMock(return_value=row)
+        ), patch.object(
+            ep, "attendance_access", return_value=None
         ):
             for _ in range(3):  # the page's first load, then polling
                 await ep.get_qr_check_in_data(
                     event_id=uuid.UUID(event),
                     request=_request(),
                     scan=scan,
+                    code=code,
                     db=db_session,
                     current_user=user,
                 )
@@ -136,13 +145,18 @@ class TestScans:
     async def test_polling_and_the_qr_display_page_record_nothing(self, db_session):
         assert await self._qr_data(db_session, scan=False) == []
 
+    async def test_opening_the_page_without_a_code_is_not_a_scan(self, db_session):
+        assert await self._qr_data(db_session, scan=True, scanned_code=False) == []
+
 
 @pytest.mark.integration
 class TestSelfCheckInOutcomes:
     async def _check_in(self, db_session, outcome, is_checkout=False):
         org, event = _uid(), _uid()
         user = SimpleNamespace(id=_uid(), organization_id=org, username="m")
-        body = SimpleNamespace(is_checkout=is_checkout)
+        body = SelfCheckInRequest(
+            is_checkout=is_checkout, check_in_pass=issue_pass(event, user.id)
+        )
         with patch.object(
             ep.EventService, "self_check_in", AsyncMock(return_value=outcome)
         ), patch.object(

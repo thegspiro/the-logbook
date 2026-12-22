@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter, mockQRCheckInData, mockRSVP, createMockApiError } from '../test/utils';
 import EventSelfCheckInPage from './EventSelfCheckInPage';
@@ -19,6 +19,7 @@ vi.mock('../hooks/useTimezone', () => ({
 }));
 
 // Track the useParams return value so we can override it per test
+let mockCode = 'qScanned';
 let mockParamsValue: Record<string, string | undefined> = { id: '1' };
 
 // Mock react-router
@@ -29,8 +30,26 @@ vi.mock('react-router', async () => {
     ...actual,
     useNavigate: () => mockNavigate,
     useParams: () => mockParamsValue,
+    useSearchParams: () => [new URLSearchParams({ code: mockCode }), vi.fn()],
   };
 });
+
+// The camera: `scan(text)` is what it reads.
+let scan: (text: string) => void = () => {};
+const mockStart = vi.fn();
+vi.mock('../hooks/useHtml5Scanner', () => ({
+  useHtml5Scanner: ({ onScan }: { onScan: (text: string) => void }) => {
+    scan = onScan;
+    return {
+      scanning: false,
+      startScanner: () => mockStart() as Promise<void>,
+      stopScanner: () => Promise.resolve(),
+      flashlightSupported: false,
+      flashlightOn: false,
+      toggleFlashlight: () => Promise.resolve(),
+    };
+  },
+}));
 
 describe('EventSelfCheckInPage', () => {
   const { eventService } = apiModule;
@@ -51,6 +70,7 @@ describe('EventSelfCheckInPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockParamsValue = { id: '1' };
+    mockCode = 'qScanned';
   });
 
   describe('Loading State', () => {
@@ -107,7 +127,84 @@ describe('EventSelfCheckInPage', () => {
 
       renderWithRouter(<EventSelfCheckInPage />);
 
-      await waitFor(() => expect(eventService.getQRCheckInData).toHaveBeenCalledWith('1', { scan: true }));
+      await waitFor(() =>
+        expect(eventService.getQRCheckInData).toHaveBeenCalledWith('1', { scan: true, code: 'qScanned' })
+      );
+    });
+  });
+
+  describe('Without a good code (EV2-10)', () => {
+    const noPass = { ...mockQRCheckInData, check_in_pass: null };
+
+    beforeEach(() => {
+      vi.mocked(eventService.getQRCheckInData).mockReset();
+      vi.mocked(eventService.getQRCheckInData).mockResolvedValue(noPass);
+      vi.mocked(eventService.selfCheckIn).mockReset();
+      mockStart.mockReset();
+      mockStart.mockResolvedValue(undefined);
+      mockCode = '';
+    });
+
+    it('asks for a scan instead of offering check-in', async () => {
+      renderWithRouter(<EventSelfCheckInPage />);
+
+      expect(await screen.findByRole('button', { name: "Scan the Event's Code" })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Check In to This Event' })).not.toBeInTheDocument();
+      expect(screen.queryByText(/no longer good/)).not.toBeInTheDocument();
+    });
+
+    it('says an old code is no longer good', async () => {
+      mockCode = 'qLastWeek';
+      renderWithRouter(<EventSelfCheckInPage />);
+
+      expect(await screen.findByText(/That code is no longer good/)).toBeInTheDocument();
+    });
+
+    it('checks the member in with a code scanned on the page', async () => {
+      const user = userEvent.setup();
+      vi.mocked(eventService.selfCheckIn).mockResolvedValue(mockRSVP);
+      renderWithRouter(<EventSelfCheckInPage />);
+      await user.click(await screen.findByRole('button', { name: "Scan the Event's Code" }));
+
+      vi.mocked(eventService.getQRCheckInData).mockResolvedValue(mockQRCheckInData);
+      act(() => scan(`${window.location.origin}/events/1/check-in?code=qNow`));
+      await user.click(await screen.findByRole('button', { name: 'Check In to This Event' }));
+
+      expect(eventService.getQRCheckInData).toHaveBeenLastCalledWith('1', { scan: true, code: 'qNow' });
+      expect(eventService.selfCheckIn).toHaveBeenCalledWith('1', { checkInPass: '1799999999.pass' });
+      expect(await screen.findByText("You're Checked In")).toBeInTheDocument();
+    });
+
+    it("turns away another event's code and anything that is not one", async () => {
+      const user = userEvent.setup();
+      renderWithRouter(<EventSelfCheckInPage />);
+      await user.click(await screen.findByRole('button', { name: "Scan the Event's Code" }));
+
+      act(() => scan(`${window.location.origin}/events/2/check-in?code=qNow`));
+      expect(screen.getByRole('alert')).toHaveTextContent('That code is for a different event');
+      act(() => scan('0012345'));
+      expect(screen.getByRole('alert')).toHaveTextContent('not an event check-in code');
+      expect(eventService.getQRCheckInData).toHaveBeenCalledTimes(1);
+    });
+
+    it('says why the camera would not start', async () => {
+      mockStart.mockRejectedValue(new DOMException('no', 'NotAllowedError'));
+      const user = userEvent.setup();
+      renderWithRouter(<EventSelfCheckInPage />);
+      await user.click(await screen.findByRole('button', { name: "Scan the Event's Code" }));
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('Camera access was blocked');
+    });
+
+    it('goes back to scanning when the pass has run out', async () => {
+      vi.mocked(eventService.getQRCheckInData).mockResolvedValue(mockQRCheckInData);
+      vi.mocked(eventService.selfCheckIn).mockRejectedValue(createMockApiError('Scan the code on display', 403));
+      const user = userEvent.setup();
+      renderWithRouter(<EventSelfCheckInPage />);
+      await user.click(await screen.findByRole('button', { name: 'Check In to This Event' }));
+
+      expect(await screen.findByRole('button', { name: "Scan the Event's Code" })).toBeInTheDocument();
+      expect(screen.getByText('Scan the code on display')).toBeInTheDocument();
     });
   });
 
@@ -322,7 +419,7 @@ describe('EventSelfCheckInPage', () => {
       });
 
       await waitFor(() => {
-        expect(eventService.selfCheckIn).toHaveBeenCalledWith('1');
+        expect(eventService.selfCheckIn).toHaveBeenCalledWith('1', { checkInPass: '1799999999.pass' });
       });
     });
   });
@@ -366,7 +463,7 @@ describe('EventSelfCheckInPage', () => {
 
       expect(await screen.findByText("You're Checked Out")).toBeInTheDocument();
       expect(screen.getByText(/Duration:/)).toBeInTheDocument();
-      expect(eventService.selfCheckIn).toHaveBeenCalledWith('1', true);
+      expect(eventService.selfCheckIn).toHaveBeenCalledWith('1', { isCheckout: true });
     });
 
     it('shows a zero-minute stay as a duration, not a bare "0"', async () => {

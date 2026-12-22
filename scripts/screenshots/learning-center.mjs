@@ -354,6 +354,16 @@ const shots = [
   {
     id: "events-check-in-page",
     route: "/events",
+    // Check-in opens only after a scan of the event's code, which this
+    // browser has no camera for; the shot is of the page after that scan.
+    beforeNavigate: async (page) => {
+      await page.route("**/events/*/qr-check-in-data*", async (route) => {
+        const response = await route.fetch();
+        const body = await response.json();
+        body.check_in_pass = "after-a-scan";
+        await route.fulfill({ response, json: body });
+      });
+    },
     prepare: async (page) => {
       await page.getByRole("link", { name: "Check In" }).first().click();
       await page.waitForURL(/\/check-in$/);
@@ -374,7 +384,7 @@ const shots = [
     // A member who is already checked in is the state; the real answer for the
     // event is returned with that member's own check-in time added.
     beforeNavigate: async (page) => {
-      await page.route("**/events/*/qr-check-in-data", async (route) => {
+      await page.route("**/events/*/qr-check-in-data*", async (route) => {
         const response = await route.fetch();
         const body = await response.json();
         body.user_checked_in_at = new Date(

@@ -304,7 +304,9 @@ async def get_public_location_display(
     # check-in rule (the one the check-in endpoint enforces) evaluated now,
     # rather than trusting the selection, so a STRICT event is never shown as
     # ready before its window opens.
-    return await build_location_display(db, location, events, recheck_window=True)
+    return await build_location_display(
+        db, location, events, recheck_window=True, show_check_in_codes=True
+    )
 
 
 @router.post(

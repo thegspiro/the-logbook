@@ -309,8 +309,11 @@ Waitlisted, "You're #1 of 1 on the waitlist"]**
 
 **[SCREEN: Show the Event Self Check-In page (EventSelfCheckInPage)]**
 
-> "When you arrive at an event, if QR check-in is enabled, you'll see a QR code
-> posted at the venue — usually on a tablet or printed sheet at the door."
+**[PRODUCTION NOTE — 2026-12-22. The code changes every minute and is never
+printed. Re-voice "printed sheet", and film the code on a screen.]**
+
+> "When you arrive at an event, you'll see a QR code on a screen, usually a
+> tablet at the door. It changes every minute, so scan it when you get there."
 
 **[SCREEN: Show a QR code displayed on screen]**
 

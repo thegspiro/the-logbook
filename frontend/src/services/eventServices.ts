@@ -422,7 +422,7 @@ export const eventService = {
    */
   async getQRCheckInData(
     eventId: string,
-    options: { scan?: boolean } = {}
+    options: { scan?: boolean; code?: string | null } = {}
   ): Promise<import('../types/event').QRCheckInData> {
     // `_skipCache`: this payload reports whether the check-in window is open
     // *right now*, and both callers poll it to react to that flipping. The
@@ -433,9 +433,12 @@ export const eventService = {
     // button while the backend was already accepting scans.
     // `scan`: the self-check-in page's first load, which the server records
     // once per member for the QR check-in analytics (RPT2-3).
+    // `code`: from the scanned QR code or tag; a good one is answered with the
+    // `check_in_pass` that selfCheckIn needs.
+    const params = { ...(options.scan ? { scan: true } : {}), ...(options.code ? { code: options.code } : {}) };
     const response = await api.get<import('../types/event').QRCheckInData>(`/events/${eventId}/qr-check-in-data`, {
       _skipCache: true,
-      ...(options.scan ? { params: { scan: true } } : {}),
+      ...(Object.keys(params).length > 0 ? { params } : {}),
     });
     return response.data;
   },
@@ -474,13 +477,15 @@ export const eventService = {
    */
   async selfCheckIn(
     eventId: string,
-    isCheckout: boolean = false,
-    override = false
+    options: { isCheckout?: boolean; override?: boolean; checkInPass?: string | null | undefined } = {}
   ): Promise<import('../types/event').RSVP> {
     const response = await api.post<import('../types/event').RSVP>(
       `/events/${eventId}/self-check-in`,
-      { is_checkout: isCheckout },
-      override ? { params: { override: true } } : undefined
+      {
+        is_checkout: options.isCheckout ?? false,
+        ...(options.checkInPass ? { check_in_pass: options.checkInPass } : {}),
+      },
+      options.override ? { params: { override: true } } : undefined
     );
     return response.data;
   },

@@ -83,5 +83,21 @@ describe('EventQRCodePage on the door', () => {
     });
 
     expect(screen.getByTestId('qr-code')).toBeInTheDocument();
+    expect(screen.getByText(/The connection was lost, so this code may stop working/)).toBeInTheDocument();
+  });
+
+  it('shows the new code at each refresh', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.mocked(eventService.getQRCheckInData)
+      .mockResolvedValueOnce(mockQRCheckInData)
+      .mockResolvedValue({ ...mockQRCheckInData, check_in_code: 'qNextMinute' });
+    renderWithRouter(<EventQRCodePage />);
+    expect((await screen.findByTestId('qr-code')).getAttribute('data-value')).toContain('code=qShownNow');
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(30_000);
+    });
+
+    expect(screen.getByTestId('qr-code').getAttribute('data-value')).toContain('code=qNextMinute');
   });
 });

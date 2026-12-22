@@ -199,7 +199,10 @@ event is running", "Window - Opens before the start, closes after the end".
 **[SCREEN: The event's QR code page. NEVER a scannable code — the capture
 swaps in a decoy pattern (`decoyQr`).]**
 
-> "Print this QR code, or show it on a tablet at the door."
+**[PRODUCTION NOTE — 2026-12-22. The code changes every minute and **Print QR
+Code** is gone. The recorded line offering a print is wrong: re-voice it.]**
+
+> "Leave this page open on a tablet at the door. The code changes every minute."
 
 **[SCREEN: A member's phone: sign in if needed, tap **Check In to This Event**,
 then **You're Checked In**]**

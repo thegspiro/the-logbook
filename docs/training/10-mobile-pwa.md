@@ -986,12 +986,16 @@ the station tablet, turn it on in both, and you will be reached on both.
 
 ### QR Code Check-In (Events & Shifts)
 
-1. An officer shows the event's QR code on a screen or printout.
+1. An officer shows the event's QR code on a screen.
 2. Scan the QR code with your phone's camera app.
 3. Your phone opens The Logbook's check-in page.
 4. Select **Check In to This Event** (for a shift, **Check In**).
-5. To check out of an event, scan the code again and select **Check Out of
-   This Event**.
+5. To check out of an event, open its check-in page again and select **Check
+   Out of This Event**.
+
+_(2026-12-22)_ An event's code changes every minute, so a photo or an old
+printout of it does not work. If you open the check-in page without scanning,
+select **Scan the Event's Code** there to use your phone's camera.
 
 This is the most common thing members do on a phone.
 
@@ -1253,11 +1257,11 @@ day.
 
 ### Part 1: Event QR Check-In (Morning)
 
-Sarah arrives at the station for "Q2 Hazmat Refresher". A QR code is posted on
-the training room door. She points her phone's camera at it, and The Logbook's
+Sarah arrives at the station for "Q2 Hazmat Refresher". A tablet by the
+training room door shows the event's QR code. She points her phone's camera at it, and The Logbook's
 check-in page opens. She selects **Check In to This Event**.
 
-> **Edge case:** The QR code at Door B is water-damaged and will not scan.
+> **Edge case:** The tablet at Door B has a flat battery and shows no code.
 > Sarah asks the event's officer, who opens the event in The Logbook, selects
 > **Check In** and checks her in from the list.
 

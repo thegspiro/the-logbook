@@ -2,6 +2,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { useParams } from 'react-router';
 import { QRCodeSVG } from 'qrcode.react';
 import { MapPin, Wifi, WifiOff } from 'lucide-react';
+import { buildEventCheckInUrl } from '../constants/nfc';
 import { useTimezone } from '../hooks/useTimezone';
 import { formatDateCustom } from '../utils/dateFormatting';
 import { KioskBadgeReader } from '../components/nfc/KioskBadgeReader';
@@ -36,6 +37,8 @@ interface KioskEvent {
   require_checkout?: boolean;
   /** Event opted in to unauthenticated guest sign-in (outreach events). */
   allow_guest_check_in?: boolean;
+  /** Changes every minute; a scan without a current one cannot check in. */
+  check_in_code?: string | null;
 }
 
 interface DisplayData {
@@ -137,10 +140,6 @@ const LocationKioskPage: React.FC = () => {
   const handleBadgeDisabled = useCallback(() => {
     void fetchDisplay(true);
   }, [fetchDisplay]);
-
-  const getCheckInUrl = (eventId: string) => {
-    return `${window.location.origin}/events/${eventId}/check-in`;
-  };
 
   // Guests are addressed through the room's display code: it is the only
   // credential an anonymous scanner carries, and it is what lets the backend
@@ -263,7 +262,7 @@ const LocationKioskPage: React.FC = () => {
                 <div className="flex flex-col items-center">
                   <div className="rounded-2xl bg-white p-6 shadow-2xl shadow-black/50">
                     <QRCodeSVG
-                      value={getCheckInUrl(currentEvent.event_id)}
+                      value={buildEventCheckInUrl(currentEvent.event_id, currentEvent.check_in_code)}
                       size={200}
                       level="H"
                       includeMargin={true}
@@ -297,7 +296,7 @@ const LocationKioskPage: React.FC = () => {
                 <div className="mb-8 flex justify-center">
                   <div className="rounded-2xl bg-white p-8 shadow-2xl shadow-black/50">
                     <QRCodeSVG
-                      value={getCheckInUrl(currentEvent.event_id)}
+                      value={buildEventCheckInUrl(currentEvent.event_id, currentEvent.check_in_code)}
                       size={280}
                       level="H"
                       includeMargin={true}
@@ -310,6 +309,12 @@ const LocationKioskPage: React.FC = () => {
                 <p className="text-theme-text-primary text-xl font-medium">Scan with your phone to check in</p>
                 <p className="text-theme-text-muted mt-2 text-sm">You will be prompted to log in if needed</p>
               </>
+            )}
+
+            {!connected && (
+              <p role="status" className="text-theme-text-primary mt-6 text-lg font-medium">
+                This display has lost its connection. Its code may not work until it reconnects.
+              </p>
             )}
 
             {data.badge_check_in_enabled && code && (

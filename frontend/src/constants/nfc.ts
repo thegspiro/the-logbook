@@ -71,6 +71,17 @@ export function readNdefMessageText(message: NDEFMessage): string | null {
  */
 const TAG_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 
+/**
+ * The query parameter an event's QR code and an event or room tag carry their
+ * check-in code in. The server refuses a self check-in without a good one.
+ */
+export const CHECK_IN_CODE_PARAM = 'code';
+
+/** Adds a check-in code to an event or room check-in path. */
+export function withCheckInCode(path: string, code: string | null | undefined): string {
+  return code ? `${path}?${CHECK_IN_CODE_PARAM}=${encodeURIComponent(code)}` : path;
+}
+
 interface NfcTargetSpec {
   target: NfcTagTarget;
   /** Matched against `url.pathname`; every capture group must be a valid id. */
@@ -81,6 +92,8 @@ interface NfcTargetSpec {
    * the first valid one is carried into the returned route.
    */
   idQueryParams?: readonly string[];
+  /** Carries the check-in code (EV2-10) into the route when the tag has one. */
+  carriesCheckInCode?: boolean;
   /** Rebuilds the canonical in-app route from already-validated pieces. */
   toPath: (ids: readonly string[], query: { name: string; value: string } | null) => string;
 }
@@ -92,15 +105,15 @@ interface NfcTargetSpec {
  * kiosk screen for a tablet left in a room, keyed by a non-guessable code —
  * putting that code on a tag anyone can read hands it to whoever walks past,
  * and routing a member's phone to a wall display is not a check-in anyway. A
- * room's tag names the room by id instead (`/locations/:id/check-in`), which
- * carries no secret: the page behind it requires a session and resolves the
- * room within the member's own organization.
+ * room's tag names the room by id instead (`/locations/:id/check-in`), with a
+ * check-in code good only for a signed-in member at an event in that room.
  */
 const TAG_TARGETS: readonly NfcTargetSpec[] = [
   {
     target: NfcTagTarget.EVENT_CHECK_IN,
     // A tag written against the plain event page still means "check in here".
     pathPattern: /^\/events\/([^/]+)(?:\/check-in)?\/?$/,
+    carriesCheckInCode: true,
     toPath: (ids) => `/events/${ids[0]}/check-in`,
   },
   {
@@ -124,6 +137,7 @@ const TAG_TARGETS: readonly NfcTargetSpec[] = [
     // time, so a sticker by the door outlives every individual event — the
     // room counterpart of the apparatus-keyed shift tag.
     pathPattern: /^\/locations\/([^/]+)\/check-in\/?$/,
+    carriesCheckInCode: true,
     toPath: (ids) => `/locations/${ids[0]}/check-in`,
   },
   {
@@ -201,7 +215,12 @@ export function parseNfcTagPath(rawPayload: string, origin?: string): NfcTagMatc
       if (!query) continue;
     }
 
-    return { target: spec.target, path: spec.toPath(ids, query) };
+    const code = spec.carriesCheckInCode ? url.searchParams.get(CHECK_IN_CODE_PARAM) : null;
+    const path = spec.toPath(ids, query);
+    return {
+      target: spec.target,
+      path: code && TAG_ID_PATTERN.test(code) ? withCheckInCode(path, code) : path,
+    };
   }
   return null;
 }
@@ -228,9 +247,22 @@ function withOrigin(origin: string | undefined, path: string): string {
   return `${appOrigin}${path}`;
 }
 
-/** Absolute URL to encode onto a tag for an event's self check-in page. */
-export function buildEventCheckInUrl(eventId: string, origin?: string): string {
-  return withOrigin(origin, `/events/${eventId}/check-in`);
+/**
+ * Absolute URL of an event's self check-in page, for its QR code or a tag.
+ * `code` is the server's: the QR code's changes every minute, a tag's does not.
+ */
+export function buildEventCheckInUrl(eventId: string, code: string | null | undefined, origin?: string): string {
+  return withOrigin(origin, withCheckInCode(`/events/${eventId}/check-in`, code));
+}
+
+/** The event and code in a scanned event QR code, or null when it is not one. */
+export function parseEventCheckInCode(rawPayload: string, origin?: string): { eventId: string; code: string } | null {
+  const match = parseNfcTagPath(rawPayload, origin);
+  if (match?.target !== NfcTagTarget.EVENT_CHECK_IN) return null;
+  const [path = '', query = ''] = match.path.split('?');
+  const eventId = path.split('/')[2];
+  const code = new URLSearchParams(query).get(CHECK_IN_CODE_PARAM);
+  return eventId && code ? { eventId, code } : null;
 }
 
 /** Absolute URL of the public guest sign-in page an event's guest QR code opens. */
@@ -260,8 +292,8 @@ export function buildShiftCheckInUrl(ref: { apparatusId: string } | { shiftId: s
  * shift tag, it names the place rather than an event, so one sticker serves
  * every event held there.
  */
-export function buildRoomCheckInUrl(locationId: string, origin?: string): string {
-  return withOrigin(origin, `/locations/${locationId}/check-in`);
+export function buildRoomCheckInUrl(locationId: string, code: string | null | undefined, origin?: string): string {
+  return withOrigin(origin, withCheckInCode(`/locations/${locationId}/check-in`, code));
 }
 
 /** Prefix on codes this app writes onto equipment tags; the backend only

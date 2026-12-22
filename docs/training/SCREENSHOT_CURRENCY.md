@@ -31,6 +31,15 @@ Not everything pictured is a row of the demo database:
 The rows without an id (the Learning Center lesson images) and every Replace
 row are still open.
 
+## Queued by the rotating check-in code (EV2-10, 2026-12-22)
+
+| Guide | Screen | Action |
+| --- | --- | --- |
+| 04 | The event QR page: no **Print QR Code**, new instructions | Replace `04-04-event-qr-code`, `04-97-event-qr-page-guest-code` |
+
+`04-49`, `04-54` and the lesson image `events-check-in-page` still match the
+screen; their capture steps now supply a code, as a scan would.
+
 ## Queued by the December 20 – 21 documentation pass
 
 Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-20--21-2026).

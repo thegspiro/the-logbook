@@ -1123,6 +1123,12 @@ export const locationsService = {
     return response.data;
   },
 
+  /** The code to write on each room's NFC tag, by location id (locations.manage_nfc_tags). */
+  async getCheckInTagKeys(): Promise<Record<string, string>> {
+    const response = await api.get<Record<string, string>>('/locations/check-in-tag-keys');
+    return response.data;
+  },
+
   /** Rotate a location's kiosk display code — the old /display/{code} URL stops working immediately */
   async regenerateDisplayCode(locationId: string): Promise<Location> {
     const response = await api.post<Location>(`/locations/${locationId}/regenerate-display-code`);

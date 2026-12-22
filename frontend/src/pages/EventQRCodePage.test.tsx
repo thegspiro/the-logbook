@@ -143,7 +143,7 @@ describe('EventQRCodePage', () => {
 
       await waitFor(() => {
         const qrCode = screen.getByTestId('qr-code');
-        expect(qrCode.getAttribute('data-value')).toBe(`${window.location.origin}/events/1/check-in`);
+        expect(qrCode.getAttribute('data-value')).toBe(`${window.location.origin}/events/1/check-in?code=qShownNow`);
       });
     });
 
@@ -153,34 +153,31 @@ describe('EventQRCodePage', () => {
       renderWithRouter(<EventQRCodePage />);
 
       await waitFor(() => {
-        expect(screen.getByText(/Display this QR code at the event venue/)).toBeInTheDocument();
+        expect(screen.getByText(/Leave this page open on a screen at the event/)).toBeInTheDocument();
         expect(screen.getByText(/Members scan the code with their phone camera/)).toBeInTheDocument();
       });
     });
 
-    it('should show print button when QR code is valid', async () => {
+    // The code changes every minute, so a printed one would be dead on arrival.
+    it('offers no print of the member code', async () => {
       vi.mocked(eventService.getQRCheckInData).mockResolvedValue(mockQRCheckInData);
 
       renderWithRouter(<EventQRCodePage />);
 
-      await waitFor(() => {
-        const printButton = screen.getByRole('button', { name: /print qr code/i });
-        expect(printButton).toBeInTheDocument();
-      });
+      await screen.findByTestId('qr-code');
+      expect(screen.queryByRole('button', { name: /print/i })).not.toBeInTheDocument();
     });
 
-    it('should call window.print when print button is clicked', async () => {
-      vi.mocked(eventService.getQRCheckInData).mockResolvedValue(mockQRCheckInData);
-      const user = userEvent.setup();
+    it('shows a member who does not run the event no code, and sends them to check in', async () => {
+      vi.mocked(eventService.getQRCheckInData).mockResolvedValue({ ...mockQRCheckInData, check_in_code: null });
 
       renderWithRouter(<EventQRCodePage />);
 
-      await waitFor(async () => {
-        const printButton = screen.getByRole('button', { name: /print qr code/i });
-        await user.click(printButton);
-      });
-
-      expect(window.print).toHaveBeenCalledWith();
+      expect(
+        await screen.findByText(/Only the people running this event can show its check-in code/)
+      ).toBeInTheDocument();
+      expect(screen.queryByTestId('qr-code')).not.toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Check In' })).toHaveAttribute('href', '/events/1/check-in');
     });
   });
 
@@ -224,22 +221,6 @@ describe('EventQRCodePage', () => {
       expect(screen.getByText(/scan it with your phone camera to check yourself in/)).toBeInTheDocument();
     });
 
-    it('should not show print button when check-in is invalid', async () => {
-      const invalidQRData = {
-        ...mockQRCheckInData,
-        is_valid: false,
-        can_check_in: false,
-      };
-
-      vi.mocked(eventService.getQRCheckInData).mockResolvedValue(invalidQRData);
-
-      renderWithRouter(<EventQRCodePage />);
-
-      await waitFor(() => {
-        expect(screen.queryByRole('button', { name: /print qr code/i })).not.toBeInTheDocument();
-      });
-    });
-
     it('should still show the QR code during the flexible early-arrival grace', async () => {
       // is_valid is the strict on-time window; can_check_in is what a tap
       // would actually be allowed to do. A Flexible/Window event admits a scan
@@ -260,7 +241,6 @@ describe('EventQRCodePage', () => {
       });
 
       expect(screen.queryByTestId('qr-code-placeholder')).not.toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /print qr code/i })).toBeInTheDocument();
     });
 
     it('should show note when event was ended early', async () => {
@@ -473,17 +453,6 @@ describe('EventQRCodePage', () => {
         expect(mainHeading).toHaveTextContent('Event Check-In QR Code');
       });
     });
-
-    it('should have accessible button labels', async () => {
-      vi.mocked(eventService.getQRCheckInData).mockResolvedValue(mockQRCheckInData);
-
-      renderWithRouter(<EventQRCodePage />);
-
-      await waitFor(() => {
-        const printButton = screen.getByRole('button', { name: /print qr code/i });
-        expect(printButton).toHaveAccessibleName();
-      });
-    });
   });
 
   describe('NFC', () => {
@@ -583,22 +552,6 @@ describe('EventQRCodePage', () => {
 
       expect(window.print).toHaveBeenCalledTimes(1);
       expect(memberSectionHiddenWhenPrinted).toBe(true);
-    });
-
-    it('leaves the guest code off a printed member sheet', async () => {
-      const user = userEvent.setup();
-      useAuthStore.setState({ user: { permissions: ['events.manage'] } as never });
-      let guestHiddenWhenPrinted = false;
-      vi.mocked(window.print).mockImplementation(() => {
-        guestHiddenWhenPrinted = screen.getByTestId('guest-qr-section').classList.contains('print:hidden');
-      });
-      renderWithRouter(<EventQRCodePage />);
-      await screen.findByTestId('guest-qr-card');
-
-      await user.click(screen.getByRole('button', { name: 'Print QR Code' }));
-
-      expect(window.print).toHaveBeenCalledTimes(1);
-      expect(guestHiddenWhenPrinted).toBe(true);
     });
   });
 });

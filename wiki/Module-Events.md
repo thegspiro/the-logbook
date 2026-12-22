@@ -25,9 +25,9 @@ requests, templates, analytics, and the public outreach request pipeline.
 - **RSVP management** — Going / Maybe / Not Going, guests, dietary and
   accessibility notes, series RSVP, waitlist with visible standing, and admin
   overrides. See [RSVP, Attendees and the Waitlist](#rsvp-attendees-and-the-waitlist)
-- **QR code check-in** — each event has a check-in QR code that members scan
-  to record attendance. See [Check-In](#check-in)
-- **NFC tag check-in** — the same check-in URL can be written to a reusable NFC
+- **QR code check-in** — each event has a check-in QR code, shown on a screen
+  and changing every minute, that members scan to record attendance. See [Check-In](#check-in)
+- **NFC tag check-in** — a check-in URL with the event's own tag key can be written to a reusable NFC
   tag from `/events/:id/qr-code`, and read with **Tap Tag** on the Events
   page. See [NFC Tags](#nfc-tags)
 - **Room NFC tags & kiosk ID-card check-in** — a tag by a room's door checks a
@@ -936,6 +936,18 @@ calculates durations for members who never checked out.
   the space and an explanation of when the code appears. The gate is
   `can_check_in`, not the stricter `is_valid`, so the code shows during the
   one-hour early grace a Flexible/Window event accepts.
+- **The code rotates** _(2026-12-22, EV2-10)_. `?code=` in the check-in URL is
+  an HMAC under a key derived from `SECRET_KEY`
+  (`services/event_check_in_code.py`), renewed every 60 seconds; the current
+  code and the two before it are accepted. Nothing is stored. The member code
+  has no print button. Only a viewer with attendance access to the event is
+  sent `check_in_code`; anyone else sees **Scan the Code at the Event**.
+- **A scan becomes a pass.** `GET /events/{id}/qr-check-in-data?code=` answers
+  a good code with `check_in_pass`, bound to that member and event for 15
+  minutes. `POST /events/{id}/self-check-in` refuses a check-in without one
+  (403). A check-out needs none. The check-in page without a pass offers
+  **Scan the Event's Code**, which reads the code with the camera in place.
+  ID-card taps and officer check-ins are not affected.
 - Both the QR page and the self check-in page poll
   `GET /events/{id}/qr-check-in-data` every 30 seconds with `_skipCache`, so
   the page notices the window opening promptly. On the QR page a refused poll
@@ -1018,12 +1030,19 @@ scheduled start it was.
 ## NFC Tags
 
 An NFC tag is a **second way in to a check-in that already has a QR code** —
-not a new flow. A station can mount one reusable sticker instead of reprinting
-a sheet, and a member taps it with their phone. No camera, which is the part
+not a new flow. A station can mount one reusable sticker instead of putting up
+a screen, and a member taps it with their phone. No camera, which is the part
 that fails in a dark apparatus bay or with gloves on.
 
 **Writing a tag.** The tag writer sits on the same page as the QR code. Open
 **Set up an NFC tag**, tap **Write tag**, and hold a blank tag to the phone.
+
+**A tag carries a fixed key, not the rotating code** _(2026-12-22, EV2-10)_,
+because a sticker cannot change. The key is bound to one event or one room,
+works only inside a check-in window, and can be copied by anyone who reads the
+tag, so it proves less than the screen does. Tags written before this date
+carry no key and lead to the scanner; write them again. Changing `SECRET_KEY`
+invalidates every event and room tag.
 
 **Reading one.** Android hands a URL tag straight to the browser when the app
 is closed. When the app is already in the foreground the OS does not, so
@@ -1048,13 +1067,15 @@ rather than a bare "unavailable". QR remains the universal path.
 
 ### Room NFC tags
 
-`NfcTagTarget.ROOM_CHECK_IN` writes `/locations/<id>/check-in`. The landing
+`NfcTagTarget.ROOM_CHECK_IN` writes `/locations/<id>/check-in?code=<room key>`,
+with keys from `GET /locations/check-in-tag-keys`
+(`locations.manage_nfc_tags`). The landing
 page (`RoomCheckInPage`) asks the org-scoped `GET /locations/{id}/display` what
 is in its check-in window:
 
 | Events in the window | Result                                             |
 | -------------------- | -------------------------------------------------- |
-| One                  | Forwards to its `/events/:id/check-in`             |
+| One                  | Forwards to its `/events/:id/check-in`, code kept  |
 | Several              | Asks "Which event are you here for?"               |
 | None                 | Says "Nothing to check in to" with **Check again** |
 

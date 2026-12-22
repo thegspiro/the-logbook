@@ -7361,11 +7361,10 @@ takes SCBA unit #22 from another station instead.
 
 ### Part 3: Drill Day — Check-In (Morning)
 
-Members arrive at 07:30. Lt. Santos has printed the event's QR code and posted
-it at staging.
+Members arrive at 07:30. Lt. Santos has the event's QR code open on a
+tablet at staging.
 
-**QR check-in:** Members open The Logbook on their phones, open the event, and
-scan the QR code. Each scan records their arrival time.
+**QR check-in:** Members scan the code on the tablet with their phones. Each scan records their arrival time.
 
 By 08:15, 24 of the 28 have checked in. Two more arrive by 08:20 and scan in.
 

@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { useParams, Link } from 'react-router';
+import { useParams, useSearchParams, Link } from 'react-router';
 import { eventService } from '../services/api';
 import type { QRCheckInData, RSVP } from '../types/event';
 import { toAppError, getPhaseGateWarning } from '../utils/errorHandling';
 import { useTimezone } from '../hooks/useTimezone';
 import { formatDateTime, formatTime } from '../utils/dateFormatting';
 import { EventType as EventTypeEnum } from '../constants/enums';
+import { CHECK_IN_CODE_PARAM } from '../constants/nfc';
+import { EventCodeScanner } from '../components/events/EventCodeScanner';
 
 import { useConfirm } from '../contexts/ConfirmContext';
 /**
@@ -16,6 +18,10 @@ import { useConfirm } from '../contexts/ConfirmContext';
  * 2. Allows the authenticated user to check themselves in
  * 3. Displays success confirmation or error messages
  * 4. Validates the time window before allowing check-in
+ *
+ * Checking in needs the code on display at the event (EV2-10). A scan or a tag
+ * brings it in the address; opened from a Check In button in the app, the page
+ * asks the member to scan it here.
  */
 /** The three fields the screens read, so a record built from the QR data and a full RSVP are interchangeable. */
 type CheckInRecord = Pick<RSVP, 'checked_in_at' | 'checked_out_at' | 'attendance_duration_minutes'>;
@@ -23,6 +29,8 @@ type CheckInRecord = Pick<RSVP, 'checked_in_at' | 'checked_out_at' | 'attendance
 const EventSelfCheckInPage: React.FC = () => {
   const { confirm } = useConfirm();
   const { id: eventId } = useParams<{ id: string }>();
+  const [searchParams] = useSearchParams();
+  const linkCode = searchParams.get(CHECK_IN_CODE_PARAM);
   const userTz = useTimezone();
 
   const [loading, setLoading] = useState(true);
@@ -37,22 +45,28 @@ const EventSelfCheckInPage: React.FC = () => {
   const [showCheckOutPrompt, setShowCheckOutPrompt] = useState(false);
   // Non-blocking notice shown after an early check-in (window not yet open).
   const [notice, setNotice] = useState<string | null>(null);
+  // Kept apart from qrData: the pass outlives a refused tap, and is dropped
+  // when the server says it is no longer good.
+  const [checkInPass, setCheckInPass] = useState<string | null>(null);
+  const [codeRefused, setCodeRefused] = useState(false);
 
   useEffect(() => {
     if (!eventId) return;
-    void fetchEventData();
+    void fetchEventData(linkCode);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [eventId]);
+  }, [eventId, linkCode]);
 
-  const fetchEventData = async () => {
+  const fetchEventData = async (code: string | null) => {
     if (!eventId) return;
 
     try {
       setError(null);
-      // The member arrived by scanning the event's code; the server counts
-      // one scan per member per event for QR analytics (RPT2-3).
-      const data = await eventService.getQRCheckInData(eventId, { scan: true });
+      // The server counts one good scan per member per event for QR analytics
+      // (RPT2-3).
+      const data = await eventService.getQRCheckInData(eventId, { scan: true, code });
       setQrData(data);
+      setCheckInPass(data.check_in_pass ?? null);
+      setCodeRefused(Boolean(code) && !data.check_in_pass);
 
       // A member who scans again after checking in is offered check-out, or
       // told they already left, rather than a check-in button that would only
@@ -83,7 +97,7 @@ const EventSelfCheckInPage: React.FC = () => {
 
       let rsvp: RSVP;
       try {
-        rsvp = await eventService.selfCheckIn(eventId);
+        rsvp = await eventService.selfCheckIn(eventId, { checkInPass });
       } catch (err: unknown) {
         // Soft pipeline phase gate — confirm, then retry with override.
         const warning = getPhaseGateWarning(err);
@@ -100,7 +114,7 @@ const EventSelfCheckInPage: React.FC = () => {
           setCheckingIn(false);
           return;
         }
-        rsvp = await eventService.selfCheckIn(eventId, false, true);
+        rsvp = await eventService.selfCheckIn(eventId, { checkInPass, override: true });
       }
       setCheckInData(rsvp);
       setNotice(rsvp.notice ?? null);
@@ -108,6 +122,8 @@ const EventSelfCheckInPage: React.FC = () => {
       setShowCheckOutPrompt(false);
     } catch (err: unknown) {
       const appError = toAppError(err);
+      // The pass ran out while the page sat open: back to scanning.
+      if (appError.status === 403) setCheckInPass(null);
       setError(appError.status ? appError.message : 'Failed to check in');
     } finally {
       setCheckingIn(false);
@@ -121,7 +137,7 @@ const EventSelfCheckInPage: React.FC = () => {
       setCheckingIn(true);
       setError(null);
 
-      const rsvp = await eventService.selfCheckIn(eventId, true);
+      const rsvp = await eventService.selfCheckIn(eventId, { isCheckout: true });
       setCheckInData(rsvp);
       setCheckedIn(true);
       setShowCheckOutPrompt(false);
@@ -466,19 +482,39 @@ const EventSelfCheckInPage: React.FC = () => {
               </div>
             )}
 
-            <button
-              onClick={() => {
-                void handleCheckIn();
-              }}
-              disabled={checkingIn}
-              className="btn-success w-full px-8 py-4 text-lg font-semibold transition disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {checkingIn ? 'Checking In...' : 'Check In to This Event'}
-            </button>
+            {checkInPass ? (
+              <>
+                <button
+                  onClick={() => {
+                    void handleCheckIn();
+                  }}
+                  disabled={checkingIn}
+                  className="btn-success w-full px-8 py-4 text-lg font-semibold transition disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {checkingIn ? 'Checking In...' : 'Check In to This Event'}
+                </button>
 
-            <p className="text-theme-text-muted mt-4 text-center text-sm">
-              By checking in, you confirm your attendance at this event
-            </p>
+                <p className="text-theme-text-muted mt-4 text-center text-sm">
+                  By checking in, you confirm your attendance at this event
+                </p>
+              </>
+            ) : (
+              <>
+                {codeRefused && (
+                  <div className="alert-warning mb-4" role="status">
+                    <p className="text-theme-alert-warning-text text-sm">
+                      That code is no longer good. The code at the event changes every minute, so scan the one showing
+                      now.
+                    </p>
+                  </div>
+                )}
+                {eventId && <EventCodeScanner eventId={eventId} onCode={(code) => void fetchEventData(code)} />}
+                <p className="text-theme-text-muted mt-4 text-center text-sm">
+                  Scan the code on display at the event, here or with your phone&apos;s camera app. If you cannot scan
+                  it, ask the person running the event to check you in.
+                </p>
+              </>
+            )}
           </div>
         ) : (
           <div className="rounded-lg border border-yellow-200 bg-yellow-50 p-6 dark:border-yellow-500/30 dark:bg-yellow-500/10">

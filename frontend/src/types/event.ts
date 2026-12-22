@@ -740,6 +740,12 @@ export interface QRCheckInData {
    */
   user_checked_in_at?: string | null | undefined;
   user_checked_out_at?: string | null | undefined;
+  /** The code for the displayed QR code. Only for people running the event. */
+  check_in_code?: string | null | undefined;
+  /** The lasting code for the event's NFC tag. Only for events.manage. */
+  nfc_tag_key?: string | null | undefined;
+  /** What a good scan is answered with; self check-in needs it (15 minutes). */
+  check_in_pass?: string | null | undefined;
 }
 
 /**

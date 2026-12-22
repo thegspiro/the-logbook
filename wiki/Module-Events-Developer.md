@@ -299,8 +299,8 @@ named by `?section=` (used by the "Set goals" links).
 ### Check-in and attendance
 
 ```
-GET    /events/{id}/qr-check-in-data             # QR / self check-in payload (authenticated; carries the caller's own check-in and check-out times)
-POST   /events/{id}/self-check-in                # Member self check-in / check-out
+GET    /events/{id}/qr-check-in-data             # QR / self check-in payload (authenticated; carries the caller's own check-in and check-out times; `?code=` trades a scanned code for a `check_in_pass`)
+POST   /events/{id}/self-check-in                # Member self check-in (needs `check_in_pass`) / check-out
 POST   /events/{id}/check-in                     # Checks a member in (attendance access)
 GET    /events/{id}/check-in-monitoring          # Live monitoring (manage)
 POST   /events/{id}/record-times                 # Record actual start/end (manage, or training.manage on Training); refuses a future time, and an end at or before the scheduled start with no actual start (2026-12-15, #5303)
@@ -416,6 +416,7 @@ logged by row and exception type only, never `str(exc)` (EV2-30).
 ### Locations and kiosk
 
 ```
+GET    /locations/check-in-tag-keys                          # Room NFC tag keys (locations.manage_nfc_tags)
 GET    /locations/{id}/display                               # What is in the room's check-in window
 PUT    /locations/{id}/badge-check-in                        # Per-room ID-card kiosk switch (locations.manage_nfc_tags)
 

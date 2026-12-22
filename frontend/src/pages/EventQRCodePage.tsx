@@ -20,13 +20,11 @@ import { GuestCheckInQRCard } from '../components/events/GuestCheckInQRCard';
  * Displays a QR code for event check-in. The QR code is only valid
  * within a specific time window (1 hour before event start until event end).
  *
- * Any member can access this page to display the QR code at the event venue.
- * An events.manage holder also sees the event's guest QR code, for visitors who
- * are not members (see GuestCheckInQRCard).
+ * The code changes every minute (EV2-10), so it is shown on a screen, never
+ * printed, and only to the people running the event. An events.manage holder
+ * also sees the event's guest QR code, for visitors who are not members, which
+ * does not change and can be printed (see GuestCheckInQRCard).
  */
-
-/** Which code a Print button asked for; the other one is left off the sheet. */
-type PrintTarget = 'member' | 'guest';
 const EventQRCodePage: React.FC = () => {
   const { id: eventId } = useParams<{ id: string }>();
   // Any member may open this page; writing a tag for the event is the
@@ -37,7 +35,9 @@ const EventQRCodePage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [qrData, setQrData] = useState<QRCheckInData | null>(null);
-  const [printTarget, setPrintTarget] = useState<PrintTarget | null>(null);
+  const [printingGuestCode, setPrintingGuestCode] = useState(false);
+  // The last refresh failed, so the code on screen is running out.
+  const [stale, setStale] = useState(false);
 
   // Prefer the organization timezone from the API response so times display
   // correctly even when viewed on a kiosk/shared device whose system clock
@@ -55,6 +55,7 @@ const EventQRCodePage: React.FC = () => {
         setQrData(data);
         hasDataRef.current = true;
         setError(null);
+        setStale(false);
       } catch (err: unknown) {
         // On refresh, a dropped connection keeps the code on the door. A
         // refusal (4xx: the event was cancelled, ended or finalized) takes it
@@ -68,6 +69,8 @@ const EventQRCodePage: React.FC = () => {
             hasDataRef.current = false;
           }
           setError(getErrorMessage(err, 'Failed to load QR code'));
+        } else {
+          setStale(true);
         }
       } finally {
         setLoading(false);
@@ -80,20 +83,20 @@ const EventQRCodePage: React.FC = () => {
     if (!eventId) return;
     void fetchQRData(false);
 
-    // Refresh QR data every 30 seconds to update validity status
+    // Every 30 seconds: the code changes each minute and each one is accepted
+    // for two to three, so the one on screen always has time left on it.
     const interval = setInterval(() => {
       void fetchQRData(true);
     }, 30000);
     return () => clearInterval(interval);
   }, [eventId, fetchQRData]);
 
-  // Printing waits for the render that hides the other code, so a sheet taped
-  // up at the door holds only the code its readers are meant to scan.
+  // Printing waits for the render, so the sheet holds the guest code as shown.
   useEffect(() => {
-    if (!printTarget) return;
+    if (!printingGuestCode) return;
     window.print();
-    setPrintTarget(null);
-  }, [printTarget]);
+    setPrintingGuestCode(false);
+  }, [printingGuestCode]);
 
   // Every state draws the header, so the strip and the way back to the event
   // do not vanish while the code loads or when it cannot. The event's name
@@ -154,7 +157,8 @@ const EventQRCodePage: React.FC = () => {
     );
   }
 
-  const checkInUrl = eventId ? buildEventCheckInUrl(eventId) : '';
+  const checkInUrl = eventId && qrData.check_in_code ? buildEventCheckInUrl(eventId, qrData.check_in_code) : '';
+  const tagUrl = eventId && qrData.nfc_tag_key ? buildEventCheckInUrl(eventId, qrData.nfc_tag_key) : '';
 
   return (
     <div className="mx-auto min-h-screen max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
@@ -194,7 +198,7 @@ const EventQRCodePage: React.FC = () => {
 
         {/* QR Code Section */}
         <div
-          className={`bg-theme-surface rounded-lg p-8 shadow-md backdrop-blur-xs ${printTarget === 'guest' ? 'print:hidden' : ''}`}
+          className="bg-theme-surface rounded-lg p-8 shadow-md backdrop-blur-xs print:hidden"
           data-testid="member-qr-section"
         >
           {/* can_check_in, not is_valid: a Flexible/Window event admits a tap up
@@ -203,7 +207,18 @@ const EventQRCodePage: React.FC = () => {
             still accepting scans. is_valid remains the strict on-time window
             used for the "Check-in Not Available" time range below.
             EventSelfCheckInPage gates its Check In button on the same field. */}
-          {qrData.can_check_in ? (
+          {qrData.can_check_in && !checkInUrl ? (
+            <div className="text-center">
+              <h3 className="text-theme-text-primary mb-4 text-xl font-semibold">Scan the Code at the Event</h3>
+              <p className="text-theme-text-secondary mb-6">
+                Only the people running this event can show its check-in code. When you arrive, scan the code on display
+                there.
+              </p>
+              <Link to={`/events/${eventId ?? ''}/check-in`} className="btn-success inline-flex items-center px-6">
+                Check In
+              </Link>
+            </div>
+          ) : qrData.can_check_in ? (
             <div className="text-center">
               <div className="mb-6">
                 <div className="inline-flex items-center rounded-full bg-green-100 px-4 py-2 text-green-800 dark:bg-green-500/20 dark:text-green-400">
@@ -223,11 +238,17 @@ const EventQRCodePage: React.FC = () => {
               <p className="text-theme-text-secondary mb-6">Members scan this code to check themselves in</p>
 
               {/* QR Code */}
-              {checkInUrl && (
-                <div className="mb-6 flex justify-center">
-                  <div className="qr-container">
-                    <QRCodeSVG value={checkInUrl} size={300} level="H" includeMargin={true} />
-                  </div>
+              <div className="mb-6 flex justify-center">
+                <div className="qr-container">
+                  <QRCodeSVG value={checkInUrl} size={300} level="H" includeMargin={true} />
+                </div>
+              </div>
+              {stale && (
+                <div className="alert-warning mb-6" role="status">
+                  <p className="text-theme-alert-warning-text text-sm">
+                    The connection was lost, so this code may stop working. It updates by itself when the connection
+                    returns.
+                  </p>
                 </div>
               )}
 
@@ -235,7 +256,7 @@ const EventQRCodePage: React.FC = () => {
               <div className="alert-info text-left">
                 <h4 className="text-theme-alert-info-title mb-2 font-semibold">Instructions:</h4>
                 <ol className="text-theme-alert-info-text list-inside list-decimal space-y-1">
-                  <li>Display this QR code at the event venue</li>
+                  <li>Leave this page open on a screen at the event. The code changes every minute</li>
                   <li>Members scan the code with their phone camera</li>
                   <li>Members sign in if they aren&apos;t already</li>
                   <li>Members tap Check In to record their attendance</li>
@@ -243,11 +264,7 @@ const EventQRCodePage: React.FC = () => {
               </div>
 
               <NfcTapHint action="check in" />
-              {checkInUrl && canWriteTags && (
-                <div className="print:hidden">
-                  <NfcTagWriter url={checkInUrl} targetLabel={qrData.event_name} />
-                </div>
-              )}
+              {tagUrl && canWriteTags && <NfcTagWriter url={tagUrl} targetLabel={qrData.event_name} />}
             </div>
           ) : (
             <div className="text-center">
@@ -310,25 +327,16 @@ const EventQRCodePage: React.FC = () => {
           )}
         </div>
 
-        {/* Print Button */}
-        {qrData.can_check_in && (
-          <div className="mt-6 text-center">
-            <button onClick={() => setPrintTarget('member')} className="btn-info px-6 transition">
-              Print QR Code
-            </button>
-          </div>
-        )}
-
         {/* Withheld outside the guest window, like the member code above; the
             card decides from the backend's own guest sign-in rule. */}
         {eventId && (
-          <div className={`mt-6 ${printTarget === 'member' ? 'print:hidden' : ''}`} data-testid="guest-qr-section">
+          <div className="mt-6" data-testid="guest-qr-section">
             <GuestCheckInQRCard
               eventId={eventId}
               eventName={qrData.event_name}
               allowGuestCheckIn={qrData.allow_guest_check_in ?? false}
               showOffHint
-              onPrint={() => setPrintTarget('guest')}
+              onPrint={() => setPrintingGuestCode(true)}
               timezone={qrData.timezone}
             />
           </div>

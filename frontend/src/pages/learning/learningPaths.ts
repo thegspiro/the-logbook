@@ -285,11 +285,11 @@ export const learningPaths: LearningPath[] = [
         path: '/events',
         why: 'RSVP says you meant to come; check-in proves you did. Attendance credit and any requirement tied to the event come from the check-in, not the RSVP.',
         how: [
-          'If the event is happening now, a green Check In button appears in the Needs You band at the top of the Events page, and on the event itself once check-in opens. Both open the same check-in page the QR code does.',
-          'Or, at the event, find the posted QR code and scan it with your phone camera. Sign in if you are asked to. The QR code is put up by whoever runs the event, so you will not find a View QR Code button on the event page.',
+          'If the event is happening now, a green Check In button appears in the Needs You band at the top of the Events page, and on the event itself once check-in opens. Both open the check-in page, where Scan the Event’s Code opens your camera.',
+          'At the event, find the screen showing the QR code and scan it there, or with your phone camera. Sign in if you are asked to. The code changes every minute, so a photo of it does not work later. It is put up by whoever runs the event, so you will not find a View QR Code button on the event page.',
           'On the Event Check-In page, tap Check In to This Event. The confirmation reads You’re Checked In. If you never answered the RSVP, you are recorded as Going.',
-          'When you leave, scan the code again. Because you are already checked in, the page opens on Already Checked In with a Check Out of This Event button; tap it and the page confirms You’re Checked Out.',
-          'If there is no code, ask whoever is running the event to check you in.',
+          'When you leave, open the check-in page again. Because you are already checked in, the page opens on Already Checked In with a Check Out of This Event button; tap it and the page confirms You’re Checked Out.',
+          'If there is no code or it will not scan, ask whoever is running the event to check you in.',
           'Confirm the event page now shows You’re checked in. On a training event the hours reach your training record when the organizer finalizes attendance, not at the moment you check in.',
         ],
         screenshots: [
