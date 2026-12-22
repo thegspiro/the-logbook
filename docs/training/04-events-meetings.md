@@ -502,7 +502,8 @@ list, officers see a collapsible **RSVP Activity** feed listing every change, su
   _(2026-12-16)_ **Remind All Members** leaves out members on leave for the
   event who have not answered **Going** or **Maybe**, as the guide's
   [Event Reminders](#event-reminders) rule says; before, it reached every
-  active member. When nobody is due a reminder, the message reads "There is
+  active member. _(2026-12-22)_ It also leaves out members who answered **Not
+  Going**. When nobody is due a reminder, the message reads "There is
   nobody to remind: every member has already responded." (or "There is
   nobody to remind." for **Remind All Members**) instead of a count of 0.
 
@@ -1564,7 +1565,7 @@ The **Notifications** section separates **who** gets reminders from **when**.
 | Choice                  | Who gets the in-app reminder                       | Email                                          |
 | ----------------------- | -------------------------------------------------- | ---------------------------------------------- |
 | **Members who sign up** | Active members who answered **Going** or **Maybe** | Follows each member's notification preferences |
-| **All active members**  | Every active member of your department             | Follows each member's notification preferences |
+| **All active members**  | Active members who have not answered **Not Going** | Follows each member's notification preferences |
 | **No reminders**        | Nobody                                             | None                                           |
 
 _(2026-12-01)_ For a training session or business meeting, **All active
@@ -1608,9 +1609,10 @@ carries the saved value in, like every other template setting.
 > leaves out inactive members. **No reminders** stops reminders even if
 > reminder times are still set; to turn them back on, choose an audience and
 > a time. Choosing an audience does not guarantee an email: each member's own
-> preferences still apply. **All active members** also reaches members who
-> answered **Not Going**; whether it should is a question with the owner
-> (EV2-103).
+> preferences still apply. _(2026-12-22)_ **All active members** leaves out
+> members who answered **Not Going**, on a mandatory event too, and **Remind
+> All Members** on the event's page follows the same rule. Before, both
+> reminded them.
 
 ### Markdown Descriptions
 
@@ -1720,6 +1722,9 @@ meeting. Everyone else in the department cannot see it at all.
 > API (`is_restricted` and the audience lists). Every event made on the form
 > is seen by every member, as before. The rest of this section is what a
 > restricted event does once it exists.
+
+**On the calendar** _(2026-12-22)_, a restricted event shows a lock, and a
+**Restricted** badge in the list for its day.
 
 **Who sees a restricted event:**
 
