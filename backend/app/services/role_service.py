@@ -628,7 +628,7 @@ class RoleManagementService:
     # ============================================
 
     @staticmethod
-    def _holder_count(role_id: str) -> Select[tuple[int]]:
+    def _holder_count(role_id: str) -> Select[int]:
         """How many members hold a position, leaving out deleted ones (ORU2-9).
 
         The one count behind the positions list and the delete warning; the
