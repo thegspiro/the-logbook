@@ -421,10 +421,11 @@ class ShiftCompletionService:
                 ShiftAttendance.user_id == trainee_id,
             )
         )
-        duration: Optional[int] = result.scalar_one_or_none()
-        if duration and duration > 0:
-            return round(duration / 60.0, 2)
-        return None
+        return self._attendance_hours(result.scalar_one_or_none())
+
+    @staticmethod
+    def _attendance_hours(minutes: Optional[int]) -> Optional[float]:
+        return round(minutes / 60.0, 2) if minutes and minutes > 0 else None
 
     async def _assert_task_checks_in_org(
         self, tasks_performed: Optional[list], organization_id: UUID | str
@@ -457,7 +458,7 @@ class ShiftCompletionService:
         officer_id: UUID | str,
         trainee_id: str,
         shift_date: date,
-        hours_on_shift: float,
+        hours_on_shift: Optional[float] = None,
         calls_responded: Optional[int] = None,
         call_types: Optional[list] = None,
         shift_id: Optional[str] = None,
@@ -552,6 +553,22 @@ class ShiftCompletionService:
                         "Trainee has no attendance or "
                         "assignment record for this shift"
                     )
+                # A finalized shift with no attendance for them says they did
+                # not attend, or that close-out missed them; either way the
+                # report may not decide it (owner decision 2026-12-15,
+                # SCH2-39). Read under a share lock, so a close-out committing
+                # now is seen and one still to come waits for this report.
+                finalized = await self.db.scalar(
+                    select(Shift.is_finalized)
+                    .where(Shift.id == shift_id)
+                    .with_for_update(read=True)
+                )
+                if finalized:
+                    raise ValueError(
+                        "This shift is finalized and has no attendance for this "
+                        "member. If they worked it, add their hours by "
+                        "correcting the close-out first, then file the report"
+                    )
                 attendance = ShiftAttendance(
                     shift_id=shift_id,
                     user_id=trainee_id,
@@ -606,11 +623,15 @@ class ShiftCompletionService:
                     else CALL_TYPES_FROM_ORG_CALLS
                 )
 
+            # The hours follow the call count's rule (owner decision
+            # 2026-12-15, SCH2-43): attendance fills what the officer left
+            # blank, and a figure they entered is their correction and stays.
             actual_hours = await self._get_trainee_hours_from_shift(
                 shift_id, trainee_id
             )
-            if actual_hours:
+            if hours_on_shift is None:
                 hours_on_shift = actual_hours
+            if actual_hours and hours_on_shift == actual_hours:
                 data_sources["hours_on_shift"] = "shift_attendance"
 
             if tasks_performed is None:
@@ -622,6 +643,12 @@ class ShiftCompletionService:
                 if equipment_check_tasks:
                     tasks_performed = equipment_check_tasks
                     data_sources["tasks_performed"] = "shift_equipment_checks"
+
+        if not hours_on_shift:
+            raise ValueError(
+                "No hours are recorded for this member on this shift. Enter the "
+                "hours they worked"
+            )
 
         # `None` only ever meant "the officer did not supply one"; past this
         # point it is a number that gets stored and counted against call-type
@@ -787,6 +814,9 @@ class ShiftCompletionService:
         - enrollment_id (str or None)
         - program_name (str or None)
         - has_existing_report (bool)
+        - attendance_missing (bool): the shift is finalized without them, so a
+          report is refused until the close-out is corrected (SCH2-39)
+        - hours_on_shift (float or None): what a report filed now would carry
         """
         from app.models.training import TrainingProgram
         from app.models.user import User
@@ -872,6 +902,17 @@ class ShiftCompletionService:
         )
         reported_ids = set(str(tid) for tid in existing_reports)
 
+        attended = {
+            str(uid): minutes
+            for uid, minutes in (
+                await self.db.execute(
+                    select(
+                        ShiftAttendance.user_id, ShiftAttendance.duration_minutes
+                    ).where(ShiftAttendance.shift_id == str(shift_id))
+                )
+            ).all()
+        }
+
         # Each member's calls as a report filed now would derive them — the
         # same function create_report uses, so the number the form shows is the
         # number that gets stored unless the officer changes it (CLAUDE.md
@@ -898,6 +939,9 @@ class ShiftCompletionService:
                     "has_existing_report": uid in reported_ids,
                     "calls_responded": calls,
                     "calls_source": calls_source,
+                    "hours_on_shift": self._attendance_hours(attended.get(uid)),
+                    "attendance_missing": bool(shift.is_finalized)
+                    and uid not in attended,
                 }
             )
 
@@ -917,6 +961,7 @@ class ShiftCompletionService:
         trainee_evaluations: Optional[List[Dict]],
         review_status: str = "approved",
         member_call_counts: Optional[Dict[str, int]] = None,
+        member_hours: Optional[Dict[str, float]] = None,
     ) -> Dict:
         """Create shift reports for all crew members in one transaction.
 
@@ -924,8 +969,9 @@ class ShiftCompletionService:
         Trainees get full evaluation data.
 
         ``member_call_counts`` carries the officer's per-member corrections to
-        the calls derived from the shift. A member it does not name keeps the
-        derived figure.
+        the calls derived from the shift, and ``member_hours`` to their hours.
+        A member they do not name keeps the derived figure. On a linked shift
+        ``hours_on_shift`` is used only for a member with no recorded hours.
         """
         eval_map: Dict[str, Dict] = {}
         if trainee_evaluations:
@@ -965,7 +1011,13 @@ class ShiftCompletionService:
             evaluation = eval_map.get(member_id, {})
             member_calls: Optional[int] = None
             member_types: Optional[list] = None
+            hours: Optional[float] = hours_on_shift
             if shift_id:
+                hours = (
+                    (member_hours or {}).get(member_id)
+                    or await self._get_trainee_hours_from_shift(shift_id, member_id)
+                    or hours_on_shift
+                )
                 override = (member_call_counts or {}).get(member_id)
                 if override is not None:
                     derived, _types = await self._get_trainee_call_data_from_shift(
@@ -989,7 +1041,7 @@ class ShiftCompletionService:
                     officer_id=officer_id,
                     trainee_id=member_id,
                     shift_date=shift_date,
-                    hours_on_shift=hours_on_shift,
+                    hours_on_shift=hours,
                     # A linked shift never uses the shift-level count: handing
                     # one number to every report would credit every rider with
                     # every run. Each member gets the figure derived from the
@@ -2009,6 +2061,7 @@ class ShiftCompletionService:
             }
         )
         content_changed = bool(changed_fields)
+        hours_before = report.hours_on_shift
 
         for field, value in updates.items():
             if field in UPDATABLE_FIELDS:
@@ -2035,6 +2088,12 @@ class ShiftCompletionService:
         if call_types_changing and not preserves_org_slugs:
             sources = copy.deepcopy(report.data_sources or {})
             if sources.pop("call_types", None) is not None:
+                report.data_sources = sources or None
+
+        # The same for the hours: a corrected figure is no longer attendance's.
+        if "hours_on_shift" in updates and updates["hours_on_shift"] != hours_before:
+            sources = copy.deepcopy(report.data_sources or {})
+            if sources.pop("hours_on_shift", None) is not None:
                 report.data_sources = sources or None
 
         if content_changed:
@@ -2527,6 +2586,23 @@ class ShiftCompletionService:
                 # even when the officer's account has since been deleted.
                 str(report.officer_id) if report.officer_id else None,
             )
+        elif was_released and review_status == "flagged":
+            # Owner decision 2026-12-15 (SCH2-44): flagging takes back the
+            # credit the approval released, and approving it again restores
+            # it. The sign-offs stay on file: they credit nothing by
+            # themselves, and keeping them is what stops the next approval
+            # raising the trainee's competency a second time.
+            from app.services.training_program_service import (
+                TrainingProgramService,
+            )
+
+            await TrainingProgramService(self.db).reverse_credits_for_source(
+                organization_id,
+                str(report.id),
+                source_type=ProgressCreditSource.SHIFT_REPORT,
+                verified_by=reviewer_id,
+            )
+            report.requirements_progressed = None
 
         await self.db.commit()
         await self.db.refresh(report)

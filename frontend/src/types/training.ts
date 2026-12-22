@@ -2127,6 +2127,10 @@ export interface ShiftCrewMember {
    */
   calls_responded?: number | undefined;
   calls_source?: 'call_log' | 'closeout' | undefined;
+  /** Their recorded attendance, which the report carries unless corrected. */
+  hours_on_shift?: number | null | undefined;
+  /** Closed out without them: a report is refused until that is corrected. */
+  attendance_missing?: boolean | undefined;
 }
 
 export interface CrewMemberEvaluation {
@@ -2151,6 +2155,8 @@ export interface BatchShiftReportCreate {
   trainee_evaluations?: CrewMemberEvaluation[];
   /** user_id -> calls, only for members whose derived count was corrected. */
   member_call_counts?: Record<string, number> | undefined;
+  /** user_id -> hours, only for members whose recorded hours were corrected. */
+  member_hours?: Record<string, number> | undefined;
   save_as_draft?: boolean;
 }
 

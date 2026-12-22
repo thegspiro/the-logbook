@@ -15655,7 +15655,7 @@ the attendance lock that refuses other changes to a finalized shift.
 (the proposed rule: it may not, and the officer adds missed hours through the
 close-out correction instead).
 
-✅ **Owner decision 2026-12-15: a report on a finalized shift may not record attendance;** missed hours go through the close-out correction. Recorded, not yet built.
+✅ **Owner decision 2026-12-15: a report on a finalized shift may not record attendance;** missed hours go through the close-out correction. _(Built 2026-12-22.)_ The report is refused, and the crew list says why instead of offering the member. Close-out also drafts no report for a trainee who did not attend.
 
 ### SCH2-40 (LOW/MED) — An officer can approve their own outside shift
 
@@ -15700,7 +15700,7 @@ figure to the whole crew.
 **The decision:** whether an officer's hours correction is kept, as the call
 count's is.
 
-✅ **Owner decision 2026-12-15: an officer's hours correction on a report is kept, as the call count's is.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: an officer's hours correction on a report is kept, as the call count's is.** _(Built 2026-12-22.)_ Each member's row has its own hours, filled in from attendance; a changed figure is saved as entered. The shift-level hours are used only for a member with none recorded.
 
 ### SCH2-44 (LOW) — Flagging an approved report keeps its credit
 
@@ -15709,7 +15709,7 @@ requirement credit it released.
 
 **The decision:** whether flagging an approved report withdraws its credit.
 
-✅ **Owner decision 2026-12-15: flagging an approved report withdraws its credit,** which returns if it is approved again. Recorded, not yet built.
+✅ **Owner decision 2026-12-15: flagging an approved report withdraws its credit,** which returns if it is approved again. _(Built 2026-12-22.)_ The sign-offs the report recorded stay on file and credit nothing until it is approved again; competency is not raised twice.
 
 ## Training — Decisions From App Review B18 Pass 9 (2026-12-11)
 

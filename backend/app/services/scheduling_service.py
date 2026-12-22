@@ -14308,8 +14308,12 @@ class SchedulingService:
                     continue
 
                 att = attendee_by_user.get(user_id)
+                # Closed out without them: they did not attend, and a report
+                # may not record that they did (SCH2-39).
+                if att is None:
+                    continue
                 hours = 0.0
-                if att and att.duration_minutes:
+                if att.duration_minutes:
                     # Not rounded: this becomes the report's stored
                     # `hours_on_shift`, and rounding is a reporting rule.
                     hours = round(float(att.duration_minutes) / 60.0, 2)

@@ -420,3 +420,37 @@ class TestRestatementIsAudited:
                 "trainee_id": "trainee-1",
                 "credits": [{"x": 1}],
             }
+
+
+class TestFlaggingWithdrawsCredit:
+    """Owner decision 2026-12-15 (SCH2-44)."""
+
+    async def _review(self, svc, org, report, status):
+        return await svc.review_report(
+            str(report.id), uuid.UUID(org.org_id), org.officer_id, status
+        )
+
+    async def test_flagging_takes_it_back_and_approving_returns_it_once(
+        self, db_session, org
+    ):
+        progress = await _requirement(
+            db_session,
+            org,
+            name="Ride time",
+            requirement_type=RequirementType.HOURS,
+            required_hours=100,
+        )
+        svc, report = await _approved_report(db_session, org, hours_on_shift=12)
+        await db_session.refresh(progress)
+        assert progress.progress_value == 12
+
+        await self._review(svc, org, report, "flagged")
+        await db_session.refresh(progress)
+        assert progress.progress_value == 0
+        assert await _ledger(db_session, report.id) == {}
+
+        await self._review(svc, org, report, "approved")
+        await self._review(svc, org, report, "approved")
+        await db_session.refresh(progress)
+        assert progress.progress_value == 12
+        assert len(await _ledger(db_session, report.id)) == 1

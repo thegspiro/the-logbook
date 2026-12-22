@@ -4859,7 +4859,8 @@ Shift officers file shift completion reports after each shift. A report
 records:
 
 - the **trainee** and the shift;
-- **hours on shift**, filled in from the shift's attendance;
+- **hours on shift**, filled in from the member's attendance unless the officer
+  changes them;
 - **calls responded**, filled in for each member — from the call log, or from
   the call count at close-out for departments that record a count;
 - **call types**, taken from the calls on the shift;
@@ -4957,10 +4958,11 @@ in from what the shift already knows.
 1. Go to **Shift Scheduling → Shift Reports → New report**. Pick a shift from
    the last two weeks. Each row names the apparatus, the date, and how many
    members and calls it had.
-2. **Hours on Shift** is filled in from the shift, and **the crew comes with
-   it**. Each member is tagged with the position they rode and, if they are in
+2. **Hours on Shift** is filled in from the shift, for anyone with no recorded
+   attendance, and **the crew comes with it**. Each member is tagged with the position they rode and, if they are in
    a pipeline, the pipeline they are a trainee on.
-3. Each crew member's row has their own **Calls** figure, marked _from
+3. Each crew member's row has their own **Hours**, from their attendance, and
+   their own **Calls** figure, marked _from
    close-out_ or _from call log_. That number is saved unless you change it.
    Change it for anyone whose number is wrong; only that member's report takes
    your figure. A changed count is saved without call types, because nothing
@@ -5311,6 +5313,7 @@ off when the report is approved.
 | A skill score outside 1–5                                       | Not possible on screen; the form offers buttons 1 to 5.                                                                   |
 | You select more than 100 reports to review                      | Refused. Select fewer and try again.                                                                                      |
 | Some selected reports were already reviewed                     | The rest are reviewed. You are told how many could not be.                                                                |
+| An approved report is flagged                                   | The program progress it credited is taken back until it is approved again.                                                |
 | A flagged report is approved                                    | It leaves the Flagged view. If it is linked to a program enrollment, progress is credited then.                           |
 | The trainee's enrollment ended before the draft was submitted   | The report is submitted, but no program progress is credited.                                                             |
 | A shift already has submitted or reviewed reports               | No new drafts are made for it, so nobody is credited twice.                                                               |

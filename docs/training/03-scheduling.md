@@ -2657,10 +2657,12 @@ You write reports for a whole crew at once, starting from the shift.
    card names the apparatus, the date, and how many members, calls and hours
    it had. You can search by apparatus, date or officer. Choosing a shift
    loads its crew.
-3. Check **Hours on Shift**. This is the only required field. You can also
-   write an **Overall Shift Narrative** about the shift as a whole.
-4. Check each member's **Calls**. Each member's number is filled in from the
-   shift's call log or its close-out. Change it if it is wrong.
+3. Check **Hours on Shift**. This is the only required field. It is used for a
+   member with no recorded attendance. You can also write an **Overall Shift
+   Narrative** about the shift as a whole.
+4. Check each member's **Hours** and **Calls**. The hours are filled in from
+   their attendance, and the calls from the shift's call log or its close-out.
+   Change either if it is wrong, and your figure is the one saved.
 5. For each **trainee**, select **Evaluate** to open their panel. Depending on
    your department's settings, it holds:
    - remarks for that trainee;
@@ -2758,10 +2760,10 @@ Drafts are also made automatically when a shift is closed out. See
 | The report date does not match the shift's date        | Refused: "Report date does not match the linked shift date"                    |
 | The member has no attendance or assignment on the shift | Refused: "Trainee has no attendance or assignment record for this shift"      |
 | The member has no attendance, and declined, cancelled or was a no-show for their seat | Refused with the same message _(2026-12-01)_. Before, the report gave them attendance from the seat they gave up, which then counted toward shift requirements and hours |
-| The shift is already closed out, and a member who held a seat has no attendance | The report still records attendance for them and credits the shift, after close-out (SCH2-39; the owner decided on 2026-12-15 that it will not, which is not built yet). The missing attendance usually means they did not come, or close-out missed them. Check before filing; to add missed hours, reopen the shift and correct its close-out |
+| The shift is already closed out, and a member who held a seat has no attendance | No report can be filed for them _(2026-12-22)_. Their row says why and has no tick box. If they worked the shift, reopen it and correct its close-out, then file the report |
 | No crew loads                                          | Select **Retry** or **Refresh**                                                |
 | You pick a second shift before the first one's crew has loaded | Only the shift you picked last fills the crew list _(2026-12-01)_. Before, the first shift's crew could appear under the second, every one was skipped as **Already reported**, and the draft was deleted |
-| You type **Hours on Shift** and a member has attendance on the shift | That member's report takes their attendance hours, not the figure you typed, while an edited call count is kept. Correct hours in the shift's attendance instead (SCH2-43; the owner decided on 2026-12-15 that your correction will be kept, which is not built yet) |
+| You change a member's **Hours** | Their report keeps your figure _(2026-12-22)_, as it keeps a changed call count. Their attendance on the shift is not changed. **Hours on Shift** at the top does not replace anyone's recorded hours |
 
 ### Working Offline
 
@@ -2924,14 +2926,12 @@ after you clear the last one.
 | You select more than 100 reports in a batch    | Refused. Review them in smaller groups                              |
 | Some reports in a batch fail                   | The rest are still reviewed                                         |
 | A flagged report is approved                   | Training credit is applied, if it is linked to a program           |
+| An approved report is flagged                  | _(2026-12-22)_ The training credit it gave is taken back until it is approved again |
 | Two reviewers approve the same report at once  | _(2026-12-07)_ It is approved once and the training credit is counted once. Before, both approvals could add it |
 
-> **Check it yourself (SCH2-44, decided, not yet built).** A training
-> officer can flag a report that is already approved. The member no longer
-> sees it, but the training credit it gave stays. If you flag an approved
-> report because its content was wrong, check the member's program progress
-> by hand. The owner decided on 2026-12-15 that flagging will withdraw the
-> credit, and approving the report again will return it.
+**Flagging a report that is already approved** hides it from the member and
+takes back the training credit it gave _(2026-12-22)_. Approving it again
+returns the credit, once.
 
 ### Printing a Shift Report
 
