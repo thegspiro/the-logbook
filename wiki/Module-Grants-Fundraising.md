@@ -370,6 +370,9 @@ only what the dates allowed) and is not revisited (KNOWN_LIMITATIONS, GF2-3).
 <!-- video: 8hv-record-a-pledge-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 8hw-compliance-tasks-vertical.mp4 -->
+<!-- /video -->
+
 The daily `grant_reminders` scheduled task
 (`app/services/grant_reminder_notifications.py`) sends two email-only
 reminders and one email-only notice, under the optional `fundraising_duties`

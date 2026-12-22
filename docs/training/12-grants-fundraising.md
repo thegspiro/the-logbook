@@ -521,6 +521,9 @@ tasks yourself with **Add Task**.
 
 ### Managing Tasks
 
+<!-- video: 8hw-compliance-tasks-vertical.mp4 -->
+<!-- /video -->
+
 1. Open the **Compliance & Follow-Up** tab on the application.
 2. To add a task, select **Add Task** and enter the **Task Type**, **Title**,
    **Description (optional)**, **Due Date**, **Priority** and **Report Template
