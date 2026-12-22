@@ -87,8 +87,7 @@ populated `node_modules` first, no lockfile change).
 
 **Next feature:** 14 (Equipment check & shifts) — once this PR merges.
 
-**PR (this pass, pass 29):** pending — recorded in a follow-up commit on
-this same branch once opened, per the skill ("never its own PR"). The race
+**PR (this pass, pass 29):** [#5551](https://github.com/thegspiro/the-logbook/pull/5551). The race
 guard (`gh api "repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`,
 filtered to `claude/security-review-` heads) was re-run immediately before
 pushing and found no other open `claude/security-review-*` PR.
