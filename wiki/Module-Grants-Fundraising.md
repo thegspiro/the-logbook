@@ -421,6 +421,9 @@ Departments with the module switched off are skipped.
 
 ## Data Model
 
+<!-- video: 8io-grant-budget-items-vertical.mp4 -->
+<!-- /video -->
+
 Eleven tables, all in `backend/app/models/grant.py`. Tables carrying
 `organization_id` are org-scoped directly; budget items, expenditures,
 compliance tasks and notes are scoped through their application.

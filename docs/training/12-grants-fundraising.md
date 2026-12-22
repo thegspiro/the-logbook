@@ -335,6 +335,9 @@ against it. Open the application to see its tabs: **Overview**, **Budget**,
 
 ### Budget Items
 
+<!-- video: 8io-grant-budget-items-vertical.mp4 -->
+<!-- /video -->
+
 On the **Budget** tab, select **Add Budget Item** and enter:
 
 | Field           | What it is                                                                                         |
