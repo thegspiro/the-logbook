@@ -3862,6 +3862,16 @@
       "heading": "## Application lifecycle"
     }
   ],
+  "8hr-close-fiscal-year": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Closing and Locking a Fiscal Year"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Closing the year"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

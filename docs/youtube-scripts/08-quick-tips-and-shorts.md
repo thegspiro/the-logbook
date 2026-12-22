@@ -15365,3 +15365,99 @@ copied) and applies its refusal and note rules; no GET is left unmocked. The
 handbook section matched the code and needed no change. The grant, funder and
 figures are invented. Every narration line scored 1.00; the short runs 46
 seconds with the end card.]**
+
+---
+
+## SHORT 8HR: Closing and Locking a Fiscal Year
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (the handbook's "Closing and Locking a Fiscal
+Year", Finance guide)
+**Audience:** Treasurers, finance officers
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, **Finance Settings**, **Fiscal Years**: the banner
+"FY 2026 ended 11/30/2026. Begin its year-end close to start reconciling.";
+FY 2026 reads **Active**; tap **Begin year-end close**.]**
+
+> "Last fiscal year has ended, and Finance Settings reminds you. Tap the Begin
+> year-end close button."
+
+**[0:06 — SCREEN: **Begin year-end close**: "Begin FY 2026's year-end close?
+Members can still raise and submit requests against it for last-minute costs,
+… Budget amendments are still allowed." Tap **Begin close**; the toast "FY
+2026 is closing", the badge **Closing**, and the row "Year-end close began
+{date}. Late requests are still taken; everything must be decided and paid or
+cancelled before it is locked."]**
+
+> "Late requests are still taken while you close. Confirm with Begin close. The
+> year now reads Closing."
+
+**[0:12 — SCREEN: Tap **Lock**. **Lock FY 2026**: "Locking signs off the
+year's reconciliation. … the lock cannot be undone." "2 still open — pay,
+issue, cancel or deny each first": check request CR-2026-0118, Example Hose
+Supply, approved, $1,240.00; Amendment to Turnout Gear, pending, $2,500.00.
+**Lock the year** is disabled.]**
+
+> "Tap Lock. It lists what's still open: a check not yet issued, and an
+> amendment not yet confirmed. Until the list is empty, you can't lock."
+
+**[0:24 — SCREEN: Two weeks on, **Lock** again: "Nothing is open: every
+request is paid, issued or closed." **Reconciliation notes**: "Reconciled to
+the November 30 bank statement; reviewed by the audit committee."]**
+
+> "Once both are settled, tap Lock again. Nothing is open, so enter your
+> reconciliation notes."
+
+**[0:30 — SCREEN: Tap **Lock the year**; the toast "FY 2026 locked", the badge
+**Closed** with a lock, and the row "Locked {date} · Reconciled to the
+November 30 bank statement; …". No **Reopen** or **Lock** is left.]**
+
+> "Tap the Lock the year button. The year now reads Closed, and a lock can't be
+> undone."
+
+**[0:39 — SCREEN: **Finance > Budgets**, FY 2026; tap **Turnout Gear**. The
+line offers **Edit** but no **Add amendment**; its confirmed amendment has no
+**Reverse**.]**
+
+> "Open one of its budget lines. The Add amendment button is gone: the budget
+> is final."
+
+**Production:** new footage, on a phone. The Treasurer holds `finance.view`,
+`finance.manage` and `finance.request`. The screen is `FiscalYearSettingsPage`
+(`/finance/settings`) with `YearCloseControls` and `FiscalYearLockDialog`;
+the line is `BudgetDetailPage`, which hides **Add amendment** and the
+amendment actions once the line's year is locked (**Edit** stays, for the
+line's notes, station and owner). `POST /finance/fiscal-years/{id}/begin-close`
+(`finance.manage`, only the active year) makes it `closed` with
+`closing_started_at`; `GET …/open-items` is `FinanceService.list_open_items`
+(purchase requests submitted to received, expense reports and check requests
+submitted to approved, reimbursement requests pending approval and pending
+amendments block; outstanding cash advances are listed apart and do not);
+`POST …/lock` with `{notes}` is `lock_fiscal_year` (notes required, only a
+closing year, refused while anything blocking is open). The banner is
+`close_due`: the active, unlocked year whose end date has passed.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8hr-close-fiscal-year`). The
+year is the twelve months ending on the last day of the month before the
+render day (FY 2026, 12/1/2025 – 11/30/2026, rendered in December), and is
+the department's only year, so **Finance > Budgets** opens on it after the
+lock. The two open items are settled off camera (the check issued, the
+amendment confirmed by a second officer, Jordan Avery) and the browser's clock
+moved on sixteen days, a cut after the list is shown; the settling is not
+filmed and sends no request. Asserted: the banner, the begin-close
+confirmation, the lock dialog's description, both open-item rows and their
+links, "Nothing is open: …", both toasts and the locked row word for word;
+**Lock the year** disabled while anything is open; no **Reopen** or **Lock**
+on the locked year; on the line, **Edit** and no **Add amendment** or
+amendment buttons; exactly two writes, `POST …/begin-close` with no body and
+`POST …/lock` with `{notes}` exactly; no GET is left unmocked. The stand-in
+server applies the service's rules above. The handbook section omitted
+pending budget amendments from what blocks the lock, called the email kind
+_Treasurer duties_ (it is _Finance duties_), and quoted the closing row
+without its "Year-end close began {date}." opening; corrected, and **Begin
+close** named. The `begin-close` endpoint's docstring still says no new
+requests can be raised or submitted against a closing year, which the service
+(owner decision 2026-12-18) and the confirmation contradict; reported, not
+changed. Names and amounts are invented. Narration scored 1.00 on all six
+lines; the short runs 50 seconds with the end card.]**
