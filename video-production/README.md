@@ -152,8 +152,20 @@ button". If a line warns, reword it.
 A word the voice cannot say at all, in any wording, gets a respelling. Put the
 line as it should be heard in `say`, which captions nothing but is what the
 check scores against, and the respelt line in `speak`, which is what the voice
-reads. "Schedule" is the one so far: across five takes each, "Schedule" was
+reads. "Schedule" was the first: across five takes each, "Schedule" was
 heard right once and "Sked-yool" four times, so 8H's line speaks the second.
+
+When a respelling is not enough, give the sounds themselves in double square
+brackets, in the phonetic letters the voice is built on. The voice reads British
+letters with an American accent, so `ɑː` comes out with an R in it ("Nadia" was
+heard as "Najar") and `ɒ` is the plain American "ah". Use these in `speak` for
+new lines:
+
+| Word        | In `speak`          | Without it, heard as |
+| ----------- | ------------------- | -------------------- |
+| The Logbook | `The [[lˈɒɡ bˌʊk]]` | "the logo"           |
+| Nadia       | `[[nˈɒ diːə]]`      | "Najar"              |
+| Nadia's     | `[[nˈɒ diːəz]]`     | the same             |
 
 To see what a capture sends while it runs, set `VIDEO_DEBUG=1`: the 8E
 capture logs each request that changes something and each console error.

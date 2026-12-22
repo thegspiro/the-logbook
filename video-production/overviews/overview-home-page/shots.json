@@ -17,7 +17,7 @@
         "The Logbook is free, open-source software for fire and EMS departments.",
         "It keeps those records in one place."
       ],
-      "speak": "The Log-Book is free, open-source software, for fire and E M S departments. It keeps those records in one place."
+      "speak": "The [[lˈɒɡ bˌʊk]] is free, open-source software, for fire and E M S departments. It keeps those records in one place."
     },
     {
       "id": "s03",
@@ -31,7 +31,7 @@
       "id": "s04",
       "say": "The Logbook makes a check-in code for the door.",
       "captions": ["The Logbook makes a check-in code for the door."],
-      "speak": "The log book makes a check in code, for the door."
+      "speak": "The [[lˈɒɡ bˌʊk]] makes a check in code, for the door."
     },
     {
       "id": "s05",
@@ -56,7 +56,8 @@
         "And the hours count toward what the department requires.",
         "Nadia needed two hours of company drill this month.",
         "Now she has them."
-      ]
+      ],
+      "speak": "And the hours count toward what the department requires. [[nˈɒ diːə]] needed two hours of company drill this month. Now she has them."
     },
     {
       "id": "s08",
@@ -74,7 +75,8 @@
       "captions": [
         "Every piece of issued gear shows who has it.",
         "This coat is Nadia's, and its repairs and inspections are listed below."
-      ]
+      ],
+      "speak": "Every piece of issued gear shows who has it. This coat is [[nˈɒ diːəz]], and its repairs and inspections are listed below."
     },
     {
       "id": "s10",
@@ -100,7 +102,8 @@
         "And your department owns all of it.",
         "The Logbook runs on your own server, or your own cloud account.",
         "There is no fee for the software, and no fee per member."
-      ]
+      ],
+      "speak": "And your department owns all of it. The [[lˈɒɡ bˌʊk]] runs on your own server, or your own cloud account. There is no fee for the software, and no fee per member."
     },
     {
       "id": "s13",
@@ -116,7 +119,8 @@
         "The Logbook.",
         "Install it free, or ask for help setting it up, at the logbook dot U S."
       ],
-      "write": [["the logbook dot U S", "thelogbook.us"]]
+      "write": [["the logbook dot U S", "thelogbook.us"]],
+      "speak": "The [[lˈɒɡ bˌʊk]]. Install it free, or ask for help setting it up, at the [[lˈɒɡ bˌʊk]] dot U S."
     }
   ]
 }
