@@ -983,3 +983,57 @@ describe('EventTemplateForm restricted meeting', () => {
     expect(screen.queryByRole('heading', { name: 'Volunteer Sign-Up' })).not.toBeInTheDocument();
   });
 });
+
+describe('EventTemplateForm audience rank mirrors', () => {
+  beforeEach(() => {
+    getFallbackPositionOptions.mockReset();
+    getFallbackPositionOptions.mockResolvedValue([
+      { id: 'pos-trustee', name: 'Trustee', slug: 'trustee' },
+      { id: 'pos-ff', name: 'Firefighter', slug: 'firefighter', mirrors_rank: true },
+    ]);
+  });
+
+  it('does not offer a rank mirror', async () => {
+    const user = userEvent.setup();
+    render(<EventTemplateForm onSubmit={vi.fn()} onCancel={vi.fn()} />);
+    await user.click(screen.getByLabelText(/only invited members/i));
+
+    expect(await screen.findByLabelText('Trustee')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Firefighter')).not.toBeInTheDocument();
+  });
+
+  it('shows a saved rank mirror so it can be removed', async () => {
+    const onSubmit = vi.fn();
+    const user = userEvent.setup();
+    const saved: EventTemplate = {
+      id: 'tpl-ff',
+      organization_id: 'org-1',
+      name: 'Crew meeting',
+      event_type: 'business_meeting',
+      requires_rsvp: false,
+      is_mandatory: false,
+      allow_guests: false,
+      require_checkout: false,
+      send_reminders: false,
+      reminder_target: 'none',
+      reminder_schedule: [],
+      is_active: true,
+      created_at: '',
+      updated_at: '',
+      is_restricted: true,
+      audience_position_ids: ['pos-trustee', 'pos-ff'],
+      attendance_mode: 'in_person',
+      virtual_meeting_url: null,
+    };
+    render(<EventTemplateForm initialData={saved} onSubmit={onSubmit} onCancel={vi.fn()} />);
+
+    const mirror = await screen.findByLabelText('Firefighter');
+    expect(mirror).toBeChecked();
+    await user.click(mirror);
+    expect(screen.getByLabelText('Firefighter')).not.toBeChecked();
+    await user.click(screen.getByRole('button', { name: 'Save Template' }));
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect((onSubmit.mock.calls[0]?.[0] as EventTemplateCreate).audience_position_ids).toEqual(['pos-trustee']);
+  });
+});

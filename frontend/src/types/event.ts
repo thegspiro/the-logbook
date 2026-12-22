@@ -1147,6 +1147,8 @@ export interface EventPositionOption {
   id: string;
   name: string;
   slug: string;
+  /** The seeded mirror of an operational rank (`Position.mirrors_rank`). */
+  mirrors_rank?: boolean | undefined;
 }
 
 // Event Request Pipeline

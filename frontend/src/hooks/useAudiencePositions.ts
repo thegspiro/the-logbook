@@ -7,6 +7,7 @@
  */
 
 import { useEffect, useState } from 'react';
+import { mirrorsRank } from '../utils/positions';
 import { eventService } from '../services/api';
 import { getErrorMessage } from '../utils/errorHandling';
 import type { EventPositionOption } from '../types/event';
@@ -48,4 +49,24 @@ export function useAudiencePositions(enabled: boolean): AudiencePositionsResult 
   }, [enabled, loaded]);
 
   return { positions, loading, error };
+}
+
+/**
+ * The positions an audience picker offers: every position except the rank
+ * mirrors, plus any of those the audience has held while the picker is open.
+ *
+ * A member carries a rank, not its mirrored position (Firefighter, Captain),
+ * and the audience matches positions held, so a mirror would invite almost
+ * nobody. One already saved is still shown, so it can be seen and removed;
+ * it stays after being unticked so a slip can be undone.
+ */
+export function useAudienceChoices(
+  positions: readonly EventPositionOption[],
+  selected: readonly string[]
+): EventPositionOption[] {
+  const [kept, setKept] = useState<ReadonlySet<string>>(() => new Set(selected));
+  if (selected.some((id) => !kept.has(id))) {
+    setKept(new Set([...kept, ...selected]));
+  }
+  return positions.filter((position) => !mirrorsRank(position) || kept.has(position.id));
 }

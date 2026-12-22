@@ -8,7 +8,7 @@
 import React from 'react';
 import { Lock } from 'lucide-react';
 import type { AttendanceMode } from '../../types/event';
-import type { AudiencePositionsResult } from '../../hooks/useAudiencePositions';
+import { useAudienceChoices, type AudiencePositionsResult } from '../../hooks/useAudiencePositions';
 import { FIELD_ERROR_CLASS, FormField } from '../ux/FormField';
 
 export const TEMPLATE_RESTRICTED_ID = 'template-restricted';
@@ -54,6 +54,7 @@ export const TemplateMeetingSection: React.FC<TemplateMeetingSectionProps> = ({
   inputClass,
   checkboxClass,
 }) => {
+  const offeredPositions = useAudienceChoices(positions.positions, positionIds);
   const togglePosition = (positionId: string) =>
     onPositionIdsChange(
       positionIds.includes(positionId) ? positionIds.filter((p) => p !== positionId) : [...positionIds, positionId]
@@ -96,7 +97,7 @@ export const TemplateMeetingSection: React.FC<TemplateMeetingSectionProps> = ({
             </p>
           )}
           <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
-            {positions.positions.map((position, index) => (
+            {offeredPositions.map((position, index) => (
               <label key={position.id} className="touch:min-h-11 flex items-center gap-2">
                 <input
                   type="checkbox"

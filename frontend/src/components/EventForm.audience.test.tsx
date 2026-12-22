@@ -194,6 +194,51 @@ describe('EventForm audience and attendance mode', () => {
     expect(submitted(onSubmit).audience_position_ids).toEqual(['pos-board', 'pos-new']);
   });
 
+  // A rank mirror (the seeded Firefighter position, say) is held by almost
+  // nobody: a member carries the rank, not the position, so inviting it would
+  // invite no one. It is offered only to show and remove one already saved.
+  describe('rank mirrors', () => {
+    const withMirror = [...POSITIONS, { id: 'pos-ff', name: 'Firefighter', slug: 'firefighter', mirrors_rank: true }];
+
+    it('does not offer a rank mirror', async () => {
+      vi.mocked(apiModule.eventService.getFallbackPositionOptions).mockResolvedValue(withMirror);
+      const user = userEvent.setup();
+      renderWithRouter(<EventForm onSubmit={onSubmit} onCancel={onCancel} />);
+      await user.click(screen.getByLabelText(/only invited members/i));
+
+      expect(await screen.findByLabelText('Board of Directors')).toBeInTheDocument();
+      expect(screen.queryByLabelText('Firefighter')).not.toBeInTheDocument();
+    });
+
+    it('shows a saved rank mirror so it can be removed', async () => {
+      vi.mocked(apiModule.eventService.getFallbackPositionOptions).mockResolvedValue(withMirror);
+      const user = userEvent.setup();
+      renderWithRouter(
+        <EventForm
+          onSubmit={onSubmit}
+          onCancel={onCancel}
+          editingEventId="evt-1"
+          initialData={{
+            title: 'Board meeting',
+            start_datetime: '2026-04-01T23:00:00Z',
+            end_datetime: '2026-04-02T01:00:00Z',
+            is_restricted: true,
+            audience_position_ids: ['pos-board', 'pos-ff'],
+          }}
+        />
+      );
+
+      const mirror = await screen.findByLabelText('Firefighter');
+      expect(mirror).toBeChecked();
+      await user.click(mirror);
+      expect(screen.getByLabelText('Firefighter')).not.toBeChecked();
+      await user.click(screen.getByRole('button', { name: /create event/i }));
+
+      await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+      expect(submitted(onSubmit).audience_position_ids).toEqual(['pos-board']);
+    });
+  });
+
   describe('editing', () => {
     const restricted: Partial<EventCreate> = {
       title: 'Board meeting',
