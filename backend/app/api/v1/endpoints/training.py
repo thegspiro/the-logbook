@@ -130,14 +130,13 @@ from app.services.training_compliance import (
     STANDING_NOT_CURRENT_MEMBER,
     STANDING_NOT_CURRENT_MEMBER_LABEL,
     UNGRADED_STATUSES,
-    ComplianceGrading,
     OrgComplianceTally,
-    _load_compliance_config,
     credit_through,
     evaluate_member_requirement,
     get_requirement_date_window,
     grade_members,
     is_current_member,
+    load_compliance_grading,
     load_credited_shift_dates,
     load_evaluation_credits,
     load_graded_records,
@@ -251,9 +250,7 @@ async def get_training_dashboard_summary(
     # and their standing through classify_standing with the profile's
     # thresholds. This card links into the matrix, and used to grade every
     # applicable requirement at a fixed 100% instead (TR4-3).
-    grading = ComplianceGrading.from_config(
-        await _load_compliance_config(db, str(org_id))
-    )
+    grading = await load_compliance_grading(db, str(org_id))
     # Only the records the grader can read, plus the three lists this
     # response builds from the same rows below — not every record the
     # department ever logged (TR2-4).
@@ -355,13 +352,19 @@ async def get_training_dashboard_summary(
                 }
             )
 
-    expiring_records = [
-        r
-        for r in records
-        if r.status == TrainingStatus.COMPLETED
-        and r.expiration_date
-        and today <= r.expiration_date <= cutoff
-    ]
+    # Which of them a later record has renewed is asked of the database: the
+    # renewal need not be among the rows loaded above.
+    current_ids = set(
+        await db.scalars(
+            select(TrainingRecord.id).where(
+                TrainingRecord.organization_id == str(org_id),
+                completed,
+                TrainingRecord.expiration_date.between(today, cutoff),
+                not_renewed(),
+            )
+        )
+    )
+    expiring_records = [r for r in records if r.id in current_ids]
     user_map = {str(m.id): m for m in members}
     recent = sorted(
         [
@@ -2978,9 +2981,7 @@ async def get_compliance_summary(
     # profile narrows the set, then applicability by type, rank, position and
     # join date. One resolution, shared with the matrix and the dashboard
     # (CLAUDE.md pitfall 29).
-    grading = ComplianceGrading.from_config(
-        await _load_compliance_config(db, str(org_id))
-    )
+    grading = await load_compliance_grading(db, str(org_id))
     org_include_current = grading.include_current_month
     member_grading = grading.for_member(target_user, all_requirements)
     requirements = member_grading.requirements
@@ -3043,9 +3044,10 @@ async def get_compliance_summary(
     )
 
     # The colour is the matrix's standing, never the certificate counts. The
-    # counts include records a renewal has superseded
-    # (TrainingService.get_user_training_stats) and measure expiry against
-    # today, while the grader reads only the latest matching record and judges
+    # counts cover every certificate the member holds, required or not, and
+    # measure expiry against today
+    # (TrainingService.get_user_training_stats), while the grader reads the
+    # latest record matching a requirement and judges
     # it at the requirement's as-of cut-off, which with the current month left
     # out is the end of last month. A certificate the department grades
     # already lowers the tally through its requirement's "expired" status.
@@ -4544,9 +4546,7 @@ async def get_compliance_matrix(
     # would issue this same query — with the same selectinload of profiles —
     # so calling both cost every configured org a duplicate config+profile
     # round trip on each visit.
-    grading = ComplianceGrading.from_config(
-        await _load_compliance_config(db, str(org_id))
-    )
+    grading = await load_compliance_grading(db, str(org_id))
 
     viewer_is_chief = holds_chief_position(current_user)
 
@@ -4732,9 +4732,7 @@ async def get_member_period_status(
     # member, the thresholds and the current-month cut-off, as the matrix
     # resolves them (owner decision 2026-11-20, CLAUDE.md pitfall 29).
     # get_org_include_current_month() would repeat the same query.
-    grading = ComplianceGrading.from_config(
-        await _load_compliance_config(db, str(org_id))
-    )
+    grading = await load_compliance_grading(db, str(org_id))
     org_include_current = grading.include_current_month
 
     # The records the standing grades from, plus the selected period's

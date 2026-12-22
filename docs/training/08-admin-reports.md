@@ -1238,17 +1238,13 @@ status beside it (expired, expiring soon), which uses the department's
 expiring-soon window. It used to turn amber at a fixed 30 days whatever the
 department's setting.
 
-**Two figures to read with care** _(2026-12-03)_:
+**How two figures are counted** _(2026-12-03)_:
 
-- **Certification Expiration** lists every completed record, not just each
-  member's latest. A member who renewed CPR has the old record listed as
-  expired beside the new valid one, and is counted in **Expired** although
-  current. **Total Certifications** also counts every completed course that
-  has no expiry date, not only certificates. The Training dashboard and
-  compliance read only the latest record. (RPT2-59 in
-  `docs/KNOWN_LIMITATIONS.md`.) The owner decided on 2026-12-16 that the
-  report and member stats will count only the latest record per member and
-  course, certificates only; that is not built yet.
+- **Certification Expiration** lists each member's current certificates only
+  _(2026-12-22)_. A renewed certificate's old record is left out, and an
+  ordinary class with no expiry date is not counted as a certificate. Member
+  statistics count the same way. Before, a member who renewed CPR was counted
+  in **Expired** although current.
 - ~~**Department Overview**'s **Avg Hrs/Member** adds the hours of members who
   have since left and divides by current members only, so it reads high when
   people have left during the period. (RPT2-60.)~~ _(Fixed 2026-12-15.)_

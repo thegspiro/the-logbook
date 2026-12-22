@@ -105,7 +105,14 @@ from app.models.training import (
     TrainingSubmission,
     TrainingType,
 )
-from app.models.user import ACTIVE_ACCOUNT_STATUSES, Organization, User, UserStatus
+from app.models.user import (
+    ACTIVE_ACCOUNT_STATUSES,
+    CURRENT_MEMBER_STATUSES,
+    MemberLeaveOfAbsence,
+    Organization,
+    User,
+    UserStatus,
+)
 from app.schemas.admin_hub import (
     AdminAttentionItem,
     AdminHubSummary,
@@ -125,6 +132,7 @@ from app.services.finance_service import (
 )
 from app.services.inventory_service import InventoryService
 from app.services.medical_screening_service import MedicalScreeningService
+from app.services.member_leave_service import covering_day
 from app.services.organization_service import OrganizationService
 from app.services.pre_shift_work_service import approved_pre_work_minutes
 from app.services.scheduling_service import (
@@ -474,13 +482,19 @@ async def _members_inactive(ctx: MetricContext) -> tuple[str, str]:
 async def _members_on_leave(ctx: MetricContext) -> tuple[str, str]:
     count = await _scalar(
         ctx.db,
-        select(func.count(User.id)).where(
+        # Leave records, not the account status: recording a leave leaves the
+        # status alone. A member with two leaves today is one member.
+        select(func.count(func.distinct(User.id)))
+        .join(MemberLeaveOfAbsence, MemberLeaveOfAbsence.user_id == User.id)
+        .where(
             User.organization_id == ctx.organization_id,
-            User.status == UserStatus.LEAVE,
+            MemberLeaveOfAbsence.organization_id == ctx.organization_id,
+            covering_day(ctx.today),
+            User.status.in_(CURRENT_MEMBER_STATUSES),
             User.deleted_at.is_(None),
         ),
     )
-    return _fmt_int(count), "leave of absence"
+    return _fmt_int(count), "on leave today"
 
 
 async def _members_prospective(ctx: MetricContext) -> tuple[str, str]:
@@ -833,6 +847,8 @@ async def _training_attention(ctx: MetricContext) -> list[AdminAttentionItem]:
         TrainingRecord.expiration_date.isnot(None),
         TrainingRecord.expiration_date >= ctx.today,
         TrainingRecord.expiration_date <= horizon,
+        not_renewed(),
+        held_by_current_member(ctx.organization_id),
         date_column=TrainingRecord.expiration_date,
     )
     if expiring_count:
@@ -1829,6 +1845,7 @@ async def _scheduling_pending_requests(ctx: MetricContext) -> tuple[str, str]:
         ShiftSwapRequest,
         ShiftSwapRequest.organization_id == ctx.organization_id,
         ShiftSwapRequest.status == SwapRequestStatus.PENDING,
+        ~ShiftSwapRequest.awaiting_target,
         date_column=ShiftSwapRequest.created_at,
     )
     time_off, oldest_time_off = await _count_and_oldest(
@@ -1891,6 +1908,7 @@ async def _scheduling_attention(ctx: MetricContext) -> list[AdminAttentionItem]:
         ShiftSwapRequest,
         ShiftSwapRequest.organization_id == ctx.organization_id,
         ShiftSwapRequest.status == SwapRequestStatus.PENDING,
+        ~ShiftSwapRequest.awaiting_target,
         date_column=ShiftSwapRequest.created_at,
     )
     if swap_count:

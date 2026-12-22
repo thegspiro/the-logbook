@@ -103,6 +103,10 @@ from app.schemas.training_session import (
 )
 from app.services import event_attendance_rate as attendance_rule
 from app.services.admin_hours_service import AdminHoursService
+from app.services.attendance_correction import (
+    CORRECTION_CONFIRM_PREFIX,
+    correction_warning,
+)
 from app.services.email_policy import (
     EmailKind,
     department_required_kinds,
@@ -140,7 +144,7 @@ from app.utils.org_timezone import (
     resolve_scheduling_timezone,
     to_local,
 )
-from app.utils.volunteer_setup import credited_from, setup_minutes
+from app.utils.volunteer_setup import credit_start, credited_from, setup_minutes
 
 if TYPE_CHECKING:
     # Typing only: training_session_service imports this module.
@@ -243,6 +247,17 @@ def rsvp_deadline_at(
     )
 
 
+def refuse_late_rsvp_deadline(
+    deadline: Optional[datetime], start: Optional[datetime]
+) -> None:
+    """Refuse an RSVP deadline that is not before its event's start, as the
+    edit form does (owner decision 2026-12-16, EV2-99)."""
+    if deadline is None or start is None:
+        return
+    if _utc_instant(deadline) >= _utc_instant(start):
+        raise ValueError("RSVP deadline must be before event start")
+
+
 BULK_ADD_MAX_SIZE = 200
 
 # How long after an event ends its RSVPs keep the dietary and accessibility
@@ -282,6 +297,40 @@ def members_to_tell_of_a_change(rsvps: Iterable[Any]) -> List[str]:
     return [str(rsvp.user_id) for rsvp in rsvps if rsvp.status in TOLD_OF_A_CHANGE]
 
 
+# The fields whose change members who answered are told of, each with the
+# word the notice uses, in the order an event is read. A location is either
+# typed or picked from the department's locations; the edit form's picker
+# writes location_id, so a move to another station is a change of location
+# exactly as a retyped address is.
+CHANGES_MEMBERS_ARE_TOLD_OF = {
+    "title": "title",
+    "start_datetime": "start time",
+    "end_datetime": "end time",
+    "location": "location",
+    "location_id": "location",
+}
+
+
+def describe_changes(old_values: Dict[str, Any], event: Event) -> str:
+    """Which of the fields an edit sent now differ, as the notice names them.
+
+    The edit form sends every field on every save, so a field's presence in
+    the request says nothing; its value is compared.
+    """
+    changed: List[str] = []
+    for field, word in CHANGES_MEMBERS_ARE_TOLD_OF.items():
+        if field not in old_values:
+            continue
+        if str(old_values[field]) != str(getattr(event, field, None)):
+            if word not in changed:
+                changed.append(word)
+    return ", ".join(changed)
+
+
+# How many dates a series notice spells out before it says how many are left.
+SERIES_NOTICE_DATES = 8
+
+
 def rsvp_deadline_after_move(
     deadline: Optional[datetime],
     old_start: datetime,
@@ -305,18 +354,96 @@ def rsvp_seats(rsvp: Any) -> int:
 
     One for the member and one per guest — except a volunteer, who is crew
     rather than audience (owner decision, 2026-11-21) and takes no seat of
-    their own; their guests still do. ``rsvp_seats_sql`` is the same rule for
-    a query, and every seat count — the RSVP path, waitlist promotion, the
+    their own; their guests still do. A member checked in after the event
+    filled up is there without a seat (EV2-83). ``rsvp_seats_sql`` is the same
+    rule for a query, and every seat count — the RSVP path, waitlist promotion, the
     list card, the detail page and the stats — goes through one or the other
     (pitfall #29).
     """
+    if getattr(rsvp, "present_without_seat", False) is True:
+        return 0
     member = 0 if getattr(rsvp, "is_volunteer", False) else 1
     return member + (rsvp.guest_count or 0)
 
 
 def rsvp_seats_sql() -> Any:
     """``rsvp_seats`` as a column expression, for a SUM over going RSVPs."""
-    return EventRSVP.guest_count + case((EventRSVP.is_volunteer.is_(True), 0), else_=1)
+    return case(
+        (EventRSVP.present_without_seat.is_(True), 0),
+        (EventRSVP.is_volunteer.is_(True), EventRSVP.guest_count),
+        else_=EventRSVP.guest_count + 1,
+    )
+
+
+async def mark_present(
+    db: AsyncSession,
+    event: Any,
+    rsvp: EventRSVP,
+    earlier: Optional[RSVPStatus],
+) -> None:
+    """A member who is checked in is Going, whatever they answered before.
+
+    Finalize credits every checked-in row. The event's checked-in count reads
+    Going rows only, and the attendance rate divides every check-in by the
+    Going answers, so a Maybe or a waitlisted member who came was left out of
+    the first and pushed the second past 100%. The signup-sheet mirror sets
+    the same answer for its crew.
+
+    ``earlier`` is what they had answered, or None for no answer at all. It is
+    kept so a postponement can restore it (owner decision 2026-12-16, EV2-83).
+    Somebody who held no seat takes one only if there is room: at a full event
+    they are recorded as present without a seat, and guests that do not fit
+    are dropped. The caller holds the event's row lock.
+    """
+    rsvp.status = RSVPStatus.GOING
+    if earlier == RSVPStatus.GOING or getattr(rsvp, "is_volunteer", False):
+        return
+    if earlier is not None:
+        rsvp.answer_before_check_in = RSVPStatus(earlier).value
+        rsvp.guests_before_check_in = rsvp.guest_count or 0
+    if not event.max_attendees:
+        return
+    # A locking read, as every count that decides a seat (pitfall #27), and
+    # without a flush first, which would count this member's own row.
+    with db.no_autoflush:
+        occupied = await db.scalar(
+            select(func.coalesce(func.sum(rsvp_seats_sql()), 0))
+            .where(EventRSVP.event_id == str(event.id))
+            .where(EventRSVP.status == RSVPStatus.GOING)
+            .where(EventRSVP.user_id != str(rsvp.user_id))
+            .where(rsvp_holds_seat(locking=True))
+            .with_for_update()
+        )
+    room = event.max_attendees - int(occupied or 0)
+    if room < 1 + (rsvp.guest_count or 0):
+        rsvp.guest_count = 0
+    rsvp.present_without_seat = room < 1
+
+
+def restore_earlier_answer(rsvp: EventRSVP) -> bool:
+    """Undo what ``mark_present`` did to an answer, for a postponement.
+
+    A member who had not answered stays Going, as the only answer there is;
+    if they came to a full event they wait for a seat at the new date like
+    anybody else. A volunteer's row says they hold a role on the signup sheet,
+    which a postponement keeps. Returns whether the answer changed.
+    """
+    before = rsvp.answer_before_check_in
+    guests = rsvp.guests_before_check_in
+    seatless = rsvp.present_without_seat
+    rsvp.answer_before_check_in = None
+    rsvp.guests_before_check_in = None
+    rsvp.present_without_seat = False
+    if rsvp.is_volunteer:
+        return False
+    if before is not None:
+        rsvp.status = RSVPStatus(before)
+        rsvp.guest_count = guests or 0
+        return True
+    if seatless:
+        rsvp.status = RSVPStatus.WAITLISTED
+        return True
+    return False
 
 
 def resolve_attendee_visibility(
@@ -657,6 +784,9 @@ class EventService:
         # session, for the audit entry: the form restates every field on each
         # save, so what was sent says nothing about what changed.
         self.last_training_plans: List["SessionDetailsPlan"] = []
+        # What each date said before the last series edit, for the one notice
+        # its members get (tell_of_series_change).
+        self.series_before: Dict[str, Dict[str, Any]] = {}
         # Pipeline reversals owed by writes made with ``defer_commit=True``;
         # the caller commits its whole batch once and then runs
         # ``complete_deferred_writes``.
@@ -1550,6 +1680,25 @@ class EventService:
         if end_dt <= start_dt:
             raise ValueError("End date must be after start date")
 
+        if "rsvp_deadline" in update_data:
+            # Only when this save moves one of the two: a deadline stored late
+            # before this rule must not refuse a title fix.
+            if (
+                update_data["rsvp_deadline"] != event.rsvp_deadline
+                or start_dt != event.start_datetime
+            ):
+                refuse_late_rsvp_deadline(update_data["rsvp_deadline"], start_dt)
+        elif event.rsvp_deadline is not None and start_dt != event.start_datetime:
+            # A caller that sends only a new start (an outreach request being
+            # rescheduled, a class moved in its cohort) moves the deadline
+            # with it, the way the edit form does (EV2-99).
+            update_data["rsvp_deadline"] = rsvp_deadline_after_move(
+                event.rsvp_deadline,
+                event.start_datetime,
+                start_dt,
+                await resolve_scheduling_timezone(self.db, organization_id),
+            )
+
         await self._refuse_orphaning_check_ins(event, update_data)
 
         # Check for location double-booking if location or times are changing
@@ -2156,6 +2305,13 @@ class EventService:
                 _wall_time(anchor.end_datetime, tz)
                 - _wall_time(anchor.start_datetime, tz)
             )
+            sent_deadline = timing.get("rsvp_deadline")
+            if sent_deadline is not None and (
+                shift != timedelta(0) or sent_deadline != anchor.rsvp_deadline
+            ):
+                refuse_late_rsvp_deadline(
+                    sent_deadline, timing.get("start_datetime") or anchor.start_datetime
+                )
             if timing.get("rsvp_deadline") is not None:
                 deadline_lead = rsvp_deadline_lead(
                     timing["rsvp_deadline"], new_start, tz
@@ -2267,6 +2423,13 @@ class EventService:
         previous_titles: Dict[str, str] = {}
         previous_starts: Dict[str, Optional[datetime]] = {}
         previous_times: List[Tuple[Event, Optional[datetime], Optional[datetime]]] = []
+        self.series_before = {
+            str(event.id): {
+                field: getattr(event, field, None)
+                for field in CHANGES_MEMBERS_ARE_TOLD_OF
+            }
+            for event in future_events
+        }
         for event in future_events:
             was_training = self.event_credits_training(event)
             old_title = event.title
@@ -2306,6 +2469,10 @@ class EventService:
                     None
                     if deadline_lead is None
                     else rsvp_deadline_at(event.start_datetime, deadline_lead, tz)
+                )
+            elif times_change and old_start is not None:
+                event.rsvp_deadline = rsvp_deadline_after_move(
+                    event.rsvp_deadline, old_start, event.start_datetime, tz
                 )
             if updated_by:
                 event.updated_by = str(updated_by)
@@ -2606,6 +2773,10 @@ class EventService:
             rsvp.override_duration_minutes = None
             rsvp.overridden_by = None
             rsvp.overridden_at = None
+        # Told below whatever they go back to: they came on the first date.
+        notify_ids = members_to_tell_of_a_change(event.rsvps)
+        # A member the check-in made Going goes back to what they had said.
+        restored = [restore_earlier_answer(rsvp) for rsvp in event.rsvps]
         guests = (
             (
                 await self.db.execute(
@@ -2657,7 +2828,6 @@ class EventService:
             event.updated_by = str(postponed_by)
         event.updated_at = now
 
-        notify_ids = members_to_tell_of_a_change(event.rsvps)
         # A postponement is never a correction of a held session: it did not
         # happen, so its waiver approvals always reopen (owner decision
         # 2026-11-30).
@@ -2676,6 +2846,10 @@ class EventService:
         await self._reverse_pipeline_after_commit(pending_reversals, organization_id)
         await self._send_waiver_notices(waiver_notices, organization_id)
         await self._retry_moved_sheet_waitlists()
+        if any(restored) and event.max_attendees:
+            # Seats taken at the door are free again for the new date.
+            await self.admit_from_waitlist(event.id, organization_id)
+            await self.db.refresh(event)
 
         if send_notifications and notify_ids:
             await self._notify_postponement(
@@ -2886,6 +3060,147 @@ class EventService:
                 )
         return sent
 
+    async def tell_of_series_change(self, organization_id: UUID | str) -> int:
+        """Tell members of the last series edit, once each (owner decision
+        2026-12-16, EV2-94).
+
+        A series edit moves every later date, so a notice per date would send
+        one member a dozen. Each member who has not declined gets one bell and
+        one email naming the dates they answered for. Drafts are left out, as
+        a single edit leaves them out, and so are dates already over. Returns
+        how many members were told.
+        """
+        before, self.series_before = self.series_before, {}
+        if not before:
+            return 0
+        # Read again rather than carried over: the save's follow-up work may
+        # have rolled back and expired the rows it held.
+        events = [
+            event
+            for event in (
+                await self.db.execute(
+                    select(Event)
+                    .where(Event.id.in_(before))
+                    .where(Event.organization_id == str(organization_id))
+                    .order_by(Event.start_datetime, Event.id)
+                    .execution_options(
+                        populate_existing=True, **{INCLUDE_RESTRICTED: True}
+                    )
+                )
+            )
+            .scalars()
+            .all()
+            if not event.is_draft
+            and not event.is_cancelled
+            and self._attendance_open(event)
+        ]
+        changed = {
+            str(event.id): description
+            for event in events
+            if (description := describe_changes(before[str(event.id)], event))
+        }
+        if not changed:
+            return 0
+
+        answers: Dict[str, List[EventRSVP]] = {}
+        for rsvp in (
+            await self.db.execute(
+                select(EventRSVP)
+                .where(EventRSVP.event_id.in_(changed))
+                .where(EventRSVP.organization_id == str(organization_id))
+            )
+        ).scalars():
+            answers.setdefault(str(rsvp.event_id), []).append(rsvp)
+
+        dates_of: Dict[str, List[Event]] = {}
+        for event in events:
+            told = members_to_tell_of_a_change(answers.get(str(event.id), []))
+            # Per date: a private date tells only the members in its audience.
+            for user_id in await self.current_member_ids(
+                told, organization_id, event=event
+            ):
+                dates_of.setdefault(user_id, []).append(event)
+
+        # Members with the same dates get the same words, in one send.
+        groups: Dict[Tuple[str, ...], List[str]] = {}
+        for user_id, dates in dates_of.items():
+            groups.setdefault(tuple(str(e.id) for e in dates), []).append(user_id)
+        by_id = {str(event.id): event for event in events}
+
+        for event_ids, user_ids in groups.items():
+            dates = [by_id[event_id] for event_id in event_ids]
+            words = list(
+                dict.fromkeys(
+                    word
+                    for event_id in event_ids
+                    for word in changed[event_id].split(", ")
+                )
+            )
+            await self._tell_group_of_series_change(
+                dates, user_ids, organization_id, ", ".join(words)
+            )
+        return len(dates_of)
+
+    async def _tell_group_of_series_change(
+        self,
+        dates: List[Event],
+        user_ids: List[str],
+        organization_id: UUID | str,
+        changes_desc: str,
+    ) -> None:
+        """Send one group its bell and email. Neither failure stops the other,
+        or the next group: the edit is already saved."""
+        first = dates[0]
+        if len(dates) == 1:
+            covers = f'The event "{first.title}" has been updated ({changes_desc}).'
+        else:
+            covers = (
+                f'The recurring event "{first.title}" has been updated '
+                f"({changes_desc}) on {len(dates)} dates you answered for."
+            )
+        try:
+            notifications = NotificationsService(self.db)
+            for user_id in user_ids:
+                await notifications.log_notification(
+                    organization_id=organization_id,
+                    log_data={
+                        "channel": NotificationChannel.IN_APP,
+                        "recipient_id": user_id,
+                        "category": "event_update",
+                        "subject": f"Event Updated: {first.title}",
+                        "message": f"{covers} Please review the latest details.",
+                        "action_url": f"/events/{first.id}",
+                    },
+                )
+        except Exception as exc:
+            logger.error("Failed to send series update notifications: {}", exc)
+        try:
+            await self.email_event_change(
+                first,
+                user_ids,
+                organization_id,
+                changes_desc,
+                series_dates=dates if len(dates) > 1 else None,
+            )
+        except Exception as exc:
+            logger.error("Failed to email series update notifications: {}", exc)
+
+    @staticmethod
+    def _event_when(event: Event, org: Any) -> str:
+        """An event's start and end as a notice reads them."""
+        when = format_in_org_timezone(event.start_datetime, org)
+        if not event.end_datetime:
+            return when
+        day = "%Y-%m-%d"
+        same_day = format_in_org_timezone(
+            event.start_datetime, org, day
+        ) == format_in_org_timezone(event.end_datetime, org, day)
+        if same_day:
+            return f"{when} to " + format_in_org_timezone(
+                event.end_datetime, org, "%I:%M %p"
+            )
+        return f"{when} to " + format_in_org_timezone(event.end_datetime, org)
+
     async def email_event_change(
         self,
         event: Event,
@@ -2895,12 +3210,15 @@ class EventService:
         *,
         postponed_from: Optional[datetime] = None,
         postponement_reason: Optional[str] = None,
+        series_dates: Optional[List[Event]] = None,
     ) -> int:
         """Email the members in *user_ids* that *event*'s title, time or
         location changed, showing the details as they now stand.
 
         With *postponed_from*, the notice says the event was postponed, from
         when and why, rather than asking the member to spot what changed.
+        With *series_dates*, it covers those dates of a recurring event, and
+        *event* is the first of them.
 
         There is no template for this notice: it is built inline through
         ``wrap_email_body``. Gated by the member's "Event changes and
@@ -2915,33 +3233,34 @@ class EventService:
             return 0
 
         location_name = await self._event_location_name(event, organization_id)
-        when = format_in_org_timezone(event.start_datetime, org)
-        if event.end_datetime:
-            day = "%Y-%m-%d"
-            same_day = format_in_org_timezone(
-                event.start_datetime, org, day
-            ) == format_in_org_timezone(event.end_datetime, org, day)
-            if same_day:
-                when += " to " + format_in_org_timezone(
-                    event.end_datetime, org, "%I:%M %p"
-                )
-            else:
-                when += " to " + format_in_org_timezone(event.end_datetime, org)
         url = f"{settings.FRONTEND_URL}/events/{event.id}"
         if postponed_from is not None:
             intro = (
                 f'The event "{event.title}" has been postponed. It was '
                 f"scheduled for {format_in_org_timezone(postponed_from, org)}."
             )
+        elif series_dates:
+            intro = (
+                f'The recurring event "{event.title}" has been updated '
+                f"({changes_desc}) on {len(series_dates)} dates you answered "
+                "for. Please review the latest details."
+            )
         else:
             intro = (
                 f'The event "{event.title}" has been updated ({changes_desc}). '
                 f"Please review the latest details."
             )
-        facts = [("When", when)]
+        shown = (series_dates or [event])[:SERIES_NOTICE_DATES]
+        facts = [("When", self._event_when(date, org)) for date in shown]
+        left_out = len(series_dates or [event]) - len(shown)
+        if left_out:
+            facts.append(("And", f"{left_out} later date{'s' if left_out > 1 else ''}"))
         if postponement_reason:
             facts.append(("Reason", postponement_reason))
-        if location_name:
+        same_place = (
+            len({(d.location_id, d.location) for d in series_dates or [event]}) == 1
+        )
+        if location_name and same_place:
             facts.append(("Where", location_name))
 
         body_html = (
@@ -4111,6 +4430,11 @@ class EventService:
             else 0
         )
 
+        seatless = (
+            existing_rsvp is not None
+            and getattr(existing_rsvp, "present_without_seat", False) is True
+        )
+
         old_status: Any = None
         if existing_rsvp:
             # Capture old status before updating
@@ -4131,6 +4455,9 @@ class EventService:
             for field, value in rsvp_data.model_dump(exclude_unset=True).items():
                 setattr(existing_rsvp, field, value)
             existing_rsvp.updated_at = datetime.now(dt_timezone.utc)
+            # Their own answer now, so nothing older is left to restore.
+            existing_rsvp.answer_before_check_in = None
+            existing_rsvp.guests_before_check_in = None
             rsvp = existing_rsvp
         else:
             # Create new RSVP
@@ -4240,8 +4567,15 @@ class EventService:
                     )
                 queue_jump = earlier_result.first() is not None
 
+            if existing_rsvp is not None and seatless:
+                # Checked in when there was no room. They are in the building,
+                # so an edit never sends them to the waitlist: they take a
+                # seat if one is free now, and stay without one if not.
+                rsvp.present_without_seat = not would_fit
+                if not would_fit:
+                    rsvp.guest_count = 0
             # A volunteer's guests were checked against the room above.
-            if (not would_fit or queue_jump) and not volunteer:
+            elif (not would_fit or queue_jump) and not volunteer:
                 # Auto-waitlist instead of rejecting
                 rsvp.status = RSVPStatus.WAITLISTED
                 # The queue is ordered on responded_at, here and in
@@ -4698,6 +5032,13 @@ class EventService:
             occupied -= rsvp_seats(rsvp)
             moved = True
         return moved and self._may_admit(event)
+
+    @classmethod
+    def _attendance_open(cls, event: Event) -> bool:
+        """Whether the event is still to finish, by its recorded end if it has
+        one: a drill ended early is over, whatever its schedule says."""
+        ends = cls.effective_end(event)
+        return ends is not None and ends > datetime.now(dt_timezone.utc)
 
     @staticmethod
     def _not_yet_ended(event: Event) -> bool:
@@ -5228,6 +5569,24 @@ class EventService:
         result = await self.db.execute(query)
         return event, list(result.scalars().all())
 
+    async def _may_be_added(
+        self, event: Event, user_id: UUID | str, organization_id: UUID | str
+    ) -> Optional[str]:
+        """Why an officer may not put this member on the event, or None."""
+        if event.is_cancelled:
+            return "Cannot add attendees to a cancelled event"
+        result = await self.db.execute(
+            select(User)
+            .where(User.id == str(user_id))
+            .where(User.organization_id == str(organization_id))
+        )
+        user = result.scalar_one_or_none()
+        if not user:
+            return "User not found in organization"
+        if not await may_attend_events(self.db, user):
+            return SUSPENDED_FROM_EVENTS
+        return None
+
     async def manager_add_attendee(
         self,
         event_id: UUID,
@@ -5265,25 +5624,12 @@ class EventService:
         if not event:
             return None, "Event not found"
 
-        if event.is_cancelled:
-            return None, "Cannot add attendees to a cancelled event"
-
         if attendance_is_finalized(event):
             return None, attendance_locked_error("adding an attendee")
 
-        # Verify target user belongs to organization
-        user_result = await self.db.execute(
-            select(User)
-            .where(User.id == str(user_id))
-            .where(User.organization_id == str(organization_id))
-        )
-        user = user_result.scalar_one_or_none()
-
-        if not user:
-            return None, "User not found in organization"
-
-        if not await may_attend_events(self.db, user):
-            return None, SUSPENDED_FROM_EVENTS
+        refusal = await self._may_be_added(event, user_id, organization_id)
+        if refusal:
+            return None, refusal
 
         # Check if RSVP already exists
         existing_result = await self.db.execute(
@@ -5297,6 +5643,7 @@ class EventService:
 
         was_update = existing_rsvp is not None
         new_status = RSVPStatus(status)
+        earlier = existing_rsvp.status if existing_rsvp is not None else None
         was_going = False
         # A member recorded as present is made Going below whatever answer
         # was sent, so that answer gives up nothing.
@@ -5352,8 +5699,8 @@ class EventService:
 
         if rsvp.checked_in:
             # Whatever answer was sent with it: a member recorded as present
-            # is Going (see _mark_present).
-            self._mark_present(rsvp)
+            # is Going (see mark_present).
+            await mark_present(self.db, event, rsvp, earlier)
             # As check_in_attendee: the placeholder a self check-in starts
             # (W80-14). It skips a member who already holds the record.
             await self.db.flush()
@@ -5418,6 +5765,12 @@ class EventService:
 
         Allows managers to fix check-in/check-out times and credit hours
         for attendees who had issues scanning in/out.
+
+        ``add_member`` also records somebody with no answer on the event. It
+        is one write under the event's lock because ``mark_present`` needs to
+        know what they had really answered: added as Going first, a member
+        took a seat at a full event and lost the answer a postponement
+        restores (EV2-83).
         """
         # Verify event exists and belongs to organization
         event_result = await self.db.execute(
@@ -5435,6 +5788,11 @@ class EventService:
         if attendance_is_finalized(event):
             return None, attendance_locked_error("correcting attendance")
 
+        if override_data.add_member:
+            refusal = await self._may_be_added(event, user_id, organization_id)
+            if refusal:
+                return None, refusal
+
         # Get the RSVP
         rsvp_result = await self.db.execute(
             select(EventRSVP)
@@ -5443,11 +5801,27 @@ class EventService:
         )
         rsvp = rsvp_result.scalar_one_or_none()
 
-        if not rsvp:
-            return None, "RSVP not found for this user"
-
         now = datetime.now(dt_timezone.utc)
-        override_fields = override_data.model_dump(exclude_unset=True)
+        earlier = rsvp.status if rsvp is not None else None
+        # Joins the session below, once nothing can refuse the times.
+        added = rsvp is None
+        if rsvp is None:
+            if not override_data.add_member:
+                return None, "RSVP not found for this user"
+            rsvp = EventRSVP(
+                organization_id=str(organization_id),
+                event_id=str(event_id),
+                user_id=str(user_id),
+                status=RSVPStatus.GOING,
+                guest_count=0,
+                responded_at=now,
+                checked_in=False,
+            )
+
+        override_fields = override_data.model_dump(
+            exclude_unset=True, exclude={"add_member"}
+        )
+        confirmed = override_fields.pop("confirm_outside_event", False)
 
         # Validate override times if both provided
         check_in = override_fields.get(
@@ -5480,6 +5854,31 @@ class EventService:
             ):
                 return None, "Check-out must be after check-in"
 
+        chosen_minutes = override_fields.get("override_duration_minutes")
+        if (times_touched or chosen_minutes is not None) and not confirmed:
+            # The time this request leaves alone is the one credited beside
+            # the corrected one: the stored override, or the member's tap.
+            # With neither, credit runs to the event's end, so that is what is
+            # judged.
+            tapped_out = getattr(rsvp, "checked_out_at", None)
+            event_end = self.effective_end(event)
+            warning = await correction_warning(
+                self.db,
+                organization_id,
+                event,
+                rsvp,
+                check_in or self._credited_tap_check_in_time(event, rsvp),
+                check_out
+                or (
+                    self.counted_check_out(tapped_out, event_end)
+                    if tapped_out
+                    else event_end
+                ),
+                chosen_minutes,
+            )
+            if warning:
+                return None, CORRECTION_CONFIRM_PREFIX + warning
+
         # A correction to one time stores no minutes: it is credited when read
         # (credited_minutes), from the corrected time and the member's other
         # tap, so a later change to the event's end still moves it. Stored
@@ -5509,13 +5908,16 @@ class EventService:
                 max(0, previous_span),
             }
 
+        if added:
+            self.db.add(rsvp)
+
         for field, value in override_fields.items():
             setattr(rsvp, field, value)
 
         # If overriding check-in time, also mark as checked in
         if override_fields.get("override_check_in_at"):
             rsvp.checked_in = True
-            self._mark_present(rsvp)
+            await mark_present(self.db, event, rsvp, earlier)
             if not rsvp.checked_in_at:
                 rsvp.checked_in_at = override_fields["override_check_in_at"]
 
@@ -5538,6 +5940,8 @@ class EventService:
 
         await self.db.commit()
         await self.db.refresh(rsvp)
+        # Transient, for the audit entry; see manager_add_attendee.
+        rsvp.was_added = added
 
         return rsvp, None
 
@@ -5856,6 +6260,7 @@ class EventService:
             .where(EventRSVP.user_id == str(user_id))
         )
         rsvp = rsvp_result.scalar_one_or_none()
+        earlier = rsvp.status if rsvp else None
 
         if not rsvp:
             # Auto-create RSVP when checking in
@@ -5873,9 +6278,9 @@ class EventService:
             return None, "Already checked in"
 
         rsvp.checked_in = True
-        self._mark_present(rsvp)
+        await mark_present(self.db, event, rsvp, earlier)
         # An officer checking a member in is vouching for their attendance, so
-        # credit runs from the scheduled start even when the officer works
+        # credit runs from the event's start even when the officer works
         # through the list after the event began (owner decision, 2026-11-16).
         # Stored as the check-in itself rather than as an override: an override
         # marks the row "(times edited)" and reads as a correction on the
@@ -5884,9 +6289,9 @@ class EventService:
         # really did arrive late is corrected with Edit Times. Self check-ins
         # are untouched and still count a late tap from when it landed. The
         # moment the officer acted is kept in the audit log.
-        scheduled_start = self._as_utc(event.start_datetime)
-        if scheduled_start is not None and now > scheduled_start:
-            rsvp.checked_in_at = scheduled_start
+        started = credit_start(event)
+        if started is not None and now > started:
+            rsvp.checked_in_at = started
         else:
             rsvp.checked_in_at = now
 
@@ -6016,7 +6421,7 @@ class EventService:
                 return None, "Actual times cannot be in the future"
 
         # With no actual start, the scheduled one is where credit runs from
-        # (_credited_check_in_time). An end at or before it finalizes everyone
+        # (credit_start). An end at or before it finalizes everyone
         # at zero minutes behind the lock, the pair End Event refuses too.
         scheduled_start = self._as_utc(event.start_datetime)
         ends_at = self._as_utc(actual_end_time)
@@ -6050,6 +6455,7 @@ class EventService:
             return None, "Actual end time must be after actual start time"
 
         # Update times
+        previous_start = credit_start(event)
         if actual_start_time is not None:
             event.actual_start_time = actual_start_time
         if actual_end_time is not None:
@@ -6059,6 +6465,8 @@ class EventService:
             ):
                 await self._clear_bulk_check_outs(event, previous_end)
             event.actual_end_time = actual_end_time
+        if actual_start_time is not None:
+            await self._follow_actual_start(event, previous_start)
 
         event.updated_at = datetime.now(dt_timezone.utc)
 
@@ -6088,6 +6496,53 @@ class EventService:
                 return None, "Event not found"
 
         return event, None
+
+    async def _follow_actual_start(
+        self, event: Event, previous_start: Optional[datetime]
+    ) -> None:
+        """Measure stored attendance again from a newly recorded start (EV2-84).
+
+        Two values were written against the start known at the time. A
+        check-out stored its minutes at the tap. An officer's check-in is
+        stored at the start itself, so it moves with the start, later as well
+        as earlier: left behind by a later one, it would match no start the
+        next time an officer corrects it. Only a check-in that is exactly the
+        start it was stored against, the one recorded before or the scheduled
+        one, was written that way: any other time is when somebody really
+        checked in, and stays. A volunteer's times come from their signup sheet
+        and are never moved.
+
+        The caller holds the event's row lock and commits.
+        """
+        started = credit_start(event)
+        if started is None or started == previous_start:
+            return
+        rows = await self.db.execute(
+            select(EventRSVP)
+            .where(
+                EventRSVP.event_id == str(event.id),
+                EventRSVP.organization_id == str(event.organization_id),
+                EventRSVP.checked_in.is_(True),
+                EventRSVP.override_duration_minutes.is_(None),
+                EventRSVP.override_check_in_at.is_(None),
+                EventRSVP.override_check_out_at.is_(None),
+            )
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        stored_against = {previous_start, self._as_utc(event.start_datetime)}
+        for rsvp in rows.scalars().all():
+            tapped_in = self._as_utc(rsvp.checked_in_at)
+            if (
+                tapped_in is not None
+                and not rsvp.is_volunteer
+                and rsvp.early_check_in_minutes is None
+                and tapped_in in stored_against
+            ):
+                rsvp.checked_in_at = started
+            minutes = self.tapped_minutes(event, rsvp, self.effective_end(event))
+            if minutes is not None:
+                rsvp.attendance_duration_minutes = minutes
 
     async def attendance_lock_error_for(
         self,
@@ -6310,7 +6765,7 @@ class EventService:
 
         updated_count = 0
         for rsvp in rsvps:
-            # Credit runs from the scheduled start, not from whenever the tap
+            # Credit runs from the event's start, not from whenever the tap
             # landed — see _credited_check_in_time.
             check_in_time = self._credited_check_in_time(event, rsvp)
             if not check_in_time:
@@ -6365,8 +6820,8 @@ class EventService:
             # the training records now hold, so they go.
             outcome.admin_hours_entries_removed = await AdminHoursService(
                 self.db
-            ).delete_event_attendance_entries_for_event(
-                str(event.id), str(organization_id)
+            ).withdraw_unearned_event_entries(
+                str(organization_id), event_id=str(event.id)
             )
 
         # Auto-credit event hours to admin hours categories via mappings.
@@ -6439,8 +6894,8 @@ class EventService:
             # correction: returning first left the credit an earlier finalize
             # wrote. Only attendance-derived entries go; one taken over by hand
             # is the member's or an officer's.
-            await AdminHoursService(self.db).delete_event_attendance_entries(
-                str(rsvp.id), str(event.organization_id)
+            await AdminHoursService(self.db).withdraw_unearned_event_entries(
+                str(event.organization_id), rsvp_id=str(rsvp.id)
             )
             return 0
         if not check_in_time or duration is None:
@@ -7098,18 +7553,6 @@ class EventService:
         flag: bool = event.event_type == EventType.TRAINING
         return flag
 
-    @staticmethod
-    def _mark_present(rsvp: EventRSVP) -> None:
-        """A member who is checked in is Going, whatever they answered before.
-
-        Finalize credits every checked-in row. The event's checked-in count
-        reads Going rows only, and the attendance rate divides every check-in
-        by the Going answers, so a Maybe or a waitlisted member who came was
-        left out of the first and pushed the second past 100%. An approved
-        attendance request and the signup-sheet mirror set the same answer.
-        """
-        rsvp.status = RSVPStatus.GOING
-
     @classmethod
     def effective_end(cls, event: Event) -> Optional[datetime]:
         """When the event's attendance stops counting: the recorded actual end,
@@ -7139,7 +7582,7 @@ class EventService:
            derive loop this tier covers every checked-in row without an
            override.
         3. Derived: from the credited check-in (early taps clamped to the
-           scheduled start) to the event's effective end.
+           event's start) to the event's effective end.
 
         None when there is nothing to measure from — no credited check-in, or
         no end.
@@ -7296,7 +7739,7 @@ class EventService:
         """Minutes credited by a manager's corrected time or times.
 
         From the credited check-in (the override, else the tap clamped to the
-        scheduled start) to the credited check-out (the override, else the tap
+        event's start) to the credited check-out (the override, else the tap
         clamped to ``effective_end``), floored at 0. None when no time is
         overridden, or when the other end is unknown: a corrected check-in
         for a member still checked in runs to the end, like any other.
@@ -7371,12 +7814,13 @@ class EventService:
     ) -> Optional[datetime]:
         """When this member's attendance starts counting.
 
-        A training runs from the moment it is scheduled to start. Somebody who
+        A training runs from the moment it started: the recorded actual start,
+        else the scheduled one (``credit_start``). Somebody who
         taps their ID card in the parking lot forty minutes early was not being
         trained for those forty minutes, and crediting them inflates the hours
         that flow on to training records, admin hours categories and every
         compliance report built on top of them. So a self-recorded check-in is
-        clamped forward to the scheduled start; a late one is left alone, since
+        clamped forward to that start; a late one is left alone, since
         arriving late really does mean less time.
 
         A manager's ``override_check_in_at`` is honoured verbatim and never
@@ -7395,19 +7839,19 @@ class EventService:
         cls, event: Event, rsvp: EventRSVP
     ) -> Optional[datetime]:
         """The member's own check-in as credited, ignoring any override: the
-        tap clamped forward to the scheduled start (see
+        tap clamped forward to the event's start (see
         ``_credited_check_in_time``)."""
         checked_in_at = cls._as_utc(rsvp.checked_in_at)
         if checked_in_at is None:
             return None
 
-        # The scheduled start, or for a signup-sheet volunteer at an event
-        # with a setup time the earlier arrival time they were asked to work
-        # from (owner decision, 2026-12-17).
-        scheduled_start = credited_from(event, rsvp)
-        if scheduled_start is None:
+        # The event's start, or for a signup-sheet volunteer at an event with a
+        # setup time the earlier arrival time they were asked to work from
+        # (owner decision, 2026-12-17).
+        counted_from = credited_from(event, rsvp)
+        if counted_from is None:
             return checked_in_at
-        return max(checked_in_at, scheduled_start)
+        return max(checked_in_at, counted_from)
 
     @staticmethod
     def _get_check_in_window(
@@ -7631,6 +8075,7 @@ class EventService:
             .where(EventRSVP.user_id == str(user_id))
         )
         rsvp = rsvp_result.scalar_one_or_none()
+        earlier = rsvp.status if rsvp else None
 
         if not rsvp:
             if is_checkout:
@@ -7679,7 +8124,7 @@ class EventService:
             return rsvp, "ALREADY_CHECKED_IN", None
 
         rsvp.checked_in = True
-        self._mark_present(rsvp)
+        await mark_present(self.db, event, rsvp, earlier)
         rsvp.checked_in_at = now
         # Record how far ahead of the scheduled start this landed, so the
         # event's manager is shown who tapped in early instead of having to
@@ -8632,6 +9077,10 @@ class EventService:
         # The deadline is entered against the series' start; each occurrence
         # keeps that same lead before its own start (see rsvp_deadline_at).
         rsvp_deadline = event_data.pop("rsvp_deadline", None)
+        try:
+            refuse_late_rsvp_deadline(rsvp_deadline, event_data["start_datetime"])
+        except ValueError as exc:
+            return [], str(exc)
         deadline_lead = (
             None
             if rsvp_deadline is None

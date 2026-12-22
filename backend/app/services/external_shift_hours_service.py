@@ -31,12 +31,12 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, selectinload
 
-from app.core.audit import log_audit_event
 from app.models.external_shift_hours import (
     ExternalShiftHours,
     ExternalShiftHoursStatus,
 )
 from app.models.user import ACTIVE_ACCOUNT_STATUSES, Organization, User
+from app.services.evaluation_credit_retry import record_resync_failure
 from app.services.external_apparatus_service import ExternalApparatusService
 from app.utils.hours import hours_from_minutes
 from app.utils.model_updates import apply_updates
@@ -265,9 +265,8 @@ class ExternalShiftHoursService:
         because the entry was no longer in the state it started from.
 
         The decision stands, and the failure is not hidden: it is logged at
-        error level and written to the audit log with the entry's id, so the
-        credit that is now out of step can be found and put right. Nothing
-        retries it automatically (SCH2-95 in docs/KNOWN_LIMITATIONS.md).
+        error level and written to the audit log with the entry's id, which
+        the ``evaluation_credit_retry`` task works from.
         """
         try:
             await self._evaluations().sync_credit_for_entry(entry_id, organization_id)
@@ -279,25 +278,9 @@ class ExternalShiftHoursService:
                 entry_id,
                 e,
             )
-        try:
-            await log_audit_event(
-                db=self.db,
-                event_type="evaluation_credit_resync_failed",
-                event_category="scheduling",
-                severity="warning",
-                event_data={"external_shift_id": str(entry_id)},
-                organization_id=str(organization_id),
-            )
-            # The audit row joins the caller's transaction, and the request
-            # commits nothing further after this, so it is committed here.
-            await self.db.commit()
-        except Exception as e:
-            await self.db.rollback()
-            logger.error(
-                "Could not record the failed credit re-sync for outside shift {}: {}",
-                entry_id,
-                e,
-            )
+        await record_resync_failure(
+            self.db, organization_id, "external_shift_id", [entry_id]
+        )
 
     async def _org(self, organization_id: str) -> Optional[Organization]:
         result = await self.db.execute(

@@ -1908,8 +1908,13 @@ export const skillsTestingService = {
     return response.data;
   },
 
-  async updateTest(testId: string, data: SkillTestUpdate): Promise<SkillTest> {
-    const response = await api.put<SkillTest>(`/training/skills-testing/tests/${testId}`, data);
+  /** `keepalive` is for a save made as the page goes away: a refresh or a closed
+   *  tab cancels an ordinary request, and only a keepalive fetch outlives it. */
+  async updateTest(testId: string, data: SkillTestUpdate, options?: { keepalive?: boolean }): Promise<SkillTest> {
+    const url = `/training/skills-testing/tests/${testId}`;
+    const response = options?.keepalive
+      ? await api.put<SkillTest>(url, data, { adapter: 'fetch', fetchOptions: { keepalive: true } })
+      : await api.put<SkillTest>(url, data);
     return response.data;
   },
 

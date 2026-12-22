@@ -323,6 +323,8 @@ EMAIL_POLICIES: Mapping[EmailKind, EmailPolicy] = {
             "Training requirement due soon",
             "Training requirements not met",
             "Training pipeline milestones you reach",
+            "A training program completed, its deadline passed, or its "
+            "recertification cycle started over",
             "A reminder to ask to be excused from a training session you "
             "said you cannot attend, before the deadline to ask",
         ),

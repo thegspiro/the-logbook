@@ -559,6 +559,7 @@ from app.models.shift_evaluation import (
     ShiftEvaluation,
     ShiftEvaluationLink,
     ShiftEvaluationTemplate,
+    ShiftEvaluationVersion,
 )
 from app.models.shift_history_import import (
     ShiftHistoryImport,
@@ -978,6 +979,7 @@ __all__ = [
     "ShiftEvaluation",
     "ShiftEvaluationLink",
     "ShiftEvaluationTemplate",
+    "ShiftEvaluationVersion",
     "HistoricalImport",
     "HistoricalImportRow",
     "HistoricalImportStatus",

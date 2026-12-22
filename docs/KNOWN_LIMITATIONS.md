@@ -1532,7 +1532,7 @@ are open, and the guides describe the behaviour as it stands.
   checked. **Owner decision needed:** cancel only on the newly covered days,
   spare assignments the member made themselves, or keep the current rule and
   tell the member.
-  ✅ **Owner decision 2026-12-16: cancel only on the days an edit or extension newly adds to the leave, and tell the member; seats already held, self-signups included, stay.** Recorded, not yet built.
+  ✅ **Owner decision 2026-12-16: cancel only on the days an edit or extension newly adds to the leave, and tell the member; seats already held, self-signups included, stay.** _(Built 2026-12-22.)_
 - **Two rules for "on leave" on a training session** (CLAUDE.md pitfall
   #29). The **On leave** badge (`event_leave`) counts a training waiver that
   names _any_ requirement the session counts toward. The waiver card's
@@ -1540,7 +1540,7 @@ are open, and the guides describe the behaviour as it stands.
   _all_ of them. A member can see **On leave** while the card still offers
   **Request to be excused** without the warning. **Decision:** which rule is
   right. The other should then call it.
-  ✅ **Owner decision 2026-12-16: **On leave** only when the waiver covers every requirement the session counts toward; `event_leave` calls the waiver card's rule.** Recorded, not yet built.
+  ✅ **Owner decision 2026-12-16: **On leave** only when the waiver covers every requirement the session counts toward; `event_leave` calls the waiver card's rule.** _(Built 2026-12-22.)_ Only requirements that grade the member count, as on the card. Missed mandatory events keeps its own rule (owner decision 2026-11-08): a waiver naming any one of the session's requirements takes it off that list.
 - **The event page shows On leave on a cancelled or ended event.** The
   dashboard and the events list do not. It is cosmetic, but the screens
   disagree.
@@ -1734,7 +1734,8 @@ the guide must be revisited when it is made.
 
 - **Tier "Exempt from training requirements"** (TR2-6). Guides 01 and 02 said
   members at the tier are not graded. Only the member's own training report
-  honours it.
+  honours it. _(2026-12-22)_ Built: the exemption now
+  applies everywhere, and both guides say so.
 - **A whole month on leave** (TR2-5). Guide 02 said it is excused in full; the
   one-month floor contradicts that for a monthly requirement and for a fully
   excused period. _(2026-12-16)_ TR2-5 and TR2-6 were decided on 2026-12-15
@@ -1745,8 +1746,8 @@ the guide must be revisited when it is made.
   as decided, from the end of the due day (#5561); guide 11 and
   `wiki/Module-Finance` say "the day after" again.
 - **Time off approved after a shift** (SCH2-6). Guide 03 said every shift in
-  the dates is cancelled. A finalized shift now keeps the seat (SCH2-16); a
-  past shift not yet closed out still loses it.
+  the dates is cancelled. A finalized shift keeps the seat (SCH2-16), and
+  since 2026-12-22 so does any shift that has started.
 - **A Reference Check stage** (MP2-18, built in #5575). Guides 01 and 15 and
   the wiki described it as working before it could be completed.
 - **Signature and File Upload questions** (FORM2-4, built in #5572). Guide 07
@@ -12487,7 +12488,7 @@ compliance screens already treat a renewal as replacing the old certificate.
 **The decision:** how two records count as the same certificate (the same
 course, or the same course name), so the alerts follow the compliance rule.
 
-✅ **Owner decision 2026-12-15: a later record supersedes an earlier one when it is for the same course, or, without a course, has the same course name,** and the superseded record's alerts stop. Recorded, not yet built.
+✅ **Owner decision 2026-12-15: a later record supersedes an earlier one when it is for the same course, or, without a course, has the same course name,** and the superseded record's alerts stop. _(Built 2026-12-22.)_ The rule is `not_renewed` / `newest_per_card` in `certification_currency.py`, read by the alerts, the expiring list, the admin hub, My Training and every report. "Later" is the later completion date, as the compliance grader picks its record. A record linked to a course and one with no course match on the course name; two different courses of one name are two certificates. Only a certificate (a record with a certificate number, an expiration date or the Certification type) replaces a certificate. A later class of the same name with none of these leaves the certificate, and its alerts, in place until the new card is recorded. A certification requirement is graded from the same record (`current_certificate`), so it reads expired in that case too; with no certificate on record at all, the latest matching class still counts.
 
 ### NOTIF2-14 — Which notifications reach the lock screen
 
@@ -12633,7 +12634,7 @@ record, grants no training waiver, and blocks sign-in (reproduced).
 **The decision:** which one is the source of truth. At minimum, the widget
 should count only leaves covering today.
 
-✅ **Owner decision 2026-12-15: leave records covering today are the source of truth for "on leave".** The admin hub tile and the leave widget count leaves whose dates cover today. Recorded, not yet built.
+✅ **Owner decision 2026-12-15: leave records covering today are the source of truth for "on leave".** The admin hub tile and the leave widget count leaves whose dates cover today. _(Built 2026-12-22.)_ A leave that has ended or not begun is left out of both.
 
 ### ORU2-7 — Overlapping leaves
 
@@ -12645,7 +12646,7 @@ member's own request path extends an overlapping leave instead (owner decision
 **The decision:** refuse an overlapping leave, or extend the existing one as
 the request path does.
 
-✅ **Owner decision 2026-12-15: an officer's overlapping leave extends the existing one,** as the member's request path does. Recorded, not yet built.
+✅ **Owner decision 2026-12-15: an officer's overlapping leave extends the existing one,** as the member's request path does. _(Built 2026-12-22.)_ The leave keeps its type, reason and training setting, and the officer is told it was extended. Dates touching two leaves are refused, as on the request path.
 
 ### ORU2-8 — Undo-drop can turn a suspension into leave
 
@@ -12792,7 +12793,7 @@ not yet finalized still loses the member's seat, though they may have worked it.
 **The decision:** whether approval should touch only shifts that have not
 started, or leave this to the officer.
 
-✅ **Owner decision 2026-12-15: approving time off cancels seats only on shifts that have not started.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: approving time off cancels seats only on shifts that have not started.** _(Built 2026-12-22.)_ A leave of absence follows the same rule: a shift under way keeps its roster.
 
 **Partly built 2026-12-16 (#5354, SCH2-91):** a shift dated before the
 department's today is no longer touched, finalized or not. A shift dated
@@ -12831,7 +12832,7 @@ appear (pitfall 29).
 **The decision:** show supervisors their crew's history (drop the client
 filter), or have the server return and count only the reviewable ones.
 
-✅ **Owner decision 2026-12-15: the server returns and counts only the requests the supervisor may review.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: the server returns and counts only the requests the supervisor may review.** _(Built 2026-12-22.)_ The server returns the supervisor's own requests, and their crew's pending ones only.
 
 ### SCH2-10 — The coverage report counts outreach shifts
 
@@ -12851,7 +12852,7 @@ per-period counts.
 **The decision:** have the backend return an overall per-call average, or
 relabel the figure.
 
-✅ **Owner decision 2026-12-15: the backend returns an overall per-call average.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: the backend returns an overall per-call average.** _(Built 2026-12-22.)_ `GET /scheduling/reports/call-volume` now answers `{periods, avg_response_seconds}`.
 
 ### SCH2-12 — The reports page and its endpoints ask for different grants
 
@@ -12872,7 +12873,7 @@ time, so the new holder reads as having confirmed.
 **The decision:** whether a moved seat should be unconfirmed until its new
 holder confirms.
 
-✅ **Owner decision 2026-12-15: a moved seat is unconfirmed until its new holder confirms.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: a moved seat is unconfirmed until its new holder confirms.** _(Built 2026-12-22.)_ Every swap, accepted offer, pick-up and one-way move clears it.
 
 ## Training — Decisions From App Review B18 Pass 6 (2026-11-26)
 
@@ -12901,7 +12902,7 @@ compliance at all") does not hold. The report's check also swallows any error.
 **The decision:** apply the exemption where members are graded, or remove it
 from the report and the settings screen.
 
-✅ **Owner decision 2026-12-15: apply the tier exemption everywhere members are graded.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: apply the tier exemption everywhere members are graded.** _(Built 2026-12-22.)_ `ComplianceGrading.for_member` applies it, so the matrix, dashboard, profile card, My Training and the reports agree. A member exempt from everything reads Not applicable. A department requirement linked into a program reads complete there for an exempt member, and goes back to their real progress if their tier changes. A tier that is exempt is also left out when an event's "Mandatory for" is filled from its requirements.
 
 ### TR2-7 — Auto-approved self-reports can satisfy requirements
 
@@ -12914,7 +12915,7 @@ reviewer involved (reproduced).
 **The decision:** route a submission to review when any active requirement
 would credit it, or accept and document that auto-approval credits.
 
-✅ **Owner decision 2026-12-15: a self-report that any active requirement would credit goes to review, even under auto-approve.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: a self-report that any active requirement would credit goes to review, even under auto-approve.** _(Built 2026-12-22.)_ Any active requirement counts, not only those that grade the member today, because the record outlives a promotion or a change of membership type.
 
 ### TR2-8 — An officer can record their own completed training
 
@@ -12954,7 +12955,7 @@ could filter on.
 **The decision:** show the newest per course in the section too, and leave
 voided records out on the server.
 
-✅ **Owner decision 2026-12-15: My Training shows the newest certificate per course, and the server leaves voided records out.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: My Training shows the newest certificate per course, and the server leaves voided records out.** _(Built 2026-12-22.)_
 
 ## Events — Decisions and Open Defects From App Review B17 Pass 6 (2026-11-26)
 
@@ -12970,7 +12971,7 @@ after). Training credit is withdrawn in the same case; admin hours are not.
 **The decision inside it:** whether an entry a supervisor already approved may
 be removed this way, or should go back to review.
 
-✅ **Owner decision 2026-12-16: re-finalizing withdraws admin hours no longer earned;** an approved entry goes back to Pending with a note. Recorded, not yet built.
+✅ **Owner decision 2026-12-16: re-finalizing withdraws admin hours no longer earned;** an approved entry goes back to Pending with a note. _(Built 2026-12-22.)_ `withdraw_unearned_event_entries` runs when attendance is finalized again: an entry an officer approved returns to Pending saying why; one nobody approved is removed. An entry already sent back is left alone, and its member cannot withdraw it: an officer settles it.
 
 ### EV2-8 — Changing an event's capacity and the waitlist
 
@@ -13170,7 +13171,7 @@ day ("expiring soon"); training member stats count it as expired on that day.
 
 **The decision:** which one, for both.
 
-✅ **Owner decision 2026-12-16: valid through its expiry day, everywhere.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: valid through its expiry day, everywhere.** _(Built 2026-12-22.)_
 
 ### RPT2-35 — The QR analytics tab is shown to officers who cannot open it
 
@@ -13428,7 +13429,7 @@ outcome on such a sheet can fail.
 step (at save and publish), or treat a set pass mark with no percentage as not
 met. Either one changes how existing published templates of this shape grade.
 
-✅ **Owner decision 2026-12-15: a skills sheet with a pass mark but no scored steps is refused at save and publish.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: a skills sheet with a pass mark but no scored steps is refused at save and publish.** _(Built 2026-12-22.)_ A stored sheet of this shape keeps grading as it did until its next edit or publish.
 
 ### CS6-4 — A skill's allowed evaluators are not enforced
 
@@ -13440,7 +13441,7 @@ setting is stored but nothing reads it (Pitfall #19).
 **The decision:** enforce the list on shift sign-offs (refuse, or file the
 check-off as pending), or label the setting as not in effect.
 
-✅ **Owner decision 2026-12-15: enforce the allowed-evaluator list on shift sign-offs; a sign-off from outside the list stays pending.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: enforce the allowed-evaluator list on shift sign-offs; a sign-off from outside the list stays pending.** _(Built 2026-12-22.)_ The pending sign-off gives no competency and no credit until a named evaluator answers it under Skill sign-offs waiting for an evaluator, on the Skills Evaluations tab or Shift Reports. They sign it off or record it as not met. A skill that names nobody is still signed off by whoever files the report, and nobody decides their own.
 
 ### CS6-8 — A missed monthly compliance report is never generated
 
@@ -13449,7 +13450,7 @@ fails or does not happen, the month's report is never made.
 
 **The decision:** whether a later run in the same month should catch up.
 
-✅ **Owner decision 2026-12-15: a missed monthly compliance report catches up later that month.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: a missed monthly compliance report catches up later that month.** _(Built 2026-12-22.)_ Every run from the report day to the end of the month makes the report if it does not exist. A period that keeps failing keeps one failed row.
 
 ### CS6-9 — Voiding one of two passes clears the requirement
 
@@ -13459,7 +13460,7 @@ another validated, non-voided pass for the same member and requirement exists.
 **The decision:** keep the requirement met while another skills-test pass still
 credits it.
 
-✅ **Owner decision 2026-12-15: the requirement stays met while another validated, non-voided pass still credits it.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: the requirement stays met while another validated, non-voided pass still credits it.** _(Built 2026-12-22.)_
 
 ### CS6-F3 — Opening a live test writes to it
 
@@ -13470,7 +13471,7 @@ at a test from Records changes its resume count and save time.
 **The decision:** whether only the examiner's opening counts as a resume, and
 whether autosave should wait for a real change.
 
-✅ **Owner decision 2026-12-15: only the examiner's opening counts as a resume, and autosave writes only after a real change.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: only the examiner's opening counts as a resume, and autosave writes only after a real change.** _(Built 2026-12-22.)_
 
 ### CS6-F4 — Leaving the scoring screen loses up to 30 seconds of marks
 
@@ -13479,7 +13480,7 @@ out, so marks made since the last save are lost on leaving or refreshing.
 
 **The decision:** flush on leave, or ask before leaving with unsaved marks.
 
-✅ **Owner decision 2026-12-15: the scoring screen saves unsaved marks on the way out.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: the scoring screen saves unsaved marks on the way out.** _(Built 2026-12-22.)_ It saves on leaving the screen, on switching to another test, and when the page is hidden or closed. With no signal the marks go to the device's queue.
 
 ### CS6-F9 — The annual report colours its own thresholds
 
@@ -13491,7 +13492,7 @@ of 10 met reads green here and at risk there (Pitfall #29).
 **The decision:** the server sends a status per requirement and overall, or the
 colours are dropped. Either needs a backend field.
 
-✅ **Owner decision 2026-12-15: the server sends a status per requirement and overall, matching the dashboard, and the report colours by it.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: the server sends a status per requirement and overall, matching the dashboard, and the report colours by it.** _(Built 2026-12-22.)_ Requirements read as the dashboard does: at risk while any member they grade is unmet.
 
 ### CS6-F14 — Requirements-config page permissions disagree with its endpoints
 
@@ -14272,7 +14273,7 @@ receive an enrollment-expired bell notice.
 withdraw a member's enrollments when they leave. The second changes records an
 officer may want kept.
 
-✅ **Owner decision 2026-12-15: skip members who are not current in both runs.** Enrollments are not withdrawn. Recorded, not yet built.
+✅ **Owner decision 2026-12-15: skip members who are not current in both runs.** Enrollments are not withdrawn. _(Built 2026-12-22.)_
 
 ### NOTIF2-38 — The end-of-shift summary can be sent repeatedly
 
@@ -14656,7 +14657,7 @@ who checks themselves in at a full event is recorded as Going today, with no
 capacity check. Refuse it, record the member as present without a seat, or
 keep it as it is.
 
-✅ **Owner decision 2026-12-16: check-in keeps meaning Going (#5302); a waitlisted member who checks in at a full event is present without a seat, and their guests are dropped; a postponement restores the earlier answer; a self check-in with no RSVP at a full event is present without a seat.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: check-in keeps meaning Going (#5302); a waitlisted member who checks in at a full event is present without a seat, and their guests are dropped; a postponement restores the earlier answer; a self check-in with no RSVP at a full event is present without a seat.** _(Built 2026-12-22.)_ One rule, `mark_present`, covers every way of checking in, so a Maybe or Not going member, an officer's check-in and an approved attendance request follow it too. A member who fits when their guests do not is seated and the guests are dropped. After a postponement a member who had never answered stays Going, or joins the waitlist if they had no seat, and any freed seat goes to the waitlist.
 
 ### EV2-84 (MED) — A recorded actual start time does not change anyone's credit
 
@@ -14678,7 +14679,7 @@ credit. An officer who checks a member in after the start is recorded at the
 scheduled start (owner decision, 2026-11-16), which (a) would also need to
 follow.
 
-✅ **Owner decision 2026-12-16: (a): credit runs from the recorded actual start; self check-outs, officer check-ins and the signup-sheet mirror are recomputed from it.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: (a): credit runs from the recorded actual start; self check-outs, officer check-ins and the signup-sheet mirror are recomputed from it.** _(Built 2026-12-22.)_ `credit_start` in `volunteer_setup.py` is the one reading of it. Recording a later or earlier start moves the check-ins stored exactly at the old one or at the scheduled start, which are the ones an officer recorded; a member's own tap keeps its time. A volunteer asked to set up early still counts from the time they were asked to arrive. Already finalized events are not re-credited.
 
 ### EV2-86 (LOW/MED) — The dashboard's "Check-in Rate" counts answers that cannot be check-ins
 
@@ -14755,7 +14756,7 @@ dozens for each member. The alternatives are one notice per member for the
 series ("Tuesday drills now start at 6pm, from 12 January"), or a notice for
 the next occurrence only.
 
-✅ **Owner decision 2026-12-16: a "this and future events" edit sends one notice per affected member for the series.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: a "this and future events" edit sends one notice per affected member for the series.** _(Built 2026-12-22.)_ One bell and one email each, naming the dates the member answered for. Drafts, dates already over and members who declined are left out.
 
 ### EV2-95 (MED) — "Remind everyone" reminded members on leave
 
@@ -14790,7 +14791,7 @@ of hours for a two-hour drill, and nothing on the page questions it.
 the event's length, warn and let the officer confirm, or leave corrections
 free as they are.
 
-✅ **Owner decision 2026-12-16: a correction whose times fall outside the event's day, or run longer than the event, needs the officer to confirm before it saves.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: a correction whose times fall outside the event's day, or run longer than the event, needs the officer to confirm before it saves.** _(Built 2026-12-22.)_ Edit Times and approving an attendance request answer 409 `correction_outside_event`; the screen asks, and saves with `confirm_outside_event`. The event is measured from the earlier of its scheduled and actual starts to the later of its two ends.
 
 ### EV2-99 (LOW/MED) — Moving one event's start can leave its RSVP deadline behind
 
@@ -14806,7 +14807,7 @@ only a new start leaves the stored deadline where it was, and so does
 rescheduling an outreach request whose event is already on the calendar. The
 API also accepts a deadline after the start; only the form refuses one.
 
-✅ **Owner decision 2026-12-16: the API matches the form: a new start carries the RSVP deadline the same distance (outreach reschedules included), and a deadline after the start is refused.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: the API matches the form: a new start carries the RSVP deadline the same distance (outreach reschedules included), and a deadline after the start is refused.** _(Built 2026-12-22.)_ Series edits follow the same rule for each date, and so do creating an event and creating a series. A late deadline stored before this does not refuse an edit that leaves both times alone.
 
 ### EV2-101 (LOW) — The request lead time was saved on every keystroke
 
@@ -15223,7 +15224,7 @@ quarter (a new report period, so a change to report generation and storage),
 or keep the monthly report and say on the settings screen that it covers the
 last month of the quarter.
 
-✅ **Owner decision 2026-12-16: the quarterly compliance report covers the whole quarter.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: the quarterly compliance report covers the whole quarter.** _(Built 2026-12-22.)_ A quarterly report can also be generated by hand. Reports already stored keep the month they covered.
 
 ## Compliance & Skills — Decisions From App Review B22 Pass 7 (2026-12-01)
 
@@ -15264,7 +15265,7 @@ archived member, and validating it credits their pipeline.
 **The decision:** whether creating a test refuses a candidate who is not a
 current member (`ACTIVE_ACCOUNT_STATUSES`), and whether an officer may override.
 
-✅ **Owner decision 2026-12-16: opening a skills test for a member who has left is refused, with no override.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: opening a skills test for a member who has left is refused, with no override.** _(Built 2026-12-22.)_ Practice tests are refused too, and so is a test for a member who is on leave, inactive or suspended: the picker already offered only current members.
 
 ## Finance — Decisions From App Review B20 Pass 8 (2026-12-05)
 
@@ -15776,7 +15777,7 @@ the attendance lock that refuses other changes to a finalized shift.
 (the proposed rule: it may not, and the officer adds missed hours through the
 close-out correction instead).
 
-✅ **Owner decision 2026-12-15: a report on a finalized shift may not record attendance;** missed hours go through the close-out correction. Recorded, not yet built.
+✅ **Owner decision 2026-12-15: a report on a finalized shift may not record attendance;** missed hours go through the close-out correction. _(Built 2026-12-22.)_ The report is refused, and the crew list says why instead of offering the member. Close-out also drafts no report for a trainee who did not attend.
 
 ### SCH2-40 (LOW/MED) — An officer can approve their own outside shift
 
@@ -15810,7 +15811,7 @@ can be replaced and attributed to the officer with no trace.
 **The decision:** whether a submitted evaluation is final, editable with a
 history, or editable only by its author.
 
-✅ **Owner decision 2026-12-15: a submitted evaluation stays editable, and every change is kept with its author and shown.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: a submitted evaluation stays editable, and every change is kept with its author and shown.** _(Built 2026-12-22.)_ `ShiftEvaluationVersion` holds the answers each change replaced, who changed them and when. Everyone who may open the evaluation, the evaluated member included, sees the list. A save that alters nothing adds no entry, a draft keeps none, and changes made before 2026-12-22 were not recorded.
 
 ### SCH2-43 (LOW) — A report's hours and calls follow different rules
 
@@ -15821,7 +15822,7 @@ figure to the whole crew.
 **The decision:** whether an officer's hours correction is kept, as the call
 count's is.
 
-✅ **Owner decision 2026-12-15: an officer's hours correction on a report is kept, as the call count's is.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: an officer's hours correction on a report is kept, as the call count's is.** _(Built 2026-12-22.)_ Each member's row has its own hours, filled in from attendance; a changed figure is saved as entered. The shift-level hours are used only for a member with none recorded.
 
 ### SCH2-44 (LOW) — Flagging an approved report keeps its credit
 
@@ -15830,7 +15831,7 @@ requirement credit it released.
 
 **The decision:** whether flagging an approved report withdraws its credit.
 
-✅ **Owner decision 2026-12-15: flagging an approved report withdraws its credit,** which returns if it is approved again. Recorded, not yet built.
+✅ **Owner decision 2026-12-15: flagging an approved report withdraws its credit,** which returns if it is approved again. _(Built 2026-12-22.)_ The sign-offs the report recorded stay on file and credit nothing until it is approved again; competency is not raised twice.
 
 ## Training — Decisions From App Review B18 Pass 9 (2026-12-11)
 
@@ -15868,7 +15869,7 @@ and tests pin it.
 **The decision:** keep the spec's dates, or start both from the day after, so
 that every source dates the first day out.
 
-✅ **Owner decision 2026-12-16: start from the day after, so every source dates a lapse from the first day out.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: start from the day after, so every source dates a lapse from the first day out.** _(Built 2026-12-22.)_
 
 ## Scheduling — Found by the Line-by-Line Review, Pass 10 (2026-12-15)
 
@@ -15896,7 +15897,7 @@ for needs. The options are to leave it (today's behaviour: the trainee is
 supervised and is not counted as crew), to gate a training seat whenever its
 own seat is marked, or to let a department mark training seats separately.
 
-✅ **Owner decision 2026-12-15: a training seat is held to medical clearance whenever the seat it trains for is.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: a training seat is held to medical clearance whenever the seat it trains for is.** _(Built 2026-12-22.)_ The badges, the date-change check and the seat override cover training seats too.
 
 ### SCH2-74 (LOW) — The signup picker offers a seat the clearance gate will refuse
 
@@ -15916,7 +15917,7 @@ Fixed in #5297 and not repeated here: three texts that described rules the
 code no longer has (SCH2-75), and close-out writing an override to the audit
 log when nothing was waived (SCH2-76).
 
-✅ **Owner decision 2026-12-15: the member's own signup picker leaves out seats the clearance gate would refuse;** officers still see every seat. Recorded, not yet built.
+✅ **Owner decision 2026-12-15: the member's own signup picker leaves out seats the clearance gate would refuse;** officers still see every seat. _(Built 2026-12-22.)_ Applied to the seat picker, the calendar, the Open Shifts tab and the dashboard, under **Block** only.
 
 ### SCH2-77 (LOW) — A swap request for a specific shift is filed before anyone checks the member could work it
 
@@ -15994,7 +15995,7 @@ would lose that.
 as seating a member from the roster (overlap, leave, time off, eligibility
 for the officer seat), to some of them, or stays as it is.
 
-✅ **Owner decision 2026-12-15: naming a shift officer checks leave, approved time off and eligibility for the officer seat, but not overlap,** so one duty officer can still be named on two units' shifts. The displaced officer's move gets the same checks. Recorded, not yet built.
+✅ **Owner decision 2026-12-15: naming a shift officer checks leave, approved time off and eligibility for the officer seat, but not overlap,** so one duty officer can still be named on two units' shifts. The displaced officer's move gets the same checks. _(Built 2026-12-22.)_ A member already in the officer seat is not checked again. Where the displaced officer cannot take the seat they would move to, the save is refused.
 
 ### SCH2-83 (LOW) — The scheduling summary counts signup sheets as shifts
 
@@ -16069,7 +16070,7 @@ officer or the requester outside the system.
 - leave it with the officer, and change the notice to say an officer will
   decide and whom to speak to.
 
-✅ **Owner decision 2026-12-16: the named colleague accepts first, and only then does the request reach an officer; declining closes it.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: the named colleague accepts first, and only then does the request reach an officer; declining closes it.** _(Built 2026-12-22.)_ Until the colleague accepts, officers do not see the request in their queue or counts and cannot approve or deny it. The colleague may still decline after accepting, until an officer decides. Accepting is refused once either seat has changed hands. An exchange the colleague declined first, or that was withdrawn or expired unanswered, never reaches an officer either: it and its reason stay with the two members.
 
 ### SCH2-90 (LOW) — A shift cancelled after members checked in leaves their hours pending for good
 
@@ -16132,7 +16133,7 @@ approve.
 - no retry: give the shift paths the same audit record, and correct a
   failure by hand when one is recorded.
 
-✅ **Owner decision 2026-12-16: a scheduled task recomputes evaluation credit for the shifts and entries whose re-sync failed, from their state when it runs.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: a scheduled task recomputes evaluation credit for the shifts and entries whose re-sync failed, from their state when it runs.** _(Built 2026-12-22.)_ `evaluation_credit_retry` runs hourly. The shift paths now write the same audit record as outside shifts, and that record is what the task works from, for 30 days.
 
 ### SCH2-99 (LOW) — A CC'd address gets one copy of the shift reminder per crew member
 
@@ -16231,7 +16232,7 @@ leaves active. The options are to leave them (today's behaviour, with the
 officer moving the member by hand), to tell the shift officer, or to release
 the seat. Completing the program might also offer the member the real seat.
 
-✅ **Owner decision 2026-12-16: when an enrollment leaves active, release its future training seats and tell each shift's officer.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: when an enrollment leaves active, release its future training seats and tell each shift's officer.** _(Built 2026-12-22.)_ Completing, withdrawing, expiring, and deactivating or deleting the program all release them, unless another active program trains the member for that seat. A shift with no officer named tells the department's coverage roles, and the member is told too.
 
 ## Orgs, Roles & Users — Decisions From App Review B21 Pass 9 (2026-12-11)
 
@@ -16291,7 +16292,7 @@ compliant; only the label differs.
 started), or the requirement reads as not started (or a failed state) until a
 pass, perhaps "In progress" only while an attempt is open or attempts remain.
 
-✅ **Owner decision 2026-12-16: a failed online knowledge test reads In progress while retries remain.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: a failed online knowledge test reads In progress while retries remain.** _(Built 2026-12-22.)_ In progress now means a test is being taken, is waiting for review, or can be taken again. Attempts are counted against `max_attempts` as starting one counts them: online attempts only, not a score an officer entered.
 
 ## Finance — Decisions From App Review B20 Pass 9 (2026-12-11)
 
@@ -16502,7 +16503,7 @@ exemption from the report, without a log.
 
 **The decision:** log the error and carry on, or refuse the report.
 
-✅ **Owner decision 2026-12-16: log the error and carry on: the report runs without tier exemptions and says the tiers could not be read.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: log the error and carry on: the report runs without tier exemptions and says the tiers could not be read.** _(Built 2026-12-22.)_
 
 ## Training — Decisions From App Review B18 Pass 7 (2026-12-01)
 
@@ -16531,7 +16532,7 @@ email the channel of record.
 
 **The decision:** which of these send email, with what templates.
 
-✅ **Owner decision 2026-12-15: deadline passed, recertification reset and program completed send email; enrolled and phase advanced stay in-app.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: deadline passed, recertification reset and program completed send email; enrolled and phase advanced stay in-app.** _(Built 2026-12-22.)_ All three follow the member's Training reminders email preference and are sent beside the bell notice.
 
 ### TR2-26 (MED-LOW) — A member can undo an officer's sign-off on their own requirement
 
@@ -16543,7 +16544,7 @@ reopens a completed enrollment. Only an officer can put it back.
 **The decision:** whether a member may change the status of a requirement an
 officer has already satisfied (the proposed rule: they may not).
 
-✅ **Owner decision 2026-12-15: a member may not change the status of a requirement an officer verified or waived.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: a member may not change the status of a requirement an officer verified or waived.** _(Built 2026-12-22.)_ This covers a requirement an officer marked complete as well. The same change closed a gap found on the way: a member could waive a department requirement linked to their own program, or lift a waiver on one.
 
 ### TR2-27 (LOW) — A new requirement's year defaults to this year
 
@@ -16934,7 +16935,7 @@ figures people already read.
 **The decision:** show the latest record per member and course (and count
 only certificates), or keep the full history and label it so.
 
-✅ **Owner decision 2026-12-16: the latest record per member and course, certificates only, in the report and member stats.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: the latest record per member and course, certificates only, in the report and member stats.** _(Built 2026-12-22.)_
 
 ### RPT2-60 (LOW) — The overview's average training hours mixes populations
 

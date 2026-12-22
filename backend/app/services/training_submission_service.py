@@ -28,6 +28,7 @@ from app.models.training import (
     TrainingCategory,
     TrainingCourse,
     TrainingRecord,
+    TrainingRequirement,
     TrainingStatus,
     TrainingSubmission,
     TrainingType,
@@ -190,8 +191,15 @@ class TrainingSubmissionService:
             status = SubmissionStatus.DRAFT
         else:
             self._assert_required_evidence(config, kwargs.get("attachments"))
-            status = self._route_for_review(
-                config, training_type, hours_completed, kwargs
+            status = await self._route_for_review(
+                config,
+                training_type,
+                hours_completed,
+                {
+                    **kwargs,
+                    "course_name": course_name,
+                    "completion_date": completion_date,
+                },
             )
 
         submission = TrainingSubmission(
@@ -303,7 +311,7 @@ class TrainingSubmissionService:
         )
         self._assert_required_evidence(config, submission.attachments)
 
-        submission.status = self._route_for_review(
+        submission.status = await self._route_for_review(
             config,
             submission.training_type,
             submission.hours_completed,
@@ -312,6 +320,8 @@ class TrainingSubmissionService:
                 "issuing_agency": submission.issuing_agency,
                 "expiration_date": submission.expiration_date,
                 "category_id": submission.category_id,
+                "course_name": submission.course_name,
+                "completion_date": submission.completion_date,
             },
         )
         # The review queue orders by submitted_at and the review card prints
@@ -392,7 +402,7 @@ class TrainingSubmissionService:
                 "This department requires supporting documents on a submission"
             )
 
-    def _route_for_review(
+    async def _route_for_review(
         self,
         config: SelfReportConfig,
         training_type: str,
@@ -410,14 +420,43 @@ class TrainingSubmissionService:
         """
         if self._credits_certification_or_requirement(training_type, fields):
             return SubmissionStatus.PENDING_REVIEW
-        if not config.require_approval:
-            return SubmissionStatus.APPROVED
-        if (
+        auto_approves = not config.require_approval or bool(
             config.auto_approve_under_hours
             and hours_completed <= config.auto_approve_under_hours
+        )
+        if not auto_approves or await self._an_active_requirement_would_credit(
+            str(config.organization_id), training_type, fields
         ):
-            return SubmissionStatus.APPROVED
-        return SubmissionStatus.PENDING_REVIEW
+            return SubmissionStatus.PENDING_REVIEW
+        return SubmissionStatus.APPROVED
+
+    async def _an_active_requirement_would_credit(
+        self, organization_id: str, training_type: str, fields: dict
+    ) -> bool:
+        """Whether the record this submission becomes would count toward any of
+        the department's active requirements (owner decision 2026-12-15, TR2-7).
+
+        Any of them, not only those that grade the member today: the record
+        outlives a promotion or a change of membership type.
+        """
+        from app.services.training_compliance import requirement_credits_record
+
+        # Never added to the session. The model derives the match keys the
+        # graders compare, as it does for the real record.
+        record = TrainingRecord(
+            course_name=fields.get("course_name"),
+            training_type=TrainingType(training_type),
+            category_id=fields.get("category_id"),
+            certification_number=fields.get("certification_number"),
+            completion_date=fields.get("completion_date"),
+        )
+        requirements = await self.db.scalars(
+            select(TrainingRequirement).where(
+                TrainingRequirement.organization_id == organization_id,
+                TrainingRequirement.active.is_(True),
+            )
+        )
+        return any(requirement_credits_record(req, record) for req in requirements)
 
     @staticmethod
     def _credits_certification_or_requirement(training_type: str, fields: dict) -> bool:

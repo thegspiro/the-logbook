@@ -29,7 +29,10 @@ from sqlalchemy import String, cast, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.api.attendance_lock import attendance_lock_http_error
+from app.api.attendance_lock import (
+    attendance_lock_http_error,
+    correction_confirm_http_error,
+)
 from app.api.dependencies import (
     get_current_user,
     require_permission,
@@ -141,6 +144,7 @@ from app.services.event_organizer_service import (
 from app.services.event_request_service import get_pipeline_settings
 from app.services.event_service import (
     BULK_ADD_MAX_SIZE,
+    CHANGES_MEMBERS_ARE_TOLD_OF,
     DEFAULT_ALLOWED_RSVP_STATUSES,
     PHASE_GATE_PREFIX,
     EventNotFoundError,
@@ -148,6 +152,7 @@ from app.services.event_service import (
     FinalizeOutcome,
     SeriesPhaseGateWarning,
     attendance_lock_reason,
+    describe_changes,
     members_to_tell_of_a_change,
     resolve_attendee_visibility,
     rsvp_seats,
@@ -222,8 +227,10 @@ def _event_error(
     with the request, the event is closed. The sentinel prefix is stripped so
     the client shows the sentence and not the marker.
     """
-    return attendance_lock_http_error(error) or HTTPException(
-        status_code=default_status, detail=error
+    return (
+        attendance_lock_http_error(error)
+        or correction_confirm_http_error(error)
+        or HTTPException(status_code=default_status, detail=error)
     )
 
 
@@ -753,6 +760,7 @@ def _build_rsvp_response(rsvp, user=None, event=None) -> RSVPResponse:
         checked_in=rsvp.checked_in,
         checked_in_at=rsvp.checked_in_at,
         checked_out_at=rsvp.checked_out_at,
+        present_without_seat=bool(getattr(rsvp, "present_without_seat", False)),
         attendance_duration_minutes=rsvp.attendance_duration_minutes,
         early_check_in_minutes=rsvp.early_check_in_minutes,
         credited_check_in_at=(
@@ -2078,36 +2086,6 @@ async def get_event(
     )
 
 
-# The fields whose change members who answered are told of, each with the
-# word the notice uses, in the order an event is read. A location is either
-# typed or picked from the department's locations; the edit form's picker
-# writes location_id, so a move to another station is a change of location
-# exactly as a retyped address is.
-CHANGES_MEMBERS_ARE_TOLD_OF = {
-    "title": "title",
-    "start_datetime": "start time",
-    "end_datetime": "end time",
-    "location": "location",
-    "location_id": "location",
-}
-
-
-def _describe_changes(old_values: dict, event: Event) -> str:
-    """Which of the fields an edit sent now differ, as the notice names them.
-
-    The edit form sends every field on every save, so a field's presence in
-    the request says nothing; its value is compared.
-    """
-    changed: list[str] = []
-    for field, word in CHANGES_MEMBERS_ARE_TOLD_OF.items():
-        if field not in old_values:
-            continue
-        if str(old_values[field]) != str(getattr(event, field, None)):
-            if word not in changed:
-                changed.append(word)
-    return ", ".join(changed)
-
-
 @router.patch("/{event_id}", response_model=EventResponse)
 async def update_event(
     event_id: UUID,
@@ -2208,7 +2186,7 @@ async def update_event(
         # an event that is a draft after the save: members cannot open one,
         # and /notify and Send reminders refuse it for the same reason.
         if changed_significant and notify_ids and not event.is_draft:
-            changes_desc = _describe_changes(old_values, event)
+            changes_desc = describe_changes(old_values, event)
             if changes_desc:
                 try:
                     # Inside the guard: the edit is already saved, and the
@@ -2327,6 +2305,12 @@ async def update_future_events(
             service.last_training_plans,
             scope="this_and_future",
         )
+        # Non-fatal: the edit is saved, and a notice that cannot be built must
+        # not report it as failed.
+        try:
+            await service.tell_of_series_change(current_user.organization_id)
+        except Exception as notify_err:
+            logger.error("Failed to tell members of a series edit: {}", notify_err)
 
         return {
             "message": f"Successfully updated {updated_count} event(s)",
@@ -3435,7 +3419,8 @@ async def override_rsvp_attendance(
     Override attendance details for an RSVP (manager action)
 
     Allows managers to correct check-in/check-out times and credit hours
-    for attendees who had issues with the automated system.
+    for attendees who had issues with the automated system. With
+    ``add_member``, a member who never answered is added in the same write.
 
     **Authentication required**
     **Allowed: events.manage; training.manage on a Training event; or the
@@ -3472,6 +3457,7 @@ async def override_rsvp_attendance(
             "override_fields": list(
                 override_data.model_dump(exclude_unset=True).keys()
             ),
+            "added_member": getattr(rsvp, "was_added", False),
             "acting_as": access,
         },
         user_id=str(current_user.id),

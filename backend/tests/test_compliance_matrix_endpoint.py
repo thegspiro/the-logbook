@@ -581,7 +581,7 @@ class TestConfigLoadedOnce:
         """get_org_include_current_month() issues the same query with the same
         selectinload; calling both cost every configured org a duplicate
         config+profile round trip on each visit."""
-        from app.api.v1.endpoints import training as training_ep
+        from app.services import training_compliance
 
         org_id = await _insert_org(db_session)
         await _insert_member(db_session, org_id, last_name="Boyle")
@@ -589,14 +589,14 @@ class TestConfigLoadedOnce:
         await _insert_compliance_config(db_session, org_id)
 
         calls = 0
-        original = training_ep._load_compliance_config
+        original = training_compliance._load_compliance_config
 
         async def counting(*args, **kwargs):
             nonlocal calls
             calls += 1
             return await original(*args, **kwargs)
 
-        monkeypatch.setattr(training_ep, "_load_compliance_config", counting)
+        monkeypatch.setattr(training_compliance, "_load_compliance_config", counting)
 
         await _call(db_session, org_id)
 

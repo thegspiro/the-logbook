@@ -2651,6 +2651,11 @@ to confirm. It never repeats a reminder, so running it early does no harm.
   **Manage member profiles** permission).
 - To create a leave: you also need **Assign members to shifts**, because a
   leave removes the member from their shifts during the leave.
+- **A leave that touches one the member already has extends it**
+  _(2026-12-22)_. If the dates overlap a leave they are on, or start the day
+  after it ends, that leave's dates are widened and the page says so. Its type,
+  reason and training setting do not change. The **On leave** count in the
+  administration hub counts leaves that cover today.
 - **Never your own leave** _(2026-11-21)_. Nobody can record a leave for
   themselves, or edit their own leave's dates or reason, whatever their
   permissions. A leave excuses training requirements, so an officer could
@@ -3137,10 +3142,10 @@ _"These tiers have not been saved yet — nothing reads them until you do."_
 
 **What each tier gives its members (Show rights):**
 
-| Setting                               | What it does                                                                                                                                                                                                                                                                                                                             |
-| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Can hold elected office**           | When cleared, members at this tier cannot be nominated, accept a nomination or be added as a candidate                                                                                                                                                                                                                                   |
-| **Exempt from training requirements** | Meant to leave members at this tier ungraded for training. Today only the member's own training report follows it; the Compliance Matrix, the dashboard, the profile card and My Training still grade them _(found 2026-11-27, TR2-6; the project owner decided on 2026-12-15 to apply it everywhere members are graded, not yet built)_ |
+| Setting                               | What it does                                                                                                                                                                                              |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Can hold elected office**           | When cleared, members at this tier cannot be nominated, accept a nomination or be added as a candidate                                                                                                    |
+| **Exempt from training requirements** | Members at this tier are not graded on training requirements anywhere: the Compliance Matrix, the dashboard, the profile card, My Training and the reports show them as **Not applicable** _(2026-12-22)_ |
 
 _(2026-11-13)_ **Can vote in elections** and **Must meet a meeting-attendance
 threshold to vote** are no longer on this screen. **Show rights** opens with

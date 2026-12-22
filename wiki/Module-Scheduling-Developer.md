@@ -181,7 +181,8 @@ roster-locked shift is refused before any seat is added (SCH2-67).
 saved (migration `df95a3406a8d`), are read by `load_medical_clearance_rule`
 (anything unvalidated reads as off) and carried in shift settings as
 `medicalClearancePositions` / `medicalClearanceEnforcement`, both required on
-the wholesale PUT; a training seat is refused and a seat no longer defined is
+the wholesale PUT; a training seat cannot be listed (it follows the seat it trains
+for, `clearance_seat`, 2026-12-22) and a seat no longer defined is
 dropped on save. Under `block`, `_medical_clearance_refusal` (called from
 `_validate_assignment_candidate`, and directly for the shift-officer
 designation and a date change) refuses a member
@@ -288,12 +289,20 @@ assigned themselves.
 `cancel_time_off` use it, so a cancel racing a review, an accepted offer or a
 pick-up sees the decision and answers "… is no longer pending".
 
-**Time off never cancels a shift before today** _(2026-12-16, #5354,
-SCH2-91)_. `_cancel_conflicting_assignments` starts at
-`max(start_date, resolve_org_today(...))`, as
-`cancel_member_assignments_in_range` does for leave. A shift dated today is
-still cancelled even once started; the owner's SCH2-6 rule (only shifts not
-yet started) is not built.
+**Time off and leave cancel only shifts that have not started** _(2026-12-22,
+SCH2-6)_. `_cancel_conflicting_assignments` and `_cancel_member_seats` filter
+on `Shift.start_time > now`. `release_seats_for_leave` takes only the days a
+leave newly covers (`newly_covered_days`) and tells the member.
+
+**Training seats follow the enrollment** _(2026-12-22, SCH2-70)_.
+`TrainingProgramService._release_training_seats` runs after every commit that
+ends an enrollment and calls `SchedulingService.release_training_seats`.
+
+**Failed evaluation-credit re-syncs are retried** _(2026-12-22, SCH2-95)_.
+`evaluation_credit_retry.record_resync_failure` writes
+`evaluation_credit_resync_failed` with the shift or outside-shift id; the
+hourly `evaluation_credit_retry` task recomputes each one and writes
+`evaluation_credit_resynced` with the id of the newest failure it covered.
 
 **Leave and self-signup** _(2026-12-02, #4861)_. `create_assignment` and
 `_validate_assignment_candidate` take `allow_on_leave`. Only the signup
@@ -513,6 +522,18 @@ Holding no seat on the shift is a `409`, not an empty list.
 refuses participants). It completes a one-way targeted offer: accepting is
 the offerer withdrawing and the accepter signing up, in one step. Approved
 time off is rechecked at acceptance.
+
+**The named member answers an exchange first** _(2026-12-22, SCH2-87,
+migration `f3a8d15c7e42`)_. The same accept-or-decline route takes a two-way
+exchange: accepting sets `shift_swap_requests.target_accepted_at` and leaves the
+request pending; declining denies it. `ShiftSwapRequest.awaiting_target` is the
+one reading of "not answered yet", in Python and SQL; the officer list, the admin
+hub counts and `POST /swap-requests/{id}/review` all leave those requests out.
+Exchanges pending when the migration ran also wait for their colleague.
+`ShiftSwapRequest.kept_between_members` adds the ones that closed that way
+(declined first, withdrawn or expired unanswered): the officer list,
+`GET /swap-requests/{id}` and the expiry notice leave them out for an officer who
+is not in the exchange.
 
 **Two-way exchanges.** `GET /shifts/{id}/exchange-candidates` lists only pairs
 where both members are cleared for the seat they would take, and answers

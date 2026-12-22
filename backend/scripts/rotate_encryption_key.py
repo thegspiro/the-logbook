@@ -80,6 +80,11 @@ _PLAIN_COLUMNS = [
         ["responses", "closing_comments"],
     ),
     (
+        "shift_evaluation_versions",
+        "id",
+        ["replaced"],
+    ),
+    (
         "shift_evaluation_links",
         "id",
         ["token", "preceptor_email"],

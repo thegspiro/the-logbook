@@ -254,6 +254,8 @@ export interface AttendancePetitionApprove {
   check_in_at: string;
   check_out_at: string;
   review_note?: string | undefined;
+  /** The officer confirmed times off the event's day or longer than it ran. */
+  confirm_outside_event?: boolean;
 }
 
 /** The current user's own RSVP, echoed back on the event detail response.
@@ -607,6 +609,10 @@ export interface RSVPOverride {
   override_check_in_at?: string | null;
   override_check_out_at?: string | null;
   override_duration_minutes?: number;
+  /** The officer confirmed times off the event's day or longer than it ran. */
+  confirm_outside_event?: boolean;
+  /** Add the member in the same write if they had no answer on the event. */
+  add_member?: boolean;
 }
 
 export interface RSVP {
@@ -631,16 +637,18 @@ export interface RSVP {
   checked_in: boolean;
   checked_in_at?: string | undefined;
   checked_out_at?: string | undefined;
+  /** Checked in once the event was full: present, but not in a seat. */
+  present_without_seat?: boolean;
   attendance_duration_minutes?: number | undefined;
   /**
    * Minutes this member's self check-in preceded the scheduled start, or
-   * absent when it did not. Their credited time starts at the scheduled start
+   * absent when it did not. Their credited time starts when the event did
    * either way; this is what an organizer looks at to decide whether it should.
    */
   early_check_in_minutes?: number | null | undefined;
   /**
    * When the backend credits this member's attendance from — the override if
-   * set, otherwise the tap clamped to the scheduled start. Reported by the
+   * set, otherwise the tap clamped to the event's start. Reported by the
    * roster listing only; the Edit Times dialog pre-fills it rather than
    * re-deriving the clamp.
    */
@@ -799,7 +807,7 @@ export interface CheckInActivity {
   guest_count: number;
   /**
    * Minutes this check-in preceded the event's scheduled start, or null when
-   * it did not. The member's credited time starts at the scheduled start
+   * it did not. The member's credited time starts when the event did
    * regardless; this is what an organizer looks at to decide whether it should.
    */
   early_check_in_minutes: number | null;
