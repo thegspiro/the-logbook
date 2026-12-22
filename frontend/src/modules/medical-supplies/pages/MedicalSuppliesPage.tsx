@@ -1241,7 +1241,7 @@ const MedicalSuppliesPage: React.FC = () => {
                 {canManage && (
                   // The header checkbox lives in <thead>, which the phone layout
                   // hides, so phones get their own select-all above the cards.
-                  <label className="text-theme-text-secondary touch-target-phone mb-2 flex items-center gap-2 text-sm md:hidden">
+                  <label className="text-theme-text-secondary touch-target-phone mb-2 flex items-center justify-start gap-2 text-sm md:hidden">
                     <input
                       type="checkbox"
                       className="form-checkbox"

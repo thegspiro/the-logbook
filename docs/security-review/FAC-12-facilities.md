@@ -1,6 +1,6 @@
 # Security Review 12 — Facilities
 
-**Prefix:** `FAC` · **Iteration:** 12 · **Reviewed:** 2026-08-26 (pass 1), 2026-08-28 (pass 2), 2026-09-03 (pass 3), 2026-09-09 (pass 4), 2026-09-15 (pass 5), 2026-09-17 (pass 6), 2026-10-06 (pass 7), 2026-10-13 (pass 8), 2026-10-15 (pass 9), 2026-10-19 (pass 10), 2026-10-23 (pass 11), 2026-10-26 (pass 12), 2026-10-29 (pass 13), 2026-11-01 (pass 14), 2026-11-06 (pass 15), 2026-11-20 (pass 16), 2026-11-25 (pass 17), 2026-11-29 (pass 18), 2026-12-03 (pass 19), 2026-12-05 (pass 20), 2026-12-11 (pass 21) · **PR:** [#1836](https://github.com/thegspiro/the-logbook/pull/1836) (pass 1), [#1959](https://github.com/thegspiro/the-logbook/pull/1959) (pass 2), [#2191](https://github.com/thegspiro/the-logbook/pull/2191) (pass 3), [#2194](https://github.com/thegspiro/the-logbook/pull/2194) (FAC-22, FAC-23, urgent post-merge fix), [#2195](https://github.com/thegspiro/the-logbook/pull/2195) (FAC-24 through FAC-28, pass 3 continued, merged), [#2198](https://github.com/thegspiro/the-logbook/pull/2198) (FAC-29 through FAC-33 fixed, FAC-30 flagged; FAC-34 fixed; FAC-35 fixed — the total-order fix superseding FAC-32/34; FAC-36 fixed — the third call site FAC-35 flagged for revisit; FAC-37/FAC-38 fixed (test-only); FAC-39 fixed (test-only, full-file sweep); FAC-40 fixed — delete_folder ORM-cascade staleness; FAC-41 flagged — org-wide reference lock, needs a schema-level fix; FAC-42 fixed — ensure_facility_folder's unconditional org lock; FAC-43 fixed — the fast path still locked the shared facilities-root row; FAC-44 flagged — the same unindexed-scan class as FAC-41, on two call sites (the root and per-facility folder lookups); FAC-45 fixed — a same-facility concurrent-creation deadlock the FAC-43 fix left in the per-facility check — pass 3 continued, closing this PR), [#2425](https://github.com/thegspiro/the-logbook/pull/2425) (pass 4, FAC-46 through FAC-57 fixed across 7 Codex rounds), [#2563](https://github.com/thegspiro/the-logbook/pull/2563) (pass 5, FAC-58 fixed — access-key create/update/delete had no audit trail), [#2621](https://github.com/thegspiro/the-logbook/pull/2621) (pass 6, watchdog re-verification, 0 fixed, 0 new findings), [#2968](https://github.com/thegspiro/the-logbook/pull/2968) (pass 7, 0 fixed, 0 new findings, FAC-41/FAC-44 confirmed fixed and intact), [#3169](https://github.com/thegspiro/the-logbook/pull/3169) (pass 8, watchdog pickup, 0 new application findings, FAC-13 re-verified already fixed by owner-direct work, 1 cross-cutting migration-head conflict fixed), [#3288](https://github.com/thegspiro/the-logbook/pull/3288) (pass 9, watchdog pickup, 0 fixes, 0 new findings, FAC-30 re-confirmed the only standing item), [#3433](https://github.com/thegspiro/the-logbook/pull/3433) (pass 10, watchdog pickup, 0 fixes, 0 new findings, two new one-step upload routes reviewed and found sound), [#3585](https://github.com/thegspiro/the-logbook/pull/3585) (pass 11, watchdog pickup, docs-only, 0 fixes, 0 new findings), [#3739](https://github.com/thegspiro/the-logbook/pull/3739) (pass 12, watchdog pickup, 0 fixes, 0 new findings, two new paginated endpoints reviewed and found sound), [#3832](https://github.com/thegspiro/the-logbook/pull/3832) (pass 13, watchdog pickup, 0 fixes, 0 new findings, two cross-cutting encryption commits reviewed and found sound), pass 14 PR recorded in `PROGRESS.md`, pass 15 PR recorded in `PROGRESS.md`, pass 16 PR recorded in `PROGRESS.md`, pass 17 PR recorded in `PROGRESS.md`, pass 18 PR recorded in `PROGRESS.md`, pass 19 PR recorded in `PROGRESS.md`, [#4938](https://github.com/thegspiro/the-logbook/pull/4938) (pass 20, 0 fixed, 0 new findings, FAC2-29's primary-photo locking fix and five frontend UX corrections reviewed and found sound), pass 21 PR recorded in `PROGRESS.md`
+**Prefix:** `FAC` · **Iteration:** 12 · **Reviewed:** 2026-08-26 (pass 1), 2026-08-28 (pass 2), 2026-09-03 (pass 3), 2026-09-09 (pass 4), 2026-09-15 (pass 5), 2026-09-17 (pass 6), 2026-10-06 (pass 7), 2026-10-13 (pass 8), 2026-10-15 (pass 9), 2026-10-19 (pass 10), 2026-10-23 (pass 11), 2026-10-26 (pass 12), 2026-10-29 (pass 13), 2026-11-01 (pass 14), 2026-11-06 (pass 15), 2026-11-20 (pass 16), 2026-11-25 (pass 17), 2026-11-29 (pass 18), 2026-12-03 (pass 19), 2026-12-05 (pass 20), 2026-12-11 (pass 21), 2026-12-21 (pass 22) · **PR:** [#1836](https://github.com/thegspiro/the-logbook/pull/1836) (pass 1), [#1959](https://github.com/thegspiro/the-logbook/pull/1959) (pass 2), [#2191](https://github.com/thegspiro/the-logbook/pull/2191) (pass 3), [#2194](https://github.com/thegspiro/the-logbook/pull/2194) (FAC-22, FAC-23, urgent post-merge fix), [#2195](https://github.com/thegspiro/the-logbook/pull/2195) (FAC-24 through FAC-28, pass 3 continued, merged), [#2198](https://github.com/thegspiro/the-logbook/pull/2198) (FAC-29 through FAC-33 fixed, FAC-30 flagged; FAC-34 fixed; FAC-35 fixed — the total-order fix superseding FAC-32/34; FAC-36 fixed — the third call site FAC-35 flagged for revisit; FAC-37/FAC-38 fixed (test-only); FAC-39 fixed (test-only, full-file sweep); FAC-40 fixed — delete_folder ORM-cascade staleness; FAC-41 flagged — org-wide reference lock, needs a schema-level fix; FAC-42 fixed — ensure_facility_folder's unconditional org lock; FAC-43 fixed — the fast path still locked the shared facilities-root row; FAC-44 flagged — the same unindexed-scan class as FAC-41, on two call sites (the root and per-facility folder lookups); FAC-45 fixed — a same-facility concurrent-creation deadlock the FAC-43 fix left in the per-facility check — pass 3 continued, closing this PR), [#2425](https://github.com/thegspiro/the-logbook/pull/2425) (pass 4, FAC-46 through FAC-57 fixed across 7 Codex rounds), [#2563](https://github.com/thegspiro/the-logbook/pull/2563) (pass 5, FAC-58 fixed — access-key create/update/delete had no audit trail), [#2621](https://github.com/thegspiro/the-logbook/pull/2621) (pass 6, watchdog re-verification, 0 fixed, 0 new findings), [#2968](https://github.com/thegspiro/the-logbook/pull/2968) (pass 7, 0 fixed, 0 new findings, FAC-41/FAC-44 confirmed fixed and intact), [#3169](https://github.com/thegspiro/the-logbook/pull/3169) (pass 8, watchdog pickup, 0 new application findings, FAC-13 re-verified already fixed by owner-direct work, 1 cross-cutting migration-head conflict fixed), [#3288](https://github.com/thegspiro/the-logbook/pull/3288) (pass 9, watchdog pickup, 0 fixes, 0 new findings, FAC-30 re-confirmed the only standing item), [#3433](https://github.com/thegspiro/the-logbook/pull/3433) (pass 10, watchdog pickup, 0 fixes, 0 new findings, two new one-step upload routes reviewed and found sound), [#3585](https://github.com/thegspiro/the-logbook/pull/3585) (pass 11, watchdog pickup, docs-only, 0 fixes, 0 new findings), [#3739](https://github.com/thegspiro/the-logbook/pull/3739) (pass 12, watchdog pickup, 0 fixes, 0 new findings, two new paginated endpoints reviewed and found sound), [#3832](https://github.com/thegspiro/the-logbook/pull/3832) (pass 13, watchdog pickup, 0 fixes, 0 new findings, two cross-cutting encryption commits reviewed and found sound), pass 14 PR recorded in `PROGRESS.md`, pass 15 PR recorded in `PROGRESS.md`, pass 16 PR recorded in `PROGRESS.md`, pass 17 PR recorded in `PROGRESS.md`, pass 18 PR recorded in `PROGRESS.md`, pass 19 PR recorded in `PROGRESS.md`, [#4938](https://github.com/thegspiro/the-logbook/pull/4938) (pass 20, 0 fixed, 0 new findings, FAC2-29's primary-photo locking fix and five frontend UX corrections reviewed and found sound), [#5154](https://github.com/thegspiro/the-logbook/pull/5154) (pass 21, 0 fixed, 0 new findings, app-review B4 pass 9's upload-identity/access-control fix, two room-locking fixes and a facility-number race fix reviewed and found sound), pass 22 PR recorded in `PROGRESS.md`
 
 **Backend:** `api/v1/endpoints/facilities.py` (102 routes, 4404 L),
 `services/facilities_service.py` (3808 L), `services/documents_service.py`
@@ -12,7 +12,259 @@ schemas `app/schemas/facilities.py` (1460 L), `app/mcp/tools/facilities.py`
 the only migration naming this feature through pass 18; 9 migrations landed
 in pass 19's window, 0 of which touch a `facility_*` table. 22 more landed
 in pass 21's window (3 in pass 20's), 0 of which touch a `facility_*` table
-either (checked by filename and content both).
+either (checked by filename and content both). 45 more landed in pass 22's
+window, 0 of which touch a `facility_*` table (checked by filename and
+content both).
+
+---
+
+## Pass 22 (2026-12-21) — watchdog pickup; 0 fixes, 0 new findings; a shared-suspension-policy fold-in to the Documents folder-permission gate, the same audit-after-commit fix pattern Documents landed for photo/document uploads, a primary-photo deadlock retry, and a frontend create-vs-edit permission split all reviewed and found sound; FAC-30 re-confirmed the only standing item
+
+**Watchdog pickup.** Step 0 confirmed fresh via `gh api
+"repos/thegspiro/the-logbook/pulls?state=open&per_page=100"` (filtered to
+`claude/security-review-*` heads): zero results. PR #5496 (Feature 11,
+Inventory, pass 22) had already merged into `main` as `0ed818d04d`
+(`origin/main`'s own tip at this iteration's start; confirmed `merged:
+true` via `gh api .../pulls/5496`). Row 12 (Facilities) was confirmed the
+next `⬜` row in `PROGRESS.md` and flipped to `🔄` — this is the feature's
+22nd pass.
+
+### Prior art loaded first
+
+Read in full: `CHECKLIST.md`; this file's own **Pass 21** section (FAC-30
+the only standing item; FAC-13, FAC-41, FAC-44 closed/intact; no
+`facility_*`-touching migration through that pass's window).
+`docs/module-audit/facilities.md` still defers security-relevant claims to
+this file — re-read, nothing new in scope. `docs/app-review/facilities.md`
+re-read for anything landed since pass 21's baseline — no new section past
+Pass 9 (already folded in at pass 21). `docs/KNOWN_LIMITATIONS.md`'s
+FAC-30, FAC2-24–28 and FAC2-49–51 entries re-read, unchanged — all eight
+remain owner-decision items outside this checklist's seven dimensions, and
+none is touched by this window's delta.
+
+### Baseline
+
+Pass 21's own PR, #5154, merged as `7844d286e5` (`merge_commit_sha` via
+`gh api repos/thegspiro/the-logbook/pulls/5154`) — confirmed a genuine
+ancestor of current `main` via `git merge-base --is-ancestor 7844d286e5
+origin/main`.
+
+### Real delta since pass 21's baseline (`7844d286e5`)
+
+`git diff --stat 7844d286e5..origin/main`, scoped to every declared file
+(endpoints, service, `documents_service.py`, models, schemas, mcp tool,
+`modules/facilities`): 12 files, +237/−56 — 4 non-merge commits in the
+scope-file history (`git log --no-merges`): `58de5b38` (#5328, "Let a
+department choose what a suspension blocks" — the suspension-policy
+fold-in, below), `36dd3a9a` (reimbursement requests — a cross-feature
+lock-order addition in the shared `documents_service.py`, reviewed for
+this feature's own invariants only), `1fb4246d` and `59b8e750` (role/access
+alignment and a finance-suspension scoping fix, both outside this
+feature's declared files once the diff was read — 0 lines touching
+`facilities.py`/`facilities_service.py`/`modules/facilities`). Read every
+backend hunk in full:
+
+- **Suspension fold-in, `documents_service.py:_get_user_permissions`/
+  `_get_user_position_ids` (`documents_service.py:204-233`), reviewed for
+  this feature's own invariants (closed, owner decision 2026-12-16)** — PR
+  #5328 gave the department three switches for what a suspension blocks;
+  `_get_user_permissions` and `_get_user_position_ids` are the shared
+  folder-access gate every `FACILITY_FOLDER_PERMISSIONS`-restricted folder
+  (including a facility's own Photos/Documents sub-folders) reads. A
+  suspended member who may still sign in now gets
+  `SUSPENDED_FOLDER_PERMISSIONS` (a reduced, read-own set) and **no**
+  position ids at all from these two functions, rather than their normal
+  roles' grants and position ids — closing exactly the same class of gap
+  this checklist's §2 flags for a baseline grant: a suspended member's
+  facility-folder access now lapses with their rank/position the same way
+  Documents' own ACL already lapses it for every other folder. This is a
+  narrowing of access, not a widening, and touches no `facility_id`/org
+  boundary — `assert_in_org` calls on `create_photo`/`create_document`
+  (FAC-3) are untouched by this diff, confirmed by their absence from it.
+- **Audit-after-commit, `create_photo`/`create_document`
+  (`facilities_service.py:1153-1189`, `:1274-1306`) +
+  `upload_facility_photo`/`upload_facility_document`
+  (`facilities.py:1090-1139`, `:1340-1375`), reviewed as already-landed
+  (closed)** — both service methods gain a `commit: bool = False` keyword;
+  with it, the row is flushed (so the caller's own document-row insert in
+  the same transaction can reference it) but not committed or refreshed.
+  Both one-step upload endpoints now call `create_photo`/`create_document`
+  with `commit=False`, then `await db.commit()` themselves, and only
+  **after** that commit succeeds do they call `await db.refresh(photo)`/
+  `await db.refresh(record)` and `log_audit_event`. Before this change the
+  service method committed internally, so a later failure in this same
+  endpoint (the audit-log call, or anything else after the service
+  returned) landed in the generic `except Exception` handler, which always
+  ran `module_documents.discard_file(document)` — deleting a file whose
+  owning row was **already committed**. This is the identical bug class
+  `docs/security-review/DOC-10-documents-legal.md`'s pass-22 entry
+  describes for Documents' own upload path (`75ceca080`), landed here for
+  Facilities' two one-step upload endpoints by the same PR. Verified by
+  direct read: the `except Exception` block (rollback + discard) now only
+  wraps the `create_photo`/`create_document` call and the `db.commit()`
+  that follows it — a failure past that commit (the `db.refresh`, the
+  audit-log call) is no longer inside the `try` at all, so it cannot
+  trigger `discard_file` against a file two already-committed rows link.
+- **Primary-photo deadlock retry, `create_facility_photo`/
+  `update_facility_photo` (`facilities.py:1024-1061`, `:1157-1191`),
+  reviewed as already-landed (closed)** — making a photo primary locks the
+  facility row and then takes a locking read of the facility's existing
+  primaries; through the non-unique `idx_facility_photos_facility` index
+  that locking read also locks the shared index gap past the facility's own
+  rows (every facility with zero photos shares one gap), so two requests
+  making a primary for two _different_ facilities at once can each hold a
+  gap the other needs and InnoDB deadlocks one (error 1213) — the
+  `_PRIMARY_DEADLOCK_NOTE` comment documents the mechanism in the file
+  itself. Both endpoints now retry their whole transaction up to
+  `DEADLOCK_ATTEMPTS` (3, from `app/utils/db_retry.py`, shared with other
+  features) times on `is_deadlock_error`, calling
+  `reload_user_after_deadlock` between attempts to reload the
+  rolled-back-and-expired `current_user` ORM object before retrying.
+  Verified both loops are closed: every branch either returns/breaks on
+  success, raises immediately on a `ValueError` (no stale-state retry on a
+  validation failure), or raises on the final attempt — no path falls
+  through the loop leaving `photo` unbound. Verified
+  `reload_user_after_deadlock`'s own docstring and body (`db_retry.py:76-98`)
+  match this checklist's Pitfall #36 shape: the retried request has no side
+  effect outside the transaction it rolls back and re-runs, since the
+  `rollback()` undoes everything the failed attempt flushed.
+- **Frontend create-vs-edit permission split,
+  `useFacilitiesAccess.ts`/`FacilityDetailPage.tsx`/
+  `InspectionsListPage.tsx`, reviewed as already-landed (closed, UX/
+  correctness, not a tenancy or auth gap)** — `canCreate` previously was
+  `canEdit || checkPermission('facilities.create')`, so a `facilities.edit`
+  holder with neither `.create` nor `.manage` saw the "Add Facility" button
+  on the dashboard — a UI/backend mismatch, since `POST /facilities` itself
+  requires `facilities.create` or `facilities.manage`
+  (`facilities.py:852-854`, unchanged) and would 403 that same user. `
+canCreate` is now `canManage || checkPermission('facilities.create')`
+  (matching the backend exactly), and a new `canCreateSubresources =
+canCreate || canEdit` preserves the old, intentionally broader rule for
+  a facility's own sub-resources (rooms, systems, contacts, inspections,
+  etc.), which an editor of an existing facility may still create.
+  `FacilityDetailPage` and `InspectionsListPage` both destructure
+  `canCreateSubresources` as their local `canCreate`, so every section they
+  pass it to (Rooms, Systems, Contacts, AccessKeys, Compliance, and the
+  rest) is unaffected; only `FacilitiesDashboard`'s own "Add Facility"
+  button uses the tightened `canCreate` directly. A regression test
+  (`FacilitiesDashboard.test.tsx`: "does not offer Add Facility to an
+  editor without a create grant") asserts the fix. The backend was never
+  the gap — this closes a UI affordance that promised an action the server
+  would have refused, not an access-control hole.
+- Grepped the full 12-file diff for `.like()`/`.ilike()`, raw SQL, CSV
+  writers, f-string-plus-logger-args calls, `window.confirm`/`alert`/
+  `prompt`, `dangerouslySetInnerHTML`/`innerHTML`, `localStorage.`, a
+  hand-rolled `Authorization:` header, a new `axios.create`/bare `fetch(`,
+  and the banned locale-method/`date-fns` set — zero matches beyond what is
+  reviewed above. The two `OverviewSection.tsx`/`FacilityDetailPage.tsx`
+  one-line changes outside the above (`min-w-0 wrap-break-word` on an
+  address `<div>`/`<span>`) are a long-address wrapping fix with no
+  security content.
+
+### Route inventory
+
+**102 routes, unchanged from pass 21** — confirmed by a fresh AST walk (not
+a diff read, not the inherited count) over every `@router.get/post/put/
+patch/delete/websocket` decorator in `api/v1/endpoints/facilities.py`. For
+every one of the 102, confirmed programmatically that the function
+signature contains both a `Depends(...)` call and a
+`require_permission(...)`/`require_all_permissions(...)` call — 0 routes
+with no `Depends`, 0 with a `Depends` but no permission check.
+`check_route_permissions.py --strict` (repo-wide): see completion gate
+below.
+
+### Tenant isolation re-verified by direct read
+
+- **The suspension fold-in narrows, never widens, folder access** — a
+  suspended member gets `SUSPENDED_FOLDER_PERMISSIONS` and no position ids,
+  strictly a subset of what an active member in the same role/position
+  would get; `facility_id`'s own org-scoping (`assert_in_org` in
+  `create_photo`/`create_document`, FAC-3) is untouched by this diff.
+- **The audit-after-commit fix changes only the order of a commit, a
+  refresh and an audit-log call relative to each other within the same
+  already-org-scoped transaction** — `_store_facility_file` still resolves
+  the facility through `FacilitiesService.get_facility(facility_id,
+organization_id)` before any bytes are stored (unchanged this window,
+  confirmed by its absence from the diff).
+- **No booking/reservation/capacity concept exists in this feature** —
+  re-confirmed; the deadlock-retry addition is concurrency-correctness on
+  the existing primary-photo lock (FAC2-29, pass 20), not a new capacity
+  check.
+- **The frontend permission split changes only which local variable a
+  component destructures** — no new axios call, no new endpoint, no change
+  to any permission string the backend checks.
+
+### Standing findings re-verified
+
+- **FAC-30 (P2, owner-accepted "leave as is", 2026-10-05)** — re-confirmed
+  unchanged; `core/permissions.py` not touched in this window (`git diff
+--stat` against it, empty).
+- **FAC-13 (HIGH, closed pass 8)**, **FAC-41/FAC-44 (locking fixes,
+  confirmed intact every pass since 3)** — all untouched this window.
+- **`docs/app-review/facilities.md`'s FAC2-24 through FAC2-28 and
+  FAC2-49/50/51 owner-decision items** (all mirrored into
+  `KNOWN_LIMITATIONS.md`) — re-read; none is within this checklist's seven
+  dimensions, and none is touched by this window's delta.
+
+### Cross-feature migrations reviewed for this feature's own invariants
+
+45 migrations landed in this pass's window (`git diff --name-status
+7844d286e5..origin/main -- backend/alembic/versions`); grepped both
+filenames and content for `facilit` — 0 matches. No schema risk to this
+feature.
+
+### Verified good ✅ (pass 22)
+
+- All 102 routes carry both an auth dependency and a permission check,
+  re-verified by AST.
+- The suspension-policy fold-in to the shared Documents folder gate
+  (`_get_user_permissions`/`_get_user_position_ids`) only narrows a
+  suspended member's facility-folder access, and leaves `facility_id`'s
+  own org-scoping untouched.
+- `create_photo`/`create_document`'s `commit=False` option plus the two
+  one-step upload endpoints' explicit `db.commit()`-then-refresh-then-audit
+  ordering closes the same already-committed-file-deleted-on-a-later-
+  failure class Documents fixed in its own upload path, applied here to
+  Facilities' photo and document uploads.
+- Both primary-photo deadlock-retry loops are closed (every branch returns,
+  raises immediately on a validation error, or raises on the final
+  attempt) and use the shared `db_retry.py` helpers correctly, including
+  the Pitfall #36 "no side effect outside the retried transaction" shape.
+- The frontend `canCreate`/`canCreateSubresources` split now matches the
+  backend's own `facilities.create`/`facilities.manage` gate on
+  `POST /facilities` exactly, with a regression test; every sub-resource
+  section keeps the broader create-or-edit rule it always had.
+- No new route, no permission/role prop changed on the backend, no new
+  by-id surface without an org filter, no new client-supplied FK id, no
+  raw SQL, no new `LIKE`/`ilike` call, no browser-blocking dialog, no
+  `dangerouslySetInnerHTML` write, no axios-instance bypass, no banned
+  locale-method call, no new f-string-plus-logger-args call.
+- No facility-table schema or seeded-grant change in this window.
+
+### Completion gate
+
+| Check                                                                                                                                       | Result                                                              |
+| ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `python3 -m flake8 app/ tests/ alembic/` (CI-pinned 7.4.1, installed explicitly — the sandbox's own 7.5.0 shadowed it on `PATH`)            | ✅ 0 violations                                                     |
+| `python3 -m black --check app/ tests/ alembic/` (CI-pinned 26.10.1, installed explicitly — the sandbox's own 26.12.0 shadowed it on `PATH`) | ✅ clean, 4132 files unchanged                                      |
+| `python3 -m isort --check-only app/ tests/ alembic/` (CI-pinned 9.0.2, matched what was already on `PATH`)                                  | ✅ clean                                                            |
+| `python3 scripts/validate_migrations.py --strict`                                                                                           | ✅ single head (`58196fa56cd7`), 931 revisions                      |
+| `python3 scripts/generate_schema_docs.py --check`                                                                                           | ✅ up to date                                                       |
+| `python3 scripts/check_route_permissions.py --strict`                                                                                       | ✅ 366 routes, 0 errors, 0 warnings                                 |
+| `pytest tests/ -q -k "facilit"`                                                                                                             | ✅ 404 passed, 1 pre-existing environment-only skip (`py_vapid`)    |
+| `cd frontend && npm ci`                                                                                                                     | ✅ 679 packages restored (worktree does not inherit `node_modules`) |
+| `cd frontend && npm run typecheck`                                                                                                          | ✅ 0 errors                                                         |
+| `cd frontend && npm run lint`                                                                                                               | ✅ 0 errors/warnings (`--max-warnings 10`)                          |
+| `npx vitest run src/modules/facilities`                                                                                                     | ✅ 29 files, 278 tests passed                                       |
+
+**0 fixes applied, 0 new findings.** Every security-relevant line this
+delta touched was already fixed elsewhere (PR #5328's suspension-policy
+fold-in and the frontend permission split) or landed as a concurrency/
+audit-ordering correctness fix in the same PR, independently re-verified
+against the current code rather than trusted from the commit message's own
+account. FAC-30 (P2, owner-accepted "leave as is") remains the only
+standing flagged item. Rotation row 12 → ✅ (pending this PR's merge).
+Next: Feature 13 (Apparatus & NFC).
 
 ---
 
