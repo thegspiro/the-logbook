@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-417 videos, 10 with a link.
+419 videos, 10 with a link.
 
 ## Generated so far
 
@@ -325,6 +325,8 @@ YouTube link; an empty one is still to upload.
 - [ ] `8hv-record-a-pledge-vertical.mp4`: Recording a Pledge
 - [ ] `8hw-compliance-tasks-vertical.mp4`: Adding a Compliance Task to a Grant
 - [ ] `8hx-stuck-approval-step-vertical.mp4`: Spotting an Approval Step Nobody Can Act On
+- [ ] `8hy-business-donor-vertical.mp4`: A Business Donor Needs No Contact Name
+- [ ] `8hz-my-budgets-vertical.mp4`: My Budgets for Line Owners
 - [ ] `8i-calendar-feed-vertical.mp4`: Shifts in Your Phone Calendar
 - [ ] `8j-end-of-shift-checks-vertical.mp4`: Require End-of-Shift Checks
 - [ ] `8k-data-export-vertical.mp4`: Download Your Whole Record
@@ -1338,6 +1340,12 @@ YouTube link; an empty one is still to upload.
 - `8hx-stuck-approval-step-vertical.mp4`: Spotting an Approval Step Nobody Can Act On
   - Placed in [11-finance.md](../docs/training/11-finance.md) › Steps nobody can act on
   - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Approval chains
+- `8hy-business-donor-vertical.mp4`: A Business Donor Needs No Contact Name
+  - Placed in [12-grants-fundraising.md](../docs/training/12-grants-fundraising.md) › Creating a Donor Record
+  - Placed in [Module-Grants-Fundraising.md](../wiki/Module-Grants-Fundraising.md) › Key Features
+- `8hz-my-budgets-vertical.mp4`: My Budgets for Line Owners
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › My Budgets (for budget-line owners)
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Permissions
 - `8i-calendar-feed-vertical.mp4`: Shifts in Your Phone Calendar
   - Placed in [Module-Scheduling.md](../wiki/Module-Scheduling.md) › Member Conveniences and Automation
   - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › Subscribe to your shifts in your calendar

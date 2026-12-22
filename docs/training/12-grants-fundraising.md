@@ -870,6 +870,9 @@ business and organization that supports the department.
 
 ### Creating a Donor Record
 
+<!-- video: 8hy-business-donor-vertical.mp4 -->
+<!-- /video -->
+
 1. Select **Grants & Fundraising → Donors**, then **Add Donor**.
 2. Fill in the name, email, phone and address, and the **Donor Type**:
    Individual, Business, Foundation, Government or Other.

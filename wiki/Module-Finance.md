@@ -29,6 +29,9 @@ _(2026-11-27)_ Settings and QuickBooks Export show there only with
 
 ## Permissions
 
+<!-- video: 8hz-my-budgets-vertical.mp4 -->
+<!-- /video -->
+
 | Permission                    | Grants                                                                                                                                                                         | Seeded to         |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------- |
 | `finance.request`             | Raise, submit and track **your own** purchase requests, expense reports, check requests and reimbursement requests; charge a grant line                                        | Member (everyone) |

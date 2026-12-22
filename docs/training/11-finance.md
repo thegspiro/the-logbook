@@ -654,6 +654,9 @@ member change its amount.
 
 ### My Budgets (for budget-line owners)
 
+<!-- video: 8hz-my-budgets-vertical.mp4 -->
+<!-- /video -->
+
 If your position owns a budget line — say you are the Training Officer and
 the Treasurer made that position the owner of the Training category — open
 **Finance > My Budgets**. The menu shows the entry only once you own at least
