@@ -184,6 +184,49 @@ maintainer's direct merge once enough of it has;** not notifying the
 user this tend, since the blocker remains the same already-reported
 runner congestion and is, if anything, easing rather than worsening.
 
+**Watchdog tend (2026-12-22, ~14:43 UTC):** Picked up by the scheduled
+30-minute check-in; the dedicated `/loop 30m /security-review` session
+was reported unreachable via `ListAgents` (no other Claude session
+visible on this machine), consistent with every prior pickup in this
+log — and with a roughly three-hour gap since the ~11:48 tend above
+(this check-in's own commits should land closer to every 30 minutes;
+the irregular ~08:47/~09:42/~11:48/~14:43 spacing in this PR's own log
+is the gap, not a new observation). Re-verified fresh rather than
+trusted: head still `b2dbdbdd` (the ~11:48 note's own prior commit — a
+docs-only push, so the reviewed code is still unchanged since
+`76f9523128`), only one open `claude/security-review-*` PR (`gh api
+"repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`, filtered,
+confirms #5551 alone — the rotation has not forked), `mergeable: true`,
+`mergeable_state: blocked`, `auto_merge: null`, zero unresolved review
+threads (`gh api .../pulls/5551/ccr/review_threads` → `[]`). No new
+issue comments since the ~11:48 tend beyond two more routine "Codex
+usage limit reached" notices from the connector bot — a constraint on
+that bot's account, not a finding against this PR. Check runs have
+moved further: every job except `CI Success` itself is now
+`completed`/`success` or `completed`/`skipped` (`Migration Chain` and
+`Backend Lint`, the two always-run jobs, both `success`; the
+backend/frontend-conditional jobs `skipped`, as expected for a
+docs-only diff). `CI Success` — the one check this repo's branch
+ruleset actually requires alongside `Migration Chain` — is itself still
+`queued`, now against a fresh `started_at` of `13:56:58Z` (re-queued at
+some point after the ~11:48 tend's own observation; conclusion still
+`None`). Repo-wide the backlog has not eased since the ~11:48 reading:
+93 runs queued / 2 `in_progress`, roughly double the 48/2 recorded
+then — worse, not better, though still the same class of runner-queue
+congestion already surfaced to the user on 2026-12-21, not a new kind
+of failure. `origin/main` gained exactly 1 commit since the ~11:48
+check, with no overlap in this feature's files, and GitHub's own
+`mergeable: true` confirms no textual conflict, so per Step 0's
+conflict rule this tend did not merge `main` in. No conflicts, no CI
+failure (as opposed to CI congestion), no new review activity needing
+a response — nothing for this iteration to fix. **Still needs the CI
+backlog to finish draining, or a maintainer's direct merge once enough
+of it has;** not re-notifying the user this tend, since the blocker
+remains the same already-reported runner congestion rather than a new
+one — worth a fresh notification only if it stops clearing within a
+few more tends, or if `CI Success` itself goes red rather than staying
+queued.
+
 <details>
 <summary>Superseded — prior Open PR notes (Feature 12, Facilities,
 pass 22, PR #5500, merged), preserved for history</summary>
