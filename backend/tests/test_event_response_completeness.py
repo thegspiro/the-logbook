@@ -121,6 +121,10 @@ CALLER_SUPPLIED = {
     # decision 2026-12-01): per caller, detail endpoint and lists only; False
     # is the honest default on create and update responses.
     "user_on_leave",
+    # This caller's seat on the crew signup for the event's apparatus, looked
+    # up per member. Detail endpoint only; None is the honest default on the
+    # create and update responses, which imply no one member.
+    "user_crew_seat",
 }
 
 
