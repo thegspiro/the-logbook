@@ -862,6 +862,12 @@ class TestDockerComposeMinimal:
     def test_file_exists(self):
         assert self.path.exists(), "docker-compose.minimal.yml is missing"
 
+    def test_redis_keeps_its_data_across_a_restart(self):
+        """The day each scheduled task last ran is kept in Redis (CI2-11)."""
+        command = self.path.read_text().split("redis-server", 1)[1]
+        saved = command.split("--save", 1)[1].split("--", 1)[0].strip()
+        assert saved not in ("", '""')
+
     def test_parses_as_valid_yaml(self):
         assert isinstance(self.config, dict)
 

@@ -255,6 +255,20 @@ class TestTheLoopsActOnTheAnswer:
         )
 
 
+@pytest.mark.unit
+class TestOnlyACleanRunIsRecorded:
+    def test_the_day_is_recorded_behind_the_result(self):
+        """A run that raised or reported an error must run again after a
+        restart, so the day is written only when it finished."""
+        source = TestTheLoopsActOnTheAnswer._main_source()
+        body = source[source.index("async def _run_scheduled_task_cycles") :]
+        failed_at = body.index("finished = False")
+        result_at = body.index("finished = not result_reports_error(result)")
+        guard_at = body.index("if finished and entry.last_slot_day is not None:")
+        record_at = body.index("await _record_task_day(")
+        assert failed_at < result_at < guard_at < record_at
+
+
 @pytest.mark.integration
 class TestLastRunDays:
     async def test_a_recorded_day_is_read_back_and_expires(self, client, task_name):

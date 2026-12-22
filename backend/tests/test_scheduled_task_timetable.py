@@ -397,6 +397,38 @@ class TestTheLoopUsesIt:
 
 
 @pytest.mark.unit
+class TestWhetherARunFailed:
+    """A failed run is not recorded as the day's run, so a restart repeats it."""
+
+    @pytest.mark.parametrize(
+        "result",
+        [
+            {"task": "a", "error": "database went away"},
+            {"task": "a", "total": 0, "errors": [{"org_id": "o", "error": "x"}]},
+            {"task": "a", "organizations": [{"org_id": "o", "error": "x"}]},
+            {"task": "a", "details": [{"org_id": "o"}, {"org_id": "p", "error": "x"}]},
+        ],
+    )
+    def test_a_reported_error_is_a_failure(self, result):
+        from app.services.scheduled_tasks import result_reports_error
+
+        assert result_reports_error(result) is True
+
+    @pytest.mark.parametrize(
+        "result",
+        [
+            None,
+            {"task": "a", "total": 3, "errors": []},
+            {"task": "a", "organizations": [{"org_id": "o", "sent": 2}]},
+            {"task": "a", "sent": 40, "failed": 1},
+        ],
+    )
+    def test_a_clean_run_or_a_bounced_email_is_not(self, result):
+        from app.services.scheduled_tasks import result_reports_error
+
+        assert result_reports_error(result) is False
+
+
 class TestTheRunSummary:
     """The loop logs a task's result only when it did something, by adding up
     its counts. ``retention_enforcement`` reports ``deleted`` per record class,

@@ -10197,6 +10197,26 @@ def result_activity_total(result: object) -> int:
     return total
 
 
+def result_reports_error(result: object) -> bool:
+    """Whether a task that returned says part of its run did not happen.
+
+    Tasks catch a department's failure and return it, as ``error``, as
+    ``errors``, or as an ``error`` on that department's entry in a list. A
+    ``failed`` count is not one: it counts recipients whose email bounced or
+    was refused, and running the task again would repeat it to everybody else.
+    """
+    if not isinstance(result, dict):
+        return False
+    if result.get("error") or result.get("errors"):
+        return True
+    return any(
+        isinstance(entry, dict) and bool(entry.get("error"))
+        for value in result.values()
+        if isinstance(value, list)
+        for entry in value
+    )
+
+
 # Tasks intentionally excluded from the interval scheduler because a dedicated
 # loop or trigger already drives them.
 _MANUAL_ONLY_TASKS = {

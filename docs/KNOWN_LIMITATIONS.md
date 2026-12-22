@@ -16233,7 +16233,7 @@ happen is caught up.
 
 CI2-9 (pass 8), CI2-5 and CI2-6 (pass 6) are unchanged.
 
-✅ **Owner decision 2026-12-16: record each daily task's last-run day in Redis beside the scheduler claim.** Built in #5573.
+✅ **Owner decision 2026-12-16: record each daily task's last-run day in Redis beside the scheduler claim.** Built in #5573. Only a run that finished without an error is recorded, so a restart later that day gives a failed one another try.
 
 ## Security, Audit & IP — Decisions From App Review B23 Pass 9 (2026-12-11)
 
