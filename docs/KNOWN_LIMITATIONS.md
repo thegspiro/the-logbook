@@ -12949,7 +12949,7 @@ but the review screen does not show the audit.
 mark such an edit as manual, or keep system notes out of the description the
 member can edit.
 
-✅ **Owner decision 2026-12-16: system notes are kept apart from the editable description, and a member's time edit marks the entry as manually changed for the reviewer.** Built 2026-12-22 (#PRNUM).
+✅ **Owner decision 2026-12-16: system notes are kept apart from the editable description, and a member's time edit marks the entry as manually changed for the reviewer.** Built 2026-12-22 (#5599).
 
 ### AH2-3 — A category with no session limit approves a session of any length
 
@@ -16472,7 +16472,7 @@ session".
 **The decision:** confirm the rule holds across a reschedule, or key the
 reminder on the deadline.
 
-✅ **Owner decision 2026-12-16: the decline reminder is keyed on the deadline;** a reschedule sends a fresh one. Built 2026-12-22 (#PRNUM). A member who chose not to ask is asked again too when the session moves.
+✅ **Owner decision 2026-12-16: the decline reminder is keyed on the deadline;** a reschedule sends a fresh one. Built 2026-12-22 (#5599). A member who chose not to ask is asked again too when the session moves.
 
 ## Elections — Decisions From App Review B5 Pass 8 (2026-11-30)
 
@@ -16756,7 +16756,7 @@ item's own `expiration_date`, which `_soonest_expiration` falls back to.
 **The decision:** keep the item's date in step with its lots, or stop using it
 as a fallback once any lot has existed.
 
-✅ **Owner decision 2026-12-15: stop using the item's own date as a fallback once any lot has existed.** Built 2026-12-22 (#PRNUM).
+✅ **Owner decision 2026-12-15: stop using the item's own date as a fallback once any lot has existed.** Built 2026-12-22 (#5599).
 
 ### EC2-39 — Re-linking or unlinking a catalog item hides lots from recall
 
@@ -16769,7 +16769,7 @@ ordering.
 **The decision:** refuse to re-link or unlink while lots are aboard, or key
 recall on the lot's own catalog item.
 
-✅ **Owner decision 2026-12-15: key recall on the lot's own catalog item.** Built 2026-12-22 (#PRNUM).
+✅ **Owner decision 2026-12-15: key recall on the lot's own catalog item.** Built 2026-12-22 (#5599).
 
 ### EC2-40 — Pending and no-show assignees are reminded
 
@@ -16791,7 +16791,7 @@ truck disappears until someone republishes.
 **The decision:** whether the supply views should read the last published
 version, or count a draft's stock.
 
-✅ **Owner decision 2026-12-15: the supply views read the last published version.** Built 2026-12-22 (#PRNUM). An item deleted in the edit leaves the supply views at once, because its count and lots go with it.
+✅ **Owner decision 2026-12-15: the supply views read the last published version.** Built 2026-12-22 (#5599). An item deleted in the edit leaves the supply views at once, because its count and lots go with it.
 
 ## Reports & Analytics — Decisions From App Review B16 Pass 7 (2026-12-01)
 
