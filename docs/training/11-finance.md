@@ -769,7 +769,7 @@ Approval chains define the sequence of approvals and notifications that purchase
 
 ### How Approval Chains Work
 
-When a member submits a request (purchase request, expense report, or check request), the system:
+When a member submits a request (purchase request, expense report, check request or reimbursement request), the system:
 
 1. **Matches a chain** -- Finds the most specific approval chain for the request based on entity type, dollar amount, and budget category (see [Chain Resolution](#chain-resolution-specificity) below).
 2. **Creates step records** -- Creates a pending record for each step in the matched chain. Steps below the auto-approve threshold are immediately marked as Auto-Approved.
@@ -1308,21 +1308,25 @@ Expense reports are used when a member has already incurred out-of-pocket expens
 ### Expense Report Workflow
 
 ```
-Draft → Submitted → Pending Approval → Approved → Paid
-                          │
-                        Denied
+Draft → Pending Approval → Approved → Paid
+              │
+            Denied
 (Cancelled is possible before approval)
 ```
 
 | Status               | Description                                                       |
 | -------------------- | ----------------------------------------------------------------- |
 | **Draft**            | Report is being prepared. Line items can be added and edited.     |
-| **Submitted**        | Report has been submitted into the approval chain.                |
 | **Pending Approval** | Report is waiting for approver action.                            |
 | **Approved**         | All approval steps are complete. The reimbursement is authorized. |
 | **Paid**             | The member has been reimbursed. Payment method is recorded.       |
 | **Denied**           | An approver has denied the report.                                |
 | **Cancelled**        | The submitter has cancelled the report.                           |
+
+_(2026-12-22)_ A report goes from **Draft** straight to **Pending
+Approval** when it is submitted, or to **Approved** when every step of its
+chain approves it at once. The list still offers a **Submitted** filter, but
+no report stays in that status, so it is always empty.
 
 ### Report Numbers
 
@@ -1494,7 +1498,7 @@ An accountable plan also expects expenses to be claimed promptly. The IRS treats
 | Expense report with no line items              | Cannot be submitted -- the total must be more than zero                                                                                                                                                        |
 | Line items spanning multiple budget categories | Each line item can reference a different budget. The total is the sum of all line items                                                                                                                        |
 | Adding line items after submission             | Not permitted -- the report must be in Draft status to add line items                                                                                                                                          |
-| Editing the report after submission            | Only permitted in Draft or Submitted status                                                                                                                                                                    |
+| Editing the report after submission            | Only permitted in Draft: a submitted report is already Pending Approval                                                                                                                                        |
 | Receipt not attached to a line item            | The report cannot be submitted; the message names the lines missing one                                                                                                                                        |
 | Line incurred longer ago than the deadline     | Depends on the department's setting: nothing (Off), marked and confirmed by approvers (Warn), or refused (Block)                                                                                               |
 | Deadline changed after a report was submitted  | The report keeps the grading it got when it was submitted                                                                                                                                                      |
