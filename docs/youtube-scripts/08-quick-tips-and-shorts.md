@@ -15735,3 +15735,96 @@ with $0.00 received; the list reads $1,200.00 / $0.00 / $1,200.00 / Pending;
 no GET is left unmocked. The donors, campaigns and figures are invented.
 Every narration line scored 1.00; the short runs 43 seconds with the end
 card.]**
+
+---
+
+## SHORT 8HW: Adding a Compliance Task to a Grant
+
+**Length:** 48 seconds
+**Extracted From:** Standalone (the handbook's "Managing Tasks" and "Task
+Reminders", Grants & Fundraising)
+**Audience:** Grant managers and anyone who manages fundraising
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, an awarded grant application's page: **Station
+Generator Grant**, **Awarded**. Tap the **Compliance & Follow-Up** tab: the
+two tasks the award created.]**
+
+> "This grant was awarded. Its follow-up work is kept as tasks on the
+> Compliance and Follow-Up tab."
+
+**[0:06 — SCREEN: **Add Task** opens **Add Compliance Task**. **Task Type**
+set to Financial Report; **Title** "Six-Month Financial Report" typed in.]**
+
+> "Tap Add Task. Choose the task type, a Financial Report, and give it a
+> title."
+
+**[0:12 — SCREEN: **Due Date** three weeks out, **Priority** High,
+**Assigned To (optional)** set to a current member; the list offers only
+current members.]**
+
+> "Set the due date and the priority, and assign it to a member. Only current
+> members are offered."
+
+**[0:18 — SCREEN: **Add Task**; the toast "Compliance task added"; the new
+card reads High, Financial Report, "Due:" the date and "Assigned:" the
+member.]**
+
+> "Tap Add Task. The new task shows its due date and who it is assigned to."
+
+**[0:24 — SCREEN: Hold on the new task's card.]**
+
+> "Reminder emails go to that member fourteen days before it is due, and again
+> on the due date. If no one is assigned, everyone who manages fundraising
+> gets them."
+
+**[0:34 — SCREEN: **Mark Complete**; the toast "Task marked complete"; the
+card's status reads **Completed** and the button is gone.]**
+
+> "When the report is sent, tap Mark Complete. Its status reads Completed, and
+> the reminders stop."
+
+**[0:40 — SCREEN: The **Activity Log** tab: "Compliance task completed:
+Six-Month Financial Report".]**
+
+> "The Activity Log notes that the task was completed."
+
+**Production:** new footage, on a phone. The tab, the **Add Compliance Task**
+dialog and **Mark Complete** are `GrantDetailPage.tsx`; the **Assigned To**
+picker reads `GET /users` and offers only active and probationary members
+(`isActiveAccount`), and appears only to someone who can view the member
+list. **Add Task** sends `POST /grants/applications/{id}/compliance-tasks`;
+`GrantService.create_compliance_task` refuses a newly chosen assignee who is
+not a current member ("Only current members can be chosen as the assignee"),
+and the schema stores the task Pending with a 14-day reminder (the form does
+not send one). **Mark Complete** sends `PUT /grants/compliance-tasks/{id}`
+with status `completed` and the department's today;
+`update_compliance_task` adds the "Compliance task completed: _title_" note.
+The reminders are `grant_reminder_notifications.py`: an open task's advance
+reminder from `reminder_days_before` days out and its due reminder on the due
+date (or up to seven days after, if missed), to the assignee when they are
+active and can open Grants & Fundraising, otherwise to the active
+**fundraising.manage** holders; completed and waived tasks are never
+reminded. Email only, under _Grants and fundraising reminders_. Needs
+**fundraising.manage**.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8hw-compliance-tasks`). The
+grant was awarded a month ago with an annual reporting frequency, so the
+award created Performance Report #1 (due on the end date) and the Grant
+Closeout Report; the new task is added after them, since the list is in
+creation order. The task is completed on the day it is added rather than
+"later", to keep the length; the reminder line is said over a hold on the
+card. The picker's list includes a retired member, who is not offered.
+Asserted: one `POST …/compliance-tasks` body, exactly `{taskType:
+"financial_report", title: "Six-Month Financial Report", description: null,
+dueDate: <21 days on>, priority: "high", reportTemplate: null, assignedTo:
+<the member's id>}`; one `PUT /grants/compliance-tasks/{id}` body, exactly
+`{status: "completed", completedDate: <capture day>}`; no other write; the
+options of **Task Type** and **Assigned To**, both toasts, the card's due
+date, assignee, priority and type, the **Completed** status with no **Mark
+Complete** button, and the log entry; no GET is left unmocked. The stand-in
+server applies the assignee rule and the completion note. The grant, funder
+and members are invented. Every narration line scored 1.00; the short runs
+48 seconds with the end card. Re-rendered 2026-12-22 after the task card was
+fixed: a completed task's title had been squeezed to a word a line on a
+phone.]**

@@ -3902,6 +3902,16 @@
       "heading": "### Reminders"
     }
   ],
+  "8hw-compliance-tasks": [
+    {
+      "file": "docs/training/12-grants-fundraising.md",
+      "heading": "### Managing Tasks"
+    },
+    {
+      "file": "wiki/Module-Grants-Fundraising.md",
+      "heading": "### Reminders"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

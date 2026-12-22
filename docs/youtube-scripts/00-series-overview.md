@@ -368,6 +368,7 @@ services.
 | 8ht | Large Requests Need Two Approvers                                                      | Standalone    |
 | 8hu | Correcting a Mistaken Amendment                                                        | Standalone    |
 | 8hv | Recording a Pledge                                                                     | Standalone    |
+| 8hw | Adding a Compliance Task to a Grant                                                    | Standalone    |
 | 15a | Your Skills Test Results Are on My Training Now                                        | Script 15     |
 | 15b | Void, Cancel, Delete — Which One?                                                      | Script 15     |
 | 15c | Deliver a Failure in Person                                                            | Script 15     |
