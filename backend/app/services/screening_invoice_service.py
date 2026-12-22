@@ -17,7 +17,7 @@ from sqlalchemy import and_, case, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.security import email_fingerprints
+from app.core.security import canonical_name, email_fingerprints
 from app.core.utils import generate_uuid
 from app.models.medical_screening import (
     ScreeningCharge,
@@ -290,7 +290,9 @@ class ScreeningInvoiceService:
             return
         query = select(ScreeningInvoice.id).where(
             ScreeningInvoice.organization_id == organization_id,
-            ScreeningInvoice.vendor_name_hash.in_(email_fingerprints(vendor)),
+            ScreeningInvoice.vendor_name_hash.in_(
+                email_fingerprints(canonical_name(vendor))
+            ),
             ScreeningInvoice.invoice_number == number,
         )
         if exclude_id is not None:

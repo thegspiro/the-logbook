@@ -19,6 +19,7 @@ from sqlalchemy import delete, select, text
 
 from app.api.dependencies import PermissionChecker
 from app.api.v1.endpoints import finance as finance_ep
+from app.core.security import canonical_name
 from app.models.medical_screening import (
     ScreeningCharge,
     ScreeningChargePayer,
@@ -790,4 +791,32 @@ class TestTheClinicIsEncrypted:
         with pytest.raises(ValueError, match="already recorded"):
             await _open_invoice(
                 db_session, org, vendor_name="valley occupational health "
+            )
+
+
+@pytest.mark.unit
+class TestTheClinicNameKey:
+    def test_accents_case_and_spacing_are_set_aside(self):
+        assert canonical_name("  Clínica   San José ") == canonical_name(
+            "clinica san jose"
+        )
+
+    def test_different_names_stay_different(self):
+        assert canonical_name("Valley Health") != canonical_name("Valley Health 2")
+
+
+@pytest.mark.integration
+class TestAnAccentedClinicName:
+    async def test_the_same_bill_without_its_accents_is_a_duplicate(self, db_session):
+        org = await _org(db_session)
+        await _open_invoice(
+            db_session, org, vendor_name="Clínica San José", invoice_number="PH-104"
+        )
+
+        with pytest.raises(ValueError, match="already recorded"):
+            await _open_invoice(
+                db_session,
+                org,
+                vendor_name="Clinica San Jose",
+                invoice_number="PH-104",
             )

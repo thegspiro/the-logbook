@@ -38,6 +38,7 @@ from app.core.encrypted_types import (
     EncryptedText,
     keep_email_fingerprint,
 )
+from app.core.security import canonical_name
 from app.core.utils import generate_uuid
 
 if TYPE_CHECKING:
@@ -671,7 +672,8 @@ class ScreeningInvoice(Base):
     )
     # Encrypted: the invoice links visits to members, so the clinic beside
     # them says who saw each member, as provider_name does on the record.
-    # vendor_name_hash (a keyed fingerprint, trimmed and case-blind) is what
+    # vendor_name_hash (a keyed fingerprint of canonical_name: accents, case
+    # and spacing aside) is what
     # the duplicate check and its unique key compare.
     vendor_name: Mapped[str] = mapped_column(EncryptedText, nullable=False)
     vendor_name_hash: Mapped[str] = mapped_column(String(64), nullable=False)
@@ -725,7 +727,9 @@ class ScreeningInvoice(Base):
     )
 
 
-keep_email_fingerprint(ScreeningInvoice.vendor_name, "vendor_name_hash")
+keep_email_fingerprint(
+    ScreeningInvoice.vendor_name, "vendor_name_hash", canonical=canonical_name
+)
 
 
 class ScreeningInfoPage(Base):
