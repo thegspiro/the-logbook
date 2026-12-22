@@ -20117,3 +20117,221 @@ endpoint's requester scope and `cancel_check_request`'s rules. Names and
 amounts are invented. The handbook section now names both confirmations, the
 member's limit and the Skipped step. Narration scored 1.00, 1.00, 1.00, 1.00,
 1.00, 1.00 and 0.97; the short runs 51 seconds with the end card.]**
+
+---
+
+## SHORT 8JR: Raising a Cash Advance for a Member
+
+**Length:** 44 seconds
+**Extracted From:** Standalone (the handbook's "Raising an Advance for a
+Member (Treasurer)", Finance)
+**Audience:** Treasurers and Finance managers
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, the Treasurer's **Check Requests** queue. Tap
+**New Check Request**.]**
+
+> "Raising an advance for a member who is away? In Check Requests, tap New
+> Check Request."
+
+**[0:05 — SCREEN: **New Check Request**. Tick **This is a cash advance**;
+**Payee Name** fills with the Treasurer's own name and **Advance for**
+appears, reading **Me**. Choose the member, Sam Okafor; the payee changes to
+the legal name, Samuel Okafor.]**
+
+> "Tick This is a cash advance, then pick the member under Advance for. The
+> check is made out to their legal name."
+
+**[0:12 — SCREEN: **Amount** 480; **Fiscal Year** FY 2026; **Purpose** "Hotel
+and meals for the state hazardous materials technician course". **Who will
+approve this**: Check Requests, Treasurer Approval — waits on Treasurer
+position.]**
+
+> "Enter the amount, the fiscal year, and what the money is for."
+
+**[0:19 — SCREEN: Tap **Save draft**. The toast "Check request created"; the
+request's page: Samuel Okafor, **Draft**, **Cash advance**, CK-2026-0051, and
+"Raised by Avery Quinn for Sam Okafor, who holds the advance."]**
+
+> "Tap Save draft. The page says you raised it for the member, who holds the
+> advance."
+
+**[0:25 — SCREEN: Tap **Submit for Approval**. The toast "Check request
+submitted for approval"; **Pending Approval**; under **Approval Timeline**,
+"Waiting on Treasurer position. You raised this cash advance for the member,
+so you cannot approve it. Separation of duties requires someone else to. You
+can still deny it." and a **Deny** button, with no **Approve**.]**
+
+> "Now tap Submit for Approval. Since you raised it, you get no Approve
+> button, only Deny, and the page says why."
+
+**[0:34 — SCREEN: The next morning, the same page: **Approved**, still
+"Raised by Avery Quinn for Sam Okafor", **Cancel Request** but no **Issue
+Check**; the timeline's **Treasurer Approval** reads **Approved**.]**
+
+> "Once someone else approves it, you cannot issue its check either. Another
+> officer has to."
+
+**Production:** new footage, on a phone, as the Treasurer (`finance.view`,
+`finance.manage`), who holds the Treasurer position. The pages are
+`CheckRequestsPage.tsx`, `CheckRequestFormPage.tsx` and
+`CheckRequestDetailPage.tsx` with `AdvanceRaisedByNote` and
+`ApprovalStepActions`. For a `finance.manage` holder the box reads **This is a
+cash advance** and **Advance for** lists `GET /finance/advances/holders`
+(every current member, active or probationary, by display name) less the
+officer, who is **Me**; the payee follows the choice with the member's legal
+name (`legal_name`, `full_name`). `POST /finance/check-requests` with
+`advanceHolderId` makes the member the requester and holder and the officer
+`raised_by` (`finance.manage` required, an advance only, a current member,
+audited as `finance.advance_raised_on_behalf`). The detail response carries
+`raisedByName` and `advanceHolderName` (display names), `approveRefusal`
+(`FinanceService.approve_refusal`, which runs the same check `approve_step`
+does) on the request and on the step the viewer matches
+(`step_actor_flags`), and `canIssue` (`finance.manage`, Approved, and
+`assert_may_issue`, which refuses the requester and the officer who raised
+it). The page names who raised it for whom until the check is issued, and
+the advance panel after. Deny stays open to the officer who raised it.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8jr-advance-for-member`). As
+planned. The Treasurer is the invented Avery Quinn; the member is Samuel
+"Sam" Okafor, whose preferred name is what the picker and the raised-by line
+show and whose legal name goes on the check. The department uses the
+fixed-date method and one check-request chain, "Check Requests", whose single
+step, Treasurer Approval, waits on the Treasurer position. Off camera, after
+the submit shot's hold, the Fire Chief (Dana Whitcomb) approves it the next
+morning as approvals administrator, the browser's clock moves to that day and
+the page is reloaded; the approval itself is not filmed. Asserted: the payee
+filled with the Treasurer's own name on the tick and with the member's legal
+name on the choice; the holders offered, word for word, with **Me** first
+and the Treasurer left out; both hints word for word; exactly two writes —
+`POST /finance/check-requests` with exactly `{payeeName: "Samuel Okafor",
+amount: "480.00", fiscalYearId, purpose, isAdvance: true, advanceHolderId}`
+and `POST .../submit` with no body; the toasts, the Draft, Cash advance,
+Pending Approval and Approved badges; the raised-by line at Draft, Pending
+Approval and Approved; the refusal word for word with **Deny** and no
+**Approve**; no **Issue Check** at any point; no GET left unmocked. The
+stand-in server applies `CheckRequestCreate`'s limits, the endpoint's
+on-behalf rule, `create_check_request`'s holder and advance checks,
+`submit_check_request`, and builds `approveRefusal`, the step flags and
+`canIssue` by the backend's rules. "The payee becomes their legal name" was
+heard as "the pay", so the second line says the check is made out to it.
+The handbook section now says the page offers only **Deny**, with the
+reason, and no **Issue Check**. Narration scored 0.94, 0.91, 1.00, 1.00,
+1.00 and 0.93; the short runs 44 seconds with the end card.]**
+
+---
+
+## SHORT 8JS: Fixing or Withdrawing a Purchase Request
+
+**Length:** 54 seconds
+**Extracted From:** Standalone (the handbook's "Editing and Cancelling",
+under Purchase Requests, Finance guide)
+**Audience:** Members who raise purchase requests, Treasurers and Finance
+managers
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, the member's own purchase request: "Two hydrant
+flow gauges", badge **Draft**, PR-2026-0052, **Estimated Amount** $340.00,
+**Vendor** Example Hydrant Supply, with **Edit**, **Submit for Approval** and
+**Cancel Request**.]**
+
+> "Need to fix a purchase request? While it's a draft, you can edit it, or
+> withdraw it with Cancel Request."
+
+**[0:07 — SCREEN: Tap **Edit**. **Edit Purchase Request**, "Changes to this
+draft are saved as you type. Submit it for approval from the request page.";
+**Fiscal Year** reads FY 2026 (Active) and **Budget** Small Tools, as
+saved.]**
+
+> "Tap Edit. The form opens on the fiscal year and budget line the draft was
+> saved with."
+
+**[0:13 — SCREEN: **Estimated Amount** changed from 340 to 385; under the
+form, "Draft saved at 10:00 AM", beside **Close** and **Save Changes**.]**
+
+> "Change the amount to $385. A draft saves as you type."
+
+**[0:18 — SCREEN: Tap **Save Changes**; the toast "Purchase request updated";
+the request, still **Draft**, now reads $385.00.]**
+
+> "Tap Save Changes. Once it is submitted, you cannot edit it or withdraw it
+> yourself."
+
+**[0:26 — SCREEN: The Treasurer's phone. The Hose & Appliances budget line:
+**Budgeted** $6,000, **Spent** $2,150, **Committed** $1,200, **Remaining**
+$2,650; **Transaction History** lists PR-2026-0044, **Committed**
+$1,200.00.]**
+
+> "After that, the finance office cancels it. This line has $1,200 committed
+> for an approved request."
+
+**[0:33 — SCREEN: The request, "Annual hose testing service", badge
+**Approved**, with **Mark Ordered** and **Cancel Request**. Tap **Cancel
+Request**: **Cancel this purchase request?** "The request is closed for
+good: any approval still outstanding is withdrawn, emailed approval links
+stop working, and any budget held for it is released. It cannot be
+reopened.", with **Keep it** and **Cancel request**.]**
+
+> "Open it and tap Cancel Request. Any outstanding approval is withdrawn, and
+> the budget held is released."
+
+**[0:40 — SCREEN: Tap **Cancel request**; the toast "Purchase request
+cancelled"; the badge reads **Cancelled** and the buttons are gone.]**
+
+> "Confirm it. The request reads Cancelled for good."
+
+**[0:44 — SCREEN: Back on the line: **Committed** $0, **Remaining** $3,850;
+the request is gone from **Transaction History**.]**
+
+> "On the line, Committed drops to zero. Paid or Reimbursed requests cannot be
+> cancelled."
+
+**Production:** new footage, on a phone, as two people: a member holding
+`finance.request` alone, then the Treasurer (`finance.view`,
+`finance.manage`). The pages are `PurchaseRequestDetailPage`,
+`PurchaseRequestFormPage` (`/finance/purchase-requests/:id/edit`) and
+`BudgetDetailPage`. **Edit** and **Submit for Approval** show only to the
+requester on a **Draft** (`canEdit`, `canSubmit`); **Cancel Request** shows
+to the requester on a Draft and to `finance.manage` on anything but Paid,
+Reimbursed, Cancelled or a request held by a submitted reimbursement claim
+(`canCancel`). The edit form autosaves a draft (`useDraftAutosave`, 1.5 s
+after the last change) with `PUT /finance/purchase-requests/{id}` and
+`updatePurchaseRequestPayload` (every field the form owns, blanks as null);
+**Save Changes** flushes it and opens the request. `update_purchase_request`
+accepts Draft or Submitted, but `_route_purchase_request` moves a request
+straight on to Pending Approval in the same call, so Submitted is never
+stored. `POST /finance/purchase-requests/{id}/cancel` takes no body and runs
+`cancel_purchase_request`: Paid and Reimbursed refused, a requester past
+Draft refused ("You can withdraw your own request only while it is a draft;
+ask the finance office to cancel a submitted request"), a claimed purchase
+refused, then an Approved, Ordered or Received request's estimate released
+from the line (`_release_encumbrance`), status Cancelled and pending steps
+closed. `list_budget_transactions` lists a request only while it holds
+money.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8js-edit-cancel-purchase`). The
+brief was for a member editing a **Submitted** request; no request stays
+Submitted (see Production), and the page offers **Edit** only on a Draft, so
+the short edits a Draft and says a submitted request can no longer be
+edited. The member's own withdrawal is narrated over the Draft's **Cancel
+Request** rather than filmed. The member is Casey Brandt (finance.request
+only), whose $340.00 request on Small Tools becomes $385.00; off camera,
+after the fourth shot's hold, the Treasurer (Avery Quinn) is signed in on
+the Hose & Appliances line, where Jordan Pike's approved $1,200.00 request
+is committed. Asserted: exactly two writes, in order — the member's `PUT
+/finance/purchase-requests/{draft}` with exactly `{title: "Two hydrant flow
+gauges", estimatedAmount: "385.00", priority: "medium", fiscalYearId:
+"fy-2026", description: "Pitot gauges for this spring’s hydrant flow
+testing.", vendor: "Example Hydrant Supply", budgetId: <Small Tools>,
+fundCampaignId: null, grantBudgetItemId: null, coverBudgetId: null}` (Save
+Changes sent nothing more), and the Treasurer's `POST .../{approved}/cancel`
+with no query and no body; the form's loaded year and line; the dialog's
+whole message and **Keep it**; both toasts, badges and buttons; the line's
+figures before and after and its transaction rows; the route preview asked
+for the draft's own line; no GET left unmocked. The stand-in server applies
+the requester scope, `PurchaseRequestUpdate`'s limits (and drops
+`fiscalYearId`, which the schema does not declare), and the update and
+cancel rules above. Names, vendors and amounts are invented. The handbook's
+workflow, status table, step 4 of Creating, this section and its edge-case
+row were corrected. Narration scored 1.00 on all eight lines; the short runs
+54 seconds with the end card.]**

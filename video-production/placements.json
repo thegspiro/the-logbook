@@ -4380,6 +4380,26 @@
       "heading": "## Raising and approving a request"
     }
   ],
+  "8jr-advance-for-member": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Raising an Advance for a Member (Treasurer)"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Cash advances and reimbursing a purchase"
+    }
+  ],
+  "8js-edit-cancel-purchase": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Editing and Cancelling"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Raising and approving a request"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

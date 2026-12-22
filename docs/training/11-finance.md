@@ -1214,19 +1214,20 @@ Draft → Submitted → Pending Approval → Approved → Ordered → Received �
                           │
                         Denied
 (Cancelled is possible at any point before Paid)
+(Submitted is momentary: submitting moves a request on to Pending Approval)
 ```
 
 | Status               | Description                                                            | Budget Impact                                                                                   |
 | -------------------- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | **Draft**            | Request is being prepared by the member. Not yet visible to approvers. | None                                                                                            |
-| **Submitted**        | Request has been submitted and is entering the approval chain.         | None                                                                                            |
+| **Submitted**        | Momentary: submitting moves the request on to **Pending Approval**.    | None                                                                                            |
 | **Pending Approval** | Request is waiting for one or more approvers to act.                   | None                                                                                            |
 | **Approved**         | All approval steps are complete. The purchase is authorized.           | **Estimated amount is encumbered** (reserved against the budget)                                |
 | **Ordered**          | The item has been ordered from the vendor.                             | Encumbrance remains                                                                             |
 | **Received**         | The item has been received by the department.                          | Encumbrance remains                                                                             |
 | **Paid**             | Payment has been made to the vendor.                                   | **Encumbrance is released; actual amount (or estimated if no actual specified) moves to spent** |
 | **Denied**           | An approver has denied the request.                                    | None (denial occurs before encumbrance)                                                         |
-| **Cancelled**        | The requester or an officer has cancelled the request.                 | **Encumbrance is released** if the request had been approved, ordered, or received              |
+| **Cancelled**        | The requester withdrew the draft, or the finance office cancelled it.  | **Encumbrance is released** if the request had been approved, ordered, or received              |
 
 ### Request Numbers
 
@@ -1256,7 +1257,7 @@ Purchase request numbers are made automatically in the form **PR-YYYY-0001**. YY
 
 _(2026-12-05)_ A budget line belongs to one fiscal year, so **changing Fiscal Year clears Budget**; choose the line again from the new year's list. Opening a saved request keeps its line. Before, the box read **No budget linked** after a year change but the request was still saved on the old year's line. If you changed the year on a purchase request before then, open it and check its **Budget**.
 
-4. The request is saved as a **Draft** on its own as you type, as soon as it has a title, a fiscal year and an amount above zero; the line under the form shows _"Draft saved at …"_. **Save draft** saves the latest entries and opens the request, where you submit it for approval. **Close** leaves the form with the draft kept, and asks first only when what you have entered cannot be saved yet. **Discard draft** withdraws a saved draft. A draft you reopen from the list keeps saving as you edit; once a request is submitted, changes are saved with **Save Changes**.
+4. The request is saved as a **Draft** on its own as you type, as soon as it has a title, a fiscal year and an amount above zero; the line under the form shows _"Draft saved at …"_. **Save draft** saves the latest entries and opens the request, where you submit it for approval. **Close** leaves the form with the draft kept, and asks first only when what you have entered cannot be saved yet. **Discard draft** withdraws a saved draft. A draft you reopen with **Edit** keeps saving as you type, and **Save Changes** saves it and opens the request _(corrected 2026-12-22)_. Once a request is submitted it can no longer be edited.
 
 ![Leave without saving? over a new purchase request with only a description typed: a draft is saved once the request has a title and an amount, so what has been entered so far will be lost, with Keep editing and Leave](./images/11-30-purchase-request-leave-prompt.png)
 
@@ -1328,9 +1329,22 @@ The request now links to the report, and the report links back. Once the report 
 
 ### Editing and Cancelling
 
-- **Editing:** A purchase request can only be edited while in **Draft** or **Submitted** status. Once it reaches Pending Approval, it cannot be modified.
+- **Editing** _(corrected 2026-12-22)_: only a **Draft** can be edited, by the
+  member who raised it: open it and select **Edit**. The form saves a draft
+  as you type (_"Draft saved at …"_), and **Save Changes** opens the request
+  again. Submitting moves a request straight on to **Pending Approval**, so
+  once it is submitted it can no longer be edited.
 - **What the edit form shows** _(2026-11-22)_: **Fiscal Year** and **Budget** open on the year and budget line the request was saved with, once their lists have loaded. Before 2026-11-22 the **Budget** picker on a linked request read **No budget linked**, though the link was kept and saving did not remove it. If someone "fixed" that by choosing a line, check the request is on the line it should be.
-- **Cancelling:** A request can be cancelled from any status except **Paid** or **Reimbursed**. If an approved, ordered, or received request is cancelled, the encumbrance is released back to the budget.
+- **Cancelling** _(corrected 2026-12-22)_: the member who raised a request can
+  withdraw it with **Cancel Request** only while it is a **Draft**. After
+  that, the finance office cancels it, at any status except **Paid** or
+  **Reimbursed**, and not while a submitted expense report claims the
+  purchase back. **Cancel this purchase request?** says that any approval
+  still outstanding is withdrawn, emailed approval links stop working and any
+  budget held for it is released; select **Cancel request** (or **Keep it**).
+  The request reads **Cancelled** and cannot be reopened. If it was approved,
+  ordered or received, its estimate leaves the budget line's **Committed**
+  and goes back to **Remaining**.
 
 ### Edge Cases
 
@@ -1341,7 +1355,7 @@ The request now links to the report, and the report links back. Once the report 
 | Cancelling an approved request                                       | The committed amount is released back to the budget's available balance                                                                                            |
 | Marking as paid from Approved status (skipping Ordered and Received) | Not offered on the request's page, where **Mark Paid** appears only once it is Received. The API accepts it from Approved or Ordered                               |
 | Request with no matching approval chain                              | The request moves to Pending Approval with no approval steps. An approver decides it from its detail page                                                          |
-| Editing a submitted request                                          | Permitted while in Submitted status (before approval flow begins). Not permitted once in Pending Approval or later                                                 |
+| Editing a submitted request                                          | Not possible: submitting moves a request straight on to Pending Approval, and only a draft can be edited, by the member who raised it                              |
 | Purchase request linked to an apparatus or facility                  | The linkage is informational -- it helps officers categorize spending by asset but does not affect the approval or budget logic                                    |
 
 ---
@@ -2119,7 +2133,7 @@ The finance office can raise an advance on a member's behalf — for example, fo
 2. Tick **This is a cash advance**, then choose the member under **Advance for**. The payee changes to the member's legal name.
 3. Enter the amount, the fiscal year and the purpose, then **Save draft** and **Submit for Approval**.
 
-The member **holds** the advance: it is paid to them, they account for it, its statements are emailed to them, and an overdue advance of theirs stops this one being submitted. The advance's page shows **Raised by** you **for** the member. Because you raised it, you **cannot approve it or issue its check** — another officer must, just as the member cannot. Only current members of the department (active or probationary) are offered.
+The member **holds** the advance: it is paid to them, they account for it, its statements are emailed to them, and an overdue advance of theirs stops this one being submitted. The advance's page shows **Raised by** you **for** the member. Because you raised it, you **cannot approve it or issue its check** — another officer must, just as the member cannot. Where the approval step waits on you, the page gives the reason in place of **Approve** and offers only **Deny**; once someone else approves it, no **Issue Check** appears for you. Only current members of the department (active or probationary) are offered.
 
 ### Choosing the Deadline Method (administrator)
 

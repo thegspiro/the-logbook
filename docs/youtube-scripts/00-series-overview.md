@@ -415,6 +415,8 @@ services.
 | 8jo | Checking Your Own Dues                                                                 | Standalone    |
 | 8jp | The Deadline for Claiming Expenses                                                     | Standalone    |
 | 8jq | Withdrawing or Cancelling a Check Request                                              | Standalone    |
+| 8jr | Raising a Cash Advance for a Member                                                    | Standalone    |
+| 8js | Fixing or Withdrawing a Purchase Request                                               | Standalone    |
 | 15a | Your Skills Test Results Are on My Training Now                                        | Script 15     |
 | 15b | Void, Cancel, Delete — Which One?                                                      | Script 15     |
 | 15c | Deliver a Failure in Person                                                            | Script 15     |
