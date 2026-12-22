@@ -60,6 +60,7 @@ from app.models.event import (
     AttendanceMode,
     AttendancePetitionStatus,
     AttendeeVisibility,
+    AudienceEntryKind,
     CheckInWindowType,
     Event,
     EventAttendancePetition,
@@ -8096,6 +8097,48 @@ class EventService:
         elif "staffing_roles" in data or resulting not in STAFFABLE_EVENT_TYPES:
             data["staffing_roles"] = None
 
+    async def _settle_template_audience(
+        self,
+        data: Dict[str, Any],
+        organization_id: UUID | str,
+        current: Optional[EventTemplate] = None,
+    ) -> None:
+        """Check, in ``data``, what a template makes of a restricted meeting.
+
+        The template is held to the rules an event made from it is: its
+        positions belong to the department, a restricted template plans no
+        signup sheet, and a virtual one books no room. Positions are kept
+        only while the template is restricted, and a link only while its
+        meeting is not in person. Runs after the staffing is settled.
+        """
+        if "attendance_mode" in data and data["attendance_mode"] is None:
+            raise ValueError("attendance_mode cannot be cleared")
+
+        def resulting(field: str, default: Any = None) -> Any:
+            if field in data:
+                return data[field]
+            return getattr(current, field) if current is not None else default
+
+        restricted = bool(resulting("is_restricted", False))
+        if "audience_position_ids" in data:
+            positions = [str(p) for p in data["audience_position_ids"] or []]
+            await EventAudienceService(self.db).validate(
+                {AudienceEntryKind.POSITION: positions}, organization_id
+            )
+            data["audience_position_ids"] = positions or None
+        if not restricted and (
+            current is None or "is_restricted" in data or current.audience_position_ids
+        ):
+            data["audience_position_ids"] = None
+        refuse_planned_signups(restricted, resulting("staffing_roles"))
+        mode = resulting("attendance_mode", AttendanceMode.IN_PERSON.value)
+        settle_attendance_mode(
+            mode, resulting("default_location_id"), resulting("default_location")
+        )
+        link = link_for_mode(mode, resulting("virtual_meeting_url"))
+        if link != resulting("virtual_meeting_url"):
+            data["virtual_meeting_url"] = link
+
     async def create_template(
         self,
         template_data: Dict[str, Any],
@@ -8108,6 +8151,7 @@ class EventService:
         )
         await self._settle_template_training(template_data, organization_id)
         await self._settle_template_staffing(template_data, organization_id)
+        await self._settle_template_audience(template_data, organization_id)
         template = EventTemplate(
             organization_id=str(organization_id),
             created_by=str(created_by),
@@ -8170,6 +8214,7 @@ class EventService:
         await self._settle_template_staffing(
             update_data, organization_id, current_type=template.event_type
         )
+        await self._settle_template_audience(update_data, organization_id, template)
 
         apply_updates(template, update_data)
 
