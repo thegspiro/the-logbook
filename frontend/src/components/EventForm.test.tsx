@@ -47,7 +47,8 @@ vi.mock('../services/api', () => ({
 
 // The form reads only who is signed in, for the organizer default.
 vi.mock('../stores/authStore', () => ({
-  useAuthStore: (selector: (state: { user: { id: string } }) => unknown) => selector({ user: { id: 'me' } }),
+  useAuthStore: (selector: (state: { user: { id: string }; checkPermission: (p: string) => boolean }) => unknown) =>
+    selector({ user: { id: 'me' }, checkPermission: () => false }),
 }));
 
 /** The org's event settings, with whatever custom categories a test needs. */

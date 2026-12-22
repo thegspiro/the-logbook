@@ -1034,7 +1034,7 @@ const SubmissionForm: React.FC<SubmissionFormProps> = ({
             </div>
           )}
 
-          <label className="mobile-touch-target flex cursor-pointer items-center gap-2.5">
+          <label className="mobile-touch-target flex cursor-pointer items-center justify-start gap-2.5">
             <input
               type="checkbox"
               checked={hasCertification}
@@ -1130,7 +1130,7 @@ const SubmissionForm: React.FC<SubmissionFormProps> = ({
                   {/* Whether an expiry is required follows the certification,
                       not a blanket rule: a department can ask for the date and
                       still take a credential that never expires. */}
-                  <label className="mobile-touch-target mt-1 flex cursor-pointer items-center gap-2">
+                  <label className="mobile-touch-target mt-1 flex cursor-pointer items-center justify-start gap-2">
                     <input
                       type="checkbox"
                       checked={certificationNeverExpires}

@@ -223,7 +223,7 @@ export const PositionNamesCard: React.FC<PositionNamesCardProps> = ({
                     {qualificationOptions.map((q) => (
                       <label
                         key={q.value}
-                        className="touch-target-phone text-theme-text-secondary inline-flex cursor-pointer items-center gap-1.5 text-xs"
+                        className="touch-target-phone text-theme-text-secondary inline-flex cursor-pointer items-center justify-start gap-1.5 text-xs"
                       >
                         <input
                           type="checkbox"
