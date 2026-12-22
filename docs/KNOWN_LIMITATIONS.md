@@ -644,7 +644,7 @@ Left open:
   only to an email template. The 2026-12-09 decision named WebP and GIF;
   nothing parses SVG. ✅ **Owner decision 2026-12-15: SVG stays accepted on
   email templates, and a JPEG or PNG embedded in one as a `data:` URI is
-  stripped of its metadata as an uploaded photo is.** Built 2026-12-22 (#PRNUM).
+  stripped of its metadata as an uploaded photo is.** Built 2026-12-22 (#5570).
 
 - **An equipment-check signature was stored as the client sent it.**
   `signature_data` on a check submission is the PNG data URI the form's
@@ -652,7 +652,7 @@ Left open:
   API call could send a PNG carrying text or EXIF chunks of its own. It is a
   signature rather than a photo upload, so it was left out of the 2026-12-02
   change. ✅ **Owner decision 2026-12-15: the signature PNG goes through the
-  same metadata stripper as photos.** Built 2026-12-22 (#PRNUM).
+  same metadata stripper as photos.** Built 2026-12-22 (#5570).
 - ~~**HEIC: no gap on these paths today.**~~ ✅ **Owner decision 2026-12-09:
   every path above takes HEIC and converts it, as waiver photos are.** A
   HEIC or HEIF photo (by detected type) has its original malware-scanned,
@@ -12402,7 +12402,7 @@ does this deliberately.
 
 **The decision:** keep it, or release push on sign-out.
 
-✅ **Owner decision 2026-12-16: release push on sign-out.** Built 2026-12-22 (#PRNUM). A member who wants push on that device turns it on again after signing back in.
+✅ **Owner decision 2026-12-16: release push on sign-out.** Built 2026-12-22 (#5570). A member who wants push on that device turns it on again after signing back in.
 
 ## Grants & Fundraising — Decisions From App Review B14 Pass 6 (2026-11-26)
 
@@ -12501,7 +12501,7 @@ archived one (reproduced). The restored member gets `*` back.
 status route does. This narrows who may restore a member, so it waits for your
 sign-off. It is the recommended fix.
 
-✅ **Owner decision 2026-12-15: apply the same account ceiling and step-up to undo-drop and reactivate as the status route.** Built 2026-12-22 (#PRNUM).
+✅ **Owner decision 2026-12-15: apply the same account ceiling and step-up to undo-drop and reactivate as the status route.** Built 2026-12-22 (#5570).
 
 ### ORU2-6 — Two definitions of "on leave"
 
@@ -13217,7 +13217,7 @@ service call.
 **The decision:** how to send after the commit without carrying the password,
 for example by emailing a set-password link instead of the password itself.
 
-✅ **Owner decision 2026-12-16: after the conversion commits, email a set-password link, never the password.** Built 2026-12-22 (#PRNUM). The link works once, for seven days; Forgot Password covers a lost or expired one.
+✅ **Owner decision 2026-12-16: after the conversion commits, email a set-password link, never the password.** Built 2026-12-22 (#5570). The link works once, for seven days; Forgot Password covers a lost or expired one.
 
 ### MP2-18 — A Reference Check stage cannot be completed
 
@@ -13407,7 +13407,7 @@ cap lockouts per address, or use a plain window (as the address backstop does)
 for the per-account key while Redis is down. Either change alters the
 brute-force posture decided on 2026-11-01.
 
-✅ **Owner decision 2026-12-15: cap the number of per-account lockouts one address can hold in the in-memory fallback.** Built 2026-12-22 (#PRNUM). The cap is ten; past it an address keeps only the sliding window.
+✅ **Owner decision 2026-12-15: cap the number of per-account lockouts one address can hold in the in-memory fallback.** Built 2026-12-22 (#5570). The cap is ten; past it an address keeps only the sliding window.
 
 ## Public Portal — Decisions From App Review B26 Pass 8 (2026-12-05)
 
@@ -13486,7 +13486,7 @@ token or the account is anonymized.
 **The decision:** limit the feed to current members (`ACTIVE_ACCOUNT_STATUSES`,
 Pitfall #32), or clear the token when a member leaves.
 
-✅ **Owner decision 2026-12-16: the feed answers only for current members (`ACTIVE_ACCOUNT_STATUSES`).** Built 2026-12-22 (#PRNUM).
+✅ **Owner decision 2026-12-16: the feed answers only for current members (`ACTIVE_ACCOUNT_STATUSES`).** Built 2026-12-22 (#5570).
 
 ### PP2-9 — Public lockouts apply only without Redis
 
@@ -13670,7 +13670,7 @@ status row.
 setup session (delete it, or have `validate_session` refuse) once setup
 completes. The second also closes any route added later.
 
-✅ **Owner decision 2026-12-15: end the setup session when setup completes,** so every setup route, including any added later, refuses afterwards. Built 2026-12-22 (#PRNUM).
+✅ **Owner decision 2026-12-15: end the setup session when setup completes,** so every setup route, including any added later, refuses afterwards. Built 2026-12-22 (#5570).
 
 ### ONB2-10 — Going back to File Storage can discard saved credentials
 
@@ -13729,7 +13729,7 @@ API would serve them.
 **The decision:** which permission owns the screen. Moving it to `audit.view`
 changes who can see members' error context.
 
-✅ **Owner decision 2026-12-15: `audit.view` owns the Error Monitor screen.** Built 2026-12-22 (#PRNUM).
+✅ **Owner decision 2026-12-15: `audit.view` owns the Error Monitor screen.** Built 2026-12-22 (#5570).
 
 ### SEC2-14 — The weekly security report sends right after it is re-enabled
 
@@ -14187,7 +14187,7 @@ sensitive evaluation result shown on a lock screen.
 **The decision:** keep the push generic ("A skills test result is ready") and
 leave the detail in-app, or keep it as it is.
 
-✅ **Owner decision 2026-12-16: generic push text; the detail stays in-app.** Built 2026-12-22 (#PRNUM).
+✅ **Owner decision 2026-12-16: generic push text; the detail stays in-app.** Built 2026-12-22 (#5570).
 
 ### NOTIF2-27 — One failing event re-sends an organization's reminders
 
@@ -14313,7 +14313,7 @@ ORU-7a.
 **The decision:** whether removing, deleting or renaming a role needs the same
 ceiling as granting it.
 
-✅ **Owner decision 2026-12-15: deleting, renaming or removing a role needs the same ceiling as granting it.** Built 2026-12-22 (#PRNUM).
+✅ **Owner decision 2026-12-15: deleting, renaming or removing a role needs the same ceiling as granting it.** Built 2026-12-22 (#5570).
 
 ### ORU2-35 (MED) — Anonymizing a member does not reach their audit history
 
@@ -14327,7 +14327,7 @@ into audit rows survives erasure.
 anonymized member (the hash chain is untouched), or record ids only when the
 row is written.
 
-✅ **Owner decision 2026-12-15: redact `event_data` when reading an anonymized member's audit history.** Stored rows and the hash chain are untouched. Built 2026-12-22 (#PRNUM).
+✅ **Owner decision 2026-12-15: redact `event_data` when reading an anonymized member's audit history.** Stored rows and the hash chain are untouched. Built 2026-12-22 (#5570).
 
 ### ORU2-36 (LOW) — A member's photo has no account ceiling
 
@@ -14337,7 +14337,7 @@ member applies the account ceiling.
 
 **The decision:** whether the photo routes apply it too.
 
-✅ **Owner decision 2026-12-15: the photo routes apply the account ceiling.** Built 2026-12-22 (#PRNUM).
+✅ **Owner decision 2026-12-15: the photo routes apply the account ceiling.** Built 2026-12-22 (#5570).
 
 ## Membership Pipeline — Decisions From App Review B9 Pass 8 (2026-12-05)
 
@@ -15427,7 +15427,7 @@ only as ciphertext.
 **The decision:** set the engine flag. It changes logging for the whole
 application.
 
-✅ **Owner decision 2026-12-16: set `hide_parameters` so database errors do not log donor names.** Built 2026-12-22 (#PRNUM).
+✅ **Owner decision 2026-12-16: set `hide_parameters` so database errors do not log donor names.** Built 2026-12-22 (#5570).
 
 ## Messaging — Decisions From App Review B10 Pass 8 (2026-12-05)
 
@@ -16130,7 +16130,7 @@ give up the reason.
 
 ORU2-34 to ORU2-36 (pass 7) and ORU2-5 to ORU2-10 (pass 6) are unchanged.
 
-✅ **Owner decision 2026-12-16: a failed welcome-email log keeps the error class and the SMTP reply code only, not the provider's text.** Built 2026-12-22 (#PRNUM).
+✅ **Owner decision 2026-12-16: a failed welcome-email log keeps the error class and the SMTP reply code only, not the provider's text.** Built 2026-12-22 (#5570).
 
 ### Roles — a rank's mirror position does not set the rank's access (2026-12-14)
 
@@ -16146,7 +16146,7 @@ edit changes nothing a member gets from their **Rank** field.
 edits the rank's access; or keep the built-in list and stop offering the
 mirror position's boxes as editable.
 
-✅ **Owner decision 2026-12-16: make the rank read its stored mirror position, so Role Management edits the rank's access.** Built 2026-12-22 (#PRNUM). A rank with no mirror position still uses the built-in list.
+✅ **Owner decision 2026-12-16: make the rank read its stored mirror position, so Role Management edits the rank's access.** Built 2026-12-22 (#5570). A rank with no mirror position still uses the built-in list.
 
 ## Compliance & Skills — Decisions From App Review B22 Pass 9 (2026-12-11)
 
@@ -16342,7 +16342,7 @@ loads the app afresh.
 
 FE2-10 to FE2-13 (pass 6) are unchanged.
 
-✅ **Owner decision 2026-12-16: signing out reloads the page, clearing the previous member's screens.** Built 2026-12-22 (#PRNUM). When the server has not confirmed the sign-out, the reload waits until it does.
+✅ **Owner decision 2026-12-16: signing out reloads the page, clearing the previous member's screens.** Built 2026-12-22 (#5570). When the server has not confirmed the sign-out, the reload waits until it does.
 
 ## Training — Decisions From App Review B18 Pass 8 (2026-12-05)
 
@@ -16675,7 +16675,7 @@ the application's delete routes, so this is not clearly an omission.
 its export (a change to who can act at a given moment, and the Error Monitor
 would need to handle the step-up prompt), or stay as it is.
 
-✅ **Owner decision 2026-12-16: `DELETE /errors` requires step-up, and the Error Monitor handles the prompt.** Built 2026-12-22 (#PRNUM).
+✅ **Owner decision 2026-12-16: `DELETE /errors` requires step-up, and the Error Monitor handles the prompt.** Built 2026-12-22 (#5570).
 
 ## Security, Audit & IP — Decisions From App Review B23 Pass 7 (2026-12-01)
 
@@ -16712,7 +16712,7 @@ only.
 (`ACTIVE_ACCOUNT_STATUSES`), revoke a member's exceptions when they leave, check
 the member in the allow decision, or some combination.
 
-✅ **Owner decision 2026-12-15: refuse approval for a member who is not current, and revoke a member's exceptions when they leave.** The allow decision is not changed. Built 2026-12-22 (#PRNUM). Leaving means dropped, retired, archived or deleted; a pending request is rejected.
+✅ **Owner decision 2026-12-15: refuse approval for a member who is not current, and revoke a member's exceptions when they leave.** The allow decision is not changed. Built 2026-12-22 (#5570). Leaving means dropped, retired, archived or deleted; a pending request is rejected.
 
 ## Equipment Check — Decisions From App Review B7 Pass 7 (2026-11-30)
 
