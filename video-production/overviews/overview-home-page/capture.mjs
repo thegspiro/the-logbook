@@ -73,9 +73,23 @@ async function signIn(browser, user, password, options = {}) {
   await Promise.race([mfa.waitFor({ timeout: 40000 }), inside(40000)]);
   if (await mfa.isVisible()) {
     const secret = fs.readFileSync(need('SCREENSHOT_TOTP_FILE'), 'utf8').match(/=\s*"?([A-Z2-7=]+)/)[1];
-    const step = Math.floor((await page.evaluate(() => Date.now())) / 30000);
-    await mfa.fill(totpForStep(secret, step));
-    await page.getByRole('button', { name: /^verify$/i }).click();
+    // The server takes each code once, and the step before this one may have
+    // just spent the current code, so one refusal waits for the next code.
+    let step = -1;
+    for (let attempt = 0; ; attempt += 1) {
+      const now = await page.evaluate(() => Date.now());
+      if (Math.floor(now / 30000) === step) await page.waitForTimeout((step + 1) * 30000 - now + 1000);
+      step = Math.max(step + 1, Math.floor(now / 30000));
+      await mfa.fill(totpForStep(secret, step));
+      const [answered] = await Promise.all([
+        page.waitForResponse((r) => r.url().includes('/api/v1/auth/mfa/login') && r.request().method() === 'POST'),
+        page.getByRole('button', { name: /^verify$/i }).click(),
+      ]);
+      if (answered.ok()) break;
+      if (attempt === 1 || answered.status() === 429) {
+        throw new Error(`${user}: sign-in code refused (${answered.status()})`);
+      }
+    }
     await inside(20000);
   }
   await page.waitForTimeout(1500);
