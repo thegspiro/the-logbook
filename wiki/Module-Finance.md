@@ -455,6 +455,9 @@ audit-logged.
 <!-- video: 8jd-verify-completion-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 8kb-reimbursement-payouts-vertical.mp4 -->
+<!-- /video -->
+
 Approval asked for **before** a member spends, to be paid back later — EMT
 school tuition, say. Numbered `RR-2026-0001`.
 
@@ -706,6 +709,9 @@ screening costs**. No member's name or result reaches Finance.
 ## QuickBooks export
 
 <!-- video: 8jt-quickbooks-export-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8kc-chart-of-accounts-vertical.mp4 -->
 <!-- /video -->
 
 **QuickBooks Export** (`finance.manage`) produces a QuickBooks Online

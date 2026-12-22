@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-472 videos, 10 with a link.
+474 videos, 10 with a link.
 
 ## Generated so far
 
@@ -383,6 +383,8 @@ YouTube link; an empty one is still to upload.
 - [ ] `8jz-charge-to-grant-vertical.mp4`: Charging a Request to a Grant
 - [ ] `8k-data-export-vertical.mp4`: Download Your Whole Record
 - [ ] `8ka-cover-grant-overrun-vertical.mp4`: Covering a Grant Overrun
+- [ ] `8kb-reimbursement-payouts-vertical.mp4`: Getting Paid on a Reimbursement Request
+- [ ] `8kc-chart-of-accounts-vertical.mp4`: Checking Account Names Against QuickBooks
 - [ ] `8l-texts-vertical.mp4`: Not Getting Department Texts?
 - [ ] `8m-unwaive-vertical.mp4`: You Waived Dues by Mistake? Undo It
 - [ ] `8n-duplicate-payment-vertical.mp4`: Recording a Dues Payment Twice Won't Charge Twice
@@ -1569,6 +1571,12 @@ YouTube link; an empty one is still to upload.
 - `8ka-cover-grant-overrun-vertical.mp4`: Covering a Grant Overrun
   - Placed in [11-finance.md](../docs/training/11-finance.md) › Covering a Grant Overrun
   - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Covering a grant overrun
+- `8kb-reimbursement-payouts-vertical.mp4`: Getting Paid on a Reimbursement Request
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Getting Paid (members and finance managers)
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Reimbursement requests
+- `8kc-chart-of-accounts-vertical.mp4`: Checking Account Names Against QuickBooks
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Checking Account Names Against QuickBooks
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › QuickBooks export
 - `8l-texts-vertical.mp4`: Not Getting Department Texts?
   - Placed in [Security-Privacy.md](../wiki/Security-Privacy.md) › Consent
   - Placed in [17-privacy-data-rights.md](../docs/training/17-privacy-data-rights.md) › Your Privacy Choices

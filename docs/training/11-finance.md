@@ -2151,6 +2151,9 @@ manager can check it, because nobody verifies a claim they sent.
 
 ### Getting Paid (members and finance managers)
 
+<!-- video: 8kb-reimbursement-payouts-vertical.mp4 -->
+<!-- /video -->
+
 An approved request's page has a **Payouts** section listing each stage of
 the type's payout plan, its amount, when it is paid, who it pays and where it
 stands:
@@ -3045,6 +3048,9 @@ A category's own **QuickBooks account** (set in its dialog on Finance Settings) 
 > **Accounts Payable and Accounts Receivable can't be used.** QuickBooks requires a vendor or customer on every journal line posting to those accounts, and the export carries none, so the import would fail. The mapping and category dialogs refuse them, and an older mapping that uses one shows **Payable/receivable account**. The check recognizes QuickBooks' standard names ("Accounts Payable (A/P)", "Accounts Receivable (A/R)"); if you renamed those accounts, the check can't tell, so don't use them.
 
 ### Checking Account Names Against QuickBooks
+
+<!-- video: 8kc-chart-of-accounts-vertical.mp4 -->
+<!-- /video -->
 
 QuickBooks matches the file's accounts by name, so a misspelled or renamed account only fails once you import. Upload your chart of accounts and the export catches it first:
 
