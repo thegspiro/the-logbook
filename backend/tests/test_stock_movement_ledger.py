@@ -6,13 +6,14 @@ guards the two ways a path could still bypass the hook.
 """
 
 import ast
+import re
 import uuid
 from datetime import date
 from pathlib import Path
 from unittest.mock import AsyncMock
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import event, select
 
 from app.models.apparatus import (
     Apparatus,
@@ -125,6 +126,44 @@ async def stock(db_session):
     return _Fixture(db_session, org, people[0], people[1], item)
 
 
+async def _checklist_line(stock):
+    """A line of Engine 1's checklist, which the fixture's supply is kept on."""
+    kind = ApparatusType(organization_id=stock.org.id, name="Engine", code="engine")
+    in_service = ApparatusStatus(
+        organization_id=stock.org.id, name="In Service", code="in_service"
+    )
+    stock.db.add_all([kind, in_service])
+    await stock.db.flush()
+    truck = Apparatus(
+        organization_id=stock.org.id,
+        unit_number="E1",
+        apparatus_type_id=kind.id,
+        status_id=in_service.id,
+    )
+    stock.db.add(truck)
+    await stock.db.flush()
+    template = EquipmentCheckTemplate(
+        organization_id=stock.org.id,
+        name="Engine 1",
+        check_timing="start_of_shift",
+        apparatus_id=truck.id,
+    )
+    stock.db.add(template)
+    await stock.db.flush()
+    compartment = CheckTemplateCompartment(template_id=template.id, name="Med bag")
+    stock.db.add(compartment)
+    await stock.db.flush()
+    position = CheckTemplateItem(
+        compartment_id=compartment.id,
+        name="Gauze pads",
+        check_type="quantity",
+        inventory_item_id=stock.item.id,
+    )
+    stock.db.add(position)
+    await stock.db.flush()
+    return position
+
+
 @pytest.mark.integration
 class TestEachPathIsRecorded:
     async def test_adding_an_item_with_stock(self, stock):
@@ -155,6 +194,31 @@ class TestEachPathIsRecorded:
         )
         assert error is None
         assert await stock.ledger() == [("corrected", 0, 7, None, stock.officer.id)]
+
+    async def test_a_tracked_asset_turned_into_a_pool_opens_its_count(self, stock):
+        """Its count was on file, but nothing could be issued from it."""
+        item, _ = await stock.service.create_item(
+            stock.org.id,
+            {"name": "Radio", "tracking_type": "individual", "quantity": 1},
+            stock.officer.id,
+        )
+        by = stock.officer.id
+
+        for data in (
+            {"tracking_type": "pool"},
+            {"tracking_type": "individual"},
+            {"tracking_type": "pool", "quantity": 4},
+        ):
+            _, error = await stock.service.update_item(
+                item.id, stock.org.id, data, updated_by=by
+            )
+            assert error is None
+
+        assert await stock.ledger() == [
+            ("corrected", 0, 1, None, by),
+            ("corrected", 1, 0, None, by),
+            ("corrected", 0, 4, None, by),
+        ]
 
     async def test_an_edit_that_leaves_the_count_records_nothing(self, stock):
         lot = await stock.lot(5)
@@ -291,39 +355,7 @@ class TestEachPathIsRecorded:
             EquipmentCheckService, "_raise_low_stock_reorder", AsyncMock()
         )
         lot = await stock.lot(6)
-        kind = ApparatusType(organization_id=stock.org.id, name="Engine", code="engine")
-        in_service = ApparatusStatus(
-            organization_id=stock.org.id, name="In Service", code="in_service"
-        )
-        stock.db.add_all([kind, in_service])
-        await stock.db.flush()
-        truck = Apparatus(
-            organization_id=stock.org.id,
-            unit_number="E1",
-            apparatus_type_id=kind.id,
-            status_id=in_service.id,
-        )
-        stock.db.add(truck)
-        await stock.db.flush()
-        template = EquipmentCheckTemplate(
-            organization_id=stock.org.id,
-            name="Engine 1",
-            check_timing="start_of_shift",
-            apparatus_id=truck.id,
-        )
-        stock.db.add(template)
-        await stock.db.flush()
-        compartment = CheckTemplateCompartment(template_id=template.id, name="Med bag")
-        stock.db.add(compartment)
-        await stock.db.flush()
-        position = CheckTemplateItem(
-            compartment_id=compartment.id,
-            name="Gauze pads",
-            check_type="quantity",
-            inventory_item_id=stock.item.id,
-        )
-        stock.db.add(position)
-        await stock.db.flush()
+        position = await _checklist_line(stock)
 
         await EquipmentCheckService(stock.db).swap_item_lot(
             position.id, lot.id, stock.org.id, user=stock.officer, quantity=2
@@ -367,6 +399,52 @@ class TestTheHook:
         await stock.db.refresh(lot)
         lot.quantity = 2
         assert await stock.ledger() == [("other", 5, 2, None, None)]
+
+
+@pytest.mark.integration
+class TestLockOrder:
+    """Writing the ledger row takes a lock on the item, and an issue holds the
+    item while it waits for a lot. A path that locked the lot first would
+    deadlock with it, so each takes the item first."""
+
+    @staticmethod
+    def _locks(db):
+        """The tables locked by the session's reads, in order."""
+        locked = []
+
+        def record(conn, cursor, statement, *_):
+            if "FOR UPDATE" in statement:
+                table = re.search(r"FROM (\w+)", statement)
+                locked.append(table.group(1) if table else statement)
+
+        engine = db.get_bind().engine
+        event.listen(engine, "before_cursor_execute", record)
+        return locked, lambda: event.remove(engine, "before_cursor_execute", record)
+
+    @pytest.mark.parametrize("path", ["edit", "delete", "swap"])
+    async def test_the_item_is_locked_before_its_lot(self, stock, monkeypatch, path):
+        lot = await stock.lot(5)
+        line = None
+        if path == "swap":
+            line = await _checklist_line(stock)
+            monkeypatch.setattr(
+                EquipmentCheckService, "_raise_low_stock_reorder", AsyncMock()
+            )
+        locked, stop = self._locks(stock.db)
+        try:
+            if path == "edit":
+                await stock.service.update_lot(lot.id, stock.org.id, {"quantity": 4})
+            elif path == "delete":
+                await stock.service.delete_lot(lot.id, stock.org.id)
+            else:
+                await EquipmentCheckService(stock.db).swap_item_lot(
+                    line.id, lot.id, stock.org.id, user=stock.officer
+                )
+        finally:
+            stop()
+
+        assert "inventory_items" in locked
+        assert locked.index("inventory_items") < locked.index("inventory_lots")
 
 
 @pytest.mark.integration

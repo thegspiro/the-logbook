@@ -40,7 +40,6 @@ from app.models.apparatus import (
 from app.models.inventory import (
     InventoryCategory,
     InventoryItem,
-    InventoryLot,
     lot_key,
 )
 from app.models.inventory_stock_movement import StockMovementReason, note_stock_change
@@ -151,7 +150,7 @@ class EquipmentCheckService:
         self._counted_inventory_ids: Set[str] = set()
 
     async def _record_occasions(self, organization_id: str) -> None:
-        """Record what recent shifts owe before a checklist change alters it."""
+        """Record what recent shifts owe, on either side of a checklist change."""
         await EquipmentOccasionService(self.db).record(
             organization_id, lookback_days=EDIT_LOOKBACK_DAYS
         )
@@ -193,6 +192,8 @@ class EquipmentCheckService:
         compartments_data = data.pop("compartments", None) or []
         if data.get("is_active"):
             self._validate_publishable_data(data, compartments_data)
+            # Recorded on both sides of the change, as update_template does.
+            await self._record_occasions(organization_id)
 
         # Same guard as update_template. Without it a foreign org's apparatus id
         # was stored (the FK accepts any apparatus row) and its name read back
@@ -214,6 +215,8 @@ class EquipmentCheckService:
 
         for comp_data in compartments_data:
             await self._create_compartment(template.id, organization_id, comp_data)
+        if template.is_active:
+            await self._record_occasions(organization_id)
 
         await self.db.commit()
         reloaded = await self.get_template(template.id, organization_id)
@@ -602,9 +605,23 @@ class EquipmentCheckService:
         # Optional, so an explicit null for a NOT NULL column (name,
         # check_timing, is_active ...) has to surface as the ValueError the
         # handler turns into a 400, not a flush-time IntegrityError (500).
+        # Before the change, so a finished shift keeps what it owed.
+        await self._record_occasions(organization_id)
+        before = template.apparatus_id
+        after = data.get("apparatus_id", before) or None
+        if bool(before) != bool(after):
+            await TruckStockService(self.db).move_with_checklist(
+                organization_id,
+                str(template.id),
+                shared=after is None,
+                apparatus_id=str(before or after),
+            )
+        apply_updates(template, data, skip=self.PROTECTED_FIELDS)
+        await self.db.flush()
+        # And after it, for a shift under way: it can end before the next
+        # scheduled run, which leaves a finished shift as it was recorded.
         if template.is_active:
             await self._record_occasions(organization_id)
-        apply_updates(template, data, skip=self.PROTECTED_FIELDS)
 
         await self.db.commit()
         return await self.get_template(template_id, organization_id)
@@ -3412,15 +3429,20 @@ class EquipmentCheckService:
             ),
         ]
         if apparatus_id:
-            # A check on an onboarding apparatus names it only through its shift.
+            # A check on an onboarding apparatus names it only through its
+            # shift. One that names its truck is that truck's, wherever the
+            # shift was moved afterwards.
             filters.append(
                 or_(
                     ShiftEquipmentCheck.apparatus_id == apparatus_id,
-                    ShiftEquipmentCheck.shift_id.in_(
-                        select(Shift.id).where(
-                            Shift.organization_id == organization_id,
-                            Shift.apparatus_id == apparatus_id,
-                        )
+                    and_(
+                        ShiftEquipmentCheck.apparatus_id.is_(None),
+                        ShiftEquipmentCheck.shift_id.in_(
+                            select(Shift.id).where(
+                                Shift.organization_id == organization_id,
+                                Shift.apparatus_id == apparatus_id,
+                            )
+                        ),
                     ),
                 )
             )
@@ -4661,12 +4683,19 @@ class EquipmentCheckService:
     ) -> Mapping[str, Position]:
         """The positions a check is about: on a shared checklist, one truck's.
 
-        A check with no apparatus says nothing about any truck, so it is judged
-        and recorded against the checklist's own items.
+        A check with no apparatus says nothing about any truck. Where trucks
+        carry the checklist it is judged and nothing about them is changed;
+        where none does, a supply closet's say, its own items are the record.
         """
-        if not apparatus_id or not await self._is_shared(template_id, organization_id):
+        if not items or not await self._is_shared(template_id, organization_id):
             return items
-        return await TruckStockService(self.db).for_update(
+        stock = TruckStockService(self.db)
+        if not apparatus_id:
+            carried = await stock.trucks_by_checklist(organization_id)
+            if not carried.get(template_id):
+                return items
+            return stock.off_apparatus(organization_id, items.values())
+        return await stock.for_update(
             organization_id, items.values(), str(apparatus_id)
         )
 
@@ -5427,13 +5456,8 @@ class EquipmentCheckService:
         # swaps of the same unit can't both pass the stock guard and
         # over-consume (matches the with_for_update pattern used across the
         # inventory service's stock mutations).
-        lot = await self.db.scalar(
-            select(InventoryLot)
-            .where(
-                InventoryLot.id == inventory_lot_id,
-                InventoryLot.organization_id == organization_id,
-            )
-            .with_for_update()
+        lot = await InventoryService(self.db).get_lot_locked(
+            inventory_lot_id, organization_id
         )
         if lot is None:
             raise ValueError("Stock lot not found")
