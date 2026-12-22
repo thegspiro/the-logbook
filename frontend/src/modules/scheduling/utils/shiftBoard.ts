@@ -667,7 +667,7 @@ export const statusBadgeLabel = (info: ShiftStatusInfo): string => {
     return `${info.filled} on the crew · size not set`;
   }
   if (info.openSeats === 0) return 'Fully staffed';
-  return `${info.openSeats} of ${info.capacity} seat${info.openSeats === 1 ? '' : 's'} open`;
+  return `${info.openSeats} of ${info.capacity} seat${info.capacity === 1 ? '' : 's'} open`;
 };
 
 export interface DaySummary {

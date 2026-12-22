@@ -264,3 +264,21 @@ def test_a_placement_outside_docs_and_wiki_is_refused(repo: Path, file: str) -> 
     _placements(repo, {"03-admin-15-id-cards": [{"file": file, "heading": "# X"}]})
     with pytest.raises(pv.PlacementError, match="not a docs/ or wiki/ page"):
         pv.run(repo, check=False)
+
+
+def test_an_overview_is_listed_apart_from_the_lesson_series(repo: Path) -> None:
+    folder = repo / "video-production" / "overviews" / "overview-home-page"
+    folder.mkdir(parents=True)
+    (folder / "shots.json").write_text(json.dumps({"title": "In two minutes"}))
+    links = repo / "video-production" / "youtube-links.csv"
+    links.write_text("file,youtube\noverview-home-page.mp4,AAAAAAAAAAA\n")
+
+    pv.run(repo, check=False)
+
+    text = (repo / "docs" / "VIDEOS.md").read_text()
+    listed = text.split("## Overview\n")[1].split("\n## ")[0]
+    assert "`overview-home-page.mp4`: In two minutes" in listed
+    assert "03-admin-15-id-cards" not in listed
+    site = (repo / "docs-site" / "content" / "videos.md").read_text()
+    # A wide video, so the site's 16:9 player and not the Short's.
+    assert "## Overview\n\n!youtube AAAAAAAAAAA In two minutes" in site

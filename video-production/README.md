@@ -194,6 +194,13 @@ title) and closes on an end card that keeps its right half empty for YouTube's
 end screen, and is held for its last 5 seconds: add two "next video" elements
 and Subscribe there in YouTube Studio, over those 5 seconds. A short's 9:16 end card stays centred, since Shorts have no end screen.
 
+## The home page overview
+
+[`overviews/overview-home-page/`](./overviews/overview-home-page/README.md) is
+the two-minute introduction on thelogbook.us. It is neither a short nor a guide:
+it has its own steps, described there, and `place_videos.py` lists it under
+**Overview**, apart from the lesson series and their playlists.
+
 ## Thumbnails and playlist covers
 
 YouTube shows a thumbnail beside every guide and a cover on every playlist.
@@ -238,7 +245,7 @@ pulls in files that use all three.
 ## Placing videos in the documentation
 
 Every video is placed in the docs and wiki pages it demonstrates, by the file
-name its render produces: `<id>.mp4` for a guide, `<id>-vertical.mp4` for a
+name its render produces: `<id>.mp4` for a guide or an overview, `<id>-vertical.mp4` for a
 short (the file uploaded as a YouTube Short). Under each chosen heading sits an
 empty marker pair, invisible on GitHub and on the docs site:
 

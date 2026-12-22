@@ -2,8 +2,8 @@
 """Place video markers in the documentation, and fill them with YouTube links.
 
 Every finished video is named by its render's file name: ``<id>.mp4`` for a
-guide and ``<id>-vertical.mp4`` for a short (the one uploaded as a YouTube
-Short). `placements.json` lists, for each video id, the headings in docs/ and
+guide or an overview and ``<id>-vertical.mp4`` for a short (the one uploaded as
+a YouTube Short). `placements.json` lists, for each video id, the headings in docs/ and
 wiki/ whose section the video demonstrates. This script puts a marker block
 directly under each of those headings:
 
@@ -77,26 +77,36 @@ class PlacementError(Exception):
 @dataclass(frozen=True)
 class Video:
     id: str
-    kind: str  # "guide" or "short"
+    kind: str  # "guide", "short" or "overview"
     title: str
     series: str
     script: str
 
     @property
     def file(self) -> str:
-        return f"{self.id}.mp4" if self.kind == "guide" else f"{self.id}-vertical.mp4"
+        return f"{self.id}-vertical.mp4" if self.kind == "short" else f"{self.id}.mp4"
 
     @property
     def files(self) -> list[str]:
-        if self.kind == "guide":
-            return [self.file]
-        return [self.file, f"{self.id}-horizontal.mp4"]
+        if self.kind == "short":
+            return [self.file, f"{self.id}-horizontal.mp4"]
+        return [self.file]
+
+
+# folder -> (kind, the heading a video goes under when it names no series).
+# An overview introduces The Logbook to somebody who has never seen it, so it
+# belongs to no lesson series and gets a heading of its own.
+KIND_FOLDERS = (
+    ("guides", "guide", "Quick Tips"),
+    ("shorts", "short", "Quick Tips"),
+    ("overviews", "overview", "Overview"),
+)
 
 
 def load_videos(root: Path = HERE) -> dict[str, Video]:
     """Every video with a shots.json, keyed by id."""
     videos: dict[str, Video] = {}
-    for kind_dir, kind in (("guides", "guide"), ("shorts", "short")):
+    for kind_dir, kind, series in KIND_FOLDERS:
         for shots in sorted((root / kind_dir).glob("*/shots.json")):
             data = json.loads(shots.read_text(encoding="utf-8"))
             vid = shots.parent.name
@@ -105,7 +115,7 @@ def load_videos(root: Path = HERE) -> dict[str, Video]:
                 id=vid,
                 kind=kind,
                 title=str(data.get("title") or vid),
-                series=str(data.get("series") or "Quick Tips"),
+                series=str(data.get("series") or series),
                 script=script.split(" — ")[0].strip(),
             )
     return videos
@@ -203,11 +213,11 @@ def block(video: Video, link: Optional[str]) -> list[str]:
     """The marker block's lines, filled when the video has a link."""
     lines = [f"<!-- video: {video.file} -->"]
     if link:
-        label = "Video" if video.kind == "guide" else "Short"
+        label = "Short" if video.kind == "short" else "Video"
         url = (
-            f"https://www.youtube.com/watch?v={link}"
-            if video.kind == "guide"
-            else f"https://www.youtube.com/shorts/{link}"
+            f"https://www.youtube.com/shorts/{link}"
+            if video.kind == "short"
+            else f"https://www.youtube.com/watch?v={link}"
         )
         title = video.title.replace("[", "\\[").replace("]", "\\]")
         lines += ["", f"> **{label}:** [{title}]({url})", ""]
@@ -301,8 +311,8 @@ def catalog(
         "Add a row to `video-production/youtube-links.csv` (`file,youtube`, where",
         "`youtube` is the video id or its address) and run",
         "`python3 video-production/place_videos.py`. It fills every marker for that",
-        "file, this catalog and the docs site's Videos page. A guide's file is",
-        "`<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short",
+        "file, this catalog and the docs site's Videos page. The file of a guide",
+        "or an overview is `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short",
         "(`<id>-horizontal.mp4` is the same short in 16:9).",
         "",
         f"{len(videos)} videos, {sum(1 for v in videos if v in links)} with a link.",
@@ -329,8 +339,8 @@ def catalog(
                 out.append(f"- [ ] `{video.file}`: {video.title}")
     for script in sorted(series):
         group = series[script]
-        name = Path(script).name if script else "Other"
-        out += ["", f"## {group[0].series} (`{name}`)", ""]
+        source = f" (`{Path(group[0].script).name}`)" if group[0].script else ""
+        out += ["", f"## {group[0].series}{source}", ""]
         for video in group:
             link = links.get(video.id)
             out.append(f"- `{video.file}`: {video.title}")
@@ -358,7 +368,7 @@ def site_page(text: str, videos: dict[str, Video], links: dict[str, str]) -> str
     for name in sorted(series):
         body += ["", f"## {name}", ""]
         for video in series[name]:
-            kind = "!youtube" if video.kind == "guide" else "!youtube-short"
+            kind = "!youtube-short" if video.kind == "short" else "!youtube"
             body += [f"{kind} {links[video.id]} {video.title}", ""]
     if body[-1] == "":
         body.pop()

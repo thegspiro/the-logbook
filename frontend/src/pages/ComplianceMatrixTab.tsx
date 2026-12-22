@@ -857,7 +857,7 @@ const ComplianceMatrixTab: React.FC = () => {
                   <span className="bg-theme-surface-border h-px flex-1" aria-hidden="true" />
                 </div>
 
-                <div className="border-theme-surface-border overflow-hidden rounded-lg border">
+                <div className="border-theme-surface-border @container overflow-hidden rounded-lg border">
                   {detailRows.length === 0 ? (
                     <p className="text-theme-text-muted p-5 text-center text-sm">
                       {activeMember
@@ -869,7 +869,7 @@ const ComplianceMatrixTab: React.FC = () => {
                   ) : (
                     detailRows.map((row, index) => (
                       <div key={row.key} className={`p-3 ${index > 0 ? 'border-theme-surface-border border-t' : ''}`}>
-                        <div className="grid grid-cols-1 items-center gap-3 md:grid-cols-[minmax(0,1.4fr)_10rem_7.5rem_minmax(0,0.85fr)]">
+                        <div className="grid grid-cols-1 items-center gap-3 @2xl:grid-cols-[minmax(0,1.4fr)_10rem_7.5rem_minmax(0,0.85fr)]">
                           <div className="min-w-0">
                             <p className="text-theme-text-primary text-sm font-semibold">{row.title}</p>
                             <p className="text-theme-text-muted mt-0.5 text-xs">{row.sub}</p>
@@ -909,13 +909,13 @@ const ComplianceMatrixTab: React.FC = () => {
                           {row.href ? (
                             <Link
                               to={row.href}
-                              className="btn-secondary btn-sm inline-flex w-fit items-center gap-1.5 md:justify-self-end"
+                              className="btn-secondary btn-sm inline-flex w-fit items-center gap-1.5 @2xl:justify-self-end"
                             >
                               <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                               Record
                             </Link>
                           ) : (
-                            <span className="text-theme-text-muted text-xs md:justify-self-end md:text-right">
+                            <span className="text-theme-text-muted text-xs @2xl:justify-self-end @2xl:text-right">
                               {row.cell.dateLabel}
                             </span>
                           )}

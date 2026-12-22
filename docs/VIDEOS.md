@@ -18,11 +18,11 @@ Each placement is a pair of comments under its heading, named by file:
 Add a row to `video-production/youtube-links.csv` (`file,youtube`, where
 `youtube` is the video id or its address) and run
 `python3 video-production/place_videos.py`. It fills every marker for that
-file, this catalog and the docs site's Videos page. A guide's file is
-`<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
+file, this catalog and the docs site's Videos page. The file of a guide
+or an overview is `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-378 videos, 10 with a link.
+379 videos, 10 with a link.
 
 ## Generated so far
 
@@ -30,6 +30,7 @@ Every file below has been rendered; a video is listed here once its
 `shots.json` is committed. A ticked box has been uploaded and carries its
 YouTube link; an empty one is still to upload.
 
+- [ ] `overview-home-page.mp4`: The Logbook in two minutes
 - [ ] `01-install-01-quick-install.mp4`: What You Need and the One-Line Install
 - [ ] `01-install-02-manual-docker.mp4`: Manual Docker Setup
 - [ ] `01-install-03-platforms.mp4`: Platform-Specific Notes
@@ -408,6 +409,10 @@ YouTube link; an empty one is still to upload.
 - [ ] `16-training-06-wrap-up.mp4`: What to Watch Next
 - [ ] `16-training-07-knowledge-tests.mp4`: Online Knowledge Tests
 - [ ] `16-training-08-test-records.mp4`: Test Records
+
+## Overview
+
+- `overview-home-page.mp4`: The Logbook in two minutes
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
