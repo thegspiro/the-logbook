@@ -3812,6 +3812,16 @@
       "heading": "### Full Apparatus Module"
     }
   ],
+  "8hn-award-creates-tasks": [
+    {
+      "file": "docs/training/12-grants-fundraising.md",
+      "heading": "### Tasks created when a grant is awarded"
+    },
+    {
+      "file": "wiki/Module-Grants-Fundraising.md",
+      "heading": "### Auto-generated compliance tasks"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

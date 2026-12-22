@@ -14927,3 +14927,97 @@ handbook's "Viewing Maintenance" and "Logging Maintenance" now give the
 tab's use of Next Due Date. The units, make and vendor are invented.
 Narration scored 1.00 on six lines and 0.91 on the tile line ("Engine 3
 oil change"); the short runs 49 seconds with the end card.]**
+
+---
+
+## SHORT 8HN: Set the Dates Before You Mark a Grant Awarded
+
+**Length:** 49 seconds
+**Extracted From:** Standalone (the handbook's "Tasks created when a grant is
+awarded", Grants & Fundraising)
+**Audience:** Grant writers, grant managers and anyone who moves an
+application to Awarded
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, a grant application's page: **Thermal Imaging
+Camera Grant**, **Submitted**, the funder beneath it; the **Grant Period**
+stat runs from the first of next month to a year less a day later.]**
+
+> "The funder said yes. Before you mark this grant Awarded, check its dates."
+
+**[0:05 — SCREEN: **Edit**; the form shows **Grant Opportunity** linked to an
+Equipment-category opportunity, **Grant Start Date** and **Grant End Date**
+filled in, and **Reporting Frequency** set to Quarterly.]**
+
+> "Tap Edit. It links an equipment opportunity, a start and an end date, and
+> quarterly reporting."
+
+**[0:14 — SCREEN: **Application Status** (offering Submitted, Under Review,
+Awarded, Denied) set to **Awarded**; **Save Changes**; "Application updated.",
+and the page's badge reads Awarded.]**
+
+> "Set Application Status to Awarded, and tap the Save Changes button."
+
+**[0:20 — SCREEN: The **Compliance & Follow-Up** tab: **Performance Report
+#1**, **#2** and **#3**, each "Submit quarterly performance report to
+grantor.", due three, six and nine months after the start date.]**
+
+> "Open Compliance and Follow-Up. A Performance Report falls due every three
+> months from the start date."
+
+**[0:27 — SCREEN: **Grant Closeout Report** (High), due 90 days after the end
+date; **Grant-Funded Equipment Inventory**, due on the end date.]**
+
+> "The Grant Closeout Report is due ninety days after the end date, and the
+> equipment inventory on the end date."
+
+**[0:34 — SCREEN: The **Activity Log** tab: "Auto-generated 5 compliance
+tasks based on grant award." above "Status changed from submitted to
+awarded".]**
+
+> "The Activity Log notes that five compliance tasks were created."
+
+**[0:38 — SCREEN: Hold on the Activity Log.]**
+
+> "Set the dates and the frequency first, or in the same save. Added later,
+> they create nothing."
+
+**Production:** new footage, on a phone. The status is changed on the edit
+form (`GrantApplicationFormPage.tsx`), whose **Application Status** picker
+offers the current status plus the server's `allowedNextStatuses`
+(`APPLICATION_STATUS_TRANSITIONS`: only Submitted and Under Review can move to
+Awarded); **Save Changes** sends `PUT /grants/applications/{id}` with every
+field the form owns. `GrantService.update_application` writes the fields with
+`apply_updates` first and then, on a change into `awarded`, runs
+`_generate_compliance_tasks` once per application
+(`compliance_tasks_generated`): **Performance Report #n** at the start date
+plus n periods while on or before the end date (needs a Reporting Frequency
+of monthly, quarterly, semi-annual or annual and both dates), **Grant
+Closeout Report** at the end date plus 90 days, and **Grant-Funded Equipment
+Inventory** for an opportunity in the Equipment or Vehicles category, due on
+the end date (or the department's today without one), and adds the
+"Auto-generated _n_ compliance tasks based on grant award." note. The tab and
+the log are `GrantDetailPage.tsx`. Needs **fundraising.manage**.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8hn-award-creates-tasks`). The
+grant runs from the first of next month to a year less a day later, so a
+fourth quarterly report would fall the day after the end date and is not
+created; the closeout report stands in for it. The task due dates and the
+"same save" point are not read out as dates, to keep the length; the
+handbook's paragraph now says the same save counts and that a grant already
+won is created as Submitted, since only Submitted and Under Review can move to
+Awarded. Asserted: one `PUT /grants/applications/{id}` body, exactly the
+stored application with `applicationStatus: "awarded"` (`grantProgramName`,
+`grantAgency`, `opportunityId`, `amountRequested: 48000`, `amountAwarded:
+null`, `matchAmount: 2400`, `matchSource`, the deadline and submitted dates,
+`awardDate: null`, `grantStartDate`, `grantEndDate`, `projectDescription`,
+`narrativeSummary`, `budgetSummary`, `keyContacts` and `federalAwardId` null,
+`performancePeriodMonths: 12`, `reportingFrequency: "quarterly"`, both report
+dues null, `assignedTo: null`, `priority: "high"`, `notes: null`); the
+stand-in server applies the backend's rule to dates built in the test, and the
+cards read the three report dates, the end date plus 90 days and the end
+date; no GET is left unmocked. The real list is not sorted (the
+`compliance_tasks` relationship has no `order_by`), so it is shown in the
+order the tasks are created. The grant, funder and opportunity are invented.
+Every narration line scored 1.00; the short runs 49 seconds with the end
+card.]**
