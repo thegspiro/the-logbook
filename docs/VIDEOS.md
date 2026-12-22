@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-433 videos, 10 with a link.
+434 videos, 10 with a link.
 
 ## Generated so far
 
@@ -341,6 +341,7 @@ YouTube link; an empty one is still to upload.
 - [ ] `8ik-void-check-vertical.mp4`: Voiding an Issued Check
 - [ ] `8il-dues-schedule-vertical.mp4`: Creating a Dues Schedule
 - [ ] `8im-record-donation-vertical.mp4`: Recording a Donation
+- [ ] `8in-grant-application-vertical.mp4`: Creating a Grant Application
 - [ ] `8io-grant-budget-items-vertical.mp4`: Grant Budget Items
 - [ ] `8j-end-of-shift-checks-vertical.mp4`: Require End-of-Shift Checks
 - [ ] `8k-data-export-vertical.mp4`: Download Your Whole Record
@@ -1402,6 +1403,9 @@ YouTube link; an empty one is still to upload.
 - `8im-record-donation-vertical.mp4`: Recording a Donation
   - Placed in [12-grants-fundraising.md](../docs/training/12-grants-fundraising.md) › Creating a Donation Record
   - Placed in [Module-Grants-Fundraising.md](../wiki/Module-Grants-Fundraising.md) › Key Features
+- `8in-grant-application-vertical.mp4`: Creating a Grant Application
+  - Placed in [12-grants-fundraising.md](../docs/training/12-grants-fundraising.md) › Creating an Application
+  - Placed in [Module-Grants-Fundraising.md](../wiki/Module-Grants-Fundraising.md) › Application lifecycle
 - `8io-grant-budget-items-vertical.mp4`: Grant Budget Items
   - Placed in [12-grants-fundraising.md](../docs/training/12-grants-fundraising.md) › Budget Items
   - Placed in [Module-Grants-Fundraising.md](../wiki/Module-Grants-Fundraising.md) › Data Model

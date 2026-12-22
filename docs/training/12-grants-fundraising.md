@@ -214,6 +214,9 @@ program and leave the applications started from it without one (#5178).
 
 ### Creating an Application
 
+<!-- video: 8in-grant-application-vertical.mp4 -->
+<!-- /video -->
+
 **Required Permission:** Manage fundraising
 
 1. Select **Grants & Fundraising → Applications**, then **New Application**
