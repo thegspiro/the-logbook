@@ -1701,8 +1701,9 @@ Notifications and department messages on the dashboard are covered under
 **Who can open it:** officers with **analytics.view** ("View analytics and
 dashboards"). The menu entry sits under **Administration > Organization
 Settings**, which also needs **settings.manage**. Officers who manage events
-can open the same charts from the **QR Code Analytics** tab in Events
-administration.
+and hold **analytics.view** can open the same charts from the **QR Code
+Analytics** tab in Events administration. _(2026-12-22)_ Without
+**analytics.view** the tab is not shown.
 
 **QR Code Analytics** shows how members check in to events by scanning a QR
 code — "Check-in scans across all events". Opened from an event, it shows that
@@ -2525,6 +2526,9 @@ the tab shows the error with **Try again**.
 
 **Reviewing entries on Pending Review** _(2026-12-06)_:
 
+- _(2026-12-22)_ When approvers may not approve their own entries, **Approve**
+  and the selection box are switched off on yours, with the note "This is your
+  own entry. Another approver must approve it." **Select all** leaves them out.
 - Each entry has **Edit**, **Approve** and **Deny**. **Deny** opens a **Reason
   for rejecting** box; select **Deny** again to send it, or **Cancel**.
 - After you approve, reject, edit or bulk-approve, the list stays on the page
@@ -4347,14 +4351,17 @@ blocked), and `n` jumps to the next page with no mark.
 <!-- video: 16-compliance-02-configure.mp4 -->
 <!-- /video -->
 
-**Who can open it:** officers with **settings.manage** or **compliance.manage**
-("Manage compliance records"), with the Training module turned on. Generating a
-report on demand also needs permission to manage training.
+**Who can open it:** officers with **compliance.manage** ("Manage compliance
+records"), with the Training module turned on. _(2026-12-22)_ That one
+permission covers everything on the page: the settings, the profiles, and
+generating, emailing and deleting reports. Before, **settings.manage** also
+opened the page, and generating a report needed permission to manage training.
+Previewing a monthly email that names members still needs both.
 
 _(2026-11-04)_ Open **Training Administration → Settings & Data → Compliance Settings**
 and select **Open compliance settings**. **Compliance Settings** is listed only
-for officers who hold **settings.manage** or **compliance.manage**; a training
-officer without either does not see it. The **Configure** button at the top of
+for officers who hold **compliance.manage**; a training officer without it does
+not see it. The **Configure** button at the top of
 each **Compliance Reporting** page opens the same screen, and an officer who
 holds **compliance.manage** but not training management goes straight to
 `/training/compliance-config`. The page has four tabs: **Thresholds**,

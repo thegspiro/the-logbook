@@ -35,6 +35,13 @@ MAX_FAILURE_REASON_CHARS = 100
 MAX_EVENT_METADATA_BYTES = 4096
 
 
+# Recorded by the check-in endpoints as each scan and check-in happens. The QR
+# dashboard counts these, so a posted one would be a scan that never happened.
+SERVER_OWNED_EVENT_TYPES = frozenset(
+    {ANALYTICS_QR_SCAN, ANALYTICS_CHECK_IN_SUCCESS, ANALYTICS_CHECK_IN_FAILURE}
+)
+
+
 class AnalyticsEventCreate(BaseModel):
     event_type: str = Field(
         default="unknown", max_length=50, description="Type of analytics event"
@@ -43,6 +50,15 @@ class AnalyticsEventCreate(BaseModel):
         default=None, max_length=36, description="Reference to the tracked event"
     )
     metadata: Optional[dict] = Field(default_factory=dict)
+
+    @field_validator("event_type")
+    @classmethod
+    def _not_recorded_by_the_server(cls, value: str) -> str:
+        # Compared as MySQL's collation compares them, which ignores case and
+        # trailing spaces: "QR_SCAN " would otherwise still be counted.
+        if value.strip().lower() in SERVER_OWNED_EVENT_TYPES:
+            raise ValueError("Scans and check-ins are recorded by the server")
+        return value
 
     @field_validator("metadata")
     @classmethod

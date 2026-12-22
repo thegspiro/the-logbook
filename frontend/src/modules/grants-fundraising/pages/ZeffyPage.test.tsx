@@ -412,6 +412,13 @@ describe('ZeffyPage — a fundraising manager', () => {
     expect(await screen.findByText(/Raised \$1,250\.00 CAD/)).toBeInTheDocument();
   });
 
+  it('names no payer for a gift shown as anonymous', async () => {
+    listPayments.mockResolvedValue({ items: [payment({ payerName: null, payerHidden: true })], total: 1 });
+    renderWithRouter(<ZeffyPage />);
+
+    expect(await within(await screen.findByRole('table')).findByText('Anonymous')).toBeInTheDocument();
+  });
+
   it('asks before unlinking', async () => {
     listZeffyCampaigns.mockResolvedValue([
       zeffyCampaign({

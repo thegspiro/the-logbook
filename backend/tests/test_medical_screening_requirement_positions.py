@@ -419,6 +419,20 @@ class TestExpiringListScope:
                 AsyncMock(return_value={holder: {"interior firefighter"}}),
             ),
             patch.object(service, "_resolve_names", AsyncMock(return_value=no_names)),
+            # Both are on the roster; only the requirement tells them apart.
+            patch.object(
+                service,
+                "list_subjects",
+                AsyncMock(
+                    return_value=ScreeningSubjects(
+                        members=[
+                            ScreeningSubject(id=holder, name="Holder"),
+                            ScreeningSubject(id=former, name="Former"),
+                        ],
+                        prospects=[],
+                    )
+                ),
+            ),
         ):
             expiring = await service.get_expiring_soon("org-1", days=60)
 

@@ -2698,14 +2698,17 @@ async def create_facility_access_key(
     key_data: FacilityAccessKeyCreate,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(
-        require_permission("facilities.create", "facilities.edit", "facilities.manage")
+        require_permission("facilities.edit", "facilities.manage")
     ),
 ):
     """
     Create a facility access key
 
+    Issuing a key or door code asks for what revoking one does, not for
+    ``facilities.create``, which cannot list or revoke them.
+
     **Authentication required**
-    **Permissions required:** facilities.create, facilities.edit, or facilities.manage
+    **Permissions required:** facilities.edit or facilities.manage
     """
     service = FacilitiesService(db)
 

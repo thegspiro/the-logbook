@@ -1148,6 +1148,8 @@ class PledgeResponse(PledgeBase):
     organization_id: UUID
     campaign_id: Optional[UUID] = None
     donor_id: Optional[UUID] = None
+    # The donor and notes were withheld: an anonymous gift is behind them.
+    donor_hidden: bool = False
     fulfilled_amount: Decimal = Decimal("0")
     status: PledgeStatusLiteral = "pending"
     last_reminder_sent: Optional[datetime] = None

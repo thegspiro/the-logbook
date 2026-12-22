@@ -2354,7 +2354,9 @@ and must stay removable for privacy, which the permanent audit log is not.
 
 ### Dues Summary
 
-The dues summary provides an overview of collection status across all members:
+The dues summary provides an overview of collection status across all members.
+_(2026-12-22)_ Without permission to manage finances you see the totals for your
+own dues only:
 
 | Metric                | Description                                                               |
 | --------------------- | ------------------------------------------------------------------------- |

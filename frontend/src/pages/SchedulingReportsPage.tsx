@@ -147,6 +147,8 @@ export const SchedulingReportsPage: React.FC = () => {
   const { formatRank } = useRanks();
   const checkPermission = useAuthStore((s) => s.checkPermission);
   const canManageSchedule = checkPermission('scheduling.manage');
+  // Availability is read with the grant that seats members, not the reports'.
+  const canSeeAvailability = checkPermission('scheduling.assign');
   // Bumped when an outside shift is rejected or restored, so the apparatus
   // summary re-reads alongside the hours table.
   const [externalRefreshKey, setExternalRefreshKey] = useState(0);
@@ -399,19 +401,21 @@ export const SchedulingReportsPage: React.FC = () => {
           <Phone className="mr-2 inline-block h-4 w-4" aria-hidden="true" />
           Call Volume
         </button>
-        <button
-          onClick={() => handleTabChange('availability')}
-          role="tab"
-          aria-selected={activeTab === 'availability'}
-          className={`px-4 py-3 text-sm font-medium ${
-            activeTab === 'availability'
-              ? 'border-b-2 border-red-500 text-red-700 dark:text-red-500'
-              : 'text-theme-text-muted hover:text-theme-text-primary'
-          }`}
-        >
-          <Users className="mr-2 inline-block h-4 w-4" aria-hidden="true" />
-          Availability
-        </button>
+        {canSeeAvailability && (
+          <button
+            onClick={() => handleTabChange('availability')}
+            role="tab"
+            aria-selected={activeTab === 'availability'}
+            className={`px-4 py-3 text-sm font-medium ${
+              activeTab === 'availability'
+                ? 'border-b-2 border-red-500 text-red-700 dark:text-red-500'
+                : 'text-theme-text-muted hover:text-theme-text-primary'
+            }`}
+          >
+            <Users className="mr-2 inline-block h-4 w-4" aria-hidden="true" />
+            Availability
+          </button>
+        )}
         <button
           onClick={() => handleTabChange('compliance')}
           role="tab"

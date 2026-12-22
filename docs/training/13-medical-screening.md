@@ -1296,6 +1296,10 @@ frequency)" instead of "Expires _date_". A screening past its due date but
 inside its grace period is listed too _(2026-11-04)_, at the top, reading
 **Past due _n_ days** with **Grace period until _date_**.
 
+_(2026-12-22)_ The list names the same people as the compliance list: current
+members and open applicants. Someone who has left, or an applicant who withdrew
+or was not accepted, is no longer named.
+
 | Icon and colour | When            |
 | --------------- | --------------- |
 | Red             | 7 days or fewer |

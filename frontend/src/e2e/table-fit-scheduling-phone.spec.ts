@@ -3,7 +3,13 @@ import type { Page } from '@playwright/test';
 import { json, signIn, TEST_USER } from './helpers';
 import { TABLE_FIT_VIEWPORTS, expectTableFitsItsCard } from './tableFit';
 
-const PERMISSIONS = [...TEST_USER.permissions, 'scheduling.view', 'scheduling.manage', 'scheduling.reports'];
+const PERMISSIONS = [
+  ...TEST_USER.permissions,
+  'scheduling.view',
+  'scheduling.manage',
+  'scheduling.report',
+  'scheduling.assign',
+];
 
 const MEMBERS = [
   'Alexandra Ayala-Montgomery',

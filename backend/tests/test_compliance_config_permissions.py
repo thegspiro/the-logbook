@@ -1,12 +1,11 @@
 """Permission gates for compliance configuration (incl. admin-hours requirements).
 
 Compliance profiles carry the per-category required admin hours members are
-graded against. Owner decision (2026-08-13): the people who set those rules —
-compliance officers and elected officers (President, Vice President,
-Secretary) — hold compliance.manage, not necessarily settings.manage, so the
-profile endpoints must accept either. The read endpoints the config page loads
-must accept compliance.manage so the same officers can see the current rules,
-without exposing organization-level configuration more widely than that.
+graded against. Owner decision (2026-12-15, CS6-F14): ``compliance.manage``
+owns the settings page, so every endpoint the page calls asks for it and
+nothing else. Before, reading, saving, reporting, emailing and deleting each
+asked for a different pair, and an officer could open a screen whose data or
+buttons were then refused.
 
 (Until 2026-08-24 the risk here was baseline members, who were seeded
 compliance.view; that grant is now officer-only, so these gates guard against
@@ -55,60 +54,18 @@ def _permission_names(handler_name: str) -> set[str]:
         "delete_compliance_profile",
         "update_compliance_config",
         "initialize_compliance_config",
-    ],
-)
-def test_compliance_writes_accept_compliance_manage(handler_name):
-    assert _permission_names(handler_name) == {
-        "settings.manage",
-        "compliance.manage",
-    }
-
-
-@pytest.mark.parametrize(
-    "handler_name",
-    [
         "get_compliance_config",
         "get_available_requirements",
         "get_available_positions",
+        "list_compliance_reports",
+        "get_compliance_report",
+        "generate_compliance_report",
+        "email_compliance_report",
+        "delete_compliance_report",
     ],
 )
-def test_compliance_reads_accept_manage_permissions(handler_name):
-    # compliance.manage is listed on the reads too: manage does not imply view
-    # in this permission model, and a position holding only compliance.manage
-    # passes the write gates but could not hydrate the config page otherwise.
-    assert _permission_names(handler_name) == {
-        "training.manage",
-        "compliance.manage",
-    }
-
-
-def test_report_listing_accepts_officer_view_permissions():
-    # Stored reports contain recipient addresses and generation errors, so the
-    # narrow compliance.view permission must not grant access.
-    assert _permission_names("list_compliance_reports") == {
-        "training.manage",
-        "reports.view",
-    }
-
-
-def test_report_generation_requires_training_manage():
-    # Generating a report returns its full member-level compliance data, so
-    # reports.manage (which only manages saved definitions) is insufficient.
-    assert _permission_names("generate_compliance_report") == {"training.manage"}
-
-
-def test_report_email_accepts_reports_manage():
-    assert _permission_names("email_compliance_report") == {
-        "training.manage",
-        "reports.manage",
-    }
-
-
-def test_report_deletion_accepts_reports_manage():
-    assert _permission_names("delete_compliance_report") == {
-        "settings.manage",
-        "reports.manage",
-    }
+def test_every_endpoint_the_page_calls_asks_for_compliance_manage(handler_name):
+    assert _permission_names(handler_name) == {"compliance.manage"}
 
 
 @pytest.mark.parametrize(

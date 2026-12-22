@@ -6,7 +6,7 @@ checkouts, maintenance, and reporting.
 """
 
 import re
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Iterable
 from datetime import datetime, timezone
 from typing import Annotated, Any, Dict, List, Optional
 from uuid import UUID
@@ -33,6 +33,7 @@ from app.api.dependencies import (
     _has_permission,
     get_current_user,
     require_permission,
+    user_has_permission,
 )
 from app.core.audit import log_audit_event
 from app.core.config import settings
@@ -3129,6 +3130,13 @@ async def get_item_maintenance_history(
     return responses
 
 
+def _hidden_item_types(user: User) -> Iterable[ItemType]:
+    """The item types a gear list leaves out for this caller."""
+    if user_has_permission(user, "inventory.view_medical"):
+        return ()
+    return MEDICAL_ITEM_TYPES
+
+
 @router.get("/maintenance/due", response_model=list[InventoryItemResponse])
 async def get_maintenance_due(
     days_ahead: int = Query(30, ge=1, le=365),
@@ -3138,6 +3146,8 @@ async def get_maintenance_due(
     """
     Get items with maintenance due within specified days
 
+    Medical items are listed only for a holder of inventory.view_medical.
+
     **Authentication required**
     **Requires permission: inventory.view**
     """
@@ -3145,6 +3155,7 @@ async def get_maintenance_due(
     items = await service.get_maintenance_due(
         organization_id=current_user.organization_id,
         days_ahead=days_ahead,
+        exclude_item_types=_hidden_item_types(current_user),
     )
     return items
 
@@ -3158,6 +3169,8 @@ async def get_never_inspected(
     """
     Get active items that need inspecting and have never been inspected
 
+    Medical items are listed only for a holder of inventory.view_medical.
+
     **Authentication required**
     **Requires permission: inventory.view**
     """
@@ -3165,6 +3178,7 @@ async def get_never_inspected(
     return await service.get_never_inspected(
         organization_id=current_user.organization_id,
         limit=limit,
+        exclude_item_types=_hidden_item_types(current_user),
     )
 
 

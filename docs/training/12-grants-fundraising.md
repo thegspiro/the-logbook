@@ -917,15 +917,18 @@ gift is dated the day it was given.
 | Duplicate donors          | The Logbook does not spot duplicates, and they cannot be merged. Search before adding                                                                                                                                                                                                                          |
 | The list cannot be loaded | _(2026-12-01)_ The page says _"The donors could not be loaded."_ with **Try again**, instead of "No donors yet"                                                                                                                                                                                                |
 
-> **Check it yourself (GF2-28): the Zeffy payments list names the
-> payer.** **Grants & Fundraising → Zeffy → Payments** shows each payer's name
-> to anyone with view access, including the payer of a gift marked anonymous.
-> The donation's note also carries the Zeffy tax-receipt address. If your
-> department promises anonymous donors that no member will see their name,
-> keep view access to fundraising to the people who may. The owner decided on
-> 2026-12-16 that the payer and receipt will be hidden on anonymous gifts from
-> view-only members, and the receipt address no longer copied into the note;
-> that is not built yet.
+**What view access hides about an anonymous gift** _(2026-12-22)_. Members with
+view access only see no name behind a gift that is anonymous, or that came from
+a donor marked anonymous, on any of these screens:
+
+- **Donations**: the donor and the gift's notes are withheld.
+- **Pledges**: a pledge that an anonymous gift pays toward, or that an anonymous
+  donor made, reads **Anonymous donor**, and its notes are withheld.
+- **Zeffy → Payments**: the payer reads **Anonymous** and the receipt link is
+  left out.
+
+The Zeffy tax-receipt address is no longer copied into the donation's notes.
+Officers who can manage fundraising still see everything.
 
 ---
 

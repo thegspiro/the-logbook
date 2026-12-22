@@ -348,6 +348,10 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
     checked_out_at?: string;
     duration_minutes?: number;
   } | null>(null);
+  // The server shows attendance to the shift's crew, its officer and scheduling
+  // administrators. Anyone else, and a load that failed, must not read an
+  // empty list as "nobody checked in".
+  const [attendanceKnown, setAttendanceKnown] = useState(false);
   const [allAttendance, setAllAttendance] = useState<
     import('../../modules/scheduling/services/api').ShiftAttendanceRecord[]
   >([]);
@@ -523,7 +527,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
             () => ({ ok: false as const, summaries: [] as ShiftCheckSummary[] })
           ),
           schedulingService.getMyAttendance(shift.id),
-          schedulingService.getShiftAttendance(shift.id).catch(() => []),
+          schedulingService.getShiftAttendance(shift.id).catch(() => null),
           schedulingService.getShift(shift.id).catch(() => null),
           schedulingService.getShiftHandoff(shift.id).catch(() => null),
         ]);
@@ -532,7 +536,8 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
           setEquipmentCheckSummaries(checkData.summaries);
           setChecksUnknown(!checkData.ok);
           setMyAttendance(attendanceData);
-          setAllAttendance(allAttData);
+          setAllAttendance(allAttData ?? []);
+          setAttendanceKnown(allAttData !== null);
           // The detail response is the only one carrying the server's own
           // verdicts — `checkin_open`, `signup_closed_reason` — and this panel
           // prefers them over its local re-derivation wherever it has them.
@@ -1854,7 +1859,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                       "2/3 staffed" — read as though the screen contradicted
                       itself. Each names its own subject now, in the wording the
                       close-out checklist already uses. */}
-                      {(hasStarted || presentCount > 0) && (
+                      {attendanceKnown && (hasStarted || presentCount > 0) && (
                         <span className="text-theme-text-primary">
                           {presentCount} of {activeAssignments.length} crew checked in
                         </span>

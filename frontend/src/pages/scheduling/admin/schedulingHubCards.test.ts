@@ -89,16 +89,18 @@ describe('scheduling hub cards', () => {
     }
   });
 
-  // Everything but the two Inventory cards runs on the one grant, the position
+  // Everything but the two Inventory cards and the reports, which are read
+  // with scheduling.report, runs on the one grant, the position
   // roster included. It briefly accepted the training grants, which made every
   // gate above it widen to match and opened the Administration section for a
   // viewer with one card in it.
-  it('gates every scheduling card on scheduling.manage', () => {
+  it('gates every scheduling card but the reports on scheduling.manage', () => {
     const ownCards = SCHEDULING_HUB_CARDS.filter((card) => card.requiresModule === 'scheduling');
     expect(ownCards.length).toBeGreaterThan(5);
 
     for (const card of ownCards) {
-      expect(card.permission, `${card.id} does not require scheduling.manage`).toBe('scheduling.manage');
+      const grant = card.id === 'reports' ? 'scheduling.report' : 'scheduling.manage';
+      expect(card.permission, `${card.id} does not require ${grant}`).toBe(grant);
       expect(card.anyPermission, `${card.id} still carries a wider gate`).toBeUndefined();
     }
   });

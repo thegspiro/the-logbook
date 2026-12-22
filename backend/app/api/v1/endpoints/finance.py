@@ -5910,11 +5910,18 @@ async def unwaive_dues(
 async def get_dues_summary(
     schedule_id: Optional[str] = Query(None),
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_permission("finance.view")),
+    current_user: User = Depends(require_permission("finance.view", "finance.manage")),
 ):
+    # The same confinement as the list above, so the totals add up to the rows
+    # beside them.
+    user_id = (
+        None
+        if user_has_permission(current_user, "finance.manage")
+        else str(current_user.id)
+    )
     service = FinanceService(db)
     return await service.get_dues_summary(
-        str(current_user.organization_id), schedule_id
+        str(current_user.organization_id), schedule_id, user_id
     )
 
 

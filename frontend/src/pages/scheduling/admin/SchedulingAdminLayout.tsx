@@ -89,11 +89,9 @@ export const SchedulingAdminLayout: React.FC<{ children: React.ReactNode }> = ({
     <SchedulingAdminShellContext.Provider value={{ canManage, refreshFrame }}>
       <AdminHubFrame
         moduleKey="scheduling"
-        // `/admin-hub/scheduling/summary` resolves the module to
-        // `scheduling.manage`, and so does every wrapped route, so today every
-        // viewer who reaches here holds it. Kept as a guard rather than dropped:
-        // the frame's own docstring is that a hub admitting more than one kind
-        // of administrator must not make this request for the others.
+        // `/admin-hub/scheduling/summary` needs `scheduling.manage`. A holder of
+        // `scheduling.report` alone reaches the reports page inside this header,
+        // and must not have the request made for them.
         summary={canManage}
         title="Scheduling Administration"
         description="Shifts, the crews that fill them, and what needs a decision today"

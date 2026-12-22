@@ -10141,9 +10141,15 @@ class FinanceService:
         return dues
 
     async def get_dues_summary(
-        self, org_id: str, schedule_id: Optional[str] = None
+        self,
+        org_id: str,
+        schedule_id: Optional[str] = None,
+        user_id: Optional[str] = None,
     ) -> dict:
+        """Dues totals for the department, or for ``user_id`` alone."""
         query = select(MemberDues).where(MemberDues.organization_id == org_id)
+        if user_id:
+            query = query.where(MemberDues.user_id == user_id)
         if schedule_id:
             query = query.where(MemberDues.dues_schedule_id == schedule_id)
         result = await self.db.execute(query)

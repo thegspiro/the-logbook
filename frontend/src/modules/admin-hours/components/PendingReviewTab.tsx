@@ -8,6 +8,8 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Check, X, Pencil, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useAdminHoursStore } from '../store/adminHoursStore';
+import { adminHoursEntryService } from '../services/api';
+import { useAuthStore } from '../../../stores/authStore';
 import { formatDuration } from '../utils/formatDuration';
 import { DEFAULT_PAGE_SIZE } from '../../../constants/config';
 import type { AdminHoursEntry, AdminHoursEntryEdit } from '../types';
@@ -34,6 +36,28 @@ const PendingReviewTab: React.FC = () => {
   const editEntry = useAdminHoursStore((s) => s.editEntry);
   const reviewEntry = useAdminHoursStore((s) => s.reviewEntry);
   const bulkApprove = useAdminHoursStore((s) => s.bulkApprove);
+
+  const userId = useAuthStore((s) => s.user?.id);
+  // null until the rule is read, and if it cannot be: the server still
+  // decides, and says why when it refuses.
+  const [selfApprovalAllowed, setSelfApprovalAllowed] = useState<boolean | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    const loadRule = async () => {
+      try {
+        const rules = await adminHoursEntryService.getReviewSettings();
+        if (!cancelled) setSelfApprovalAllowed(rules.allowSelfApproval);
+      } catch {
+        if (!cancelled) setSelfApprovalAllowed(null);
+      }
+    };
+    void loadRule();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  const needsAnotherApprover = (entry: AdminHoursEntry): boolean =>
+    selfApprovalAllowed === false && Boolean(userId) && entry.userId === userId;
 
   const [pendingPage, setPendingPage] = useState(0);
   const [selectedEntryIds, setSelectedEntryIds] = useState<Set<string>>(new Set());
@@ -85,7 +109,8 @@ const PendingReviewTab: React.FC = () => {
   // The selection as it stands on screen. An entry approved or rejected on its
   // own leaves the list but not the set, and counting it made the bulk button
   // overstate what it would approve.
-  const selectedIds = allEntries.filter((e) => selectedEntryIds.has(e.id)).map((e) => e.id);
+  const selectableIds = allEntries.filter((e) => !needsAnotherApprover(e)).map((e) => e.id);
+  const selectedIds = selectableIds.filter((id) => selectedEntryIds.has(id));
 
   const runReview = async (action: () => Promise<void>) => {
     if (reviewInFlight.current) return;
@@ -238,10 +263,10 @@ const PendingReviewTab: React.FC = () => {
   };
 
   const toggleSelectAll = () => {
-    if (selectedIds.length === allEntries.length) {
+    if (selectedIds.length === selectableIds.length) {
       setSelectedEntryIds(new Set());
     } else {
-      setSelectedEntryIds(new Set(allEntries.map((e) => e.id)));
+      setSelectedEntryIds(new Set(selectableIds));
     }
   };
 
@@ -256,7 +281,8 @@ const PendingReviewTab: React.FC = () => {
             <label className="text-theme-text-secondary touch:min-h-11 flex cursor-pointer items-center gap-2 text-sm">
               <input
                 type="checkbox"
-                checked={selectedIds.length === allEntries.length && allEntries.length > 0}
+                checked={selectedIds.length === selectableIds.length && selectableIds.length > 0}
+                disabled={selectableIds.length === 0}
                 onChange={toggleSelectAll}
                 className="border-theme-input-border h-4 w-4 rounded-sm"
               />
@@ -424,7 +450,8 @@ const PendingReviewTab: React.FC = () => {
                       <label className="touch-target-phone touch:-m-3 mt-1 cursor-pointer">
                         <input
                           type="checkbox"
-                          checked={selectedEntryIds.has(entry.id)}
+                          checked={selectedIds.includes(entry.id)}
+                          disabled={needsAnotherApprover(entry)}
                           onChange={() => toggleEntrySelection(entry.id)}
                           aria-label={`Select ${entryLabel(entry)}`}
                           className="border-theme-input-border h-4 w-4 rounded-sm"
@@ -448,6 +475,11 @@ const PendingReviewTab: React.FC = () => {
                           <span>{entryMethodLabel(entry.entryMethod)}</span>
                         </div>
                         {entry.description && <p className="text-theme-text-muted mt-1 text-sm">{entry.description}</p>}
+                        {needsAnotherApprover(entry) && (
+                          <p id={`own-entry-${entry.id}`} className="text-theme-text-secondary mt-1 text-sm">
+                            This is your own entry. Another approver must approve it.
+                          </p>
+                        )}
                       </div>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -496,8 +528,9 @@ const PendingReviewTab: React.FC = () => {
                               void handleApprove(entry.id);
                             }}
                             type="button"
-                            disabled={reviewBusy}
+                            disabled={reviewBusy || needsAnotherApprover(entry)}
                             aria-label={`Approve ${entryLabel(entry)}`}
+                            aria-describedby={needsAnotherApprover(entry) ? `own-entry-${entry.id}` : undefined}
                             className="btn-success touch:min-h-11 flex items-center gap-1 px-3 py-1.5 text-sm transition disabled:opacity-50"
                           >
                             <Check className="h-4 w-4" /> Approve

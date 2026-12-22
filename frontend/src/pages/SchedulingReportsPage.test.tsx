@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../test/utils';
 
 const mockGetComplianceReport = vi.fn();
+const withheld = vi.hoisted(() => ({ current: '' }));
 vi.mock('../modules/scheduling/services/api', () => ({
   schedulingService: {
     getMemberHoursReport: vi
@@ -20,8 +21,8 @@ vi.mock('../modules/scheduling/services/api', () => ({
 vi.mock('../hooks/useRanks', () => ({ useRanks: () => ({ formatRank: (r: string) => r, ranks: [], loading: false }) }));
 vi.mock('../hooks/useTimezone', () => ({ useTimezone: () => 'America/Chicago' }));
 vi.mock('../stores/authStore', () => ({
-  useAuthStore: (selector?: (s: { checkPermission: () => boolean }) => unknown) => {
-    const state = { checkPermission: () => true };
+  useAuthStore: (selector?: (s: { checkPermission: (permission: string) => boolean }) => unknown) => {
+    const state = { checkPermission: (permission: string) => permission !== withheld.current };
     return selector ? selector(state) : state;
   },
 }));
@@ -48,6 +49,7 @@ const requirement = (overrides: Record<string, unknown>) => ({
 });
 
 beforeEach(() => {
+  withheld.current = '';
   mockGetComplianceReport.mockReset();
   mockGetComplianceReport.mockResolvedValue({
     requirements: [
@@ -63,6 +65,19 @@ beforeEach(() => {
     ],
     reference_date: '2026-09-29',
     total_requirements: 2,
+  });
+});
+
+describe('SchedulingReportsPage tabs', () => {
+  it('offers Availability only with the grant its report is read with', () => {
+    const { unmount } = renderWithRouter(<SchedulingReportsPage />);
+    expect(screen.getByRole('tab', { name: /Availability/ })).toBeInTheDocument();
+    unmount();
+
+    withheld.current = 'scheduling.assign';
+    renderWithRouter(<SchedulingReportsPage />);
+    expect(screen.queryByRole('tab', { name: /Availability/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /Coverage/ })).toBeInTheDocument();
   });
 });
 

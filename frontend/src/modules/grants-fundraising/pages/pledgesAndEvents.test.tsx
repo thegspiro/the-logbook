@@ -145,6 +145,14 @@ describe('PledgesPage', () => {
     expect(within(row).getByText('Dec 31, 2026')).toBeInTheDocument();
   });
 
+  it('says a withheld donor is anonymous, not missing', async () => {
+    listPledges.mockResolvedValue([pledge({ donorId: null, donorHidden: true })]);
+    renderPage(<PledgesPage />);
+
+    expect(await screen.findByRole('row', { name: /Anonymous donor/ })).toBeInTheDocument();
+    expect(screen.queryByText('No donor on file')).not.toBeInTheDocument();
+  });
+
   it('filters by status on the server', async () => {
     const user = userEvent.setup();
     renderPage(<PledgesPage />);

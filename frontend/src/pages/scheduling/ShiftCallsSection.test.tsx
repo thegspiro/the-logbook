@@ -332,6 +332,15 @@ describe('ShiftCallsSection — a load that failed', () => {
     expect(await screen.findByText(/calls could not be loaded/i)).toBeInTheDocument();
   });
 
+  // Calls are shown to the crew, the shift's officer and scheduling
+  // administrators. For anyone else it is a rule, not a failure to report.
+  it('is left out, without an error, for someone the calls are not shown to', async () => {
+    renderSection({ canManage: false, canLog: true });
+    await waitFor(() => expect(screen.queryByText(/calls/i)).not.toBeInTheDocument());
+    expect(mockGetShiftCalls).toHaveBeenCalledWith('shift-1');
+    expect(mockToastError).not.toHaveBeenCalled();
+  });
+
   // The panel around this section reports the same refusal for the shift. The
   // two toasts share an id so react-hot-toast shows the refusal once.
   it('reports the failure under the shift-wide load toast id', async () => {

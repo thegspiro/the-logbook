@@ -58,8 +58,8 @@ The exemption is set on the member's admin edit page
 ### Compliance profiles come first
 
 Profiles are set under **Training Administration → Compliance Reporting → Configure →
-Profiles** (`/training/compliance-config?tab=profiles`, needs `settings.manage`
-or `compliance.manage`).
+Profiles** (`/training/compliance-config?tab=profiles`, needs
+`compliance.manage`).
 
 - Profiles are tried **highest Priority first**; the first one that matches
   the member is used and the rest are ignored. At equal Priority the older

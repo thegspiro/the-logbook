@@ -472,7 +472,7 @@ const ZeffyPage: React.FC = () => {
                       {payment.paidAt ? formatDateTime(payment.paidAt, tz) : '—'}
                     </td>
                     <td data-label="Payer" className="px-4 py-2">
-                      {payment.payerName ?? '—'}
+                      {payment.payerHidden ? 'Anonymous' : (payment.payerName ?? '—')}
                     </td>
                     <td data-label="Zeffy campaign" className="px-4 py-2">
                       {payment.campaignTitle ?? payment.zeffyCampaignId ?? '—'}

@@ -464,7 +464,7 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
       {
         path: '/training/compliance-config',
         label: 'Compliance settings',
-        anyPermission: ['settings.manage', 'compliance.manage'],
+        permission: 'compliance.manage',
         module: 'training',
       },
       { path: '/training/skills-testing', label: 'Skills testing', module: 'training' },
@@ -605,7 +605,7 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
       {
         path: '/scheduling/admin/reports',
         label: 'Scheduling reports',
-        permission: 'scheduling.manage',
+        permission: 'scheduling.report',
         module: 'scheduling',
       },
       {

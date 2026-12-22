@@ -954,6 +954,8 @@ class TestMembership:
         )
         names = MagicMock()
         names.all.return_value = [("u1", "Jordan", "Avery", None)]
+        prospects = MagicMock()
+        prospects.all.return_value = []
         db = MagicMock()
         db.get = AsyncMock(return_value=None)
         db.execute = AsyncMock(
@@ -961,6 +963,9 @@ class TestMembership:
                 _one(_org()),
                 _scalars([requirement]),
                 _scalars([record]),
+                # Who the roster grades: members, then prospects.
+                names,
+                prospects,
                 names,
             ]
         )

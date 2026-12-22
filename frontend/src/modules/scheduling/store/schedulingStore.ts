@@ -66,6 +66,8 @@ interface SchedulingState {
   // shift can be finalized. Used to tailor the finalize flow (awareness prompt
   // when off, enforcement when on).
   requireEndOfShiftChecks: boolean;
+  /** Outside-department shifts wait for an officer before they count. */
+  externalShiftsRequireApproval: boolean;
   /** 'detailed' | 'count_only' | 'off'. Defaults to 'detailed'. */
   callTrackingMode: string;
   /**
@@ -218,6 +220,7 @@ export const useSchedulingStore = create<SchedulingState>((set, get) => ({
 
   platoonsEnabled: false,
   requireEndOfShiftChecks: false,
+  externalShiftsRequireApproval: false,
   callTrackingMode: 'detailed',
   callTypeLabels: {},
   callTypes: [],
@@ -250,6 +253,7 @@ export const useSchedulingStore = create<SchedulingState>((set, get) => ({
         set({
           platoonsEnabled: settings.platoons_enabled,
           requireEndOfShiftChecks: settings.require_end_of_shift_checks,
+          externalShiftsRequireApproval: settings.external_shifts_require_approval === true,
           // A missing setting means today's behaviour, never 'off'.
           callTrackingMode: settings.call_tracking?.mode || 'detailed',
           callTypeLabels: Object.fromEntries((settings.call_tracking?.call_types ?? []).map((t) => [t.slug, t.label])),
@@ -314,6 +318,7 @@ export const useSchedulingStore = create<SchedulingState>((set, get) => ({
       settingsLoaded: false,
       platoonsEnabled: false,
       requireEndOfShiftChecks: false,
+      externalShiftsRequireApproval: false,
       callTrackingMode: 'detailed',
       callTypeLabels: {},
       callTypes: [],
