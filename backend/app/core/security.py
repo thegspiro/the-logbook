@@ -720,7 +720,9 @@ def normalize_email(value: str) -> str:
 _OPTIONAL_MARKS = (
     ("\u0300", "\u036f"),
     ("\u0591", "\u05c7"),
-    ("\u064b", "\u065f"),
+    # Tanwin, short vowels, shadda and sukun only; maddah and hamza
+    # (U+0653-U+0655) are part of the letter they decompose from.
+    ("\u064b", "\u0652"),
     ("\u0670", "\u0670"),
 )
 
@@ -739,7 +741,7 @@ def canonical_name(value: str) -> str:
     decomposed = unicodedata.normalize("NFKD", value)
     # Only marks that are optional in writing: the Latin/Greek/Cyrillic
     # accents (U+0300-U+036F), Hebrew points (U+0591-U+05C7) and Arabic short
-    # vowels (U+064B-U+065F, U+0670). Other combining marks carry meaning --
+    # vowels (U+064B-U+0652, U+0670). Other combining marks carry meaning --
     # a Devanagari virama changes the consonant -- so dropping them would
     # make two clinics one.
     bare = "".join(

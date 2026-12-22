@@ -805,6 +805,9 @@ class TestTheClinicNameKey:
         assert canonical_name("عيادة النُور") == canonical_name("عيادة النور")
         assert canonical_name("מִרְפָּאָה") == canonical_name("מרפאה")
 
+    def test_a_hamza_is_part_of_its_letter(self):
+        assert canonical_name("عيادة لؤي") != canonical_name("عيادة لوي")
+
     def test_a_mark_that_changes_a_letter_is_kept(self):
         # The Devanagari virama is a combining mark but not an accent.
         assert canonical_name("कर्म क्लिनिक") != canonical_name("करम कलिनिक")
