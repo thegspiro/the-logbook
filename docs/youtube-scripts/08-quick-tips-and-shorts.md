@@ -15187,3 +15187,95 @@ waiting; the other possible confirmers are emailed (`notify_amendment_pending`,
 _Finance duties_), and **Finance > Budget amendments** lists them; corrected.
 Names and amounts are invented. Narration scored 1.00 on all six lines; the
 short runs 49 seconds with the end card.]**
+
+---
+
+## SHORT 8HQ: Proposing New Privacy Wording Doesn't Publish It
+
+**Length:** 53 seconds
+**Extracted From:** Standalone (the handbook's "Changing the wording
+(Officers)", Privacy & Data Rights guide)
+**Audience:** Lieutenants, captains, the secretary and other officers who
+propose wording; the Fire Chief, President and IT Manager who publish it
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, as a lieutenant (**legal.propose** only):
+**Governance → Legal Documents**, the **Privacy Policy** tab, **What members
+see now** ("Oakville Fire Department publishes its own wording, published by
+Pat Lindqvist …"); tap **Propose a revision**.]**
+
+> "A lieutenant wants new privacy wording. In Governance, Legal Documents,
+> choose Propose a revision."
+
+**[0:06 — SCREEN: **Propose a Privacy Policy revision**: **Document text**
+opens filled in with the published wording; "five" is selected and typed over
+with "seven".]**
+
+> "The editor opens with the wording members see today. Change what you need:
+> seven years, not five."
+
+**[0:12 — SCREEN: **Save draft** is refused: under **What does this change,
+and why?** "Say what this revision changes and why." The reason is typed in,
+naming Article IV of the bylaws.]**
+
+> "Saving is refused until you say what this changes and why. Name the bylaw or
+> the law behind it."
+
+**[0:20 — SCREEN: **Save draft** again; the toast "Draft saved. It is not
+public until it is published."; **Proposed revisions (1)**, "Morgan Okafor
+proposed this", with **Edit** and **Discard** but no **Publish**.]**
+
+> "Tap the Save draft button again. It is a proposal now, and not public until
+> it's published."
+
+**[0:27 — SCREEN: **Open /privacy**: the public **Privacy Policy** page still
+reads "Training records are kept for five years …".]**
+
+> "Open the public privacy page. It still says five years."
+
+**[0:33 — SCREEN: The Fire Chief's phone (**legal.publish**): the same
+proposal card, now with **Publish**; tap it. **Publish the Privacy Policy?**
+"Everyone who visits /privacy sees this text immediately. The version
+published now is archived, not deleted." Tap **Publish it**.]**
+
+> "Publishing needs its own permission. The Fire Chief has it. She taps
+> Publish, then Publish it."
+
+**[0:39 — SCREEN: The toast "Privacy Policy published"; **Published
+history**: "Live now — published by Dana Whitfield", "Proposed by Morgan
+Okafor", and below it "Replaced — published by Pat Lindqvist".]**
+
+> "It is live at once. The version it replaced is archived, not deleted."
+
+**[0:44 — SCREEN: **Open /privacy** again: "Training records are kept for
+seven years …".]**
+
+> "And the public privacy page now says seven years."
+
+**Production:** new footage, on a phone. The screen is `LegalDocumentsPage`
+with `RevisionEditorModal` (`/governance/legal`); proposing is `POST
+/legal-documents/revisions` (needs `legal.propose`, `legal.publish` or
+`settings.manage`; body and change note required and not blank, at most ten
+open proposals per member per document), publishing `POST
+/legal-documents/revisions/{id}/publish` (needs `legal.publish` or
+`settings.manage`; only a draft), which archives the live revision and writes
+the text into `settings["legal"]`, the only thing `GET /api/public/v1/legal`
+reads. Nothing stops a publisher from publishing their own proposal; the short
+uses two people to show the split.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8hq-propose-not-publish`). The
+editor's own check refuses the blank reason, so the first **Save draft** sends
+nothing. **Open /privacy** opens a new tab; the capture follows it in the same
+tab so the recording can show the page. The switch to the chief's phone is a
+fresh sign-in, off camera, after the public page. The voice ran "Propose a
+revision" together as "proposal revision", so the hook speaks it with a comma.
+Asserted: exactly two writes, `POST /legal-documents/revisions` with
+`{documentType: "privacy_policy", body, changeNote}` exactly (no effective
+date: none was published, so none is seeded) and `POST
+.../revisions/rev-privacy-seven-years/publish` with no body; the toasts and the
+confirmation word for word; the lieutenant's card offers Edit and no Publish;
+/privacy shows five years before publishing and seven after; no GET is left
+unmocked. The stand-in server applies the endpoint and service rules above.
+The handbook section matched the code and needed no change. Names and the
+department are invented. Narration scored 1.00 on all eight lines; the short
+runs 53 seconds with the end card.]**

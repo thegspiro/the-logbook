@@ -1,0 +1,53 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8HQ",
+  "title": "Proposing New Privacy Wording Doesn't Publish It",
+  "callout": "Governance → Legal Documents → Propose a revision",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "A lieutenant wants new privacy wording. In Governance, Legal Documents, choose Propose a revision.",
+      "speak": "A lieutenant wants new privacy wording. In Governance, Legal Documents, choose Propose, a revision.",
+      "caption": "Legal Documents → Propose a revision"
+    },
+    {
+      "id": "edit",
+      "say": "The editor opens with the wording members see today. Change what you need: seven years, not five.",
+      "caption": "Starts from today's wording"
+    },
+    {
+      "id": "reason",
+      "say": "Saving is refused until you say what this changes and why. Name the bylaw or the law behind it.",
+      "caption": "What does this change, and why? — required"
+    },
+    {
+      "id": "save",
+      "say": "Tap the Save draft button again. It is a proposal now, and not public until it's published.",
+      "caption": "Draft saved · not public"
+    },
+    {
+      "id": "public",
+      "say": "Open the public privacy page. It still says five years.",
+      "caption": "/privacy still shows the old wording"
+    },
+    {
+      "id": "publish",
+      "say": "Publishing needs its own permission. The Fire Chief has it. She taps Publish, then Publish it.",
+      "caption": "Publish → Publish it"
+    },
+    {
+      "id": "history",
+      "say": "It is live at once. The version it replaced is archived, not deleted.",
+      "caption": "Old version archived, not deleted"
+    },
+    {
+      "id": "live",
+      "say": "And the public privacy page now says seven years.",
+      "caption": "/privacy shows the new wording"
+    }
+  ]
+}

@@ -362,6 +362,7 @@ services.
 | 8hn | Set the Dates Before You Mark a Grant Awarded                                          | Standalone    |
 | 8ho | Deleting a Budget Category That's in Use Retires It                                    | Standalone    |
 | 8hp | A Budget Amendment Needs a Second Officer                                              | Standalone    |
+| 8hq | Proposing New Privacy Wording Doesn't Publish It                                       | Standalone    |
 | 15a | Your Skills Test Results Are on My Training Now                                        | Script 15     |
 | 15b | Void, Cancel, Delete — Which One?                                                      | Script 15     |
 | 15c | Deliver a Failure in Person                                                            | Script 15     |

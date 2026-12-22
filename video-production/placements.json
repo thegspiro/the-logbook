@@ -3842,6 +3842,16 @@
       "heading": "### Changing a line's amount: amendments"
     }
   ],
+  "8hq-propose-not-publish": [
+    {
+      "file": "docs/training/17-privacy-data-rights.md",
+      "heading": "### Changing the wording (Officers)"
+    },
+    {
+      "file": "wiki/Module-Governance-Legal.md",
+      "heading": "## How a change reaches the public page"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",
