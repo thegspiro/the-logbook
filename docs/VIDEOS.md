@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-402 videos, 10 with a link.
+403 videos, 10 with a link.
 
 ## Generated so far
 
@@ -310,6 +310,7 @@ YouTube link; an empty one is still to upload.
 - [ ] `8hg-quick-add-vertical.mp4`: Quick Add
 - [ ] `8hh-retake-unlock-vertical.mp4`: Unlocking a Retake
 - [ ] `8hi-paypal-review-queue-vertical.mp4`: Working the Review Queue
+- [ ] `8hk-sign-out-clears-vertical.mp4`: Signing Out on a Shared Station Clears Queued Work
 - [ ] `8i-calendar-feed-vertical.mp4`: Shifts in Your Phone Calendar
 - [ ] `8j-end-of-shift-checks-vertical.mp4`: Require End-of-Shift Checks
 - [ ] `8k-data-export-vertical.mp4`: Download Your Whole Record
@@ -1278,6 +1279,9 @@ YouTube link; an empty one is still to upload.
 - `8hi-paypal-review-queue-vertical.mp4`: Working the Review Queue
   - Placed in [16-integrations.md](../docs/training/16-integrations.md) › Working the Review Queue
   - Placed in [Integration-PayPal.md](../wiki/Integration-PayPal.md) › Payment Outcomes
+- `8hk-sign-out-clears-vertical.mp4`: Signing Out on a Shared Station Clears Queued Work
+  - Placed in [10-mobile-pwa.md](../docs/training/10-mobile-pwa.md) › Signing Out Clears Queued Work
+  - Placed in [Security-Authentication.md](../wiki/Security-Authentication.md) › Offline Queues Belong to the Member Who Queued Them
 - `8i-calendar-feed-vertical.mp4`: Shifts in Your Phone Calendar
   - Placed in [Module-Scheduling.md](../wiki/Module-Scheduling.md) › Member Conveniences and Automation
   - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › Subscribe to your shifts in your calendar

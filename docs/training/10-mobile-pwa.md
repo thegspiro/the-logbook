@@ -791,6 +791,9 @@ with the **X** at its top. See
 
 ### Signing Out Clears Queued Work
 
+<!-- video: 8hk-sign-out-clears-vertical.mp4 -->
+<!-- /video -->
+
 Station computers are shared. Whoever is on duty signs in on the same browser,
 and anything left on the device can be read by the next person. So **signing
 out clears the work stored on the device**:
