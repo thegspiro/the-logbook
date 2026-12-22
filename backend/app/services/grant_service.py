@@ -166,6 +166,18 @@ class GrantService:
         grant_opportunity: Optional[GrantOpportunity] = result.scalar_one_or_none()
         return grant_opportunity
 
+    @staticmethod
+    def _check_opportunity(opportunity: GrantOpportunity) -> None:
+        # The opportunity form refuses both of these (validateOpportunity in
+        # GrantOpportunityFormPage.tsx, same wording); checked here against the
+        # whole row so a direct POST, or a PUT that sends one side, cannot
+        # store a backwards range or a "fixed" deadline with no date.
+        low, high = opportunity.typical_award_min, opportunity.typical_award_max
+        if low is not None and high is not None and high < low:
+            raise ValueError("The largest award cannot be below the smallest.")
+        if opportunity.deadline_type == "fixed" and opportunity.deadline_date is None:
+            raise ValueError("A fixed deadline needs its date.")
+
     async def create_opportunity(
         self, organization_id: str, data: Dict[str, Any], user_id: str
     ) -> GrantOpportunity:
@@ -174,6 +186,7 @@ class GrantService:
             created_by=user_id,
             **data,
         )
+        self._check_opportunity(opportunity)
         self.db.add(opportunity)
         await self.db.flush()
         await self._audit(
@@ -198,6 +211,7 @@ class GrantService:
         if not opportunity:
             return None
         apply_updates(opportunity, data, skip={"organization_id", "id"})
+        self._check_opportunity(opportunity)
         await self.db.flush()
         await reload_updated_at(self.db, opportunity)
         return opportunity
