@@ -4326,6 +4326,30 @@
       "heading": "## Reports"
     }
   ],
+  "8jm-claim-purchase-back": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Paying Yourself Back for a Purchase"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Cash advances and reimbursing a purchase"
+    }
+  ],
+  "8jn-screening-costs": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Screening Costs"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Reports"
+    },
+    {
+      "file": "wiki/Module-Medical-Screening.md",
+      "heading": "### 1. Set up requirements"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

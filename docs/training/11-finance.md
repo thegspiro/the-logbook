@@ -1313,7 +1313,9 @@ If you bought an approved item with your own money, claim it back from the reque
 
 1. Open your purchase request. It must be **Approved**, **Ordered** or **Received**.
 2. Select **Request Reimbursement**.
-3. Enter what you actually paid, the day you paid it, and where. Each field starts from the request's own figures.
+3. Enter what you actually paid, the day you paid it, and where. **What you
+   paid** starts at the request's amount and **Where** at its vendor; **Paid
+   on** starts at today _(corrected 2026-12-22)_.
 4. Select **Start expense report**. A draft expense report opens, charged to the same budget line and carrying the request's receipt.
 5. Check the line and its receipt, then select **Submit for Approval**.
 
@@ -2604,9 +2606,10 @@ no member's name, result or record reaches Finance: only how many visits, when
 and at what price.
 
 - **Expected** is the total. **Booked / due** splits it: booked is screenings
-  already scheduled; due is every current member's next screening and each
-  renewal after it, on the date it falls due. Applicants count only once a
-  screening is booked for them.
+  already scheduled, and visits of the last few months whose bill is still to
+  come; due is every current member's next screening and each renewal after
+  it, on the date it falls due. Applicants count only once a screening is
+  booked for them.
 - Each visit is priced from its requirement: the highest price among the
   member's positions that the requirement prices, otherwise its **Cost per
   visit**.
@@ -2623,7 +2626,8 @@ and at what price.
   visit under Medical Screening."_
 - Two tables follow: by month (**Billed in**, **Booked**, **Due**, **Total**,
   with **Total for the year**) and by requirement (**Requirement**,
-  **Billing**, **Visits**, **Amount**). **Download CSV** downloads it.
+  **Billing**, **Visits**, **Amount**). **Download CSV** downloads the
+  by-month table and its totals; the by-requirement table is not in the file.
 
 **Choosing the budget category.** On **Finance > Settings**, the **Medical
 screening costs** card sets the **Budget category** the report compares with

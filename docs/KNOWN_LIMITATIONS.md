@@ -17112,6 +17112,12 @@ it.
   follow.** A reimbursement request's page reads Finance › Reimbursement
   Requests, a list that needs `finance.request`, `finance.view` or
   `finance.manage`.
+- **The screening costs report compares part of a year with all of it.**
+  **Expected** covers today to the year's end, but **Budget** is the category's
+  whole `amount_budgeted` (`screening_cost_forecast`), with nothing already
+  spent taken off. Mid-year, "Expected costs exceed the budget" can stay silent
+  while the money left is already short. Decide whether to compare with what
+  remains on the category instead.
 - **"Send to the board" says nothing can change while a budget is before the
   board**, but `add_budget_amendment` has no stage check, so an amendment can
   still be entered and confirmed. Decide whether board review should block

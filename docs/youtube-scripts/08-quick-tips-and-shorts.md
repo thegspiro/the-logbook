@@ -19649,3 +19649,203 @@ the one run on the day also takes **Committed** off **Remaining** and counts
 it in **Used**, and the section was corrected with this short. Narration
 scored 1.00 on all seven lines; the short runs 52 seconds with the
 end card.]**
+
+---
+
+## SHORT 8JM: Paying Yourself Back for a Purchase
+
+**Length:** 45 seconds
+**Extracted From:** Standalone (the handbook's "Paying Yourself Back for a
+Purchase", Finance guide)
+**Audience:** Members who buy approved items themselves
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, as a member with **finance.request** only. Their
+own purchase request "Spare battery for the thermal camera", badged
+**Approved**, **Estimated Amount** $189.00, **Vendor** Example Safety Supply,
+its receipt on file, and **Request Reimbursement**.]**
+
+> "Bought an approved item with your own money? Claim it back from your
+> purchase request."
+
+**[0:05 — SCREEN: Tap **Request Reimbursement**. The **Request
+reimbursement** dialog: "If you paid for PR-{year}-0052 yourself, this
+starts an expense report for it, charged to the same budget line…"; **What
+you paid** 189.00, **Paid on** today, **Where** Example Safety Supply.]**
+
+> "Tap Request Reimbursement. It fills in the amount and the vendor from the
+> request."
+
+**[0:09 — SCREEN: **What you paid** changed to 176.40, **Paid on** to two
+days ago, **Where** to Example Hardware Co.]**
+
+> "Enter what you actually paid, $176.40, the day you paid, and where you
+> bought it."
+
+**[0:17 — SCREEN: Tap **Start expense report**; the toast "Expense report
+ER-{year}-0040 started", and the draft report: **Draft**, **Total Amount**
+$176.40, "Reimbursement for purchase request PR-{year}-0052", one line, the
+request's title, "Budget line: Small Tools".]**
+
+> "Tap Start expense report. A draft report opens, charged to the same Small
+> Tools budget line."
+
+**[0:25 — SCREEN: The line's **Receipt**, copied from the request; tap
+**Submit for Approval**.]**
+
+> "The receipt on the request came with it. Check the line, then tap Submit
+> for Approval."
+
+**[0:30 — SCREEN: The toast "Expense report submitted for approval"; the
+badge **Pending Approval** and **Claims back purchase** PR-{year}-0052.]**
+
+> "The report is pending approval, and it links back to the purchase
+> request."
+
+**[0:35 — SCREEN: Tap the link. The request, still **Approved**, with
+**Reimbursement** ER-{year}-0040 (awaiting approval) and no **Request
+Reimbursement** button.]**
+
+> "The request links to the report. Once the report is paid, the request reads
+> Reimbursed."
+
+**Production:** new footage, on a phone, as the member who raised the
+request (**finance.request**). The pages are `PurchaseRequestDetailPage` with
+`ReimbursementClaimDialog`, and `ExpenseReportDetailPage`. **Request
+Reimbursement** shows only to the requester, while the request is Approved,
+Ordered or Received and no live report claims it (`canClaim`). `POST
+/finance/purchase-requests/{id}/reimbursement-report` takes
+`ReimbursementReportCreate` (`amount` above zero to the cent, `date_incurred`,
+`merchant` up to 300) and runs `create_reimbursement_report`: only the
+requester, an open year, a claimable status, no live report, then a draft
+report with one line copied from the request (its title, budget line, fund,
+grant line and receipt). `POST /finance/expense-reports/{id}/submit` takes no
+body and runs `submit_expense_report`, which checks the purchase is still
+claimable.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8jm-claim-purchase-back`). As
+planned. The dialog does not start every field from the request: **Paid on**
+starts at today, while **What you paid** starts at the request's actual
+amount (else its estimate) and **Where** at its vendor. The handbook's step 3
+said each field started from the request and was corrected. The dialog sends
+the chosen day at noon in the department's timezone. The request's receipt
+was uploaded before the short opens, so **Submit for Approval** is enabled.
+Asserted: exactly two writes, in order, both by the member — the claim with
+the body `{"amount": "176.40", "dateIncurred": "<two days ago, 12:00 in the
+department's zone, as UTC>", "merchant": "Example Hardware Co."}` and the
+submit with no body; the dialog's text and starting values, both toasts, the
+copied line and its receipt, **Pending Approval**, **Claims back purchase**
+and **Reimbursement** ER-{year}-0040 (awaiting approval); no GET is left
+unmocked. The stand-in server applies the schema, the service's rules and
+defaults, `reimbursement_links` and the one-step expense-report chain. Names,
+places and amounts are invented. Narration scored 1.00 on all seven lines;
+the short runs 45 seconds with the end card.]**
+
+---
+
+## SHORT 8JN: Forecasting Screening Costs
+
+**Length:** 54 seconds
+**Extracted From:** Standalone (the handbook's "Screening Costs", Finance)
+**Audience:** Treasurers and finance viewers
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, **Finance reports** open on **Budget vs actual**;
+tap the **Screening costs** tab at the end of the strip.]**
+
+> "What will physicals cost this year? Open Finance, then Reports, then
+> Screening costs."
+
+**[0:06 — SCREEN: **Fiscal year** reads FY 2026-27 (the active year); the
+subtitle reads "FY 2026-27: Dec 22, 2026 to Jun 30, 2027".]**
+
+> "It opens on the active fiscal year, and counts from today to the end of
+> that year."
+
+**[0:11 — SCREEN: **Expected** $1,520.00; **Booked / due** $720.00 /
+$800.00.]**
+
+> "Expected is the total. Booked is screenings already scheduled; due is each
+> member's next screening and renewals."
+
+**[0:19 — SCREEN: **Budget** "$2,400.00 in Medical Screenings".]**
+
+> "Under Budget is the year's budget for the category chosen in Finance
+> settings."
+
+**[0:24 — SCREEN: The by-month cards, **Billed in**, **Booked**, **Due**,
+**Total**, each amount with its count of visits: this month's $40.00 (a fit
+test due today), next month's, the month after's $665.00 (two physicals
+booked, billed monthly, and a fit test due), and on down the year.]**
+
+> "By month, each visit lands in the month the clinic bills it: per visit,
+> monthly, or after the quarter ends."
+
+**[0:31 — SCREEN: The last card, marked "After the year ends, not in this
+year's total" ($240.00, one physical due in the year's last month and billed
+the month after); then **Total for the year**: Booked $720.00, Due $800.00,
+Total $1,520.00.]**
+
+> "A bill that falls after the year ends is listed, but left out of this
+> year's total."
+
+**[0:36 — SCREEN: The by-requirement cards: Annual Physical, Monthly, 4
+visits, $1,250.00; Hearing Test, Quarterly, 2, $110.00; SCBA Fit Test, Per
+visit, 4, $160.00.]**
+
+> "By requirement, a visit is priced at the highest of the member's position
+> prices, or the cost per visit."
+
+**[0:43 — SCREEN: The note under the tables: "… No member's name or result
+reaches finance."]**
+
+> "No member's name or result reaches Finance: only how many visits, when, and
+> what they cost."
+
+**Production:** new footage, on a phone, as the Treasurer (`finance.view`).
+The page is `FinanceReportsPage.tsx` at `/finance/reports`, tab **Screening
+costs** (`?report=screening-costs`, component `ScreeningCosts`): the **Fiscal
+year** select starts on the active year (else the first). It reads `GET
+/finance/reports/screening-costs?fiscal_year_id=` (`finance.view`), built by
+`app/services/screening_cost_forecast.py`: the window is the year from today;
+the visits are `MedicalScreeningService.expected_visits` (booked records, and
+each current member's next due screening and renewals; applicants only when
+booked; visits of the last three months still to be billed, as booked); each
+is priced by `visit_cost` (the highest of the member's position prices the
+requirement lists, else its cost per visit) and placed by `billing_date` (per
+visit: that day; monthly: the first of the next month; quarterly: the first
+of the month after its calendar quarter). A bill before the year or before
+this month is dropped, an unpriced visit counted in the warning, and a bill
+after the year ends listed by month but left out of the totals and the
+requirement rows. **Budget** is the chosen category's lines in the year,
+summed, with "Expected costs exceed the budget" when the total is higher. The
+response carries totals by month and by requirement only. Not filmed:
+**Download CSV** (the months only), **Print**, the unpriced warning, the
+over-budget warning, and choosing the category on **Finance > Settings**.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8jn-screening-costs`). The
+narration names no month; the subtitle and the month cards show the render's
+own dates (filmed with today Dec 22, in a July-to-June year). The hook opens
+on Reports and taps the tab rather than narrating a tap ("tap" was heard as
+"tax"), and the budget line says "Under Budget", since on a phone the three
+figures stack rather than sit side by side. Every name, price and amount is
+invented: three requirements (Annual Physical $240.00 per visit, $385.00 for
+a Hazmat Technician, billed monthly; Hearing Test $55.00, quarterly; SCBA Fit
+Test $40.00, per visit), six members behind eleven visits, and a $2,400.00
+Medical Screenings budget, so no over-budget warning shows. Asserted: the
+active year chosen and the single report query `{fiscal_year_id}`; the
+subtitle; Expected, Booked / due and Budget; the after-year-end line; every
+month card against the server's rows; Total for the year; every requirement
+card; the note's text; that the response the page read contains none of the
+six members' names and no key outside the endpoint's schema; no write of any
+kind; no GET left unmocked. The stand-in server applies the endpoint's 422
+and 404 and the forecast's window, pricing, billing-month, after-year-end and
+budget rules above. The handbook said booked is "screenings already
+scheduled" and that **Download CSV** "downloads it"; booked also takes in
+visits already held whose bill is still to come, and the CSV holds the months
+only, so the section was corrected with this short. Re-rendered 2026-12-22
+after the app's own note was corrected (commit 187db26e6e): the film shows,
+and the capture asserts word for word, the corrected note, "Booked is
+screenings already scheduled, or held and not yet billed; due is every current
+member's next screening and renewal, …". Narration scored 1.00 on all eight
+lines; the short runs 54 seconds with the end card.]**
