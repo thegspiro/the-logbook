@@ -14,7 +14,7 @@ import type { FormFieldControlProps } from '../ux/FormField';
 
 interface UploadFolderPickerProps {
   field: FormFieldControlProps;
-  /** A folder id, or '' for General Documents. */
+  /** A folder id, '' for General Documents, or NO_UPLOAD_FOLDER. */
   value: string;
   onChange: (folderId: string) => void;
   /** The folder the page is showing, marked in the list. */
@@ -24,6 +24,10 @@ interface UploadFolderPickerProps {
 }
 
 const SEARCH_FROM = 12;
+
+/** The value while no folder is chosen, kept apart from '' (General Documents)
+ * so an upload is never filed there without the member choosing it. */
+export const NO_UPLOAD_FOLDER = 'none-chosen';
 
 const RESTRICTION: Partial<Record<UploadFolderOption['visibility'], string>> = {
   leadership: 'document managers only',
@@ -59,8 +63,9 @@ export const UploadFolderPicker: React.FC<UploadFolderPickerProps> = ({
   const generalId = options?.find((o) => o.is_default)?.id;
   // The folder on screen was chosen before it was known whether it takes
   // uploads. One that does not, such as a History folder, is dropped here
-  // rather than refused after the file is sent.
-  const unavailable = options !== null && value !== '' && !options.some((o) => o.id === value);
+  // rather than refused after the file is sent, and the member chooses another.
+  const unchosen = value === NO_UPLOAD_FOLDER;
+  const unavailable = options !== null && value !== '' && !unchosen && !options.some((o) => o.id === value);
   useEffect(() => {
     if (unavailable) onUnavailable();
   }, [unavailable, onUnavailable]);
@@ -93,6 +98,11 @@ export const UploadFolderPicker: React.FC<UploadFolderPickerProps> = ({
         onChange={(e) => onChange(e.target.value)}
         className="form-input"
       >
+        {unchosen && (
+          <option value={NO_UPLOAD_FOLDER} disabled>
+            Choose a folder…
+          </option>
+        )}
         {/* The server files an upload with no folder into General Documents. */}
         <option value="">General Documents (default)</option>
         {options === null && currentFolder && <option value={currentFolder.id}>{currentFolder.name} (current)</option>}
@@ -102,6 +112,11 @@ export const UploadFolderPicker: React.FC<UploadFolderPickerProps> = ({
           </option>
         ))}
       </select>
+      {unchosen && currentFolder && (
+        <p role="status" className="text-theme-text-secondary text-sm">
+          {`${currentFolder.name} does not take uploads. Choose another folder.`}
+        </p>
+      )}
       <p id={hintId} role="status" className="text-theme-text-muted text-xs">
         {term && `${shown.length} of ${listed.length} folders match.`}
       </p>

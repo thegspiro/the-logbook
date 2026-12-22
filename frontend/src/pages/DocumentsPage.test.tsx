@@ -646,6 +646,31 @@ describe('DocumentsPage', () => {
     expect(screen.getByRole('combobox', { name: 'Folder' })).toHaveValue('f1');
   });
 
+  it('files nothing until a folder is chosen when the one on screen takes no uploads', async () => {
+    mockGetUploadFolders.mockResolvedValue([
+      { id: 'g', path: 'General Documents', visibility: 'organization', is_default: true },
+    ]);
+    mockUploadDocument.mockResolvedValue({});
+    const user = userEvent.setup();
+    renderWithRouter(<DocumentsPage />);
+    await user.click(await screen.findByRole('button', { name: /sops/i }));
+    await user.click(screen.getByRole('button', { name: /upload document/i }));
+    const dialog = screen.getByRole('dialog', { name: 'Upload Document' });
+    expect(await within(dialog).findByText('SOPs does not take uploads. Choose another folder.')).toBeInTheDocument();
+
+    await user.upload(
+      within(dialog).getByLabelText(/file/i, { selector: 'input[type="file"]' }),
+      new File(['x'], 'a.pdf')
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Upload' }));
+    expect(within(dialog).getByText('Choose the folder to file this in.')).toBeInTheDocument();
+    expect(mockUploadDocument).not.toHaveBeenCalled();
+
+    await user.selectOptions(within(dialog).getByRole('combobox', { name: 'Folder' }), '');
+    await user.click(within(dialog).getByRole('button', { name: 'Upload' }));
+    await waitFor(() => expect(mockUploadDocument).toHaveBeenCalled());
+  });
+
   it('keeps the folder selected when only its documents fail to load', async () => {
     const user = userEvent.setup();
     mockGetDocuments.mockRejectedValue(new Error('documents unavailable'));

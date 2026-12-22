@@ -212,6 +212,21 @@ class TestRoomLocationsFollowTheFacility:
         assert location.name == "Bay 1 — Headquarters"
         assert location.address == "1 Main St"
 
+    async def test_a_name_longer_than_a_building_column_still_saves(
+        self, db_session, scene
+    ):
+        org, facility, user, _ = scene
+        location = await self._room_location(db_session, scene)
+        long_name = "Station " + "x" * 150
+
+        renamed = await FacilitiesService(db_session).update_facility(
+            facility.id, FacilityUpdate(name=long_name), org.id, user.id
+        )
+        await db_session.refresh(location)
+
+        assert renamed.name == long_name
+        assert location.building == long_name[:100]
+
     async def test_archiving_stops_offering_them_and_restoring_brings_them_back(
         self, db_session, scene
     ):

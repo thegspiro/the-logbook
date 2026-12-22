@@ -613,6 +613,8 @@ A kit must have at least one item.
    required line has one; an optional line left without a pick is not handed
    out _(2026-12-22; before, such a line was skipped without a word and the
    kit still reported success)_.
+   A line for two or more tracked items hands out that many separate units,
+   and the kit is refused when there are not enough.
 5. Select **Issue to _member_**, or **Don't issue** to back out.
 
 Each item in the kit is then given to the member on its own record: tracked

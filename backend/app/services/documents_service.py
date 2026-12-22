@@ -457,6 +457,7 @@ class DocumentsService:
             label="owner",
         )
         await self._settle_access_fields(None, folder_data, organization_id)
+        await self._refuse_second_member_folder(None, folder_data, organization_id)
         folder = DocumentFolder(
             organization_id=organization_id, created_by=created_by, **folder_data
         )
@@ -966,6 +967,7 @@ class DocumentsService:
         await self._settle_access_fields(
             folder, update_data, organization_id, acting_user
         )
+        await self._refuse_second_member_folder(folder, update_data, organization_id)
         access_changed = any(field in update_data for field in _ACCESS_FIELDS)
 
         apply_updates(folder, update_data)
@@ -1188,17 +1190,34 @@ class DocumentsService:
         return folder
 
     async def _refuse_second_member_folder(
-        self, folder: DocumentFolder, owner_user_id: str
+        self,
+        folder: Optional[DocumentFolder],
+        data: Dict[str, Any],
+        organization_id: UUID | str,
     ) -> None:
         """Keep one folder per member under Member Files.
 
         ``ensure_member_folder`` finds a member's own folder by owner, so a
         second one there would take the place of the first or never be opened.
+        Checked on where the save leaves the folder, since one save can both
+        move it there and give it its owner. ``folder`` is None on create.
         """
-        root = await self._peek_members_root(folder.organization_id)
-        if root is None or folder.parent_id != root.id:
+        fields = ("parent_id", "owner_user_id", "visibility")
+        before = {name: getattr(folder, name, None) for name in fields}
+        after = {name: data.get(name, before[name]) for name in fields}
+        if after == before or after["visibility"] != FolderVisibility.OWNER:
             return
-        if await self._peek_member_personal_folder(root.id, owner_user_id):
+        if not after["parent_id"] or not after["owner_user_id"]:
+            return
+        root = await self._peek_members_root(organization_id)
+        if root is None or str(after["parent_id"]) != root.id:
+            return
+        other = await self._peek_member_personal_folder(
+            root.id,
+            str(after["owner_user_id"]),
+            except_folder_id=folder.id if folder is not None else None,
+        )
+        if other is not None:
             raise ValueError(
                 "That member already has a folder in Member Files. Move the "
                 "documents into it instead"
@@ -1250,12 +1269,11 @@ class DocumentsService:
                     and acting_user is not None
                     and _is_full_admin(_get_user_permissions(acting_user))
                 ):
-                    await self._refuse_second_member_folder(folder, value)
-                else:
-                    raise ValueError(
-                        "A member's personal folder opens to that member and "
-                        "full administrators only; its access cannot be changed"
-                    )
+                    continue
+                raise ValueError(
+                    "A member's personal folder opens to that member and "
+                    "full administrators only; its access cannot be changed"
+                )
 
         if "required_permissions" in data:
             permissions = _distinct(data["required_permissions"])
@@ -2386,11 +2404,16 @@ class DocumentsService:
         return document_folder
 
     async def _peek_member_personal_folder(
-        self, members_root_id: str, user_id: str
+        self,
+        members_root_id: str,
+        user_id: str,
+        *,
+        except_folder_id: Optional[str] = None,
     ) -> Optional[DocumentFolder]:
         """Non-locking existence check for one member's own personal folder.
 
-        Used only by ``ensure_member_folder``'s fast path, paired with
+        ``except_folder_id`` leaves out the folder being saved. Otherwise used
+        only by ``ensure_member_folder``'s fast path, paired with
         ``_lock_folder_by_id``. Unlike the members root, a personal folder
         genuinely can be deleted, so a stale "not found" here isn't
         automatically harmless on its own — but it doesn't need to be: it
@@ -2405,7 +2428,7 @@ class DocumentsService:
         onboarding) is the same concurrent-first-access shape as many
         different facilities' folders being created at once.
         """
-        result = await self.db.execute(
+        query = (
             select(DocumentFolder)
             .where(DocumentFolder.parent_id == members_root_id)
             .where(DocumentFolder.owner_user_id == user_id)
@@ -2416,6 +2439,9 @@ class DocumentsService:
             .order_by(DocumentFolder.id)
             .limit(1)
         )
+        if except_folder_id is not None:
+            query = query.where(DocumentFolder.id != except_folder_id)
+        result = await self.db.execute(query)
         document_folder: Optional[DocumentFolder] = result.scalar_one_or_none()
         return document_folder
 

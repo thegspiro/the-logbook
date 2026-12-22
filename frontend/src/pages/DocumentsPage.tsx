@@ -34,7 +34,7 @@ import { useAuthStore } from '../stores/authStore';
 import { useTimezone } from '../hooks/useTimezone';
 import { formatDate } from '../utils/dateFormatting';
 import { asArray } from '../utils/asArray';
-import { UploadFolderPicker } from '../components/documents/UploadFolderPicker';
+import { NO_UPLOAD_FOLDER, UploadFolderPicker } from '../components/documents/UploadFolderPicker';
 import { folderColorClass } from '../components/documents/folderColor';
 import { FolderManageDialog } from '../components/documents/FolderManageDialog';
 import { AdminOnlyFoldersNotice } from '../components/documents/AdminOnlyFoldersNotice';
@@ -380,6 +380,11 @@ const DocumentsPage: React.FC = () => {
       document.getElementById('file-upload')?.focus();
       return;
     }
+    if (uploadForm.folder === NO_UPLOAD_FOLDER) {
+      setUploadErrors({ folder: 'Choose the folder to file this in.' });
+      document.getElementById('upload-folder')?.focus();
+      return;
+    }
     setActionLoading(true);
     setUploadError(null);
     setUploadErrors({});
@@ -507,9 +512,9 @@ const DocumentsPage: React.FC = () => {
   }, [currentFolder]);
 
   /** Not a change the member made, so it does not count as one on close. */
-  const fileInGeneral = useCallback(() => {
-    setUploadForm((prev) => ({ ...prev, folder: '' }));
-    setUploadInitialFolder('');
+  const requireFolderChoice = useCallback(() => {
+    setUploadForm((prev) => ({ ...prev, folder: NO_UPLOAD_FOLDER }));
+    setUploadInitialFolder(NO_UPLOAD_FOLDER);
   }, []);
 
   // Escape, the X and Cancel ask before a dialog with changes is discarded
@@ -1314,7 +1319,7 @@ const DocumentsPage: React.FC = () => {
                               setUploadErrors((prev) => ({ ...prev, folder: undefined }));
                             }}
                             currentFolder={currentFolder ?? null}
-                            onUnavailable={fileInGeneral}
+                            onUnavailable={requireFolderChoice}
                           />
                         )}
                       </FormField>

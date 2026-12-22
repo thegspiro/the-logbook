@@ -173,6 +173,47 @@ class TestReassigningAnOwnerOnlyFolder:
         with pytest.raises(ValueError, match="already has a folder"):
             await self._reassign(db_session, orphan, org, member, admin)
 
+    async def test_nor_by_a_move_into_member_files(self, db_session):
+        org = await _org(db_session)
+        admin = await _user(db_session, org, "*")
+        member = await _user(db_session, org)
+        service = DocumentsService(db_session)
+        own = await service.ensure_member_folder(org.id, member)
+        for owner_id in (None, member.id):
+            folder = await _folder(
+                db_session,
+                org,
+                f"Outside {owner_id}",
+                visibility=FolderVisibility.OWNER,
+                owner_user_id=owner_id,
+            )
+            with pytest.raises(ValueError, match="already has a folder"):
+                await service.update_folder(
+                    folder.id,
+                    org.id,
+                    {"parent_id": own.parent_id, "owner_user_id": member.id},
+                    acting_user=admin,
+                )
+
+    async def test_their_own_folder_can_still_be_edited(self, db_session):
+        org = await _org(db_session)
+        admin = await _user(db_session, org, "*")
+        member = await _user(db_session, org)
+        service = DocumentsService(db_session)
+        own = await service.ensure_member_folder(org.id, member)
+
+        updated = await service.update_folder(
+            own.id,
+            org.id,
+            {
+                "description": "Certificates",
+                "parent_id": own.parent_id,
+                "owner_user_id": member.id,
+            },
+            acting_user=admin,
+        )
+        assert updated.description == "Certificates"
+
 
 @pytest.mark.unit
 class TestAFileThatWillNotDecrypt:

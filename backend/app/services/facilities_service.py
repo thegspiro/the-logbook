@@ -3357,9 +3357,11 @@ class FacilitiesService:
         # The room can change buildings (on its own, or carried along when the
         # room containing it moves); the Location has to follow, or it keeps
         # pointing at the facility the room just left.
+        # locations.building is shorter than a facility's name.
+        building = facility.name[: Location.building.type.length]
         values: dict[str, Any] = {
             "facility_id": facility.id,
-            "building": facility.name,
+            "building": building,
             "floor": str(room.floor) if room.floor is not None else None,
             "room_number": room.room_number,
             "capacity": room.capacity,
@@ -3390,7 +3392,7 @@ class FacilitiesService:
             self.db,
             organization_id,
             await self._room_location_name(room, facility, organization_id),
-            facility.name,
+            building,
             location,
             values,
         )

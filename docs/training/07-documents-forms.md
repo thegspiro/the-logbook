@@ -253,6 +253,8 @@ access** kind; a department can make it required under notification settings.
    used because the box is blank, is shortened to 200, keeping its extension.
 4. Choose the **Folder**. **General Documents (default)** files it into
    General Documents. The folder you have open is offered as **(current)**.
+   If it does not take uploads, as a History folder does not, the window says
+   so and you choose another one before you can upload.
    Every folder you may upload to is listed with its full path, such as
    "SOPs / Engine", and a long list has a **Search folders** box
    _(2026-12-22; before, only the folders on screen were offered)_.
