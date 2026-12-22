@@ -3630,6 +3630,14 @@ repeated failed sign-ins) now shows **Member:** with their username. The
 description no longer carries an internal id; it reads, for example, _"Brute
 force attack targeting one member's account"_.
 
+_(2026-12-22)_ A repeated problem is now one alert with a **Seen:** count
+instead of a new alert each time. When several open alerts share a type, member
+and address, **Resolve all … from this incident** closes them together with one
+note, which is optional. A **Session hijack** alert shows the **Address in
+question**, the **Earlier address** and, when they differ, the two browsers. A
+member only changing network (Wi-Fi to cellular, or a VPN) no longer raises
+one; the change is in the **Audit Log**.
+
 ![A brute-force sign-in alert showing the targeted demo member's username on its Member line](./images/08-191-security-alert-member.png)
 
 _(2026-11-08)_ Connecting, changing or disconnecting an integration records

@@ -13713,7 +13713,25 @@ screen calls these routes today; anyone holding `audit.view` can.
 should skip a new alert while an unresolved one of the same kind is open, and
 the status check should be capped or cached.
 
-✅ **Owner decision 2026-12-15: status reads raise no alerts.** The detectors skip a new alert while an unresolved one of the same kind is open, and the chain check is capped as the weekly report's is. Recorded, not yet built.
+✅ **Owner decision 2026-12-15: status reads raise no alerts.** The detectors skip a new alert while an unresolved one of the same kind is open, and the chain check is capped as the weekly report's is.
+
+✅ **Built 2026-12-22**, with one change the owner approved that day: "the same
+kind" means the same incident (for a hijack, the same sign-in and address), so
+an open alert cannot hide a different member's. A repeat is counted on the open
+alert. The status reads and the manual check verify the newest 200,000 audit
+rows. The manual check and the weekly archival task, which walks the whole
+chain, file the tampering alert; the reads do not.
+
+### Session-hijack alerts — what is only logged (owner decision 2026-12-22)
+
+An address change is written to the audit log (`session_network_changed`) and
+raises no alert, because a phone leaving Wi-Fi and a VPN switching on look the
+same as a stolen cookie. A CRITICAL alert needs a different browser or device
+at another address, or both addresses staying in use (three returns within
+five minutes). **Accepted:** somebody using a copied sign-in with the same
+kind of browser is only logged if the member has stopped using the app, or if
+they use it only briefly. A different browser at the _same_ address, for
+example on the station's own network, is not flagged either.
 
 ### SEC2-12 — Audit-log paging repeats a row
 

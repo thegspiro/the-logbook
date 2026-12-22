@@ -10,6 +10,8 @@ Comprehensive security monitoring with:
 - Brute force detection
 """
 
+import copy
+import hashlib
 import json
 import secrets
 from collections import defaultdict
@@ -17,22 +19,49 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime, timedelta, timezone
 from enum import Enum
 from ipaddress import ip_address, ip_network
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 from loguru import logger
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.audit import log_audit_event, verify_audit_log_integrity
+from app.core.audit import (
+    INTEGRITY_ROW_LIMIT,
+    log_audit_event,
+    recent_window_start,
+    verify_audit_log_integrity,
+)
 from app.core.constants import AUDIT_EVENT_LOGIN_FAILED
 from app.core.utils import utc_isoformat
 from app.models.audit import AuditLog
 from app.models.security_alert import SecurityAlertRecord
+from app.models.user import Session as UserSession
 from app.models.user import User
+from app.services.sign_in_tracker import (
+    REASON_BOTH_ADDRESSES_IN_USE,
+    REASON_DIFFERENT_BROWSER,
+    Observation,
+    SignInTracker,
+    describe_browser,
+    network_key,
+)
+from app.utils.user_agent import classify_user_agent
 
 # Outcomes of an acknowledge/resolve call that found the alert.
 ALERT_ACTION_DONE = "done"
 ALERT_ACTION_ALREADY = "already"
+
+# What _add_alert did with an alert.
+ALERT_STORED_NEW = "new"
+ALERT_STORED_ESCALATED = "escalated"
+ALERT_STORED_REPEAT = "repeat"
+
+_HIJACK_REASON_TEXT = {
+    REASON_DIFFERENT_BROWSER: (
+        "it is being used from another address by a different browser or device"
+    ),
+    REASON_BOTH_ADDRESSES_IN_USE: "two addresses keep using it at the same time",
+}
 
 # Filters accepted by get_recent_alerts(state=...).
 ALERT_STATES = ("open", "unacknowledged", "acknowledged", "resolved")
@@ -80,6 +109,11 @@ class SecurityAlert:
     details: Dict[str, Any] = field(default_factory=dict)
     acknowledged: bool = False
     resolved: bool = False
+    # What makes two alerts the same incident. While one with this key is
+    # unresolved a repeat is counted on it instead of filed again. It must
+    # name everything that would make a second alert a different problem:
+    # one open alert must never hide another member's.
+    incident_key: Optional[str] = None
 
     def to_audit_data(self) -> Dict[str, Any]:
         """The alert as JSON-safe audit data.
@@ -109,11 +143,25 @@ class AnomalyThresholds:
 
     # Session anomalies
     concurrent_sessions: int = 3
-    session_ip_changes: int = 2
 
     # Access anomalies
     permission_denied_per_hour: int = 20
     admin_actions_per_hour: int = 50
+
+
+def _incident_key(*parts: Optional[str]) -> str:
+    """A short stable key; hashed so its length never depends on the parts."""
+    joined = json.dumps([str(p) if p is not None else None for p in parts])
+    return hashlib.sha256(joined.encode()).hexdigest()[:32]
+
+
+def _hijack_incident_key(session_id: str, suspect_ip: str) -> str:
+    return _incident_key("session_hijack", session_id, network_key(suspect_ip))
+
+
+def _hijack_description(reasons: Iterable[str]) -> str:
+    why = ", and ".join(_HIJACK_REASON_TEXT[r] for r in reasons)
+    return f"Someone else may be using this member's sign-in: {why}."
 
 
 class SecurityMonitoringService:
@@ -139,21 +187,7 @@ class SecurityMonitoringService:
         self.thresholds = AnomalyThresholds()
         self.alerts: List[SecurityAlert] = []
         self._login_attempts: Dict[str, List[datetime]] = defaultdict(list)
-        self._session_ips: Dict[str, List[Tuple[str, datetime]]] = defaultdict(list)
-        # The trusted comparison baseline for detect_session_hijack, kept
-        # separate from _session_ips (below). _session_ips is the full
-        # observed-IP log (audit/forensics, every request incl. attacker
-        # ones); this dict holds only the single IP/timestamp a hijack
-        # decision is actually made against, and it is deliberately NOT
-        # updated to an IP that itself just triggered an alert (Codex, PR
-        # #2132, round 6 — see the comment in detect_session_hijack). Its
-        # stored timestamp IS refreshed on every call, alert or not, so
-        # that the 5-minute leniency check measures time since this
-        # session was last evaluated, not time since the trusted IP's
-        # original confirmation (Codex, PR #2132, round 7 — same method).
-        self._session_trusted_ip: Dict[str, List[Tuple[str, datetime]]] = defaultdict(
-            list
-        )
+        self._sign_ins: Dict[str, SignInTracker] = {}
         self._data_transfers: Dict[str, List[Tuple[int, datetime]]] = defaultdict(list)
         self._api_calls: Dict[str, List[datetime]] = defaultdict(list)
         self._external_endpoints: set = set()
@@ -204,7 +238,7 @@ class SecurityMonitoringService:
         self._last_eviction: float = 0.0
 
     def _enforce_key_caps(self) -> None:
-        """Hard-cap every tracker (four dicts plus the endpoint set).
+        """Hard-cap every tracker (the dicts plus the endpoint set).
 
         The time-based sweep below is throttled to once/60s and only drops keys
         older than the window, so a burst of many distinct attacker-controlled
@@ -215,7 +249,9 @@ class SecurityMonitoringService:
         at a time (see ``_EVICTION_TARGET_RATIO``).
         """
 
-        def _last_ts(entries: list) -> datetime:
+        def _last_ts(entries: Any) -> datetime:
+            if isinstance(entries, SignInTracker):
+                return entries.last_seen
             if not entries:
                 return datetime.min.replace(tzinfo=timezone.utc)
             last = entries[-1]
@@ -223,13 +259,13 @@ class SecurityMonitoringService:
             return ts
 
         target_keys = int(self._MAX_TRACKING_KEYS * self._EVICTION_TARGET_RATIO)
-        for tracker in (
+        trackers: Tuple[Dict[str, Any], ...] = (
             self._api_calls,
             self._login_attempts,
-            self._session_ips,
-            self._session_trusted_ip,
+            self._sign_ins,
             self._data_transfers,
-        ):
+        )
+        for tracker in trackers:
             if len(tracker) > self._MAX_TRACKING_KEYS:
                 evict_count = len(tracker) - target_keys
                 for key in sorted(tracker, key=lambda k: _last_ts(tracker[k]))[
@@ -285,17 +321,10 @@ class SecurityMonitoringService:
             if not entries or entries[-1] < cutoff:
                 del self._login_attempts[key]
 
-        # Evict _session_ips keys with no recent entries
-        for key in list(self._session_ips):
-            ip_entries = self._session_ips[key]
-            if not ip_entries or ip_entries[-1][1] < cutoff:
-                del self._session_ips[key]
-
-        # Evict _session_trusted_ip keys with no recent entries
-        for key in list(self._session_trusted_ip):
-            trusted_entries = self._session_trusted_ip[key]
-            if not trusted_entries or trusted_entries[-1][1] < cutoff:
-                del self._session_trusted_ip[key]
+        # Evict sign-ins nobody has used recently
+        for key in list(self._sign_ins):
+            if self._sign_ins[key].last_seen < cutoff:
+                del self._sign_ins[key]
 
         # Evict _data_transfers keys with no recent entries
         day_cutoff = datetime.now(timezone.utc) - timedelta(days=2)
@@ -344,12 +373,14 @@ class SecurityMonitoringService:
         self,
         db: AsyncSession,
         alert: SecurityAlert,
-    ) -> None:
-        """Add alert to in-memory cache and persist to database."""
-        self.alerts.append(alert)
-        # Trim oldest in-memory alerts to prevent unbounded growth
-        if len(self.alerts) > self._MAX_IN_MEMORY_ALERTS:
-            self.alerts = self.alerts[-self._MAX_IN_MEMORY_ALERTS :]
+    ) -> str:
+        """File an alert, or count it on the open alert for the same incident.
+
+        Returns ``ALERT_STORED_NEW``, ``ALERT_STORED_ESCALATED`` when an open
+        alert gained a new reason or a higher severity, or
+        ``ALERT_STORED_REPEAT``. A write that failed reports as new, so a
+        caller that audits only news still leaves a trace of it.
+        """
         try:
             # Use a savepoint (nested transaction) so a failure persisting
             # this alert rolls back only the alert write, not the caller's
@@ -367,7 +398,7 @@ class SecurityMonitoringService:
                 from app.models.security_alert import ThreatLevel as DBThreatLevel
 
                 # Serialize details — convert non-serializable types
-                serializable_details = {}
+                serializable_details: Dict[str, Any] = {}
                 for k, v in alert.details.items():
                     if isinstance(v, datetime):
                         serializable_details[k] = v.isoformat()
@@ -378,23 +409,132 @@ class SecurityMonitoringService:
 
                 organization_id = await self._resolve_alert_organization(db, alert)
 
-                record = SecurityAlertRecord(
-                    id=alert.id,
-                    alert_type=DBAlertType(alert.alert_type.value),
-                    threat_level=DBThreatLevel(alert.threat_level.value),
-                    timestamp=alert.timestamp,
-                    description=alert.description,
-                    source_ip=alert.source_ip,
-                    user_id=alert.user_id,
-                    organization_id=organization_id,
-                    details=serializable_details,
-                    acknowledged=alert.acknowledged,
-                    resolved=alert.resolved,
+                if alert.incident_key:
+                    record = await self._open_incident(db, alert, organization_id)
+                    if record is not None:
+                        outcome = self._merge_into_incident(
+                            record, alert, serializable_details
+                        )
+                        await db.flush()
+                        return outcome
+                    serializable_details["incident_key"] = alert.incident_key
+                    serializable_details["occurrences"] = 1
+
+                db.add(
+                    SecurityAlertRecord(
+                        id=alert.id,
+                        alert_type=DBAlertType(alert.alert_type.value),
+                        threat_level=DBThreatLevel(alert.threat_level.value),
+                        timestamp=alert.timestamp,
+                        description=alert.description,
+                        source_ip=alert.source_ip,
+                        user_id=alert.user_id,
+                        organization_id=organization_id,
+                        details=serializable_details,
+                        acknowledged=alert.acknowledged,
+                        resolved=alert.resolved,
+                    )
                 )
-                db.add(record)
                 await db.flush()
         except Exception as e:
             logger.warning(f"Failed to persist security alert {alert.id}: {e}")
+
+        self.alerts.append(alert)
+        # Trim oldest in-memory alerts to prevent unbounded growth
+        if len(self.alerts) > self._MAX_IN_MEMORY_ALERTS:
+            self.alerts = self.alerts[-self._MAX_IN_MEMORY_ALERTS :]
+        return ALERT_STORED_NEW
+
+    async def _open_incident(
+        self,
+        db: AsyncSession,
+        alert: SecurityAlert,
+        organization_id: Optional[str],
+    ) -> Optional[SecurityAlertRecord]:
+        """The unresolved alert for the same incident, locked, if there is one.
+
+        Found by a plain read and only then locked by primary key. A locking
+        search that matched nothing would take gap locks, and two of those
+        followed by two inserts deadlock — which on the sign-in path would
+        roll back the failed-attempt count along with the alert. The price is
+        that two first alerts at the same instant can both be filed.
+        """
+        from app.models.security_alert import AlertType as DBAlertType
+
+        # None is the platform's own alerts, not "any department".
+        found = (
+            await db.execute(
+                select(SecurityAlertRecord.id)
+                .where(
+                    SecurityAlertRecord.organization_id.is_not_distinct_from(
+                        organization_id
+                    ),
+                    SecurityAlertRecord.alert_type
+                    == DBAlertType(alert.alert_type.value),
+                    SecurityAlertRecord.resolved.is_(False),
+                    SecurityAlertRecord.details["incident_key"].as_string()
+                    == alert.incident_key,
+                )
+                .order_by(SecurityAlertRecord.timestamp)
+                .limit(1)
+            )
+        ).scalar_one_or_none()
+        if found is None:
+            return None
+        record: Optional[SecurityAlertRecord] = (
+            await db.execute(
+                select(SecurityAlertRecord)
+                .where(
+                    SecurityAlertRecord.id == found,
+                    SecurityAlertRecord.organization_id.is_not_distinct_from(
+                        organization_id
+                    ),
+                )
+                .with_for_update()
+                .execution_options(populate_existing=True)
+            )
+        ).scalar_one_or_none()
+        # An officer may have resolved it between the two reads.
+        return None if record is None or record.resolved else record
+
+    @staticmethod
+    def _merge_into_incident(
+        record: SecurityAlertRecord,
+        alert: SecurityAlert,
+        new_details: Dict[str, Any],
+    ) -> str:
+        from app.models.security_alert import ThreatLevel as DBThreatLevel
+
+        details = copy.deepcopy(record.details or {})
+        occurrences = int(details.get("occurrences") or 1) + 1
+        old_reasons = details.get("reasons") or []
+        reasons = [
+            *old_reasons,
+            *(r for r in new_details.get("reasons") or [] if r not in old_reasons),
+        ]
+        details.update(new_details)
+        if reasons:
+            details["reasons"] = reasons
+        details["occurrences"] = occurrences
+        details["last_seen_at"] = alert.timestamp.isoformat()
+        record.details = details
+
+        levels = [level.value for level in ThreatLevel]
+        stored_level = str(getattr(record.threat_level, "value", record.threat_level))
+        more_severe = levels.index(alert.threat_level.value) > levels.index(
+            stored_level
+        )
+        if more_severe:
+            record.threat_level = DBThreatLevel(alert.threat_level.value)
+        if len(reasons) > len(old_reasons) and alert.alert_type == (
+            AlertType.SESSION_HIJACK
+        ):
+            record.description = _hijack_description(reasons)
+        elif alert.alert_type != AlertType.SESSION_HIJACK:
+            record.description = alert.description
+        if more_severe or len(reasons) > len(old_reasons):
+            return ALERT_STORED_ESCALATED
+        return ALERT_STORED_REPEAT
 
     async def analyze_request(
         self,
@@ -451,6 +591,13 @@ class SecurityMonitoringService:
                             "matched_pattern": pattern,
                             "request_path": request_data.get("path", "unknown"),
                         },
+                        incident_key=_incident_key(
+                            "injection",
+                            request_data.get("ip_address"),
+                            user_id,
+                            pattern_type,
+                            request_data.get("path", "unknown"),
+                        ),
                     )
 
                     # Log the alert
@@ -530,6 +677,7 @@ class SecurityMonitoringService:
                     "calls_per_minute": len(calls),
                     "threshold": self.thresholds.api_calls_per_minute,
                 },
+                incident_key=_incident_key("rate_limit", ip, user_id),
             )
             await self._add_alert(db, alert)
             return alert
@@ -626,6 +774,9 @@ class SecurityMonitoringService:
                     "time_window": "1 hour",
                     "threshold": self.thresholds.failed_logins_per_hour,
                 },
+                incident_key=_incident_key(
+                    "brute_force_address", ip, user_id, organization_id
+                ),
             )
 
             await log_audit_event(
@@ -661,6 +812,7 @@ class SecurityMonitoringService:
                         "time_window": "1 hour",
                         "threshold": self.thresholds.failed_logins_per_user,
                     },
+                    incident_key=_incident_key("brute_force_member", user_id),
                 )
 
                 await log_audit_event(
@@ -686,188 +838,155 @@ class SecurityMonitoringService:
         current_ip: str,
         user_agent: str,
         user_id: str,
+        sign_in_ip: Optional[str] = None,
+        sign_in_user_agent: Optional[str] = None,
+        observed_at: Optional[datetime] = None,
     ) -> Optional[SecurityAlert]:
         """
-        Detect potential session hijacking by monitoring IP/UA changes
+        Look for one sign-in being used by two people.
+
+        A move to a new address is audited and nothing more: it is what every
+        phone does leaving Wi-Fi (owner decision 2026-12-22). An alert needs
+        evidence a member's own device does not give; ``sign_in_tracker``
+        says what counts. Repeats are counted on the open alert for the same
+        sign-in and address.
+
+        ``sign_in_ip`` and ``sign_in_user_agent`` are what the session row
+        recorded at sign-in, so the comparison survives a restart and agrees
+        between workers. ``observed_at`` is when the request started.
+
+        Returns the alert when it is new or gained a reason, else ``None``.
         """
         now = datetime.now(timezone.utc)
+        at = observed_at or now
         key = f"session:{session_id}"
 
-        # Get previous session data BEFORE cap enforcement below.
-        # _enforce_key_caps() evicts the least-recently-active keys in
-        # _session_ips, and this exact session can be one of them if it has
-        # gone quiet while the tracker filled up elsewhere. Reading after
-        # eviction would find no prior IP for this session, treat a genuine
-        # hijack as a first-ever observation, silently reset the baseline,
-        # and never fire the alert (Codex, PR #2128, round 3 — a regression
-        # introduced in round 1's commit 3b6b65e4, widened in round 2's
-        # df7438e0, which added the call below).
-        session_data = self._session_ips.get(key, [])
-
-        # The trusted comparison baseline (see _session_trusted_ip's
-        # declaration in __init__) is a *separate* tracker from the full
-        # observed-IP log above, and is read before eviction for the same
-        # reason: it is capped and swept by the same _enforce_key_caps()
-        # call below.
-        trusted_data = self._session_trusted_ip.get(key, [])
-
-        # Called on requests, not logins — detect_brute_force's cap-enforcement
-        # never fires for SSO/OAuth-only orgs, where nothing else bounds this
-        # dict's growth. Hard cap only (cheap), matching detect_brute_force.
-        # Runs after the read above so eviction can never remove the history
-        # this call is about to compare against.
+        # Read, judge and write back with no await in between: requests for
+        # one sign-in arrive in parallel, and an await here would let one
+        # overwrite another's observation. The read comes before the cap is
+        # enforced and the write after it, so eviction can neither hide this
+        # sign-in's history from this call nor drop it before the next.
+        tracker = self._sign_ins.get(key)
         self._enforce_key_caps()
+        if tracker is None:
+            tracker = SignInTracker(
+                origin_network=network_key(sign_in_ip or current_ip),
+                origin_family=classify_user_agent(sign_in_user_agent or user_agent),
+                last_seen=at,
+            )
+        seen = tracker.observe(current_ip, user_agent, at)
+        self._sign_ins[key] = tracker
 
-        alert: Optional[SecurityAlert] = None
-        # Defaults to promoting this call's own IP as the new trusted
-        # baseline -- correct for a first-ever observation, for an IP that
-        # matches the existing baseline (refreshes its timestamp), and for
-        # an IP change slow enough (>= 5 minutes) not to be flagged as
-        # suspicious. The one case that overrides this default, below, is a
-        # hijack alert actually firing.
-        new_trusted_ip = current_ip
-        new_trusted_time = now
+        if seen.suspect_ip is not None:
+            return await self._report_hijack(
+                db, tracker, seen, session_id, user_id, user_agent, now, sign_in_ip
+            )
 
-        if trusted_data:
-            last_ip, last_time = trusted_data[-1]
-
-            # Check if IP changed within a short time (potential hijack)
-            if last_ip != current_ip:
-                time_diff = (now - last_time).total_seconds()
-
-                # IP change within 5 minutes is suspicious
-                if time_diff < 300:
-                    alert = SecurityAlert(
-                        id=secrets.token_hex(16),
-                        alert_type=AlertType.SESSION_HIJACK,
-                        threat_level=ThreatLevel.CRITICAL,
-                        timestamp=now,
-                        description=f"Potential session hijacking: IP changed from {last_ip} to {current_ip}",
-                        source_ip=current_ip,
-                        user_id=user_id,
-                        details={
-                            "session_id": session_id,
-                            "previous_ip": last_ip,
-                            "current_ip": current_ip,
-                            "time_since_last_request": time_diff,
-                        },
-                    )
-
-                    # Do NOT promote the alerting IP to "trusted". Round 5
-                    # (commit 90e373cc) made the tracker write unconditional
-                    # -- including on the alert path -- to fix a real bug
-                    # (see the comment below), but it wrote `current_ip`
-                    # itself back as the new baseline. That silently
-                    # laundered the attacker's IP into the session's known-
-                    # good history: the very next request from that same
-                    # attacker IP then matched "an IP already seen for this
-                    # session" and fired no alert at all, so an ongoing
-                    # hijack was detected exactly once. Keeping the baseline
-                    # at the pre-alert IP (instead of the default set above)
-                    # means the same attacker IP keeps tripping the alert on
-                    # every subsequent request, until a genuinely different,
-                    # non-suspicious observation (a slow IP change, or the
-                    # legitimate IP returning) actually earns the promotion
-                    # (Codex, PR #2132, round 6).
-                    new_trusted_ip = last_ip
-                    # But DO refresh the timestamp to `now`, even though the
-                    # IP is being kept unchanged. Round 6 left this as
-                    # `last_time` (the timestamp of the last CONFIRMED-good
-                    # sighting of `last_ip`), which reads as "when was the
-                    # trusted IP last seen" but is actually consulted by the
-                    # `time_diff < 300` check above as "how long has it been
-                    # since we last evaluated this session" -- and those are
-                    # only the same thing while the session is idle. Under
-                    # sustained attacker traffic they diverge: `last_time`
-                    # stays pinned to the pre-hijack confirmation while real
-                    # wall-clock time keeps advancing on every subsequent
-                    # attacker call, so eventually `time_diff` on some later
-                    # attacker call crosses 300s purely because enough time
-                    # has passed since the ORIGINAL legitimate sighting -- not
-                    # because the session went idle -- and the 5-minute
-                    # leniency (meant for "IP changed after a genuine gap in
-                    # activity, probably roaming") wrongly kicks in and
-                    # silently waves the attacker's now-longstanding IP
-                    # through with no alert (Codex, PR #2132, round 7).
-                    #
-                    # Refreshing to `now` here makes the stored timestamp
-                    # mean "the last time this session was evaluated,
-                    # regardless of which IP made that call" -- so the next
-                    # call's `time_diff` measures the gap since THIS call,
-                    # not since the session's last idle period ended. A
-                    # continuously-attacking session therefore never
-                    # accumulates elapsed time toward the leniency window
-                    # (each attacker call keeps the gap tiny), while a
-                    # genuinely idle session (no calls from anyone for 5+
-                    # minutes) still earns the leniency exactly as before,
-                    # because nothing refreshes the timestamp during a gap
-                    # with no calls at all.
-                    new_trusted_time = now
-
-        # Write the trusted baseline back after cap enforcement (read-before
-        # /write-after-evict, same shape as _session_ips below): a single
-        # entry is enough since only the most recent trusted IP is ever
-        # compared against.
-        self._session_trusted_ip[key] = [(new_trusted_ip, new_trusted_time)]
-
-        # Track this request unconditionally -- including when an alert just
-        # fired above -- built from `session_data` (captured before eviction)
-        # plus this call's own entry, rather than appending to
-        # self._session_ips[key] in place. Two distinct bugs made that the
-        # wrong shape: (1) the old code returned early the moment an alert
-        # fired, skipping this append entirely, so a session's tracker entry
-        # never advanced past its pre-hijack IP; (2) even without that early
-        # return, appending to self._session_ips[key] reads whatever cap
-        # enforcement above left behind, which can be nothing at all if this
-        # key was evicted in the batch. Rebuilding from the pre-eviction
-        # `session_data` and writing the result back is what actually fixes
-        # both: the tracker always ends this call holding a live, current
-        # entry for the session, so the *next* call has a real baseline to
-        # compare against.
-        #
-        # This tracker (the full audit log, unlike _session_trusted_ip above)
-        # always records `current_ip` -- including an attacker's -- because
-        # it exists for forensics: an investigator reviewing a hijacked
-        # session needs to see every IP that touched it, not just the ones
-        # that were never flagged.
-        self._session_ips[key] = (session_data + [(current_ip, now)])[-10:]
-
-        # Both tracker writes above happen BEFORE the alert-dispatch awaits
-        # below, not after -- deliberately, and unlike the two blocks'
-        # position in every revision through round 8. `log_audit_event()`
-        # and `_add_alert()` are real `await` points (DB I/O), and this
-        # method runs on every authenticated request via the ASGI
-        # middleware (security_middleware.py), against the single
-        # module-level `security_monitor` instance. A second concurrent
-        # request for the SAME session_id -- routine for this SPA, which
-        # fires several API calls in parallel on one page load, not just an
-        # attacker replaying a stolen cookie -- can run its own read/decide/
-        # write while this call is suspended mid-await. With the tracker
-        # write sitting *after* the awaits (the old order), that second
-        # call's write would land first and then be silently clobbered by
-        # this call resuming with its own now-stale `new_trusted_ip` /
-        # `new_trusted_time` / `session_data` snapshot -- corrupting the
-        # forensic IP log and, since this call's `now` was captured before
-        # the other call's, potentially moving the trusted baseline's
-        # timestamp backward. Writing first removes the only await between
-        # this call's read and its write, so there is nothing left for a
-        # concurrent call to interleave with (Codex, PR #2132, round 9;
-        # see TestSessionHijackConcurrentInterleaving).
-        if alert is not None:
+        if seen.new_address:
             await log_audit_event(
                 db=db,
-                event_type="session_hijack_suspected",
+                event_type="session_network_changed",
                 event_category="security",
-                severity="critical",
-                event_data=alert.to_audit_data(),
+                severity="info",
+                event_data={
+                    "previous_ip": seen.previous_ip,
+                    "current_ip": current_ip,
+                    "seconds_since_previous_request": seen.seconds_since_previous,
+                    "browser": describe_browser(classify_user_agent(user_agent)),
+                },
                 ip_address=current_ip,
                 user_id=user_id,
                 session_id=session_id,
             )
+        elif seen.from_flagged_address:
+            await self._count_hijack_repeat(
+                db, tracker, session_id, current_ip, user_id, now
+            )
+        return None
 
-            await self._add_alert(db, alert)
-
+    async def _report_hijack(
+        self,
+        db: AsyncSession,
+        tracker: SignInTracker,
+        seen: Observation,
+        session_id: str,
+        user_id: str,
+        user_agent: str,
+        now: datetime,
+        sign_in_ip: Optional[str],
+    ) -> Optional[SecurityAlert]:
+        suspect_ip = str(seen.suspect_ip)
+        alert = SecurityAlert(
+            id=secrets.token_hex(16),
+            alert_type=AlertType.SESSION_HIJACK,
+            threat_level=ThreatLevel.CRITICAL,
+            timestamp=now,
+            description=_hijack_description(seen.reasons),
+            source_ip=suspect_ip,
+            user_id=user_id,
+            details={
+                "session_id": session_id,
+                "previous_ip": seen.established_ip or sign_in_ip,
+                "current_ip": suspect_ip,
+                "sign_in_browser": describe_browser(tracker.origin_family),
+                "reasons": list(seen.reasons),
+            },
+            incident_key=_hijack_incident_key(session_id, suspect_ip),
+        )
+        if REASON_DIFFERENT_BROWSER in seen.reasons:
+            alert.details["current_browser"] = describe_browser(
+                classify_user_agent(user_agent)
+            )
+        # Serializes the find-or-file below across this sign-in's parallel
+        # requests, so one incident files one alert. The session row is the
+        # first thing this transaction reads, so the plain search that follows
+        # takes its snapshot after the lock is granted and sees what the
+        # request ahead of it committed.
+        await db.execute(
+            select(UserSession.id).where(UserSession.id == session_id).with_for_update()
+        )
+        outcome = await self._add_alert(db, alert)
+        if outcome == ALERT_STORED_REPEAT:
+            return None
+        await log_audit_event(
+            db=db,
+            event_type="session_hijack_suspected",
+            event_category="security",
+            severity="critical",
+            event_data=alert.to_audit_data(),
+            ip_address=suspect_ip,
+            user_id=user_id,
+            session_id=session_id,
+        )
         return alert
+
+    async def _count_hijack_repeat(
+        self,
+        db: AsyncSession,
+        tracker: SignInTracker,
+        session_id: str,
+        current_ip: str,
+        user_id: str,
+        now: datetime,
+    ) -> None:
+        """Count another request from an address already under an open alert."""
+        repeat = SecurityAlert(
+            id=secrets.token_hex(16),
+            alert_type=AlertType.SESSION_HIJACK,
+            threat_level=ThreatLevel.CRITICAL,
+            timestamp=now,
+            description="",
+            source_ip=current_ip,
+            user_id=user_id,
+            incident_key=_hijack_incident_key(session_id, current_ip),
+        )
+        organization_id = await self._resolve_alert_organization(db, repeat)
+        record = await self._open_incident(db, repeat, organization_id)
+        if record is None:
+            tracker.clear_flag(current_ip)
+            return
+        self._merge_into_incident(record, repeat, {})
+        await db.flush()
 
     async def detect_data_exfiltration(
         self,
@@ -944,6 +1063,7 @@ class SecurityMonitoringService:
                     "threshold_mb": self.thresholds.large_data_export_mb,
                     "total_24h_mb": total_mb,
                 },
+                incident_key=_incident_key("large_export", user_id, endpoint),
             )
             alerts.append(alert)
 
@@ -962,6 +1082,7 @@ class SecurityMonitoringService:
                     "data_size_bytes": data_size_bytes,
                     "endpoint": endpoint,
                 },
+                incident_key=_incident_key("external_transfer", user_id, destination),
             )
             alerts.append(alert)
 
@@ -982,6 +1103,7 @@ class SecurityMonitoringService:
                     "total_24h_mb": total_mb,
                     "transfer_count": len(transfers),
                 },
+                incident_key=_incident_key("cumulative_export", user_id),
             )
             alerts.append(alert)
 
@@ -1030,43 +1152,50 @@ class SecurityMonitoringService:
         except Exception:
             return True  # Assume external if can't parse
 
-    async def verify_log_integrity(
-        self,
-        db: AsyncSession,
-    ) -> Dict[str, Any]:
+    async def check_recent_log_integrity(self, db: AsyncSession) -> Dict[str, Any]:
+        """Verify the newest ``INTEGRITY_ROW_LIMIT`` audit rows; raise nothing.
+
+        ``complete`` is False when older rows were left out. The weekly
+        archival task still walks the whole chain.
         """
-        Verify audit log integrity and detect tampering
-        """
-        result = await verify_audit_log_integrity(db)
+        start_id = await recent_window_start(db, INTEGRITY_ROW_LIMIT)
+        result = await verify_audit_log_integrity(db, start_id)
+        return {**result, "complete": start_id is None}
 
-        if not result["verified"]:
-            alert = SecurityAlert(
-                id=secrets.token_hex(16),
-                alert_type=AlertType.LOG_TAMPERING,
-                threat_level=ThreatLevel.CRITICAL,
-                timestamp=datetime.now(timezone.utc),
-                description="Audit log tampering detected!",
-                details={
-                    "errors": result["errors"],
-                    "total_checked": result["total_checked"],
-                },
-            )
-
-            await log_audit_event(
-                db=db,
-                event_type="log_tampering_detected",
-                event_category="security",
-                severity="critical",
-                event_data={
-                    "verified": False,
-                    "errors_found": len(result["errors"]),
-                    "details": result["errors"][:10],  # First 10 errors
-                },
-            )
-
-            await self._add_alert(db, alert)
-
-        return result
+    async def report_log_tampering(
+        self, db: AsyncSession, result: Dict[str, Any]
+    ) -> None:
+        """File the alert for a failed chain check, once while it stays open."""
+        if result["verified"]:
+            return
+        alert = SecurityAlert(
+            id=secrets.token_hex(16),
+            alert_type=AlertType.LOG_TAMPERING,
+            threat_level=ThreatLevel.CRITICAL,
+            timestamp=datetime.now(timezone.utc),
+            description="Audit log tampering detected!",
+            details={
+                "errors": result["errors"],
+                "total_checked": result["total_checked"],
+            },
+            # The chain is one per installation, so a broken one is one
+            # incident. The error list is refreshed on every check, so further
+            # damage shows on the open alert.
+            incident_key=_incident_key("audit_chain"),
+        )
+        if await self._add_alert(db, alert) == ALERT_STORED_REPEAT:
+            return
+        await log_audit_event(
+            db=db,
+            event_type="log_tampering_detected",
+            event_category="security",
+            severity="critical",
+            event_data={
+                "verified": False,
+                "errors_found": len(result["errors"]),
+                "details": result["errors"][:10],  # First 10 errors
+            },
+        )
 
     async def detect_privilege_escalation(
         self,
@@ -1101,6 +1230,9 @@ class SecurityMonitoringService:
                     "action": action,
                     "target_resource": target_resource,
                 },
+                incident_key=_incident_key(
+                    "privilege_escalation", user_id, action, target_resource
+                ),
             )
 
             await log_audit_event(
@@ -1122,9 +1254,14 @@ class SecurityMonitoringService:
         self,
         db: AsyncSession,
         organization_id: str,
+        integrity: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         """
         Get current security status and metrics for one organization.
+
+        A read: it reports a broken audit chain and raises no alert for it
+        (SEC2-11). ``integrity`` is a chain check the caller has already run,
+        so that one request never walks the chain twice.
 
         All DB-backed alert/audit counts are scoped to ``organization_id`` so an
         org admin never sees another tenant's incident volume or failed-login
@@ -1174,8 +1311,7 @@ class SecurityMonitoringService:
         )
         unacknowledged = unack_result.scalar() or 0
 
-        # Verify log integrity
-        integrity_result = await self.verify_log_integrity(db)
+        integrity_result = integrity or await self.check_recent_log_integrity(db)
 
         # Failed-login stats from the audit log, scoped by the audit log's
         # organization_id column. Failed attempts against unknown usernames
@@ -1203,6 +1339,7 @@ class SecurityMonitoringService:
             "log_integrity": {
                 "verified": integrity_result["verified"],
                 "total_checked": integrity_result["total_checked"],
+                "complete": integrity_result["complete"],
                 "errors": len(integrity_result.get("errors", [])),
             },
             "alerts": {
@@ -1218,7 +1355,7 @@ class SecurityMonitoringService:
                     for calls in self._api_calls.values()
                     if len(calls) > self.thresholds.api_calls_per_minute
                 ),
-                "tracked_sessions": len(self._session_ips),
+                "tracked_sessions": len(self._sign_ins),
                 "external_endpoints_detected": external_endpoints_count,
             },
             "thresholds": {
@@ -1390,7 +1527,17 @@ class SecurityMonitoringService:
             return None
         if record.resolved:
             return ALERT_ACTION_ALREADY
-        now = datetime.now(timezone.utc)
+        self._mark_resolved(record, username, note, datetime.now(timezone.utc))
+        await db.flush()
+        return ALERT_ACTION_DONE
+
+    def _mark_resolved(
+        self,
+        record: SecurityAlertRecord,
+        username: Optional[str],
+        note: Optional[str],
+        now: datetime,
+    ) -> None:
         if not record.acknowledged:
             record.acknowledged = True
             record.acknowledged_by = username
@@ -1399,13 +1546,90 @@ class SecurityMonitoringService:
         record.resolved_by = username
         record.resolved_at = now
         record.resolution_note = note or None
-        await db.flush()
         for alert in self.alerts:
-            if alert.id == alert_id:
+            if alert.id == record.id:
                 alert.acknowledged = True
                 alert.resolved = True
                 break
-        return ALERT_ACTION_DONE
+
+    async def resolve_related_alerts(
+        self,
+        alert_id: str,
+        organization_id: str,
+        db: AsyncSession,
+        username: Optional[str] = None,
+        note: Optional[str] = None,
+    ) -> List[str]:
+        """Resolve the open alerts that share an alert's type, member and address.
+
+        Returns the ids it resolved, without ``alert_id`` itself. An alert
+        with neither a member nor an address (a broken audit chain) has no
+        related alerts: "same nothing" is not the same incident.
+        """
+        origin = await self._get_org_alert(db, alert_id, organization_id)
+        if origin is None or (origin.user_id is None and origin.source_ip is None):
+            return []
+        records = (
+            (
+                await db.execute(
+                    select(SecurityAlertRecord)
+                    .where(
+                        SecurityAlertRecord.organization_id == organization_id,
+                        SecurityAlertRecord.alert_type == origin.alert_type,
+                        SecurityAlertRecord.user_id.is_not_distinct_from(
+                            origin.user_id
+                        ),
+                        SecurityAlertRecord.source_ip.is_not_distinct_from(
+                            origin.source_ip
+                        ),
+                        SecurityAlertRecord.resolved.is_(False),
+                        SecurityAlertRecord.id != origin.id,
+                    )
+                    .order_by(SecurityAlertRecord.id)
+                    .with_for_update()
+                )
+            )
+            .scalars()
+            .all()
+        )
+        now = datetime.now(timezone.utc)
+        for record in records:
+            self._mark_resolved(record, username, note, now)
+        await db.flush()
+        return [record.id for record in records]
+
+    async def count_related_open(
+        self, db: AsyncSession, organization_id: str
+    ) -> Dict[Tuple[str, Optional[str], Optional[str]], int]:
+        """Open alerts per (type, member, address), for groups of two or more."""
+        rows = (
+            await db.execute(
+                select(
+                    SecurityAlertRecord.alert_type,
+                    SecurityAlertRecord.user_id,
+                    SecurityAlertRecord.source_ip,
+                    func.count(SecurityAlertRecord.id),
+                )
+                .where(
+                    SecurityAlertRecord.organization_id == organization_id,
+                    SecurityAlertRecord.resolved.is_(False),
+                    or_(
+                        SecurityAlertRecord.user_id.is_not(None),
+                        SecurityAlertRecord.source_ip.is_not(None),
+                    ),
+                )
+                .group_by(
+                    SecurityAlertRecord.alert_type,
+                    SecurityAlertRecord.user_id,
+                    SecurityAlertRecord.source_ip,
+                )
+                .having(func.count(SecurityAlertRecord.id) > 1)
+            )
+        ).all()
+        return {
+            (str(getattr(kind, "value", kind)), user_id, source_ip): count
+            for kind, user_id, source_ip, count in rows
+        }
 
 
 def _iso(value: Optional[datetime]) -> Optional[str]:

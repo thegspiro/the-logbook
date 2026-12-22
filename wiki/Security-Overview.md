@@ -68,7 +68,7 @@ Access security monitoring through the API:
 GET  /api/v1/security/status              - Overall security status
 GET  /api/v1/security/alerts              - Recent security alerts
 POST /api/v1/security/alerts/{id}/acknowledge - Acknowledge an alert
-POST /api/v1/security/alerts/{id}/resolve     - Mark alert as resolved (optional {"note": ...})
+POST /api/v1/security/alerts/{id}/resolve     - Mark alert as resolved (optional {"note": ..., "include_related": true})
 GET  /api/v1/security/download-activity       - Recent data exports (route, size, member, IP)
 GET  /api/v1/security/audit-log/integrity     - Verify log integrity
 GET  /api/v1/security/audit-log/status        - Get audit log statistics
@@ -80,18 +80,18 @@ POST /api/v1/security/manual-check              - Trigger manual security check
 
 ### Security Alert Types
 
-| Alert Type               | Threat Level  | Description                         |
-| ------------------------ | ------------- | ----------------------------------- |
-| `brute_force`            | HIGH          | Multiple failed login attempts      |
-| `session_hijack`         | CRITICAL      | Potential session takeover detected |
-| `data_exfiltration`      | HIGH/CRITICAL | Large or suspicious data transfers  |
-| `log_tampering`          | CRITICAL      | Audit log integrity failure         |
-| `anomaly_detected`       | MEDIUM        | Unusual patterns detected           |
-| `unauthorized_access`    | HIGH          | Access to restricted resources      |
-| `privilege_escalation`   | CRITICAL      | Unauthorized permission changes     |
-| `suspicious_activity`    | HIGH          | Injection attempts, etc.            |
-| `external_data_transfer` | CRITICAL      | Data sent to external endpoints     |
-| `rate_limit_exceeded`    | MEDIUM        | Too many requests                   |
+| Alert Type               | Threat Level  | Description                        |
+| ------------------------ | ------------- | ---------------------------------- |
+| `brute_force`            | HIGH          | Multiple failed login attempts     |
+| `session_hijack`         | CRITICAL      | One sign-in used by two people     |
+| `data_exfiltration`      | HIGH/CRITICAL | Large or suspicious data transfers |
+| `log_tampering`          | CRITICAL      | Audit log integrity failure        |
+| `anomaly_detected`       | MEDIUM        | Unusual patterns detected          |
+| `unauthorized_access`    | HIGH          | Access to restricted resources     |
+| `privilege_escalation`   | CRITICAL      | Unauthorized permission changes    |
+| `suspicious_activity`    | HIGH          | Injection attempts, etc.           |
+| `external_data_transfer` | CRITICAL      | Data sent to external endpoints    |
+| `rate_limit_exceeded`    | MEDIUM        | Too many requests                  |
 
 ### Configurable Thresholds
 
@@ -103,7 +103,6 @@ Security monitoring thresholds can be configured:
 | `failed_logins_per_user` | 5       | Max failed logins per user per hour |
 | `api_calls_per_minute`   | 60      | Max API calls per minute            |
 | `large_data_export_mb`   | 50      | Alert threshold for data exports    |
-| `session_ip_changes`     | 2       | Max IP changes per session          |
 
 ---
 
@@ -139,10 +138,16 @@ The system monitors for common attack patterns:
 
 Session hijacking detection through:
 
-- IP address correlation
-- User agent consistency checks
-- Geographic anomaly detection
-- Rapid IP change detection (within 5 minutes)
+- **A different browser or device** using the sign-in from another address
+- **Both addresses staying in use**: three returns to an earlier address within
+  5 minutes
+
+_(2026-12-22)_ Changing network on its own (leaving Wi-Fi, switching a VPN on)
+is recorded in the audit log as `session_network_changed` and raises no alert.
+Each device has its own sign-in, so a member's phone, tablet and laptop on
+different networks are never compared with each other. One incident is one
+alert, which counts how often it was seen. On a VPN, the address shown is the
+VPN's.
 
 ### Brute Force Detection
 

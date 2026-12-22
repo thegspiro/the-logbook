@@ -1554,6 +1554,30 @@ async def log_audit_event(
     )
 
 
+# The most audit rows one interactive or per-week chain check loads. The
+# weekly archival task has no such limit: it is where the whole chain is walked.
+INTEGRITY_ROW_LIMIT = 200_000
+
+
+async def recent_window_start(db: AsyncSession, limit: int) -> int | None:
+    """The id that starts the newest ``limit`` rows, or None if that is all.
+
+    None rather than the first id: a check with no lower bound also verifies
+    that the start of the chain is still there, which a bounded one cannot.
+    """
+    start_id: int | None = (
+        await db.execute(
+            select(AuditLog.id).order_by(AuditLog.id.desc()).offset(limit - 1).limit(1)
+        )
+    ).scalar_one_or_none()
+    if start_id is None:
+        return None
+    older = (
+        await db.execute(select(AuditLog.id).where(AuditLog.id < start_id).limit(1))
+    ).scalar_one_or_none()
+    return start_id if older is not None else None
+
+
 async def verify_audit_log_integrity(
     db: AsyncSession,
     start_id: int | None = None,

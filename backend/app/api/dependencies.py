@@ -572,6 +572,7 @@ async def get_current_user(
     # Cached only here, past every rejection above, so a refusal is never
     # short-circuited into an approval on the second resolution.
     request.state.authenticated_user = user
+    request.state.sign_in = auth_service.sign_in
     # Every event read for the rest of this request applies the restricted
     # audience rule for this member (app/core/event_audience.py).
     set_event_viewer(user)

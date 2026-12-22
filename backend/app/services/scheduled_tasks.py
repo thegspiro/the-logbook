@@ -5141,6 +5141,12 @@ async def run_audit_log_archival(db: AsyncSession) -> Dict[str, Any]:
         integrity_result = await verify_audit_log_integrity(db)
         results["integrity_verified"] = integrity_result["verified"]
         if not integrity_result["verified"]:
+            from app.services.security_monitoring import security_monitor
+
+            # The status reads no longer raise this alert (SEC2-11), so the
+            # scheduled check does: otherwise a broken chain would reach the
+            # alerts screen only when somebody ran a manual check.
+            await security_monitor.report_log_tampering(db, integrity_result)
             results["errors"].extend(
                 [
                     f"Integrity error at log {e['log_id']}: {e['error']}"

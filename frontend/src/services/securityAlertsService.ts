@@ -34,6 +34,11 @@ export interface SecurityAlertRecord {
   resolved_by: string | null;
   resolved_at: string | null;
   resolution_note: string | null;
+  /**
+   * Open alerts sharing this one's type, member and address, itself included.
+   * 0 once it is resolved.
+   */
+  related_open: number;
 }
 
 export interface SecurityAlertCounts {
@@ -105,12 +110,19 @@ export const securityAlertsService = {
     return response.data;
   },
 
-  /** `note` is optional; a blank one is omitted, never sent as "". */
-  async resolveAlert(alertId: string, note?: string): Promise<{ status: string; alert_id: string }> {
+  /**
+   * `note` is optional; a blank one is omitted, never sent as "".
+   * `includeRelated` also resolves the alert's `related_open` group.
+   */
+  async resolveAlert(
+    alertId: string,
+    note?: string,
+    includeRelated = false
+  ): Promise<{ status: string; alert_id: string; resolved_count: number }> {
     const trimmed = note?.trim() || undefined;
-    const response = await api.post<{ status: string; alert_id: string }>(
+    const response = await api.post<{ status: string; alert_id: string; resolved_count: number }>(
       `/security/alerts/${encodeURIComponent(alertId)}/resolve`,
-      trimmed ? { note: trimmed } : {}
+      { ...(trimmed ? { note: trimmed } : {}), ...(includeRelated ? { include_related: true } : {}) }
     );
     return response.data;
   },
