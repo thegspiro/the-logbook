@@ -132,6 +132,17 @@ SUBJECT_SAFE_CATEGORIES: frozenset[str] = frozenset(
         "shift_validation",
         "storefront_admin",
         "weather_alert",
+        # The title of an event or of a department message. Somebody typed
+        # it, so it is not fixed wording; the owner chose to show these
+        # (2026-12-22).
+        "department_message",
+        "event_headcount",
+        "event_reminder",
+        "event_transfer",
+        "event_unfilled_roles",
+        "event_validation",
+        "events",
+        "series_end_reminder",
     }
 )
 
@@ -161,19 +172,11 @@ SUBJECT_HIDDEN_CATEGORIES: frozenset[str] = frozenset(
         "time_off",
         "training_record_update",
         "training_submission_update",
-        # A title somebody typed: an event, a message, a grant task, a budget
-        # line with its amount.
+        # A title somebody typed for a grant task, or a budget line with its
+        # amount.
         "budget_amendment_pending",
         "budget_request_leadership_change",
-        "department_message",
-        "event_headcount",
-        "event_reminder",
-        "event_transfer",
-        "event_unfilled_roles",
-        "event_validation",
-        "events",
         "grant_task_reminder",
-        "series_end_reminder",
         # The subject is passed in from several callers.
         "fiscal_year_close_due",
         "fiscal_year_start_due",
