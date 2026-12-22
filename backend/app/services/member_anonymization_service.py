@@ -43,7 +43,8 @@ docs/COMPLIANCE.md):
   progress), and the mapped_data applicant copies that form-driven
   pipeline steps store in prospect_step_progress.action_result, the
   follow-up forms they were sent, and the applicant copy each election
-  package took (its ballot item, an official election record, is retained).
+  package took, with the coordinator's statement about them on the ballot
+  (the ballot question itself, an official election record, is retained).
 
 - Stored Documents (owner decision 2026-11-23, LIFE-11): the member's
   separation letters in the Member Separations folder are redacted, their
@@ -90,6 +91,7 @@ from app.models.attendance_waiver import (
     AttendanceWaiverRequest,
     AttendanceWaiverRequestAction,
 )
+from app.models.election import Election
 from app.models.event import EventRSVP
 from app.models.forms import FormSubmission
 from app.models.inventory import MemberSizePreferences
@@ -556,6 +558,35 @@ class MemberAnonymizationService:
             "training_record_files_shared_kept": len(shared & uploads),
         }
 
+    async def _clear_ballot_statement(
+        self, package: ProspectElectionPackage, organization_id: str
+    ) -> None:
+        """Drop what the ballot said about the applicant.
+
+        Adding an applicant to a ballot copies the coordinator's statement
+        about them onto the question. The question and its result stay, as the
+        record of the vote; the statement is personal and does not.
+        """
+        if not package.election_id:
+            return
+        election = (
+            await self.db.execute(
+                select(Election)
+                .where(
+                    Election.id == package.election_id,
+                    Election.organization_id == organization_id,
+                )
+                .with_for_update()
+            )
+        ).scalar_one_or_none()
+        if election is None:
+            return
+        items = copy.deepcopy(election.ballot_items or [])
+        for item in items:
+            if item.get("prospect_package_id") == package.id:
+                item["description"] = None
+        election.ballot_items = items
+
     async def _scrub_prospect(self, user: User, token: str) -> dict[str, int]:
         """Scrub the applicant-era copy of the member's PII."""
         result = await self.db.execute(
@@ -732,6 +763,9 @@ class MemberAnonymizationService:
                     ),
                 }
                 package.coordinator_notes = None
+                await self._clear_ballot_statement(
+                    package, str(prospect.organization_id)
+                )
                 config = copy.deepcopy(
                     package.package_config
                     if isinstance(package.package_config, dict)

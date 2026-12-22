@@ -12,12 +12,16 @@ thirds could carry on a plurality.
 
 import uuid
 from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
+from uuid import UUID
 
 import pytest
-from sqlalchemy import text
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.v1.endpoints.elections import update_election
 from app.models.election import Election, ElectionStatus
+from app.schemas.election import BallotItem, ElectionUpdate
 from app.services.membership_pipeline_service import MembershipPipelineService
 
 pytestmark = [pytest.mark.integration]
@@ -280,6 +284,68 @@ class TestSupportingStatementReachesBallot:
                 {"victory_condition": "majority"},
                 package_config={"supporting_statement": "x" * 10_001},
             )
+
+    async def test_it_is_refused_while_the_coordinator_can_still_shorten_it(
+        self, db_session, org_and_admin
+    ):
+        """A ready package has no editor, so a refusal at the ballot is too late."""
+        org_id, admin_id = org_and_admin
+        svc = MembershipPipelineService(db_session)
+        pipeline = await svc.create_pipeline(organization_id=org_id, name="P")
+        prospect = await svc.create_prospect(
+            organization_id=org_id,
+            data={
+                "first_name": "App",
+                "last_name": "Licant",
+                "email": f"a-{_uid()[:8]}@example.com",
+                "pipeline_id": pipeline.id,
+            },
+            created_by=admin_id,
+        )
+        await svc.create_election_package(prospect.id, org_id, created_by=admin_id)
+
+        with pytest.raises(ValueError, match="10,000 characters"):
+            await svc.update_election_package(
+                prospect.id,
+                org_id,
+                {"package_config": {"supporting_statement": "x" * 10_001}},
+                admin_id,
+            )
+        pkg = await svc.get_election_package(prospect.id, org_id)
+        assert pkg.status == "draft"
+
+
+class TestEditingTheBallotKeepsTheApplicant:
+    """Closing the vote finds the applicant through the question's package link,
+    which the ballot editor never sees and so cannot send back."""
+
+    async def test_the_link_survives_a_save_from_the_editor(
+        self, db_session, org_and_admin
+    ):
+        org_id, admin_id = org_and_admin
+        item = await _assigned_item(
+            db_session, org_id, admin_id, {"victory_condition": "majority"}
+        )
+        election = (
+            await db_session.execute(
+                select(Election).where(Election.organization_id == org_id)
+            )
+        ).scalar_one()
+        shown = BallotItem.model_validate(item).model_dump()
+        assert "prospect_package_id" not in shown
+        budget = {"id": "budget", "type": "general_vote", "title": "Budget"}
+
+        await update_election(
+            election_id=UUID(election.id),
+            election_update=ElectionUpdate(ballot_items=[budget, shown]),
+            db=db_session,
+            current_user=SimpleNamespace(id=admin_id, organization_id=org_id),
+        )
+
+        await db_session.refresh(election)
+        assert [
+            (i["id"], i.get("prospect_package_id")) for i in election.ballot_items
+        ] == [("budget", None), (item["id"], item["prospect_package_id"])]
 
 
 class TestStagePercentageMustBeWhole:

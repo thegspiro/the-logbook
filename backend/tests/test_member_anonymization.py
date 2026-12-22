@@ -2,7 +2,7 @@
 
 import copy
 import uuid
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
@@ -11,6 +11,7 @@ from fastapi import HTTPException
 from sqlalchemy import insert, select
 
 from app.api.v1.endpoints import users as users_endpoint
+from app.models.election import Election, ElectionStatus
 from app.models.forms import Form, FormSubmission
 from app.models.inventory import MemberSizePreferences
 from app.models.medical_screening import ScreeningRecord, ScreeningType
@@ -311,6 +312,48 @@ class TestAnonymizeMember:
         assert package.coordinator_notes is None
         assert "supporting_statement" not in package.package_config
         assert package.package_config["recommended_ballot_item"] == {"title": "Approve"}
+
+    async def test_clears_the_statement_copied_onto_the_ballot(self, db_session):
+        org = await _make_org(db_session)
+        user = await _make_departed_member(db_session, org)
+        prospect = ProspectiveMember(
+            organization_id=org.id,
+            first_name="Pat",
+            last_name="Firefighter",
+            email="pat.ballot@example.org",
+            transferred_user_id=user.id,
+        )
+        now = datetime.now(UTC)
+        election = Election(
+            organization_id=org.id,
+            title="Membership Vote",
+            election_type="general",
+            start_date=now - timedelta(days=2),
+            end_date=now - timedelta(days=1),
+            status=ElectionStatus.CLOSED,
+        )
+        db_session.add_all([prospect, election])
+        await db_session.flush()
+        package = ProspectElectionPackage(
+            prospect_id=prospect.id, status="elected", election_id=election.id
+        )
+        db_session.add(package)
+        await db_session.flush()
+        budget = {"id": "budget", "title": "Budget", "description": "For 2027"}
+        question = {
+            "id": "pkg_1",
+            "title": "Approve Pat Firefighter for Regular Membership",
+            "description": "Pat has been a great help",
+            "prospect_package_id": package.id,
+        }
+        election.ballot_items = [budget, question]
+        await db_session.flush()
+
+        await MemberAnonymizationService(db_session).anonymize_member(user)
+        await db_session.flush()
+        await db_session.refresh(election)
+
+        assert election.ballot_items == [budget, {**question, "description": None}]
 
     async def test_scrubs_applicant_screening_and_source_form(self, db_session):
         org = await _make_org(db_session)

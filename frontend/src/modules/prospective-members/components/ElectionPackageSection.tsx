@@ -94,8 +94,8 @@ const ElectionPackageSection: React.FC<ElectionPackageSectionProps> = ({ applica
         supporting_statement: blankToNull(pkgStatement),
       });
       toast.success('Election package saved');
-    } catch {
-      toast.error('Failed to save election package');
+    } catch (error: unknown) {
+      toast.error(getErrorMessage(error, 'Failed to save election package'));
     }
   };
 
@@ -110,8 +110,8 @@ const ElectionPackageSection: React.FC<ElectionPackageSectionProps> = ({ applica
       }
       await submitElectionPackage(applicant.id);
       toast.success('Election package marked as ready for ballot');
-    } catch {
-      toast.error('Failed to submit election package');
+    } catch (error: unknown) {
+      toast.error(getErrorMessage(error, 'Failed to submit election package'));
     } finally {
       setIsSubmittingPackage(false);
     }

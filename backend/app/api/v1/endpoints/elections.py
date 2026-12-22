@@ -2122,6 +2122,28 @@ def _as_update_value(field: str, stored: Any) -> Any:
         return stored
 
 
+def _keep_package_links(
+    items: Optional[List[Any]], stored: Optional[List[Any]]
+) -> None:
+    """Carry each stored question's applicant link onto the submitted ballot.
+
+    ``prospect_package_id`` is how closing the vote finds the applicant it
+    decided. The server sets it when an applicant is added to the ballot and
+    the item schema does not expose it, so a ballot saved from the editor
+    arrives without it: replacing the list as sent left an elected applicant
+    waiting on a vote that had already closed. Matched on the item id and read
+    only from the stored ballot, never from the request.
+    """
+    links = {
+        item.get("id"): item["prospect_package_id"]
+        for item in stored or []
+        if isinstance(item, dict) and item.get("prospect_package_id")
+    }
+    for item in items or []:
+        if item.get("id") in links:
+            item["prospect_package_id"] = links[item["id"]]
+
+
 @router.patch("/{election_id}", response_model=ElectionResponse)
 async def update_election(
     election_id: UUID,
@@ -2456,6 +2478,10 @@ async def update_election(
         and update_data[field] != _as_update_value(field, getattr(election, field))
         for field in service.BALLOT_SHAPE_FIELDS
     )
+
+    # After the comparison above, whose stored side has no links either.
+    if "ballot_items" in update_data:
+        _keep_package_links(update_data["ballot_items"], election.ballot_items)
 
     for field, value in update_data.items():
         if field in ALLOWED_ELECTION_UPDATE_FIELDS:

@@ -750,6 +750,21 @@ def _assert_vote_stage_config(step_type: Any, config: Any) -> None:
         _vote_stage_percentage(config.get("victory_percentage"))
 
 
+def _ballot_statement(config: Optional[Dict[str, Any]]) -> str:
+    """The package's supporting statement, refused if a ballot can't hold it.
+
+    A longer one stored on a ballot would fail every later read of the
+    election, because the response schema has the same limit.
+    """
+    statement = str((config or {}).get("supporting_statement") or "").strip()
+    if len(statement) > BALLOT_ITEM_DESCRIPTION_MAX:
+        raise ValueError(
+            "The supporting statement is longer than the "
+            f"{BALLOT_ITEM_DESCRIPTION_MAX:,} characters a ballot can show"
+        )
+    return statement
+
+
 class MembershipPipelineService:
     """Service for membership pipeline management"""
 
@@ -8629,6 +8644,11 @@ class MembershipPipelineService:
             merged.update(applied["package_config"])
             applied["package_config"] = merged
 
+        # Checked here and not only on the ballot: once the package is ready
+        # its editor is gone, so a refusal at assignment came too late for the
+        # coordinator to shorten the statement.
+        _ballot_statement(applied.get("package_config", pkg.package_config))
+
         apply_updates(pkg, applied, skip=self._ELECTION_PKG_PROTECTED_FIELDS)
 
         await self._log_activity(
@@ -8816,14 +8836,7 @@ class MembershipPipelineService:
         config = pkg.package_config or {}
         recommended = config.get("recommended_ballot_item") or {}
         # What the coordinator wrote for voters, in place of the stock sentence.
-        statement = str(config.get("supporting_statement") or "").strip()
-        if len(statement) > BALLOT_ITEM_DESCRIPTION_MAX:
-            # Stored on the ballot, it would fail every later read of the
-            # election: the response schema holds the same limit.
-            raise ValueError(
-                "The supporting statement is longer than the "
-                f"{BALLOT_ITEM_DESCRIPTION_MAX:,} characters a ballot can show"
-            )
+        statement = _ballot_statement(config)
         if recommended.get("victory_condition"):
             victory_condition = recommended.get("victory_condition")
             victory_percentage = recommended.get("victory_percentage")
