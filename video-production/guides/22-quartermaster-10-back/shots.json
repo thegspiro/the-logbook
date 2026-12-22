@@ -36,7 +36,7 @@
     {
       "id": "nonotice",
       "section": "They didn't tell you",
-      "say": "If there's no notice, go to Members, find their row, and press Return. You'll see everything they have. Tick only what's in the bag. If they only brought back a helmet, just tick the helmet."
+      "say": "If they didn't tell you, go to Members, find their row, and press Return. You'll see everything they have. Tick only what's in the bag. If they only brought back a helmet, just tick the helmet."
     },
     {
       "id": "slow",
