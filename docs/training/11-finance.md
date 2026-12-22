@@ -2097,6 +2097,9 @@ To change a schedule, select it and select **Edit schedule**. Changes affect due
 
 ### Generating Member Dues
 
+<!-- video: 8if-generate-dues-vertical.mp4 -->
+<!-- /video -->
+
 After creating a schedule, you need to generate individual dues records for each member:
 
 1. On the **Finance > Dues** page, select the dues schedule.

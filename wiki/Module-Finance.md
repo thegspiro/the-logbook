@@ -497,6 +497,9 @@ or closes anything.
 <!-- video: 8ic-waive-dues-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 8if-generate-dues-vertical.mp4 -->
+<!-- /video -->
+
 **Finance → Dues** (`finance.manage` for every write): **New schedule** (name,
 amount, frequency, due date, grace period, late fee, fiscal year, the
 membership types it applies to), **Generate dues** for the members it applies
