@@ -139,3 +139,45 @@ class TestStoredShiftTotalReportsLikeItsMinutes:
         stored = round(minutes / 60.0, 2)
 
         assert round_hours_to_quarter(stored) == hours_from_minutes(minutes)
+
+
+class TestCardCheckOutSaysSo:
+    """The card station prints the service's message and nothing else, so a
+    capped check-out has to say it was capped there."""
+
+    async def _tap(self, capped):
+        from unittest.mock import AsyncMock, MagicMock, patch
+
+        from app.services import nfc_tag_service
+        from app.services.nfc_tag_service import NfcCheckInDirection, NfcTagService
+
+        attendance = SimpleNamespace(
+            checked_in_at=datetime(2026, 6, 1, 12, 0, tzinfo=timezone.utc),
+            checked_out_at=None,
+        )
+        record = SimpleNamespace(
+            checked_out_at=datetime(2026, 6, 2, 1, 0, tzinfo=timezone.utc),
+            duration_minutes=780,
+            check_out_capped=capped,
+        )
+        scheduling = MagicMock()
+        scheduling.get_shift_by_id = AsyncMock(return_value=SimpleNamespace(id="s1"))
+        scheduling.get_my_attendance = AsyncMock(return_value=attendance)
+        scheduling.member_check_out = AsyncMock(return_value=(record, None))
+        service = NfcTagService(MagicMock())
+        service._shift_label = AsyncMock(return_value="Engine 1 day shift")
+        with patch.object(
+            nfc_tag_service, "SchedulingService", return_value=scheduling
+        ):
+            return await service._check_in_shift(
+                "org-1", SimpleNamespace(id="u1"), "s1", NfcCheckInDirection.OUT
+            )
+
+    async def test_a_capped_check_out_tells_the_member(self):
+        result = await self._tap(capped=True)
+        assert "one hour after the shift ended" in result["message"]
+        assert "officer can correct it" in result["message"]
+
+    async def test_an_ordinary_check_out_reads_as_before(self):
+        result = await self._tap(capped=False)
+        assert result["message"] == "Checked out of Engine 1 day shift."

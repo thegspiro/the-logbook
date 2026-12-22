@@ -86,6 +86,17 @@ class TestResolveCreditedHours:
         hours, _label = EventService._resolve_credited_hours(event, mappings)
         assert hours == 1.25
 
+    def test_a_whole_minute_span_is_not_cut_short_by_float_hours(self):
+        # 123 minutes at 80% is 98 minutes, 1.75 hours. Through float hours
+        # the span read 122 minutes, 97 mapped, 1.5.
+        start = datetime(2026, 9, 15, 18, 0, tzinfo=dt_timezone.utc)
+        event = make_event(
+            start_datetime=start, end_datetime=start + timedelta(minutes=123)
+        )
+        mappings = {("event_type", "business_meeting"): [(80, "Drill")]}
+        hours, _label = EventService._resolve_credited_hours(event, mappings)
+        assert hours == 1.75
+
     def test_partial_mapping_credits_its_share(self):
         mappings = {("event_type", "business_meeting"): [(50, "Drill")]}
         hours, label = EventService._resolve_credited_hours(make_event(), mappings)

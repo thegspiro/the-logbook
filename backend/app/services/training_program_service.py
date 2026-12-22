@@ -230,6 +230,13 @@ def compliance_projection(
             pct = 0.0
         else:
             pct = min(100.0, value / float(required) * 100)
+    elif ev.progress_unit and current is not None:
+        # A counted requirement whose target leave prorated to nothing: it is
+        # met, and the hours the member did record are still theirs. Falling
+        # through to the all-or-nothing value printed "1 hour" for four
+        # hours logged, and for none.
+        value = float(current)
+        pct = 100.0 if met else 0.0
     else:
         value = 1.0 if met else 0.0
         pct = 100.0 if met else 0.0
