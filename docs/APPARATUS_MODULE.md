@@ -177,7 +177,7 @@ documented with it.
 | `apparatus_location_history`  | Station/location assignment history                                          |
 | `apparatus_status_history`    | Status change history with reason and actor                                  |
 | `apparatus_nfpa_compliance`   | NFPA compliance items per apparatus                                          |
-| `apparatus_report_configs`    | Unused since 2026-12-22 (AP2-49): its routes are gone, nothing writes it |
+| `apparatus_report_configs`    | Unused since 2026-12-22 (AP2-49): its routes are gone, nothing writes it     |
 | `evoc_levels`                 | The EVOC certification ladder, per org                                       |
 | `apparatus_operators`         | Operator records — member, level, certification dates and expiry             |
 | `driver_exceptions`           | Time-boxed exceptions to the EVOC requirement, with review chain             |
@@ -338,14 +338,14 @@ moved on:
 
 ### Service providers
 
-| Method             | Path                                       | Permission                   | Description                                                                      |
-| ------------------ | ------------------------------------------ | ---------------------------- | -------------------------------------------------------------------------------- |
-| `GET`              | `/service-providers`                       | `apparatus.view` / `.manage` | List providers                                                                   |
-| `GET`              | `/service-providers/{provider_id}`         | `apparatus.view` / `.manage` | Get one provider                                                                 |
-| `POST`             | `/service-providers`                       | `apparatus.edit` / `.manage` | Create a provider                                                                |
-| `PATCH`            | `/service-providers/{provider_id}`         | `apparatus.edit` / `.manage` | Update a provider. Refuses `isActive`: archive and restore are their own actions |
-| `POST`             | `/service-providers/{provider_id}/archive` | `apparatus.manage`           | Archive (soft-delete)                                                            |
-| `POST`             | `/service-providers/{provider_id}/restore` | `apparatus.manage`           | Restore an archived provider                                                     |
+| Method  | Path                                       | Permission                   | Description                                                                      |
+| ------- | ------------------------------------------ | ---------------------------- | -------------------------------------------------------------------------------- |
+| `GET`   | `/service-providers`                       | `apparatus.view` / `.manage` | List providers                                                                   |
+| `GET`   | `/service-providers/{provider_id}`         | `apparatus.view` / `.manage` | Get one provider                                                                 |
+| `POST`  | `/service-providers`                       | `apparatus.edit` / `.manage` | Create a provider                                                                |
+| `PATCH` | `/service-providers/{provider_id}`         | `apparatus.edit` / `.manage` | Update a provider. Refuses `isActive`: archive and restore are their own actions |
+| `POST`  | `/service-providers/{provider_id}/archive` | `apparatus.manage`           | Archive (soft-delete)                                                            |
+| `POST`  | `/service-providers/{provider_id}/restore` | `apparatus.manage`           | Restore an archived provider                                                     |
 
 ---
 
@@ -503,10 +503,10 @@ untouched reading out of the save so that a fuel log filed meanwhile stands.
 
 ## Known Gaps
 
-| Gap                                         | Detail                                                                                                                                                                                                        |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Maintenance intervals are not scheduled     | `default_interval_value` / `_unit` / `_miles` / `_hours` exist on `apparatus_maintenance_types` and nothing reads them                                                                                        |
-| Maintenance and note deletes leave no trace | Maintenance records and component notes are hard-deleted with no audit row (**AP2-50**, open)                                                                                                                 |
+| Gap                                         | Detail                                                                                                                 |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Maintenance intervals are not scheduled     | `default_interval_value` / `_unit` / `_miles` / `_hours` exist on `apparatus_maintenance_types` and nothing reads them |
+| Maintenance and note deletes leave no trace | Maintenance records and component notes are hard-deleted with no audit row (**AP2-50**, open)                          |
 
 ---
 

@@ -869,7 +869,7 @@ its names before then. Anonymous gifts are never counted.
 | The list cannot be loaded                       | _(2026-12-01)_ The page says _"The campaigns could not be loaded."_ with **Try again**. Before, it looked like you had no campaigns                                                                               |
 | A marked campaign is not on the website         | It must be **Active**, the website's **List fundraising goals** must be on, and the Support page must be on. See [Showing a campaign on the public website](#showing-a-campaign-on-the-public-website-2026-12-05) |
 | Approved names are not on the Support page      | _(2026-12-09)_ Expected. They are printed on the campaign's own page, linked from its card on the Support page                                                                                                    |
-| A campaign's web address still has its old name | _(2026-12-09)_ Renaming does not change the address. _(2026-12-22)_ Before the campaign is first listed, change it under **Public website**; after that it is fixed, so links already shared keep working |
+| A campaign's web address still has its old name | _(2026-12-09)_ Renaming does not change the address. _(2026-12-22)_ Before the campaign is first listed, change it under **Public website**; after that it is fixed, so links already shared keep working         |
 
 ---
 
