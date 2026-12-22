@@ -794,7 +794,10 @@ out clears the work stored on the device**:
 
 Any red error message still open on the screen is removed as well
 _(2026-12-19)_, because one can name other members. The same happens when a
-different member signs in on that browser.
+different member signs in on that browser. The sign-in page then loads afresh,
+so nothing the last member had open is left behind _(2026-12-22)_, and push
+notifications are turned off on that device (see
+[Turning On Push](#turning-on-push)).
 
 The clean-up is **best effort**. If the device's storage does not respond
 within a few seconds, sign-out finishes anyway, so that nobody is left stuck
@@ -956,6 +959,11 @@ You do not turn it on per type.
 
 **Push is per device, not per account.** If you use the app on your phone and on
 the station tablet, turn it on in both, and you will be reached on both.
+
+**Signing out turns push off on that device** _(2026-12-22)_, including when
+The Logbook signs you out for inactivity. Otherwise your alerts would keep
+appearing on a shared tablet's lock screen after you had left. Turn the switch
+on again after you sign back in.
 
 ### Edge Cases Worth Knowing
 

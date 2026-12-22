@@ -123,8 +123,12 @@ grants is what its **Role Management** screen shows.
 ## Operational ranks
 
 An operational rank is a chain-of-command rung stored on the member
-(`users.rank`). Its default permissions are unioned into the member's effective
-set, on top of their positions.
+(`users.rank`). What it grants is unioned into the member's effective set, on
+top of their positions. That list is the one stored on the rank's **mirror
+position** (the system position whose slug is the rank's code), so editing the
+mirror on **Role Management** changes it for everyone holding the rank
+_(2026-12-22)_. A rank with no mirror falls back to
+`get_rank_default_permissions`.
 
 | Rank (code)                         | Priority |
 | ----------------------------------- | -------- |
@@ -344,11 +348,7 @@ groups the Role Management screen shows.
   ticking added a duplicate grant and unticking never removed the wildcard.
   Unticking one permission a module wildcard covers now swaps the wildcard
   for the module's other permissions; unticking the whole module removes it;
-  a position holding `*` shows every box ticked and disabled. A rank mirror
-  position's note now says editing it does not change what the rank grants,
-  since a member's rank access comes from `get_rank_default_permissions`.
-  Whether a rank should read its stored mirror position instead is an open
-  owner decision.
+  a position holding `*` shows every box ticked and disabled.
 
 ### Legacy permission names
 

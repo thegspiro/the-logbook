@@ -26,6 +26,24 @@ from fastapi import HTTPException
 
 from app.api.dependencies import PermissionChecker
 from app.api.v1.endpoints import operational_ranks
+from app.api.v1.endpoints import users as users_endpoint
+from app.core.permissions import get_rank_default_permissions
+
+
+@pytest.fixture(autouse=True)
+def _no_stored_mirrors(monkeypatch):
+    """No stored mirror position, so each rank grants its registry defaults.
+    tests/test_rank_permissions_from_mirror.py covers a stored list."""
+    monkeypatch.setattr(
+        users_endpoint,
+        "rank_permissions_for",
+        AsyncMock(
+            side_effect=lambda _db, _org, rank: get_rank_default_permissions(rank)
+        ),
+    )
+    monkeypatch.setattr(
+        operational_ranks, "stored_rank_permissions", AsyncMock(return_value={})
+    )
 
 
 def _caller(perms):

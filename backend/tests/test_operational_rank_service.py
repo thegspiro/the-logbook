@@ -10,7 +10,7 @@ inactive/archived members. DB mocked; no MySQL.
 import inspect
 from datetime import datetime
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
 
 import pytest
@@ -385,13 +385,24 @@ class TestCrud:
             positions=[SimpleNamespace(permissions=["*"])],
         )
 
-        response = await ranks_ep.update_rank(
-            request=MagicMock(client=None, headers={}),
-            rank_id=rank_id,
-            data=RankUpdate(rank_code="company_captain"),
-            db=db,
-            current_user=user,
-        )
+        # What each code grants is read from its stored mirror position, which
+        # is not under test here either.
+        with (
+            patch(
+                "app.api.v1.endpoints.users.rank_permissions_for",
+                new=AsyncMock(return_value=[]),
+            ),
+            patch.object(
+                ranks_ep, "stored_rank_permissions", new=AsyncMock(return_value={})
+            ),
+        ):
+            response = await ranks_ep.update_rank(
+                request=MagicMock(client=None, headers={}),
+                rank_id=rank_id,
+                data=RankUpdate(rank_code="company_captain"),
+                db=db,
+                current_user=user,
+            )
 
         assert response.rank_code == "company_captain"
         assert response.eligible_positions == ["captain", "officer"]

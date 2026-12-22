@@ -70,6 +70,13 @@ class RateLimiter:
     # still rejected on the count-based check regardless.
     _MAX_LOCKOUTS = 10_000
 
+    # Lockouts one group (an address, for the per-account sign-in key) may
+    # hold at once (CI2-6, owner decision 2026-12-15). Without it one address
+    # could hold about 150 by typing a new username each time, and some 67
+    # addresses filled _MAX_LOCKOUTS, which then refused every new sign-in.
+    # Ten covers the members mistyping at one station.
+    _MAX_LOCKOUTS_PER_GROUP = 10
+
     # Minimum interval between full periodic sweeps (seconds).
     _EVICTION_INTERVAL = 60
 
@@ -97,6 +104,11 @@ class RateLimiter:
 
     def __init__(self):
         self._keys: dict[str, _KeyState] = {}
+        # Lockouts held per caller-named group (one address), each with its
+        # expiry. Only a persisted lockout is entered here, so this never
+        # holds more than the lockout table does, plus what has expired since
+        # the last sweep.
+        self._group_lockouts: dict[str, dict[str, float]] = {}
         self._last_eviction: float = 0.0
         # Cached count of records whose lockout_until is set and unexpired.
         # Incremented immediately on every successful insertion (so a burst
@@ -244,6 +256,9 @@ class RateLimiter:
             for scope, _ in soonest:
                 del self._saturation_reject_until[scope]
 
+        for group in list(self._group_lockouts):
+            self._live_group_lockouts(group, now)
+
         # Full, exact recompute of the active-lockout count. This is the
         # other half (besides _refresh_active_lockout_count) of keeping
         # the throttled per-call verify from drifting stale indefinitely
@@ -254,6 +269,19 @@ class RateLimiter:
             if st.lockout_until is not None and st.lockout_until > now
         )
         self._last_lockout_verify = now
+
+    def _live_group_lockouts(self, group: str, now: float) -> int:
+        """Drop ``group``'s expired lockouts and count the rest."""
+        held = {
+            key: until
+            for key, until in self._group_lockouts.get(group, {}).items()
+            if until > now
+        }
+        if held:
+            self._group_lockouts[group] = held
+        else:
+            self._group_lockouts.pop(group, None)
+        return len(held)
 
     def _refresh_active_lockout_count(self, now: float) -> bool:
         """Recompute self._active_lockout_count exactly, throttled
@@ -292,6 +320,7 @@ class RateLimiter:
         max_requests: int = 5,
         window_seconds: int = 60,
         lockout_seconds: int = 1800,  # 30 minutes
+        lockout_group: str | None = None,
     ) -> tuple[bool, str | None]:
         """
         Check if a request should be rate limited
@@ -301,6 +330,11 @@ class RateLimiter:
             max_requests: Maximum requests allowed in window
             window_seconds: Time window in seconds
             lockout_seconds: Lockout duration after exceeding limits
+            lockout_group: What the key belongs to (one address, for a
+                per-account key). A group holds at most
+                _MAX_LOCKOUTS_PER_GROUP lockouts; past that its keys get the
+                plain sliding window, so one address cannot fill the shared
+                lockout table by naming many accounts.
 
         Returns:
             (is_limited, reason)
@@ -359,6 +393,21 @@ class RateLimiter:
         ]
 
         if len(filtered_requests) >= max_requests:
+            if (
+                lockout_group is not None
+                and lockout_seconds > 0
+                and self._live_group_lockouts(lockout_group, current_time)
+                >= self._MAX_LOCKOUTS_PER_GROUP
+            ):
+                # Refused by the window alone. Not a saturated table, so it
+                # raises no scope-wide signal and nobody else is affected.
+                self._keys[key] = _KeyState(
+                    request_times=filtered_requests,
+                    window_seconds=window_seconds,
+                    lockout_until=None,
+                )
+                return True, "Too many requests. Please try again later."
+
             # Too many requests. By this point `key` is guaranteed not to
             # already hold an unexpired lockout — the branch above already
             # returned early if it did — so this is always a *new* entry.
@@ -382,7 +431,8 @@ class RateLimiter:
             just_verified = self._last_lockout_verify == current_time
 
             if self._active_lockout_count < self._MAX_LOCKOUTS:
-                lockout_until: float | None = current_time + lockout_seconds
+                locked_until = current_time + lockout_seconds
+                lockout_until: float | None = locked_until
                 # A lockout_seconds=0 caller's own lockout_until equals
                 # current_time, which the read-side check (current_time <
                 # lockout_until) already treats as immediately expired —
@@ -396,6 +446,9 @@ class RateLimiter:
                 # fallback instead of its own per-key lockout.
                 if lockout_seconds > 0:
                     self._active_lockout_count += 1
+                    if lockout_group is not None:
+                        held = self._group_lockouts.setdefault(lockout_group, {})
+                        held[key] = locked_until
             else:
                 # Saturated: this violator's own lockout can't be
                 # persisted. Extend this scope's saturation-reject signal
@@ -1038,6 +1091,7 @@ async def check_rate_limit(
         if not account:
             raise ValueError("across_addresses needs an account to count")
         identifier = f"*#{account}"
+        lockout_group = None
     else:
         # Use the proxy-aware client IP so that, behind a reverse proxy (nginx,
         # Docker, load balancer), each real client gets its own bucket. Keying on
@@ -1047,6 +1101,7 @@ async def check_rate_limit(
         # headers from configured TRUSTED_PROXY_IPS, so it is not spoofable.
         client_ip = get_client_ip(request)
         identifier = f"{client_ip}#{account}" if account else client_ip
+        lockout_group = f"{scope}:{client_ip}" if account else None
 
     # Try Redis-backed sliding-window rate limiting first
     try:
@@ -1087,6 +1142,7 @@ async def check_rate_limit(
         max_requests=max_requests,
         window_seconds=window_seconds,
         lockout_seconds=lockout_seconds,
+        lockout_group=lockout_group,
     )
 
     if is_limited:

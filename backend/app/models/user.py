@@ -101,8 +101,14 @@ from sqlalchemy import (
 from sqlalchemy.dialects import mysql
 from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.ext.mutable import MutableDict
-from sqlalchemy.orm import Mapped, mapped_column, relationship, synonym
-from sqlalchemy.sql import ColumnElement, and_, func
+from sqlalchemy.orm import (
+    Mapped,
+    column_property,
+    mapped_column,
+    relationship,
+    synonym,
+)
+from sqlalchemy.sql import ColumnElement, and_, func, select
 
 from app.core.database import Base
 from app.core.encrypted_types import (
@@ -1046,6 +1052,25 @@ class Position(Base):
 
     def __repr__(self):
         return f"<Position(name={self.name})>"
+
+
+# The stored permission list of the system position mirroring this member's
+# rank, or None when the organization has none. Loaded with every User so the
+# synchronous permission helpers can read it; go through
+# ``member_rank_permissions``, which applies the registry fallback.
+# ``expire_on_flush=False``: any flush of the member would otherwise expire it,
+# and re-reading it from synchronous code cannot await.
+User.stored_rank_permissions = column_property(  # type: ignore[attr-defined]
+    select(Position.permissions)
+    .where(
+        Position.organization_id == User.organization_id,
+        Position.slug == User.rank,
+        Position.is_system.is_(True),
+    )
+    .correlate(User.__table__)
+    .scalar_subquery(),
+    expire_on_flush=False,
+)
 
 
 # User-Position Association Table (Many-to-Many)

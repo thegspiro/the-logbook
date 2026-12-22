@@ -61,9 +61,17 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
+from sqlalchemy.orm.attributes import set_committed_value
 
-from app.core.permissions import get_rank_default_permissions, permission_matches
-from app.models.user import ACTIVE_ACCOUNT_STATUSES, User
+from app.core.permissions import (
+    member_rank_permissions,
+    permission_matches,
+)
+from app.models.user import ACTIVE_ACCOUNT_STATUSES, Position, User
+from app.services.rank_permissions import (
+    rank_permissions_for,
+    stored_rank_permissions,
+)
 from app.utils.org_locks import ADMIN_CONTINUITY, lock_organization_scope
 
 # The capability that must survive every change. Whoever holds it can restore
@@ -92,8 +100,7 @@ def _effective_permissions(user: User) -> set[str]:
     perms: set[str] = set()
     for position in user.positions:
         perms.update(position.permissions or [])
-    if user.rank:
-        perms.update(get_rank_default_permissions(str(user.rank)))
+    perms.update(member_rank_permissions(user))
     return perms
 
 
@@ -132,7 +139,17 @@ async def _active_members_locked(db: AsyncSession, organization_id: str) -> list
         .with_for_update(read=True)
         .execution_options(populate_existing=True)
     )
-    return list(result.unique().scalars().all())
+    members = list(result.unique().scalars().all())
+    # A locking read does not extend into a subquery, so the rank grants that
+    # came with each member are a snapshot. Read the mirrors current too, or
+    # two edits stripping two administrators would each count the other's.
+    mirrors = await stored_rank_permissions(db, organization_id, locked=True)
+    for member in members:
+        if member.rank:
+            set_committed_value(
+                member, "stored_rank_permissions", mirrors.get(member.rank.lower())
+            )
+    return members
 
 
 async def _active_administrators(db: AsyncSession, organization_id: str) -> list[User]:
@@ -210,7 +227,19 @@ async def assert_role_change_retains_administrator(
     target_role_id = str(role_id)
     replacement = set(new_permissions or [])
 
-    for user in await _active_members_locked(db, organization_id):
+    members = await _active_members_locked(db, organization_id)
+    # Editing a rank's mirror also changes what the rank itself grants.
+    mirrored_rank = (
+        await db.execute(
+            select(Position.slug).where(
+                Position.id == target_role_id,
+                Position.organization_id == organization_id,
+                Position.is_system.is_(True),
+            )
+        )
+    ).scalar_one_or_none()
+
+    for user in members:
         perms: set[str] = set()
         for position in user.positions:
             if str(position.id) == target_role_id:
@@ -220,8 +249,14 @@ async def assert_role_change_retains_administrator(
                     perms.update(replacement)
             else:
                 perms.update(position.permissions or [])
-        if user.rank:
-            perms.update(get_rank_default_permissions(str(user.rank)))
+        if (
+            user.rank
+            and new_permissions is not None
+            and user.rank.lower() == (mirrored_rank or "").lower()
+        ):
+            perms.update(replacement)
+        else:
+            perms.update(member_rank_permissions(user))
 
         if permission_matches(ADMIN_PERMISSION, perms):
             return
@@ -273,12 +308,12 @@ async def assert_positions_retain_administrator(
     await assert_not_last_administrator(db, organization_id, user_id, action=action)
 
 
-def rank_grants_administrator(rank: str | None) -> bool:
-    """Do *rank*'s default permissions alone make its holder an administrator?"""
-    if not rank:
-        return False
+async def rank_grants_administrator(
+    db: AsyncSession, organization_id: str, rank: str | None
+) -> bool:
+    """Do *rank*'s permissions alone make its holder an administrator?"""
     return permission_matches(
-        ADMIN_PERMISSION, set(get_rank_default_permissions(str(rank)))
+        ADMIN_PERMISSION, set(await rank_permissions_for(db, organization_id, rank))
     )
 
 
@@ -300,13 +335,15 @@ async def assert_rank_change_retains_administrator(
     """
     # Only a rank whose defaults carry administrator access can take it away,
     # and only for a new rank whose defaults do not.
-    if not rank_grants_administrator(user.rank) or rank_grants_administrator(new_rank):
+    new_rank_permissions = await rank_permissions_for(db, organization_id, new_rank)
+    if not permission_matches(
+        ADMIN_PERMISSION, set(member_rank_permissions(user))
+    ) or permission_matches(ADMIN_PERMISSION, set(new_rank_permissions)):
         return
     permissions: set[str] = set()
     for position in user.positions:
         permissions.update(position.permissions or [])
-    if new_rank:
-        permissions.update(get_rank_default_permissions(str(new_rank)))
+    permissions.update(new_rank_permissions)
     await assert_positions_retain_administrator(
         db, organization_id, user.id, permissions, action=action
     )

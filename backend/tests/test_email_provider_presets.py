@@ -3400,7 +3400,9 @@ class TestListUnsubscribeOnCloudflare:
     async def _headers_from(self, coro_factory) -> dict:
         captured: list = []
 
-        async def fake_post(_self, _client, _url, _headers, _to, payload, _sem):
+        async def fake_post(
+            _self, _client, _url, _headers, _to, payload, _sem, **_options
+        ):
             captured.append(payload.get("headers"))
             return True
 

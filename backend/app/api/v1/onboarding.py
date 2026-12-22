@@ -24,7 +24,7 @@ from pydantic import (
     ValidationInfo,
     field_validator,
 )
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.exc import OperationalError, ProgrammingError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -1204,6 +1204,17 @@ async def validate_session(
     session: OnboardingSessionModel | None = result.scalar_one_or_none()
 
     if not session:
+        # Completing setup deletes every setup session (ONB2-9), so a
+        # finished installation says so rather than offering a restart.
+        completed = await db.execute(
+            select(OnboardingStatus.id).where(OnboardingStatus.is_completed.is_(True))
+        )
+        if completed.first() is not None:
+            raise CodedHTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Onboarding has already been completed",
+                error_code=ErrorCode.ONBD_ALREADY_COMPLETED,
+            )
         raise CodedHTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid session. Please restart onboarding.",
@@ -2024,6 +2035,12 @@ async def complete_onboarding(
 
     try:
         onboarding_status = await service.complete_onboarding(notes=request_data.notes)
+
+        # Setup is over, so no setup session outlives it: every route behind
+        # validate_session, including any added later, refuses from here on.
+        await db.execute(
+            delete(OnboardingSessionModel).execution_options(synchronize_session=False)
+        )
 
         # Commit all changes (org settings, onboarding status, seeded defaults)
         # before returning the response to ensure data is persisted

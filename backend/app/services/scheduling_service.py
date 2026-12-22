@@ -59,6 +59,7 @@ from app.models.training import (
     TrainingStatus,
 )
 from app.models.user import (
+    ACTIVE_ACCOUNT_STATUSES,
     MemberLeaveOfAbsence,
     Organization,
     User,
@@ -2394,6 +2395,8 @@ class SchedulingService:
             select(User)
             .where(User.calendar_feed_token == token)
             .where(User.deleted_at.is_(None))
+            # A member who has left keeps the token but not the feed (PP2-8).
+            .where(User.status.in_(ACTIVE_ACCOUNT_STATUSES))
         )
         user: Optional[User] = result.scalar_one_or_none()
         return user
@@ -2519,7 +2522,6 @@ class SchedulingService:
         """
         from app.api.dependencies import duty_holders
         from app.core.config import settings
-        from app.models.user import ACTIVE_ACCOUNT_STATUSES
         from app.services.email_service import EmailService, wrap_email_body
         from app.services.officer_alert_copies import add_in_app_copies
 

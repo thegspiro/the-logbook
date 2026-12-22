@@ -28,7 +28,7 @@ from sqlalchemy import or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.core.permissions import get_rank_default_permissions, permission_matches
+from app.core.permissions import member_rank_permissions, permission_matches
 from app.models.apparatus import (
     Apparatus,
     DriverException,
@@ -140,7 +140,7 @@ class DriverExceptionService:
             for position in user.positions or []:
                 granted.update(position.permissions or [])
             if user.rank:
-                granted.update(get_rank_default_permissions(user.rank))
+                granted.update(member_rank_permissions(user))
 
             if permission_matches(APPROVAL_PERMISSION, granted):
                 approvers.append(

@@ -7,6 +7,11 @@ export function leaveApp(url: string): void {
   window.location.assign(url);
 }
 
+/** Replace this page with a fresh load of one of the app's own pages. */
+export function loadPage(path: string): void {
+  window.location.replace(path);
+}
+
 /**
  * `target` if it is an http(s) URL, else null. The OAuth consent screen
  * follows only a web address — defence in depth behind the backend, which

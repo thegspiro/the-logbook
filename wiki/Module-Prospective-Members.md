@@ -369,8 +369,8 @@ where they were, and **Purge Selected** deletes them permanently.
 **Convert** opens two steps — **Review Applicant**, then **Set Up Account**.
 Member class and starting status are pre-filled from the pipeline's
 conversion rule, the target position from the application. **How will they get
-their password?** offers a temporary password by email (withdrawn when email
-cannot send), setting one now, or setting it later with Reset Password.
+their password?** offers a link by email for choosing one (withdrawn when email
+cannot send; it was a temporary password until 2026-12-22), setting one now, or setting it later with Reset Password.
 Conversion is refused while any required stage is incomplete. While it runs,
 Escape, the header × and Back do nothing, so the result panel is always seen
 _(2026-11-30, MP2-24)_. The applicant moves to **Converted**, linked to the new

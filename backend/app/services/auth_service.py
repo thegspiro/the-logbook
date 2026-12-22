@@ -5,6 +5,7 @@ Business logic for authentication operations.
 """
 
 import hashlib
+import html
 import secrets
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
@@ -34,6 +35,7 @@ from app.core.security import (
 from app.models.user import Organization, PasswordHistory, Role
 from app.models.user import Session as UserSession
 from app.models.user import User, UserStatus
+from app.services.email_theme import callout
 from app.services.passkey_service import has_second_factor
 from app.services.suspension_policy import may_sign_in
 from app.utils.password_expiry import is_password_expired
@@ -54,6 +56,30 @@ class RefreshTokenSuperseded(Exception):
 
 
 RESET_TOKEN_EXPIRY_MINUTES = 30
+
+# How long the link in a converted applicant's welcome email works. Longer than
+# a reset link: nobody asked for it, so it waits on them to read their email.
+SET_PASSWORD_LINK_DAYS = 7
+
+
+def set_password_block_html(link: str) -> str:
+    """The "set your password" card added to a welcome email."""
+    return callout(
+        "info",
+        "Choose your password",
+        f'<a href="{html.escape(link, quote=True)}">Set your password</a> before '
+        f"you sign in. This link works once, for {SET_PASSWORD_LINK_DAYS} days. "
+        "After that, use Forgot password on the sign-in page.",
+    )
+
+
+def set_password_block_text(link: str) -> str:
+    return (
+        "\n\nChoose your password\n"
+        f"Set your password before you sign in: {link}\n"
+        f"This link works once, for {SET_PASSWORD_LINK_DAYS} days. After that, "
+        "use Forgot password on the sign-in page.\n"
+    )
 
 
 @dataclass(frozen=True)
@@ -1096,7 +1122,9 @@ class AuthService:
             # with the auth_provider gate, but just in case
             return None, None
 
-        # Cooldown: reject if an active (non-expired) token already exists
+        # Cooldown: reject if an active (non-expired) reset token already
+        # exists. A welcome email's link lasts for days and is not one: a new
+        # member who lost that email must be able to ask for a fresh link.
         reset_expires = (
             user.password_reset_expires_at.replace(tzinfo=timezone.utc)
             if user.password_reset_expires_at
@@ -1106,7 +1134,9 @@ class AuthService:
         if (
             user.password_reset_token
             and reset_expires
-            and reset_expires > datetime.now(timezone.utc)
+            and timedelta(0)
+            < reset_expires - datetime.now(timezone.utc)
+            <= timedelta(minutes=RESET_TOKEN_EXPIRY_MINUTES)
         ):
             logger.warning(
                 f"Password reset requested while active token exists "
@@ -1127,6 +1157,35 @@ class AuthService:
         logger.info(f"Password reset token created (ip={ip_address})")
 
         return user, raw_token
+
+    async def create_set_password_token(
+        self, user_id: str, organization_id: str
+    ) -> Optional[str]:
+        """A single-use link token for a new member to choose their password.
+
+        Stored exactly as a reset token is, so the reset page and its checks
+        accept it. Flushes; the caller commits before emailing the link.
+        """
+        user = (
+            await self.db.execute(
+                select(User)
+                .where(
+                    User.id == str(user_id),
+                    User.organization_id == str(organization_id),
+                    User.deleted_at.is_(None),
+                )
+                .with_for_update()
+            )
+        ).scalar_one_or_none()
+        if user is None:
+            return None
+        raw_token = secrets.token_urlsafe(48)
+        user.password_reset_token = hashlib.sha256(raw_token.encode()).hexdigest()
+        user.password_reset_expires_at = datetime.now(timezone.utc) + timedelta(
+            days=SET_PASSWORD_LINK_DAYS
+        )
+        await self.db.flush()
+        return raw_token
 
     async def validate_reset_token(
         self,
@@ -1232,7 +1291,7 @@ class AuthService:
             await self.db.flush()
             return (
                 False,
-                "This password reset link has expired. Reset links are valid for 30 minutes. Please request a new one from the login page.",
+                "This password reset link has expired. Please request a new one from the login page.",
             )
 
         # Validate new password strength

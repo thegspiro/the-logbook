@@ -7,9 +7,16 @@ and shift equipment check submissions.
 
 from datetime import date, datetime
 from enum import Enum
-from typing import Dict, List, Literal, Optional
+from typing import Annotated, Dict, List, Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_validator,
+    model_validator,
+)
 from pydantic.alias_generators import to_camel
 
 from app.schemas.base import UTCResponseBase
@@ -21,6 +28,9 @@ from app.utils.check_types import (
     STRUCTURAL_TYPES,
     normalize_check_type,
 )
+from app.utils.signature_image import clean_signature_data
+
+SignatureData = Annotated[Optional[str], AfterValidator(clean_signature_data)]
 
 # ============================================
 # Check Template Item Schemas
@@ -540,7 +550,7 @@ class ShiftEquipmentCheckCreate(BaseModel):
     items: List[CheckItemResultSubmit] = Field(..., min_length=1)
     seals: List[CheckSealSubmit] = Field(default_factory=list)
     notes: Optional[str] = None
-    signature_data: Optional[str] = None
+    signature_data: SignatureData = None
     client_submission_id: Optional[str] = Field(None, min_length=1, max_length=100)
 
 
@@ -552,7 +562,7 @@ class StandaloneEquipmentCheckCreate(BaseModel):
     items: List[CheckItemResultSubmit] = Field(..., min_length=1)
     seals: List[CheckSealSubmit] = Field(default_factory=list)
     notes: Optional[str] = None
-    signature_data: Optional[str] = None
+    signature_data: SignatureData = None
     # One per submission attempt, as on a shift check: a retry after a lost
     # response returns the check already filed instead of a second (EC2-17).
     client_submission_id: Optional[str] = Field(None, min_length=1, max_length=100)
@@ -564,7 +574,7 @@ class EquipmentCheckCompleteItems(BaseModel):
     items: List[CheckItemResultSubmit] = Field(..., min_length=1)
     seals: List[CheckSealSubmit] = Field(default_factory=list)
     notes: Optional[str] = None
-    signature_data: Optional[str] = None
+    signature_data: SignatureData = None
 
 
 class ShiftEquipmentCheckItemResponse(UTCResponseBase):

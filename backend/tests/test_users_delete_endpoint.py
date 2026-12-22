@@ -44,6 +44,16 @@ def _db(*results):
     return db
 
 
+@pytest.fixture(autouse=True)
+def _no_ip_exceptions(monkeypatch):
+    """tests/test_ip_exceptions_follow_the_member.py covers closing them."""
+    monkeypatch.setattr(
+        users_endpoint.ip_security_service,
+        "close_exceptions_for_departed_member",
+        AsyncMock(return_value=0),
+    )
+
+
 def _member(**kw):
     return SimpleNamespace(
         id=kw.get("id", str(uuid4())),
@@ -554,8 +564,10 @@ class TestAssignUserRoles:
             current_user=_member(id="coordinator-1"),
         )
 
-        checked = ceiling.await_args.args[1]
-        assert checked == [driver]
+        granted, removed = ceiling.await_args_list
+        assert granted.args[1] == [driver]
+        # The second call holds what is taken away, which here is nothing.
+        assert removed.args[1] == []
 
     async def test_the_audit_row_names_what_was_added_and_removed(self, monkeypatch):
         """W11-13: the row stored only the resulting ids, so the member's

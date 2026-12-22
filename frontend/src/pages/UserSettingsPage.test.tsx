@@ -8,8 +8,17 @@ import * as apiModule from '../services/api';
 import { usePushNotifications } from '../hooks/usePushNotifications';
 import type { MemberEmailChoices } from '../types/user';
 import toast from 'react-hot-toast';
+import { readSignedOutNotice } from '../utils/signedOutReload';
 
-const { mockGetEnabledModules } = vi.hoisted(() => ({ mockGetEnabledModules: vi.fn() }));
+const { mockGetEnabledModules, mockLoadPage } = vi.hoisted(() => ({
+  mockGetEnabledModules: vi.fn(),
+  mockLoadPage: vi.fn(),
+}));
+
+vi.mock('../utils/browserNavigation', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../utils/browserNavigation')>()),
+  loadPage: (path: string) => mockLoadPage(path) as unknown,
+}));
 
 // Mock the API module
 vi.mock('../services/api', () => ({
@@ -99,6 +108,7 @@ vi.mock('../stores/authStore', () => {
       must_change_password: false,
     },
     loadUser: mockLoadUser,
+    signOutUnconfirmed: false,
     endSessionLocally: () => mockEndSessionLocally() as unknown,
     checkPermission: () => false,
   });
@@ -243,9 +253,9 @@ describe('UserSettingsPage', () => {
       await user.type(screen.getByLabelText(/^confirm new password/i), 'Tanker$Green583');
       await user.click(screen.getByRole('button', { name: /^change password$/i }));
 
-      await waitFor(() => expect(window.location.pathname).toBe('/login'));
+      await waitFor(() => expect(mockLoadPage).toHaveBeenCalledWith('/login'));
       expect(mockEndSessionLocally).toHaveBeenCalled();
-      expect((window.history.state as { usr?: { reason?: string } } | null)?.usr?.reason).toBe('password_changed');
+      expect(readSignedOutNotice().reason).toBe('password_changed');
     });
   });
 

@@ -673,9 +673,9 @@ The Logbook gives access through **positions** (the screen calls them roles):
   they need.
 
 A member's **rank** (Captain, Firefighter …) says where they sit and which
-shift seats they can fill. A rank also carries its own built-in access.
-Some ranks come with matching positions, but editing such a position does not
-change what the rank grants.
+shift seats they can fill. A rank also carries access of its own. Ranks such
+as Captain have a matching position, marked **Mirrors a rank**, and editing
+that position changes what the rank grants _(2026-12-22)_.
 
 ### Default Positions
 
@@ -766,10 +766,11 @@ and permissions, is on the **Role Management** screen.
 > and cannot be changed here."_ Before, these positions opened with empty
 > boxes, and unticking could not remove the grant.
 >
-> **A rank's matching position does not set the rank's access.** A position
-> such as Captain that matches a rank says that members get the rank's access
-> from their **Rank** field, which uses the built-in list for that rank.
-> Editing the position here does not change what the rank grants.
+> **A rank's matching position sets the rank's access** _(2026-12-22)_. A
+> position such as Captain that matches a rank says that members get this
+> access from their **Rank** field. Editing it here changes what everyone with
+> that rank can do, and clearing every box leaves the rank granting nothing.
+> Before, the edit was saved and changed nothing for them.
 
 ![The Event Venue Coordinator position has every Locations permission checked, but only View forms and submissions under Forms](./images/08-189-role-wildcard-boxes.png)
 
@@ -3702,9 +3703,8 @@ Things to know:
 <!-- video: 03-admin-07-monitoring.mp4 -->
 <!-- /video -->
 
-**Who can open it:** officers with **settings.manage**. Reading the list also
-needs **audit.view**; an officer without it sees only "Could not load error
-data". Which permission should own the page is an open decision.
+**Who can open it:** officers with **audit.view**. Before 2026-12-22 the page
+needed **settings.manage** to open and **audit.view** to show anything.
 
 Open **Administration > Organization Settings > Error Monitor**. It lists
 failures members ran into, so you can investigate "the site is broken for Dave"
@@ -3718,7 +3718,8 @@ The page shows:
   **audit.export** ("Export audit logs"); without it the button is not shown
   _(2026-11-30)_;
 - **Clear All**, for officers with **audit.manage** ("Manage and clear diagnostic
-  error logs").
+  error logs"). It asks for your password or authenticator code if you have not
+  given it recently _(2026-12-22)_.
 
 Each row shows the **Timestamp**, **Error Type**, **Source**, **Message** (what
 the member was told, beside the technical message), **Page & Action** and
@@ -4021,13 +4022,11 @@ officers block countries, a change now applies to addresses that have already
 visited. Before, an address seen earlier kept its old answer until the server
 restarted.
 
-> **Check it yourself (SEC7-7).** An approved exception is not tied to
-> the member. It keeps letting that address past the country block after the
-> member leaves, until it expires (at most 90 days) or is revoked. They still
-> have to sign in. When a member with an exception leaves, revoke it on **All
-> Exceptions**. The project owner decided on 2026-12-15 that approval will be
-> refused for a member who is not current and that a member's exceptions will
-> be revoked when they leave; until that is built, revoke them by hand.
+**An exception ends when its member leaves** _(2026-12-22)_. Dropping,
+retiring, archiving or deleting a member revokes their approved exceptions and
+rejects their waiting requests, and each one's history says so. A request for a
+member who is not Active or Probationary cannot be approved; reject it instead.
+A member on leave keeps an exception they already have.
 
 The blocked-countries list says: "Countries blocked in the server's
 BLOCKED_COUNTRIES setting are not listed." Those are set by whoever runs the

@@ -13,15 +13,31 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from fastapi import HTTPException
 
+from app.api.v1.endpoints import users as users_endpoint
 from app.api.v1.endpoints.users import (
     _canonical_rank_or_400,
     _enforce_rank_grant_ceiling,
 )
+from app.core.permissions import get_rank_default_permissions
+
+
+@pytest.fixture(autouse=True)
+def _no_stored_mirrors(monkeypatch):
+    """No stored mirror position, so each rank grants its registry defaults.
+    tests/test_rank_permissions_from_mirror.py covers a stored list."""
+    monkeypatch.setattr(
+        users_endpoint,
+        "rank_permissions_for",
+        AsyncMock(
+            side_effect=lambda _db, _org, rank: get_rank_default_permissions(rank)
+        ),
+    )
 
 
 def _user(perms):
     return SimpleNamespace(
         id="u1",
+        organization_id="org-1",
         positions=[SimpleNamespace(permissions=list(perms))],
         rank=None,
     )

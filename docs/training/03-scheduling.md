@@ -2343,7 +2343,9 @@ You can see your shifts in Google Calendar, Apple Calendar or Outlook.
    calendar.
 
 Disconnecting the feed stops the link working for every calendar that
-subscribed to it, and subscribing again issues a new link. Your shifts then appear and stay up to date. The feed shows your assigned,
+subscribed to it, and subscribing again issues a new link. The link also stops
+answering when you are no longer an Active or Probationary member
+_(2026-12-22)_. Your shifts then appear and stay up to date. The feed shows your assigned,
 non-cancelled shifts from 60 days ago to a year ahead. You cannot edit shifts
 from your calendar.
 

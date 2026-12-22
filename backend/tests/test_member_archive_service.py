@@ -192,6 +192,7 @@ class TestTheArchiveNoticeIsTheTemplate:
             _result(scalar_one=None),
             _result(scalar_one=None),
             _result(scalars_all=[]),  # NFC cards to sync: none
+            _result(scalars_all=[]),  # IP exceptions to close: none
             _result(scalar_one=None),  # org lookup
             _result(scalars_all=[admin]),
         )

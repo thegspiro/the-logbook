@@ -27,6 +27,7 @@ from app.models.ip_security import (
     IPExceptionAuditLog,
     IPExceptionType,
 )
+from app.models.user import ACTIVE_ACCOUNT_STATUSES, User
 from app.services.separation_of_duties import assert_different_person
 
 # Maximum allowed exception duration (in days)
@@ -278,6 +279,27 @@ class IPSecurityService:
             admin_id, exception.requested_by, action="approve", record="IP exception"
         )
 
+        # SEC7-7 (owner decision 2026-12-15): only a current member's address
+        # may pass the country block. Locked with the request above, so an
+        # approval and a separation of the same member serialize: whichever
+        # commits second sees the other.
+        member_status = (
+            await db.execute(
+                select(User.status)
+                .where(
+                    User.id == str(exception.user_id),
+                    User.organization_id == str(organization_id),
+                    User.deleted_at.is_(None),
+                )
+                .with_for_update()
+            )
+        ).scalar_one_or_none()
+        if member_status not in ACTIVE_ACCOUNT_STATUSES:
+            raise ValueError(
+                "This request is for a member who is not active, so it cannot be "
+                "approved. Reject it instead."
+            )
+
         # Determine approved duration
         duration = approved_duration_days or exception.requested_duration_days
         if duration > MAX_EXCEPTION_DURATION_DAYS:
@@ -467,14 +489,7 @@ class IPSecurityService:
         await db.commit()
         await db.refresh(exception)
 
-        # The edge middleware memoizes "this address holds an exception" per
-        # worker; without this the revoked address keeps passing the country
-        # block until that entry's TTL runs out.
-        from app.core.geoip_sync import publish_ip_exception_invalidation
-        from app.core.security_middleware import invalidate_ip_exception_cache
-
-        invalidate_ip_exception_cache()
-        await publish_ip_exception_invalidation()
+        await self.clear_exception_caches()
 
         # Log the revocation
         await self._log_audit_action(
@@ -495,6 +510,91 @@ class IPSecurityService:
         )
 
         return exception
+
+    async def clear_exception_caches(self) -> None:
+        """Make every worker look an address up again.
+
+        The edge middleware memoizes "this address holds an exception" per
+        worker; without this a revoked address keeps passing the country
+        block until that entry's TTL runs out. Call it after the commit.
+        """
+        from app.core.geoip_sync import publish_ip_exception_invalidation
+        from app.core.security_middleware import invalidate_ip_exception_cache
+
+        invalidate_ip_exception_cache()
+        await publish_ip_exception_invalidation()
+
+    # ============================================
+    # A Member Leaves
+    # ============================================
+
+    async def close_exceptions_for_departed_member(
+        self,
+        db: AsyncSession,
+        *,
+        user_id: str,
+        organization_id: str,
+        performed_by: Optional[str] = None,
+    ) -> int:
+        """End what a member who has left still holds (SEC7-7).
+
+        Approved exceptions are revoked and waiting requests are rejected.
+        Runs in the caller's transaction and does not commit, so the member
+        cannot be separated while their address keeps its pass. The caller
+        calls ``clear_exception_caches`` after its commit when this returns
+        more than zero.
+
+        ``performed_by`` is the officer who recorded the departure. An
+        automatic archive has none; the audit row's column requires a member,
+        so it names the one who left and says the change was automatic.
+        """
+        result = await db.execute(
+            select(IPException)
+            .where(
+                IPException.user_id == str(user_id),
+                IPException.organization_id == str(organization_id),
+                IPException.approval_status.in_(
+                    (
+                        IPExceptionApprovalStatus.APPROVED,
+                        IPExceptionApprovalStatus.PENDING,
+                    )
+                ),
+            )
+            .with_for_update()
+        )
+        exceptions = list(result.scalars().all())
+        now = datetime.now(timezone.utc)
+        reason = "The member left the department"
+        for exception in exceptions:
+            if exception.approval_status == IPExceptionApprovalStatus.APPROVED:
+                action = "revoked"
+                exception.approval_status = IPExceptionApprovalStatus.REVOKED
+                exception.revoked_by = performed_by
+                exception.revoked_at = now
+                exception.revoke_reason = reason
+            else:
+                action = "rejected"
+                exception.approval_status = IPExceptionApprovalStatus.REJECTED
+                exception.rejected_by = performed_by
+                exception.rejected_at = now
+                exception.rejection_reason = reason
+            db.add(
+                IPExceptionAuditLog(
+                    exception_id=exception.id,
+                    action=action,
+                    performed_by=performed_by or str(user_id),
+                    details=json.dumps(
+                        {"reason": reason, "automatic": performed_by is None}
+                    ),
+                )
+            )
+        if exceptions:
+            logger.info(
+                "Closed {} IP exceptions for departed member {}",
+                len(exceptions),
+                user_id,
+            )
+        return len(exceptions)
 
     # ============================================
     # Query: Get Pending Requests (for IT Admin)
@@ -643,8 +743,14 @@ class IPSecurityService:
                 db=db,
                 exception_id=exception.id,
                 action="expired",
-                performed_by="system",
-                details={"valid_until": exception.valid_until.isoformat()},
+                # The column references users.id, so the "system" this used
+                # to write was refused by the database and the sweep failed on
+                # its first lapsed approval.
+                performed_by=exception.approved_by or exception.user_id,
+                details={
+                    "valid_until": exception.valid_until.isoformat(),
+                    "automatic": True,
+                },
             )
 
         await db.commit()

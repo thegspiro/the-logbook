@@ -664,7 +664,8 @@ follows the same rule.
 ### Profile Photo Upload
 
 You can change your own photo. Officers who can manage members can change
-anyone's.
+other members' photos, except those of a member whose access goes beyond the
+officer's own _(2026-12-22)_.
 
 1. Point at the **photo** on the profile. **Upload** appears over it, or
    **Change** if there is already a photo. On a phone or touch screen the
@@ -2473,7 +2474,11 @@ cannot be undone.
 
 1. Under **Restore as**, choose Active, Probationary, Inactive or On Leave.
 2. Optionally enter a reason.
-3. Select **Undo drop**, then confirm.
+3. Select **Undo drop**, then confirm. The Logbook asks for your password or
+   authenticator code if you have not given it recently.
+
+You cannot undo the drop of, or reactivate, a member whose access goes beyond
+your own _(2026-12-22)_. Changing a member's status has the same rule.
 
 The member goes back as if the drop never happened. Their length of service
 carries on with no gap. This works even on the day of the drop.
@@ -4512,7 +4517,8 @@ applicant's record shows the outcome: the package status.
    **Member class** reads Operational and **Starting status** reads
    Probationary. These come from the pipeline's settings for a Regular
    applicant. Changing them here affects only this applicant. He chooses
-   **Email them a temporary password** and selects **Convert to Member**.
+   **Email them a link to choose a password** and selects **Convert to
+   Member**.
 2. The Logbook creates Alex's account:
    - **Rank:** Probationary Firefighter
    - **Station:** Station 1
@@ -4527,12 +4533,14 @@ applicant's record shows the outcome: the package status.
    - **Training:** enrolled in the **Probationary Firefighter Program**. This is
      the department's chosen auto-enroll program or, if none is chosen, the
      first active program with "probationary" in its name.
-3. Because he chose **Email them a temporary password**, Alex gets a welcome
-   email with a temporary password. It goes to Alex's new sign-in email — the
-   department address, if one was created. Alex must change the password at
-   first sign-in.
+3. Because he chose **Email them a link to choose a password**, Alex gets a
+   welcome email with a username and a link. It goes to Alex's new sign-in
+   email — the department address, if one was created. Alex opens the link and
+   chooses a password. It works once, for 7 days; after that they use **Forgot
+   password** on the sign-in page.
 
-> **What if email is not set up?** Then **Email them a temporary password** is
+> **What if email is not set up?** Then **Email them a link to choose a
+> password** is
 > greyed out. The officer sets a password, or leaves it for **Reset Password**
 > later. The result screen says which, and shows the membership number Alex
 > was given.

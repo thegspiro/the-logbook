@@ -74,7 +74,7 @@ const openStepTwo = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(screen.getByRole('button', { name: /continue/i }));
 };
 
-const emailOption = () => screen.getByRole('radio', { name: /email them a temporary password/i });
+const emailOption = () => screen.getByRole('radio', { name: /email them a link to choose a password/i });
 const setNowOption = () => screen.getByRole('radio', { name: /set an initial password now/i });
 const laterOption = () => screen.getByRole('radio', { name: /set it later/i });
 const convert = () => screen.getByRole('button', { name: /convert to member/i });
@@ -98,7 +98,7 @@ beforeEach(() => {
 });
 
 describe('when email can send', () => {
-  it('defaults to emailing a temporary password', async () => {
+  it('defaults to emailing a link to choose a password', async () => {
     const user = userEvent.setup();
     await openStepTwo(user);
     await waitFor(() => expect(mockGetWelcomeEmailAvailability).toHaveBeenCalled());
@@ -112,7 +112,7 @@ describe('when email can send', () => {
     const payload = mockConvertToMember.mock.calls[0]?.[1] as Record<string, unknown>;
     expect(payload.send_welcome_email).toBe(true);
     expect(payload.password).toBeUndefined();
-    expect(await screen.findByText(/welcome email with a temporary password was sent/i)).toBeInTheDocument();
+    expect(await screen.findByText(/welcome email with a link to choose a password was sent/i)).toBeInTheDocument();
   });
 
   it('says so when the welcome email did not go out', async () => {

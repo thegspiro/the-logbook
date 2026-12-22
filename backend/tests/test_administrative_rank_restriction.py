@@ -32,6 +32,7 @@ from app.api.v1.endpoints.users import (
     _refuse_administrative_rank,
     update_user_profile,
 )
+from app.core.permissions import get_rank_default_permissions
 from app.models.user import UserStatus
 from app.schemas.user import UserUpdate
 from app.utils.membership import (
@@ -52,6 +53,17 @@ class _Result:
 
     def scalar_one_or_none(self):
         return self.value
+
+
+@pytest.fixture(autouse=True)
+def _no_stored_mirrors(monkeypatch):
+    """No stored mirror position, so each rank grants its registry defaults."""
+    monkeypatch.setattr(
+        "app.services.admin_continuity_service.rank_permissions_for",
+        AsyncMock(
+            side_effect=lambda _db, _org, rank: get_rank_default_permissions(rank)
+        ),
+    )
 
 
 def _caller(perms=("members.manage",)):

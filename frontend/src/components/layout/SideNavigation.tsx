@@ -749,7 +749,7 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
                 label: 'Error Monitor',
                 path: '/admin/errors',
                 icon: AlertTriangle,
-                permission: 'settings.manage',
+                permission: 'audit.view',
               },
               ...(isModuleOn('testing')
                 ? [

@@ -1677,7 +1677,7 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
       },
       { path: '/admin/audit-log', label: 'Audit log', permission: 'audit.view' },
       { path: '/admin/security-alerts', label: 'Security alerts', permission: 'audit.view' },
-      { path: '/admin/errors', label: 'Error monitoring', permission: 'settings.manage' },
+      { path: '/admin/errors', label: 'Error monitoring', permission: 'audit.view' },
       {
         path: '/ip-security',
         label: 'IP security',

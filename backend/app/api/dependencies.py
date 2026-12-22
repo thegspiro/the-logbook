@@ -30,7 +30,7 @@ from app.core.error_codes import CodedHTTPException, ErrorCode
 from app.core.event_audience import clear_event_viewer, set_event_viewer
 from app.core.permissions import (
     expand_legacy_permissions,
-    get_rank_default_permissions,
+    member_rank_permissions,
     permission_matches,
     pick_duty_holders,
 )
@@ -112,7 +112,7 @@ def retained_user_permissions(user: User) -> set:
 
     # Operational rank defaults
     if user.rank:
-        perms.update(get_rank_default_permissions(user.rank))
+        perms.update(member_rank_permissions(user))
 
     # A stored row may predate a permission rename (see
     # LEGACY_PERMISSION_ALIASES). Expanding here rather than at each call site

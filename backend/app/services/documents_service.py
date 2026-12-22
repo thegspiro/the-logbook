@@ -24,7 +24,7 @@ from app.core.constants import FOLDER_EVENTS, FOLDER_FACILITIES
 from app.core.error_codes import CodedValueError, ErrorCode
 from app.core.permissions import (
     get_all_permissions,
-    get_rank_default_permissions,
+    member_rank_permissions,
     permission_matches_any,
     permission_matches_any_write,
 )
@@ -216,7 +216,7 @@ def _get_user_permissions(user: User) -> Set[str]:
     for role in user.roles:
         perms.update(role.permissions or [])
     if user.rank:
-        perms.update(get_rank_default_permissions(user.rank))
+        perms.update(member_rank_permissions(user))
     return perms
 
 

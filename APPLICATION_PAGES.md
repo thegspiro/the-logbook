@@ -1906,7 +1906,7 @@ the click.
 | `/settings`                  | Organization Settings | `settings.manage`              |
 | `/settings/roles`            | Role Management       | `positions.manage_permissions` |
 | `/setup`                     | Department Setup      | `settings.manage`              |
-| `/admin/errors`              | Error Monitor         | `settings.manage`              |
+| `/admin/errors`              | Error Monitor         | `audit.view`                   |
 | `/admin/analytics`           | Analytics Dashboard   | `analytics.view`               |
 | `/admin/audit-log`           | `AuditLogPage`        | `audit.view`                   |
 | `/admin/security-alerts`     | `SecurityAlertsPage`  | `audit.view`                   |

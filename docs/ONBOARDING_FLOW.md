@@ -896,15 +896,15 @@ It renders `components/settings/RanksSettingsSection` — the same editor as
 hook, against the ordinary `/operational-ranks` endpoints. The ladder a
 department gets on day one and the one it maintains afterwards are therefore
 the same code. One thing differs: `allowCodeEdit={false}`.
-A rank code is the runtime key `get_rank_default_permissions()` resolves
-against, and setup is the worst place to change one, because there is no
+A rank code is the key that finds the rank's mirror position, and
+`get_rank_default_permissions()` where there is none, and setup is the worst place to change one, because there is no
 "before" against which to notice a rank has stopped conferring anything.
 Renaming here is display names only.
 
 A rank a department adds itself carries the editor's existing
-**No default permissions** badge: rank grants resolve from a code-level
-registry, so an invented code confers nothing on its own and those members
-need a position.
+**No default permissions** badge: an invented code has neither a mirror
+position nor an entry in the code-level registry, so it confers nothing on its
+own and those members need a position.
 
 **The System Owner's own rank** is set here too, through
 `PATCH /users/{id}/profile` — the ordinary endpoint, which validates the code

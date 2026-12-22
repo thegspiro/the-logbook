@@ -1435,6 +1435,7 @@ async def notify_candidate_result_available(
             f"Your {template_name} skills test has been reviewed and recorded: "
             f"{_result_headline(test)}.{notes_line}"
         ),
+        push_body="A skills test result is ready",
     )
 
 
@@ -1482,6 +1483,7 @@ async def notify_candidate_result_voided(
             "longer counts toward your record."
             + (f" Reason: {reason}" if reason else "")
         ),
+        push_body="A skills test result was updated",
     )
 
 
@@ -1493,8 +1495,14 @@ async def _log_candidate_notification(
     test_id: str,
     subject: str,
     message: str,
+    push_body: str,
 ) -> bool:
-    """Write one in-app notification to the candidate, swallowing any failure."""
+    """Write one in-app notification to the candidate, swallowing any failure.
+
+    A push shows on a lock screen, and the device may be a shared station
+    computer, so it carries ``push_body`` and nothing about the outcome or
+    which test it was (NOTIF2-22, owner decision 2026-12-16).
+    """
     try:
         from app.models.notification import NotificationCategory, NotificationChannel
         from app.services.notifications_service import NotificationsService
@@ -1511,6 +1519,7 @@ async def _log_candidate_notification(
                 "delivered": True,
                 "sent_at": datetime.now(timezone.utc),
             },
+            push_text=("Skills test", push_body),
         )
         if error:
             logger.error(f"Skills-test candidate notification failed: {error}")
