@@ -545,8 +545,9 @@ Open the line and select **Edit** (finance managers only). The amount, station,
 owner position and notes can be changed; the fiscal year and category are fixed
 once the line exists. Setting the station back to **Department-wide** or the
 owner back to the category's clears the value. Lowering the amount below what
-is already spent and encumbered is refused with _Insufficient available
-budget_, and the dialog stays open with that message.
+is already spent and encumbered (the line's **Spent** plus **Committed**) is
+refused with the notice _Insufficient available budget_; nothing is saved, and
+the dialog stays open with the amount as typed.
 
 The amount can be edited directly only while next year's budget is still
 **taking requests** or in **leadership review**. Once the budget goes before
@@ -2259,7 +2260,16 @@ later does not change a fee already added.
 4. Select **Create schedule**. The new schedule is selected, and it is active,
    so **Generate dues** is ready; it has billed nobody yet.
 
-To change a schedule, select it and select **Edit schedule**. Changes affect dues generated afterwards only; dues already generated keep their amount and due date. Untick **Active** to retire a schedule — it stays in the list, marked inactive, and can be reactivated.
+To change a schedule, select it and select **Edit schedule**, then **Save
+schedule**. A new amount or due date applies to dues generated afterwards
+only; dues already generated keep theirs. A new grace period or late fee
+does reach dues already generated that still owe and have not been charged
+the fee. _(Corrected 2026-12-22: this guide said every change applies to dues
+generated afterwards only.)_ Untick **Active** to retire a schedule — it stays
+in the list, marked inactive, with its dues records, and **Generate dues** is
+turned off until you tick **Active** again. Retiring stops new billing only:
+dues already generated still owe, and still get the late fee and the dues
+emails.
 
 ### Generating Member Dues
 

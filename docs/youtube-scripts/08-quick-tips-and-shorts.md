@@ -19039,3 +19039,210 @@ GET is left unmocked. The stand-in server applies
 `request_reimbursement_check`'s refusals and defaults. Names, the address and
 amounts are invented. Narration scored 1.00 on all six lines; the short runs
 44 seconds with the end card.]**
+
+---
+
+## SHORT 8JG: Editing a Budget Line
+
+**Length:** 52 seconds
+**Extracted From:** Standalone (the handbook's "Editing a Budget", Finance)
+**Audience:** Treasurers and Finance managers
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, **Finance → Budgets** on this year's active budget
+(**FY 2026 (Active)**). The **Fiscal year** picker changed to **FY 2027**,
+next year's draft, still taking requests; tap its **Hose and Nozzles** line.
+The line's page: **Department-wide**, **Owner** "Quartermaster (from
+category)", **Budgeted** $12,000, **Spent** $0, **Committed** $4,800,
+**Remaining** $7,200.]**
+
+> "Next year's hose budget needs a change. In Finance, under Budgets, pick
+> next year, then open Hose and Nozzles."
+
+**[0:08 — SCREEN: Tap **Edit**. The **Edit budget line** dialog: "FY 2027 ·
+Hose and Nozzles", "Set when the line was added."; **Station**
+Department-wide, **Amount budgeted** 12000, **Owner position** "Use the
+category's owner", hinted "Uses the category's owner: Quartermaster".]**
+
+> "Tap Edit. Next year's budget is still taking requests, so the amount can be
+> changed right here."
+
+**[0:14 — SCREEN: **Amount budgeted** retyped as 13500; **Station** set to
+**Station 2**; **Owner position** set to **Battalion Chief**, the hint now
+"This line's own owner, in place of the category's."]**
+
+> "Raise it to $13,500, move the line to Station 2, and make the Battalion
+> Chief its owner."
+
+**[0:21 — SCREEN: Tap **Save budget line**; the toast "Budget line saved". The
+line now reads **Station 2**, **Owner** Battalion Chief, **Budgeted**
+$13,500, **Committed** $4,800, **Remaining** $8,700.]**
+
+> "Then select Save budget line. The line now shows its new amount, station
+> and owner."
+
+**[0:27 — SCREEN: **Edit** again; **Amount budgeted** retyped as 4000; tap
+**Save budget line**. The notice "Insufficient available budget"; the dialog
+stays open, still showing 4000.]**
+
+> "But $4,800 is already committed. Lower the amount to $4,000, and the save
+> is refused. The dialog stays open."
+
+**[0:40 — SCREEN: This year's **Hose and Nozzles** line (**FY 2026**,
+Budgeted $11,000, Spent $6,200, Committed $900). Tap **Edit**: **Amount
+budgeted** 11000, read-only, with the hint "This budget has gone before the
+board. Change the amount with an amendment, which another officer
+confirms."]**
+
+> "In this year's active budget, the amount is read-only. It changes only
+> through an amendment, which another officer confirms."
+
+**Production:** new footage, on a phone. The pages are `BudgetsPage.tsx` and
+`BudgetDetailPage.tsx`, the form `BudgetFormDialog.tsx` in its edit mode;
+**Edit** shows only to a holder of **finance.manage**, which `PUT
+/finance/budgets/{id}` requires. On edit the fiscal year and category are
+shown, not offered. The form sends every field it owns, blanks as null
+(`blankToNull`), and leaves the amount out when it is fixed: in a locked year
+(hint "This fiscal year is locked.") or where the line's `amountEditable` is
+false — from board review on, and in an active or closing year
+(`_amount_by_amendment`). `FinanceService.update_budget` refuses a changed
+amount in those years, and any amount below spent plus encumbered with
+`BudgetLimitExceededError` ("Insufficient available budget", answered 409);
+the form shows the API's words as an error notice and stays open. Station and
+owner position must be the department's. A draft year's line can carry a
+commitment: approving a purchase request encumbers its line whatever the
+year's status.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8jg-edit-budget-line`). Three
+years exist: FY 2025 closed, FY 2026 active and FY 2027 a draft still taking
+requests; the year names follow the render date. Next year's Hose and Nozzles
+line carries $4,800 committed by an approved purchase request (PR-2026-0118,
+"Six lengths of attack hose, delivered in January", Example Hose Supply Co.,
+requested by the invented Morgan Ellery), so the refusal is real rather than
+contrived. The category's owner is the Quartermaster. The refusal shows as an
+error notice over the top of the dialog, not inside it; the handbook said "the
+dialog stays open with that message" and was corrected to say it is a notice,
+nothing is saved, and the amount stays as typed. Off camera the notice is
+closed, **Cancel** and **Discard changes** throw the typed 4000 away, and
+**Back to Budgets** (which opens on the active year again) leads to this
+year's line. The narration does not mention Notes, which stay empty and are
+sent as null. Asserted: the dialog's fixed year and category (no picker for
+either), the starting values and the owner hints; exactly two writes, both
+`PUT /finance/budgets/<FY 2027 line>`, with bodies exactly `{amountBudgeted:
+"13500.00", notes: null, stationId: <Station 2>, ownerPositionId: <Battalion
+Chief>}` and `{amountBudgeted: "4000.00", notes: null, stationId: <Station
+2>, ownerPositionId: <Battalion Chief>}`; the toast and the line's station,
+owner, $13,500 budgeted and $8,700 remaining after the first; the error
+notice, the dialog still open on 4000 and the line still at $13,500 after the
+second; in FY 2026 the amount 11000 read-only with the amendment hint, and no
+write there; no GET is left unmocked. The stand-in server applies
+`BudgetUpdate`'s bounds and `update_budget`'s rules. Names and amounts are
+invented. Narration scored 1.00 on five lines and 0.95 on the refusal line
+("dialog" heard as "dialogue"); the short runs 52 seconds with the end
+card.]**
+
+---
+
+## SHORT 8JH: Editing and Retiring a Dues Schedule
+
+**Length:** 49 seconds
+**Extracted From:** Standalone (the handbook's "Dues Schedules" and "Creating
+a Dues Schedule", Finance)
+**Audience:** Treasurers and Finance managers
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, **Finance → Dues**. Under **Dues Schedule**, tap
+this year's **Annual Dues (Annual)**: "$120.00 per member, due 1/31/…",
+**Generate dues** and **Edit schedule**. Tap **Edit schedule**; **Edit dues
+schedule** opens: "A new amount or due date applies to dues generated from now
+on. A new grace period or late fee also applies to unpaid dues not yet charged
+one."]**
+
+> "A dues schedule can change after it's set up. In Finance, under Dues,
+> select the schedule and tap Edit schedule."
+
+**[0:07 — SCREEN: **Amount per member** 120.00 becomes 125; **Notes
+(optional)** gets "Raised at the June business meeting."]**
+
+> "Raise the amount, and note why. Dues already generated keep the amount and
+> due date they were made with."
+
+**[0:14 — SCREEN: Tap **Save schedule**: the toast "Dues schedule saved"; the
+line reads "$125.00 per member"; below, the four members' dues still read
+**Amount Due** $120.00.]**
+
+> "Now tap the Save schedule button. The new amount shows here, but the four
+> members who already paid still show the old one."
+
+**[0:22 — SCREEN: **Edit schedule** again; at the foot of the form, the box
+"Active — an inactive schedule stays listed, marked inactive, and cannot
+generate dues; dues already generated from it still count."; clear it;
+**Save schedule**.]**
+
+> "When the year is over, retire it. Edit the schedule again, clear the Active
+> box, and save."
+
+**[0:31 — SCREEN: The schedule is still listed and selected, now **(Annual,
+inactive)**, its dues records below; **Generate dues** is greyed out.]**
+
+> "It's still in the list, now shown as inactive, with its dues records, and
+> Generate dues is switched off."
+
+**[0:37 — SCREEN: **Edit schedule**, tick **Active**, **Save schedule**: the
+schedule reads **(Annual)** again and **Generate dues** is enabled.]**
+
+> "Retired it too soon? Tick Active again and save, and you can generate dues
+> from it again."
+
+**Production:** new footage, on a phone, as the Treasurer (`finance.view`,
+`finance.manage`). The page is `DuesManagementPage.tsx`; **Edit schedule**
+shows to a `finance.manage` holder once a schedule is selected and opens
+`DuesScheduleDialog` in edit mode, which alone offers the **Active** box.
+**Save schedule** sends `PUT /finance/dues-schedules/{id}` with every field
+the form owns (blank optional fields as `null`); the endpoint requires
+`finance.manage`, and `FinanceService.update_dues_schedule` applies the
+changes with `apply_updates`, refuses a due date outside the chosen fiscal
+year, and never touches the member dues already generated:
+`generate_member_dues` copies the schedule's amount and due date only when it
+creates a record. The list shows every schedule, active ones first, an
+inactive one marked ", inactive"; **Generate dues** is disabled on it (its
+title: "Reactivate the schedule to generate dues from it"), and
+`generate_member_dues` refuses one ("This dues schedule is inactive. Make it
+active before generating dues."). Not filmed: generating dues (SHORT 8IF),
+creating a schedule (SHORT 8IL), and changing the grace period or late fee,
+which does reach dues already generated that still owe (`apply_late_fees`
+reads the schedule's current terms).
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8jh-retire-dues-schedule`).
+The year in the schedule's name and its due date (31 January) follow the
+render date; the schedule is in this year's fiscal year, bills the
+Probationary, Active Member and Senior Member tiers, has a 30-day grace period
+and a $10 late fee, and its four members (invented names) have paid $120.
+Last year's schedule is listed, retired. The last three lines were reworded
+until the voice was heard right: "billed" came out "built", "marked inactive"
+"marked and active", and "Generate dues is back" ran together.
+When first filmed, the Active box read "Active — inactive schedules are hidden
+from the schedule list; their dues records stay.", which the page
+contradicted, and the edit form's description, "Changes apply to dues
+generated from now on", overstated: a new grace period or late fee reaches
+unpaid dues already generated. Both labels were corrected in the app
+(32a275940a) and the short re-rendered with the new wording. Still open, for
+the owner: late fees and dues emails keep running on dues generated under a
+retired schedule. The handbook's "changes affect dues generated afterwards
+only" was corrected with this short, and now says that retiring stops new
+billing only. Asserted: the edit form's description and the Active box's
+label, word for word, and the amount read back as 120.00; exactly three
+writes, each `PUT /finance/dues-schedules/{id}` with the body `{name, amount:
+"125.00", frequency: "annual", dueDate: <local midnight of 31 January>,
+gracePeriodDays: 30, lateFeeAmount: "10.00", fiscalYearId,
+appliesToMembershipTypes: ["probationary", "active", "senior"], isActive,
+notes: "Raised at the June business meeting.", qbIncomeAccount: null,
+qbDepositAccount: null}`, with `isActive` true, false, then true, and nothing
+sent before the first **Save schedule**; the toast each time; the terms line
+at $125.00 while the four dues records read $120.00; the schedule listed as
+"(Annual, inactive)", still selected, with its four records and **Generate
+dues** disabled with its title, then "(Annual)" with **Generate dues**
+enabled and no title; no GET is left unmocked. The stand-in server applies
+`DuesScheduleUpdate`'s bounds and `update_dues_schedule`'s rules. Narration
+scored 1.00 on all six lines; the short runs 49 seconds with the end
+card.]**

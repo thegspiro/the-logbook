@@ -404,6 +404,8 @@ services.
 | 8jd | Verifying a Completion Claim                                                           | Standalone    |
 | 8je | After a Purchase Request Is Approved                                                   | Standalone    |
 | 8jf | Paying an Expense Report by Check                                                      | Standalone    |
+| 8jg | Editing a Budget Line                                                                  | Standalone    |
+| 8jh | Editing and Retiring a Dues Schedule                                                   | Standalone    |
 | 15a | Your Skills Test Results Are on My Training Now                                        | Script 15     |
 | 15b | Void, Cancel, Delete — Which One?                                                      | Script 15     |
 | 15c | Deliver a Failure in Person                                                            | Script 15     |

@@ -4266,6 +4266,26 @@
       "heading": "## Cash advances and reimbursing a purchase"
     }
   ],
+  "8jg-edit-budget-line": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Editing a Budget"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "### Changing a line's amount: amendments"
+    }
+  ],
+  "8jh-retire-dues-schedule": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Dues Schedules"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Dues"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",
