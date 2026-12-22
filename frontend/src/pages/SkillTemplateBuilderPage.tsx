@@ -1741,7 +1741,7 @@ export const SkillTemplateBuilderPage: React.FC<{ readOnly?: boolean }> = ({ rea
                         {positions.map((position) => (
                           <label
                             key={position.id}
-                            className="hover:bg-theme-surface-hover mobile-touch-target flex cursor-pointer items-start gap-2 rounded-md px-2 py-3"
+                            className="hover:bg-theme-surface-hover mobile-touch-target flex cursor-pointer items-start justify-start gap-2 rounded-md px-2 py-3"
                           >
                             <input
                               type="checkbox"
