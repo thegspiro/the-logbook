@@ -66,7 +66,7 @@ may still deny (withdraw) it.
 | Expense reports          | `/finance/expenses`                     | `finance.request`, `finance.view` or `finance.manage` |
 | Check requests           | `/finance/check-requests`               | `finance.request`, `finance.view` or `finance.manage` |
 | Reimbursement requests   | `/finance/reimbursement-requests`       | `finance.request`, `finance.view` or `finance.manage` |
-| Approvals                | `/finance/approvals`                    | `finance.approve`                                     |
+| Approvals                | `/finance/approvals`                    | `finance.approve` or `finance.request` (cover owner)  |
 | Reports                  | `/finance/reports`                      | `finance.view`                                        |
 | My Dues                  | `/finance/my-dues`                      | any member (their own dues)                           |
 | Dues                     | `/finance/dues`                         | `finance.view` (writes need `finance.manage`)         |
@@ -294,12 +294,20 @@ lists show grant and line names only, no amounts.
 When a purchase request or check request charged to a grant is more than the
 grant line has left, the form says _"This request is more than this grant line
 has left. Add a second account to cover the difference."_ and offers a picker
-of department budget lines. The picker lists only lines that have an owner and
-that you do not own yourself.
+of department budget lines (**Cover the difference from**). The picker lists
+only lines of the request's year that you may charge, that have an owner, and
+that your own position does not own. The form learns only whether the line is
+short, never by how much; a member without a grant-figure permission gets ten
+checks per grant line a day, then _"Too many checks on this grant line today.
+Save the request and Finance will review the amount."_ Every check is
+audit-logged.
 
-- **The owner approves first.** The line's owner sees the cover under
-  **Approvals**, with the request's title, number, requester and amount, and
-  can open the request itself before approving or denying it. Your request goes
+- **The owner approves first.** The line's owner is emailed (_"Cover
+  requested: (title)"_, with a **Review and decide** link) and sees the cover
+  under **Approvals → Cover approvals**, with the request's title, number,
+  requester and amount, never the split, and can open the request itself
+  before approving or denying it. **Approvals** appears in the menu for any
+  member whose position owns a budget line, approver or not. Your request goes
   on to its normal approvers only after that. A denial denies the request, and
   the request's page shows the owner's reason. Someone allowed to override can
   approve with a written reason.
@@ -309,7 +317,16 @@ that you do not own yourself.
 - **The split is fixed at final approval.** The grant line takes what it still
   has left and the cover line takes the rest. Payment fills the grant portion
   first.
+- **On the request's page**, **Covered by** names the line and where the
+  cover stands (_"Waiting on the line's owner"_, _"Approved by the line’s
+  owner"_, _"Refused by the line’s owner: (reason)"_). Viewers who may see grant
+  figures also see _"Grant $… · Cover line $…"_ once it is approved. While the
+  cover waits, the request cannot be approved by hand, only denied.
 - **Cancel or void** returns both lines to where they were.
+- **Exports and reports** post the two shares to their own lines' accounts: a
+  covered payment is two QuickBooks transactions (four rows toward the
+  1,000-row limit), and the payments register names both lines. A claim on a
+  covered purchase is divided the same way when it is paid.
 - **Without the right access** you see _"This request is more than its grant
   line has left."_ and no dollar figures.
 - **Expense reports** cannot name a cover account.

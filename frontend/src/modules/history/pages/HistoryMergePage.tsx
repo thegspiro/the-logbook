@@ -240,7 +240,10 @@ export const HistoryMergePage: React.FC = () => {
                               ...(f.can_keep_both ? [['both', 'Keep both, one after the other']] : []),
                             ] as [MergeChoice, string | null][]
                           ).map(([choice, text]) => (
-                            <label key={choice} className="touch-target-phone flex items-start gap-2 text-sm">
+                            <label
+                              key={choice}
+                              className="touch-target-phone flex items-start justify-start gap-2 text-sm"
+                            >
                               <input
                                 type="radio"
                                 name={`merge-${f.field}`}

@@ -108,24 +108,45 @@ them, choose **Dropped**, **Retired**, **Archived** or **All Statuses**.
 
 **Former members are for membership managers.** Only someone with the
 manage membership permission sees dropped, retired and archived members, in
-the Members list, in member pickers, or on their profile. Everyone else sees
-**Former member** where an old record (a waiver, a shift report, a grant
-assignee) names somebody who has left. A Historian can still choose a former
-member when starting a history record from the member list; changing that
-member's own record, such as their service start and end dates, needs the
-manage membership permission as well.
+the Members list, in member pickers, or on their profile. Anyone else who opens
+a former member's profile reads _"Unable to load member information. The
+member may not exist or you may not have access."_ The member can still open
+their own. Everyone else sees **Former member** where an old record (a waiver, a
+shift report, a grant assignee) names somebody who has left.
+
+The History module is the one exception. While History is turned on, a
+Historian's **Start from the member list** picker, **Current or former
+member**, lists former members too, marked **(former member)**. On a history
+person page, the **Linked account** name is a link to the member's profile
+only for someone who can manage members. Changing that member's own record,
+such as their service start and end dates, needs the manage membership
+permission; managing history does not include it.
 
 **Member counts.** **Total Members** counts current members only (active,
-probationary, on leave, inactive and suspended), the same number the dashboard
-shows. An officer who can manage members also sees **Former**, the dropped and
-retired members together.
+probationary, on leave, inactive and suspended), the same number the
+dashboard's member total shows. Everyone sees **Total Members**, **Active**,
+**Inactive** and **On Leave**. There is no **Retired** tile any more. An
+officer who can manage members also sees **Former**: the dropped and retired
+members together. Archived members are not in it.
 
 **Your filters stay put for the day.** The status, class, membership-status and
 Time in seat filters, the sort order and the page size are kept when you leave
-the Members page and come back, until midnight. The next day the list opens on
-its usual filters again. The search box is not kept. A link that opens the list
-on a status, such as the dashboard's Active members tile, still opens on that
-status.
+the Members page and come back, until midnight in your department's time zone.
+The next day the list opens on its usual filters again. The search box is not
+kept, because it can hold a member's name. The choices are kept in this
+browser, for you alone: on a shared station computer, the next member to sign
+in gets their own choices, not yours.
+
+A link that opens the list on a status, such as the dashboard's Active members
+tile, opens on that status with no class, membership-status or Time in seat
+filter, so you see everyone the tile counted. Your sort order and page size
+still apply. The link does not replace what you had chosen until you change
+something on the page.
+
+> **Screenshot needed**: `01-114-roster-former-tile` — at 1280px, the Members
+> page as an officer who manages members: the tiles Total Members, Active,
+> Inactive, On Leave and Former, and the status filter open on **All Current**
+> with **Dropped**, **Retired** and **Archived** in the list.
 
 > **Good to know.** What the directory hides from a member is not sent to
 > their browser either. A member's directory carries only what it shows: no

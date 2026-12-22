@@ -167,7 +167,7 @@ const EventRSVPModal: React.FC<EventRSVPModalProps> = ({
           <legend className="text-theme-text-secondary mb-2 block text-sm font-medium">Your Response</legend>
           <div className="space-y-2">
             {(event.allowed_rsvp_statuses || [RSVPStatusEnum.GOING, RSVPStatusEnum.NOT_GOING]).map((status) => (
-              <label key={status} className="touch-target-phone flex items-center">
+              <label key={status} className="touch-target-phone flex items-center justify-start">
                 <input
                   type="radio"
                   name="rsvp-response"
@@ -247,7 +247,7 @@ const EventRSVPModal: React.FC<EventRSVPModalProps> = ({
             {excuse.form.eligibility?.leave_notice && (
               <p className="alert-warning rounded-md p-3 text-sm">{excuse.form.eligibility.leave_notice}</p>
             )}
-            <label className="touch-target-phone flex items-start gap-2">
+            <label className="touch-target-phone flex items-start justify-start gap-2">
               <input
                 type="checkbox"
                 checked={excuse.ask}

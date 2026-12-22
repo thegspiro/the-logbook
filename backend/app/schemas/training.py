@@ -1471,6 +1471,13 @@ class BulkImportResponse(BaseModel):
 # Historical Training Import Schemas
 # ============================================
 
+# The most rows one training CSV may hold (owner decision 2026-12-20). Every
+# row is matched, checked for repeats and read for hours inside the request,
+# so the count bounds that work; a department splits a larger history into
+# several files. The preview's rows sent back to /import/recheck and
+# /import/confirm are held to the same number.
+MAX_TRAINING_CSV_ROWS = 5000
+
 
 class HistoricalImportParsedRow(BaseModel):
     """A single parsed row from the CSV with match status"""
@@ -1546,7 +1553,7 @@ class CourseMappingEntry(BaseModel):
 class HistoricalImportConfirmRequest(BaseModel):
     """Request to confirm and execute a historical import"""
 
-    rows: List[HistoricalImportParsedRow]
+    rows: List[HistoricalImportParsedRow] = Field(..., max_length=MAX_TRAINING_CSV_ROWS)
     course_mappings: List[CourseMappingEntry] = []
     default_training_type: str = "continuing_education"
     default_status: str = "completed"

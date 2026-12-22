@@ -6066,9 +6066,11 @@ rather than starting from zero. It needs `scheduling.manage`.
 
 1. Go to **Administration → Scheduling → Close-Out & History → Shift History
    Import** (`/scheduling/admin/history-import`).
-2. Download the CSV template (one row per member per shift), fill it in, choose
-   the **time zone** the times were written in (it defaults to the department's)
-   and upload it. The upload is a **draft**; nothing is written yet.
+2. Download the CSV template (one row per member per shift), fill it in and
+   upload it. Every time in the file is read in the department's time zone,
+   which the form names under **Times in the file**; export the file in that
+   zone _(2026-12-21; before, the form let you choose another zone)_. The
+   upload is a **draft**; nothing is written yet.
    A file the reader cannot handle, such as one with a single huge cell or
    one that is not plain text, is refused with _"The file could not be read
    as CSV: a cell may be too large, or the file may not be plain text. Save
@@ -6191,6 +6193,29 @@ former-member record".
 
 _(2026-12-21)_ The upload form no longer offers a time zone. Every file is read
 in the department's time zone, which the form names; export the file in that
-zone. The picker in the screenshot above is gone.
+zone. The picker in the screenshot above is gone. If the department's zone was
+changed after you opened the page, the upload is refused with _"Files are read
+in the department's time zone, …. Export the file in that time zone and upload
+it again."_ Reload the page so it names the new zone.
+
+**A draft uploaded before a time zone correction** _(2026-12-21)_. The
+**Columns & time zone** tab no longer has a zone picker either. It reads
+"Times are read in _zone_, the department's time zone." If the hours look an
+hour or more off, the file was written in another zone: export it again in the
+department's zone and upload that. If someone changed the department's zone in
+Settings after a draft was uploaded, the tab shows a warning and a **Re-read
+in** _new zone_ button, and the **Issues** tab lists "This file was read in
+_old zone_, but the department's time zone is now _new zone_…", which blocks
+the commit. Select **Re-read in** _new zone_, then check the times. Member,
+unit and position decisions and row edits are kept. Answers to probable
+matches with shifts already on the schedule (**Add to that shift** /
+**Import separately**) are cleared and asked again, because the new times can
+pair a row with a different shift. Batches sent from a **Historical Data
+Import** keep that import's zone and show no such warning.
+
+> **Screenshot needed**: `03-651-history-import-stale-zone` — at 1280px, a
+> draft's **Columns & time zone** tab after the department's zone was changed
+> from America/Chicago to America/New_York: "Times are read in
+> America/Chicago." and the warning with **Re-read in America/New York**.
 
 ![A draft import's Members tab with Show settled ticked: three names from the file marked No match, each with a Choose… picker, above the names matched automatically to members on file](./images/03-121-history-import-members.png)
