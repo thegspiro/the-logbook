@@ -9688,6 +9688,14 @@ class FinanceService:
         schedule = await self.get_dues_schedule(schedule_id, org_id)
         if not schedule:
             raise ValueError("Dues schedule not found")
+        # Marking a schedule inactive is how a treasurer retires it; the page
+        # disables Generate dues on one, and a direct request must not bill
+        # every member behind that switch.
+        if not schedule.is_active:
+            raise ValueError(
+                "This dues schedule is inactive. Make it active before "
+                "generating dues."
+            )
         await self._check_dues_fiscal_year(schedule, org_id, generating=True)
 
         # Get eligible members

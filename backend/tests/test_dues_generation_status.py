@@ -19,7 +19,7 @@ from app.services.finance_service import FinanceService
 pytestmark = [pytest.mark.unit]
 
 
-def _service(due_date: datetime) -> tuple[FinanceService, list]:
+def _service(due_date: datetime, is_active: bool = True) -> tuple[FinanceService, list]:
     members = [SimpleNamespace(id="u-1"), SimpleNamespace(id="u-2")]
     users_result = MagicMock()
     users_result.scalars.return_value.all.return_value = members
@@ -36,7 +36,10 @@ def _service(due_date: datetime) -> tuple[FinanceService, list]:
     # A schedule from before the 2026-11-01 terms: bills every member, so the
     # stand-in needs no membership types or fiscal year.
     schedule = SimpleNamespace(
-        amount=Decimal("120.00"), due_date=due_date, terms_effective_at=None
+        amount=Decimal("120.00"),
+        due_date=due_date,
+        terms_effective_at=None,
+        is_active=is_active,
     )
     service.get_dues_schedule = AsyncMock(return_value=schedule)
     return service, added
@@ -65,3 +68,17 @@ class TestGeneratedDuesStatus:
 
         await service.generate_member_dues("sched-1", "org-1")
         assert {d.status for d in added} == {DuesStatus.OVERDUE}
+
+
+class TestInactiveSchedule:
+    async def test_an_inactive_schedule_bills_nobody(self):
+        # The page disables Generate dues on an inactive schedule; the API has
+        # to refuse it as well, or a direct request bills every member.
+        service, added = _service(
+            datetime.now(timezone.utc) + timedelta(days=30), is_active=False
+        )
+
+        with pytest.raises(ValueError, match="inactive"):
+            await service.generate_member_dues("sched-1", "org-1")
+        assert added == []
+        service.db.execute.assert_not_called()
