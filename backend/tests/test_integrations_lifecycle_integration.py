@@ -285,6 +285,37 @@ class TestConnectNeedsADestination:
         assert listed.status_code == 200
         assert "example.org/hook" not in listed.text
 
+    async def test_an_address_the_migration_could_not_move_can_be_kept_or_replaced(
+        self, db_session: AsyncSession, user: User
+    ) -> None:
+        row = await _row(db_session, user, "generic-webhook")
+        row.config = {"url": "https://example.org/hook"}
+        row.encrypted_config = "unreadable"
+        row.status = "connected"
+        row.enabled = True
+        await db_session.commit()
+        async with _client(db_session, user) as client:
+            events = await client.patch(
+                f"/integrations/{row.id}",
+                json={"config": {"url": "", "event_types": ["shift.created"]}},
+            )
+            assert events.status_code == 200, events.text
+            await db_session.refresh(row)
+            assert row.config == {
+                "url": "https://example.org/hook",
+                "event_types": ["shift.created"],
+            }
+            assert row.encrypted_config == "unreadable"
+
+            replaced = await client.patch(
+                f"/integrations/{row.id}",
+                json={"config": {"url": "https://example.org/new"}},
+            )
+        assert replaced.status_code == 200, replaced.text
+        await db_session.refresh(row)
+        assert row.config == {"event_types": ["shift.created"]}
+        assert row.get_secret("url") == "https://example.org/new"
+
 
 class TestLifecycleAuditRowsCarryTheCaller:
     """The connect, update and disconnect rows say where the change came from.

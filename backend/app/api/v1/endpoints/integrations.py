@@ -928,6 +928,18 @@ _DESTINATION_KEYS = {
 }
 
 
+def _merged_public_config(
+    integration: Integration, public: dict[str, Any], secrets: dict[str, str]
+) -> dict[str, Any]:
+    """The stored public config with this save applied.
+
+    A secret saved now is stored encrypted, so a readable copy of the one it
+    replaces, left from before that setting was encrypted, goes with it.
+    """
+    kept = {k: v for k, v in (integration.config or {}).items() if k not in secrets}
+    return {**kept, **public}
+
+
 def _require_destination(integration: Integration, config: dict[str, Any]) -> None:
     """Refuse to leave a chat or webhook integration connected with nowhere to post.
 
@@ -943,7 +955,10 @@ def _require_destination(integration: Integration, config: dict[str, Any]) -> No
         return
     supplied = config.get(key)
     supplied = supplied.strip() if isinstance(supplied, str) else ""
-    if not supplied and not integration.get_secret(key):
+    # Delivery falls back to an address still in the public config, where
+    # encrypting it was impossible because the stored secrets are unreadable.
+    stored = integration.get_secret(key) or (integration.config or {}).get(key)
+    if not supplied and not stored:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=f"Enter the webhook URL for {integration.name}",
@@ -1313,7 +1328,7 @@ async def connect_integration(
 
     integration.status = "connected"
     integration.enabled = True
-    integration.config = {**(integration.config or {}), **public_config}
+    integration.config = _merged_public_config(integration, public_config, secrets)
     _apply_type_specific_flags(integration)
     if integration.integration_type == ICAL_INTEGRATION_TYPE and (
         not was_connected or not _has_ical_feed_token(integration)
@@ -1547,7 +1562,7 @@ async def update_integration(
     # Split secrets from public config
     public_config, secrets = _extract_secrets(config)
 
-    integration.config = {**(integration.config or {}), **public_config}
+    integration.config = _merged_public_config(integration, public_config, secrets)
     _apply_type_specific_flags(integration)
     for key, value in secrets.items():
         integration.set_secret(key, value)
