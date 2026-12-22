@@ -600,6 +600,9 @@ Budgets list marks the line _(amended)_.
 
 ### Confirming an Amendment
 
+<!-- video: 8jc-confirm-amendment-vertical.mp4 -->
+<!-- /video -->
+
 An amendment (or a reversal, below) moves money only once a second officer
 confirms it. A budget reviewer (whoever reviews the budget for leadership —
 the President, for example) or a finance manager may confirm, **except whoever
@@ -1984,6 +1987,9 @@ again 14 days before the new day, and the section shows _"Extended"_ with the
 date and the reason. You cannot extend the deadline on your own request.
 
 ### Verifying a Completion Claim (finance managers)
+
+<!-- video: 8jd-verify-completion-vertical.mp4 -->
+<!-- /video -->
 
 **Required Permission:** finance manager
 

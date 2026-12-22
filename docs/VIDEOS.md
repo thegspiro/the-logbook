@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-447 videos, 10 with a link.
+449 videos, 10 with a link.
 
 ## Generated so far
 
@@ -357,6 +357,8 @@ YouTube link; an empty one is still to upload.
 - [ ] `8j-end-of-shift-checks-vertical.mp4`: Require End-of-Shift Checks
 - [ ] `8ja-decide-reimbursement-vertical.mp4`: Approving a Reimbursement Request
 - [ ] `8jb-adopt-fiscal-year-vertical.mp4`: Adopting and Starting a Fiscal Year
+- [ ] `8jc-confirm-amendment-vertical.mp4`: Confirming a Budget Amendment
+- [ ] `8jd-verify-completion-vertical.mp4`: Verifying a Completion Claim
 - [ ] `8k-data-export-vertical.mp4`: Download Your Whole Record
 - [ ] `8l-texts-vertical.mp4`: Not Getting Department Texts?
 - [ ] `8m-unwaive-vertical.mp4`: You Waived Dues by Mistake? Undo It
@@ -1465,6 +1467,12 @@ YouTube link; an empty one is still to upload.
 - `8jb-adopt-fiscal-year-vertical.mp4`: Adopting and Starting a Fiscal Year
   - Placed in [11-finance.md](../docs/training/11-finance.md) › Adopting and Starting a Fiscal Year
   - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Next year's budget
+- `8jc-confirm-amendment-vertical.mp4`: Confirming a Budget Amendment
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Confirming an Amendment
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Changing a line's amount: amendments
+- `8jd-verify-completion-vertical.mp4`: Verifying a Completion Claim
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Verifying a Completion Claim (finance managers)
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Reimbursement requests
 - `8k-data-export-vertical.mp4`: Download Your Whole Record
   - Placed in [Security-Privacy.md](../wiki/Security-Privacy.md) › Personal Data Export
   - Placed in [17-privacy-data-rights.md](../docs/training/17-privacy-data-rights.md) › Downloading Your Data

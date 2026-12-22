@@ -123,6 +123,9 @@ request).
 <!-- video: 8hu-reverse-amendment-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 8jc-confirm-amendment-vertical.mp4 -->
+<!-- /video -->
+
 Once a budget is in force, extra money is recorded as an **amendment** on the
 line's page (**Add amendment**: amount, reason, who approved it, approval date),
 not by editing the figure. An amendment is entered **pending** and moves no
@@ -383,6 +386,9 @@ that you do not own yourself.
 <!-- /video -->
 
 <!-- video: 8ja-decide-reimbursement-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8jd-verify-completion-vertical.mp4 -->
 <!-- /video -->
 
 Approval asked for **before** a member spends, to be paid back later — EMT
