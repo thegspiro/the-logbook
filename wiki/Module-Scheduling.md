@@ -1431,6 +1431,10 @@ record it at the time instead of leaving it for the next morning's check.
 A position that carries four of something can be carrying units from three lots
 with three dates, and the truck's real exposure is the **soonest date aboard**.
 
+- On a checklist several trucks share, each truck has its own row in
+  `check_item_truck_stock`, and its lots point at that row
+  (`truck_stock_id`). The item's own columns are used only by a checklist
+  written for one truck.
 - A position's count is the **sum** of its deployed lots; its expiration is the
   **earliest** of them. The supply worklist, the apparatus view, the check form
   and the item-to-apparatus lookup all read those derivations.

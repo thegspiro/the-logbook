@@ -24,6 +24,7 @@ from sqlalchemy import (
     Numeric,
     String,
     Text,
+    UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, backref, mapped_column, relationship
 from sqlalchemy.sql import func
@@ -2640,8 +2641,14 @@ class CheckTemplateItem(Base):
     # by the count, the expiry and every screen that shows either, and a missed
     # eager-load in an async session is a MissingGreenlet at runtime rather
     # than a slow query. One extra select per item fetch is the cheaper risk.
+    # Lots on a checklist several trucks share belong to one truck's
+    # CheckItemTruckStock and are left out here.
     deployed_lots: Mapped[list["CheckItemDeployedLot"]] = relationship(
         "CheckItemDeployedLot",
+        primaryjoin=(
+            "and_(CheckTemplateItem.id == CheckItemDeployedLot.template_item_id, "
+            "CheckItemDeployedLot.truck_stock_id.is_(None))"
+        ),
         cascade="all, delete-orphan",
         lazy="selectin",
     )
@@ -2776,6 +2783,79 @@ class TemplateChangeLog(Base):
     )
 
 
+class CheckItemTruckStock(Base):
+    """What one truck carries at one position of a checklist trucks share.
+
+    A checklist written for an apparatus *type* is answered by every truck of
+    that type. Its items used to hold one count, one lot and date and one
+    restock report between them, so each truck's crew was shown whatever the
+    last truck left (owner decision 2026-12-16, EC2-49). These are the same
+    columns, per truck. A checklist written for one apparatus keeps them on
+    the item itself.
+
+    ``quantity_on_truck`` NULL means not counted on this truck. ``lot_number``
+    and ``expiration_date`` NULL mean this truck has recorded none, and the
+    checklist's own stand.
+
+    ``apparatus_id`` is ``shifts.apparatus_id``'s polymorphic id (see
+    ``utils/apparatus_ref``), so a department on onboarding apparatus is
+    covered; hence no foreign key.
+    """
+
+    __tablename__ = "check_item_truck_stock"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    organization_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
+    )
+    template_item_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("check_template_items.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    apparatus_id: Mapped[str] = mapped_column(String(36), nullable=False)
+
+    quantity_on_truck: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    lot_number: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    expiration_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    restock_needed: Mapped[bool] = mapped_column(
+        Boolean, default=False, nullable=False, server_default="0"
+    )
+    restock_reported_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    restock_reported_by: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    restock_note: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+
+    created_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    updated_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+    deployed_lots: Mapped[list["CheckItemDeployedLot"]] = relationship(
+        "CheckItemDeployedLot",
+        cascade="all, delete-orphan",
+        lazy="selectin",
+    )
+
+    __table_args__ = (
+        UniqueConstraint(
+            "template_item_id", "apparatus_id", name="uq_check_item_truck_stock"
+        ),
+        Index("ix_check_item_truck_stock_org", "organization_id"),
+    )
+
+    def __repr__(self):
+        return (
+            f"<CheckItemTruckStock(item={self.template_item_id}, "
+            f"apparatus={self.apparatus_id})>"
+        )
+
+
 class CheckItemDeployedLot(Base):
     """A lot physically on the apparatus for one checklist position.
 
@@ -2807,6 +2887,14 @@ class CheckItemDeployedLot(Base):
         String(36),
         ForeignKey("check_template_items.id", ondelete="CASCADE"),
         nullable=False,
+        index=True,
+    )
+    # The truck carrying it, when several share the checklist (EC2-49). NULL
+    # when the checklist is written for one apparatus.
+    truck_stock_id: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey("check_item_truck_stock.id", ondelete="CASCADE"),
+        nullable=True,
         index=True,
     )
     # The shelf lot it was drawn from, kept for provenance. Nullable because a
