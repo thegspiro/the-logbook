@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-378 videos, 10 with a link.
+379 videos, 10 with a link.
 
 ## Generated so far
 
@@ -306,6 +306,7 @@ YouTube link; an empty one is still to upload.
 - [ ] `09-pipelines-officer-03-recert.mp4`: Recertification Cycles, and Fixing Mistakes
 - [ ] `09-pipelines-officer-04-alerts.mp4`: Alerts, Expired Enrollments, and Your Pipeline Routine
 - [ ] `09-pipelines-officer-05-training-seats.mp4`: Training Shifts: A Seat for the Driver Candidate
+- [ ] `09-pipelines-officer-06-journey.mp4`: A Trainee's Journey: Classes, Then Shifts
 - [ ] `10-pipelines-01-progress.mp4`: Your Pipeline & Where You Stand
 - [ ] `10-pipelines-02-automatic.mp4`: What Moves Your Progress
 - [ ] `10-pipelines-03-pace.mp4`: Staying on Pace, and Moving Forward
@@ -1243,6 +1244,9 @@ YouTube link; an empty one is still to upload.
 - `09-pipelines-officer-05-training-seats.mp4`: Training Shifts: A Seat for the Driver Candidate
   - Placed in [Module-Scheduling.md](../wiki/Module-Scheduling.md) › The shift detail panel
   - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › Training shifts: a training seat for the driver or officer
+- `09-pipelines-officer-06-journey.mp4`: A Trainee's Journey: Classes, Then Shifts
+  - Placed in [02-training.md](../docs/training/02-training.md) › Realistic Example: Completing a Probationary Training Program
+  - Placed in [Module-Training.md](../wiki/Module-Training.md) › Training Programs (Pipelines)
 
 ## Training Pipelines, Member's Guide (`10-training-pipelines-member-guide.md`)
 

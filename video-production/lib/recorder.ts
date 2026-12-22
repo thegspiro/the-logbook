@@ -97,12 +97,14 @@ export async function prepare(page: Page): Promise<void> {
   // A real QR code is never painted, even for the frames before decoyQr()
   // swaps it: the app's codes encode live links a viewer could scan. Not every
   // screen wraps its code in .qr-container, so the second selector catches any
-  // qrcode.react SVG by the crispEdges path that library draws its modules with.
+  // qrcode.react SVG by the crispEdges path that library draws its modules with,
+  // and the third a code drawn on a canvas, which only its label gives away.
   await page.addInitScript(() => {
     const hide = () => {
       const style = document.createElement('style');
       style.textContent =
-        '.qr-container svg:not([data-decoy-qr]), svg:has(> path[shape-rendering="crispEdges"]):not([data-decoy-qr])' +
+        '.qr-container svg:not([data-decoy-qr]), svg:has(> path[shape-rendering="crispEdges"]):not([data-decoy-qr]),' +
+        ' canvas[aria-label^="QR code"]' +
         ' { visibility: hidden !important; }';
       document.head.appendChild(style);
     };
@@ -196,7 +198,7 @@ export async function tap(page: Page, target: Locator): Promise<void> {
  * popup, which the screencast never shows and which swallows the next tap, so
  * this shows the marker on the control and sets the value directly.
  */
-export async function choose(page: Page, select: Locator, value: string): Promise<void> {
+export async function choose(page: Page, select: Locator, value: string | { label: string }): Promise<void> {
   await select.waitFor({ state: 'visible', timeout: 8000 });
   let box = await select.boundingBox();
   const viewHeight = page.viewportSize()?.height ?? SCREEN.height;
@@ -225,11 +227,12 @@ export async function choose(page: Page, select: Locator, value: string): Promis
  */
 export async function decoyQr(container: Locator): Promise<void> {
   // 'attached', not 'visible': prepare() keeps the real code hidden until it is swapped.
-  await container.locator('svg').first().waitFor({ state: 'attached', timeout: 8000 });
+  await container.locator('svg, canvas').first().waitFor({ state: 'attached', timeout: 8000 });
   await container.evaluate((root) => {
-    const svg = root.querySelector('svg');
-    if (!svg) throw new Error('no QR code to replace');
-    const size = svg.getAttribute('width') ?? '300';
+    const code = root.querySelector('svg, canvas');
+    if (!code) throw new Error('no QR code to replace');
+    // A canvas's width attribute is in device pixels, so its drawn size is read instead.
+    const size = code instanceof HTMLCanvasElement ? code.offsetWidth : (code.getAttribute('width') ?? '300');
     const modules = 33;
     const margin = 4;
     const total = modules + margin * 2;
@@ -260,7 +263,7 @@ export async function decoyQr(container: Locator): Promise<void> {
         if (!inFinder(x, y) && next() < 0.5) cell(x, y);
       }
     }
-    svg.outerHTML =
+    code.outerHTML =
       `<svg width="${size}" height="${size}" viewBox="0 0 ${total} ${total}" shape-rendering="crispEdges" data-decoy-qr="1">` +
       `<rect width="${total}" height="${total}" fill="#ffffff"/><path fill="#000000" d="${cells.join('')}"/></svg>`;
   });
@@ -394,7 +397,7 @@ async function nextFrames(page: Page): Promise<void> {
  * that had not started yet as finished, and the tap found its target still off
  * screen (07-secretary-08's officer chip and section tab).
  */
-async function holdStill(target: Locator): Promise<Awaited<ReturnType<Locator['boundingBox']>>> {
+export async function holdStill(target: Locator): Promise<Awaited<ReturnType<Locator['boundingBox']>>> {
   let box = await target.boundingBox();
   for (let i = 0, still = 0; i < 50 && box && still < 4; i += 1) {
     await target.page().waitForTimeout(80);
@@ -441,6 +444,26 @@ export async function offCamera(act: () => Promise<void>): Promise<void> {
 }
 
 /**
+ * How long each shot's narration runs, by shot id. A dry run (VIDEO_DRY_RUN=1)
+ * waits for none, so it takes the ids from shots.json and works before any
+ * narration has been made.
+ */
+function shotDurations(shortId: string): Record<string, number> {
+  if (process.env.VIDEO_DRY_RUN !== '1') {
+    return JSON.parse(readFileSync(join(buildDir(shortId), 'audio', 'durations.json'), 'utf8')) as Record<
+      string,
+      number
+    >;
+  }
+  const source = ['guides', 'shorts']
+    .map((kind) => join(VIDEO_ROOT, kind, shortId, 'shots.json'))
+    .find((path) => existsSync(path));
+  if (!source) throw new Error(`no shots.json for "${shortId}"`);
+  const { shots } = JSON.parse(readFileSync(source, 'utf8')) as { shots: { id: string }[] };
+  return Object.fromEntries(shots.map(({ id }) => [id, 0]));
+}
+
+/**
  * Record the screen while `run` performs the shots. The page should already be
  * on its first screen, settled.
  *
@@ -471,17 +494,22 @@ export async function recordShots(
   mkdirSync(framesDir, { recursive: true });
   rmSync(nextStillsDir, { recursive: true, force: true });
   mkdirSync(nextStillsDir, { recursive: true });
-  const durations = JSON.parse(readFileSync(join(out, 'audio', 'durations.json'), 'utf8')) as Record<string, number>;
+  const durations = shotDurations(shortId);
 
   // Frames arrive only when the screen changes; each carries its own
   // timestamp, which the compositor turns into frame durations.
   const view = page.viewportSize() ?? SCREEN;
   const cdp = await page.context().newCDPSession(page);
   const frames: { file: string; t: number }[] = [];
+  // Seconds spent off camera between shots. Taken out of every time written,
+  // so loading the next shot's page is a cut and not a silent, frozen screen.
+  let skipped = 0;
   cdp.on('Page.screencastFrame', (f) => {
     const file = `frames/${String(frames.length).padStart(5, '0')}.jpg`;
     writeFileSync(join(out, file), Buffer.from(f.data, 'base64'));
-    frames.push({ file, t: f.metadata.timestamp ?? Date.now() / 1000 });
+    // Never earlier than the frame before: one taken just ahead of a cut can arrive after it.
+    const t = (f.metadata.timestamp ?? Date.now() / 1000) - skipped;
+    frames.push({ file, t: Math.max(t, frames.at(-1)?.t ?? t) });
     // A frame can arrive as a failed capture tears the page down; acknowledging
     // it then rejects, and that rejection would bury the real failure.
     cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => undefined);
@@ -499,7 +527,7 @@ export async function recordShots(
     // be overwritten by it and its narration placed after the last shot.
     if (id === 'end') throw new Error('a shot cannot be named "end"; that mark is the end of the capture');
     const t0 = Date.now();
-    marks[id] = t0 / 1000;
+    marks[id] = t0 / 1000 - skipped;
     const refuseOrigin = async (when: string) => {
       if (allowOrigin) return;
       const shown = await devOriginOnScreen(page);
@@ -518,7 +546,11 @@ export async function recordShots(
     const hold = (durations[id] ?? 0) + GAP - (Date.now() - t0) / 1000;
     if (hold > 0) await page.waitForTimeout(hold * 1000);
     await refuseOrigin('by the end of its hold');
-    if (then) await offCamera(then);
+    if (then) {
+      const from = Date.now();
+      await offCamera(then);
+      skipped += (Date.now() - from) / 1000;
+    }
   };
 
   try {
@@ -533,7 +565,7 @@ export async function recordShots(
   }
   rmSync(stillsDir, { recursive: true, force: true });
   renameSync(nextStillsDir, stillsDir);
-  marks.end = Date.now() / 1000;
+  marks.end = Date.now() / 1000 - skipped;
   await cdp.send('Page.stopScreencast');
   writeFileSync(join(out, 'frames.json'), JSON.stringify({ screen: view, frames, marks }, null, 2));
 }

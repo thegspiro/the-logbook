@@ -7071,6 +7071,9 @@ The print is useful for:
 
 ## Realistic Example: Completing a Probationary Training Program
 
+<!-- video: 09-pipelines-officer-06-journey.mp4 -->
+<!-- /video -->
+
 This walkthrough follows **FF Alex Rivera**, a probationary firefighter at
 Oakville Fire Department, through a 6-month training program run by **Capt.
 Davis** (Training Officer). It shows enrollment, moving through phases, credit

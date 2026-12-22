@@ -1,0 +1,116 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/09-training-pipelines-officer-guide.md — CHAPTER 9, One Trainee's Journey",
+  "series": "Training Pipelines, Officer's Guide",
+  "chapter": "Chapter 9",
+  "title": "A Trainee's Journey: Classes, Then Shifts",
+  "callout": "Classes and shifts, one count",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "open",
+      "section": "The program",
+      "say": "This is Jamie Ortiz's page. Jamie is a firefighter learning to drive the engine, and the department's driver program has three phases: classes, then training shifts, then a road test. Let's follow Jamie all the way through."
+    },
+    {
+      "id": "classes",
+      "say": "Phase one is the classroom. Three of the four classes are done, so that's twelve hours of sixteen. The written exam is still to come."
+    },
+    {
+      "id": "ahead",
+      "say": "Phase two doesn't count classes at all. It wants four training shifts, and ten emergency calls. Nobody has to keep that tally by hand. It comes from the shifts Jamie works."
+    },
+    {
+      "id": "finalize",
+      "section": "Classes count first",
+      "say": "The fourth class has just ended. Avery Whitfield, the training officer, opens it in Events and finalizes the attendance."
+    },
+    {
+      "id": "credited",
+      "say": "The class was linked to the program when it was scheduled, so everyone who attended gets their four hours. That makes sixteen."
+    },
+    {
+      "id": "exam",
+      "say": "The exam comes a few days later. On the program's Enrollments tab, Avery opens Jamie's progress. The classes are already complete, so Avery types the exam score, eighty-eight, and records it."
+    },
+    {
+      "id": "moved",
+      "say": "Eighty is a pass. That finishes phase one, and Jamie moves on to Training Shifts automatically."
+    },
+    {
+      "id": "seat",
+      "section": "A seat on the engine",
+      "say": "Now for the schedule. Captain Robin Castillo opens Saturday's shift on Engine 2. Under Training seats, Robin ticks Driver Operator training seat.",
+      "speak": "Now for the sked-yool. Captain Robin Castillo opens Saturday's shift on Engine 2. Under Training seats, Robin ticks Driver Operator training seat."
+    },
+    {
+      "id": "beside",
+      "say": "That adds an extra seat, beside the driver. Casey Morgan, a driver trainer, stays in the real one. A trainee is never counted toward the crew."
+    },
+    {
+      "id": "signup",
+      "say": "On Jamie's screen, the same shift now offers that seat, because Jamie is enrolled in the program for it. One press on Sign up, and Jamie is riding on Saturday."
+    },
+    {
+      "id": "hours",
+      "section": "The shift is worked",
+      "say": "Saturday evening, the shift is over, and Robin closes it out. First, the hours, which come from everyone's check-in."
+    },
+    {
+      "id": "calls",
+      "say": "Then the calls. Engine 2 ran three: two medical, and one alarm."
+    },
+    {
+      "id": "closed",
+      "say": "Everyone aboard is credited with those three calls, Jamie included. Robin closes out the shift, and The Logbook starts a report on Jamie by itself."
+    },
+    {
+      "id": "draft",
+      "section": "The shift report",
+      "say": "That draft is waiting under Shift Reports, with the hours and the calls already filled in. Robin adds a rating, and a line about how Jamie did."
+    },
+    {
+      "id": "submit",
+      "say": "Then Robin submits it. In this department, a training officer reads every report first, so nothing has counted yet."
+    },
+    {
+      "id": "approve",
+      "say": "Avery finds it in the Review Queue, reads it, and approves it. If your department has that review turned off, a report counts as soon as it's submitted."
+    },
+    {
+      "id": "counted",
+      "section": "The shift counts",
+      "say": "And here it is on Jamie's page: one shift of four, and three calls of ten. One approved report is one shift, and it's never counted twice."
+    },
+    {
+      "id": "saturdays",
+      "say": "Three more Saturdays go the same way. Sign up, ride, report, approve. By December, Jamie has all four shifts, and eleven calls."
+    },
+    {
+      "id": "gate",
+      "section": "The final sign-off",
+      "say": "Jamie still hasn't moved on, though. This phase is set to Manual advancement, so a training officer has the last word. Avery is happy with those reports, and presses Advance to next phase."
+    },
+    {
+      "id": "road",
+      "say": "Then comes the road test. Jamie passes, and Avery marks it complete. That was the last requirement, so the whole program is complete."
+    },
+    {
+      "id": "drive",
+      "section": "Behind the wheel",
+      "say": "And here's what it was all for. Next Saturday, Engine 2 needs a driver. Finishing the driver program clears Jamie for the real seat, so this time, Jamie takes it."
+    },
+    {
+      "id": "outro",
+      "say": "Classes first, then shifts, and one program keeping count of both. To give your own trainees the same path, build the program, link your classes to it, and add a training seat to their shifts."
+    }
+  ]
+}

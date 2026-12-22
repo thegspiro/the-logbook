@@ -77,6 +77,10 @@
     }
   },
   "thumbnails": {
+    "09-pipelines-officer-06-journey": {
+      "title": "A Trainee's Journey",
+      "shot": "counted"
+    },
     "07-secretary-06-documents": {
       "title": "Managing Documents"
     },

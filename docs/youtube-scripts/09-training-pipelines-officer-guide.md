@@ -1,10 +1,10 @@
 # Script 9: Training Pipelines — An Officer's Guide
 
 **Video Type:** Feature Deep Dive (Medium-Form)
-**Estimated Length:** 21–26 minutes
+**Estimated Length:** 25–30 minutes
 **Target Audience:** Training Officers, Recruit/Field Training Officers, Compliance Officers
 **Roles Covered:** training_officer, safety_officer
-**Chapters:** 8 (each designed as a standalone clip)
+**Chapters:** 9 (each designed as a standalone clip)
 **Prerequisite viewing:** Script 5 (Training Officer, Part 1 — Building Your Training Program). Part 2 (Script 16) is useful but not required for this one.
 
 > **Companion videos:** Script 11 is a focused, click-by-click walkthrough of
@@ -488,6 +488,139 @@ enrollment with the Reopen action.]**
 
 ---
 
+## CHAPTER 9: One Trainee's Journey (22:45 – 27:00)
+
+Added 2026-12-22: one trainee, followed from the classroom to the driver's
+seat, to show a pipeline counting coursework first and shifts after it.
+Rendered as `video-production/guides/09-pipelines-officer-06-journey`, from the
+application's own answers for an invented department, recorded once
+(`video-production/demo/seed_trainee.py` says how).
+
+### THE PROGRAM
+
+**[SCREEN: Jamie Ortiz's program page, October 24, scrolling from phase one to
+phase two.]**
+
+> "This is Jamie Ortiz's page. Jamie is a firefighter learning to drive the
+> engine, and the department's driver program has three phases: classes, then
+> training shifts, then a road test. Let's follow Jamie all the way through."
+
+> "Phase one is the classroom. Three of the four classes are done, so that's
+> twelve hours of sixteen. The written exam is still to come."
+
+> "Phase two doesn't count classes at all. It wants four training shifts, and
+> ten emergency calls. Nobody has to keep that tally by hand. It comes from the
+> shifts Jamie works."
+
+### CLASSES COUNT FIRST
+
+**[SCREEN: The fourth class in Events, then its attendance finalized; then the
+program's Enrollments tab and Jamie's progress.]**
+
+> "The fourth class has just ended. Avery Whitfield, the training officer,
+> opens it in Events and finalizes the attendance."
+
+> "The class was linked to the program when it was scheduled, so everyone who
+> attended gets their four hours. That makes sixteen."
+
+> "The exam comes a few days later. On the program's Enrollments tab, Avery
+> opens Jamie's progress. The classes are already complete, so Avery types the
+> exam score, eighty-eight, and records it."
+
+> "Eighty is a pass. That finishes phase one, and Jamie moves on to Training
+> Shifts automatically."
+
+### A SEAT ON THE ENGINE
+
+**[SCREEN: Saturday's shift on Engine 2: the captain ticks the training seat,
+then Jamie signs up for it.]**
+
+> "Now for the schedule. Captain Robin Castillo opens Saturday's shift on
+> Engine 2. Under Training seats, Robin ticks Driver Operator training seat."
+
+> "That adds an extra seat, beside the driver. Casey Morgan, a driver trainer,
+> stays in the real one. A trainee is never counted toward the crew."
+
+> "On Jamie's screen, the same shift now offers that seat, because Jamie is
+> enrolled in the program for it. One press on Sign up, and Jamie is riding on
+> Saturday."
+
+### THE SHIFT IS WORKED
+
+**[SCREEN: The three close-out steps: hours, calls, credit.]**
+
+> "Saturday evening, the shift is over, and Robin closes it out. First, the
+> hours, which come from everyone's check-in."
+
+> "Then the calls. Engine 2 ran three: two medical, and one alarm."
+
+> "Everyone aboard is credited with those three calls, Jamie included. Robin
+> closes out the shift, and The Logbook starts a report on Jamie by itself."
+
+### THE SHIFT REPORT
+
+**[SCREEN: Shift Reports: the captain completes the draft, then the training
+officer approves it.]**
+
+> "That draft is waiting under Shift Reports, with the hours and the calls
+> already filled in. Robin adds a rating, and a line about how Jamie did."
+
+> "Then Robin submits it. In this department, a training officer reads every
+> report first, so nothing has counted yet."
+
+> "Avery finds it in the Review Queue, reads it, and approves it. If your
+> department has that review turned off, a report counts as soon as it's
+> submitted."
+
+### THE SHIFT COUNTS
+
+**[SCREEN: Jamie's program page on November 7, and again on December 5.]**
+
+> "And here it is on Jamie's page: one shift of four, and three calls of ten.
+> One approved report is one shift, and it's never counted twice."
+
+> "Three more Saturdays go the same way. Sign up, ride, report, approve. By
+> December, Jamie has all four shifts, and eleven calls."
+
+### THE FINAL SIGN-OFF
+
+**[SCREEN: Jamie's progress as the training officer sees it: Advance to next
+phase, then the road test.]**
+
+> "Jamie still hasn't moved on, though. This phase is set to Manual
+> advancement, so a training officer has the last word. Avery is happy with
+> those reports, and presses Advance to next phase."
+
+> "Then comes the road test. Jamie passes, and Avery marks it complete. That
+> was the last requirement, so the whole program is complete."
+
+### BEHIND THE WHEEL
+
+**[SCREEN: The schedule for December 12, with the driver's seat open.]**
+
+> "And here's what it was all for. Next Saturday, Engine 2 needs a driver.
+> Finishing the driver program clears Jamie for the real seat, so this time,
+> Jamie takes it."
+
+> "Classes first, then shifts, and one program keeping count of both. To give
+> your own trainees the same path, build the program, link your classes to it,
+> and add a training seat to their shifts."
+
+**Facts this chapter relies on** (checked in the application on 2026-12-22):
+
+- Shift and call credit goes to every unfinished shift, call and shift-hour
+  requirement in the member's program, in any phase, not only the current one.
+  A trainee who rides early keeps the credit. The narration says what each
+  phase asks for, and never that a shift is refused before its phase.
+- A report counts on approval only where **report review** is on in the training
+  settings; it is off by default, and a report then counts when submitted.
+- Only an officer who may file trainee reports can be the evaluator, so the
+  captain, not the driver trainer, writes this one.
+- Completing a program whose target position is the driver's seat clears the
+  member for that seat on the schedule.
+
+---
+
 ## Clip Extraction Guide
 
 | Clip                   | Timecode    | Standalone Title                                |
@@ -500,3 +633,4 @@ enrollment with the Reopen action.]**
 | Recertification Cycles | 12:45–15:15 | "Setting Up Automatic Recert Cycles"            |
 | Fixing Mistakes        | 16:15–18:15 | "Void a Record & Reverse an Approval"           |
 | Falling-Behind Alerts  | 18:45–20:45 | "Automatic Alerts for Members Behind Schedule"  |
+| One Trainee's Journey  | 22:45–27:00 | "A Trainee's Journey: Classes, Then Shifts"     |
