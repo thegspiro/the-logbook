@@ -149,6 +149,41 @@ CI backlog to drain, or a maintainer's direct merge once it does;** not
 re-notifying the user this tend either, since the blocker remains the
 same already-reported runner congestion.
 
+**Watchdog tend (2026-12-22, ~11:48 UTC):** Picked up by the scheduled
+30-minute check-in rather than the dedicated `/loop 30m /security-review`
+session (reported unreachable via `ListAgents` — no other Claude session
+visible on this machine — consistent with every prior pickup in this
+log). Re-verified fresh: head now `31b84d1f` (this note's own prior
+commit — the ~09:42 tend above, a docs-only push, so the reviewed code
+is still unchanged since `76f9523128`), only one open
+`claude/security-review-*` PR (`gh api
+"repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`, filtered,
+confirms #5551 alone — the rotation has not forked), `mergeable: true`,
+`mergeable_state: blocked`, `auto_merge: null`, zero unresolved review
+threads (`gh api .../pulls/5551/ccr/review_threads` → `[]`). One new
+issue comment since the ~09:42 tend: the Codex connector reported it has
+hit its own usage limit for code reviews on this repo — a constraint on
+that bot's account, not a finding against this PR or something this
+iteration can act on. Check runs on this head have moved for the first
+time since the PR opened: `Generate SBOM`, `Trivy dependency scan`,
+`Gitleaks`, `Backend Unit Tests` and `Frontend Tests (1/2)` are now
+`completed`/`success`; `Build docs site`, `Claude review`, `Backend
+Lint`, `Docs Link Check`, `Frontend Tests (2/2)`, `Changed Areas` and
+`Migration Chain` — the two checks the branch ruleset actually requires
+are `Migration Chain` and `CI Success`, and neither has run yet — remain
+`queued`. Repo-wide the backlog has eased somewhat (48 queued / 2
+`in_progress`, versus 68 queued / 1 `in_progress` at ~08:47) but is still
+the same congestion, not a new one; `origin/main` gained 10 further
+commits since the ~09:42 check, none overlapping this feature's files
+(`git diff --stat` confined to unrelated frontend/backend touches), and
+GitHub's own `mergeable: true` confirms no textual conflict, so per Step
+0's conflict rule this tend did not merge `main` in. No conflicts, no CI
+failure, no new review activity needing a response — nothing for this
+iteration to fix. **Still needs the CI backlog to finish draining, or a
+maintainer's direct merge once enough of it has;** not notifying the
+user this tend, since the blocker remains the same already-reported
+runner congestion and is, if anything, easing rather than worsening.
+
 <details>
 <summary>Superseded — prior Open PR notes (Feature 12, Facilities,
 pass 22, PR #5500, merged), preserved for history</summary>
