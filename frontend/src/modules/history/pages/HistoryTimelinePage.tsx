@@ -170,7 +170,7 @@ export const HistoryTimelinePage: React.FC = () => {
             <legend className="form-label">Milestones</legend>
             <div className="flex flex-wrap gap-x-4 gap-y-2">
               {MILESTONE_KINDS.map((kind) => (
-                <label key={kind} className="touch-target-phone flex items-center gap-2 text-sm">
+                <label key={kind} className="touch-target-phone flex items-center justify-start gap-2 text-sm">
                   <input
                     type="checkbox"
                     className="form-checkbox"

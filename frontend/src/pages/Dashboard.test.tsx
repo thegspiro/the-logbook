@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../test/utils';
@@ -1800,6 +1800,17 @@ describe('Dashboard', () => {
   });
 
   describe('Next 30 Days', () => {
+    // Hold the date still for each test. The mocked shifts are dated from
+    // "today" and the page reads "today" again as it renders, so a run crossing
+    // midnight Eastern dropped the first shift out of the window and failed the
+    // row counts. Only Date is faked: timers still run for findBy and waitFor.
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'], now: Date.now() });
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
     it('merges my shifts, open shifts and events into one list', async () => {
       mockGetMyShifts.mockResolvedValue({
         shifts: [makeShift({ id: 'my-1', shift_date: inWindow(1), apparatus_name: 'Engine 1' })],

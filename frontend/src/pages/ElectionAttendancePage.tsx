@@ -342,7 +342,7 @@ const ElectionAttendancePage: React.FC = () => {
                 {MEETING_TYPE_OPTIONS.map((option) => (
                   <label
                     key={option.value}
-                    className="text-theme-text-secondary touch-target-phone inline-flex items-center gap-2 text-sm"
+                    className="text-theme-text-secondary touch-target-phone inline-flex items-center justify-start gap-2 text-sm"
                   >
                     <input
                       type="checkbox"

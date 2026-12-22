@@ -99,7 +99,7 @@ const ContactInfoSection: React.FC<ContactInfoSectionProps> = ({
 
   return (
     <div className="card p-6">
-      <div className="mb-4 flex items-center justify-between gap-3">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-theme-text-primary text-lg font-semibold">Contact Information</h2>
         <div className="flex items-center gap-3">
           {visibilityMode === 'toggle' && visibilitySaveState && <SaveStatusPill state={visibilitySaveState} />}

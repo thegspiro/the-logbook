@@ -1264,7 +1264,7 @@ export const SettingsPage: React.FC = () => {
                 {NAVIGATION_LAYOUTS.map((option) => (
                   <label
                     key={option.value}
-                    className={`mobile-touch-target flex flex-1 cursor-pointer items-start gap-3 rounded-lg border px-3 py-3 transition-colors ${
+                    className={`mobile-touch-target flex flex-1 cursor-pointer items-start justify-start gap-3 rounded-lg border px-3 py-3 transition-colors ${
                       navigationLayout === option.value
                         ? 'border-theme-accent-green/30 bg-theme-accent-green-muted'
                         : 'border-theme-surface-border bg-theme-surface-secondary/30'
