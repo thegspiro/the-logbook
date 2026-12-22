@@ -3772,6 +3772,16 @@
       "heading": "## Payment Outcomes"
     }
   ],
+  "8hj-fuel-log": [
+    {
+      "file": "docs/training/06-apparatus-facilities.md",
+      "heading": "## Fuel and Mileage Logs"
+    },
+    {
+      "file": "wiki/Module-Apparatus.md",
+      "heading": "## Editing and archiving a unit"
+    }
+  ],
   "8hk-sign-out-clears": [
     {
       "file": "docs/training/10-mobile-pwa.md",

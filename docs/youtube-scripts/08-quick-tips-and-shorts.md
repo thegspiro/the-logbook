@@ -14605,6 +14605,92 @@ card instead.]**
 
 ---
 
+## SHORT 8HJ: A Late Fuel Receipt Never Rolls the Odometer Back
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (the handbook's "Fuel and Mileage Logs",
+Apparatus & Facilities)
+**Audience:** Apparatus officers, engineers and anyone who logs fill-ups
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, **Apparatus** → **Utility 4**, its Overview;
+**Quick Stats** reads **Mileage 51,820**. Back to the top, the **Fuel Logs**
+tab tapped: "No fuel logged yet. Select Add Fuel Log to record a fill-up."]**
+
+> "Utility 4 reads 51,820 miles. Fuel receipts go on its Fuel Logs tab."
+
+**[0:07 — SCREEN: **Add Fuel Log** opens the **Add Fuel Log** dialog:
+**Date** today, **Fuel Type** Diesel; **Gallons** 22.4 typed.]**
+
+> "Tap Add Fuel Log. Check the date and the fuel type, then enter the
+> gallons."
+
+**[0:13 — SCREEN: **Price / Gallon ($)** 3.199 typed; **Total Cost ($)**
+fills in as 71.66.]**
+
+> "Enter the price per gallon, and the total cost is filled in for you."
+
+**[0:18 — SCREEN: **Mileage at Fill** 52000; **Add Fuel Log** tapped; "Fuel
+log added", and the fill is on the tab.]**
+
+> "Add the mileage at fill from the pump, 52,000, and tap Add Fuel Log."
+
+**[0:24 — SCREEN: **Add Fuel Log** again: **Date** set to last month,
+**Gallons** 24.1, **Price / Gallon ($)** 3.059 (**Total Cost** 73.72),
+**Mileage at Fill** 48000; **Add Fuel Log**.]**
+
+> "Now last month's receipt turns up. Enter it with its own date and its own
+> reading, 48,000."
+
+**[0:30 — SCREEN: The tab lists both fills, newest first; the late one's
+**Mileage** reads 48,000.]**
+
+> "On the log, the late receipt keeps 48,000."
+
+**[0:34 — SCREEN: Back to the top, **Edit** tapped; **Edit Utility 4**,
+scrolled to **Usage Tracking**: **Current Mileage** 52000.]**
+
+> "But open Edit: Current Mileage reads 52,000. The new receipt moved it up,
+> and the late one never moves it down."
+
+**[0:42 — SCREEN: Hold on **Current Mileage**.]**
+
+> "If a reading really is wrong, correct it here and save."
+
+**Production:** new footage. The dialog is `FuelLogModal.tsx` (fields
+**Date**, **Fuel Type**, **Gallons**, **Price / Gallon ($)**, **Total Cost
+($)**, **Mileage at Fill**, **Engine Hours at Fill**, **Full tank fill-up**,
+station and notes; the total is worked out as gallons × price as either is
+typed) and POSTs `/apparatus/fuel-logs`; the tab offers **Add Fuel Log** to
+`apparatus.maintenance`, `.edit` or `.manage`, the endpoint's own gate. The
+rule is `ApparatusService.create_fuel_log` → `_advance_meter`: the fill's
+mileage (and engine hours) become the vehicle's only when the vehicle has
+none or the fill's is higher, compared inside the `UPDATE`; the log keeps its
+own reading either way. The vehicle edit (`ApparatusFormPage.tsx`, **Usage
+Tracking** → **Current Mileage**) sets the figure as entered.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8hj-fuel-log`). The vehicle is a
+diesel utility pickup, so **Fuel Type** stays on the dialog's default
+(Diesel) and the narration says "check" rather than "pick". After a save the
+page reloads only the tab's list, not the vehicle, so the Overview's
+**Mileage** would still read 51,820 until the page is reopened; the short
+shows the vehicle's mileage on **Edit**, which reads the vehicle afresh. The
+late receipt is dated 26 days before the capture day; the date shown moves
+with it. The **Fuel Logs** tab label wraps to two lines on a phone. Asserted:
+two `POST /apparatus/fuel-logs` bodies, exactly `{apparatusId, fuelDate
+(local noon on the chosen day), fuelType: "diesel", gallons, pricePerGallon,
+totalCost, mileageAtFill, isFullTank: true}` (22.4 / 3.199 / 71.66 / 52000,
+then 24.1 / 3.059 / 73.72 / 48000); no other write, so no apparatus PATCH or
+PUT touches the mileage; the stand-in server applies the never-down rule and
+the edit page reads 52000; no GET is left unmocked. The unit, make and
+figures are invented. Narration scored 1.00 on seven lines and 0.93 on the
+Add line ("Add Fuel Lock"); the short runs 50 seconds with the end card.]**
+
+**[PRODUCTION NOTE — 2026-12-22, after filming. Saving a fuel log now
+re-reads the vehicle too, so the Overview shows the new mileage at once; the
+short still shows it on the Edit page, which is equally true.]**
+---
+
 ## SHORT 8HK: Signing Out on a Shared Station Clears Queued Work
 
 **Length:** 45 seconds
