@@ -358,6 +358,9 @@ only what the dates allowed) and is not revisited (KNOWN_LIMITATIONS, GF2-3).
 
 ### Dashboard figures _(2026-11-27)_
 
+<!-- video: 8ip-event-results-vertical.mp4 -->
+<!-- /video -->
+
 - **Outstanding pledges** sums `greatest(pledged − fulfilled, 0)` over
   pending, partial and **overdue** pledges, the set the reminders treat as
   open. Overdue pledges were left out before, and an over-received pledge

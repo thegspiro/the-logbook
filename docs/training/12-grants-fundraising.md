@@ -1174,6 +1174,9 @@ breakfast say, is Other.
 
 ### Tracking Results
 
+<!-- video: 8ip-event-results-vertical.mp4 -->
+<!-- /video -->
+
 **Required Permission:** Manage fundraising
 
 Select **Edit** on the event. The **Results** section, which only editing
