@@ -259,6 +259,25 @@ class TestCreditRunsFromTheActualStart:
         await db_session.refresh(rsvp)
         assert EventService.credited_minutes(event, rsvp, end) == 270
 
+    async def test_an_officers_check_in_follows_a_start_corrected_twice(
+        self, db_session, dept  # noqa: F811
+    ):
+        org, officer, member = dept
+        event_id, start, end = await _meeting(db_session, org, officer)
+        await self._start_at(db_session, event_id, org, start - timedelta(minutes=15))
+        service = EventService(db_session)
+        service._validate_check_in_window = lambda *_a: (True, None, None)
+        rsvp, error = await service.check_in_attendee(event_id, member, org)
+        assert error is None
+
+        # Moved later, then earlier than the check-in.
+        for minutes in (5, -30):
+            event = await self._start_at(
+                db_session, event_id, org, start + timedelta(minutes=minutes)
+            )
+        await db_session.refresh(rsvp)
+        assert EventService.credited_minutes(event, rsvp, end) == 270
+
     async def test_real_check_ins_before_the_old_start_stay_when_they_landed(
         self, db_session, dept  # noqa: F811
     ):
