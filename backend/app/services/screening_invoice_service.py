@@ -436,33 +436,17 @@ class ScreeningInvoiceService:
         invoice_id: str,
         organization_id: str,
         data: ScreeningInvoiceUpdate,
-        *,
-        may_settle: bool = True,
     ) -> Dict[str, Any]:
         """Change an invoice's details or mark it paid or open again.
 
-        ``may_settle`` is whether the caller may record payment: marking the
-        invoice paid or open, its paid-on day, or any change to one already
-        paid. The physicals coordinator records and matches invoices but
-        does not settle them.
-
-        Raises ``LookupError`` when the invoice is not in the organization,
-        ``PermissionError`` for a settlement the caller may not make and
-        ``ValueError`` for a change the rules refuse.
+        Raises ``LookupError`` when the invoice is not in the organization
+        and ``ValueError`` for a change the rules refuse.
         """
         invoice = await self._get(invoice_id, organization_id, for_update=True)
         if invoice is None:
             raise LookupError("Invoice not found")
         before = self._audit_state(invoice)
         changes = data.model_dump(exclude_unset=True)
-        if not may_settle and (
-            changes.keys() & {"status", "paid_on"}
-            or invoice.status == ScreeningInvoiceStatus.PAID
-        ):
-            raise PermissionError(
-                "Only finance staff can record an invoice's payment or change "
-                "a paid invoice."
-            )
         status = changes.pop("status", None)
         paid_on = changes.pop("paid_on", None)
         if status is None and paid_on is not None:
