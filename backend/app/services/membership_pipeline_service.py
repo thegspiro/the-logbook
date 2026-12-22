@@ -74,7 +74,11 @@ from app.models.user import (
     UserStatus,
     generate_uuid,
 )
-from app.schemas.election import BALLOT_ITEM_DESCRIPTION_MAX, VALID_VICTORY_CONDITIONS
+from app.schemas.election import (
+    APPLICANT_ITEM_ID_PREFIX,
+    BALLOT_ITEM_DESCRIPTION_MAX,
+    VALID_VICTORY_CONDITIONS,
+)
 from app.schemas.membership_pipeline import resolve_conversion_outcome
 from app.services import file_storage_service as file_storage
 from app.services import pending_file_deletions
@@ -8850,7 +8854,7 @@ class MembershipPipelineService:
             victory_condition, victory_percentage = await self._stage_pass_rule(
                 pkg.step_id, organization_id
             )
-        ballot_item_id = f"pkg_{pkg.id[:8]}_{generate_uuid()[:8]}"
+        ballot_item_id = f"{APPLICANT_ITEM_ID_PREFIX}{pkg.id[:8]}_{generate_uuid()[:8]}"
 
         ballot_item = {
             "id": ballot_item_id,

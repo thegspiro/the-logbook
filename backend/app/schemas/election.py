@@ -282,6 +282,9 @@ MAX_OVERRIDE_REASON_LENGTH = 2000
 
 BALLOT_ITEM_DESCRIPTION_MAX = 10_000
 
+# Starts the id of a question made from an applicant's election package.
+APPLICANT_ITEM_ID_PREFIX = "pkg_"
+
 
 class BallotItem(BaseModel):
     """Schema for a ballot item with voter eligibility rules.

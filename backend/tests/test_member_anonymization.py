@@ -11,7 +11,7 @@ from fastapi import HTTPException
 from sqlalchemy import insert, select
 
 from app.api.v1.endpoints import users as users_endpoint
-from app.models.election import Election, ElectionStatus, SavedBallotTemplate
+from app.models.election import Election, ElectionStatus
 from app.models.forms import Form, FormSubmission
 from app.models.inventory import MemberSizePreferences
 from app.models.medical_screening import ScreeningRecord, ScreeningType
@@ -375,8 +375,7 @@ class TestAnonymizeMember:
         assert "ballot_statement" not in package.package_config
 
     async def test_clears_the_statement_from_copies_of_the_election(self, db_session):
-        """A clone or a saved template copies the question without its package
-        link, and a ballot loaded from a template gives it a new id as well."""
+        """A clone copies the question, and its id, without the package link."""
         org = await _make_org(db_session)
         other_org = await _make_org(db_session, name="Other FD")
         user = await _make_departed_member(db_session, org)
@@ -413,17 +412,20 @@ class TestAnonymizeMember:
             "title": "Approve Kim Ortiz for Regular Membership",
             "description": statement,
         }
-        reloaded = {**question, "id": "from_template"}
+        reworded = {**question, "description": "Pat is a great help"}
+        # The clone's question, since turned into something else.
+        repurposed = {
+            "id": "pkg_pat",
+            "title": "Station budget",
+            "description": "Spend up to $5,000",
+        }
         voted = election(org, [])
-        clone = election(org, [someone_else, question, reloaded])
+        clone = election(org, [someone_else, question])
+        second_clone = election(org, [reworded])
+        third_clone = election(org, [repurposed])
         elsewhere = election(other_org, [question])
-        template = SavedBallotTemplate(
-            organization_id=org.id,
-            name="Membership night",
-            name_key=uuid.uuid4().hex,
-            ballot_items=[someone_else, question],
-        )
-        db_session.add_all([prospect, voted, clone, elsewhere, template])
+        rows = (voted, clone, second_clone, third_clone, elsewhere)
+        db_session.add_all([prospect, *rows])
         await db_session.flush()
         package = ProspectElectionPackage(
             prospect_id=prospect.id,
@@ -441,17 +443,14 @@ class TestAnonymizeMember:
 
         await MemberAnonymizationService(db_session).anonymize_member(user)
         await db_session.flush()
-        for row in (voted, clone, elsewhere, template):
+        for row in rows:
             await db_session.refresh(row)
 
         assert voted.ballot_items == [{**cleared, "prospect_package_id": package.id}]
-        assert clone.ballot_items == [
-            someone_else,
-            cleared,
-            {**reloaded, "description": None},
-        ]
+        assert clone.ballot_items == [someone_else, cleared]
+        assert second_clone.ballot_items == [cleared]
+        assert third_clone.ballot_items == [repurposed]
         assert elsewhere.ballot_items == [question]
-        assert template.ballot_items == [someone_else, cleared]
 
     async def test_scrubs_applicant_screening_and_source_form(self, db_session):
         org = await _make_org(db_session)

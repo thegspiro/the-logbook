@@ -56,6 +56,7 @@ from app.models.meeting import Meeting, MeetingAttendee, MeetingType
 from app.models.user import Organization, User
 from app.schemas.column_bounds import INT32_MAX
 from app.schemas.election import (
+    APPLICANT_ITEM_ID_PREFIX,
     VALID_MEETING_TYPES,
     VALID_QUORUM_TYPES,
     VALID_RCV_LAST_PLACE_TIES,
@@ -609,6 +610,18 @@ async def list_saved_ballot_templates(
     return list(result.scalars().all())
 
 
+def _is_applicant_question(item: BallotItem) -> bool:
+    """Whether this question was made from an applicant's election package.
+
+    What it says about them is personal and belongs to that vote. In a
+    template it would be reused under new ids, out of reach of the member's
+    anonymization, so a template is saved without it.
+    """
+    return item.type == "membership_approval" and item.id.startswith(
+        APPLICANT_ITEM_ID_PREFIX
+    )
+
+
 @router.post(
     "/templates/saved-ballots",
     response_model=SavedBallotTemplateResponse,
@@ -657,7 +670,11 @@ async def save_ballot_template(
         ).hexdigest(),
         description=payload.description,
         ballot_items=[
-            item.model_dump(exclude_none=True) for item in payload.ballot_items
+            item.model_dump(
+                exclude_none=True,
+                exclude={"description"} if _is_applicant_question(item) else None,
+            )
+            for item in payload.ballot_items
         ],
         voting_method=payload.voting_method,
         allow_write_ins=payload.allow_write_ins,

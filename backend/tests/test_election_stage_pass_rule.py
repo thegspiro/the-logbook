@@ -20,10 +20,10 @@ from fastapi import HTTPException
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.v1.endpoints.elections import update_election
+from app.api.v1.endpoints.elections import save_ballot_template, update_election
 from app.models.election import Election, ElectionStatus
 from app.models.membership_pipeline import ProspectElectionPackage
-from app.schemas.election import BallotItem, ElectionUpdate
+from app.schemas.election import BallotItem, ElectionUpdate, SavedBallotTemplateCreate
 from app.services.membership_pipeline_service import MembershipPipelineService
 
 pytestmark = [pytest.mark.integration]
@@ -382,6 +382,42 @@ class TestEditingTheBallotKeepsTheApplicant:
             )
         assert refused.value.status_code == 400
         assert item["title"] in refused.value.detail
+
+
+class TestSavedTemplateLeavesTheApplicantOut:
+    async def test_the_statement_is_not_saved_with_the_ballot(
+        self, db_session, org_and_admin
+    ):
+        """A ballot loaded from a template has new ids, so a statement saved in
+        one could not be found again when the member is anonymized."""
+        org_id, admin_id = org_and_admin
+        item = await _assigned_item(
+            db_session,
+            org_id,
+            admin_id,
+            {"victory_condition": "majority"},
+            package_config={"supporting_statement": "Recommended by the panel."},
+        )
+        shown = BallotItem.model_validate(item).model_dump()
+        budget = {
+            "id": "budget",
+            "type": "general_vote",
+            "title": "Budget",
+            "description": "For 2027",
+        }
+
+        saved = await save_ballot_template(
+            payload=SavedBallotTemplateCreate(
+                name="Membership night", ballot_items=[shown, budget]
+            ),
+            db=db_session,
+            current_user=SimpleNamespace(id=admin_id, organization_id=org_id),
+        )
+
+        assert [(i["title"], i.get("description")) for i in saved.ballot_items] == [
+            (item["title"], None),
+            ("Budget", "For 2027"),
+        ]
 
 
 class TestStagePercentageMustBeWhole:
