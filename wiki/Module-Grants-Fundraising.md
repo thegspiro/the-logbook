@@ -523,6 +523,9 @@ The full column list for each table is in the generated
 
 ## Permissions
 
+<!-- video: 8ib-grant-expenditure-vertical.mp4 -->
+<!-- /video -->
+
 | Permission           | Grants                                                                       |
 | -------------------- | ---------------------------------------------------------------------------- |
 | `fundraising.view`   | Every page and every read endpoint; anonymous donor identities stay hidden   |

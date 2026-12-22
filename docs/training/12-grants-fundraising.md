@@ -358,6 +358,9 @@ to this grant line, so it cannot be deleted."_
 
 ### Expenditures
 
+<!-- video: 8ib-grant-expenditure-vertical.mp4 -->
+<!-- /video -->
+
 Spending paid through Finance is recorded here on its own (see below). Record
 by hand only money spent outside Finance, such as a purchase the county made or
 a funder paying a vendor directly. **Record Expenditure** needs the Finance
