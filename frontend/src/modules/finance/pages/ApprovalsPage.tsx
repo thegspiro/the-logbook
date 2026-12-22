@@ -397,7 +397,7 @@ const ApprovalsPage: React.FC = () => {
           <EmptyState
             icon={ClipboardCheck}
             title="Nothing is waiting on you."
-            description="Purchase requests, expense reports and check requests show up here when they reach an approval step assigned to you."
+            description="Purchase requests, expense reports, check requests and reimbursement requests show up here when they reach an approval step assigned to you."
           />
         )
       ) : (

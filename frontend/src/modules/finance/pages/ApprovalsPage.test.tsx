@@ -177,6 +177,12 @@ describe('ApprovalsPage', () => {
 
     expect(await screen.findByText('Nothing is waiting on you.')).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    // Reimbursement requests reach this list too, so the hint names them.
+    expect(
+      screen.getByText(
+        'Purchase requests, expense reports, check requests and reimbursement requests show up here when they reach an approval step assigned to you.'
+      )
+    ).toBeInTheDocument();
   });
 
   it('does not claim nothing is waiting when the list failed to load', async () => {
