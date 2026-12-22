@@ -50,8 +50,8 @@ from app.schemas.email_template import (
     EmailAppearance,
     EmailAttachmentResponse,
     EmailFooterContactDetails,
-    EmailFooterLibrary,
     EmailFooterLibraryResponse,
+    EmailFooterLibraryUpdate,
     EmailKindRequiredUpdate,
     EmailTemplateBackupResponse,
     EmailTemplatePreviewRequest,
@@ -137,6 +137,7 @@ async def _footer_library_response(
         usage[resolved] = usage.get(resolved, 0) + count
 
     return EmailFooterLibraryResponse(
+        version=email_footers.library_version(library),
         default_key=library["default_key"],
         footers=library["footers"],
         variables=[
@@ -448,7 +449,7 @@ async def get_email_footers(
 
 @router.put("/footers", response_model=EmailFooterLibraryResponse)
 async def update_email_footers(
-    payload: EmailFooterLibrary,
+    payload: EmailFooterLibraryUpdate,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(
         require_permission("settings.manage", "organization.update_settings")
@@ -458,7 +459,9 @@ async def update_email_footers(
 
     Saved whole: the default and the list have to stay consistent, and a
     per-footer save could leave ``default_key`` naming a footer the same
-    request deleted.
+    request deleted. Refused with a 409 when the library is no longer the
+    ``version`` the edit started from, so two people editing at once cannot
+    erase each other's change.
     """
     # Locked, as the member email policy writers lock it: every one of them
     # rewrites the whole settings JSON from what it read, so an unlocked read
@@ -466,13 +469,23 @@ async def update_email_footers(
     # value from before it.
     organization = await _locked_org(db, current_user)
     before = email_footers.read_library(organization)
+    if payload.version != email_footers.library_version(before):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=(
+                "Someone else saved the footers after you opened them, so your "
+                "changes were not saved."
+            ),
+        )
 
     # Deep copy before touching a nested key: Organization.settings is a
     # MutableDict that tracks top-level assignment only, and a shallow copy
     # shares the nested dicts with SQLAlchemy's committed state, so the
     # UPDATE is skipped as a no-op. See CLAUDE.md pitfall 12.
     settings = copy.deepcopy(organization.settings or {})
-    settings[email_footers.ORG_SETTINGS_FOOTER_KEY] = payload.model_dump()
+    settings[email_footers.ORG_SETTINGS_FOOTER_KEY] = payload.model_dump(
+        exclude={"version"}
+    )
     organization.settings = settings
 
     await db.commit()

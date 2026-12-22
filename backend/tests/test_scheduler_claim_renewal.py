@@ -19,12 +19,22 @@ used only for the two things real Redis cannot be made to do on demand: fail,
 and answer in a different reply type.
 """
 
+import asyncio
 import uuid
+from datetime import date
 
 import pytest
 import redis.asyncio as redis
 
-from app.core.background_claim import claim_key, release_claim, renew_claim
+from app.core.background_claim import (
+    LAST_RUN_KEY_PREFIX,
+    claim_kept_alive,
+    claim_key,
+    read_last_run_days,
+    record_last_run_day,
+    release_claim,
+    renew_claim,
+)
 
 # Marked per class, not per module: the ownership tests need a real Redis and
 # belong to the integration job, but the policy and source-guard tests need
@@ -243,3 +253,55 @@ class TestTheLoopsActOnTheAnswer:
             "expected a renewal inside the per-task loop as well as after it; "
             f"found {renewals_in_loop} between the `for` and the sleep"
         )
+
+
+@pytest.mark.integration
+class TestLastRunDays:
+    async def test_a_recorded_day_is_read_back_and_expires(self, client, task_name):
+        try:
+            await record_last_run_day(client, task_name, date(2026, 12, 9))
+            assert await read_last_run_days(client, [task_name, "never_ran"]) == {
+                task_name: date(2026, 12, 9)
+            }
+            assert await client.ttl(f"{LAST_RUN_KEY_PREFIX}{task_name}") > 31 * 86400
+        finally:
+            await client.delete(f"{LAST_RUN_KEY_PREFIX}{task_name}")
+
+    async def test_an_unreadable_record_is_ignored(self, client, task_name):
+        key = f"{LAST_RUN_KEY_PREFIX}{task_name}"
+        try:
+            await client.set(key, "yesterday", ex=60)
+            assert await read_last_run_days(client, [task_name]) == {}
+        finally:
+            await client.delete(key)
+
+
+@pytest.mark.unit
+class TestTheClaimIsKeptAliveDuringALongTask:
+    async def test_it_renews_while_the_task_runs_and_stops_after(self):
+        renewed_twice = asyncio.Event()
+        calls = 0
+
+        async def renew() -> bool:
+            nonlocal calls
+            calls += 1
+            if calls == 2:
+                renewed_twice.set()
+            return True
+
+        async with claim_kept_alive(renew, 0.01):
+            await asyncio.wait_for(renewed_twice.wait(), timeout=5)
+        after = calls
+        await asyncio.sleep(0.05)
+        assert calls == after
+
+    async def test_a_failing_task_still_raises_and_stops_the_renewal(self):
+        async def renew() -> bool:
+            return True
+
+        async def failing_task() -> None:
+            async with claim_kept_alive(renew, 60):
+                raise RuntimeError("task failed")
+
+        with pytest.raises(RuntimeError, match="task failed"):
+            await failing_task()

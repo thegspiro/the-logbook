@@ -561,10 +561,10 @@ Because the `PUT` replaces the library whole, the **Footers** tab offers no
 editor until the library has loaded _(2026-11-30, MSG2-17)_. After a failed
 load it shows "The footers could not be loaded, so they cannot be edited yet."
 with **Try again**; before, it opened an empty editor whose save deleted every
-footer but the one just added. The save still carries no concurrency check, so
-two admins saving at once overwrite each other (MSG2-25; owner decision
-2026-12-16 to add a version check, not yet built). _(2026-12-11,
-MSG2-39)_ It now takes the organization row lock that the member email policy
+footer but the one just added. `GET` returns a `version`, a fingerprint of the
+library, and the `PUT` sends it back: a save made after somebody else's gets a
+`409`, and the tab keeps the unsaved edits on screen with a **Load the latest**
+button _(#PRNUM, MSG2-25)_. _(2026-12-11, MSG2-39)_ The save takes the organization row lock that the member email policy
 writers take, so a footer save can no longer write an older email policy back
 over a newer one, and it writes an `email_footers_updated` audit event
 (category `settings`) naming the default and footer keys before and after,

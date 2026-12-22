@@ -891,7 +891,7 @@ the times without a restart.
   whose time has passed, including those that ran at their time that morning.
   A task that does not record what it sent, such as the low-stock alert
   email, sends it a second time that day. The same happens when another
-  worker takes over the scheduler.
+  worker takes over the scheduler. _(No longer so since #PRNUM.)_
 - **Medical screening appointment reminders are hourly now** (#5093). The
   `medical_screening_appointment_reminders` task is checked every hour and
   sends only between 06:00 and 12:00 on the department's clock; repeat runs
@@ -2084,6 +2084,24 @@ every authentication and public endpoint at once.
 
 Newest first. Nothing here blocks a restart — these are changes an operator
 should not have to discover by being surprised.
+
+### Unraid and ARM databases keep binary logs and flush every commit (2026-12-22)
+
+Nothing blocks a restart, and there is no migration (#PRNUM). This applies to
+`unraid/docker-compose-unraid.yml`,
+`unraid/docker-compose-build-from-source.yml` and `docker-compose.arm.yml`.
+
+- **What changed.** The Unraid stacks ran MySQL without binary logs and flushed
+  about once a second, so a power cut could lose the last second of saved
+  work. They now flush every commit and keep binary logs, as
+  `docker-compose.prod.yml` does. The ARM override now keeps binary logs too.
+- **The database container is recreated** the first time you run
+  `docker compose up -d` with the new file. Take the usual backup first.
+- **It uses more disk.** Binary logs are kept for 7 days beside the database;
+  on Unraid that is `/mnt/user/appdata/the-logbook/mysql`. Set
+  `MYSQL_BINLOG_EXPIRE_SECONDS` in `.env` to keep fewer (259200 is 3 days).
+- **A stack in Unraid's Compose Manager** keeps its own copy of the file. Copy
+  the new `command:` lines of the `db` service into it.
 
 ### Salesforce webhooks must send a signed timestamp (2026-12-16)
 

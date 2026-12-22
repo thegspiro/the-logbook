@@ -3293,9 +3293,12 @@ read-only.
 _(2026-12-02)_ If the library cannot be loaded, the tab says "The footers
 could not be loaded, so they cannot be edited yet." with **Try again**, and
 shows no editor. Because a save replaces the whole library, editing a half
-loaded one would erase the footers it missed. **Check it yourself (MSG2-25,
-open):** for the same reason, two administrators saving footers at the same
-time overwrite each other. Agree who edits them.
+loaded one would erase the footers it missed.
+
+If someone else saves the footers while you are editing them, your save is
+refused and the tab says so _(#PRNUM)_. Your changes stay on the screen. Copy
+any wording you want to keep, press **Load the latest**, and make your changes
+again.
 
 Every footer save is recorded in the audit log as `email_footers_updated`,
 with which footers existed and which was the default before and after. The
@@ -4129,17 +4132,11 @@ hours from that moment, so a restart at 15:00 moved the morning reminders to
 > _(2026-12-06)_. A failed run for your department appears on the
 > [Error Monitor](#error-monitoring) as **Scheduled task**.
 
-> **Check it yourself (CI2-11, decided, not yet built).** The owner decided
-> on 2026-12-16 that each daily task's last-run day will be recorded beside
-> the scheduler claim, so a restart does not repeat it. Until then, the
-> server does not remember that a
-> daily task already ran today, so a restart (an update, for example) runs
-> again every daily task whose time has passed, even those that ran on time
-> that morning. Most notices record what they sent and are not sent twice, but
-> the low-stock alert is: quartermasters can get the 07:00 low-stock email and
-> bell notice a second time on a day the server was restarted. A restart
-> between midnight and 00:30 (department time), before the first daily task,
-> repeats nothing.
+> **A restart does not repeat a daily task** _(#PRNUM)_. The server records the
+> day each daily, weekly and monthly task last ran, so restarting it at 15:00
+> no longer sends the 07:00 low-stock email again. A task that has not run yet
+> today still catches up. The record is kept in Redis: if Redis is cleared or
+> cannot be reached, today's passed tasks run again, as they did before.
 
 ---
 

@@ -8,12 +8,16 @@
 
 import { create } from 'zustand';
 import { emailTemplatesService } from '../../../services/api';
-import { getErrorMessage } from '../../../utils/errorHandling';
+import { getErrorMessage, toAppError } from '../../../utils/errorHandling';
 import type { EmailFooter, EmailFooterContactDetails, TemplateVariable } from '../types';
 
 interface FootersState {
   footers: EmailFooter[];
   defaultKey: string;
+  /** Which saved library `footers` is; sent with a save. */
+  version: string;
+  /** The last save was refused because somebody else had saved first. */
+  isConflicted: boolean;
   /** Variables a footer line may use — organization-wide ones only. */
   variables: TemplateVariable[];
   /** Templates currently closing with each footer, keyed by footer key. */
@@ -25,7 +29,7 @@ interface FootersState {
   error: string | null;
   hasLoaded: boolean;
 
-  fetchFooters: () => Promise<void>;
+  fetchFooters: (options?: { fresh?: boolean }) => Promise<void>;
   saveFooters: (defaultKey: string, footers: EmailFooter[]) => Promise<void>;
   /**
    * Re-reads only the contact values, after they are edited. Leaves the
@@ -42,9 +46,11 @@ const EMPTY_CONTACT_DETAILS: EmailFooterContactDetails = {
   mailing_address: '',
 };
 
-export const useFootersStore = create<FootersState>((set) => ({
+export const useFootersStore = create<FootersState>((set, get) => ({
   footers: [],
   defaultKey: '',
+  version: '',
+  isConflicted: false,
   variables: [],
   usage: {},
   contactDetails: EMPTY_CONTACT_DETAILS,
@@ -53,11 +59,13 @@ export const useFootersStore = create<FootersState>((set) => ({
   error: null,
   hasLoaded: false,
 
-  fetchFooters: async () => {
+  fetchFooters: async (options) => {
     set({ isLoading: true, error: null });
     try {
-      const library = await emailTemplatesService.getFooters();
+      const library = await emailTemplatesService.getFooters(options);
       set({
+        version: library.version,
+        isConflicted: false,
         footers: library.footers,
         defaultKey: library.default_key,
         variables: library.variables,
@@ -78,10 +86,13 @@ export const useFootersStore = create<FootersState>((set) => ({
     set({ isSaving: true, error: null });
     try {
       const library = await emailTemplatesService.updateFooters({
+        version: get().version,
         default_key: defaultKey,
         footers,
       });
       set({
+        version: library.version,
+        isConflicted: false,
         footers: library.footers,
         defaultKey: library.default_key,
         variables: library.variables,
@@ -90,6 +101,10 @@ export const useFootersStore = create<FootersState>((set) => ({
         isSaving: false,
       });
     } catch (err: unknown) {
+      if (toAppError(err).status === 409) {
+        set({ isSaving: false, isConflicted: true });
+        throw err;
+      }
       set({
         isSaving: false,
         error: getErrorMessage(err, 'Failed to save footers'),

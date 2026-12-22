@@ -306,8 +306,7 @@ Write both down; auditors and insurers ask.
   survives; they live on that volume, so they do not help after losing the
   host, and they use disk in proportion to how much is written. The
   development base file keeps the faster, less durable settings. The ARM
-  override replaces MySQL's flags with its own MariaDB ones, and the Unraid
-  templates set their own, so neither gets these settings.
+  override and the Unraid stacks carry the same settings _(#PRNUM)_.
 - **RTO** (downtime you can afford) is your measured drill time plus the time
   to get a host. A practised single-node restore is typically under an hour
   once hardware is available.

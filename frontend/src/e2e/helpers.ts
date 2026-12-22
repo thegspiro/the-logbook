@@ -4126,6 +4126,7 @@ const emailTemplatePreview = (request: Request) => {
 // The seeded library (services/email_footers.DEFAULT_FOOTERS): an installation
 // is never without it, so it does not honour `empty`.
 const EMAIL_FOOTERS = {
+  version: 'seeded-library',
   default_key: 'internal',
   footers: [
     {

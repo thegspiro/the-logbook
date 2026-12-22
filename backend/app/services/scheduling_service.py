@@ -9,7 +9,7 @@ import html as _html
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 from enum import Enum
-from typing import Any, Collection, Dict, List, Optional, Sequence, Set, Tuple
+from typing import Any, Collection, Dict, Iterable, List, Optional, Sequence, Set, Tuple
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
@@ -111,6 +111,7 @@ from app.utils.apparatus_ref import (
     resolve_apparatus_display_map,
     resolve_apparatus_ref,
 )
+from app.utils.db_retry import is_deadlock_error
 from app.utils.duty_shifts import duty_shifts_only, shift_noun
 from app.utils.hours import hours_from_minutes, sum_hours_to_quarter
 from app.utils.member_names import format_display_name
@@ -530,6 +531,9 @@ class SchedulingService:
         # custom seat by officer override, so the endpoint audits it only when
         # the override actually waived something.
         self.last_assignment_overrode_seat = False
+        # Whether the last create_assignment lost a deadlock before saving
+        # anything, so the whole request may be run again.
+        self.last_assignment_deadlocked = False
         # Whether the last assignment write seated a member who is not
         # medically cleared for the seat by officer override, so the endpoint
         # audits it only when the override actually waived the gate.
@@ -5492,6 +5496,14 @@ class SchedulingService:
                 )
                 generated_before = {(row[0], row[1]) for row in ledger.all()}
 
+            # Every member at once and in id order. Locked one by one as they
+            # are seated, two patterns sharing members could each hold one the
+            # other wants.
+            await self._lock_members_for_seating(
+                organization_id,
+                {uid for occ in occurrences.values() for uid, _seat in occ["members"]},
+            )
+
             # Create shifts for each occurrence (date order, day before night)
             created_shifts = []
             for (shift_date_val, entry_type), occ in sorted(
@@ -5982,35 +5994,37 @@ class SchedulingService:
         active = ShiftAssignment.assignment_status.notin_(
             self.INACTIVE_ASSIGNMENT_STATUSES
         )
-        dup_query = select(ShiftAssignment.id).where(
-            ShiftAssignment.shift_id == str(shift.id),
+        await self._lock_members_for_seating(organization_id, [user_id])
+        # A locking read, for the read: a plain one answers from the snapshot
+        # taken before this waited for the member's lock, which does not hold
+        # the seat the claim ahead of it just saved. Two members with no seats
+        # share an index gap here and can deadlock at their inserts; the one
+        # refused is told to try again, and a member's own signup is retried.
+        held_query = select(ShiftAssignment.shift_id).where(
             ShiftAssignment.user_id == str(user_id),
             ShiftAssignment.organization_id == str(organization_id),
             active,
         )
         if excluded:
-            dup_query = dup_query.where(ShiftAssignment.id.notin_(excluded))
-        if (await self.db.execute(dup_query)).scalar_one_or_none():
+            held_query = held_query.where(ShiftAssignment.id.notin_(excluded))
+        held = {
+            str(value)
+            for value in (
+                await self.db.execute(held_query.with_for_update(read=True))
+            ).scalars()
+        }
+        if str(shift.id) in held:
             return f"Member is already assigned to the {context}"
 
-        if shift.start_time:
-            overlap_query = (
-                select(Shift.shift_date)
-                .join(ShiftAssignment, ShiftAssignment.shift_id == Shift.id)
-                .where(
-                    ShiftAssignment.user_id == str(user_id),
-                    ShiftAssignment.organization_id == str(organization_id),
-                    active,
-                    Shift.id != str(shift.id),
-                    Shift.organization_id == str(organization_id),
-                    Shift.shift_date.between(
-                        shift.shift_date - timedelta(days=1),
-                        shift.shift_date + timedelta(days=1),
-                    ),
-                )
+        if shift.start_time and held:
+            overlap_query = select(Shift.shift_date).where(
+                Shift.id.in_(sorted(held)),
+                Shift.organization_id == str(organization_id),
+                Shift.shift_date.between(
+                    shift.shift_date - timedelta(days=1),
+                    shift.shift_date + timedelta(days=1),
+                ),
             )
-            if excluded:
-                overlap_query = overlap_query.where(ShiftAssignment.id.notin_(excluded))
             if shift.end_time:
                 overlap_query = overlap_query.where(
                     Shift.start_time < shift.end_time,
@@ -6026,7 +6040,26 @@ class SchedulingService:
                 overlap_query = overlap_query.where(
                     Shift.shift_date == shift.shift_date
                 )
-            conflicts = (await self.db.execute(overlap_query)).scalars().all()
+            conflicts = list((await self.db.execute(overlap_query)).scalars())
+            # A shift created since the snapshot is missing from every plain
+            # read. Only such a shift is read under a lock: locking the others
+            # would wait on whoever is changing them.
+            known = {
+                str(value)
+                for value in (
+                    await self.db.execute(
+                        select(Shift.id).where(Shift.id.in_(sorted(held)))
+                    )
+                ).scalars()
+            }
+            if unseen := held - known:
+                conflicts += (
+                    await self.db.execute(
+                        overlap_query.where(
+                            Shift.id.in_(sorted(unseen))
+                        ).with_for_update(read=True)
+                    )
+                ).scalars()
             if conflicts:
                 dates = sorted({str(value) for value in conflicts})
                 return list_within_detail_limit(
@@ -6390,6 +6423,8 @@ class SchedulingService:
         """
         self.last_assignment_overrode_seat = False
         self.last_assignment_overrode_clearance = False
+        self.last_assignment_deadlocked = False
+        seat_saved = False
         try:
             # Verify shift belongs to org, and lock the row on every path.
             # The headcount cap (min_staffing) is waived for officer-made
@@ -6515,6 +6550,7 @@ class SchedulingService:
                 shift.shift_officer_id = str(user_id)
 
             await self.db.commit()
+            seat_saved = True
             await self.db.refresh(assignment)
 
             if user_id:
@@ -6542,7 +6578,44 @@ class SchedulingService:
             raise
         except Exception as e:
             await self.db.rollback()
+            # Only while nothing was saved: after the commit above, running
+            # the signup again would find the member already seated.
+            if not seat_saved and is_deadlock_error(e):
+                self.last_assignment_deadlocked = True
+                return None, self.SEATING_COLLISION
             return None, str(e)
+
+    #: What a seating path answers when InnoDB picked it as a deadlock's victim.
+    SEATING_COLLISION = (
+        "Another roster change was being saved at the same moment, so this one "
+        "was not. Try again."
+    )
+
+    def _seating_failure(self, exc: Exception) -> str:
+        return self.SEATING_COLLISION if is_deadlock_error(exc) else str(exc)
+
+    async def _lock_members_for_seating(
+        self, organization_id: UUID | str, user_ids: Iterable[Any]
+    ) -> None:
+        """Hold each member's row until this transaction ends.
+
+        A shift's own lock serializes the claims on that shift, but two claims
+        by one member for two overlapping shifts lock different shifts, so
+        each passed the overlap check before the other was saved (SCH2-7).
+        Taken after any shift lock: inserting a row that names a member takes
+        a share lock on that member, so every path holding a shift already
+        takes the two in that order. Several members are locked in id order,
+        so two exchanges between the same pair cannot deadlock.
+        """
+        ids = sorted({str(value) for value in user_ids if value})
+        if not ids:
+            return
+        await self.db.execute(
+            select(User.id)
+            .where(User.id.in_(ids), User.organization_id == str(organization_id))
+            .order_by(User.id)
+            .with_for_update()
+        )
 
     async def _clear_inactive_assignment(
         self, shift_id: UUID | str, user_id: Any, organization_id: UUID | str
@@ -6897,7 +6970,7 @@ class SchedulingService:
             raise
         except Exception as e:
             await self.db.rollback()
-            return None, str(e)
+            return None, self._seating_failure(e)
 
     async def _validate_assignment_edit(
         self,
@@ -9098,19 +9171,6 @@ class SchedulingService:
                         else []
                     ),
                 }
-                participants_result = await self.db.execute(
-                    select(User.id)
-                    .where(
-                        User.id.in_(sorted(participant_ids)),
-                        User.organization_id == str(organization_id),
-                    )
-                    .order_by(User.id)
-                    .with_for_update()
-                )
-                # Materialize the result so all participant locks are acquired
-                # before any shift or assignment validation begins.
-                participants_result.scalars().all()
-
                 shift_ids = {
                     str(swap_request.offering_shift_id),
                     *(
@@ -9129,6 +9189,9 @@ class SchedulingService:
                     .with_for_update()
                 )
                 shifts = {str(item.id): item for item in shifts_result.scalars().all()}
+                # Shifts, then members, the order every other seating path
+                # takes; both members at once, before either is checked.
+                await self._lock_members_for_seating(organization_id, participant_ids)
                 offering_shift = shifts.get(str(swap_request.offering_shift_id))
                 requested_shift = (
                     shifts.get(str(swap_request.requesting_shift_id))
@@ -9400,7 +9463,7 @@ class SchedulingService:
             raise
         except Exception as e:
             await self.db.rollback()
-            return None, str(e)
+            return None, self._seating_failure(e)
 
     async def respond_to_swap_offer(
         self,
@@ -9586,7 +9649,7 @@ class SchedulingService:
             return None, str(exc)
         except Exception as e:
             await self.db.rollback()
-            return None, str(e)
+            return None, self._seating_failure(e)
 
     async def _notify_offer_answered(
         self,
@@ -10151,7 +10214,7 @@ class SchedulingService:
             return None, str(exc)
         except Exception as e:
             await self.db.rollback()
-            return None, str(e)
+            return None, self._seating_failure(e)
 
     #: Recorded on a swap withdrawn because its seat went away. Shown on the
     #: Requests tab, so it names the cause rather than the mechanism.

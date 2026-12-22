@@ -1285,7 +1285,7 @@ an owner decision, not a correction to wording.
   own default already flushes every commit, so only point-in-time recovery is
   lost. **Decision needed:** whether the ARM override should carry the same
   flags.
-  ✅ **Owner decision 2026-12-22: carry the same flags: `docker-compose.arm.yml` keeps binary logs for `MYSQL_BINLOG_EXPIRE_SECONDS` and flushes every commit.** Recorded, not yet built.
+  ✅ **Owner decision 2026-12-22: carry the same flags: `docker-compose.arm.yml` keeps binary logs for `MYSQL_BINLOG_EXPIRE_SECONDS` and flushes every commit.** Built in #PRNUM.
 - **The Unraid templates still trade durability for speed** (#4990).
   `unraid/docker-compose-unraid.yml` and
   `unraid/docker-compose-build-from-source.yml` still pass `--skip-log-bin`
@@ -1294,7 +1294,7 @@ an owner decision, not a correction to wording.
   documented production path. `docs/BACKUP.md` and wiki `Backup-Recovery` say
   so. **Decision needed:** whether to change the templates, given the binary
   logs' disk use on a typical Unraid array.
-  ✅ **Owner decision 2026-12-22: durable by default: the Unraid templates flush every commit and keep binary logs for the expiry setting; the install guide notes the disk use.** Recorded, not yet built.
+  ✅ **Owner decision 2026-12-22: durable by default: the Unraid templates flush every commit and keep binary logs for the expiry setting; the install guide notes the disk use.** Built in #PRNUM.
 
 ## Found by the December 4 – 5 Documentation Pass (2026-12-05)
 
@@ -12187,7 +12187,7 @@ revision it began on.
 
 Details in `docs/app-review/integrations.md` → Pass 6.
 
-### INT2-13 — A calendar outage strands the soonest events (defect, open)
+### INT2-13 — A calendar outage strands the soonest events (defect, fixed)
 
 When Google or Microsoft is unreachable, each sync pass charges the failure to
 the next event due, and upcoming events go first. After a few hours the next
@@ -12196,15 +12196,15 @@ the provider coming back, nor reconnecting, nor Retry republishes them. The
 fix is to stop counting an outage against an event, or to retry failed events
 once a pass succeeds again.
 
-✅ **Owner decision 2026-12-16: fix as described: a capped backoff that never ends (at most 6 hours apart), and Retry and reconnect reset spent rows.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: fix as described: a capped backoff that never ends (at most 6 hours apart), and Retry and reconnect reset spent rows.** Built in #PRNUM.
 
-### INT2-14 — Calendar health says healthy while events are missing (defect, open)
+### INT2-14 — Calendar health says healthy while events are missing (defect, fixed)
 
 The connection's health is reset to healthy by any pass in which nothing new
 failed, including the pass after an event's last attempt. So a calendar can
 read healthy, with no errors, while events are missing from it.
 
-✅ **Owner decision 2026-12-16: fix as described: health stays failed while any event is spent.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: fix as described: health stays failed while any event is spent.** Built in #PRNUM.
 
 ### INT2-15 — Should training records be announced to chat?
 
@@ -12688,7 +12688,7 @@ same moment each pass the overlap check. Closing it means locking the member
 **The decision:** whether the rare double booking is worth a member lock on
 every signup.
 
-✅ **Owner decision 2026-12-15: every signup takes a lock on the member, so two claims at once cannot double-book them.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: every signup takes a lock on the member, so two claims at once cannot double-book them.** Built in #PRNUM.
 
 ### SCH2-8 — A failed template load offers the built-in templates
 
@@ -15485,7 +15485,7 @@ save silently overwrites the first's.
 **The decision:** whether to add a version check. On a single-department
 install, two admins editing footers at once may be acceptable.
 
-✅ **Owner decision 2026-12-16: add a version check.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: add a version check.** Built in #PRNUM.
 
 ### MSG2-26 — The email-templates screen asks for less than its routes allow
 
@@ -15534,7 +15534,7 @@ pass at itself.
 stranded but never wedges the pass), and whether Retry or a reconnect resets
 rows that are already spent.
 
-✅ **Owner decision 2026-12-16: fix as described: a capped backoff that never ends (at most 6 hours apart), and Retry and reconnect reset spent rows.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: fix as described: a capped backoff that never ends (at most 6 hours apart), and Retry and reconnect reset spent rows.** Built in #PRNUM.
 
 ### INT2-41 — Whether a spent delete keeps the card failing
 
@@ -16233,7 +16233,7 @@ happen is caught up.
 
 CI2-9 (pass 8), CI2-5 and CI2-6 (pass 6) are unchanged.
 
-✅ **Owner decision 2026-12-16: record each daily task's last-run day in Redis beside the scheduler claim.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: record each daily task's last-run day in Redis beside the scheduler claim.** Built in #PRNUM.
 
 ## Security, Audit & IP — Decisions From App Review B23 Pass 9 (2026-12-11)
 

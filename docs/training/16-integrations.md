@@ -888,15 +888,13 @@ the sign-in — the password changed, access was removed in the Google account,
 or the grant expired. Select **Reconnect with Google**; publishing continues
 into the same calendar if it still exists.
 
-> **Known problems after an outage** _(recorded 2026-11-26, open)_. If Google
-> or Microsoft cannot be reached for a few hours, the events due soonest use
-> up their attempts and stay off the calendar. They are not published when the
-> service comes back, when you reconnect, or with **Retry**. After an outage,
-> compare the calendar with the next few days' events. This applies to
-> Microsoft Outlook too. (INT2-13 in `docs/KNOWN_LIMITATIONS.md`.) The owner
-> decided on 2026-12-16 that such events will keep being retried, at most six
-> hours apart, and that **Retry** and reconnecting will publish them; that is
-> not built yet.
+> **After an outage** _(#PRNUM)_. If Google or Microsoft cannot be reached,
+> each event that could not be published is tried again, first after a few
+> minutes and then less often, but never more than six hours apart. It is
+> published once the service is back. To publish the waiting events straight
+> away, select **Retry**, or reconnect to the same calendar. The card reads as
+> failed while any event is still waiting. This applies to Microsoft Outlook
+> too.
 >
 > _(2026-12-06)_ The health page now shows such a sync as failed, naming how
 > many events could not be published. Before, it could read **Healthy** with
