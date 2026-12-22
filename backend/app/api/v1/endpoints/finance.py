@@ -1465,10 +1465,11 @@ async def list_budget_transactions(
 
     **Requires permission: finance.view** — or ownership of this line.
 
-    Approved and paid purchase requests, issued and voided check requests,
-    and paid expense-report line items charged to the line, each with its
-    requester's name and its effect (spent, encumbered, or none for a
-    voided check). Paginated with ``limit``/``offset``; ``total`` counts
+    Approved, ordered, received and paid purchase requests, issued and voided
+    check requests, expense-report line items charged to the line once their
+    report is approved, and approved reimbursement requests still holding
+    money, each with its requester's name and its effect (spent, encumbered,
+    or none for a voided check); the service method lists the exact rules. Paginated with ``limit``/``offset``; ``total`` counts
     every row. Same gate as the line (``_authorize_budget_view``).
     """
     await _authorize_budget_view(db, current_user, budget_id)
