@@ -3478,7 +3478,7 @@ class EmailService:
         db: Optional[Any] = None,
         organization_id: Optional[str] = None,
     ) -> bool:
-        """One of the four performance-evaluation notices to one recipient.
+        """One of the performance-evaluation notices to one recipient.
 
         ``context`` is built by EvaluationNoticeService, which decides who is
         told and in what words; this only renders the department's template
