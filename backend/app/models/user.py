@@ -117,7 +117,7 @@ from app.core.encrypted_types import (
     EncryptedText,
     keep_email_fingerprint,
 )
-from app.core.permissions import position_mirrors_rank
+from app.core.permissions import RANK_MIRRORING_POSITION_SLUGS, position_mirrors_rank
 from app.core.utils import generate_uuid
 from app.utils.member_badge import generate_badge_code
 from app.utils.member_names import format_display_name, format_legal_name
@@ -1065,6 +1065,7 @@ User.stored_rank_permissions = column_property(  # type: ignore[attr-defined]
     .where(
         Position.organization_id == User.organization_id,
         Position.slug == User.rank,
+        Position.slug.in_(sorted(RANK_MIRRORING_POSITION_SLUGS)),
         Position.is_system.is_(True),
     )
     .correlate(User.__table__)

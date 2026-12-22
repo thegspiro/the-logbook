@@ -7,6 +7,7 @@ input sanitization, and other security features.
 
 import hashlib
 import html
+import math
 import re
 import secrets
 import time
@@ -512,6 +513,21 @@ class RateLimiter:
         )
 
         return False, None
+
+    def retry_after(self, key: str, window_seconds: int) -> int:
+        """Seconds until ``key`` may try again, for a request just refused.
+
+        Not every refusal is a lockout: past an address's share of them, or in
+        a full table, only the window applies. The sign-in page holds its form
+        for as long as the header says.
+        """
+        now = time.time()
+        state = self._keys.get(key)
+        until = max(
+            (state.lockout_until if state else None) or 0.0,
+            self._saturation_reject_until.get(self._scope_of(key), 0.0),
+        )
+        return math.ceil(until - now) if until > now else window_seconds
 
 
 # Global rate limiter instance
@@ -1146,13 +1162,14 @@ async def check_rate_limit(
     )
 
     if is_limited:
+        retry_after = rate_limiter.retry_after(f"{scope}:{identifier}", window_seconds)
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             # With no lockout the limiter's own reason ("locked for 0
             # minutes") would be wrong.
             detail=(reason if lockout_seconds else None)
             or "Too many requests. Please try again later.",
-            headers={"Retry-After": str(lockout_seconds or window_seconds)},
+            headers={"Retry-After": str(retry_after)},
         )
 
 

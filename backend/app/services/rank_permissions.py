@@ -48,6 +48,10 @@ async def rank_permissions_for(
     """
     if not rank:
         return []
+    # A department can name its own rank after an office ("Safety Officer").
+    # That office's position is not the rank's mirror.
+    if str(rank).lower() not in RANK_MIRRORING_POSITION_SLUGS:
+        return get_rank_default_permissions(str(rank))
     row = (
         await db.execute(
             select(Position.permissions).where(

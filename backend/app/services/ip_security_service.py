@@ -245,7 +245,33 @@ class IPSecurityService:
         Raises:
             ValueError: If exception not found or not pending
         """
-        # Get the exception (scoped to the admin's org to prevent cross-org IDOR).
+        # Every read is scoped to the admin's org to prevent cross-org IDOR.
+        #
+        # The member first, then the request: recording a departure locks the
+        # member and then closes their requests, and the other order here would
+        # deadlock with it.
+        member_id = (
+            await db.execute(
+                select(IPException.user_id).where(
+                    IPException.id == exception_id,
+                    IPException.organization_id == str(organization_id),
+                )
+            )
+        ).scalar_one_or_none()
+        if member_id is None:
+            raise ValueError("Exception not found")
+        member_status = (
+            await db.execute(
+                select(User.status)
+                .where(
+                    User.id == str(member_id),
+                    User.organization_id == str(organization_id),
+                    User.deleted_at.is_(None),
+                )
+                .with_for_update()
+            )
+        ).scalar_one_or_none()
+
         # Locked: this is a check-then-write on a security allowlist, and two
         # administrators acting on one request at once would both pass the
         # status check, so an approval and a rejection could each land and leave
@@ -280,20 +306,9 @@ class IPSecurityService:
         )
 
         # SEC7-7 (owner decision 2026-12-15): only a current member's address
-        # may pass the country block. Locked with the request above, so an
-        # approval and a separation of the same member serialize: whichever
-        # commits second sees the other.
-        member_status = (
-            await db.execute(
-                select(User.status)
-                .where(
-                    User.id == str(exception.user_id),
-                    User.organization_id == str(organization_id),
-                    User.deleted_at.is_(None),
-                )
-                .with_for_update()
-            )
-        ).scalar_one_or_none()
+        # may pass the country block. The member is still locked, so an
+        # approval and a separation serialize: whichever commits second sees
+        # the other.
         if member_status not in ACTIVE_ACCOUNT_STATUSES:
             raise ValueError(
                 "This request is for a member who is not active, so it cannot be "

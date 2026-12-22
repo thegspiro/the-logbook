@@ -7,6 +7,7 @@ check's signature is a PNG ``data:`` URI the client sends.
 
 import base64
 import re
+import tracemalloc
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
@@ -88,6 +89,17 @@ class TestSvg:
         ).encode()
         assert _embedded(strip_svg_photo_metadata(svg)) == CLEAN_JPEG
 
+    def test_a_large_photo_does_not_exhaust_memory(self):
+        """The search kept state for every character: 1.2 GB for 6 MB of text."""
+        svg = _svg("data:application/octet-stream;base64," + "A" * 2_000_000)
+        tracemalloc.start()
+        try:
+            strip_svg_photo_metadata(svg)
+            peak = tracemalloc.get_traced_memory()[1]
+        finally:
+            tracemalloc.stop()
+        assert peak < 20 * len(svg)
+
     def test_a_drawing_with_no_photo_is_unchanged(self):
         svg = b'<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0h8"/></svg>'
         assert strip_svg_photo_metadata(svg) == svg
@@ -106,9 +118,26 @@ class TestSvg:
                 "data:image/svg+xml;base64,"
                 + _b64(_svg(f"data:image/jpeg;base64,{_b64(JPEG)}"))
             ),
+            # Escaped as a style sheet may be: "data:" and "image" in part hex.
+            (
+                "<svg xmlns='http://www.w3.org/2000/svg'><style>rect{background:"
+                f"url(\\64 ata\\3aimage/jpeg;base64,{_b64(JPEG)})}}</style></svg>"
+            ).encode(),
+            _svg("x").replace(
+                b'href="x"',
+                f'style="fill:url(d\\61ta:image/jpeg;base64,{_b64(JPEG)})"'.encode(),
+            ),
             b"<svg><image></svg>",
         ],
-        ids=["percent", "references", "utf-16", "nested", "malformed"],
+        ids=[
+            "percent",
+            "references",
+            "utf-16",
+            "nested",
+            "css-escape",
+            "css-attribute",
+            "malformed",
+        ],
     )
     def test_a_photo_the_edit_cannot_reach_is_refused(self, svg):
         with pytest.raises(HTTPException) as refused:

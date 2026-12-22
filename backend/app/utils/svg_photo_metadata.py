@@ -37,13 +37,18 @@ UNREADABLE = (
 _MAX_NESTING = 3
 
 #: A base64 data URI as drawing programs write it. The character references
-#: are the line breaks some of them put in a long attribute.
+#: are the line breaks some of them put in a long attribute. The quantifiers
+#: are possessive: a plain ``+`` keeps a backtracking state for every character
+#: of the photo, which came to over a gigabyte for one of a few megabytes.
 _RAW_DATA_URI = re.compile(
     rb"(data:[^,<>\"'()\s]{0,200};base64,)"
-    rb"((?:[A-Za-z0-9+/=\s]|&#(?:9|10|13|x0*[9AaDd]);)+)",
+    rb"((?:[A-Za-z0-9+/=\s]++|&#(?:9|10|13|x0*[9AaDd]);)++)",
     re.IGNORECASE,
 )
 _CHARACTER_REFERENCE = re.compile(rb"&#[0-9A-Za-z]+;")
+#: A CSS escape: a code point in hex with one space after it, a line break
+#: that is not there, or any other character standing for itself.
+_CSS_ESCAPE = re.compile(r"\\(?:([0-9A-Fa-f]{1,6})(?:\r\n|\s)?|(\r\n|.))", re.DOTALL)
 _DATA_URI = re.compile(r"data:([^,]{0,200}),([^\"'()<>]*)", re.IGNORECASE)
 
 
@@ -79,6 +84,20 @@ def _strip_match(match: "re.Match[bytes]") -> bytes:
     return match.group(1) + base64.b64encode(stripped)
 
 
+def _css_character(match: "re.Match[str]") -> str:
+    if match.group(1):
+        code = int(match.group(1), 16)
+        return chr(code) if 0 < code <= 0x10FFFF else "\ufffd"
+    return "" if match.group(2) in ("\n", "\r\n", "\f") else match.group(2)
+
+
+def _readings(value: str) -> Iterator[str]:
+    """*value* as written and, where it has escapes, as a style sheet reads it."""
+    yield value
+    if "\\" in value:
+        yield _CSS_ESCAPE.sub(_css_character, value)
+
+
 def _values(content: bytes) -> Iterator[str]:
     """Every attribute and run of text in the drawing, as a viewer reads it."""
     try:
@@ -86,11 +105,9 @@ def _values(content: bytes) -> Iterator[str]:
     except (safe_etree.ParseError, DefusedXmlException, ValueError, LookupError):
         raise _refusal("svg-not-parsed") from None
     for element in root.iter():
-        yield from element.attrib.values()
-        if element.text:
-            yield element.text
-        if element.tail:
-            yield element.tail
+        for value in (*element.attrib.values(), element.text, element.tail):
+            if value:
+                yield from _readings(value)
 
 
 def _assert_no_photo_metadata(content: bytes, depth: int = 0) -> None:

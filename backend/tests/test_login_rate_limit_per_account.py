@@ -253,6 +253,18 @@ class TestInMemoryFallback:
                 )
             assert "locked" in reason
 
+    async def test_the_wait_sent_back_is_the_one_that_applies(self, limiter_state):
+        """The sign-in page holds its form for as long as Retry-After says, so
+        a member refused by the minute alone must not be told half an hour."""
+        ip, cap = "203.0.113.5", RateLimiter._MAX_LOCKOUTS_PER_GROUP
+        for name in range(cap + 1):
+            for _ in range(6):
+                limiter_state.is_rate_limited(
+                    f"login:{ip}#user{name}", lockout_group=f"login:{ip}"
+                )
+        assert limiter_state.retry_after(f"login:{ip}#user0", 60) in range(1790, 1801)
+        assert limiter_state.retry_after(f"login:{ip}#user{cap}", 60) == 60
+
     async def test_expired_lockouts_free_the_address(self, limiter_state):
         key, group = "login:203.0.113.5#user0", "login:203.0.113.5"
         for _ in range(6):

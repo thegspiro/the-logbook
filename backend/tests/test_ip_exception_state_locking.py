@@ -33,7 +33,8 @@ def _db_returning(exception):
 
 
 def _locked(db) -> bool:
-    statement = db.execute.await_args_list[0].args[0]
+    # The lookup whose answer was acted on: approving reads the member first.
+    statement = db.execute.await_args_list[-1].args[0]
     return statement._for_update_arg is not None
 
 
@@ -46,6 +47,22 @@ class TestTheExceptionLookupIsALockingRead:
             await IPSecurityService().approve_exception(db, "e1", "admin", "org1")
 
         assert _locked(db)
+
+    async def test_approving_locks_the_member_before_the_request(self):
+        """Recording a departure locks the member, then their requests. The
+        other order here deadlocked with it."""
+        settled = SimpleNamespace(approval_status=IPExceptionApprovalStatus.REJECTED)
+        db = _db_returning(settled)
+
+        with pytest.raises(ValueError, match="not pending"):
+            await IPSecurityService().approve_exception(db, "e1", "admin", "org1")
+
+        locked = [
+            statement.get_final_froms()[0].name
+            for statement in (call.args[0] for call in db.execute.await_args_list)
+            if statement._for_update_arg is not None
+        ]
+        assert locked == ["users", "ip_exceptions"]
 
     async def test_rejecting_locks_the_row(self):
         settled = SimpleNamespace(approval_status=IPExceptionApprovalStatus.APPROVED)

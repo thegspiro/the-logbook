@@ -87,6 +87,17 @@ async def test_completing_setup_deletes_every_session(db_session):
         assert refused.value.error_code == ErrorCode.ONBD_ALREADY_COMPLETED
 
 
+async def test_a_session_stored_as_setup_finished_is_refused(db_session):
+    """One being started at that moment is inserted after the others go."""
+    await _status(db_session, completed=True)
+    late = await _session(db_session)
+
+    with pytest.raises(HTTPException) as refused:
+        await validate_session(_request(*late), db_session)
+
+    assert refused.value.error_code == ErrorCode.ONBD_ALREADY_COMPLETED
+
+
 async def test_an_unknown_session_is_told_to_restart_while_setup_is_open(db_session):
     await _status(db_session, completed=False)
 

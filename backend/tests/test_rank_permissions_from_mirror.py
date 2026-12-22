@@ -128,6 +128,21 @@ class TestAgainstTheDatabase:
 
         assert "*" not in _collect_user_permissions(member)
 
+    async def test_an_office_of_the_same_name_is_not_a_custom_ranks_mirror(
+        self, db_session
+    ):
+        """The seeded Safety Officer office is a system row too, and a
+        department may name a rank "Safety Officer"."""
+        org = await _org(db_session)
+        await _mirror(db_session, org, "safety_officer", ["training.configure"])
+        holder = await _member(db_session, org, "safety_officer")
+        caller = await _member(db_session, org)
+
+        assert await rank_permissions_for(db_session, org.id, "safety_officer") == []
+        await _enforce_rank_grant_ceiling(caller, "safety_officer", db_session, None)
+        member = await _loaded(db_session, holder)
+        assert _collect_user_permissions(member) == set()
+
     async def test_the_grant_ceiling_reads_the_mirror(self, db_session):
         org = await _org(db_session)
         await _mirror(db_session, org, "firefighter", ["settings.manage"])
