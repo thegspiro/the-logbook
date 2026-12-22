@@ -3773,6 +3773,8 @@ item picker and **Catalog Links** allow for this:
   - A **Date** line with no date for the truck in front of you shows **No date
     on record. Add the date on the unit aboard**. Enter the date printed on the
     unit.
+    The line cannot be passed until the date is entered. **Fail** and the other
+    answers need no date.
 
 - **A dated item is judged on the earliest expiry date aboard**
   _(2026-11-26)_. After a

@@ -229,6 +229,16 @@ describe('EquipmentCheckForm: loose items, Present lines, replacement dates', ()
     expect(submitted('pads')).toMatchObject({ status: 'pass', expiration_found: FAR_FUTURE });
   });
 
+  it('does not pass a line with no date until the crew gives one', async () => {
+    renderWithRouter(
+      <EquipmentCheckForm shiftId="shift-1" template={template({ expirationDate: undefined }) as never} />
+    );
+    const pads = await screen.findByRole('group', { name: 'AED pads' });
+    expect(within(pads).getByRole('button', { name: /Pass/ })).toBeDisabled();
+    // The unit can still be missing or unusable, which needs no date.
+    expect(within(pads).getByRole('button', { name: /Fail/ })).toBeEnabled();
+  });
+
   it('offers no replacement date on a line linked to inventory', async () => {
     renderWithRouter(
       <EquipmentCheckForm shiftId="shift-1" template={template({ inventoryItemId: 'inv-1' }) as never} />

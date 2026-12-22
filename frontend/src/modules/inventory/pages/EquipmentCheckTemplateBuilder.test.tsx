@@ -966,6 +966,40 @@ describe('EquipmentCheckTemplateBuilder changing which truck a checklist covers'
     expect(padsPayload()).toMatchObject({ expiration_date: null, lot_number: null, name: 'AED pads' });
   });
 
+  it('gives a date typed after choosing another truck to that truck, not the first', async () => {
+    const user = userEvent.setup();
+    const onE2 = padsTemplate(
+      { apparatusId: 'engine-2', apparatusType: 'engine', isActive: false },
+      { expirationDate: '2099-08-01', lotNumber: 'LOT-B' }
+    );
+    getApparatusOptions.mockReset();
+    getApparatusOptions.mockResolvedValue({
+      source: 'apparatus',
+      options: ['1', '2'].map((n) => ({
+        id: `engine-${n}`,
+        name: `Engine ${n}`,
+        unit_number: `E${n}`,
+        apparatus_type: 'engine',
+      })),
+    });
+    updateEquipmentCheckTemplate.mockResolvedValue(structuredClone(onE2));
+    renderBuilder();
+    await user.click(await screen.findByRole('button', { name: 'Details' }));
+    await screen.findByRole('option', { name: /Engine 2/ });
+    await user.selectOptions(screen.getByLabelText('Specific Apparatus'), 'engine-2');
+    await user.click(screen.getByRole('button', { name: 'Close template details' }));
+    await user.click(screen.getByRole('button', { name: 'Edit AED pads' }));
+    fireEvent.change(screen.getByDisplayValue('2099-05-01'), { target: { value: '2099-09-01' } });
+    await user.click(within(screen.getByRole('dialog', { name: 'AED pads' })).getByRole('button', { name: 'Done' }));
+    await user.click(screen.getByRole('button', { name: /Save draft/ }));
+
+    await waitFor(() => expect(updateCheckItem).toHaveBeenCalled());
+    // Nothing reached the item before the change of truck, while it was E1's.
+    const firstWrite = updateCheckItem.mock.invocationCallOrder[0] ?? 0;
+    expect(firstWrite).toBeGreaterThan(updateEquipmentCheckTemplate.mock.invocationCallOrder[0] ?? Infinity);
+    expect(padsPayload()).toMatchObject({ expiration_date: '2099-09-01', lot_number: 'LOT-B' });
+  });
+
   it('can then publish it, as each truck has its own date', async () => {
     const user = userEvent.setup();
     getTemplate.mockReset();

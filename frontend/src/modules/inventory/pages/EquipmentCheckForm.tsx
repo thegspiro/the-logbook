@@ -308,7 +308,17 @@ function getExpirationStatus(item: CheckTemplateItem, today: string): 'ok' | 'ex
  * the original answer visible again immediately.
  */
 function getEffectiveStatus(item: CheckTemplateItem, result: ItemResult | undefined, today: string): CheckItemStatus {
-  return getExpirationStatus(item, today) === 'expired' ? 'fail' : (result?.status ?? 'not_checked');
+  if (getExpirationStatus(item, today) === 'expired') return 'fail';
+  const status = result?.status ?? 'not_checked';
+  return status === 'pass' && needsUnitDate(item, result) ? 'not_checked' : status;
+}
+
+/**
+ * A Date line with no date to check, until the crew gives the one on the unit.
+ * The server refuses a pass on it: nothing would say the unit is in date.
+ */
+function needsUnitDate(item: CheckTemplateItem, result: ItemResult | undefined): boolean {
+  return canRecordReplacementDate(item) && !item.expirationDate && !result?.expirationFound;
 }
 
 /**
@@ -1396,6 +1406,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
       const next = { ...prev };
       for (const item of items) {
         const existing = next[item.id];
+        if (needsUnitDate(item, existing)) continue;
         const par = targetQuantity(item);
         const floor = passFloor(item.requiredQuantity, item.criticalMinimumQuantity);
         const shown = existing?.quantityFound;
@@ -1457,6 +1468,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
         const next = { ...prev };
         for (const item of checkableIn(compartment)) {
           const existing = next[item.id];
+          if (needsUnitDate(item, existing)) continue;
           const patch: Partial<ItemResult> = { status: 'pass' };
           if (item.checkType === 'count') {
             const required = targetQuantity(item);
@@ -2245,6 +2257,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
 
     // Every item carries the same four labels, so the group names the item and
     // aria-pressed says which answer is held — the colour alone did both.
+    const cannotPass = isExpired || needsUnitDate(item, result);
     const passFailButtons = (
       <div className="flex items-stretch gap-2">
         <div className="grid flex-1 grid-cols-2 gap-2" role="group" aria-label={item.name}>
@@ -2253,12 +2266,13 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
             data-action="pass"
             aria-pressed={effectiveStatus === 'pass'}
             onClick={() => updateResultAndAdvance(item.id, { status: 'pass' })}
-            disabled={isExpired}
+            disabled={cannotPass}
+            title={cannotPass && !isExpired ? 'Add the date on the unit first' : undefined}
             className={`flex min-h-[48px] flex-1 items-center justify-center gap-1.5 rounded-lg px-4 py-3 text-sm font-medium transition-colors ${
               effectiveStatus === 'pass'
                 ? 'bg-green-800 text-white'
                 : 'border-theme-surface-border text-theme-text-muted border hover:border-green-800 hover:text-green-800'
-            } ${isExpired ? 'cursor-not-allowed opacity-50' : ''}`}
+            } ${cannotPass ? 'cursor-not-allowed opacity-50' : ''}`}
           >
             <CheckCircle className="h-4 w-4" />
             Pass

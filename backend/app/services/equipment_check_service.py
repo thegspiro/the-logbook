@@ -2198,6 +2198,14 @@ class EquipmentCheckService:
             )
             if expiration is not None:
                 observation_passes = expiration >= today
+            elif (
+                status == "pass"
+                and EquipmentCheckService._takes_crew_replacement_date(template_item)
+            ):
+                raise ValueError(
+                    f'"{template_item.name}" has no expiration date on record for '
+                    "this apparatus. Enter the date printed on the unit."
+                )
 
         # One direction only. A measurement can refute a "pass" — a cylinder
         # reading below the minimum is not a serviceable cylinder, whatever

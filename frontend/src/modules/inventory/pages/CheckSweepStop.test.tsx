@@ -858,6 +858,7 @@ describe('a Date line with no date on record', () => {
   it('asks for the date on the unit aboard', () => {
     setup([{ id: 'pads', name: 'AED pads', checkType: 'expiry', takesReplacementDate: true }]);
     expect(screen.getByTestId('replacement-open-pads')).toHaveTextContent('Add the date on the unit aboard');
+    expect(screen.getByRole('button', { name: 'Confirm' })).toBeDisabled();
   });
 });
 

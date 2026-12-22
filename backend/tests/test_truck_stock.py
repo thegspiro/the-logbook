@@ -697,6 +697,39 @@ class TestChangingWhichTrucksAChecklistCovers:
         assert shown[line.id].dated_per_truck is True
         assert shown[rig.item.id].dated_per_truck is False
 
+    async def test_a_truck_with_no_date_cannot_pass_the_line(self, rig):
+        """E1's date published the checklist; E2's pads have none."""
+        line = await self._date_line(rig)
+        shift = await _shift(rig, rig.e2)
+
+        async def answer(**values):
+            return await rig.checks.submit_check(
+                shift.id,
+                rig.org.id,
+                rig.officer.id,
+                {
+                    "template_id": rig.checklist.id,
+                    "items": [
+                        {
+                            "template_item_id": rig.item.id,
+                            "status": "pass",
+                            "quantity_found": 24,
+                        },
+                        {"template_item_id": line.id, "status": "pass", **values},
+                    ],
+                },
+                allow_manage=True,
+            )
+
+        with pytest.raises(ValueError, match="AED pads"):
+            await answer()
+        new_date = date.today() + timedelta(days=200)
+        await answer(expiration_found=new_date)
+        carried = await TruckStockService(rig.db).for_trucks(
+            rig.org.id, [line], {rig.e2: "E2"}
+        )
+        assert carried[(str(line.id), rig.e2)].expiration_date == new_date
+
     async def test_a_date_line_dated_nowhere_still_cannot_be_published(self, rig):
         await self._date_line(rig)
         rig.checklist.is_active = False

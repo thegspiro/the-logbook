@@ -513,7 +513,8 @@ const ExpiryRow: React.FC<{
           ) : null}
           <button
             type="button"
-            disabled={disabled}
+            // With no date on record there is nothing to have read yet.
+            disabled={disabled || (days === null && item.takesReplacementDate === true)}
             onClick={() => onAnswer(expiryAnswer(item, today))}
             className={`min-h-11 shrink-0 rounded-lg border px-3 text-[14px] font-bold transition-colors disabled:opacity-50 ${
               confirmed

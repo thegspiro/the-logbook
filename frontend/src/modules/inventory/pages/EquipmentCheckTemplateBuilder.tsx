@@ -516,12 +516,19 @@ function dateLineMissingDate(item: ItemFormState): boolean {
   return item.checkType === 'expiry' && !item.expirationDate.trim() && !item.inventoryItemId && !item.datedPerTruck;
 }
 
+type StockEdits = Map<string, Partial<Pick<ItemFormState, 'lotNumber' | 'hasExpiration' | 'expirationDate'>>>;
+
 /**
  * The form with the dates and lots the server now has on each item. Changing
  * which truck a checklist covers moves that truck's own off the items or onto
  * them, so the ones the form loaded beforehand belong to something else.
+ * `edits` were typed for the truck it now covers, and stand.
  */
-function withSavedStock(compartments: CompartmentFormState[], saved: EquipmentCheckTemplate): CompartmentFormState[] {
+function withSavedStock(
+  compartments: CompartmentFormState[],
+  saved: EquipmentCheckTemplate,
+  edits: StockEdits
+): CompartmentFormState[] {
   const byId = new Map((saved.compartments ?? []).flatMap((c) => (c.items ?? []).map((item) => [item.id, item])));
   return compartments.map((comp) => ({
     ...comp,
@@ -534,6 +541,7 @@ function withSavedStock(compartments: CompartmentFormState[], saved: EquipmentCh
         hasExpiration: now.hasExpiration,
         expirationDate: now.expirationDate ?? '',
         datedPerTruck: now.datedPerTruck,
+        ...edits.get(now.id),
       };
     }),
   }));
@@ -876,6 +884,11 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
 
   /** The truck the server has this checklist on; blank when trucks share it. */
   const savedApparatusIdRef = useRef('');
+  /**
+   * Dates and lots typed since another truck was chosen, by item id. Until
+   * Save changes the truck the items still hold the old one's, so these wait.
+   */
+  const stockEditsRef = useRef<StockEdits>(new Map());
 
   const loadTemplate = useCallback(async (id: string) => {
     setLoading(true);
@@ -933,6 +946,7 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
         };
       });
       savedApparatusIdRef.current = data.apparatusId ?? '';
+      stockEditsRef.current.clear();
       setCompartments(mapped);
       setExpandedCompartments(expanded);
       savedParentByIdRef.current = buildParentByIdMap(mapped);
@@ -2409,6 +2423,21 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
           : undefined;
       if (patch.imageUrl !== undefined) apiPatch.image_url = blankToNull(patch.imageUrl);
 
+      if (form.apparatusId !== savedApparatusIdRef.current) {
+        const { lotNumber, hasExpiration, expirationDate } = patch;
+        stockEditsRef.current.set(item.id, {
+          ...stockEditsRef.current.get(item.id),
+          ...(lotNumber !== undefined ? { lotNumber } : {}),
+          ...(hasExpiration !== undefined ? { hasExpiration } : {}),
+          ...(expirationDate !== undefined ? { expirationDate } : {}),
+        });
+        delete apiPatch.lot_number;
+        delete apiPatch.has_expiration;
+        delete apiPatch.expiration_date;
+      } else {
+        stockEditsRef.current.delete(item.id);
+      }
+
       if (Object.keys(apiPatch).length > 0) {
         // A catalog link is one deliberate click, not typing, so it has nothing
         // to gain from the debounce and something to lose: creating the item
@@ -2561,9 +2590,11 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
             // Into the form as well as this save: if a later request fails,
             // the retry no longer changes the truck and sends what is shown.
             savedApparatusIdRef.current = form.apparatusId;
-            keptCompartments = withSavedStock(keptCompartments, saved);
-            setCompartments((current) => withSavedStock(current, saved));
+            const edits: StockEdits = new Map(stockEditsRef.current);
+            keptCompartments = withSavedStock(keptCompartments, saved, edits);
+            setCompartments((current) => withSavedStock(current, saved, edits));
           }
+          stockEditsRef.current.clear();
 
           for (const comp of compartments) {
             if (comp.id && isEmptyInlineGroup(comp)) {
