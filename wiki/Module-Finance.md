@@ -630,8 +630,8 @@ The functional class is set on a budget category and inherited by its
 subcategories; the office can override it on a single payment. A grant-charged
 payment takes its grant line's class, and is unclassified if the line has none.
 
-**Screening costs** prices booked screenings and every current member's due
-screenings and renewals from the screening requirements' prices (see
+**Screening costs** prices booked screenings (including any already held but
+not yet billed) and every current member's due screenings and renewals from the screening requirements' prices (see
 [Medical Screening](Module-Medical-Screening)), placing each in the month the
 clinic bills it (per visit, monthly, or the month after the quarter). The
 budget category it compares with is set on **Finance Settings → Medical

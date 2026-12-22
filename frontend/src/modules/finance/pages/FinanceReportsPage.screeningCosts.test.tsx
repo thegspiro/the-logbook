@@ -143,6 +143,14 @@ describe('Screening costs report', () => {
     expect(within(table).getByText('Quarterly')).toBeInTheDocument();
   });
 
+  it('counts a visit already held but not yet billed as booked', async () => {
+    openReport();
+
+    expect(
+      await screen.findByText(/Booked is screenings already scheduled, or held and not yet billed;/)
+    ).toBeInTheDocument();
+  });
+
   it('says how many expected visits have no price', async () => {
     openReport();
 

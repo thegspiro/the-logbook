@@ -966,10 +966,10 @@ const ScreeningCosts: React.FC<{ years: FiscalYear[]; fiscalYearId: string; onYe
             )}
 
             <p className="text-theme-text-secondary text-xs">
-              Booked is screenings already scheduled; due is every current member&apos;s next screening and renewal, on
-              the date it falls due. Each is priced from its screening requirement, at the highest price among the
-              member&apos;s positions, and placed in the month the clinic bills it. No member&apos;s name or result
-              reaches finance.
+              Booked is screenings already scheduled, or held and not yet billed; due is every current member&apos;s
+              next screening and renewal, on the date it falls due. Each is priced from its screening requirement, at
+              the highest price among the member&apos;s positions, and placed in the month the clinic bills it. No
+              member&apos;s name or result reaches finance.
             </p>
           </div>
         )}
