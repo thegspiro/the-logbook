@@ -520,6 +520,11 @@ class MessageHistory(Base):
     bcc_emails: Mapped[Optional[list[str]]] = mapped_column(
         EncryptedJSON, nullable=True
     )
+    # Ids of the members this message went to, settled when it was sent. A
+    # member's Send Log reads these and never matches on their address: a
+    # member can change their own email, and a match at read time would show
+    # them what had been sent to whoever held the new address before.
+    recipient_user_ids: Mapped[Optional[list[str]]] = mapped_column(JSON, nullable=True)
 
     # Content snapshot
     subject: Mapped[str] = mapped_column(String(500), nullable=False)

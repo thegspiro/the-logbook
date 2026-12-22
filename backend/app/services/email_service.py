@@ -25,7 +25,7 @@ from typing import Any, Dict, List, NamedTuple, Optional, Sequence, Tuple, Union
 from loguru import logger
 
 from app.core.config import settings
-from app.core.security import email_fingerprint
+from app.core.security import email_fingerprint, email_fingerprints
 from app.models.email_template import EmailTemplateType
 from app.models.user import Organization
 from app.schemas.organization import decrypt_settings_secrets
@@ -483,6 +483,20 @@ def _history_subject(subject: str) -> str:
     if len(redacted) <= _HISTORY_SUBJECT_MAX:
         return redacted
     return redacted[: _HISTORY_SUBJECT_MAX - 1] + "…"
+
+
+def _member_ids(
+    members_by_fingerprint: Dict[str, str], addresses: Sequence[str]
+) -> List[str]:
+    """The members behind ``addresses``, once each; outsiders are left out."""
+    return list(
+        dict.fromkeys(
+            members_by_fingerprint[fp]
+            for address in addresses
+            for fp in email_fingerprints(address)
+            if fp in members_by_fingerprint
+        )
+    )
 
 
 def _batch_message_parts(
@@ -2004,6 +2018,10 @@ class EmailService:
         refused = [a for a, ok in zip(to_emails, results) if not ok]
         # An address with no answer at all was not sent.
         refused.extend(to_emails[len(results) :])
+        copies = [*(cc_emails or []), *(bcc_emails or [])]
+        members = await self._members_by_fingerprint(
+            db, [*to_emails, *copies], organization_id
+        )
         rows = []
         if delivered:
             rows.append(
@@ -2016,6 +2034,7 @@ class EmailService:
                     sent_by,
                     error_message=None,
                     organization_id=organization_id,
+                    recipient_user_ids=_member_ids(members, [*delivered, *copies]),
                 )
             )
         if refused or not to_emails:
@@ -2038,6 +2057,10 @@ class EmailService:
                     sent_by,
                     error_message=failure,
                     organization_id=organization_id,
+                    # Copies went out with the delivered messages, when any did.
+                    recipient_user_ids=_member_ids(
+                        members, refused if delivered else [*refused, *copies]
+                    ),
                 )
             )
         # The add goes INSIDE the savepoint, not before it. Entering
@@ -2058,6 +2081,34 @@ class EmailService:
         # The row of what went out, when anything did: the test-email
         # endpoint returns it as the record of its send.
         self.last_message_history_id = rows[0].id
+
+    async def _members_by_fingerprint(
+        self, db: Any, addresses: Sequence[str], organization_id: Optional[str]
+    ) -> Dict[str, str]:
+        """Email fingerprint -> member id, for the addresses that are members'."""
+        from sqlalchemy import select
+
+        from app.models.user import User
+
+        org_id = str(self.organization.id) if self.organization else organization_id
+        prints = {fp for a in addresses for fp in email_fingerprints(a)}
+        if not org_id or not prints:
+            return {}
+        # In a savepoint so a failure cannot leave the caller's session
+        # unusable, and caught so it costs the Send Log entry and not the
+        # record that the email was sent.
+        try:
+            async with db.begin_nested():
+                result = await db.execute(
+                    select(User.email_hash, User.id).where(
+                        User.organization_id == org_id,
+                        User.email_hash.in_(prints),
+                    )
+                )
+                return {str(fp): str(member_id) for fp, member_id in result.all()}
+        except Exception as e:
+            logger.warning("Could not match an email to its members: {}", e)
+            return {}
 
     async def record_batch_history(
         self,
@@ -2127,6 +2178,7 @@ class EmailService:
         sent_by: Optional[str],
         error_message: Optional[str],
         organization_id: Optional[str] = None,
+        recipient_user_ids: Optional[List[str]] = None,
     ) -> Any:
         from app.core.utils import generate_uuid
         from app.models.email_template import MessageHistory, MessageHistoryStatus
@@ -2144,6 +2196,7 @@ class EmailService:
             ),
             cc_emails=cc_emails,
             bcc_emails=bcc_emails,
+            recipient_user_ids=recipient_user_ids,
             subject=_history_subject(subject),
             template_type=template_type,
             status=(

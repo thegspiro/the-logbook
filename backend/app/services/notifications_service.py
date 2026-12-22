@@ -5,22 +5,27 @@ Business logic for notification management including rules,
 sending, logging, and preferences.
 """
 
+import json
 import logging
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 from uuid import UUID
 
-from sqlalchemy import func, or_, select, update
+from sqlalchemy import false, func, literal, or_, select, union_all, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.utils import safe_error_detail
+from app.models.email_template import MessageHistory, MessageHistoryStatus
 from app.models.notification import (
     NotificationCategory,
     NotificationChannel,
     NotificationLog,
     NotificationRule,
 )
+from app.models.user import User
+from app.schemas.notifications import NotificationLogResponse
 from app.utils.cursor_pagination import keyset_before, trim_to_page
+from app.utils.member_names import format_display_name
 from app.utils.model_updates import apply_updates
 from app.utils.org_timezone import (
     local_day_start_utc,
@@ -31,6 +36,38 @@ from app.utils.sql_results import rows_affected
 from app.utils.sql_search import LIKE_ESCAPE_CHAR, like_pattern
 
 logger = logging.getLogger(__name__)
+
+
+def _email_delivery(
+    message: MessageHistory, member_id: str, member: Optional[User]
+) -> NotificationLogResponse:
+    """One Message History row, as its recipient's Send Log shows it.
+
+    Only the reader's own part of the send. A message can go to the whole
+    roster, so the other addresses, the copy lists and the stored error, which
+    counts the other recipients, are not passed on. Nor is the address it was
+    sent to: the row does not say which of them was this member's.
+    """
+    failed = message.status == MessageHistoryStatus.FAILED
+    name = (
+        format_display_name(member.first_name, member.last_name, member.preferred_name)
+        if member
+        else None
+    )
+    return NotificationLogResponse(
+        id=UUID(message.id),
+        organization_id=UUID(message.organization_id),
+        recipient_id=UUID(member_id),
+        recipient_name=name or None,
+        channel=NotificationChannel.EMAIL.value,
+        subject=message.subject,
+        sent_at=message.sent_at,
+        delivered=not failed,
+        # Nothing tracks whether an email was opened, so it is never "unread".
+        read=True,
+        error="The email could not be delivered" if failed else None,
+        created_at=message.sent_at,
+    )
 
 
 class NotificationsService:
@@ -228,14 +265,14 @@ class NotificationsService:
         limit: int = 100,
         cursor: Optional[str] = None,
         failed_only: bool = False,
-    ) -> Tuple[List[NotificationLog], int, Optional[str]]:
+    ) -> Tuple[Sequence[NotificationLog | NotificationLogResponse], int, Optional[str]]:
         """Get notification logs, by cursor when given and by offset otherwise.
 
-        ``recipient_id`` narrows the result to one member's own deliveries.
-        Every writer on this path sets ``recipient_id`` (``recipient_email``
-        is only ever a copy of that user's address), so the id alone is the
-        complete filter — matching on the email as well would widen the query
-        without reaching a row the id misses.
+        ``recipient_id`` narrows the result to one member's own deliveries,
+        and is answered by :meth:`_member_deliveries`, which takes their email
+        from Message History. The organization-wide view stays on
+        ``notification_logs`` alone: the department's email history is gated
+        on settings permissions, not on ``notifications.manage``.
 
         A ``cursor`` supersedes ``skip``: the two answer different questions
         ("rows after this one" against "rows 50-99 of the current answer") and
@@ -251,6 +288,24 @@ class NotificationsService:
         Raises :class:`~app.utils.cursor_pagination.InvalidCursor` for a cursor
         this application did not issue.
         """
+        channel_enum: Optional[NotificationChannel] = None
+        if channel:
+            try:
+                channel_enum = NotificationChannel(channel)
+            except ValueError:
+                pass
+
+        if recipient_id is not None:
+            return await self._member_deliveries(
+                str(organization_id),
+                str(recipient_id),
+                channel=channel_enum,
+                skip=skip,
+                limit=limit,
+                cursor=cursor,
+                failed_only=failed_only,
+            )
+
         query = select(NotificationLog).where(
             NotificationLog.organization_id == str(organization_id)
         )
@@ -258,15 +313,8 @@ class NotificationsService:
         if failed_only:
             query = query.where(NotificationLog.error.is_not(None))
 
-        if recipient_id is not None:
-            query = query.where(NotificationLog.recipient_id == str(recipient_id))
-
-        if channel:
-            try:
-                channel_enum = NotificationChannel(channel)
-                query = query.where(NotificationLog.channel == channel_enum)
-            except ValueError:
-                pass
+        if channel_enum is not None:
+            query = query.where(NotificationLog.channel == channel_enum)
 
         # Counted before the keyset predicate narrows the query: the total
         # describes the whole filtered list, not the tail after the cursor.
@@ -294,6 +342,102 @@ class NotificationsService:
         logs, next_cursor = trim_to_page(list(result.scalars().all()), limit)
 
         return logs, total, next_cursor
+
+    async def _member_deliveries(
+        self,
+        organization_id: str,
+        member_id: str,
+        *,
+        channel: Optional[NotificationChannel],
+        skip: int,
+        limit: int,
+        cursor: Optional[str],
+        failed_only: bool,
+    ) -> Tuple[Sequence[NotificationLog | NotificationLogResponse], int, Optional[str]]:
+        """Everything sent to one member, newest first, on every channel.
+
+        Email comes from ``message_history``, which every send writes to.
+        A few scheduled reminders also keep an email-channel row in
+        ``notification_logs`` so they do not repeat themselves; those are left
+        out here, or each such email would be listed twice.
+
+        The two tables are paged as one list by a UNION of their sort keys, so
+        the cursor means the same thing whichever table a row came from.
+        """
+        notices = select(
+            literal("notice").label("source"),
+            NotificationLog.id.label("id"),
+            NotificationLog.sent_at.label("sent_at"),
+        ).where(
+            NotificationLog.organization_id == organization_id,
+            NotificationLog.recipient_id == member_id,
+            NotificationLog.channel != NotificationChannel.EMAIL,
+        )
+        emails = select(
+            literal("email").label("source"),
+            MessageHistory.id.label("id"),
+            MessageHistory.sent_at.label("sent_at"),
+        ).where(
+            MessageHistory.organization_id == organization_id,
+            func.json_contains(MessageHistory.recipient_user_ids, json.dumps(member_id))
+            == 1,
+        )
+        if channel is not None:
+            notices = notices.where(NotificationLog.channel == channel)
+            if channel != NotificationChannel.EMAIL:
+                emails = emails.where(false())
+        if failed_only:
+            notices = notices.where(NotificationLog.error.is_not(None))
+            emails = emails.where(MessageHistory.status == MessageHistoryStatus.FAILED)
+
+        keys = union_all(notices, emails).subquery()
+        total = (
+            await self.db.execute(select(func.count()).select_from(keys))
+        ).scalar() or 0
+
+        query = select(keys.c.source, keys.c.id, keys.c.sent_at)
+        # `is not None`, not truthiness: see get_logs.
+        if cursor is not None:
+            query = query.where(keyset_before(keys.c.sent_at, keys.c.id, cursor))
+        else:
+            query = query.offset(skip)
+        result = await self.db.execute(
+            query.order_by(keys.c.sent_at.desc(), keys.c.id.desc()).limit(limit + 1)
+        )
+        page, next_cursor = trim_to_page(list(result.all()), limit)
+
+        notice_ids = [row.id for row in page if row.source == "notice"]
+        email_ids = [row.id for row in page if row.source == "email"]
+        found: Dict[str, NotificationLog | NotificationLogResponse] = {}
+        if notice_ids:
+            notice_rows = await self.db.execute(
+                select(NotificationLog).where(
+                    NotificationLog.organization_id == organization_id,
+                    NotificationLog.id.in_(notice_ids),
+                )
+            )
+            found.update({log.id: log for log in notice_rows.scalars().all()})
+        if email_ids:
+            member = (
+                await self.db.execute(
+                    select(User).where(
+                        User.organization_id == organization_id, User.id == member_id
+                    )
+                )
+            ).scalar_one_or_none()
+            email_rows = await self.db.execute(
+                select(MessageHistory).where(
+                    MessageHistory.organization_id == organization_id,
+                    MessageHistory.id.in_(email_ids),
+                )
+            )
+            found.update(
+                {
+                    message.id: _email_delivery(message, member_id, member)
+                    for message in email_rows.scalars().all()
+                }
+            )
+        return [found[row.id] for row in page if row.id in found], total, next_cursor
 
     async def get_user_notifications(
         self,
@@ -666,17 +810,19 @@ class NotificationsService:
         tz = await resolve_scheduling_timezone(self.db, organization_id)
         month_start = local_day_start_utc(today_in(tz).replace(day=1), tz)
         email_result = await self.db.execute(
-            select(func.count(NotificationLog.id))
-            .where(NotificationLog.organization_id == str(organization_id))
-            .where(NotificationLog.channel == NotificationChannel.EMAIL)
-            .where(NotificationLog.sent_at >= month_start)
+            select(func.sum(MessageHistory.recipient_count))
+            .where(MessageHistory.organization_id == str(organization_id))
+            .where(MessageHistory.status == MessageHistoryStatus.SENT)
+            .where(MessageHistory.sent_at >= month_start)
         )
-        emails_this_month = email_result.scalar() or 0
+        emails_this_month = int(email_result.scalar() or 0)
 
-        # Total notifications this month
+        # Everything else this month. The screen adds the two together, so an
+        # email's own row in the notification log must not be counted again.
         total_notif_result = await self.db.execute(
             select(func.count(NotificationLog.id))
             .where(NotificationLog.organization_id == str(organization_id))
+            .where(NotificationLog.channel != NotificationChannel.EMAIL)
             .where(NotificationLog.sent_at >= month_start)
         )
         notifications_this_month = total_notif_result.scalar() or 0

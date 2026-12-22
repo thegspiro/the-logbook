@@ -1029,6 +1029,14 @@ delivery history — email as well as in-app, with delivered/failed status —
 which is their own data on the same footing as their inbox, so it no longer
 sits behind `notifications.view`.
 
+**Email in a member's Send Log comes from the email history** _(2026-12-22)_.
+Each `message_history` row stores the ids of the members it went to
+(`recipient_user_ids`), settled when the email is sent. Before that the tab read
+only `notification_logs`, where few emails are recorded, so the **Email** filter
+was empty for a member who had been emailed. Emails sent before the upgrade are
+not listed. The organization-wide view still leaves email history out: reading
+everyone's email needs `settings.manage` or `organization.update_settings`.
+
 **The organization-wide view survives for auditing deliverability**, as an
 explicit `scope=organization` request on `GET /notifications/logs` and
 `POST /notifications/logs/read-all`. It requires **`notifications.manage`**,

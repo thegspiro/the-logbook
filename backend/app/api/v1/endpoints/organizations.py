@@ -1286,12 +1286,12 @@ async def get_setup_checklist(
     """
     from app.models.apparatus import Apparatus
     from app.models.document import Document, DocumentStatus
+    from app.models.email_template import MessageHistory, MessageHistoryStatus
     from app.models.event import Event
     from app.models.forms import Form
     from app.models.inventory import MEDICAL_ITEM_TYPES, InventoryCategory
     from app.models.location import Location
     from app.models.membership_pipeline import MembershipPipeline
-    from app.models.notification import NotificationChannel, NotificationLog
     from app.models.public_portal import PublicPortalConfig
     from app.models.storefront import StoreProduct, StoreProductStatus
     from app.models.training import (
@@ -1525,12 +1525,9 @@ async def get_setup_checklist(
     # never arrives. Count messages the mailer confirmed it delivered.
     delivered_email_count = (
         await db.execute(
-            select(func.count())
-            .select_from(NotificationLog)
-            .where(
-                NotificationLog.organization_id == org_id,
-                NotificationLog.channel == NotificationChannel.EMAIL,
-                NotificationLog.delivered == True,  # noqa: E712
+            select(func.sum(MessageHistory.recipient_count)).where(
+                MessageHistory.organization_id == org_id,
+                MessageHistory.status == MessageHistoryStatus.SENT,
             )
         )
     ).scalar() or 0

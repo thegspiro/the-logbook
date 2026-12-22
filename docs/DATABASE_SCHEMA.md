@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**470 tables · 7117 columns · 1556 foreign keys**
+**470 tables · 7118 columns · 1556 foreign keys**
 
 ---
 
@@ -228,7 +228,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`email_attachments`](#email_attachments) | `EmailAttachment` | 8 | Stored attachment that can be included with email templates. |
 | [`email_template_backups`](#email_template_backups) | `EmailTemplateBackup` | 15 | A template as it stood before a release reset it to the shipped default. |
 | [`email_templates`](#email_templates) | `EmailTemplate` | 23 | Configurable email template stored in the database. |
-| [`message_history`](#message_history) | `MessageHistory` | 13 | Log of every email sent by the application. |
+| [`message_history`](#message_history) | `MessageHistory` | 14 | Log of every email sent by the application. |
 | [`scheduled_emails`](#scheduled_emails) | `ScheduledEmail` | 15 | An email scheduled to be sent at a future date/time. |
 
 ### Error Logging
@@ -3503,6 +3503,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `recipient_fingerprints` | JSON | yes |  |  |  |
 | `cc_emails` | TEXT | yes |  |  |  |
 | `bcc_emails` | TEXT | yes |  |  |  |
+| `recipient_user_ids` | JSON | yes |  |  |  |
 | `subject` | VARCHAR(500) | no |  |  |  |
 | `template_type` | VARCHAR(50) | yes |  |  |  |
 | `status` | ENUM(`sent`, `failed`) | no | IDX | `sent` |  |
