@@ -1116,6 +1116,9 @@ expenses) and attendance, newest first. Filter the list by status.
 
 ### Adding a Fundraising Event
 
+<!-- video: 8id-fundraising-event-vertical.mp4 -->
+<!-- /video -->
+
 **Required Permission:** Manage fundraising
 
 1. Select **Add Event**.

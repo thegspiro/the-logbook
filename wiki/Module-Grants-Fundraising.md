@@ -159,6 +159,9 @@ the organization's timezone, falling back to UTC when none is set
 
 ## Pages
 
+<!-- video: 8id-fundraising-event-vertical.mp4 -->
+<!-- /video -->
+
 Every page requires the `grants` module to be enabled.
 
 | URL                              | Page                                | Permission           |
