@@ -3852,6 +3852,16 @@
       "heading": "## How a change reaches the public page"
     }
   ],
+  "8hs-application-stages": [
+    {
+      "file": "docs/training/12-grants-fundraising.md",
+      "heading": "### Moving an Application Between Stages"
+    },
+    {
+      "file": "wiki/Module-Grants-Fundraising.md",
+      "heading": "## Application lifecycle"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

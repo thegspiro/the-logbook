@@ -15279,3 +15279,89 @@ unmocked. The stand-in server applies the endpoint and service rules above.
 The handbook section matched the code and needed no change. Names and the
 department are invented. Narration scored 1.00 on all eight lines; the short
 runs 53 seconds with the end card.]**
+
+---
+
+## SHORT 8HS: Moving a Grant Application Along
+
+**Length:** 46 seconds
+**Extracted From:** Standalone (the handbook's "Moving an Application Between
+Stages", Grants & Fundraising)
+**Audience:** Grant writers, grant managers and anyone who moves an
+application through the pipeline
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, a grant application's page: **Rescue Boat
+Replacement Grant**, **Preparing**, the funder beneath it, and the **Edit**
+button.]**
+
+> "The proposal went out today, but this grant application still says
+> Preparing. Here's how to move it along."
+
+**[0:06 — SCREEN: **Edit**; the form's **Application Status** reads
+Preparing, and offers only Researching, Preparing, Internal Review and
+Submitted.]**
+
+> "Members who manage fundraising have an Edit button. The Application Status
+> list offers only the stages allowed next."
+
+**[0:13 — SCREEN: **Application Status** set to **Submitted**; under
+**Dates**, today typed into **Submitted**.]**
+
+> "Choose Submitted. Under Dates, enter today as the Submitted date. No stage
+> requires it, but it keeps the record straight."
+
+**[0:21 — SCREEN: **Save Changes**; "Application updated.", and the page's
+badge reads Submitted.]**
+
+> "Tap the Save Changes button. The badge now reads Submitted."
+
+**[0:26 — SCREEN: The Overview's **Key Dates** card: **Submitted**, today.]**
+
+> "On the Overview, Key Dates shows the day it went out."
+
+**[0:30 — SCREEN: The **Activity Log** tab: "Status changed from preparing to
+submitted" above "Status changed from researching to preparing".]**
+
+> "The Activity Log notes the status change from preparing to submitted."
+
+**[0:35 — SCREEN: Hold on the Activity Log.]**
+
+> "From here it can go only to Under Review, Awarded or Denied. It can't slip
+> back into drafting."
+
+**Production:** new footage, on a phone. The status is changed on the edit
+form (`GrantApplicationFormPage.tsx`), reached by the application page's
+**Edit** button, which shows only with **fundraising.manage** (the `PUT
+/grants/applications/{id}` it saves through needs the same). Its
+**Application Status** picker offers the current status plus the server's
+`allowedNextStatuses`, from `APPLICATION_STATUS_TRANSITIONS` in
+`app/models/grant.py`; `GrantService.update_application` refuses any other
+move with a 400 naming the allowed ones (`assert_status_transition`), writes
+the fields with `apply_updates`, and on a status change adds the note "Status
+changed from _old_ to _new_" (raw status values) and an audit event. No stage
+requires a field: the form and `GrantApplicationUpdate` accept Submitted with
+no Submitted date. The badge, **Key Dates** and the **Activity Log** are
+`GrantDetailPage.tsx`.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8hs-application-stages`). The
+brief imagined a move that requires a field (a submitted date); none does, so
+the Submitted date is entered as worth keeping, and the narration says no
+stage requires it. Asserted: the picker's options are exactly Researching,
+Preparing, Internal Review and Submitted; exactly one write, `PUT
+/grants/applications/{id}`, whose body is exactly the stored application with
+`applicationStatus: "submitted"` and `submittedDate` set to the render day
+(`grantProgramName`, `grantAgency`, `opportunityId: null`, `amountRequested:
+36500`, `amountAwarded: null`, `matchAmount: 1825`, `matchSource`,
+`applicationDeadline`, `awardDate`, both grant dates, `narrativeSummary`,
+`budgetSummary`, `keyContacts`, `federalAwardId`, `performancePeriodMonths`,
+`reportingFrequency` and both report dues null, `projectDescription`,
+`assignedTo: null`, `priority: "high"`, `notes: null`); "Application
+updated.", the Submitted badge, the Key Dates row and the three notes in
+order; and, for the closing line, that the server then reports Under Review,
+Awarded and Denied as next. The stand-in server reads
+`APPLICATION_STATUS_TRANSITIONS` from the backend model itself (parsed, not
+copied) and applies its refusal and note rules; no GET is left unmocked. The
+handbook section matched the code and needed no change. The grant, funder and
+figures are invented. Every narration line scored 1.00; the short runs 46
+seconds with the end card.]**
