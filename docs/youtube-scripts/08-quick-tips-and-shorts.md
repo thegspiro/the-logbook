@@ -16178,3 +16178,86 @@ handbook said a draft shows the panel "beside Submit for Approval" (it is on
 the draft's page, in the Approval Timeline card for a purchase request, well
 below that button) and that the budget line changes it on every form (not on
 an expense report); corrected.]**
+
+---
+
+## SHORT 8IB: Recording Outside Spending on a Grant
+
+**Length:** 51 seconds
+**Extracted From:** Standalone (the handbook's "Expenditures", Grants &
+Fundraising)
+**Audience:** Treasurers and Finance managers, grant managers
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, an awarded grant application's page: **Rescue
+Tools Grant**, **Awarded**. Tap the **Expenditures** tab: one row already
+there, its **Source** reading **Finance** with the purchase request number as
+a link.]**
+
+> "Spending paid through Finance shows up on a grant's Expenditures tab by
+> itself. Record only money spent outside Finance."
+
+**[0:08 — SCREEN: **Record Expenditure** opens the **Record Expenditure**
+dialog; its own **Record Expenditure** button pressed with nothing filled in:
+"Describe the expenditure.", "Enter the amount spent." and "Enter the date of
+the expenditure." under the three boxes.]**
+
+> "With the Finance manager permission, tap Record Expenditure. Saved blank,
+> each required box says what it needs."
+
+**[0:16 — SCREEN: **Description** "Hydraulic cutter, bought by the county",
+**Amount** 9850.00, **Date** three days ago.]**
+
+> "Enter a description, the amount and the date it was spent."
+
+**[0:24 — SCREEN: **Vendor (optional)** "Example Rescue Supply",
+**Invoice / PO Number (optional)** "INV-0417", **Budget Item (optional)** set
+to "Equipment - Hydraulic cutter and spreader".]**
+
+> "Vendor and the invoice or PO number are optional. Pick the equipment budget
+> item."
+
+**[0:32 — SCREEN: **Record Expenditure**; the toast "Expenditure recorded";
+the new row, $9,850.00, Budget Category Equipment, Source **Recorded outside
+Finance**, with Edit and Delete.]**
+
+> "Tap the Record Expenditure button. It is listed as recorded outside
+> Finance."
+
+**[0:38 — SCREEN: The **Budget** tab: the Equipment line's **Spent** reads
+$9,850.00 and **Remaining** $8,150.00.]**
+
+> "On the Budget tab, the equipment line's spent figure went up. Overspending
+> a line or the award warns you, but is still recorded."
+
+**Production:** new footage, on a phone. The tab and the dialog are
+`GrantDetailPage.tsx`; **Record Expenditure** is shown only to a holder of
+**finance.manage**, which `POST /grants/applications/{id}/expenditures`
+requires (not **fundraising.manage**). The three required fields are checked
+on the page before anything is sent. `GrantService.create_expenditure`
+refuses a budget item that is not one of the grant's lines ("Budget item not
+found"), stores the row as a manual one, and `recompute_line_totals` sets the
+line's spent to the sum of its expenditures and its remaining to budgeted
+less spent less reserved. An expenditure over the line or the award is never
+refused: the response carries `spending_warnings`, shown as toasts after
+"Expenditure recorded", and the write is audited (GF-7). A Finance row is
+written by `grant_charges` when its document is paid and has no Edit or
+Delete.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8ib-grant-expenditure`). The
+grant was awarded $24,000 with an Equipment line of $18,000 and a Training
+line of $6,000; the Training line already carries a $2,400 Finance
+expenditure (PR-2026-0042), which the opening shows. The new expenditure is
+within its line and the award, so no warning appears; the warning is said,
+not shown. Asserted: the three blank-save messages with nothing sent; the
+**Budget Item** options; one `POST …/expenditures` body, exactly
+`{description: "Hydraulic cutter, bought by the county", amount: 9850,
+expenditureDate: <three days before the capture day>, vendor: "Example
+Rescue Supply", invoiceNumber: "INV-0417", budgetItemId: <the Equipment
+line's id>}`; no other write; the toast, the new row's amount, vendor,
+category, source and Edit button, the Finance row with no buttons, the
+line's Spent and Remaining afterwards, and no overspend banner; no GET is
+left unmocked. The stand-in server applies the budget-item check, the line
+recompute and the warning wording. The grant, funder, vendors and numbers are
+invented. Narration scored 0.95 on the first line, 0.96 on the last and 1.00
+on the other four; the short runs 51 seconds with the end card.]**

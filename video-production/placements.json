@@ -3952,6 +3952,16 @@
       "heading": "## Raising and approving a request"
     }
   ],
+  "8ib-grant-expenditure": [
+    {
+      "file": "docs/training/12-grants-fundraising.md",
+      "heading": "### Expenditures"
+    },
+    {
+      "file": "wiki/Module-Grants-Fundraising.md",
+      "heading": "## Permissions"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",
