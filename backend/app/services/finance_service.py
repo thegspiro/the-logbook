@@ -4822,6 +4822,9 @@ class FinanceService:
                 PurchaseRequest.title.label("title"),
                 PurchaseRequest.estimated_amount.label("amount"),
                 PurchaseRequest.requested_by.label("requester_id"),
+                # Purchase and check requests keep no submission time, so
+                # their creation stands in; the two that do keep one report it,
+                # matching the date their own pages call Submitted.
                 PurchaseRequest.created_at.label("submitted_at"),
                 # Whether it charges a restricted fund, so only those are
                 # loaded to work out a shortfall.
@@ -4840,7 +4843,7 @@ class FinanceService:
                 ExpenseReport.title,
                 ExpenseReport.total_amount,
                 ExpenseReport.submitted_by,
-                ExpenseReport.created_at,
+                func.coalesce(ExpenseReport.submitted_at, ExpenseReport.created_at),
                 exists().where(
                     ExpenseLineItem.expense_report_id == ExpenseReport.id,
                     ExpenseLineItem.fund_campaign_id.is_not(None),
@@ -4880,7 +4883,9 @@ class FinanceService:
                 ReimbursementRequest.title,
                 ReimbursementRequest.total_amount,
                 ReimbursementRequest.requested_by,
-                ReimbursementRequest.created_at,
+                func.coalesce(
+                    ReimbursementRequest.submitted_at, ReimbursementRequest.created_at
+                ),
                 # Charges no restricted fund (see _finalize_approval).
                 literal(False),
                 # Nor a grant line: a reimbursement request has none to charge.
@@ -5825,6 +5830,9 @@ class FinanceService:
                 PurchaseRequest.title.label("title"),
                 PurchaseRequest.estimated_amount.label("amount"),
                 PurchaseRequest.requested_by.label("requester_id"),
+                # Purchase and check requests keep no submission time, so
+                # their creation stands in; the two that do keep one report it,
+                # matching the date their own pages call Submitted.
                 PurchaseRequest.created_at.label("submitted_at"),
                 PurchaseRequest.first_approved_by.label("first_approved_by"),
                 self._has_step_records(
@@ -5846,7 +5854,7 @@ class FinanceService:
                 ExpenseReport.title,
                 ExpenseReport.total_amount,
                 ExpenseReport.submitted_by,
-                ExpenseReport.created_at,
+                func.coalesce(ExpenseReport.submitted_at, ExpenseReport.created_at),
                 ExpenseReport.first_approved_by,
                 self._has_step_records(
                     ApprovalEntityType.EXPENSE_REPORT, ExpenseReport.id
@@ -5885,7 +5893,9 @@ class FinanceService:
                 ReimbursementRequest.title,
                 ReimbursementRequest.total_amount,
                 ReimbursementRequest.requested_by,
-                ReimbursementRequest.created_at,
+                func.coalesce(
+                    ReimbursementRequest.submitted_at, ReimbursementRequest.created_at
+                ),
                 ReimbursementRequest.first_approved_by,
                 self._has_step_records(
                     ApprovalEntityType.REIMBURSEMENT_REQUEST, ReimbursementRequest.id
@@ -6807,7 +6817,7 @@ class FinanceService:
                     "title": report.title,
                     "amount": report.total_amount,
                     "requester_name": "",
-                    "submitted_at": report.created_at,
+                    "submitted_at": report.submitted_at or report.created_at,
                 }
         elif entity_type == ApprovalEntityType.CHECK_REQUEST:
             check_result = await self.db.execute(
@@ -6838,7 +6848,8 @@ class FinanceService:
                     "title": reimbursement.title,
                     "amount": reimbursement.total_amount,
                     "requester_name": "",
-                    "submitted_at": reimbursement.created_at,
+                    "submitted_at": reimbursement.submitted_at
+                    or reimbursement.created_at,
                 }
         return None
 

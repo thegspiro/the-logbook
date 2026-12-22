@@ -950,6 +950,40 @@ class TestApproval:
             == ReimbursementRequestStatus.APPROVED
         )
 
+    async def test_the_queues_date_it_by_its_submission(self, db_session, dept):
+        # A request drafted days before it is submitted: the approvals card
+        # must read the date its own page calls Submitted, not the draft's.
+        request_type = await _type(db_session, dept)
+        filed = await _file(db_session, dept, request_type["id"])
+        row = await db_session.get(ReimbursementRequest, filed["id"])
+        row.created_at = row.created_at - timedelta(days=5)
+        await db_session.flush()
+        await _submit(db_session, dept["alice"], filed["id"])
+        submitted_on = (await _get(db_session, dept["alice"], filed["id"])).json()[
+            "submittedAt"
+        ][:10]
+
+        async with _client(db_session, dept["chief"]) as client:
+            unrouted = (await client.get("/finance/approvals/unrouted")).json()
+        assert [
+            r["submittedAt"][:10] for r in unrouted if r["entityId"] == filed["id"]
+        ] == [submitted_on]
+
+        await _chain(db_session, dept, steps=1)
+        second = await _file(db_session, dept, request_type["id"])
+        row = await db_session.get(ReimbursementRequest, second["id"])
+        row.created_at = row.created_at - timedelta(days=5)
+        await db_session.flush()
+        await _submit(db_session, dept["alice"], second["id"])
+        submitted_on = (await _get(db_session, dept["alice"], second["id"])).json()[
+            "submittedAt"
+        ][:10]
+        async with _client(db_session, dept["chief"]) as client:
+            queue = (await client.get("/finance/approvals/pending")).json()
+        assert [
+            r["submittedAt"][:10] for r in queue if r["entityId"] == second["id"]
+        ] == [submitted_on]
+
     async def test_the_dashboard_counts_one_waiting(self, db_session, dept):
         request_type = await _type(db_session, dept)
         filed = await _file(db_session, dept, request_type["id"])
