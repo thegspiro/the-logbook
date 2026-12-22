@@ -1,0 +1,55 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/26-communications-guide.md — EPISODE 9",
+  "series": "The Communications Guide",
+  "chapter": "Episode 9",
+  "title": "Footers, Signatures and Dark Mode",
+  "callout": "Edit it once. Every email follows.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Fix the facts once",
+      "say": "Your department's phone number changed in March. It's at the bottom of every email you send. Here's how to fix all of them at once."
+    },
+    {
+      "id": "phone",
+      "say": "In Email Templates, open Footers. At the top are your department's contact details. Change the phone number there, save it, and every footer that shows a phone number is right."
+    },
+    {
+      "id": "three",
+      "section": "Three footers, three readers",
+      "say": "You start with three footers. Internal is for members. Public is for people outside the department, so it invites them to write back. Official notice is for things you want on the record."
+    },
+    {
+      "id": "closes",
+      "say": "Each template picks one, under Closes with. Change a footer here, and every email that uses it changes, too."
+    },
+    {
+      "id": "officers",
+      "section": "Who's signing this",
+      "say": "Now the signature. An email can be signed by the chief without anybody typing the chief's name. The Officers tab shows who holds each office, and mostly it works that out from their position. When you get a new chief, the emails already know."
+    },
+    {
+      "id": "vacant",
+      "say": "Just look for one that says Vacant, because that name comes out blank."
+    },
+    {
+      "id": "dark",
+      "section": "Light or dark",
+      "say": "And if your logo disappears on somebody's phone, it may be dark mode. Check it in the preview: there's a Light button and a Dark button."
+    },
+    {
+      "id": "light",
+      "say": "If your logo can't handle the dark one, go back to Footers and choose Always light."
+    }
+  ]
+}

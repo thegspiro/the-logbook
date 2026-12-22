@@ -237,6 +237,21 @@ decoys. Everything on the phone's screen is the application's own answer to what
 The low stock email on screen is `lib/inventory-mail.json`, copied from that
 mail catcher.
 
+The Communications guides (`26-communications-*`) are recorded the same way,
+through `lib/communications.ts`. What differs:
+
+- `demo/seed_communications.py` builds the whole department in one run, so all
+  nineteen start from one dump. It needs `SMTP_HOST` set to the mail catcher,
+  and a catcher that refuses mail to Tyler Cole, whose address is the one that
+  fails on screen.
+- Record Episodes 2, 7 and 8 first, then copy the emails they sent into
+  `lib/communications-mail.json`. The inbox on screen is drawn from that file.
+- Episode 7 shows the warning about a link address that only works at the
+  station: start the backend for that one with `FRONTEND_URL` on a private
+  address, such as `http://192.168.1.20:3000`.
+- The recorder renames suggestion box follow-up keys and swaps every QR code
+  for one that does not scan. Keep both when changing a capture.
+
 ## Thumbnails and playlist covers
 
 YouTube shows a thumbnail beside every guide and a cover on every playlist.

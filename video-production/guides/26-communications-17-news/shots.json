@@ -1,0 +1,54 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/26-communications-guide.md — EPISODE 17",
+  "series": "The Communications Guide",
+  "chapter": "Episode 17",
+  "title": "Post News to Your Website",
+  "callout": "Members get messages. The public gets news.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Write the post",
+      "say": "A department message goes to your members. It never goes on the website. So when the news is for the whole town, you need a news post."
+    },
+    {
+      "id": "manage",
+      "say": "On the Public Website page, make sure the News page is switched on. Then choose Write and manage posts."
+    },
+    {
+      "id": "write",
+      "say": "Choose New post, and give it a title a neighbor would understand. No call signs. No abbreviations. Then write it in plain words. There are no pictures and no bold, so keep it to a few short paragraphs."
+    },
+    {
+      "id": "later",
+      "section": "Pick when it appears",
+      "say": "A new post starts as a draft, and drafts stay private. Change it to Published to put it up now. Or pick a day and a time, and it goes up by itself."
+    },
+    {
+      "id": "preview",
+      "say": "Not sure? Open the preview, and read it the way they will."
+    },
+    {
+      "id": "site",
+      "say": "There it is on the News page, newest first. The latest three are on the front page, too."
+    },
+    {
+      "id": "fix",
+      "section": "Change it or take it down",
+      "say": "If something's wrong, choose Edit. The web address stays the same, even if you change the title, so links that people shared still work. And Take back to draft pulls it off the website, without losing it."
+    },
+    {
+      "id": "both",
+      "say": "One habit to keep. Never put a member's name in a post without asking them. And tell your members first. They shouldn't read it on the website."
+    }
+  ]
+}

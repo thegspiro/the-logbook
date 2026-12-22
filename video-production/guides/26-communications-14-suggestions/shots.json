@@ -1,0 +1,59 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/26-communications-guide.md — EPISODE 14",
+  "series": "The Communications Guide",
+  "chapter": "Episode 14",
+  "title": "A Suggestion Box People Trust",
+  "callout": "Say who reads it",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Make a box",
+      "say": "Every station has a suggestion box. Nobody uses it, because everybody knows who opens it. Here's one that can keep a secret."
+    },
+    {
+      "id": "box",
+      "say": "Open Suggestion Boxes, and choose New box. Give it a name. In the description, say what it's for, and say who reads it. That sentence is what gets people to use it."
+    },
+    {
+      "id": "names",
+      "say": "Then choose how names work. Always anonymous means nobody's name is ever saved. Not hidden. Not saved. You can't look it up, and neither can your administrator."
+    },
+    {
+      "id": "readers",
+      "section": "Who reads it",
+      "say": "Now pick the reviewers. Only they can read what comes in. Setting up the box doesn't let you read it. So if it's for complaints, don't pick the person people complain about."
+    },
+    {
+      "id": "position",
+      "say": "Pick a position instead of a name when you can. When that job changes hands, so does the box."
+    },
+    {
+      "id": "send",
+      "section": "Writing back",
+      "say": "Turn on Allow follow-up, and you can even answer somebody who didn't give a name."
+    },
+    {
+      "id": "key",
+      "say": "When they send it, they get a key, one time only. That key is how they come back and read your reply. If they lose it, nobody can get it back, so tell your members to save it."
+    },
+    {
+      "id": "close",
+      "section": "Close the loop",
+      "say": "Reviewers work from the Review tab, on the Suggestions page. Set where it stands, and write a line back, even when the answer is no. A box that never answers turns back into the wooden one."
+    },
+    {
+      "id": "compliance",
+      "say": "And you already have one. Every department starts with a Compliance box, open from day one. It goes to your compliance officer, so make sure you have one."
+    }
+  ]
+}

@@ -79,6 +79,11 @@
       "name": "Inventory Manager Guide",
       "tag": "Inventory Manager",
       "description": "Know what you own, and where it is"
+    },
+    "26": {
+      "name": "Communications Guide",
+      "tag": "Communications",
+      "description": "Say it once, and know they got it"
     }
   },
   "thumbnails": {

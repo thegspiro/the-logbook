@@ -1,0 +1,55 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/26-communications-guide.md — EPISODE 15",
+  "series": "The Communications Guide",
+  "chapter": "Episode 15",
+  "title": "Before You Post That Photo",
+  "callout": "No answer is a no",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Check the list",
+      "say": "Great picture. Four of your people are in it. Did they all say you could use it?"
+    },
+    {
+      "id": "search",
+      "say": "Open Photo Use Consent. This is your photo release, and it keeps itself up to date. Search for each person in the picture. This one agreed, so go ahead."
+    },
+    {
+      "id": "declined",
+      "say": "This one declined, so don't. And this one never answered. That's a no, too, until they say something else."
+    },
+    {
+      "id": "ask",
+      "section": "Get an answer",
+      "say": "Choose the not answered number, and you'll see who still needs to decide. You can't answer for them. Send those people a department message, and tell them where to go."
+    },
+    {
+      "id": "member",
+      "say": "My Account, Privacy, Privacy Choices. It asks if the department may use their photo in publications and on social media. Yes, or no. They can change their mind any time, so check again before each new post."
+    },
+    {
+      "id": "history",
+      "section": "A photo for the website",
+      "say": "The same answers follow a photo onto your public website. Those pictures come from History. When your historian tags the people in one, their answers show up right beside it."
+    },
+    {
+      "id": "warn",
+      "say": "And if somebody tagged said no, or never said, it warns you by name before it goes public. It won't stop you. So choose Not yet, and go and ask."
+    },
+    {
+      "id": "others",
+      "section": "What it doesn't cover",
+      "say": "One more thing. This list is only your members. For patients, for children, and for anybody else in the picture, follow your department's own policy."
+    }
+  ]
+}

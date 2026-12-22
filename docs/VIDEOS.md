@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-394 videos, 11 with a link.
+413 videos, 11 with a link.
 
 ## Generated so far
 
@@ -424,6 +424,25 @@ YouTube link; an empty one is still to upload.
 - [ ] `23-inventory-14-letgo.mp4`: Let It Go
 - [ ] `23-inventory-15-routine.mp4`: Your Weekly, Monthly and Yearly Routine
 - [ ] `23-inventory-16-phone.mp4`: Your Phone Is the Scanner
+- [ ] `26-communications-01-tools.mp4`: Which Tool for Which Job
+- [ ] `26-communications-02-send.mp4`: Send a Message Everybody Gets
+- [ ] `26-communications-03-acknowledge.mp4`: Did They Actually Read It?
+- [ ] `26-communications-04-schedule.mp4`: Schedule It, Pin It, Take It Down
+- [ ] `26-communications-05-optout.mp4`: What Members Can Turn Off
+- [ ] `26-communications-06-rules.mp4`: Switch Off a Notification for Everybody
+- [ ] `26-communications-07-email.mp4`: Make Sure Email Works
+- [ ] `26-communications-08-wording.mp4`: Make the Emails Sound Like You
+- [ ] `26-communications-09-footers.mp4`: Footers, Signatures and Dark Mode
+- [ ] `26-communications-10-history.mp4`: "I Never Got That Email"
+- [ ] `26-communications-11-form.mp4`: Build a Form
+- [ ] `26-communications-12-share.mp4`: Get Your Form in Front of People
+- [ ] `26-communications-13-answers.mp4`: Read the Answers
+- [ ] `26-communications-14-suggestions.mp4`: A Suggestion Box People Trust
+- [ ] `26-communications-15-photos.mp4`: Before You Post That Photo
+- [ ] `26-communications-16-website.mp4`: Your Public Website
+- [ ] `26-communications-17-news.mp4`: Post News to Your Website
+- [ ] `26-communications-18-links.mp4`: A Link People Can Type
+- [ ] `26-communications-19-routine.mp4`: Your Weekly, Monthly and Yearly Routine
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
@@ -1630,3 +1649,44 @@ YouTube link; an empty one is still to upload.
 - `23-inventory-16-phone.mp4`: Your Phone Is the Scanner
   - Placed in [05-inventory.md](../docs/training/05-inventory.md) › NFC Tags
   - Placed in [Inventory-NFC-Tags.md](../wiki/Inventory-NFC-Tags.md) › Using the tags
+
+## The Communications Guide (`26-communications-guide.md`)
+
+- `26-communications-01-tools.mp4`: Which Tool for Which Job
+  - Placed in [07-documents-forms.md](../docs/training/07-documents-forms.md) › Department Messages
+- `26-communications-02-send.mp4`: Send a Message Everybody Gets
+  - Placed in [07-documents-forms.md](../docs/training/07-documents-forms.md) › Posting a message
+- `26-communications-03-acknowledge.mp4`: Did They Actually Read It?
+  - Placed in [07-documents-forms.md](../docs/training/07-documents-forms.md) › Requiring acknowledgment
+- `26-communications-04-schedule.mp4`: Schedule It, Pin It, Take It Down
+  - Placed in [07-documents-forms.md](../docs/training/07-documents-forms.md) › Scheduling a message
+- `26-communications-05-optout.mp4`: What Members Can Turn Off
+  - Placed in [07-documents-forms.md](../docs/training/07-documents-forms.md) › Which emails are required — Member Emails & Texts
+- `26-communications-06-rules.mp4`: Switch Off a Notification for Everybody
+  - Placed in [07-documents-forms.md](../docs/training/07-documents-forms.md) › Notification Rules
+- `26-communications-07-email.mp4`: Make Sure Email Works
+  - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › Email Settings
+- `26-communications-08-wording.mp4`: Make the Emails Sound Like You
+  - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › Editing a template
+- `26-communications-09-footers.mp4`: Footers, Signatures and Dark Mode
+  - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › Email footers
+- `26-communications-10-history.mp4`: "I Never Got That Email"
+  - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › Send Test Email
+- `26-communications-11-form.mp4`: Build a Form
+  - Placed in [07-documents-forms.md](../docs/training/07-documents-forms.md) › Building a Form
+- `26-communications-12-share.mp4`: Get Your Form in Front of People
+  - Placed in [07-documents-forms.md](../docs/training/07-documents-forms.md) › Publishing and Sharing Forms
+- `26-communications-13-answers.mp4`: Read the Answers
+  - Placed in [07-documents-forms.md](../docs/training/07-documents-forms.md) › Viewing Submissions
+- `26-communications-14-suggestions.mp4`: A Suggestion Box People Trust
+  - Placed in [07-documents-forms.md](../docs/training/07-documents-forms.md) › Suggestion Boxes
+- `26-communications-15-photos.mp4`: Before You Post That Photo
+  - Placed in [17-privacy-data-rights.md](../docs/training/17-privacy-data-rights.md) › Photo Use Consent
+- `26-communications-16-website.mp4`: Your Public Website
+  - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › The Public Website
+- `26-communications-17-news.mp4`: Post News to Your Website
+  - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › News posts _(2026-11-30)_
+- `26-communications-18-links.mp4`: A Link People Can Type
+  - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › Short Links _(2026-12-04)_
+- `26-communications-19-routine.mp4`: Your Weekly, Monthly and Yearly Routine
+  - Placed in [07-documents-forms.md](../docs/training/07-documents-forms.md) › Editing and managing messages

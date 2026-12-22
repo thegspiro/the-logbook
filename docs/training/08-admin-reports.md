@@ -1731,6 +1731,9 @@ It does not show member, training or event attendance figures. For those, use
 <!-- video: 8cb-short-links-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 26-communications-18-links.mp4 -->
+<!-- /video -->
+
 **Who can use it:** officers with **View the department's short links and
 their click counts** (`links.view`) read the links and their clicks; **Create,
 change and delete short links** (`links.manage`) also makes and changes them.
@@ -1928,6 +1931,9 @@ portal is off, and there is nothing to save until it loads.
 ![The Public Portal Data Control tab: the Events, Organization and Stats fields all switched off, PII badges on phone, email and both addresses, and the Sensitive (PII) count at 0](./images/08-94-portal-data-control.png)
 
 ### The Public Website
+
+<!-- video: 26-communications-16-website.mp4 -->
+<!-- /video -->
 
 _(2026-11-26)_ **Who can use it:** officers with **settings.manage**, with the
 **Public Information** module turned on.
@@ -2207,6 +2213,9 @@ form that is later unpublished or made private simply loses its button.
 #### News posts _(2026-11-30)_
 
 <!-- video: 8fj-website-news-posts-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 26-communications-17-news.mp4 -->
 <!-- /video -->
 
 1. Turn on **Show the News page** and press **Save changes**.
@@ -2712,6 +2721,9 @@ A link to a tab you do not have permission for opens a tab you can see instead.
 
 ## Email Settings
 
+<!-- video: 26-communications-07-email.mp4 -->
+<!-- /video -->
+
 **Who can open it:** officers with **settings.manage**.
 
 Open **Administration > Organization Settings > Organization** and choose
@@ -3128,6 +3140,9 @@ See [The email link address](#the-email-link-address) and
 
 ### Editing a template
 
+<!-- video: 26-communications-08-wording.mp4 -->
+<!-- /video -->
+
 - **Ctrl+S** (or **Cmd+S** on a Mac) saves, from the editor or the subject line.
   Pressing it with no changes does nothing.
 - **Discard** appears when you have unsaved changes. It puts the editor back to
@@ -3180,10 +3195,14 @@ after the redesign has no panel. See
 
 ### Send Test Email
 
-1. Open the template. **Send Test to Me** is under the preview.
+<!-- video: 26-communications-10-history.mp4 -->
+<!-- /video -->
+
+1. Open the template and select **Save** if you have changed it. **Send Test to
+   Me** is beside Save at the top, and is off while you have unsaved changes.
 2. Select **Send Test to Me**.
-3. The Logbook sends what you are looking at — including unsaved changes — to
-   **your own** address. You cannot choose another recipient.
+3. The Logbook sends the **saved** template to **your own** address. You cannot
+   choose another recipient.
 4. Check your inbox: the layout, the links and the footer.
 
 **A test reads like the real email:**
@@ -3261,6 +3280,9 @@ member's browser, and the server sending a reminder never sees it.
 ### Email footers
 
 <!-- video: 8aa-email-footer-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 26-communications-09-footers.mp4 -->
 <!-- /video -->
 
 Each template ends with a footer chosen from a **library your department edits

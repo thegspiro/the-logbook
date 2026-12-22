@@ -1,0 +1,59 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/26-communications-guide.md — EPISODE 2",
+  "series": "The Communications Guide",
+  "chapter": "Episode 2",
+  "title": "Send a Message Everybody Gets",
+  "callout": "Every message: app and email. Urgent: a text, too.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Put the news in the title",
+      "say": "Drill moved from Tuesday to Thursday, and you've got forty people to tell. One message, one minute. Here's how."
+    },
+    {
+      "id": "title",
+      "say": "Under Forms and Comms, open Department Messages, and choose New message. Put the news in the title. Not 'Update.' Say 'Drill moved to Thursday, seven PM.' Some people will only ever read that line, and now they know."
+    },
+    {
+      "id": "body",
+      "say": "Then the message itself. Keep it short. If you type a web address, it turns into a link."
+    },
+    {
+      "id": "people",
+      "section": "Pick the people",
+      "say": "Next, the audience. Everyone means everyone. By role is for a group, like your officers. Specific members lets you pick names. If it doesn't concern somebody, leave them out. That's how you keep people reading the ones that do."
+    },
+    {
+      "id": "loud",
+      "section": "How loud",
+      "say": "Now the priority. Every message shows up in the app and goes out by email, even a normal one. Important puts a tag on the email's subject line. Urgent does that, and it also sends a text."
+    },
+    {
+      "id": "text",
+      "say": "The text only reaches members who said yes to texts and have a mobile number on file. So don't count on the text alone. And save Urgent for things that are urgent, or it stops meaning anything."
+    },
+    {
+      "id": "post",
+      "section": "Send it",
+      "say": "Choose Post message, and it's gone."
+    },
+    {
+      "id": "dash",
+      "say": "It's on their dashboard, it's under Messages,"
+    },
+    {
+      "id": "mail",
+      "say": "and it's in their inbox. You won't get a copy yourself, so don't sit there waiting for one."
+    }
+  ]
+}

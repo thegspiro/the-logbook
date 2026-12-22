@@ -1,0 +1,51 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/26-communications-guide.md — EPISODE 1",
+  "series": "The Communications Guide",
+  "chapter": "Episode 1",
+  "title": "Which Tool for Which Job",
+  "callout": "Tell them: Messages. Ask them: Forms.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Say it once",
+      "say": "There's a note on the whiteboard, an email, and a group text, and half the crew still didn't know drill was moved. The problem isn't that you didn't say it. It's that you can't tell who heard it. Let's fix that."
+    },
+    {
+      "id": "menu",
+      "section": "One menu",
+      "say": "Under Administration, open Forms and Comms. Almost everything in this series lives here."
+    },
+    {
+      "id": "jobs",
+      "say": "Got something to tell people? That's Department Messages. Need to ask people something? That's Forms. Want to change the wording of the emails The Logbook sends by itself? That's Email Templates. And if you want members to tell you what they really think, that's Suggestion Boxes."
+    },
+    {
+      "id": "auto",
+      "section": "What it sends without you",
+      "say": "The Logbook is already talking to your members. Event reminders and shift notices go out on their own. Warnings about certifications can, too, once your training officer switches them on. So before you write a reminder, check that it isn't already going."
+    },
+    {
+      "id": "mine",
+      "section": "Who can open what",
+      "say": "Your menu may be shorter than mine. The Communications Officer position comes with messages, suggestion boxes, photo consent and short links."
+    },
+    {
+      "id": "chief",
+      "say": "It doesn't come with forms or email templates. Those belong to people like the chief and the president, and the secretary has forms. If you need one that's missing, ask your administrator to add it to your position."
+    },
+    {
+      "id": "next",
+      "say": "Next, we'll send a message that everybody gets."
+    }
+  ]
+}
