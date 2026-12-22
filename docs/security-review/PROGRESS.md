@@ -217,6 +217,36 @@ maintainer's direct merge;** not re-notifying the user this tend either,
 since the blocker remains unchanged and was already surfaced at ~17:42 on
 2026-12-21 — now roughly 19 hours ago.
 
+**Watchdog tend (2026-12-22, ~03:42 UTC):** Unchanged since the ~02:42 tend
+above. The dedicated `/loop 30m /security-review` session was again
+unreachable from this watchdog pickup. Checked for new `main` commits to
+merge in: `git merge-base --is-ancestor origin/main <branch-head>` confirms
+`origin/main` is already an ancestor of the branch's head — no new commits
+landed on `main` since the ~02:42 merge, so no merge was needed this tend;
+head is still `a2f06a43` (the ~02:42 note's own prior commit), and the
+reviewed code is still unchanged since `4b6668c3bf`. Re-verified fresh:
+`mergeable: true`, `mergeable_state: blocked`, `auto_merge: null`, zero
+unresolved review threads (`gh api .../pulls/5500/ccr/review_threads` →
+`[]`), only one open `claude/security-review-*` PR (`gh api
+"repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`, filtered,
+confirms #5500 alone — the rotation has not forked), no new issue/review
+comments since the routine Codex pass. `mergeable_state` still reads
+`blocked` rather than `clean`, for the same reason as the ~02:42 check: the
+CI run on this head (queued since ~02:47 UTC) has still not started any of
+its required jobs an hour later — `Backend Unit Tests`, `Migration Chain`,
+`Backend Lint`, `Changed Areas` and both `Frontend Tests` shards all still
+`queued`, while `Claude review` and `Gitleaks` (which don't share the same
+runner queue) completed `success`. Repo-wide, 55 runs are queued and only 2
+are `in_progress` (one a long-running manually-triggered full suite on an
+unrelated branch, itself progressing normally through its own E2E shards,
+not stuck) — this is the same runner-queue congestion across the whole
+repository noted at ~02:42, now worse by count, not a failure of this PR's
+own checks. No conflicts, no CI failure, no new review activity — nothing
+for this iteration to fix. **Still needs a maintainer's direct merge;**
+not re-notifying the user this tend either, since the blocker remains
+unchanged and was already surfaced at ~17:42 on 2026-12-21 — now roughly
+10 hours ago.
+
 <details>
 <summary>Superseded — prior Open PR notes (Feature 11, Inventory,
 pass 22, PR #5496, merged), preserved for history</summary>
