@@ -444,6 +444,26 @@ export async function offCamera(act: () => Promise<void>): Promise<void> {
 }
 
 /**
+ * How long each shot's narration runs, by shot id. A dry run (VIDEO_DRY_RUN=1)
+ * waits for none, so it takes the ids from shots.json and works before any
+ * narration has been made.
+ */
+function shotDurations(shortId: string): Record<string, number> {
+  if (process.env.VIDEO_DRY_RUN !== '1') {
+    return JSON.parse(readFileSync(join(buildDir(shortId), 'audio', 'durations.json'), 'utf8')) as Record<
+      string,
+      number
+    >;
+  }
+  const source = ['guides', 'shorts']
+    .map((kind) => join(VIDEO_ROOT, kind, shortId, 'shots.json'))
+    .find((path) => existsSync(path));
+  if (!source) throw new Error(`no shots.json for "${shortId}"`);
+  const { shots } = JSON.parse(readFileSync(source, 'utf8')) as { shots: { id: string }[] };
+  return Object.fromEntries(shots.map(({ id }) => [id, 0]));
+}
+
+/**
  * Record the screen while `run` performs the shots. The page should already be
  * on its first screen, settled.
  *
@@ -474,17 +494,22 @@ export async function recordShots(
   mkdirSync(framesDir, { recursive: true });
   rmSync(nextStillsDir, { recursive: true, force: true });
   mkdirSync(nextStillsDir, { recursive: true });
-  const durations = JSON.parse(readFileSync(join(out, 'audio', 'durations.json'), 'utf8')) as Record<string, number>;
+  const durations = shotDurations(shortId);
 
   // Frames arrive only when the screen changes; each carries its own
   // timestamp, which the compositor turns into frame durations.
   const view = page.viewportSize() ?? SCREEN;
   const cdp = await page.context().newCDPSession(page);
   const frames: { file: string; t: number }[] = [];
+  // Seconds spent off camera between shots. Taken out of every time written,
+  // so loading the next shot's page is a cut and not a silent, frozen screen.
+  let skipped = 0;
   cdp.on('Page.screencastFrame', (f) => {
     const file = `frames/${String(frames.length).padStart(5, '0')}.jpg`;
     writeFileSync(join(out, file), Buffer.from(f.data, 'base64'));
-    frames.push({ file, t: f.metadata.timestamp ?? Date.now() / 1000 });
+    // Never earlier than the frame before: one taken just ahead of a cut can arrive after it.
+    const t = (f.metadata.timestamp ?? Date.now() / 1000) - skipped;
+    frames.push({ file, t: Math.max(t, frames.at(-1)?.t ?? t) });
     // A frame can arrive as a failed capture tears the page down; acknowledging
     // it then rejects, and that rejection would bury the real failure.
     cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => undefined);
@@ -502,7 +527,7 @@ export async function recordShots(
     // be overwritten by it and its narration placed after the last shot.
     if (id === 'end') throw new Error('a shot cannot be named "end"; that mark is the end of the capture');
     const t0 = Date.now();
-    marks[id] = t0 / 1000;
+    marks[id] = t0 / 1000 - skipped;
     const refuseOrigin = async (when: string) => {
       if (allowOrigin) return;
       const shown = await devOriginOnScreen(page);
@@ -521,7 +546,11 @@ export async function recordShots(
     const hold = (durations[id] ?? 0) + GAP - (Date.now() - t0) / 1000;
     if (hold > 0) await page.waitForTimeout(hold * 1000);
     await refuseOrigin('by the end of its hold');
-    if (then) await offCamera(then);
+    if (then) {
+      const from = Date.now();
+      await offCamera(then);
+      skipped += (Date.now() - from) / 1000;
+    }
   };
 
   try {
@@ -536,7 +565,7 @@ export async function recordShots(
   }
   rmSync(stillsDir, { recursive: true, force: true });
   renameSync(nextStillsDir, stillsDir);
-  marks.end = Date.now() / 1000;
+  marks.end = Date.now() / 1000 - skipped;
   await cdp.send('Page.stopScreencast');
   writeFileSync(join(out, 'frames.json'), JSON.stringify({ screen: view, frames, marks }, null, 2));
 }

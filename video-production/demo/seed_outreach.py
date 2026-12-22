@@ -30,6 +30,10 @@ TZ = ZoneInfo("America/New_York")
 TODAY = datetime.now(TZ).date()
 YEAR = TODAY.year
 
+#: The last day of the finished work below. All of it has to be over by TODAY:
+#: the app takes no turnout for an event that has not happened.
+LAST_FINISHED = (12, 12)
+
 #: The one filmed as the Community Outreach Manager, and the others who appear.
 MANAGER = "rcastellanos"
 MEMBERS = [
@@ -61,6 +65,26 @@ ROLE_PRESETS = {
 
 def at(day: date, hour: int, minute: int = 0) -> datetime:
     return datetime(day.year, day.month, day.day, hour, minute, tzinfo=TZ)
+
+
+def earlier_this_year(month: int, day: int, today: date = TODAY) -> date:
+    """The day this year that finished work is dated, always before `today`.
+
+    From mid-December on it is the day asked for. Before that the same year of
+    work is drawn closer together, in the same order, into the days so far.
+    """
+    first = date(today.year, 1, 1)
+    asked = date(today.year, month, day)
+    last = date(today.year, *LAST_FINISHED)
+    yesterday = today - timedelta(days=1)
+    if yesterday >= last:
+        return asked
+    if (yesterday - first).days < 60:
+        raise SystemExit(
+            "The demo year needs at least two months behind it: run this in March or later."
+        )
+    share = (yesterday - first).days / (last - first).days
+    return first + timedelta(days=int((asked - first).days * share))
 
 
 def iso(value: datetime) -> str:
@@ -624,7 +648,7 @@ class Seeder:
         crew_pool = [u for _f, _l, u, _r, _p in MEMBERS if u != MANAGER]
         self.past: dict[str, str] = {}
         for (month, day), title, kind, crew, headcount, note, materials in self.HISTORY:
-            start = at(date(YEAR, month, day), 10)
+            start = at(earlier_this_year(month, day), 10)
             event_id = self.event(
                 title,
                 start,
@@ -717,7 +741,7 @@ class Seeder:
             came,
             (rating, good, better),
         ) in self.VISITS:
-            when = date(YEAR, month, day)
+            when = earlier_this_year(month, day)
             request_id = self.request(
                 (TODAY - when).days + 24,
                 "in_progress",
@@ -866,7 +890,7 @@ class Seeder:
                 "/crr/activities",
                 {
                     "activity_type_id": kind["id"],
-                    "occurred_at": iso(at(date(YEAR, month, day), 14)),
+                    "occurred_at": iso(at(earlier_this_year(month, day), 14)),
                     "counts": {measures[c]: n for c, n in counts.items()},
                     "zip_code": zip_code,
                     "members": {self.users[u]: 120 for u in people},

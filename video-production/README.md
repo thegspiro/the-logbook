@@ -212,7 +212,10 @@ capture takes a different path:
    `bootstrap_demo.py`. Email must be on for the reminder settings to show, so
    point `SMTP_HOST` at a local mail catcher and never at a real server.
 2. Run `python3 video-production/demo/seed_outreach.py`. The department is
-   invented, and its dates are counted from today.
+   invented, and its dates are counted from today: a full year of finished work
+   from mid-December, the same work drawn closer together before that, and
+   refused before March. A few captures pick a day by its date (episodes 1 and
+   5), so change those to the new days.
 3. Keep a dump of that database. Every guide changes the data it films, so
    restore the dump before each one, and record one guide at a time.
 4. Run the capture with `VIDEO_RECORD_API=1` and `VIDEO_DRY_RUN=1`, which
