@@ -63,9 +63,11 @@ async def _seed(cap=None) -> SimpleNamespace:
     # Both sessions must count against one cap period, which by default is the
     # calendar year: ten days out from late December puts the second session in
     # January, a fresh cap, and the race for the last waiver approves both.
-    # Two days' margin covers the department's timezone moving the session's
-    # local date.
-    if (start + timedelta(days=3)).year != start.year:
+    # Two days' margin on each side covers the department's timezone moving
+    # the session's local date: a session at 01:00 UTC on 1 January is still
+    # 31 December in the Americas, so the first session can fall back into the
+    # old year as well as the second running into the new one.
+    if (start - timedelta(days=2)).year != (start + timedelta(days=3)).year:
         start = start.replace(year=start.year + 1, month=1, day=10)
     async with _engine().connect() as conn:
         db = AsyncSession(bind=conn, expire_on_commit=False)
