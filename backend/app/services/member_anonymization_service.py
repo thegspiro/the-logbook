@@ -620,13 +620,22 @@ class MemberAnonymizationService:
                 action_result = progress.action_result
                 if not isinstance(action_result, dict):
                     continue
-                linked_submission = action_result.get("form_submission_id")
-                if linked_submission:
-                    submission_ids.add(str(linked_submission))
-                if action_result.get("mapped_data") is not None:
-                    # New top-level dict — a nested in-place edit would be
+                earlier = action_result.get("earlier_answers") or []
+                for answers in (action_result, *earlier):
+                    if answers.get("form_submission_id"):
+                        submission_ids.add(str(answers["form_submission_id"]))
+                if any(
+                    answers.get("mapped_data") is not None
+                    for answers in (action_result, *earlier)
+                ):
+                    # New dicts throughout — a nested in-place edit would be
                     # invisible to the plain JSON column (pitfall #12).
-                    progress.action_result = {**action_result, "mapped_data": None}
+                    scrubbed = {**action_result, "mapped_data": None}
+                    if earlier:
+                        scrubbed["earlier_answers"] = [
+                            {**answers, "mapped_data": None} for answers in earlier
+                        ]
+                    progress.action_result = scrubbed
                     step_progress_scrubbed += 1
 
             # Follow-up forms: each one's submission is the applicant's own

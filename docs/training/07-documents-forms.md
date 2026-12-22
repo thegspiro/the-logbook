@@ -687,6 +687,11 @@ Fields**, **Submissions**, **Share**, **Integrations**, **Unpublish**,
 **Archive** and **Delete**. **Unpublish** and **Archive** appear on a
 published form only.
 
+**A required choice question needs its choices first** _(2026-12-22)_.
+Publishing is refused while a required dropdown, radio, checkbox or multi-select
+question has none, and the message names the question. Nobody could have
+submitted that form. The starter templates come with their choices filled in.
+
 **Unpublish** _(2026-12-06)_ returns a published form to draft, so it stops
 taking submissions while you change it. **Unpublish this form?** names the
 form and says its existing submissions are kept; on a public form it adds that
@@ -859,6 +864,18 @@ who can manage events. See
 
 ---
 
+## Emailing Someone About Each Response
+
+_(2026-12-22)_ On the form's **Form Builder** tab, tick **Email someone about
+each response**, enter up to 20 addresses separated by commas, and select **Save
+email setting**. Each new response then sends one email to those addresses,
+whether it came from the app or the form's link.
+
+- The email names the form, who sent the response and when, and links to
+  **Forms**. It never includes the answers, which can hold private information.
+- The addresses do not have to belong to members.
+- A test response from **Preview & Submit** sends the email too.
+
 ## Viewing Submissions
 
 1. Open the **Submissions** tab and choose the form (or select
@@ -945,14 +962,15 @@ failed one again.
   **Reprocess** is unavailable on that submission. Before, it could assign a
   returned item again and send another notice.
 
-> **Known problem: an Event Registration form skips the RSVP rules.** It marks
-> the signed-in member as going whenever attendance has not been finalized. It
-> does not check that the event is published and not cancelled or over, the
-> RSVP deadline, the attendee limit or the waitlist. Until this is fixed, do
-> not use a registration form for an event with limited places or a deadline;
-> have members RSVP on the event page. (FORM2-3 in
-> `docs/KNOWN_LIMITATIONS.md`; the owner decided on 2026-12-16 that a
-> registration will go through the RSVP rules, not built yet.)
+**An Event Registration form follows the RSVP rules** _(2026-12-22; before, it
+marked the member as going whatever the event's state)_. The answer appears
+under **Integration Results**:
+
+- A full event puts the member on its **waitlist**.
+- An event that is cancelled, not published, over or past its RSVP deadline
+  refuses the registration and says why. The submission itself is kept.
+- An event ahead of the member's training phase refuses with a warning. Someone
+  who can manage forms can select **Register anyway** on that submission.
 
 ---
 
@@ -963,12 +981,12 @@ and, for officers, the department's notification rules.
 
 ### Four tabs
 
-| Tab                    | What it is for                                                                                                        | Who sees it                              |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
-| **My Notifications**   | Your in-app inbox, with an unread count, a **Show read** switch and **Mark all as read**. Pinned ones stay at the top | Everyone                                 |
-| **Notification Rules** | Switch a built-in notification off for the whole department                                                           | Roles that can view notifications        |
-| **Email Templates**    | A link to change the wording of the emails                                                                            | Administrators with full settings access |
-| **Send Log**           | Your own delivery history, email and in-app, with **All**, **Email** and **In-App** filters                           | Everyone                                 |
+| Tab                    | What it is for                                                                                                                                                                          | Who sees it                                                          |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| **My Notifications**   | Your in-app inbox, with an unread count, a **Show read** switch and **Mark all as read**. Pinned ones stay at the top of the whole list, not only the part loaded so far _(2026-12-22)_ | Everyone                                                             |
+| **Notification Rules** | Switch a built-in notification off for the whole department                                                                                                                             | Roles that can view notifications                                    |
+| **Email Templates**    | A link to change the wording of the emails                                                                                                                                              | Members with **settings.manage** or **organization.update_settings** |
+| **Send Log**           | Your own delivery history, email and in-app, with **All**, **Email** and **In-App** filters                                                                                             | Everyone                                                             |
 
 **Notifications of the same kind stack.** Two or more in-app notifications of
 one kind fold into one row, such as "5 attendance validations". The row shows
@@ -1100,9 +1118,8 @@ department messages in one list, five at a time. **Older Items** opens the
 full inbox — see
 [Administration & Reports → Dashboard Notification Management](./08-admin-reports.md#dashboard-notification-management).
 You mark notifications read on the **My Notifications** tab. Only a persistent
-department message has a clear button on the dashboard, and only for officers
-who manage notification rules. It asks before clearing, because it takes the
-message down for every member (see
+department message has a clear button (✕) on the dashboard. _(2026-12-22)_ It
+clears the message from your own dashboard and nobody else's (see
 [Persistent messages](#persistent-messages)).
 
 ### What if …?
@@ -1144,13 +1161,8 @@ or a chosen group.
 4. Choose the **audience**:
    - **Everyone** — the whole department.
    - **By role** — one or more roles, such as Probationary Members.
-   - **By status** — **Active** or **Probationary**. The list also offers
-     **Leave**, **Inactive** and **Retired**, but messages reach only accounts
-     that can sign in, so **Leave** and **Inactive** reach nobody and
-     **Retired** reaches only a retired member whose account is still active.
-     The message posts with no warning _(checked 2026-11-28; MSG2-13 in
-     `docs/KNOWN_LIMITATIONS.md`; the owner decided on 2026-12-16 to remove
-     those statuses from the list, not built yet)_.
+   - **By status** — **Active** or **Probationary**. Messages reach only
+     accounts that can sign in, so no other status is offered _(2026-12-22)_.
    - **Specific members** — people you pick from a searchable list. The list
      offers current members only _(2026-11-20)_. When you edit a saved message
      whose audience already names someone who has since left, they stay
@@ -1183,7 +1195,8 @@ and bell) **and by email**, at every priority. **Urgent** messages also go by
 - A member cannot opt out of a department message email: the department must
   be able to show the member was told. Important and urgent emails start with
   **[IMPORTANT]** or **[URGENT]**.
-- The author is not notified about their own message.
+- The author is not in the audience of their own message, so they are not asked
+  to acknowledge it or counted in its report _(2026-12-22)_.
 
 **Email is tried, and retried when it does not go out:**
 
@@ -1193,6 +1206,9 @@ and bell) **and by email**, at every priority. **Urgent** messages also go by
 - **Delivery failures:** a send the email service refuses, or cannot be
   reached for, is retried five times — 5, 10, 20, 40 and 80 minutes apart.
   After that it is marked failed.
+- **No longer reachable** _(2026-12-22)_: a retry stops when the member's
+  address or number is removed or they withdraw consent to texts. The report
+  says "The member can no longer be reached this way".
 
 The **acknowledgment report** shows each member's email (and text) when it has
 not simply gone out: _"Email not sent yet, trying again …"_ while a retry is
@@ -1240,6 +1256,14 @@ read, such as an SOP change.
   then another's before the first arrives, only the one you opened last is
   shown. Before, the first report could land under the second message.
 - Acknowledgments are recorded in the audit log as evidence.
+- **If you change a message members have acknowledged** _(2026-12-22)_, their
+  acknowledgments still count. When they need to agree to the new wording, tick
+  **Ask everyone to acknowledge again** before you save. Everyone gets a
+  notification and an email, and the report shows who had **Acknowledged the
+  earlier version**, and when.
+- **If you turn on Require acknowledgment after posting** _(2026-12-22)_, the
+  members who already have the message are notified and emailed that it now
+  needs their acknowledgment.
 
 ![Acknowledgment report showing who has and has not acknowledged a message](./images/07-12-acknowledgment-report.png)
 
@@ -1289,14 +1313,17 @@ When **Keep in inbox after it is read** is ticked:
 - It stays on members' dashboard and inbox even after they read it, and
   messages already read never push it off the dashboard card. Pin it too, to
   keep it above newer unread messages.
-- Only officers who can manage notification rules see the ✕ button on the
-  dashboard. It removes the message **for every member**, not only from your
-  own dashboard, and the edit form cannot bring it back. So it asks first
-  _(2026-11-28)_: **Clear this message for everyone?**, with **Clear for
-  everyone** and **Keep it**. Before, one tap cleared it, and the ✕ was also
-  shown to officers with full settings access, for whom it failed.
-
-![The dashboard's My Updates card with the Clear this message for everyone? dialog over it, offering Keep it and Clear for everyone](./images/07-52-clear-message-for-everyone.png)
+- The ✕ button beside it clears it from **your own** dashboard only
+  _(2026-12-22)_. The message stays on your **Messages** page and on every
+  other member's dashboard. If it needs your acknowledgment, the ✕ appears once
+  you have given it. Before, only officers had this button, and it took the
+  message down for everybody.
+- To take the message down for everybody, delete it on **Department Messages**.
+- It follows the roster _(2026-12-22)_. A member who joins later, or is given a
+  role the message was sent to, receives it within about 15 minutes, with the
+  usual email. A member who leaves no longer counts as owing an
+  acknowledgment; one they gave is kept. Other messages stay with the members
+  they were first sent to.
 
 Use it for standing notices, such as "SCBA annual inspection mandatory by March
 31 — contact Lt. Smith to schedule".
@@ -1359,7 +1386,7 @@ requires cannot be made optional. Each change is recorded in the audit log.
 | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | A message targets certain roles                     | Only members holding one of those roles see it                                                                                                                                                                               |
 | A targeted role is renamed                          | The message still reaches that role                                                                                                                                                                                          |
-| A member marks everything read                      | Persistent messages stay. Only an officer can clear them                                                                                                                                                                     |
+| A member marks everything read                      | Persistent messages stay. Each member clears their own with the ✕                                                                                                                                                                     |
 | A message targets Leave or Inactive                 | Nobody receives it. Messages reach only accounts that can sign in                                                                                                                                                            |
 | The department is stuck over its hourly email limit | A text or email that can no longer be sent (texting switched off, consent withdrawn, a phone or address removed) keeps being retried and uses up the limit. Tell your administrator (MSG2-12 in `docs/KNOWN_LIMITATIONS.md`) |
 | An acknowledgment message is deleted                | Members no longer see it, but the read and acknowledgment records are kept                                                                                                                                                   |

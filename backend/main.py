@@ -68,6 +68,7 @@ from app.mcp.constants import MCP_MOUNT_PATH
 from app.mcp.server import build_server as build_mcp_server
 from app.mcp.server import create_session_manager as create_mcp_session_manager
 from app.mcp.transport import McpEndpoint
+from app.services.notification_push import register as register_notification_push
 
 # Create rate limiter instance (uses Redis if available, falls back to in-memory)
 # SEC: Use settings.REDIS_URL which respects REDIS_SSL (rediss:// scheme).
@@ -1501,6 +1502,8 @@ async def lifespan(app: FastAPI):
         "Checking encryption keys, secrets, and security settings to ensure safe operation.",
     )
     validate_security_configuration()
+
+    register_notification_push()
 
     # Connect to database
     startup_status.set_phase(

@@ -1142,7 +1142,11 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
       { path: '/messages', label: 'Message inbox' },
       { path: '/messages/:messageId', label: 'Message detail' },
       { path: '/communications/messages', label: 'Messages administration', permission: 'notifications.manage' },
-      { path: '/communications/email-templates', label: 'Email templates', permission: 'settings.manage' },
+      {
+        path: '/communications/email-templates',
+        label: 'Email templates',
+        anyPermission: ['settings.manage', 'organization.update_settings'],
+      },
       {
         path: '/communications/member-emails',
         label: 'Member emails & texts',

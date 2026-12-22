@@ -262,7 +262,8 @@ described in [Membership → Pipeline Stage Types](./01-membership.md#pipeline-s
 > A submission only ever affects the stage the applicant is **on right now**. A
 > second submission of the same form — a duplicate application, or an applicant
 > re-sending the interest form months later — records the new answers and moves
-> nobody.
+> nobody. Every set is kept _(2026-12-22)_: the stage shows the newest, with the
+> ones before it below as **Earlier answers** and the date each was sent.
 
 > **What counts as attendance on a Meeting stage.** A meeting stage that **names
 > its event** — it has an **Auto-Link Event Type**, or was pinned to one

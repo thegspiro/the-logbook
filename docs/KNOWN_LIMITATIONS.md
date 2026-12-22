@@ -12335,7 +12335,7 @@ names a member and their training to a third-party service.
 
 **The decision:** keep announcing completions, or stop announcing training.
 
-✅ **Owner decision 2026-12-16: stop announcing training to chat and webhooks.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: stop announcing training to chat and webhooks.** Built 2026-12-22 (#5596).
 
 ### INT2-16 — Is a Microsoft 365 client ID secret?
 
@@ -12356,7 +12356,7 @@ name, that nothing reads. No screen offers them.
 **The decision:** remove them, or make them choose what is announced and
 where.
 
-✅ **Owner decision 2026-12-16: remove them.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: remove them.** Built 2026-12-22 (#5596).
 
 ## Forms — Decisions and Open Defects From App Review B13 Pass 6 (2026-11-26)
 
@@ -12381,7 +12381,7 @@ submission's own transaction, so it needs its own change and tests.
 registration (as the RSVP screen does unless an officer overrides) or lets it
 through.
 
-✅ **Owner decision 2026-12-16: register through the RSVP service, and a phase-gate warning refuses the registration unless an officer overrides.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: register through the RSVP service, and a phase-gate warning refuses the registration unless an officer overrides.** Built 2026-12-22 (#5596).
 
 ### FORM2-4 — File and signature answers cannot be submitted
 
@@ -12423,7 +12423,7 @@ form being published.
 **The decision:** ship choices with the templates, refuse or warn when
 publishing a required choice question with no choices, or both.
 
-✅ **Owner decision 2026-12-16: both: the templates ship with choices, and publishing is refused while a required choice question has none.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: both: the templates ship with choices, and publishing is refused while a required choice question has none.** Built 2026-12-22 (#5596).
 
 ### FORM2-7 — "Notify on submission" is stored and never read
 
@@ -12433,7 +12433,7 @@ when a form is submitted. No screen offers the setting.
 
 **The decision:** wire an email sender, or remove the two columns.
 
-✅ **Owner decision 2026-12-16: wire the email sender, with the setting on the form screen.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: wire the email sender, with the setting on the form screen.** Built 2026-12-22 (#5596).
 
 ### FORM2-8 — A repeat application replaces the answers on the applicant's stage
 
@@ -12445,7 +12445,7 @@ submission.
 
 **The decision:** keep every set of answers, or keep the first.
 
-✅ **Owner decision 2026-12-16: keep every set of answers, showing the newest.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: keep every set of answers, showing the newest.** Built 2026-12-22 (#5596).
 
 ### FORM2-9 — An equipment-assignment form assigns gear without an inventory permission
 
@@ -12501,7 +12501,7 @@ lock screen" reads as covering all of them.
 **The decision:** extend push to every source, or say on the settings screen
 which notifications push.
 
-✅ **Owner decision 2026-12-16: extend push to every source.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: extend push to every source.** Built 2026-12-22 (#5596).
 
 ### NOTIF2-15 — Pinned notifications past the first page
 
@@ -12511,7 +12511,7 @@ the first page stays out of sight until "Load more".
 
 **The decision:** order pinned first on the server, or change the wording.
 
-✅ **Owner decision 2026-12-16: order pinned notifications first on the server.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: order pinned notifications first on the server.** Built 2026-12-22 (#5596).
 
 ### NOTIF2-16 — Push after signing out on a shared device
 
@@ -12579,7 +12579,7 @@ expenditure with no budget line counts in the total and in no bar.
 
 **The decision:** add an "Unassigned" category, or require a budget line.
 
-✅ **Owner decision 2026-12-16: add an "Unassigned" spending category so the categories add up to Total Spent.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: add an "Unassigned" spending category so the categories add up to Total Spent.** Built 2026-12-22 (#5581).
 
 ### GF2-7 — Changing a pledge's donor locks the gifts already paid toward it
 
@@ -12602,7 +12602,7 @@ the tab shows nothing spent and money remaining.
 **The decision:** show the server's total on the tab, with an "Uncharged" row so
 the lines still reconcile, or another wording.
 
-✅ **Owner decision 2026-12-16: the Budget tab shows the server's Total Spent, with an "Uncharged" row.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: the Budget tab shows the server's Total Spent, with an "Uncharged" row.** Built 2026-12-22 (#5581).
 
 ## Members — Decisions From App Review B21 Pass 6 (2026-11-26)
 
@@ -13156,7 +13156,7 @@ flagged reports.
 
 **The decision:** whether calls count before the report is approved.
 
-✅ **Owner decision 2026-12-16: count calls from approved reports only.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: count calls from approved reports only.** Built 2026-12-22 (#5581).
 
 ### RPT2-33 — Any member can post check-in metrics
 
@@ -13199,7 +13199,7 @@ This pass hides Compare on a saved report's run.
 **The decision:** whether to offer it there, computed from the period the
 server reports for the run.
 
-✅ **Owner decision 2026-12-16: offer Compare on a saved run, computed from the period the server reports.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: offer Compare on a saved run, computed from the period the server reports.** Built 2026-12-22 (#5581).
 
 ## Documents — Decisions From App Review B8 Pass 6 (2026-11-26)
 
@@ -13276,7 +13276,7 @@ This is a defect, not a choice. It is recorded here because it was not fixed
 in the review pass that found it. The fix is to retire a retry whose channel no
 longer applies, and to count the limit only when a send is actually attempted.
 
-✅ **Owner decision 2026-12-16: fix as described: retire a retry whose channel no longer applies, and count the limit only on a real send.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: fix as described: retire a retry whose channel no longer applies, and count the limit only on a real send.** Built 2026-12-22 (#5596).
 
 ### MSG2-13 — Statuses the audience picker offers but cannot reach
 
@@ -13287,7 +13287,7 @@ Retired almost nobody. The message posts with no warning.
 **The decision:** remove those statuses from the picker, or deliberately reach
 members on leave or inactive (by email, since they may not sign in).
 
-✅ **Owner decision 2026-12-16: remove those statuses from the picker.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: remove those statuses from the picker.** Built 2026-12-22 (#5596).
 
 ### MSG2-14 — Is a published message's audience fixed or live?
 
@@ -13301,7 +13301,9 @@ hide the message only for themselves.
 **The decision:** whether audiences stay as published or follow the roster,
 and whether clearing from the Dashboard is per member.
 
-✅ **Owner decision 2026-12-16: standing notices follow the roster, and the Dashboard's clear is per member.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: standing notices follow the roster, and the Dashboard's clear is per member.** Built 2026-12-22 (#5600).
+A standing notice is one marked "Keep in inbox after it is read"; every other message
+keeps the audience it was published to. The roster is read every 15 minutes.
 
 ### MSG2-15 — The author counts toward their own message
 
@@ -13310,7 +13312,7 @@ but is never sent the message.
 
 **The decision:** leave the author out of the audience, or send it to them.
 
-✅ **Owner decision 2026-12-16: leave the author out of the audience.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: leave the author out of the audience.** Built 2026-12-22 (#5596).
 
 ### MSG2-16 — Acknowledgments after an edit
 
@@ -13321,7 +13323,9 @@ pending, without telling them.
 **The decision:** whether a text change requires acknowledging again, and
 whether members are told when acknowledgment becomes required.
 
-✅ **Owner decision 2026-12-16: re-acknowledging is needed only when the editor ticks "ask again", and members are notified when acknowledgment becomes required.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: re-acknowledging is needed only when the editor ticks "ask again", and members are notified when acknowledgment becomes required.** Built 2026-12-22 (#5600).
+Asking again keeps the earlier acknowledgment on record. Both requests go by email and
+the in-app bell, never by text.
 
 ## Membership Pipeline — Decisions From App Review B9 Pass 6 (2026-11-26)
 
@@ -13547,7 +13551,7 @@ three figures are offered as independent choices.
 **The decision:** hide the percentage whenever the goal is hidden, or warn about
 it beside the campaign's website controls.
 
-✅ **Owner decision 2026-12-16: when the goal is hidden, the progress bar and percentage are hidden too, on both pages, through `goal_view`.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: when the goal is hidden, the progress bar and percentage are hidden too, on both pages, through `goal_view`.** Built 2026-12-22 (#5581).
 
 ### PP8-5 (LOW) — An ended campaign stays on the public Support page
 
@@ -13557,7 +13561,7 @@ campaign whose `end_date` is over stays listed until an officer closes it.
 **The decision:** filter on `end_date` (in the department's timezone), or leave
 it to officers.
 
-✅ **Owner decision 2026-12-16: settled by GF2-32: the public Support page hides campaigns outside their dates.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: settled by GF2-32: the public Support page hides campaigns outside their dates.** Built 2026-12-22 (#5581).
 
 ### PP8-6 (LOW) — Over-long History paths still answer the JSON 422
 
@@ -13636,7 +13640,7 @@ documentation and the field catalogue promise a URL.
 **The decision:** return the logo's URL (this changes the shape for existing
 consumers), or document the data URI.
 
-✅ **Owner decision 2026-12-16: return the logo's URL, as the documentation promises.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: return the logo's URL, as the documentation promises.** Built 2026-12-22 (#5581).
 
 ### PP2-11 — Public counts and listings
 
@@ -13650,7 +13654,7 @@ consumers), or document the data URI.
 event stays listed until it ends. Both change what a department's website
 shows.
 
-✅ **Owner decision 2026-12-16: archived apparatus is left out of the public count, and a public event stays listed until it ends.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: archived apparatus is left out of the public count, and a public event stays listed until it ends.** Built 2026-12-22 (#5581).
 
 ## Frontend Shared — Decisions From App Review B27 Pass 6 (2026-11-30)
 
@@ -15300,7 +15304,7 @@ finds its connection changed should stop, or continue against the new
 company. The code stops; continuing may post a run's remaining entries to a
 company it did not start in.
 
-✅ **Owner decision 2026-12-16: confirmed: a QuickBooks sync stops if the company changes mid-run.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: confirmed: a QuickBooks sync stops if the company changes mid-run.** Already shipped in #4978.
 
 ## Finance — Decisions From App Review B20 Pass 7 (2026-12-01)
 
@@ -15341,7 +15345,7 @@ column has no total, so the Approved total is not what the draft lines hold.
 **The decision:** which figure the total shows: both, or leadership's amount
 where there is one. No stored amount changes either way.
 
-✅ **Owner decision 2026-12-16: the Approved total uses leadership's amount where one is set, otherwise the Treasurer's.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: the Approved total uses leadership's amount where one is set, otherwise the Treasurer's.** Built 2026-12-22 (#5581).
 
 ### FIN2-36 (LOW) — Renumbering chain steps is not atomic
 
@@ -15363,7 +15367,7 @@ downloads nothing and says nothing.
 **The decision:** relabel it as a plain cancel, or make it export without
 those payments, which changes what reaches the books.
 
-✅ **Owner decision 2026-12-16: "Leave them out" is relabelled Cancel.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: "Leave them out" is relabelled Cancel.** Built 2026-12-22 (#5581).
 
 ## Admin Hours — Decisions From App Review B15 Pass 7 (2026-12-01)
 
@@ -15423,7 +15427,7 @@ review, although whatever prompted the anonymity may still apply.
 anonymity, on both, or keep the approval as an approval of the text alone.
 Resetting means some names drop off a live page until approved again.
 
-✅ **Owner decision 2026-12-16: an approved public donor name needs review again on both triggers.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: an approved public donor name needs review again on both triggers.** Built 2026-12-22 (#5581).
 
 ### GF2-49 (LOW) — A campaign's public address keeps the name it was created under
 
@@ -15437,7 +15441,10 @@ it.
 the campaign has never been listed (or at any time, accepting broken links),
 or keep it fixed.
 
-✅ **Owner decision 2026-12-16: a campaign's public address can be changed until the campaign is first listed.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: a campaign's public address can be changed until the campaign is first listed.** Built 2026-12-22 (#5600).
+"First listed" is when the campaign is marked for the website, Active and past its start
+date, whether or not the website itself is switched on yet. Existing campaigns marked for
+the website count as listed.
 
 ## Grants & Fundraising — Decisions From App Review B14 Pass 8 (2026-12-05)
 
@@ -15457,7 +15464,7 @@ _Pass 9 (2026-12-10):_ each listed campaign now also has a page of its own
 (`/support/<public_slug>`) and a sitemap entry, under the same rule, so an
 ended campaign keeps those too.
 
-✅ **Owner decision 2026-12-16: the public Support page hides a campaign outside its dates, in the department's timezone.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: the public Support page hides a campaign outside its dates, in the department's timezone.** Built 2026-12-22 (#5581).
 
 ### GF2-33 — A pledge's donor can change under linked gifts
 
@@ -15625,7 +15632,7 @@ scheduled emails and history all accept `settings.manage` or
 **The decision:** open the screen to `organization.update_settings` as well,
 in the route, the navigation and the three route registries.
 
-✅ **Owner decision 2026-12-16: open the screen to `organization.update_settings` too, in the route, the navigation and the three registries.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: open the screen to `organization.update_settings` too, in the route, the navigation and the three registries.** Built 2026-12-22 (#5596).
 
 ## Integrations — Decisions From App Review B12 Pass 9 (2026-12-10)
 
@@ -15672,7 +15679,7 @@ reconnect clears it, so counting it would keep the card failing until then.
 
 **The decision:** count it (accurate, but sticky), or leave it out as now.
 
-✅ **Owner decision 2026-12-16: leave it out, and show "N removals pending" on the card.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: leave it out, and show "N removals pending" on the card.** Built 2026-12-22 (#5596).
 
 ### INT2-42 — Salesforce authorize returns JSON to a signed-out browser
 
@@ -16403,7 +16410,7 @@ gives the goal away (goal ≈ raised × 100 / percent).
 both pages, because both read `goal_view` in
 `backend/app/services/public_site_fundraising.py`.
 
-✅ **Owner decision 2026-12-16: follows PP8-4: with the goal hidden, the bar and percentage are hidden too.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: follows PP8-4: with the goal hidden, the bar and percentage are hidden too.** Built 2026-12-22 (#5581).
 
 ### PP9-4 (LOW) — Each view of a campaign page reads up to 2,000 gifts
 
@@ -16419,7 +16426,7 @@ example until the next review or the next completed gift).
 
 PP8-4, PP8-5, PP8-6, PP8-F3, PP8-F4, PP7-6 and PP2-8 to PP2-11 are unchanged.
 
-✅ **Owner decision 2026-12-16: cache approved donor names per campaign, refreshed on the next name review or completed gift.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: cache approved donor names per campaign, refreshed on the next name review or completed gift.** Built 2026-12-22 (#5581).
 
 ## Onboarding — Decisions From App Review B25 Pass 9 (2026-12-11)
 
@@ -16785,7 +16792,7 @@ totals read low for those phones.
 crawler that writes its name differently would then be counted, or to leave the
 heuristic erring towards leaving clicks out.
 
-✅ **Owner decision 2026-12-16: narrow the bot term to the way crawlers write it.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: narrow the bot term to the way crawlers write it.** Built 2026-12-22 (#5581).
 
 ## Security, Audit & IP — Decisions From App Review B23 Pass 8 (2026-12-05)
 
@@ -16967,7 +16974,7 @@ not before the **Templates & periods** back link or the sidebar does. The app us
 **The decision:** move to a data router so `useBlocker` can be used, or guard
 the builder's own links with `useConfirm`.
 
-✅ **Owner decision 2026-12-16: guard the builder's own links with `useConfirm`.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: guard the builder's own links with `useConfirm`.** Built 2026-12-22 (#5581).
 
 ### RPT2-62 (LOW) — A scheduled report's partial send failure is not retried
 
@@ -17236,4 +17243,4 @@ submissions for people; to read the counter without incrementing it on the
 caught path, at the cost of a second Redis call; or to accept this, since it
 only appears once the form is already at its limit.
 
-✅ **Owner decision 2026-12-16: a honeypot-caught submission reads the day's counter without spending it, so at the limit it is refused like a person's.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: a honeypot-caught submission reads the day's counter without spending it, so at the limit it is refused like a person's.** Built 2026-12-22 (#5596).

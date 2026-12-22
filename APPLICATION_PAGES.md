@@ -1655,7 +1655,7 @@ A missing or unknown `?tab=` opens Overview.
 | `/messages`                              | Messages                  | Authenticated                                                                                   |
 | `/messages/:messageId`                   | Message Detail            | Authenticated _(2026-08-26)_                                                                    |
 | `/communications/messages`               | Message Administration    | `notifications.manage`                                                                          |
-| `/communications/email-templates`        | Email Template Management | `settings.manage`                                                                               |
+| `/communications/email-templates`        | Email Template Management | `settings.manage` or `organization.update_settings`                                             |
 | `/communications/member-emails`          | Member Emails & Texts     | any of `settings.manage`, `organization.update_settings`, `notifications.manage` _(2026-09-28)_ |
 | `/communications/member-emails/opt-outs` | Member Email Opt-Outs     | any of `settings.manage`, `organization.update_settings`, `notifications.manage` _(2026-11-05)_ |
 | `/communications/photo-use-consent`      | Photo Use Consent         | any of `users.view_consents`, `notifications.manage`, `members.manage`, `users.edit`            |

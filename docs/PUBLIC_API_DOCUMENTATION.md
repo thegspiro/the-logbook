@@ -168,6 +168,10 @@ curl -H "X-API-Key: your-api-key" \
 
 - Only whitelisted fields are returned
 - Some fields may be null if not configured
+- `logo` is the address of the department's logo, never the image itself. The
+  address changes when a new logo is uploaded. It is null when no logo is set,
+  and when an uploaded logo has no public address because `FRONTEND_URL` is
+  unset or local
 
 ---
 
@@ -246,7 +250,8 @@ curl -H "X-API-Key: your-api-key" \
 
 **Notes:**
 
-- Only upcoming, published, non-cancelled `public_education` events are returned
+- Only published, non-cancelled events of the four public types (`public_education`,
+  `fundraiser`, `ceremony`, `social`) are returned, each until it ends
 - Events are ordered by start_datetime (ascending)
 - Use pagination for large result sets
 - Only whitelisted fields are returned, and **a field that is not enabled is

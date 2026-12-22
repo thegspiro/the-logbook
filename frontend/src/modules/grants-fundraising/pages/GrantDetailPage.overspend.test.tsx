@@ -5,6 +5,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { ConfirmProvider } from '@/contexts/ConfirmContext';
 
@@ -80,5 +81,51 @@ describe('GrantDetailPage overspend warning', () => {
     renderPage();
 
     expect(screen.queryByText(/over the .* awarded/)).not.toBeInTheDocument();
+  });
+
+  it("shows the server's total on the Budget tab, with what no line accounts for as Uncharged", async () => {
+    currentApplication = application({
+      totalExpended: '700.00',
+      budgetItems: [
+        {
+          id: 'line-1',
+          category: 'equipment',
+          description: 'Hose',
+          amountBudgeted: '1000.00',
+          amountSpent: '400.00',
+          amountCommitted: '0',
+          amountRemaining: '600.00',
+        },
+      ],
+    });
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(screen.getByRole('button', { name: /^Budget/ }));
+
+    expect(screen.getByRole('row', { name: /^Uncharged/ })).toHaveTextContent('$300.00');
+    const total = screen.getByRole('row', { name: /^Total/ });
+    expect(total.querySelector('[data-label="Spent"]')).toHaveTextContent('$700.00');
+    expect(total.querySelector('[data-label="Remaining"]')).toHaveTextContent('$300.00');
+    expect(screen.getByText('$300.00 charged to no budget line')).toBeInTheDocument();
+  });
+
+  it('shows no Uncharged row when the lines account for every dollar', async () => {
+    currentApplication = application({
+      totalExpended: '0.30',
+      budgetItems: ['0.10', '0.20'].map((spent, i) => ({
+        id: `line-${i}`,
+        category: 'equipment',
+        description: `Item ${i}`,
+        amountBudgeted: '10.00',
+        amountSpent: spent,
+        amountCommitted: '0',
+        amountRemaining: '9.00',
+      })),
+    });
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(screen.getByRole('button', { name: /^Budget/ }));
+
+    expect(screen.queryByText('Uncharged')).not.toBeInTheDocument();
   });
 });

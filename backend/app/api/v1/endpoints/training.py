@@ -108,10 +108,6 @@ from app.schemas.training import (
     grandfathering_error,
     moved_period_day_errors,
 )
-from app.services.integration_services.notification_dispatch import (
-    notify_entity_created,
-    notify_summary,
-)
 from app.services.member_service_history_service import MemberServiceHistoryService
 from app.services.member_supervisor_service import MemberSupervisorService
 from app.services.qualification_service import (
@@ -1299,7 +1295,6 @@ async def list_records(
 )
 async def create_record(
     record: TrainingRecordCreate,
-    background_tasks: BackgroundTasks,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("training.manage")),
 ):
@@ -1409,27 +1404,6 @@ async def create_record(
         username=current_user.username,
     )
 
-    # Notify the org's chat integrations about the recorded training
-    # (background). The message says the member completed the course, so only
-    # a completed record is announced; a record defaults to scheduled, and a
-    # scheduled, cancelled or failed one posted a false completion (INT2-12).
-    record_status = getattr(new_record.status, "value", new_record.status)
-    if record_status == "completed":
-        notify_member = await db.get(User, str(new_record.user_id))
-        member_name = (
-            getattr(notify_member, "display_name", None) if notify_member else None
-        ) or "A member"
-        background_tasks.add_task(
-            notify_entity_created,
-            str(current_user.organization_id),
-            "training",
-            {
-                "member_name": member_name,
-                "course_name": new_record.course_name,
-                "hours": new_record.hours_completed,
-            },
-        )
-
     response = TrainingRecordResponse.model_validate(new_record)
     response_data = response.model_dump(mode="json")
     if dupes:
@@ -1485,7 +1459,6 @@ async def _check_duplicate_records(
 )
 async def create_records_bulk(
     payload: BulkTrainingRecordCreate,
-    background_tasks: BackgroundTasks,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("training.manage")),
 ):
@@ -1504,7 +1477,6 @@ async def create_records_bulk(
     """
     org_id = str(current_user.organization_id)
     created = 0
-    completed = 0
     skipped = 0
     failed = 0
     duplicate_warnings: list[DuplicateWarning] = []
@@ -1644,9 +1616,6 @@ async def create_records_bulk(
             created_ids.append(str(new_record.id))
             created_records.append(new_record)
             created += 1
-            # The row's status was normalized by validate_enum_value above.
-            if record_data["status"] == TrainingStatus.COMPLETED.value:
-                completed += 1
         except Exception as e:
             errors.append(f"Row {idx + 1}: {safe_error_detail(e)}")
             failed += 1
@@ -1669,18 +1638,6 @@ async def create_records_bulk(
             },
             user_id=str(current_user.id),
             username=current_user.username,
-        )
-
-    # Bulk create → one summary notification, not one per record. It counts
-    # the completed records only, as a single record is announced only when
-    # completed (INT2-12): a batch of scheduled, cancelled or failed records
-    # is not news for a third-party channel.
-    if completed > 0:
-        background_tasks.add_task(
-            notify_summary,
-            org_id,
-            "🎓 Training recorded",
-            f"{completed} completed training record(s) were added.",
         )
 
     return BulkTrainingRecordResult(

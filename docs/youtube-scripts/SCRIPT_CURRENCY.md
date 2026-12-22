@@ -811,7 +811,8 @@ summary strip.
 - **04 Fire Chief.** The Evaluations chapter could show a figure's detail
   lines and **Download PDF** on the Preview tab (#4761, #4762). The reminders
   beat could show **More → Remind Non-respondents**, which now sends (#4747).
-  The Messages beat could show **Clear this message for everyone?** (#4736).
+  The Messages beat could show the ✕ that clears a persistent message from
+  your own dashboard.
 - **05 Training Officer.** The Shift Credit beat could add **Only time in
   this seat** (#4735).
 - **06 Member guide.** The time-off beat could add that a closed-out shift

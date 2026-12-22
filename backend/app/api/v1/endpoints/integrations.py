@@ -11,7 +11,7 @@ from typing import Any, Literal, NotRequired, Optional, TypedDict
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request, status
 from pydantic import ValidationError
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import (
@@ -31,6 +31,7 @@ from app.mcp.keys import McpKeyService
 from app.mcp.oauth import McpOAuthService
 from app.models.directory_account import MICROSOFT_365_INTEGRATION
 from app.models.integration import (
+    CALENDAR_SYNC_SYNCED,
     CalendarSyncMapping,
     Integration,
     IntegrationSyncLog,
@@ -41,6 +42,7 @@ from app.schemas.integration import (
     CALENDAR_PUBLISH_EVENT_TYPES,
     INTEGRATION_CONFIG_SCHEMAS,
     SECRET_CONFIG_KEYS,
+    WEBHOOK_EVENT_TYPES,
     ActiveWeatherAlertResponse,
     IntegrationConnectRequest,
     IntegrationUpdateRequest,
@@ -585,6 +587,15 @@ async def _clear_calendar_connection(
     return grant, int(getattr(result, "rowcount", 0) or 0)
 
 
+# Settings nothing read, dropped from the schemas on 2026-12-22 (INT2-17). A row
+# saved before then still carries them.
+_RETIRED_CONFIG_KEYS: dict[str, tuple[str, ...]] = {
+    "slack": ("channel", "event_types"),
+    "discord": ("event_types",),
+    "microsoft-teams": ("channel_name",),
+}
+
+
 def _stored_config_for_validation(integration: Integration) -> dict[str, Any]:
     managed = _SERVER_MANAGED_CONFIG_KEYS.get(integration.integration_type, ())
     stored = {k: v for k, v in (integration.config or {}).items() if k not in managed}
@@ -613,6 +624,20 @@ def _stored_config_for_validation(integration: Integration) -> dict[str, Any]:
         # send the webhook address again.
         if field.is_required() and name not in stored and integration.get_secret(name):
             stored[name] = ""
+    for key in _RETIRED_CONFIG_KEYS.get(integration.integration_type, ()):
+        stored.pop(key, None)
+    if integration.integration_type == "generic-webhook":
+        # An event no longer sent (training, INT2-15) would otherwise refuse
+        # every later settings change.
+        types = stored.get("event_types")
+        if isinstance(types, list) and types:
+            still_sent = [t for t in types if t in WEBHOOK_EVENT_TYPES.values()]
+            if still_sent:
+                stored["event_types"] = still_sent
+            else:
+                # Left out of the merge, so the stored list stays: an empty
+                # one means every event, which nobody chose for this webhook.
+                stored.pop("event_types")
     return stored
 
 
@@ -664,6 +689,7 @@ def _integration_to_dict(
     *,
     sanitize_secrets: bool = True,
     today: Optional[date] = None,
+    removals_pending: int = 0,
 ) -> dict[str, Any]:
     """Convert an Integration model to a response dict."""
     config = integration.config or {}
@@ -697,6 +723,10 @@ def _integration_to_dict(
         "credential_expiring": client_secret_warning_level(credential_days_left)
         is not None,
         "health": health_state(integration),
+        # Published copies whose event is gone and that could not be removed
+        # yet. Shown on the card and kept out of its health (INT2-41): only a
+        # reconnect clears one whose retries are spent.
+        "removals_pending": removals_pending,
         "supports_sync": integration.integration_type in SYNC_CAPABLE_TYPES,
         "created_at": (
             integration.created_at.isoformat() if integration.created_at else None
@@ -705,6 +735,40 @@ def _integration_to_dict(
             integration.updated_at.isoformat() if integration.updated_at else None
         ),
     }
+
+
+async def _removals_pending(
+    db: AsyncSession, organization_id: str, integration_id: str | None = None
+) -> dict[str, int]:
+    """Copies still in each external calendar that are due to be removed."""
+    query = (
+        select(CalendarSyncMapping.integration_id, func.count(CalendarSyncMapping.id))
+        .where(
+            CalendarSyncMapping.organization_id == str(organization_id),
+            CalendarSyncMapping.content_hash.is_(None),
+            CalendarSyncMapping.external_event_id.is_not(None),
+            CalendarSyncMapping.status != CALENDAR_SYNC_SYNCED,
+        )
+        .group_by(CalendarSyncMapping.integration_id)
+    )
+    if integration_id is not None:
+        query = query.where(CalendarSyncMapping.integration_id == integration_id)
+    rows = (await db.execute(query)).all()
+    return {str(row[0]): int(row[1]) for row in rows}
+
+
+async def _integration_response(
+    db: AsyncSession, integration: Integration
+) -> dict[str, Any]:
+    """One integration as the list endpoint shows it."""
+    removals = await _removals_pending(
+        db, integration.organization_id, str(integration.id)
+    )
+    return _integration_to_dict(
+        integration,
+        today=await resolve_org_today(db, integration.organization_id),
+        removals_pending=removals.get(str(integration.id), 0),
+    )
 
 
 def _validate_config(integration_type: str, config: dict[str, Any]) -> dict[str, Any]:
@@ -1177,7 +1241,13 @@ async def list_integrations(
     )
     integrations = result.scalars().all()
     today = await resolve_org_today(db, current_user.organization_id)
-    return [_integration_to_dict(i, today=today) for i in integrations]
+    removals = await _removals_pending(db, current_user.organization_id)
+    return [
+        _integration_to_dict(
+            i, today=today, removals_pending=removals.get(str(i.id), 0)
+        )
+        for i in integrations
+    ]
 
 
 @router.get("/connected")
@@ -1268,10 +1338,7 @@ async def get_integration(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Integration not found"
         )
-    return _integration_to_dict(
-        integration,
-        today=await resolve_org_today(db, integration.organization_id),
-    )
+    return await _integration_response(db, integration)
 
 
 @router.post("/{integration_id}/connect")
@@ -1387,10 +1454,7 @@ async def connect_integration(
         user_agent=request.headers.get("user-agent"),
     )
 
-    return _integration_to_dict(
-        integration,
-        today=await resolve_org_today(db, integration.organization_id),
-    )
+    return await _integration_response(db, integration)
 
 
 @router.post("/{integration_id}/disconnect")
@@ -1614,10 +1678,7 @@ async def update_integration(
     await db.commit()
     await db.refresh(integration)
 
-    return _integration_to_dict(
-        integration,
-        today=await resolve_org_today(db, integration.organization_id),
-    )
+    return await _integration_response(db, integration)
 
 
 async def _test_mcp_connection(
@@ -2016,8 +2077,5 @@ async def retry_integration_sync(
     return {
         "success": error is None,
         "message": message if error is None else sanitize_integration_error(error),
-        "integration": _integration_to_dict(
-            integration,
-            today=await resolve_org_today(db, integration.organization_id),
-        ),
+        "integration": await _integration_response(db, integration),
     }

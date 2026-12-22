@@ -1818,6 +1818,8 @@ export interface IntegrationConfig {
   credential_days_left?: number | null;
   /** True from 30 days before that expiry: the same rule the morning email uses. */
   credential_expiring?: boolean;
+  /** Cancelled events' copies still in the external calendar. */
+  removals_pending?: number;
   created_at: string;
   updated_at: string;
 }

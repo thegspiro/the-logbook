@@ -1066,7 +1066,7 @@ now.
 | **Fleet / Apparatus Status**            | Operations |            | Vehicle status, inspection due dates, mileage, and open work orders                                                                                         |
 | **Inventory Status**                    | Operations |            | Stock levels, assigned equipment, and low-stock alerts                                                                                                      |
 | **Hours by Position**                   | Operations | ✓          | Each member's credited shift hours, shifts, and calls by the seat they held, with time on other departments' apparatus                                      |
-| **Incident / Call Volume**              | Operations | ✓          | Call volume trends, incident type breakdown, and peak activity                                                                                              |
+| **Incident / Call Volume**              | Operations | ✓          | Call volume trends, incident type breakdown, and peak activity. Calls taken from shift reports count once the report is approved                            |
 | **Pipeline Overview**                   | Member     | ✓          | Applicants in the prospective member pipeline, by stage, year, and referral source                                                                          |
 
 **Event Attendance grades attendance as the events dashboard does**
@@ -1275,12 +1275,9 @@ department's setting.
      cover the report on screen even if you have since changed the
      dates;
    - **Compare** shows the previous period of the same length below the
-     report. It
-     is not offered on a report opened with **Run** from Saved reports
-     _(2026-11-28)_: there it compared against the page's own dates, not the
-     saved report's period. The owner decided on 2026-12-16 that **Compare**
-     will be offered on a saved run too, using the period the server reports
-     for it (RPT2-36); that is not built yet.
+     report. On a report opened with **Run** from Saved reports
+     _(2026-12-22)_ it compares with the period before the one that run
+     covered, keeping the saved report's own filters;
      _(2026-12-05)_ Compare uses the period the open report was run for. A
      report run with the start or end date left blank has no previous period
      of the same length, so **Compare** is greyed out with the note "Compare
@@ -2160,7 +2157,7 @@ Campaigns are listed soonest to end first, up to 24.
 _(2026-12-09)_ **Each listed campaign has a page of its own.** Its name on
 the Support page is a link, and its card ends with **More about** and the
 campaign's name. The campaign's page, at `/support/` followed by words from
-its name, repeats the name, description and chosen figures, shows the
+its name (or the address chosen before it was first listed), repeats the name, description and chosen figures, shows the
 **Give with …** buttons, and is the only place approved donor names are
 printed (under **With thanks to**). The Support page itself no longer lists
 names; a count of gifts still shows on both. The page's address is fixed when
@@ -2603,17 +2600,16 @@ Pinning and persistence do different jobs:
   notifications instead of being pushed off the five rows. A pinned message
   that is not persistent still drops off once the member has read it.
 - **Persistence** keeps a message in the list after it has been read. It stays
-  until a manager clears it with the ✕ beside it, which takes it down for
-  everyone. The ✕ appears only on persistent messages, and only for officers
-  who manage notification rules. It asks **Clear this message for everyone?**
-  first _(2026-11-28)_. Before, officers with only **settings.manage** also
-  saw the ✕, and it failed for them. Ordinary members cannot clear a
-  persistent message.
+  until the member clears it with the ✕ beside it _(2026-12-22)_. That clears
+  it from their own dashboard and nobody else's; it stays on their **Messages**
+  page. Before, only officers who manage notification rules had the ✕, and it
+  took the message down for everyone. To do that now, delete the message under
+  **Department Messages**.
 
 A message that needs acknowledging is not in this list while it waits. It sits
 in the dashboard's **Needs you** panel with an **Acknowledge** button.
 
-![My Updates on the dashboard: a pinned announcement and a standing order badged Persistent above the unread notifications, with the clear control only a manager sees](./images/19-28-station-board-messages.png)
+![My Updates on the dashboard: a pinned announcement and a standing order badged Persistent above the unread notifications, with the ✕ that clears it from your own dashboard](./images/19-28-station-board-messages.png)
 
 ![The dashboard's My Updates feed — unread rows dotted amber, the unread count in the header, and Older Items linking to the full inbox](./images/08-60-dashboard-notification-cards.png)
 
@@ -2628,7 +2624,7 @@ require acknowledgement with a report of who has not acknowledged, can be
 scheduled, and can be edited after posting.
 
 1. Open **Department Messages** and select **New message**.
-2. Enter the title and body, and set the priority and audience. _(2026-10-18)_ An audience of **By status → Probationary** or **Retired** now matches a member on either their membership status or their account status, so a new member added as a probationary member is included without an admin changing the account status. Active, Leave and Inactive still match the account status only.
+2. Enter the title and body, and set the priority and audience. _(2026-10-18)_ An audience of **By status → Probationary** matches a member on either their membership status or their account status, so a new member added as a probationary member is included without an admin changing the account status. **Active** matches the account status only.
 3. Optionally tick **Keep in inbox after it is read** (persistent) or **Require
    acknowledgment**, or set a send time.
 4. Members see it in the app, and **every message is also emailed**. A member
@@ -2707,12 +2703,12 @@ notification is what the member reads.
 The Notifications page has four tabs, and each has its own link, so you can send
 a colleague straight to one:
 
-| Tab                    | Who sees it                                                                |
-| ---------------------- | -------------------------------------------------------------------------- |
-| **My Notifications**   | Everyone                                                                   |
-| **Notification Rules** | Officers who can view notification rules                                   |
-| **Email Templates**    | Officers with **settings.manage**. It points to the Email Templates screen |
-| **Send Log**           | Everyone (each member sees their own deliveries)                           |
+| Tab                    | Who sees it                                                                                                    |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------- |
+| **My Notifications**   | Everyone                                                                                                       |
+| **Notification Rules** | Officers who can view notification rules                                                                       |
+| **Email Templates**    | Officers with **settings.manage** or **organization.update_settings**. It points to the Email Templates screen |
+| **Send Log**           | Everyone (each member sees their own deliveries)                                                               |
 
 A link to a tab you do not have permission for opens a tab you can see instead.
 
@@ -3250,8 +3246,8 @@ every email your department sends looks in a mail app set to dark mode:
 
 - The choice saves as soon as you pick it ("Email appearance saved"); there is
   no **Save** button.
-- Changing it needs **settings.manage**, which the Email Templates page
-  itself requires, so anyone who can open the page can change it.
+- Changing it needs **settings.manage** or **organization.update_settings**, the
+  same as opening the Email Templates page.
 - It applies to every email, test sends and the template preview included.
   Under **Always light** the preview has no **Light** / **Dark** switch. An
   open template's preview renders again as soon as the choice saves, so you
@@ -4956,7 +4952,7 @@ spreadsheet import did most of the data entry.
 | The Reports menu is missing                                                                                                                                                                    | You need **reports.view**, and the **Reports & Analytics** module must be on                                                                                                                                                                                                       |
 | Cannot assign a position to a member                                                                                                                                                           | You need permission to manage members, and you cannot give a position that carries more access than you hold                                                                                                                                                                       |
 | A role change is refused                                                                                                                                                                       | The message names the reason. You cannot edit a position holding access you do not have, or remove the last position that can manage members                                                                                                                                       |
-| Email Templates is missing                                                                                                                                                                     | It is under **Administration > Forms & Comms > Email Templates** and needs **settings.manage**                                                                                                                                                                                     |
+| Email Templates is missing                                                                                                                                                                     | It is under **Administration > Forms & Comms > Email Templates** and needs **settings.manage** or **organization.update_settings**                                                                                                                                                 |
 | **Send Test to Me** fails                                                                                                                                                                      | The department's email settings are missing or wrong. The message gives the reason. Check **Settings → Email** and use **Test Connection**                                                                                                                                         |
 | Emails stopped going out                                                                                                                                                                       | **First check Settings → Email** for a section that is turned on but incomplete: when turned on, it is the only route email takes. Complete it or turn it off. For Gmail or Microsoft 365, choose that platform, enter an app password, and select **Test Connection**             |
 | Emailed links open "localhost" or will not load                                                                                                                                                | Check the [email link address](#the-email-link-address)                                                                                                                                                                                                                            |

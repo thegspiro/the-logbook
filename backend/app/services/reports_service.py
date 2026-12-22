@@ -1674,13 +1674,18 @@ class ReportsService:
         period_end: date,
         call_service: "CallTrackingService",
     ) -> Dict[str, Any]:
-        """Call volume for a department on detailed tracking."""
+        """Call volume for a department on detailed tracking.
+
+        Approved reports only, as every other figure taken from a shift report
+        is: a draft, pending or flagged one has not been vouched for.
+        """
 
         reports_result = await self.db.execute(
             select(ShiftCompletionReport).where(
                 ShiftCompletionReport.organization_id == str(organization_id),
                 ShiftCompletionReport.shift_date >= period_start,
                 ShiftCompletionReport.shift_date <= period_end,
+                ShiftCompletionReport.review_status == "approved",
             )
         )
         shift_reports = reports_result.scalars().all()
@@ -2619,6 +2624,8 @@ class ReportsService:
             return {
                 "report_type": "pipeline_overview",
                 "generated_at": datetime.now(timezone.utc).isoformat(),
+                "period_start": str(start_date) if start_date else None,
+                "period_end": str(end_date) if end_date else None,
                 "pipeline_name": "No pipeline found",
                 "pipeline_id": None,
                 "total_applicants": 0,
@@ -3008,6 +3015,8 @@ class ReportsService:
         return {
             "report_type": "pipeline_overview",
             "generated_at": datetime.now(timezone.utc).isoformat(),
+            "period_start": str(start_date) if start_date else None,
+            "period_end": str(end_date) if end_date else None,
             "pipeline_name": pipeline.name,
             "pipeline_id": pipeline.id,
             "total_applicants": total,

@@ -350,13 +350,13 @@ describe('IntegrationsPage', () => {
     await user.click(within(screen.getByTestId('integration-card-generic-webhook')).getByText('Connect'));
     await user.type(screen.getByLabelText('Webhook URL'), 'https://hooks.example.org/in');
     await user.click(screen.getByRole('checkbox', { name: /A shift is created/ }));
-    await user.click(screen.getByRole('checkbox', { name: /A training record is added/ }));
+    expect(screen.queryByRole('checkbox', { name: /training/i })).not.toBeInTheDocument();
     await user.click(screen.getByTestId('connect-submit'));
 
     expect(mockConnectIntegration).toHaveBeenCalledWith('wh-1', {
       url: 'https://hooks.example.org/in',
       secret: '',
-      event_types: ['shift.created', 'training.recorded'],
+      event_types: ['shift.created'],
     });
   });
 
@@ -382,14 +382,80 @@ describe('IntegrationsPage', () => {
     const address = screen.getByLabelText('Webhook URL');
     expect(address).toHaveValue('');
     expect(address).toHaveAccessibleDescription(/Leave it blank to keep the saved address/);
-    await user.click(screen.getByRole('checkbox', { name: /A training record is added/ }));
+    await user.click(screen.getByRole('checkbox', { name: /An event is created/ }));
     await user.click(screen.getByTestId('settings-submit'));
 
     expect(mockUpdateIntegration).toHaveBeenCalledWith('wh-1', {
       url: '',
       secret: '',
-      event_types: ['shift.created', 'training.recorded'],
+      event_types: ['shift.created', 'event.created'],
     });
+  });
+
+  describe('a Generic Webhook whose only event is no longer sent', () => {
+    const reconnect = async (user: ReturnType<typeof userEvent.setup>) => {
+      const webhook = {
+        ...(mockIntegrations[0] ?? {}),
+        id: 'wh-1',
+        integration_type: 'generic-webhook',
+        name: 'Generic Webhooks',
+        category: 'Automation',
+        config: { event_types: ['training.recorded'] },
+      };
+      mockGetIntegrations.mockResolvedValue([webhook]);
+      mockConnectIntegration.mockReset();
+      mockConnectIntegration.mockResolvedValue(webhook);
+      renderPage();
+      const card = await screen.findByTestId('integration-card-generic-webhook');
+      await user.click(within(card).getByRole('button', { name: 'Connect Generic Webhooks' }));
+      return screen.findByRole('dialog', { name: 'Connect Generic Webhooks' });
+    };
+
+    it('keeps sending nothing when only the address changes', async () => {
+      const user = userEvent.setup();
+      const dialog = await reconnect(user);
+      expect(within(dialog).getByText(/it receives nothing/)).toBeInTheDocument();
+      await user.type(within(dialog).getByLabelText('Webhook URL'), 'https://new.example.org/in');
+      await user.click(within(dialog).getByTestId('connect-submit'));
+      expect(mockConnectIntegration).toHaveBeenCalledWith('wh-1', { url: 'https://new.example.org/in', secret: '' });
+    });
+
+    it('sends every event once that is chosen', async () => {
+      const user = userEvent.setup();
+      const dialog = await reconnect(user);
+      await user.click(within(dialog).getByRole('button', { name: 'Send every event' }));
+      await user.type(within(dialog).getByLabelText('Webhook URL'), 'https://new.example.org/in');
+      await user.click(within(dialog).getByTestId('connect-submit'));
+      expect(mockConnectIntegration).toHaveBeenCalledWith('wh-1', {
+        url: 'https://new.example.org/in',
+        secret: '',
+        event_types: [],
+      });
+    });
+  });
+
+  it('shows how many calendar removals are pending without calling the card unhealthy', async () => {
+    const calendar = {
+      ...(mockIntegrations[0] ?? {}),
+      id: 'cal-1',
+      integration_type: 'google-calendar',
+      name: 'Google Calendar',
+      category: 'Calendar',
+      status: 'connected',
+      enabled: true,
+      health: 'healthy',
+      removals_pending: 2,
+    };
+    mockGetIntegrations.mockResolvedValue([
+      calendar,
+      { ...calendar, id: 'cal-2', integration_type: 'outlook', name: 'Outlook Calendar', removals_pending: 0 },
+    ]);
+
+    renderPage();
+
+    const card = await screen.findByTestId('integration-card-google-calendar');
+    expect(within(card).getByText('2 removals pending')).toBeInTheDocument();
+    expect(screen.getAllByText(/removals? pending/)).toHaveLength(1);
   });
 
   it('connects NWS Weather Alerts with the channels the department chose', async () => {
@@ -1055,7 +1121,7 @@ describe('IntegrationsPage', () => {
       vi.mocked(toast.error).mockClear();
     });
 
-    const openSettings = async (user: ReturnType<typeof userEvent.setup>) => {
+    const reconnect = async (user: ReturnType<typeof userEvent.setup>) => {
       renderPage();
       const card = await screen.findByTestId('integration-card-calcom');
       await user.click(within(card).getByRole('button', { name: 'Cal.com settings' }));
@@ -1064,7 +1130,7 @@ describe('IntegrationsPage', () => {
 
     it('opens prefilled and saves only what was typed', async () => {
       const user = userEvent.setup();
-      const dialog = await openSettings(user);
+      const dialog = await reconnect(user);
 
       expect(within(dialog).getByLabelText('API Key')).toHaveAttribute(
         'placeholder',
@@ -1090,7 +1156,7 @@ describe('IntegrationsPage', () => {
 
     it('asks for the key before moving to a new base URL', async () => {
       const user = userEvent.setup();
-      const dialog = await openSettings(user);
+      const dialog = await reconnect(user);
       const baseUrl = within(dialog).getByLabelText('API Base URL (optional)');
       await user.clear(baseUrl);
       await user.type(baseUrl, 'https://api.cal.com/v1');
@@ -1139,7 +1205,7 @@ describe('IntegrationsPage', () => {
       vi.mocked(toast.error).mockClear();
     });
 
-    const openSettings = async (user: ReturnType<typeof userEvent.setup>) => {
+    const reconnect = async (user: ReturnType<typeof userEvent.setup>) => {
       renderPage();
       const card = await screen.findByTestId('integration-card-documenso');
       await user.click(within(card).getByRole('button', { name: 'Documenso settings' }));
@@ -1148,7 +1214,7 @@ describe('IntegrationsPage', () => {
 
     it('opens prefilled and saves only what was typed', async () => {
       const user = userEvent.setup();
-      const dialog = await openSettings(user);
+      const dialog = await reconnect(user);
 
       expect(within(dialog).getByLabelText('API Token')).toHaveAttribute(
         'placeholder',
@@ -1176,7 +1242,7 @@ describe('IntegrationsPage', () => {
 
     it('asks for the token before moving to a new base URL', async () => {
       const user = userEvent.setup();
-      const dialog = await openSettings(user);
+      const dialog = await reconnect(user);
       const baseUrl = within(dialog).getByLabelText('API Base URL (optional)');
       await user.clear(baseUrl);
       await user.type(baseUrl, 'https://app.documenso.com/api/v1');

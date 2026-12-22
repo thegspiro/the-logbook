@@ -235,11 +235,11 @@ const NotificationsPage: React.FC = () => {
   const canView = checkPermission('notifications.view');
   // The Email Templates tab is a signpost, not a screen: its only control
   // navigates to /communications/email-templates, which is behind
-  // `settings.manage`. Gating the tab on `notifications.view` sent anyone
+  // `settings.manage` or `organization.update_settings`. Gating the tab on `notifications.view` sent anyone
   // holding view alone to an Access Denied page via a button that promised
   // otherwise, so it is gated on the permission its destination actually
   // requires.
-  const canManageTemplates = checkPermission('settings.manage');
+  const canManageTemplates = checkPermission('settings.manage') || checkPermission('organization.update_settings');
   const tz = useTimezone();
   const { confirm } = useConfirm();
 

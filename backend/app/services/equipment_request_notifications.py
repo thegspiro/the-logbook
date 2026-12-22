@@ -216,6 +216,7 @@ async def _record_in_app(
             action_url=REQUESTS_PATH,
             expires_at=datetime.now(timezone.utc) + timedelta(days=NOTICE_EXPIRY_DAYS),
             delivered=True,
+            sends_own_push=True,
         )
     )
     try:

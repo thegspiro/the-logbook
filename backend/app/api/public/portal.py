@@ -55,6 +55,7 @@ from app.schemas.public_portal import (
     PublicOrganizationStats,
 )
 from app.services import file_storage_service as file_storage
+from app.services.branding_service import email_logo_src
 from app.services.file_storage_service import (
     FileRules,
     FileStorageService,
@@ -330,7 +331,9 @@ async def get_organization_info(
             "organization_type": (
                 org.organization_type.value if org.organization_type else org.type
             ),
-            "logo": org.logo,
+            # The address of the logo, never the stored image: an uploaded logo
+            # is a base64 data URI of up to a few megabytes.
+            "logo": email_logo_src(org.logo) or None,
             "description": org.description,
             "phone": org.phone,
             "email": org.email,
@@ -428,10 +431,12 @@ async def get_organization_stats(
         )
         total_members = members_result.scalar() or 0
 
-        # Count apparatus
+        # Count the apparatus in the fleet: one sold or disposed of is archived,
+        # and is left out as an archived station is.
         apparatus_result = await db.execute(
             select(func.count(Apparatus.id)).where(
-                Apparatus.organization_id == org_id_str
+                Apparatus.organization_id == org_id_str,
+                Apparatus.is_archived.is_(False),
             )
         )
         total_apparatus = apparatus_result.scalar() or 0

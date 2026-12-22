@@ -886,6 +886,12 @@ SCHEDULE = {
         "recommended_time": "*/15",
         "cron": "*/15 * * * *",
     },
+    "sync_standing_messages": {
+        "description": "Give standing department messages to members who have joined since they were published, and stop counting members who have left",
+        "frequency": "every 15 minutes",
+        "recommended_time": "*/15",
+        "cron": "*/15 * * * *",
+    },
     "recover_stranded_message_deliveries": {
         "description": "Re-deliver department messages whose per-recipient claims were left pending by an interrupted worker",
         "frequency": "every 30 minutes",
@@ -6054,6 +6060,86 @@ async def run_publish_scheduled_messages(db: AsyncSession) -> Dict[str, Any]:
     }
 
 
+async def run_sync_standing_messages(db: AsyncSession) -> Dict[str, Any]:
+    """Keep standing notices' audiences in line with the roster (MSG2-14).
+
+    A message kept in the inbox after it is read is for whoever is on the
+    roster today: a member who joined, or gained a targeted role, since it was
+    published is given it and told, and one who left stops being counted as
+    owing it. A record of having read or acknowledged it is kept.
+
+    Safe to run twice: the second pass finds nobody missing, and a member who
+    leaves and returns is not sent a second copy, because their delivery rows
+    are still there.
+    """
+    from datetime import timezone as dt_timezone
+
+    from app.models.notification import DepartmentMessage
+    from app.services.message_delivery_service import MessageDeliveryService
+    from app.services.messaging_service import MessagingService
+
+    now = datetime.now(dt_timezone.utc)
+    result = await db.execute(
+        select(DepartmentMessage.id, DepartmentMessage.organization_id)
+        .join(Organization, Organization.id == DepartmentMessage.organization_id)
+        .where(
+            DepartmentMessage.is_persistent.is_(True),
+            DepartmentMessage.is_active.is_(True),
+            DepartmentMessage.deleted_at.is_(None),
+            DepartmentMessage.scheduled_at.is_(None),
+            or_(
+                DepartmentMessage.expires_at.is_(None),
+                DepartmentMessage.expires_at > now,
+            ),
+            Organization.active.isnot(False),
+        )
+        .order_by(DepartmentMessage.created_at, DepartmentMessage.id)
+    )
+    standing = result.all()
+
+    messaging = MessagingService(db)
+    delivery = MessageDeliveryService(db)
+    added = 0
+    failed = 0
+    for standing_id, organization_id in standing:
+        try:
+            # Locked and read again, so an edit under way settles first and the
+            # audience it leaves is the one synced.
+            message = await db.scalar(
+                select(DepartmentMessage)
+                .where(
+                    DepartmentMessage.id == standing_id,
+                    DepartmentMessage.organization_id == organization_id,
+                )
+                .with_for_update()
+                .execution_options(populate_existing=True)
+            )
+            if message is None:
+                continue
+            newcomers = await messaging.sync_standing_audience(message)
+            await db.commit()
+            if newcomers:
+                await db.refresh(message)
+                await delivery.deliver(message, only_user_ids=newcomers)
+                added += len(newcomers)
+        except Exception as e:
+            # The type, not the text (pitfall #33).
+            logger.warning(
+                "Failed to sync the audience of standing message {}: {}",
+                standing_id,
+                type(e).__name__,
+            )
+            failed += 1
+            await db.rollback()
+
+    return {
+        "task": "sync_standing_messages",
+        "messages": len(standing),
+        "members_added": added,
+        "failed": failed,
+    }
+
+
 # A claim older than this is treated as abandoned by the worker that wrote it.
 # Kept a little above MessageDeliveryService's own reclaim window so the sweep
 # never hands the service a row it will refuse.
@@ -6091,7 +6177,10 @@ async def run_recover_stranded_message_deliveries(db: AsyncSession) -> Dict[str,
     from datetime import timezone as dt_timezone
 
     from app.models.notification import DepartmentMessage, DepartmentMessageDelivery
-    from app.services.message_delivery_service import MessageDeliveryService
+    from app.services.message_delivery_service import (
+        MessageDeliveryService,
+        is_ack_channel,
+    )
     from app.services.messaging_service import MessagingService
 
     cutoff = datetime.now(dt_timezone.utc) - timedelta(
@@ -6155,6 +6244,7 @@ async def run_recover_stranded_message_deliveries(db: AsyncSession) -> Dict[str,
         select(
             DepartmentMessageDelivery.message_id,
             DepartmentMessageDelivery.recipient_id,
+            DepartmentMessageDelivery.channel,
         )
         .join(
             DepartmentMessage,
@@ -6176,9 +6266,12 @@ async def run_recover_stranded_message_deliveries(db: AsyncSession) -> Dict[str,
         .order_by(DepartmentMessageDelivery.attempted_at.asc())
         .limit(_STRANDED_CLAIM_SCAN_LIMIT)
     )
-    stranded: Dict[str, Set[str]] = {}
-    for message_id, recipient_id in result.all():
-        stranded.setdefault(str(message_id), set()).add(str(recipient_id))
+    # Acknowledgment requests are a separate email from the message itself.
+    stranded: Dict[Tuple[str, bool], Set[str]] = {}
+    for message_id, recipient_id, channel in result.all():
+        stranded.setdefault((str(message_id), is_ack_channel(channel)), set()).add(
+            str(recipient_id)
+        )
 
     if not stranded:
         return {
@@ -6190,7 +6283,7 @@ async def run_recover_stranded_message_deliveries(db: AsyncSession) -> Dict[str,
     delivery = MessageDeliveryService(db)
     recovered = 0
     failed = 0
-    for message_id, user_ids in stranded.items():
+    for (message_id, is_ack), user_ids in stranded.items():
         try:
             message = (
                 await db.execute(
@@ -6220,9 +6313,7 @@ async def run_recover_stranded_message_deliveries(db: AsyncSession) -> Dict[str,
             targeted = await MessagingService(db)._targeted_users(
                 message, str(message.organization_id)
             )
-            still_targeted = {
-                str(u.id) for u in targeted if str(u.id) != str(message.posted_by)
-            }
+            still_targeted = {str(u.id) for u in targeted}
             dropped = sorted(user_ids - still_targeted)
             if dropped:
                 await db.execute(
@@ -6243,7 +6334,10 @@ async def run_recover_stranded_message_deliveries(db: AsyncSession) -> Dict[str,
             deliverable = user_ids & still_targeted
             if not deliverable:
                 continue
-            await delivery.deliver(message, only_user_ids=deliverable)
+            if is_ack:
+                await delivery.deliver_ack_requests(message, deliverable)
+            else:
+                await delivery.deliver(message, only_user_ids=deliverable)
             recovered += 1
         except Exception as e:  # pragma: no cover - defensive
             # The type, not the text: `_targeted_users` is called directly
@@ -6293,7 +6387,10 @@ async def run_retry_message_deliveries(db: AsyncSession) -> Dict[str, Any]:
     from datetime import timezone as dt_timezone
 
     from app.models.notification import DepartmentMessage, DepartmentMessageDelivery
-    from app.services.message_delivery_service import MessageDeliveryService
+    from app.services.message_delivery_service import (
+        MessageDeliveryService,
+        is_ack_channel,
+    )
     from app.services.messaging_service import MessagingService
 
     now = datetime.now(dt_timezone.utc)
@@ -6346,6 +6443,7 @@ async def run_retry_message_deliveries(db: AsyncSession) -> Dict[str, Any]:
         select(
             DepartmentMessageDelivery.message_id,
             DepartmentMessageDelivery.recipient_id,
+            DepartmentMessageDelivery.channel,
         )
         .join(
             DepartmentMessage,
@@ -6365,14 +6463,17 @@ async def run_retry_message_deliveries(db: AsyncSession) -> Dict[str, Any]:
         .order_by(DepartmentMessageDelivery.next_attempt_at.asc())
         .limit(_STRANDED_CLAIM_SCAN_LIMIT)
     )
-    pending: Dict[str, Set[str]] = {}
-    for message_id, recipient_id in result.all():
-        pending.setdefault(str(message_id), set()).add(str(recipient_id))
+    # Acknowledgment requests are a separate email from the message itself.
+    pending: Dict[Tuple[str, bool], Set[str]] = {}
+    for message_id, recipient_id, channel in result.all():
+        pending.setdefault((str(message_id), is_ack_channel(channel)), set()).add(
+            str(recipient_id)
+        )
 
     delivery = MessageDeliveryService(db)
     retried = 0
     failed = 0
-    for message_id, user_ids in pending.items():
+    for (message_id, is_ack), user_ids in pending.items():
         try:
             message = (
                 await db.execute(
@@ -6389,9 +6490,7 @@ async def run_retry_message_deliveries(db: AsyncSession) -> Dict[str, Any]:
             targeted = await MessagingService(db)._targeted_users(
                 message, str(message.organization_id)
             )
-            still_targeted = {
-                str(u.id) for u in targeted if str(u.id) != str(message.posted_by)
-            }
+            still_targeted = {str(u.id) for u in targeted}
             dropped = sorted(user_ids - still_targeted)
             if dropped:
                 await db.execute(
@@ -6413,7 +6512,10 @@ async def run_retry_message_deliveries(db: AsyncSession) -> Dict[str, Any]:
             deliverable = user_ids & still_targeted
             if not deliverable:
                 continue
-            await delivery.deliver(message, only_user_ids=deliverable)
+            if is_ack:
+                await delivery.deliver_ack_requests(message, deliverable)
+            else:
+                await delivery.deliver(message, only_user_ids=deliverable)
             retried += 1
         except Exception as e:  # pragma: no cover - defensive
             # The type, not the text: see the identical comment in
@@ -10077,6 +10179,7 @@ TASK_RUNNERS = {
     "saved_report_retries": run_saved_report_retries,
     "message_history_cleanup": run_message_history_cleanup,
     "publish_scheduled_messages": run_publish_scheduled_messages,
+    "sync_standing_messages": run_sync_standing_messages,
     "recover_stranded_message_deliveries": run_recover_stranded_message_deliveries,
     "retry_message_deliveries": run_retry_message_deliveries,
     "series_end_reminders": run_series_end_reminders,
@@ -10150,6 +10253,7 @@ TASK_INTERVALS_SECONDS: Dict[str, int] = {
     # apply; an edit in between records them itself.
     "equipment_occasion_recording": 900,
     "publish_scheduled_messages": 900,
+    "sync_standing_messages": 900,
     "storefront_window_lifecycle": 900,
     # Each request lapses once: only a still-pending one is picked up.
     "apparatus_seat_request_lapse": 900,

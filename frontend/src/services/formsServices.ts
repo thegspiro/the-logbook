@@ -125,8 +125,16 @@ export const formsService = {
     await api.delete(`/forms/${formId}/submissions/${submissionId}`);
   },
 
-  async reprocessSubmission(formId: string, submissionId: string): Promise<FormSubmission> {
-    const response = await api.post<FormSubmission>(`/forms/${formId}/submissions/${submissionId}/reprocess`);
+  async reprocessSubmission(
+    formId: string,
+    submissionId: string,
+    options?: { overridePhaseGate?: boolean }
+  ): Promise<FormSubmission> {
+    const response = await api.post<FormSubmission>(
+      `/forms/${formId}/submissions/${submissionId}/reprocess`,
+      undefined,
+      { params: options?.overridePhaseGate ? { override_phase_gate: true } : undefined }
+    );
     return response.data;
   },
 

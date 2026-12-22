@@ -364,7 +364,11 @@ def _stub_a_submission_with_an_integration(service):
         id="sub-1", organization_id="org-1", integration_processed=False
     )
     form = SimpleNamespace(
-        id="form-1", integration_type="event_request", integrations=[]
+        id="form-1",
+        integration_type="event_request",
+        integrations=[],
+        notify_on_submission=False,
+        notification_emails=None,
     )
     # Read first for file questions, which this form has none of.
     service.get_form_by_slug = AsyncMock(

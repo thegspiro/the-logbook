@@ -929,6 +929,13 @@ async def download_submission_file(
 async def reprocess_submission_integrations(
     form_id: UUID,
     submission_id: UUID,
+    override_phase_gate: bool = Query(
+        False,
+        description=(
+            "Register the member for an event their training phase does not "
+            "reach yet, which a registration form refuses otherwise"
+        ),
+    ),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("forms.manage")),
 ):
@@ -943,6 +950,7 @@ async def reprocess_submission_integrations(
         submission_id=submission_id,
         organization_id=current_user.organization_id,
         form_id=form_id,
+        override_phase_gate=override_phase_gate,
     )
 
     if error or submission is None:
@@ -959,6 +967,7 @@ async def reprocess_submission_integrations(
         event_data={
             "form_id": str(form_id),
             "submission_id": str(submission_id),
+            "override_phase_gate": override_phase_gate,
         },
         user_id=str(current_user.id),
         username=current_user.username,

@@ -17,7 +17,7 @@ from unittest.mock import AsyncMock, patch
 import pytest
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy import select, text
+from sqlalchemy import select, text, update
 
 from app.api.public.follow_up_forms import router as public_router
 from app.core.database import get_db
@@ -443,6 +443,35 @@ class TestSubmitting:
         ]
         assert request.contact_changed is False
         notice.assert_not_awaited()
+
+    async def test_the_forms_own_addresses_are_emailed_once(self, db_session, mail):
+        link, _ = mail
+        seed = await _seed(db_session)
+        await _arrive(db_session, seed)
+        token = _token_from(link)
+        await db_session.execute(
+            update(Form)
+            .where(Form.id == seed.form_id)
+            .values(
+                notify_on_submission=True, notification_emails=["clerk@example.test"]
+            )
+        )
+        await db_session.commit()
+        db_session.expire_all()
+
+        with patch(
+            "app.services.email_service.EmailService.send_email", AsyncMock()
+        ) as send:
+            await FollowUpFormService(db_session).submit(token, _answers(seed))
+
+        to_clerk = [
+            call.kwargs
+            for call in send.await_args_list
+            if call.kwargs["to_emails"] == ["clerk@example.test"]
+        ]
+        assert len(to_clerk) == 1
+        assert to_clerk[0]["template_type"] == "form_submission_notice"
+        assert SECRET not in to_clerk[0]["html_body"]
 
     async def test_the_sensitive_answer_stays_encrypted_and_off_the_record(
         self, db_session, mail

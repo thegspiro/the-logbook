@@ -118,6 +118,28 @@ describe('mapProspectToApplicant', () => {
     expect(applicant.current_stage_config).toEqual({ required_count: 2 });
   });
 
+  it('keeps every earlier set of form answers, newest first, after the current one', () => {
+    const progress = makeStepProgressAt(1, { id: 'sp-1', status: StepProgressStatus.COMPLETED });
+    progress.step = { ...progress.step, step_type: 'form_submission' } as typeof progress.step;
+    progress.action_result = {
+      form_submission_id: 's3',
+      mapped_data: { first_name: 'Cy' },
+      earlier_answers: [
+        { form_submission_id: 's1', mapped_data: { first_name: 'Al' }, answers_submitted_at: '2026-01-02T00:00:00Z' },
+        { form_submission_id: 's2', mapped_data: { first_name: 'Bo' }, answers_submitted_at: '2026-01-03T00:00:00Z' },
+        { form_submission_id: 's0', mapped_data: null },
+      ],
+    };
+
+    const artifacts = mapProspectToApplicant(makeProspectResponse([progress])).stage_history[0]?.artifacts ?? [];
+
+    expect(artifacts.map((a) => [a.name, a.data?.['first_name'], a.created_at])).toEqual([
+      ['Membership Interest Form', 'Cy', progress.completed_at ?? progress.created_at],
+      ['Earlier answers', 'Bo', '2026-01-03T00:00:00Z'],
+      ['Earlier answers', 'Al', '2026-01-02T00:00:00Z'],
+    ]);
+  });
+
   it('orders stage_history by the step sort_order, not the API order', () => {
     // The API returns step_progress in whatever order the database hands it
     // over. The drawer draws stage_history as a left-to-right progress track,

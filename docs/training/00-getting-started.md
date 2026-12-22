@@ -434,7 +434,7 @@ your department uses.
   waiting on your sign-off"_ with a **Review** button.
 - **My Updates.** Department messages and your notifications in one list, with
   a count of unread items. Pinned messages come first, then _persistent_
-  messages (ones that stay until an officer removes them), then the newest.
+  messages (ones that stay until you clear them with the ✕), then the newest.
   Five show at a time; **Older Items** opens your full inbox. A message you
   have read disappears the next time the page loads, unless it is persistent.
   Every department message is also emailed to you, and urgent ones are texted

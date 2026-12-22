@@ -1188,6 +1188,8 @@ export interface AckReportRecipient {
   read_at?: string;
   is_acknowledged: boolean;
   acknowledged_at?: string;
+  /** Given before members were last asked to acknowledge again; it no longer counts. */
+  previous_acknowledged_at?: string | null;
   /**
    * The member was removed from the audience after this message published.
    * Their receipt is kept as evidence — it is the only record that they read
