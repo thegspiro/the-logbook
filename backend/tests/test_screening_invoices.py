@@ -19,6 +19,7 @@ from sqlalchemy import delete, select, text
 
 from app.api.dependencies import PermissionChecker
 from app.api.v1.endpoints import finance as finance_ep
+from app.core.audit import MEDICAL_AUDIT_EVENT_TYPES
 from app.core.security import canonical_name
 from app.models.medical_screening import (
     ScreeningCharge,
@@ -502,6 +503,45 @@ class TestTheEndpoints:
             )
         ]
         assert "prospect_id" not in ScreeningVisitChargeResponse.model_fields
+        assert logged[0][0] in MEDICAL_AUDIT_EVENT_TYPES
+
+    async def test_every_entry_naming_members_is_withheld_from_audit_readers(
+        self, db_session, monkeypatch
+    ):
+        # Board members hold audit.view without either invoice permission;
+        # an entry naming whose visits were shown is a medical audit row.
+        org = await _org(db_session)
+        _, visit = await _visit(db_session, org)
+        invoice = await _open_invoice(db_session, org)
+        logged = []
+
+        async def _log(**kwargs):
+            logged.append((kwargs["event_type"], kwargs["event_data"]))
+
+        monkeypatch.setattr(finance_ep, "log_audit_event", _log)
+        caller = _caller(org)
+        await finance_ep.list_screening_visits(
+            unbilled=False, start=None, end=None, db=db_session, current_user=caller
+        )
+        await finance_ep.set_screening_invoice_visits(
+            invoice["id"],
+            ScreeningInvoiceChargesUpdate(charge_ids=[visit.id]),
+            db=db_session,
+            current_user=caller,
+        )
+        await finance_ep.get_screening_invoice(
+            invoice["id"], db=db_session, current_user=caller
+        )
+        await finance_ep.update_screening_invoice(
+            invoice["id"],
+            ScreeningInvoiceUpdate(notes="Checked"),
+            db=db_session,
+            current_user=caller,
+        )
+
+        naming = {e for e, data in logged if "subject_user_ids" in data}
+        assert len(naming) == 4
+        assert naming <= MEDICAL_AUDIT_EVENT_TYPES
 
     async def test_opening_an_invoice_names_whose_visits_it_showed(
         self, db_session, monkeypatch
