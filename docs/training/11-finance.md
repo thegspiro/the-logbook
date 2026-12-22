@@ -541,6 +541,9 @@ and year is accepted, for example one per station.
 
 ### Editing a Budget
 
+<!-- video: 8jg-edit-budget-line-vertical.mp4 -->
+<!-- /video -->
+
 Open the line and select **Edit** (finance managers only). The amount, station,
 owner position and notes can be changed; the fiscal year and category are fixed
 once the line exists. Setting the station back to **Department-wide** or the
@@ -2189,6 +2192,9 @@ manager sees the list (their own dues only) and the payment history, and none
 of the buttons.
 
 ### Dues Schedules
+
+<!-- video: 8jh-retire-dues-schedule-vertical.mp4 -->
+<!-- /video -->
 
 A dues schedule defines the terms of a recurring fee:
 

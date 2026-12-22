@@ -126,6 +126,9 @@ request).
 <!-- video: 8jc-confirm-amendment-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 8jg-edit-budget-line-vertical.mp4 -->
+<!-- /video -->
+
 Once a budget is in force, extra money is recorded as an **amendment** on the
 line's page (**Add amendment**: amount, reason, who approved it, approval date),
 not by editing the figure. An amendment is entered **pending** and moves no
@@ -556,6 +559,9 @@ or closes anything.
 <!-- /video -->
 
 <!-- video: 8il-dues-schedule-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8jh-retire-dues-schedule-vertical.mp4 -->
 <!-- /video -->
 
 **Finance → Dues** (`finance.manage` for every write): **New schedule** (name,
