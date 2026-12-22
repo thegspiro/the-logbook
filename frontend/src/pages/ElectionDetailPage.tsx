@@ -1993,7 +1993,9 @@ export const ElectionDetailPage: React.FC = () => {
                                     onClick={() => {
                                       void handleAssignPackage(pkg);
                                     }}
-                                    disabled={assigningPackageId === pkg.id}
+                                    // A ballot save in flight replaces the whole list, and
+                                    // would remove an applicant added while it ran.
+                                    disabled={assigningPackageId === pkg.id || ballotSavesPending}
                                     className="rounded-lg bg-purple-600 px-3 py-1.5 text-xs text-white transition-colors hover:bg-purple-700 disabled:opacity-50"
                                   >
                                     {assigningPackageId === pkg.id ? 'Adding...' : 'Add to Ballot'}

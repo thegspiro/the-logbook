@@ -329,6 +329,8 @@ async def create_pipeline(
             ),
             steps=steps,
             created_by=current_user.id,
+            public_status_enabled=data.public_status_enabled,
+            public_show_future_stages=data.public_show_future_stages,
         )
     except ValueError as e:
         raise HTTPException(

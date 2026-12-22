@@ -74,7 +74,7 @@ from app.models.user import (
     UserStatus,
     generate_uuid,
 )
-from app.schemas.election import VALID_VICTORY_CONDITIONS
+from app.schemas.election import BALLOT_ITEM_DESCRIPTION_MAX, VALID_VICTORY_CONDITIONS
 from app.schemas.membership_pipeline import resolve_conversion_outcome
 from app.services import file_storage_service as file_storage
 from app.services import pending_file_deletions
@@ -853,6 +853,8 @@ class MembershipPipelineService:
         steps: Optional[List[Dict[str, Any]]] = None,
         conversion_config: Optional[Dict[str, Any]] = None,
         created_by: Optional[str] = None,
+        public_status_enabled: bool = False,
+        public_show_future_stages: bool = True,
     ) -> MembershipPipeline:
         """Create a new pipeline with optional initial steps"""
         # If setting as default, unset other defaults first
@@ -871,6 +873,8 @@ class MembershipPipelineService:
             inactivity_config=inactivity_config or {},
             conversion_config=conversion_config,
             created_by=created_by,
+            public_status_enabled=public_status_enabled,
+            public_show_future_stages=public_show_future_stages,
         )
         self.db.add(pipeline)
         await self.db.flush()
@@ -909,6 +913,10 @@ class MembershipPipelineService:
                     required=step_data.get("required", True),
                     config=step_data.get("config", {}),
                     inactivity_timeout_days=step_data.get("inactivity_timeout_days"),
+                    notify_prospect_on_completion=step_data.get(
+                        "notify_prospect_on_completion", False
+                    ),
+                    public_visible=step_data.get("public_visible", True),
                 )
                 self.db.add(step)
 
@@ -1025,6 +1033,8 @@ class MembershipPipelineService:
                 "required": step.required,
                 "config": step.config or {},
                 "inactivity_timeout_days": step.inactivity_timeout_days,
+                "notify_prospect_on_completion": step.notify_prospect_on_completion,
+                "public_visible": step.public_visible,
             }
             for step in source.steps
         ]
@@ -1041,6 +1051,8 @@ class MembershipPipelineService:
             conversion_config=copy.deepcopy(source.conversion_config),
             steps=steps,
             created_by=created_by,
+            public_status_enabled=source.public_status_enabled,
+            public_show_future_stages=source.public_show_future_stages,
         )
 
     async def _unset_default_pipeline(self, organization_id: str):
@@ -8795,14 +8807,23 @@ class MembershipPipelineService:
         else:
             title = f"Approve {full_name} for Regular Membership"
             description = (
-                f"Vote to approve the transition of {full_name} "
-                f"from probationary to regular member status."
+                f"Vote to accept {full_name} into the organization "
+                f"as a regular member."
             )
             eligible_voter_types = ["regular", "life"]
 
         # Use stage config overrides if available
         config = pkg.package_config or {}
         recommended = config.get("recommended_ballot_item") or {}
+        # What the coordinator wrote for voters, in place of the stock sentence.
+        statement = str(config.get("supporting_statement") or "").strip()
+        if len(statement) > BALLOT_ITEM_DESCRIPTION_MAX:
+            # Stored on the ballot, it would fail every later read of the
+            # election: the response schema holds the same limit.
+            raise ValueError(
+                "The supporting statement is longer than the "
+                f"{BALLOT_ITEM_DESCRIPTION_MAX:,} characters a ballot can show"
+            )
         if recommended.get("victory_condition"):
             victory_condition = recommended.get("victory_condition")
             victory_percentage = recommended.get("victory_percentage")
@@ -8822,7 +8843,7 @@ class MembershipPipelineService:
             "id": ballot_item_id,
             "type": "membership_approval",
             "title": recommended.get("title") or title,
-            "description": recommended.get("description") or description,
+            "description": recommended.get("description") or statement or description,
             "eligible_voter_types": (
                 recommended.get("eligible_voter_types") or eligible_voter_types
             ),

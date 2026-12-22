@@ -139,8 +139,8 @@ const ElectionPackageSection: React.FC<ElectionPackageSectionProps> = ({ applica
       toast.success(`Application added to "${electionTitle}" ballot`);
       setShowElectionPicker(false);
       setSelectedElectionId('');
-    } catch {
-      toast.error('Failed to assign package to election');
+    } catch (error: unknown) {
+      toast.error(getErrorMessage(error, 'Failed to assign package to election'));
     } finally {
       setIsAssigningToElection(false);
     }

@@ -1,4 +1,5 @@
-"""The membership vote stage's pass rule reaches the ballot item.
+"""The membership vote stage's pass rule, and the package's supporting
+statement, reach the ballot item.
 
 The election-vote stage lets a coordinator choose how an applicant carries
 (majority, supermajority at a percentage, two-thirds). The ballot item that
@@ -217,6 +218,68 @@ class TestStagePassRuleReachesBallot:
             {"voting_method": "approval", "victory_condition": "majority"},
         )
         assert item["voting_method"] is None
+
+
+class TestSupportingStatementReachesBallot:
+    """The drawer's Supporting Statement box says "Statement shown to voters on
+    the ballot", but nothing read it: voters saw a stock sentence instead."""
+
+    async def test_the_statement_is_what_voters_read(self, db_session, org_and_admin):
+        org_id, admin_id = org_and_admin
+        item = await _assigned_item(
+            db_session,
+            org_id,
+            admin_id,
+            {"victory_condition": "majority"},
+            package_config={"supporting_statement": "  Recommended by the panel.  "},
+        )
+        assert item["description"] == "Recommended by the panel."
+
+    async def test_a_recommended_description_still_wins(
+        self, db_session, org_and_admin
+    ):
+        org_id, admin_id = org_and_admin
+        item = await _assigned_item(
+            db_session,
+            org_id,
+            admin_id,
+            {"victory_condition": "majority"},
+            package_config={
+                "supporting_statement": "Recommended by the panel.",
+                "recommended_ballot_item": {"description": "Read this instead."},
+            },
+        )
+        assert item["description"] == "Read this instead."
+
+    @pytest.mark.parametrize("blank", [None, "", "   "])
+    async def test_without_one_the_ballot_says_what_the_vote_is(
+        self, db_session, org_and_admin, blank
+    ):
+        """An applicant is not a member yet, so not a probationary one."""
+        org_id, admin_id = org_and_admin
+        item = await _assigned_item(
+            db_session,
+            org_id,
+            admin_id,
+            {"victory_condition": "majority"},
+            package_config={"supporting_statement": blank},
+        )
+        assert item["description"].startswith("Vote to accept App Licant")
+        assert item["description"].endswith("as a regular member.")
+
+    async def test_a_statement_too_long_for_a_ballot_is_refused(
+        self, db_session, org_and_admin
+    ):
+        """Stored, it would fail every later read of the election."""
+        org_id, admin_id = org_and_admin
+        with pytest.raises(ValueError, match="10,000 characters"):
+            await _assigned_item(
+                db_session,
+                org_id,
+                admin_id,
+                {"victory_condition": "majority"},
+                package_config={"supporting_statement": "x" * 10_001},
+            )
 
 
 class TestStagePercentageMustBeWhole:
