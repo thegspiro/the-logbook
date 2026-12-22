@@ -18272,7 +18272,7 @@ seconds with the end card.]**
 
 ## SHORT 8IY: Setting Up a Reimbursement Type
 
-**Length:** 49 seconds
+**Length:** 52 seconds
 **Extracted From:** Standalone (the handbook's "Setting Up Reimbursement
 Types (Treasurer)", Finance)
 **Audience:** Treasurers and finance managers
@@ -18294,27 +18294,27 @@ stays **Default**.]**
 > "Name the type, say what it covers, and choose the budget category it is
 > paid from."
 
-**[0:12 — SCREEN: **Cost lines**: **Add a cost line**, "Tuition", **Required**
+**[0:13 — SCREEN: **Cost lines**: **Add a cost line**, "Tuition", **Required**
 ticked; **Add a cost line** again, "Books", left unticked.]**
 
 > "Add cost lines for Tuition and Books. Tick Required on Tuition, so every
 > request prices it."
 
-**[0:18 — SCREEN: **Completion questions**: **Add a question**, "Passed the
+**[0:20 — SCREEN: **Completion questions**: **Add a question**, "Passed the
 course" (**Yes or no**, **Required**); **Add a question**, "Certificate date",
 answer set to **Date**, **Proof** ticked.]**
 
 > "Then the completion questions: Passed the course, yes or no, and
 > Certificate date, a date that needs proof."
 
-**[0:26 — SCREEN: **Completion deadline (days)** 60, its hint beneath: "Days
+**[0:28 — SCREEN: **Completion deadline (days)** 60, its hint beneath: "Days
 after the course end date to send the completion claim. The member is
 emailed 14 days before; …".]**
 
 > "Members get sixty days after the course ends to send the completion
 > claim."
 
-**[0:30 — SCREEN: **Payout plan**: **Add a stage** (it starts at 100%), named
+**[0:32 — SCREEN: **Payout plan**: **Add a stage** (it starts at 100%), named
 "Enrollment", 50%, **Once approved**, **The vendor**; **Add a stage**,
 "Certification", 50%, **Once completion is verified**, **The member**.]**
 
@@ -18322,7 +18322,7 @@ emailed 14 days before; …".]**
 > member once completion is verified. The shares must add up to one hundred
 > percent."
 
-**[0:39 — SCREEN: Tap **Add type** at the foot of the form. The toast
+**[0:42 — SCREEN: Tap **Add type** at the foot of the form. The toast
 "Request type added"; the list now shows **Rescue course** under EMT school:
 "Paid from: Training & Certification", "Approved by: Default chain", "Costs:
 Tuition, Books", "0 requests filed", with a bin.]**
@@ -18351,16 +18351,14 @@ documents and eligibility, which the handbook's table and its picture cover.
 The first stage added starts at 100%, so it is cut to 50 before the second is
 added; the second starts blank. The type, Rescue course, is the one 8IX's
 member claims against: two completion questions, a 60-day window and the
-Enrollment / Certification plan. On a 390-pixel phone the payout stage's
-**When** and **Who** selects are narrower than their longest choices, so they
-read "Once completion is v…" and "Member or vend…" (the app's layout, filmed
-as it is). Asserted: exactly one write, `POST /finance/reimbursement-types`,
-with exactly `{name: "Rescue course", description: <typed>, isActive: true,
-budgetCategoryId: <Training & Certification>, approvalChainId: null,
-costLines: [{label: "Tuition", required: true}, {label: "Books", required:
-false}], preferredVendors: [], documents: [], gates: {allowedStatuses: null,
-minMembershipMonths: null, maxPerRequest: null, maxPerMemberPerYear: null,
-maxRequestsPerYear: null}, completionQuestions: [{label: "Passed the
+Enrollment / Certification plan. Asserted: exactly one write,
+`POST /finance/reimbursement-types`, with exactly `{name: "Rescue course",
+description: <typed>, isActive: true, budgetCategoryId: <Training &
+Certification>, approvalChainId: null, costLines: [{label: "Tuition",
+required: true}, {label: "Books", required: false}], preferredVendors: [],
+documents: [], gates: {allowedStatuses: null, minMembershipMonths: null,
+maxPerRequest: null, maxPerMemberPerYear: null, maxRequestsPerYear: null},
+completionQuestions: [{label: "Passed the
 course", kind: "yes_no", required: true, proofRequired: false}, {label:
 "Certificate date", kind: "date", required: true, proofRequired: true}],
 payoutStages: [{label: "Enrollment", share: "50.00", after: "approval",
@@ -18375,7 +18373,7 @@ case, shares adding up to exactly 100, a 1–730 day window),
 `_validate_type_refs` and `_name_taken`, and answers with the stored shapes
 `_type_values` writes. Narration scored 1.00 on five lines, 0.94 on the
 questions line (the transcriber hears "pass the course") and 0.93 on the
-payout line; the short runs 49 seconds with the end card. The handbook's
+payout line; the short runs 52 seconds with the end card. The handbook's
 field table was reordered to follow the form, and a line on saving added.]**
 
 ---
