@@ -938,6 +938,12 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
         module: 'medical_screening',
       },
       {
+        path: '/medical-screening/first-annuals',
+        label: 'First annual approvals',
+        permission: 'medical_screening.approve_gap',
+        module: 'medical_screening',
+      },
+      {
         path: '/medical-screening/info',
         label: 'Physicals information',
         module: 'medical_screening',

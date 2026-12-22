@@ -4857,6 +4857,32 @@ const leaveInProgress = () => ({
  * registers them in order and Playwright matches the last registration first,
  * so later entries win.
  */
+/** The Chief's list: one waiting and one allowed. */
+const SCREENING_LONG_GAPS = [
+  {
+    record_id: 'gap-1',
+    member_name: 'Alex Morgan',
+    requirement_name: 'Annual Physical',
+    entry_date: '2026-10-12',
+    standard_due_date: '2027-11-12',
+    extended_due_date: '2028-03-31',
+    approved: false,
+    approved_by_name: null,
+    approved_at: null,
+  },
+  {
+    record_id: 'gap-2',
+    member_name: 'Jamie Rivera',
+    requirement_name: 'Annual Physical',
+    entry_date: '2026-09-20',
+    standard_due_date: '2027-10-20',
+    extended_due_date: '2028-02-29',
+    approved: true,
+    approved_by_name: 'Robin Avery',
+    approved_at: '2026-11-02T15:00:00Z',
+  },
+];
+
 /** The physicals information page, filled in, for the member route. */
 const SCREENING_INFO_PAGE = {
   is_configured: true,
@@ -6532,6 +6558,7 @@ const routes = ({
     () => (empty ? { isReviewer: false, openCount: 0, boxes: [] } : SUGGESTION_REVIEW_SUMMARY),
   ],
   ['**/api/v1/suggestions/admin/boxes', () => (empty ? [] : SUGGESTION_BOXES)],
+  ['**/api/v1/medical-screening/long-gaps', () => (empty ? [] : SCREENING_LONG_GAPS)],
   ['**/api/v1/medical-screening/info', () => (empty ? { is_configured: false } : SCREENING_INFO_PAGE)],
   ['**/api/v1/suggestions/admin/reviewer-options', () => SUGGESTION_REVIEWER_OPTIONS],
   ['**/api/v1/messages?**', (request) => departmentMessageList(request, empty)],

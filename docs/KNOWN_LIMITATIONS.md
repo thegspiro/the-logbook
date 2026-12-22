@@ -179,6 +179,26 @@ given up and retaken round after round from emailing the same address each
 time, and an occasional extra email does not defeat that. Closing the race
 would mean locking on the member across sheets during every promotion.
 
+## Medical Screening — Due Dates and Waiting on the Doctor (Owner Decisions, 2026-12-22)
+
+- **A visit before the due date keeps the member compliant until the doctor
+  responds.** A visit after it does not, and a member never cleared is not
+  cleared until the doctor says so. There is no limit on the wait; whoever
+  manages screenings is reminded at 30 days.
+- **Each requirement chooses how it falls due:** counted from the last visit, on
+  one date or month for everyone, or by the last day of the birth month. A visit
+  up to 6 months early completes the year.
+- **The first annual is due within 13 months of the entry screening** unless the
+  Chief allows more.
+- **A physical a member marks done themselves waits on the doctor too**, rather
+  than completing the year. This replaces the 2026-12-07 answer that it counts
+  at once.
+- **A missing birthday has no fallback date.** It is listed for the coordinator
+  to add, and the member's current clearance stands until then.
+
+Two readings made while building, which the owner may change: a visit inside the
+grace period counts as on time, and the reminder repeats every 30 days.
+
 ## Medical Screening — Duty Clearance, Standards and What Members See (Owner Decisions, 2026-12-14)
 
 The first of three changes connecting medical screening to scheduling. The

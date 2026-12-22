@@ -19,6 +19,7 @@ export const ADMIN_NAVIGATION_PERMISSIONS = [
   'storefront.manage',
   'admin_hours.manage',
   'medical_screening.view',
+  'medical_screening.approve_gap',
   'positions.manage_permissions',
   'settings.manage',
   'forms.manage',

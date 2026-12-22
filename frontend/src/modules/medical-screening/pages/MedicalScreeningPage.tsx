@@ -30,10 +30,12 @@ import { AdoptStandardDialog } from '../components/AdoptStandardDialog';
 import { MemberViewSetting } from '../components/MemberViewSetting';
 import { SelfRecordedBadge } from '../components/SelfRecordedBadge';
 import { useCanViewNarrative } from '../hooks/useCanViewNarrative';
+import { dueRuleText } from '../utils/dueRule';
 import { costSummary } from '../utils/screeningCost';
 import { useAuthStore } from '../../../stores/authStore';
 import { useEnabledModules } from '../../../hooks/useEnabledModules';
 import AdminPageHeader from '../../../components/admin/AdminPageHeader';
+import { AdminHubCardTabs, type AdminHubCardTab } from '../../../components/admin/AdminHubCardTabs';
 import { ConfirmDialog } from '../../../components/ux/ConfirmDialog';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { mapServerFieldErrors } from '../../../utils/serverFieldErrors';
@@ -200,12 +202,32 @@ export const MedicalScreeningPage: React.FC = () => {
     setDeleteTarget(null);
   }, [deleteTarget, deleting, deleteRequirement, deleteRecord]);
 
-  const tabs: { id: Tab; label: string; icon: React.ElementType }[] = [
-    { id: 'requirements', label: 'Requirements', icon: Shield },
-    { id: 'records', label: 'Records', icon: Stethoscope },
-    { id: 'compliance', label: 'Compliance', icon: CheckCircle },
+  const tabs: AdminHubCardTab<Tab>[] = [
+    {
+      id: 'requirements',
+      label: 'Requirements',
+      description: 'What members must complete, and how often',
+      icon: Shield,
+    },
+    {
+      id: 'records',
+      label: 'Records',
+      description: 'Appointments and results for each person',
+      icon: Stethoscope,
+    },
+    {
+      id: 'compliance',
+      label: 'Compliance',
+      description: 'Who is up to date, and who is due next',
+      icon: CheckCircle,
+    },
     // The page every member reads; edited here, so it sits with the module.
-    { id: 'info', label: 'Info Page', icon: BookOpen },
+    {
+      id: 'info',
+      label: 'Info Page',
+      description: 'The directions and forms every member sees',
+      icon: BookOpen,
+    },
   ];
 
   return (
@@ -216,7 +238,7 @@ export const MedicalScreeningPage: React.FC = () => {
         className="mb-6"
         actions={
           !canManage ? undefined : activeTab === 'requirements' ? (
-            <div className="flex flex-wrap gap-2">
+            <>
               <button
                 onClick={() => setShowAdoptStandard(true)}
                 className="btn-secondary flex shrink-0 items-center gap-2 text-sm font-medium"
@@ -234,7 +256,7 @@ export const MedicalScreeningPage: React.FC = () => {
                 <Plus className="h-4 w-4" />
                 Add Requirement
               </button>
-            </div>
+            </>
           ) : activeTab === 'records' ? (
             <div className="flex flex-wrap gap-2">
               {/* The coordinator matches clinic invoices to visits too (owner decision 2026-12-18). */}
@@ -288,227 +310,221 @@ export const MedicalScreeningPage: React.FC = () => {
         </div>
       )}
 
-      {/* Tabs */}
-      <div className="border-theme-surface-border mb-6 border-b">
-        {/* Marked an intentional scroll region: five tabs do not fit across a
-            390px phone and "Compliance" ran off the edge, which the presentation
-            pass reads as an overflow bug rather than as a strip you can swipe.
-            The tabs are focusable, so the strip needs no tabIndex of its own. */}
-        <div className="hscroll flex gap-1" data-mobile-scroll-region aria-label="Medical screening sections">
-          {tabs.map((tab) => {
-            const Icon = tab.icon;
-            return (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-medium transition-colors ${
-                  activeTab === tab.id
-                    ? 'border-red-500 text-red-700 dark:text-red-400'
-                    : 'text-theme-text-muted hover:text-theme-text-primary border-transparent'
-                }`}
-              >
-                <Icon className="h-4 w-4" />
-                {tab.label}
-              </button>
-            );
-          })}
-        </div>
+      <div className="mb-6">
+        <AdminHubCardTabs<Tab>
+          tabs={tabs}
+          activeTab={activeTab}
+          onTabChange={setActiveTab}
+          label="Medical Screening sections"
+          idPrefix="medical-screening"
+        />
       </div>
 
-      {/* Each tab shows its own list's state. The Compliance tab's roster,
+      <div
+        id={`medical-screening-panel-${activeTab}`}
+        role="tabpanel"
+        aria-labelledby={`medical-screening-tab-${activeTab}-label`}
+      >
+        {/* Each tab shows its own list's state. The Compliance tab's roster,
           panel and expiring list load and report for themselves. */}
-      {tabError && (
-        <div className="mb-4 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800 dark:border-red-700 dark:bg-red-900/20 dark:text-red-300">
-          {tabError}
-        </div>
-      )}
+        {tabError && (
+          <div className="mb-4 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800 dark:border-red-700 dark:bg-red-900/20 dark:text-red-300">
+            {tabError}
+          </div>
+        )}
 
-      {tabLoading && (
-        <div className="flex items-center justify-center py-12" role="status" aria-live="polite">
-          <Loader2 className="text-theme-text-muted h-8 w-8 animate-spin" />
-        </div>
-      )}
+        {tabLoading && (
+          <div className="flex items-center justify-center py-12" role="status" aria-live="polite">
+            <Loader2 className="text-theme-text-muted h-8 w-8 animate-spin" />
+          </div>
+        )}
 
-      {/* Requirements Tab */}
-      {activeTab === 'requirements' && !requirementsLoading && !requirementsError && (
-        <div className="space-y-3">
-          {requirements.length === 0 ? (
-            <div className="border-theme-surface-border rounded-lg border border-dashed py-12 text-center">
-              <Shield className="text-theme-text-muted mx-auto mb-2 h-8 w-8" />
-              <p className="text-theme-text-muted mb-1">No screening requirements yet.</p>
-              <p className="text-theme-text-muted text-sm">
-                Add a requirement for each screening members must complete.
-              </p>
-            </div>
-          ) : (
-            requirements.map((req) => (
-              <div key={req.id} className="card flex items-center justify-between p-4">
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="text-theme-text-primary text-sm font-medium">{req.name}</h3>
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-xs ${
-                        req.is_active
-                          ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400'
-                          : 'bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-400'
-                      }`}
-                    >
-                      {req.is_active ? 'Active' : 'Inactive'}
-                    </span>
-                    {req.required_for_duty && (
-                      <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs text-red-800 dark:bg-red-900/30 dark:text-red-300">
-                        Required for duty
-                      </span>
-                    )}
-                    {req.standard_reference && (
-                      <span className="bg-theme-surface-hover text-theme-text-secondary rounded-full px-2 py-0.5 text-xs">
-                        {req.standard_reference}
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-theme-text-muted mt-1 text-xs">
-                    {SCREENING_TYPE_LABELS[req.screening_type] ?? req.screening_type}
-                    {req.frequency_months
-                      ? ` — Every ${req.frequency_months} month${req.frequency_months === 1 ? '' : 's'}`
-                      : ' — One-time'}
-                    {req.applies_to_roles && req.applies_to_roles.length > 0
-                      ? ` — ${req.applies_to_roles.join(', ')}`
-                      : ''}
-                  </p>
-                  {req.description && <p className="text-theme-text-muted mt-1 text-xs">{req.description}</p>}
-                  {costSummary(req) && <p className="text-theme-text-muted mt-1 text-xs">{costSummary(req)}</p>}
-                </div>
-                {canManage && (
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => {
-                        setEditingRequirement(req);
-                        setShowRequirementForm(true);
-                      }}
-                      className="text-theme-text-muted hover:text-theme-text-primary touch-target-phone transition-colors"
-                      aria-label={`Edit ${req.name}`}
-                    >
-                      <Edit2 className="h-4 w-4" />
-                    </button>
-                    <button
-                      onClick={() => setDeleteTarget({ type: 'requirement', id: req.id, name: req.name })}
-                      className="text-theme-text-muted touch-target-phone transition-colors hover:text-red-700 dark:hover:text-red-400"
-                      aria-label={`Delete ${req.name}`}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </div>
-                )}
+        {/* Requirements Tab */}
+        {activeTab === 'requirements' && !requirementsLoading && !requirementsError && (
+          <div className="space-y-3">
+            {requirements.length === 0 ? (
+              <div className="border-theme-surface-border rounded-lg border border-dashed py-12 text-center">
+                <Shield className="text-theme-text-muted mx-auto mb-2 h-8 w-8" />
+                <p className="text-theme-text-muted mb-1">No screening requirements yet.</p>
+                <p className="text-theme-text-muted text-sm">
+                  Add a requirement for each screening members must complete.
+                </p>
               </div>
-            ))
-          )}
-        </div>
-      )}
-
-      {/* Records Tab */}
-      {activeTab === 'records' && !recordsLoading && !recordsError && (
-        <div className="space-y-3">
-          {records.length === 0 ? (
-            <div className="border-theme-surface-border rounded-lg border border-dashed py-12 text-center">
-              <Stethoscope className="text-theme-text-muted mx-auto mb-2 h-8 w-8" />
-              <p className="text-theme-text-muted mb-1">No screening records yet.</p>
-              <p className="text-theme-text-muted text-sm">Add a record when a screening is scheduled or completed.</p>
-            </div>
-          ) : (
-            records.map((record) => (
-              <div key={record.id} className="card flex items-center justify-between p-4">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h3 className="text-theme-text-primary text-sm font-medium">
-                      {SCREENING_TYPE_LABELS[record.screening_type] ?? record.screening_type}
-                    </h3>
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-xs ${SCREENING_STATUS_COLORS[record.status] ?? ''}`}
-                    >
-                      {SCREENING_STATUS_LABELS[record.status] ?? record.status}
-                    </span>
-                    {record.self_recorded && <SelfRecordedBadge />}
-                    {!record.requirement_id && (
+            ) : (
+              requirements.map((req) => (
+                <div key={req.id} className="card flex items-center justify-between p-4">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="text-theme-text-primary text-sm font-medium">{req.name}</h3>
                       <span
-                        className="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-800 dark:bg-amber-900/30 dark:text-amber-300"
-                        title="A record counts only toward the requirement it is linked to. Edit it to link one."
+                        className={`rounded-full px-2 py-0.5 text-xs ${
+                          req.is_active
+                            ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400'
+                            : 'bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-400'
+                        }`}
                       >
-                        Not linked to a requirement
+                        {req.is_active ? 'Active' : 'Inactive'}
                       </span>
-                    )}
+                      {req.required_for_duty && (
+                        <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs text-red-800 dark:bg-red-900/30 dark:text-red-300">
+                          Required for duty
+                        </span>
+                      )}
+                      {req.standard_reference && (
+                        <span className="bg-theme-surface-hover text-theme-text-secondary rounded-full px-2 py-0.5 text-xs">
+                          {req.standard_reference}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-theme-text-muted mt-1 text-xs">
+                      {SCREENING_TYPE_LABELS[req.screening_type] ?? req.screening_type}
+                      {req.frequency_months
+                        ? ` — Every ${req.frequency_months} month${req.frequency_months === 1 ? '' : 's'}`
+                        : ' — One-time'}
+                      {dueRuleText(req) ? `, ${dueRuleText(req)}` : ''}
+                      {req.applies_to_positions?.length
+                        ? ` — ${req.applies_to_positions
+                            .map((p) => (p.removed ? `${p.name} (no longer a position)` : p.name))
+                            .join(', ')}`
+                        : ''}
+                    </p>
+                    {req.description && <p className="text-theme-text-muted mt-1 text-xs">{req.description}</p>}
+                    {costSummary(req) && <p className="text-theme-text-muted mt-1 text-xs">{costSummary(req)}</p>}
                   </div>
-                  <p className="text-theme-text-muted mt-1 text-xs">
-                    {record.user_name ??
-                      record.prospect_name ??
-                      (record.user_id || record.prospect_id ? 'Unknown' : 'Not linked to a member or prospect')}
-                    {record.requirement_name ? ` — ${record.requirement_name}` : ''}
-                    {canViewNarrative && record.provider_name ? ` — ${record.provider_name}` : ''}
-                    {/* Calendar dates, spelled out (W71: these printed as "2026-11-01"). */}
-                    {record.scheduled_date
-                      ? ` — Scheduled: ${formatCalendarDate(record.scheduled_date)}${
-                          record.scheduled_time ? ` at ${formatTimeOfDay(record.scheduled_time)}` : ''
-                        }`
-                      : ''}
-                    {record.completed_date ? ` — Completed: ${formatCalendarDate(record.completed_date)}` : ''}
-                    {record.expiration_date ? ` — Expires: ${formatCalendarDate(record.expiration_date)}` : ''}
-                  </p>
+                  {canManage && (
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => {
+                          setEditingRequirement(req);
+                          setShowRequirementForm(true);
+                        }}
+                        className="text-theme-text-muted hover:text-theme-text-primary touch-target-phone transition-colors"
+                        aria-label={`Edit ${req.name}`}
+                      >
+                        <Edit2 className="h-4 w-4" />
+                      </button>
+                      <button
+                        onClick={() => setDeleteTarget({ type: 'requirement', id: req.id, name: req.name })}
+                        className="text-theme-text-muted touch-target-phone transition-colors hover:text-red-700 dark:hover:text-red-400"
+                        aria-label={`Delete ${req.name}`}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  )}
                 </div>
-                {canManage && (
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => {
-                        setEditingRecord(record);
-                        setShowRecordForm(true);
-                      }}
-                      className="text-theme-text-muted hover:text-theme-text-primary touch-target-phone transition-colors"
-                      aria-label={`Edit ${record.user_name ?? record.prospect_name ?? 'unlinked'} ${SCREENING_TYPE_LABELS[record.screening_type] ?? record.screening_type} record`}
-                    >
-                      <Edit2 className="h-4 w-4" />
-                    </button>
-                    <button
-                      onClick={() =>
-                        setDeleteTarget({
-                          type: 'record',
-                          id: record.id,
-                          name: SCREENING_TYPE_LABELS[record.screening_type] ?? record.screening_type,
-                          subject: record.user_name || record.prospect_name || undefined,
-                        })
-                      }
-                      className="text-theme-text-muted touch-target-phone transition-colors hover:text-red-700 dark:hover:text-red-400"
-                      aria-label={`Delete ${record.user_name ?? record.prospect_name ?? 'unlinked'} ${SCREENING_TYPE_LABELS[record.screening_type] ?? record.screening_type} record`}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </div>
-                )}
+              ))
+            )}
+          </div>
+        )}
+
+        {/* Records Tab */}
+        {activeTab === 'records' && !recordsLoading && !recordsError && (
+          <div className="space-y-3">
+            {records.length === 0 ? (
+              <div className="border-theme-surface-border rounded-lg border border-dashed py-12 text-center">
+                <Stethoscope className="text-theme-text-muted mx-auto mb-2 h-8 w-8" />
+                <p className="text-theme-text-muted mb-1">No screening records yet.</p>
+                <p className="text-theme-text-muted text-sm">
+                  Add a record when a screening is scheduled or completed.
+                </p>
               </div>
-            ))
-          )}
-        </div>
-      )}
+            ) : (
+              records.map((record) => (
+                <div key={record.id} className="card flex items-center justify-between p-4">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <h3 className="text-theme-text-primary text-sm font-medium">
+                        {SCREENING_TYPE_LABELS[record.screening_type] ?? record.screening_type}
+                      </h3>
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-xs ${SCREENING_STATUS_COLORS[record.status] ?? ''}`}
+                      >
+                        {SCREENING_STATUS_LABELS[record.status] ?? record.status}
+                      </span>
+                      {record.self_recorded && <SelfRecordedBadge />}
+                      {!record.requirement_id && (
+                        <span
+                          className="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-800 dark:bg-amber-900/30 dark:text-amber-300"
+                          title="A record counts only toward the requirement it is linked to. Edit it to link one."
+                        >
+                          Not linked to a requirement
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-theme-text-muted mt-1 text-xs">
+                      {record.user_name ??
+                        record.prospect_name ??
+                        (record.user_id || record.prospect_id ? 'Unknown' : 'Not linked to a member or prospect')}
+                      {record.requirement_name ? ` — ${record.requirement_name}` : ''}
+                      {canViewNarrative && record.provider_name ? ` — ${record.provider_name}` : ''}
+                      {/* Calendar dates, spelled out (W71: these printed as "2026-11-01"). */}
+                      {record.scheduled_date
+                        ? ` — Scheduled: ${formatCalendarDate(record.scheduled_date)}${
+                            record.scheduled_time ? ` at ${formatTimeOfDay(record.scheduled_time)}` : ''
+                          }`
+                        : ''}
+                      {record.completed_date ? ` — Completed: ${formatCalendarDate(record.completed_date)}` : ''}
+                      {record.expiration_date ? ` — Expires: ${formatCalendarDate(record.expiration_date)}` : ''}
+                    </p>
+                  </div>
+                  {canManage && (
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => {
+                          setEditingRecord(record);
+                          setShowRecordForm(true);
+                        }}
+                        className="text-theme-text-muted hover:text-theme-text-primary touch-target-phone transition-colors"
+                        aria-label={`Edit ${record.user_name ?? record.prospect_name ?? 'unlinked'} ${SCREENING_TYPE_LABELS[record.screening_type] ?? record.screening_type} record`}
+                      >
+                        <Edit2 className="h-4 w-4" />
+                      </button>
+                      <button
+                        onClick={() =>
+                          setDeleteTarget({
+                            type: 'record',
+                            id: record.id,
+                            name: SCREENING_TYPE_LABELS[record.screening_type] ?? record.screening_type,
+                            subject: record.user_name || record.prospect_name || undefined,
+                          })
+                        }
+                        className="text-theme-text-muted touch-target-phone transition-colors hover:text-red-700 dark:hover:text-red-400"
+                        aria-label={`Delete ${record.user_name ?? record.prospect_name ?? 'unlinked'} ${SCREENING_TYPE_LABELS[record.screening_type] ?? record.screening_type} record`}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ))
+            )}
+          </div>
+        )}
 
-      {/* Compliance Tab */}
-      {activeTab === 'compliance' && <ComplianceDashboard />}
+        {/* Compliance Tab */}
+        {activeTab === 'compliance' && <ComplianceDashboard />}
 
-      {/* Info Page Tab — the form saves through medical_screening.manage, so a
+        {/* Info Page Tab — the form saves through medical_screening.manage, so a
           reader is sent to the page itself rather than shown a form the
           server would refuse. */}
-      {activeTab === 'info' && <MemberViewSetting canManage={canManage} />}
-      {activeTab === 'info' &&
-        (canManage ? (
-          <ScreeningInfoPageForm />
-        ) : (
-          <div className="card p-4 text-sm sm:p-6">
-            <p className="text-theme-text-secondary mb-3">
-              The physicals information page is what every member reads. Editing it needs the Medical Screening manage
-              permission.
-            </p>
-            <Link to={SCREENING_INFO_PATH} className="btn-secondary inline-flex items-center gap-2 text-sm">
-              <BookOpen className="h-4 w-4" aria-hidden="true" />
-              Open the information page
-            </Link>
-          </div>
-        ))}
+        {activeTab === 'info' && <MemberViewSetting canManage={canManage} />}
+        {activeTab === 'info' &&
+          (canManage ? (
+            <ScreeningInfoPageForm />
+          ) : (
+            <div className="card p-4 text-sm sm:p-6">
+              <p className="text-theme-text-secondary mb-3">
+                The physicals information page is what every member reads. Editing it needs the Medical Screening manage
+                permission.
+              </p>
+              <Link to={SCREENING_INFO_PATH} className="btn-secondary inline-flex items-center gap-2 text-sm">
+                <BookOpen className="h-4 w-4" aria-hidden="true" />
+                Open the information page
+              </Link>
+            </div>
+          ))}
+      </div>
 
       {/* Requirement Form Modal */}
       {showRequirementForm && (

@@ -9,6 +9,10 @@ import { screen } from '@testing-library/react';
 import { renderWithRouter } from '../../../test/utils';
 import userEvent from '@testing-library/user-event';
 
+vi.mock('../services/api', () => ({
+  medicalScreeningService: { listPositions: () => Promise.resolve([]) },
+}));
+
 import { ScreeningRequirementForm } from './ScreeningRequirementForm';
 import type { ScreeningRequirement } from '../types';
 

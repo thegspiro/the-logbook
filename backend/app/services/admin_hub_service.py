@@ -132,6 +132,7 @@ from app.services.scheduling_service import (
     closeout_backlog_halves,
     open_ended_cushion_hours,
 )
+from app.services.screening_long_gaps import list_long_gaps
 from app.services.skills_testing_service import pending_validation_criteria
 from app.services.training_compliance import (
     compute_org_compliance_tally,
@@ -221,6 +222,9 @@ class ModuleSpec:
     requires_module: Optional[str] = None
     #: Additional permission required to resolve this module's attention queue.
     attention_permission: Optional[str] = None
+    #: Attention items gated on a permission of their own, whoever may see the
+    #: queue above: (permission, resolver).
+    extra_attention: tuple[tuple[str, AttentionResolver], ...] = ()
 
 
 # ── Small helpers ───────────────────────────────────────────────────────────
@@ -522,6 +526,29 @@ async def _members_screening_current(ctx: MetricContext) -> tuple[str, str]:
         f"{round(compliant * 100 / len(graded))}%",
         f"{compliant} of {len(graded)} compliant",
     )
+
+
+async def _members_long_gap_attention(ctx: MetricContext) -> list[AdminAttentionItem]:
+    """First annuals waiting on the Chief to allow more than 13 months."""
+    if "medical_screening" not in ctx.enabled_modules:
+        return []
+    gaps = await list_long_gaps(ctx.db, ctx.organization_id)
+    waiting = sum(1 for gap in gaps if not gap.approved)
+    if not waiting:
+        return []
+    return [
+        AdminAttentionItem(
+            key="screening_long_gaps",
+            title=(
+                f"{waiting} {_plural(waiting, 'member')} with a first annual "
+                "more than 13 months after entry"
+            ),
+            detail="due at 13 months unless you allow the later date",
+            action_label="Review",
+            href="/medical-screening/first-annuals",
+            count=waiting,
+        )
+    ]
 
 
 async def _members_attention(ctx: MetricContext) -> list[AdminAttentionItem]:
@@ -2626,6 +2653,9 @@ MODULE_REGISTRY: dict[str, ModuleSpec] = {
         default_metrics=("active_members", "probationary_members", "inactive_members"),
         attention=_members_attention,
         attention_permission="medical_screening.view",
+        extra_attention=(
+            ("medical_screening.approve_gap", _members_long_gap_attention),
+        ),
         metrics=(
             MetricSpec(
                 key="active_members",
@@ -3020,6 +3050,9 @@ class AdminHubService:
                 or user_has_permission(user, spec.attention_permission)
                 else []
             )
+            for permission, resolve in spec.extra_attention:
+                if user_has_permission(user, permission):
+                    attention.extend(await resolve(ctx))
         except Exception as exc:
             # A broken exception query must not take the page down with it —
             # the tab body below is still the admin's work.

@@ -88,8 +88,9 @@ _COMMITTEES = (
 # The Youth Firesetter Interventionist office (2026-11-29) is seeded to every
 # agency type, as migration 7e4b1c9d2a63 inserts it for every department: it
 # is not a discipline, an EMS service may still run the programme, and an
-# office nobody holds grants nothing.
-_PROGRAMMES = ("youth_firesetter_interventionist",)
+# office nobody holds grants nothing. The Physicals Coordinator (2026-12-21,
+# migration 5d1a7c93e0b4) likewise: every agency type runs physicals.
+_PROGRAMMES = ("youth_firesetter_interventionist", "physicals_coordinator")
 
 # EMT is a discipline of every agency type — an EMS service has no fire line,
 # but a fire department does run EMTs, and the rank registry has always said so.

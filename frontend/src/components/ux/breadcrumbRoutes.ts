@@ -123,6 +123,7 @@ export const BREADCRUMB_ROUTES: Record<string, BreadcrumbRoute> = {
   '/learning': {},
   '/locations': {},
   '/medical-screening': { permissions: ['medical_screening.view'] },
+  '/medical-screening/first-annuals': { permissions: ['medical_screening.approve_gap'] },
   '/medical-supplies': { permissions: MEDICAL_VIEW_PERMISSIONS },
   '/members': {},
   '/messages': {},

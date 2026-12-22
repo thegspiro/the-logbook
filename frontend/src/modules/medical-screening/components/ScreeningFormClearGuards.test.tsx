@@ -24,6 +24,7 @@ vi.mock('../services/api', () => ({
   medicalScreeningService: {
     listSubjects: () => Promise.resolve({ members: [{ id: 'u-1', name: 'Jake Thompson' }], prospects: [] }),
     // A completed record shows its visit cost, which loads on its own.
+    listPositions: () => Promise.resolve([]),
     getRecordCharge: () => Promise.resolve(null),
   },
 }));
@@ -55,7 +56,7 @@ const baseRequirement: ScreeningRequirement = {
   screening_type: 'physical_exam',
   description: 'Yearly physical exam',
   frequency_months: 12,
-  applies_to_roles: ['firefighter'],
+  applies_to_positions: [{ slug: 'firefighter', name: 'Firefighter', removed: false }],
   is_active: true,
   grace_period_days: 30,
   required_for_duty: false,
@@ -123,7 +124,7 @@ describe('ScreeningRequirementForm — edit clears as null, not omitted', () => 
     renderWithRouter(<ScreeningRequirementForm requirement={baseRequirement} onSave={onSave} onClose={vi.fn()} />);
 
     await user.clear(screen.getByLabelText('Description'));
-    await user.clear(screen.getByLabelText('Applies to Positions (comma-separated)'));
+    await user.click(screen.getByRole('button', { name: 'Remove Firefighter' }));
     await user.click(screen.getByRole('button', { name: 'Save Changes' }));
 
     const payload = onSave.mock.calls[0]?.[0] as Record<string, unknown>;
@@ -160,8 +161,8 @@ describe('ScreeningRequirementForm — position scoping', () => {
   it('explains that listed positions and the grace period are both enforced', () => {
     renderWithRouter(<ScreeningRequirementForm requirement={baseRequirement} onSave={vi.fn()} onClose={vi.fn()} />);
 
-    expect(screen.getByLabelText('Applies to Positions (comma-separated)')).toHaveAccessibleDescription(
-      /Leave blank to apply to every member\. Otherwise only members who hold one of these positions/
+    expect(screen.getByRole('combobox', { name: 'Applies to Positions' })).toHaveAccessibleDescription(
+      /Leave empty to apply to every member\. Otherwise only members who hold one of these positions/
     );
     // The grace period is read by grading since 2026-11-04 (MS-16), so no
     // field says it is not enforced any more.

@@ -135,4 +135,22 @@ describe('ScreeningRecordForm — suggested expiration (W71)', () => {
 
     expect(screen.getByLabelText('Expiration Date')).toHaveValue('2026-12-31');
   });
+
+  it('leaves the date blank for a requirement due on a yearly date, and says when it is due', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(
+      <ScreeningRecordForm
+        record={null}
+        requirements={[requirement({ due_basis: 'calendar', due_month: 6 })]}
+        onSave={vi.fn()}
+        onClose={vi.fn()}
+      />
+    );
+
+    await user.selectOptions(screen.getByLabelText('Linked Requirement (optional)'), 'req-annual');
+    await user.type(screen.getByLabelText('Completed Date'), '2026-05-20');
+
+    expect(screen.getByLabelText('Expiration Date')).toHaveValue('');
+    expect(screen.getByLabelText('Expiration Date')).toHaveAccessibleDescription(/due by the end of June/);
+  });
 });

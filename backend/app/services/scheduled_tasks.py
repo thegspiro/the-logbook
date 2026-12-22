@@ -19,6 +19,9 @@ Recommended crontab (add to host or container cron):
 # Daily at 6:20 AM — medical clearance digest to medical screening viewers
 20 6 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=medical_clearance_digest
 
+# Daily at 6:25 AM — physicals still without the doctor's answer after 30 days
+25 6 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=screening_awaiting_reminders
+
 # Hourly — remind members of a medical screening scheduled for tomorrow, and on
 # the day for one booked too late for that; sends only 06:00-12:00 department time
 20 * * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=medical_screening_appointment_reminders
@@ -316,6 +319,15 @@ SCHEDULE = {
         "frequency": "daily",
         "recommended_time": "06:15",
         "cron": "15 6 * * *",
+    },
+    "screening_awaiting_reminders": {
+        "description": (
+            "Email whoever manages medical screening the visits still without "
+            "the doctor's answer after 30 days, and every 30 days after that"
+        ),
+        "frequency": "daily",
+        "recommended_time": "06:25",
+        "cron": "25 6 * * *",
     },
     "medical_clearance_digest": {
         "description": (
@@ -1440,6 +1452,17 @@ async def run_medical_screening_expiry_reminders(db: AsyncSession) -> Dict[str, 
         return result.get("reminders_sent", 0)
 
     return await _for_each_org(db, "medical_screening_expiry_reminders", _process)
+
+
+async def run_screening_awaiting_reminders(db: AsyncSession) -> Dict[str, Any]:
+    """Visits waiting on the doctor for 30 days or more. A second run sends
+    nothing, through ``screening_awaiting_reminder_sends``' unique key.
+    """
+    from app.services.screening_awaiting_reminders import send_awaiting_reminders
+
+    return await _for_each_org(
+        db, "screening_awaiting_reminders", send_awaiting_reminders
+    )
 
 
 async def run_medical_clearance_digest(db: AsyncSession) -> Dict[str, Any]:
@@ -9861,6 +9884,7 @@ TASK_RUNNERS = {
     "cert_expiration_alerts": run_cert_expiration_alerts,
     "medical_screening_expiry_reminders": run_medical_screening_expiry_reminders,
     "medical_clearance_digest": run_medical_clearance_digest,
+    "screening_awaiting_reminders": run_screening_awaiting_reminders,
     "medical_screening_appointment_reminders": (
         run_medical_screening_appointment_reminders
     ),
@@ -10030,6 +10054,7 @@ TASK_INTERVALS_SECONDS: Dict[str, int] = {
     "cert_expiration_alerts": 86400,
     "medical_screening_expiry_reminders": 86400,
     "medical_clearance_digest": 86400,
+    "screening_awaiting_reminders": 86400,
     "medical_screening_appointment_reminders": 3600,
     "action_item_reminders": 86400,
     # Checked daily; the weekly list keeps its own last-sent day per org.
