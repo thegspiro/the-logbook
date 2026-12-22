@@ -178,17 +178,18 @@ class FundraisingService:
         return list(result.scalars().all())
 
     async def get_campaign(
-        self, campaign_id: str, organization_id: str
+        self, campaign_id: str, organization_id: str, for_update: bool = False
     ) -> Optional[FundraisingCampaign]:
         # Deleting a campaign only clears ``active``, so every by-id read and
         # mutation goes through here and treats a deleted one as not found.
-        result = await self.db.execute(
-            select(FundraisingCampaign).where(
-                FundraisingCampaign.id == campaign_id,
-                FundraisingCampaign.organization_id == organization_id,
-                FundraisingCampaign.active.is_(True),
-            )
+        query = select(FundraisingCampaign).where(
+            FundraisingCampaign.id == campaign_id,
+            FundraisingCampaign.organization_id == organization_id,
+            FundraisingCampaign.active.is_(True),
         )
+        if for_update:
+            query = query.with_for_update().execution_options(populate_existing=True)
+        result = await self.db.execute(query)
         fundraising_campaign: Optional[FundraisingCampaign] = (
             result.scalar_one_or_none()
         )
@@ -240,7 +241,12 @@ class FundraisingService:
         data: Dict[str, Any],
         user_id: Optional[str] = None,
     ) -> Optional[FundraisingCampaign]:
-        campaign = await self.get_campaign(campaign_id, organization_id)
+        # Locked, so two saves moving opposite dates cannot each pass the date
+        # check against the row as both read it and store a campaign that ends
+        # before it starts: the second waits and checks the first's dates.
+        campaign = await self.get_campaign(
+            campaign_id, organization_id, for_update=True
+        )
         if not campaign:
             return None
         public_before = _public_choices(campaign)

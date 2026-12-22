@@ -9578,9 +9578,9 @@ class FinanceService:
         return list(result.scalars().all())
 
     async def get_dues_schedule(
-        self, schedule_id: str, org_id: str
+        self, schedule_id: str, org_id: str, for_update: bool = False
     ) -> Optional[DuesSchedule]:
-        result = await self.db.execute(
+        query = (
             select(DuesSchedule)
             .options(selectinload(DuesSchedule.member_dues))
             .where(
@@ -9588,6 +9588,11 @@ class FinanceService:
                 DuesSchedule.organization_id == org_id,
             )
         )
+        if for_update:
+            # A locking read returns the latest committed row, and
+            # populate_existing writes it over any copy the session holds.
+            query = query.with_for_update().execution_options(populate_existing=True)
+        result = await self.db.execute(query)
         dues_schedule: Optional[DuesSchedule] = result.scalar_one_or_none()
         return dues_schedule
 
@@ -9685,7 +9690,13 @@ class FinanceService:
         """
         from app.services.dues_terms import bills_member
 
-        schedule = await self.get_dues_schedule(schedule_id, org_id)
+        # Two runs at once each found nobody billed and both inserted, billing
+        # every member twice (app-review FIN6-2), and a schedule retired while
+        # a run was under way was billed on the active flag read before it.
+        # The schedule row is read under a lock that serializes both, and the
+        # billed set below is a locking read so the second run sees the
+        # first's rows rather than its older snapshot (pitfall 27).
+        schedule = await self.get_dues_schedule(schedule_id, org_id, for_update=True)
         if not schedule:
             raise ValueError("Dues schedule not found")
         # Marking a schedule inactive is how a treasurer retires it; the page
@@ -9719,18 +9730,6 @@ class FinanceService:
             else DuesStatus.PENDING
         )
 
-        # Two runs at once each found nobody billed and both inserted, billing
-        # every member twice (app-review FIN6-2). The schedule row serializes
-        # the runs, and the billed set is a locking read so the second run
-        # sees the first's rows rather than its older snapshot (pitfall 27).
-        await self.db.execute(
-            select(DuesSchedule.id)
-            .where(
-                DuesSchedule.id == schedule_id,
-                DuesSchedule.organization_id == org_id,
-            )
-            .with_for_update()
-        )
         already_billed = set(
             (
                 await self.db.execute(

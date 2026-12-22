@@ -82,3 +82,25 @@ class TestInactiveSchedule:
             await service.generate_member_dues("sched-1", "org-1")
         assert added == []
         service.db.execute.assert_not_called()
+
+
+class TestScheduleLock:
+    async def test_generation_reads_the_schedule_under_a_lock(self):
+        # Retiring a schedule while dues were being generated left the run
+        # billing on the active flag it had read before the lock; the
+        # schedule is now read under the lock that serializes the runs.
+        service, _ = _service(datetime.now(timezone.utc) + timedelta(days=30))
+
+        await service.generate_member_dues("sched-1", "org-1")
+        service.get_dues_schedule.assert_awaited_once_with(
+            "sched-1", "org-1", for_update=True
+        )
+
+    async def test_a_locking_read_asks_for_update(self):
+        result = MagicMock()
+        result.scalar_one_or_none.return_value = None
+        db = MagicMock()
+        db.execute = AsyncMock(return_value=result)
+
+        await FinanceService(db).get_dues_schedule("sched-1", "org-1", for_update=True)
+        assert db.execute.call_args.args[0]._for_update_arg is not None

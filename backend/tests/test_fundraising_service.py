@@ -384,6 +384,26 @@ class TestCrudGuards:
             )
         db.flush.assert_not_called()
 
+    async def test_update_campaign_locks_the_row_it_checks(self):
+        # Two managers moving opposite dates each passed the check against the
+        # row as both had read it, and the campaign was stored ending before
+        # it started. The update reads the row under a lock so the second
+        # waits for the first and checks the dates the first saved.
+        campaign = SimpleNamespace(
+            id="c1",
+            is_restricted=False,
+            restriction_purpose=None,
+            start_date=date(2026, 6, 1),
+            end_date=None,
+            public_donor_display="off",
+            **{field: False for field in PUBLIC_WEBSITE_FIELDS},
+        )
+        db = _db([_one(campaign)])
+        db.flush = AsyncMock()
+        await FundraisingService(db).update_campaign("c1", "org-1", {})
+        stmt = db.execute.call_args_list[0].args[0]
+        assert stmt._for_update_arg is not None
+
     async def test_delete_campaign_soft_deactivates(self):
         campaign = SimpleNamespace(id="c1", active=True)
         db = _db([_one(campaign)])
