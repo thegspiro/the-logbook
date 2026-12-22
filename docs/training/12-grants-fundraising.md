@@ -188,19 +188,22 @@ schedule.
 
 To correct a program, such as a mistyped deadline, select the pencil (**Edit**)
 on its card. The same form opens as **Edit Grant Opportunity**. Change what you
-need and select **Save changes**. A field you clear is saved empty.
+need and select **Save changes**. "Opportunity saved" shows and you return to
+the library. A field you clear is saved empty.
 
 ![Edit Grant Opportunity for the Assistance to Firefighters Grant: its program name, agency, category and description, the award range and local match, the deadline and links, with Save changes](./images/12-16-edit-opportunity.png)
 
-When a program closes, select **Retire** on its card and confirm. A retired
-program:
+When a program closes, select the archive box (**Retire**) on its card. On a
+phone it sits on its own row below **Start Application**. **Retire this
+opportunity?** asks you to confirm; select **Retire** (or **Keep it**), and
+"Opportunity retired" shows. A retired program:
 
 - leaves the library, so nobody can start a new application from it;
 - keeps its record, so applications already started from it still name it.
 
 To see retired programs, tick **Show retired**. They are marked **Retired** and
-have no **Start Application** button. Select **Reinstate** on one to bring it
-back.
+have no **Start Application** button. Their archive button is now
+**Reinstate**: select it to bring the program back, without a confirmation.
 
 An opportunity cannot be deleted. Retire it instead. _(2026-12-12)_ The
 unused delete behind the scenes was removed too, so nothing can delete a

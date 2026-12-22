@@ -17479,3 +17479,96 @@ saved"; no GET is left unmocked. The stand-in server applies
 permission or say attendance is shown against capacity; it was corrected
 with this short. Names, place and figures are invented. Narration scored
 1.00 on all six lines; the short runs 42 seconds with the end card.]**
+
+---
+
+## SHORT 8IQ: Editing or Retiring a Grant Opportunity
+
+**Length:** 43 seconds
+**Extracted From:** Standalone (the handbook's "Editing or Retiring an
+Opportunity", Grants & Fundraising)
+**Audience:** Fundraising managers, officers who chase grants
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, Grants & Fundraising → **Grant Opportunities**.
+The **Northvale Fire Equipment Grant** card: its deadline date and a red "12d
+left". Tap the pencil (**Edit**) on the card.]**
+
+> "This grant's deadline was typed a month early. On Grant Opportunities, tap
+> the pencil on its card."
+
+**[0:06 — SCREEN: **Edit Grant Opportunity**, the program name, funder,
+category and award range already filled in. Scroll to **Deadline and links**;
+**Deadline** stays **Fixed date**, and **Deadline date** is moved 30 days
+later.]**
+
+> "Edit Grant Opportunity opens with the program filled in. Under Deadline and
+> links, correct the date."
+
+**[0:13 — SCREEN: **Save changes**; the toast "Opportunity saved"; back on the
+library, the card shows the new date and no days-left warning.]**
+
+> "Tap Save changes. Opportunity saved, and the card shows the right date."
+
+**[0:18 — SCREEN: The **Lakeshore County Volunteer Fire Assistance** card,
+its deadline passed. Tap the archive box (**Retire**): the dialog **Retire
+this opportunity?** with **Keep it** and **Retire**.]**
+
+> "When a program has closed, tap Retire, the box icon on its card."
+
+**[0:22 — SCREEN: The dialog's message: "“Lakeshore County Volunteer Fire
+Assistance” leaves the opportunity library, so nobody can start a new
+application from it. Applications already started from it are not affected,
+and it can be reinstated from Show retired." Tap **Retire**; the toast
+"Opportunity retired"; the card is gone from the list.]**
+
+> "It leaves the library, so nobody can start a new application from it.
+> Applications already started are not affected. Tap Retire."
+
+**[0:30 — SCREEN: Tick **Show retired**. The Lakeshore card is back, marked
+**Retired**, with no **Start Application**, its archive button now
+**Reinstate**.]**
+
+> "To see it again, tick Show retired. It's marked Retired, with no Start
+> Application, and its button now reinstates it."
+
+**Production:** new footage, on a phone, as an officer holding
+**fundraising.view** and **fundraising.manage**. The list is
+`GrantOpportunitiesPage.tsx`: the pencil (a link labelled "Edit …", titled
+Edit) and the archive button (labelled "Retire …" or "Reinstate …") are shown
+only with **fundraising.manage**, and **Start Application** only on an active
+program. The form is `GrantOpportunityFormPage.tsx` at
+`/grants/opportunities/:id/edit`, which needs the same permission, as does
+`PUT /grants/{id}`. On edit, `toOpportunityUpdatePayload` sends every field the
+form owns, a blank one as null, so a cleared field is stored empty; the
+required-documents list, tags, the recurring schedule and the active flag are
+left out and stay as they were. Retire asks first (`useConfirm`, warning
+variant) and sends `PUT /grants/{id}` with only `{isActive: false}`; Reinstate
+sends `{isActive: true}` without asking. `GrantService.update_opportunity`
+applies the fields sent (`exclude_unset`, `apply_updates`) and refuses a
+largest award below the smallest or a fixed deadline with no date. There is no
+delete.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8iq-retire-opportunity`). The
+library holds the four seeded programs and two invented ones: Northvale Fire
+Equipment Grant (Northvale State Fire Marshal, Equipment, $5,000–$50,000, a
+fixed deadline 12 days out) and Lakeshore County Volunteer Fire Assistance
+(Lakeshore County Emergency Management, Training, a fixed deadline nine days
+ago, which the card shows as its date, not "Expired"). On a phone the archive
+button wraps to its own row below **Start Application**, so the narration says
+"the box icon on its card" rather than "beside the pencil" (on the retired
+card, which has no Start Application, the two sit together). Asserted: the
+list order (by deadline, undated last), "12d left" before the fix and none
+after; the form loaded with the stored values; exactly two writes, `PUT
+/grants/{Northvale}` with all seventeen form fields (blank ones null,
+`typicalAwardMin` "5000.00", `typicalAwardMax` "50000.00", `deadlineDate` the
+corrected day) and `PUT /grants/{Lakeshore}` with exactly `{isActive: false}`;
+the dialog's title, message and **Keep it** / **Retire**; the toasts; the
+retired card's **Retired** mark, its **Reinstate** button and no **Start
+Application**, and the list re-read with `active_only=false`; no GET is left
+unmocked. The stand-in server applies `GrantOpportunityUpdate`'s limits and
+lists, `exclude_unset`, `apply_updates`' refusal of a null for a NOT NULL
+column and `_check_opportunity`. The handbook called Retire and Reinstate
+buttons by name; on screen they are icons, and it was corrected with this
+short. Programs, agencies and amounts are invented. Narration scored 1.00 on
+all six lines; the short runs 43 seconds with the end card.]**

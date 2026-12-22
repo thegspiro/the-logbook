@@ -4102,6 +4102,16 @@
       "heading": "### Dashboard figures _(2026-11-27)_"
     }
   ],
+  "8iq-retire-opportunity": [
+    {
+      "file": "docs/training/12-grants-fundraising.md",
+      "heading": "### Editing or Retiring an Opportunity"
+    },
+    {
+      "file": "wiki/Module-Grants-Fundraising.md",
+      "heading": "## API Endpoints"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",
