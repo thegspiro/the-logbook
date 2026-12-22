@@ -130,6 +130,9 @@ Recommended crontab (add to host or container cron):
 15 9 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=monthly_training_emails
 50 12 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=saved_report_delivery
 
+# Hourly at :55 — email a saved report again to recipients whose copy failed
+55 * * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=saved_report_retries
+
 # Daily at 3:00 AM — message history cleanup (delete records older than 90 days)
 0 3 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=message_history_cleanup
 
@@ -833,6 +836,12 @@ SCHEDULE = {
         "frequency": "daily",
         "recommended_time": "12:50",
         "cron": "50 12 * * *",
+    },
+    "saved_report_retries": {
+        "description": "Email a scheduled saved report again to the recipients whose copy was not accepted, hourly and up to three times",
+        "frequency": "hourly",
+        "recommended_time": "every hour at :55",
+        "cron": "55 * * * *",
     },
     "message_history_cleanup": {
         "description": "Delete message history records older than 90 days to prevent unbounded table growth",
@@ -5210,6 +5219,11 @@ async def run_audit_log_archival(db: AsyncSession) -> Dict[str, Any]:
     return results
 
 
+# How long a scheduled email may read as being sent before the run sending it
+# is taken to have been interrupted. Far longer than any mail server timeout.
+SCHEDULED_EMAIL_SENDING_LIMIT = timedelta(hours=1)
+
+
 async def run_scheduled_emails(db: AsyncSession) -> Dict[str, Any]:
     """Process pending scheduled emails that are due to be sent.
 
@@ -5262,6 +5276,29 @@ async def _run_scheduled_emails_inner(db: AsyncSession) -> Dict[str, Any]:
     )
 
     now = _dt.now(_tz.utc)
+
+    # A row still SENDING long after its send began belongs to a run that was
+    # interrupted. Whether the mail server took it is unknown, so it is closed
+    # with that said rather than sent again: a scheduled email goes out at most
+    # once (owner decision MSG2-24; pitfall #36).
+    await db.execute(
+        update(ScheduledEmail)
+        .where(
+            ScheduledEmail.status == ScheduledEmailStatus.SENDING,
+            ScheduledEmail.updated_at < now - SCHEDULED_EMAIL_SENDING_LIMIT,
+        )
+        .values(
+            status=ScheduledEmailStatus.FAILED,
+            error_message=(
+                "The server stopped while sending this email, so it may or may "
+                "not have gone out. It was not sent again. Check with a "
+                "recipient before scheduling another."
+            ),
+        )
+        .execution_options(synchronize_session=False)
+    )
+    await db.commit()
+
     # Joined to Organization and filtered the same way every other org-spanning
     # runner in this file is (`isnot(False)`, not `== True`, so a row whose flag
     # was never populated still counts as active). Without it a decommissioned
@@ -5447,6 +5484,12 @@ async def _run_scheduled_emails_inner(db: AsyncSession) -> Dict[str, Any]:
                 await db.commit()
                 continue
 
+            # Committed before the send, which also releases the row lock: a
+            # cancel made while the mail server is slow is told the email is
+            # going out instead of waiting for the lock.
+            item.status = ScheduledEmailStatus.SENDING
+            await db.commit()
+
             success_count, _ = await email_svc.send_email(
                 to_emails=item.to_emails,
                 subject=subject,
@@ -5495,8 +5538,9 @@ async def _run_scheduled_emails_inner(db: AsyncSession) -> Dict[str, Any]:
                 # The session itself may be the thing that's broken (a
                 # flush-level failure, not a plain Python error) — recording
                 # the failure would just raise again. Roll back so the next
-                # item in the loop isn't poisoned by this one; this item
-                # stays PENDING and is retried on the next scheduled run.
+                # item in the loop isn't poisoned by this one. An item that had
+                # not reached its send stays PENDING and is retried on the next
+                # run; one that had stays SENDING and is closed as interrupted.
                 try:
                     await db.rollback()
                     needs_refresh = True
@@ -7810,6 +7854,13 @@ async def run_saved_report_delivery(db: AsyncSession) -> Dict[str, Any]:
     return await _for_each_org(db, "saved_report_delivery", send_due_saved_reports)
 
 
+async def run_saved_report_retries(db: AsyncSession) -> Dict[str, Any]:
+    """Email saved reports again to recipients whose copy failed (RPT2-62)."""
+    from app.services.saved_report_schedule import retry_failed_saved_reports
+
+    return await _for_each_org(db, "saved_report_retries", retry_failed_saved_reports)
+
+
 async def run_series_end_reminders(db: AsyncSession) -> Dict[str, Any]:
     """
     Send email reminders 6 months before a recurring event series ends.
@@ -9931,6 +9982,7 @@ TASK_RUNNERS = {
     "monthly_training_emails": run_monthly_training_emails,
     "event_count_reminders": run_event_count_reminders,
     "saved_report_delivery": run_saved_report_delivery,
+    "saved_report_retries": run_saved_report_retries,
     "message_history_cleanup": run_message_history_cleanup,
     "publish_scheduled_messages": run_publish_scheduled_messages,
     "recover_stranded_message_deliveries": run_recover_stranded_message_deliveries,
@@ -10069,6 +10121,8 @@ TASK_INTERVALS_SECONDS: Dict[str, int] = {
     # Daily; next_run_date advances on each send, so a second run the same
     # day sends nothing (saved_report_schedule).
     "saved_report_delivery": 86400,
+    # Hourly; next_retry_at moves on with each attempt, under the row's lock.
+    "saved_report_retries": 3600,
     "message_history_cleanup": 86400,
     "series_end_reminders": 86400,
     "rolling_recurrence_extend": 86400,

@@ -67,6 +67,8 @@ export interface ActiveChecklistRecord {
   totalItems?: number;
   completedItems?: number;
   checkId?: string;
+  /** The checklist version a check saved part-way was begun on. */
+  templateRevision?: number | null;
   /** Unfiled and its shift has ended, as the server judged it. An overnight
    *  shift dated yesterday is not overdue until it ends, so never derive this
    *  from `shiftDate`. */
@@ -127,8 +129,15 @@ export const equipmentCheckService = {
     const response = await api.get<EquipmentCheckTemplate[]>('/equipment-checks/templates', { params });
     return asArray(response.data).map(normalizeTemplateCheckTypes);
   },
-  async getEquipmentCheckTemplate(templateId: string): Promise<EquipmentCheckTemplate> {
-    const response = await api.get<EquipmentCheckTemplate>(`/equipment-checks/templates/${templateId}`);
+  /**
+   * `revision` asks for the checklist as it was at that version, to go on with
+   * a check started on it. The server sends the current one if it kept no copy.
+   */
+  async getEquipmentCheckTemplate(templateId: string, revision?: number): Promise<EquipmentCheckTemplate> {
+    const response = await api.get<EquipmentCheckTemplate>(
+      `/equipment-checks/templates/${templateId}`,
+      revision === undefined ? undefined : { params: { revision } }
+    );
     return normalizeTemplateCheckTypes(response.data);
   },
   async updateEquipmentCheckTemplate(

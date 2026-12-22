@@ -119,6 +119,25 @@ export async function loadEquipmentCheckDraft<T>(
 }
 
 /**
+ * The checklist version this member's unfinished check on this device began on.
+ *
+ * Asked before the checklist is loaded, so a check begun before an edit reopens
+ * on the questions it was answering. Undefined when there is no draft, or when
+ * the device store cannot be read: the check then opens on the current version.
+ */
+export async function startedDraftRevision(
+  identity: Omit<EquipmentCheckDraftIdentity, 'templateRevision'>
+): Promise<number | undefined> {
+  try {
+    const draft = await loadEquipmentCheckDraft({ ...identity, templateRevision: '' });
+    const revision = Number(draft?.templateRevision || NaN);
+    return Number.isInteger(revision) && revision > 0 ? revision : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
  * Discard this member's work on this checklist — every revision of it.
  *
  * Keyed on the exact draft id, this deleted only the revision the caller had

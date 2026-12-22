@@ -212,6 +212,7 @@ from app.services.inventory_service import (
     LotHoldsUnitsError,
     LotQuantityChangedError,
     LotReceivedAgainstReorderError,
+    StockRequestKeyReusedError,
     StorageAreaNotEmptyError,
     is_pool_without_stock,
 )
@@ -2574,6 +2575,7 @@ async def issue_from_pool(
         quantity=issuance_data.quantity,
         reason=issuance_data.issue_reason,
         override_allowance=issuance_data.override_allowance,
+        idempotency_key=issuance_data.idempotency_key,
     )
 
     if error:
@@ -2581,6 +2583,9 @@ async def issue_from_pool(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=sanitize_error_message(error),
         )
+
+    if service.repeated_request:
+        return issuance
 
     await log_audit_event(
         db=db,
@@ -2638,6 +2643,7 @@ async def return_to_pool(
         return_condition=return_condition,
         return_notes=return_data.return_notes,
         quantity_returned=return_data.quantity_returned,
+        idempotency_key=return_data.idempotency_key,
     )
 
     if error:
@@ -2645,6 +2651,9 @@ async def return_to_pool(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=sanitize_error_message(error),
         )
+
+    if service.repeated_request:
+        return {"message": "Items returned to pool successfully"}
 
     await log_audit_event(
         db=db,
@@ -3839,6 +3848,7 @@ async def distribute_items_endpoint(
         performed_by=current_user.id,
         items=[item.model_dump() for item in request.items],
         reason=request.reason,
+        idempotency_key=request.idempotency_key,
     )
 
     if result["successful"] > 0:
@@ -3916,6 +3926,7 @@ async def batch_return_items(
         performed_by=current_user.id,
         items=[item.model_dump() for item in request.items],
         notes=request.notes,
+        idempotency_key=request.idempotency_key,
     )
 
     if result["successful"] > 0:
@@ -6461,6 +6472,7 @@ async def bulk_issue_from_pool(
         targets=targets,
         organization_id=current_user.organization_id,
         issued_by=current_user.id,
+        idempotency_key=data.idempotency_key,
     )
 
     successful = sum(1 for r in results if r["success"])
@@ -7647,35 +7659,35 @@ async def get_kit_issue_plan(
 async def issue_kit_to_member(
     kit_id: UUID,
     user_id: UUID,
-    body: Optional[KitIssueRequest] = None,
+    body: KitIssueRequest,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("inventory.manage")),
 ):
     """
     Issue all items in a kit to a member.
 
-    The optional body carries the quartermaster's size choices per line;
+    The body carries the quartermaster's size choices per line;
     lines left out are issued in the member's recorded size.
 
     **Authentication required**
     **Requires permission: inventory.manage**
     """
     service = InventoryService(db)
-    selections = (
-        {str(line): str(item) for line, item in body.selections.items()}
-        if body
-        else None
-    )
-    issuances, error = await service.issue_kit_to_member(
+    selections = {str(line): str(item) for line, item in body.selections.items()}
+    items_issued, error = await service.issue_kit_to_member(
         kit_id=kit_id,
         user_id=user_id,
         organization_id=current_user.organization_id,
         issued_by=UUID(current_user.id),
         selections=selections,
+        idempotency_key=body.idempotency_key,
     )
-    if error or issuances is None:
-        raise HTTPException(status_code=400, detail=sanitize_error_message(error or ""))
+    if error:
+        raise HTTPException(status_code=400, detail=sanitize_error_message(error))
     await db.commit()
+
+    if service.repeated_request:
+        return {"message": "Kit issued successfully", "items_issued": items_issued}
 
     await log_audit_event(
         db=db,
@@ -7686,13 +7698,13 @@ async def issue_kit_to_member(
             "resource_type": "equipment_kit",
             "resource_id": str(kit_id),
             "target_user_id": str(user_id),
-            "items_count": len(issuances),
+            "items_count": items_issued,
         },
         user_id=str(current_user.id),
         organization_id=str(current_user.organization_id),
     )
 
-    return {"message": "Kit issued successfully", "items_issued": len(issuances)}
+    return {"message": "Kit issued successfully", "items_issued": items_issued}
 
 
 # ============================================
@@ -7978,12 +7990,16 @@ async def add_item_lot(
 ):
     """Add a ready-stock lot (lot number, expiration, quantity) to an item."""
     service = InventoryService(db)
-    lot = await service.add_lot(
-        item_id=item_id,
-        organization_id=str(current_user.organization_id),
-        data=data.model_dump(exclude_unset=True),
-        created_by=str(current_user.id),
-    )
+    try:
+        lot = await service.add_lot(
+            item_id=item_id,
+            organization_id=str(current_user.organization_id),
+            data=data.model_dump(exclude_unset=True, exclude={"idempotency_key"}),
+            created_by=str(current_user.id),
+            idempotency_key=data.idempotency_key,
+        )
+    except StockRequestKeyReusedError as e:
+        raise HTTPException(status_code=400, detail=safe_error_detail(e))
     if lot is None:
         raise HTTPException(status_code=404, detail="Item not found")
     return lot
@@ -8011,6 +8027,7 @@ async def add_lots_bulk(
             organization_id=str(current_user.organization_id),
             entries=[e.model_dump(exclude_unset=True) for e in data.entries],
             created_by=str(current_user.id),
+            idempotency_key=data.idempotency_key,
         )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=safe_error_detail(e))

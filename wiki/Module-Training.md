@@ -110,7 +110,10 @@ guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-train
   skill row pinned on top; member names wrap within a 7rem column instead of
   truncating
 - **Expiring Certifications** — Tiered alerts at 90/60/30/7 days with
-  escalation for expired certs
+  escalation for expired certs. The in-app half of an escalation goes out once;
+  if its email fails it is tried again on each of the next three days, then
+  given up _(2026-12-22, #PRNUM, NOTIF2-12)_. Before, everyone was alerted
+  again every day while mail was down
 - **Monthly Training Emails** _(2026-12-09, #5095)_ — a member summary to
   every graded member, an out-of-compliance report to the training officer's
   positions, and a chief's escalation of members past a requirement's limit.

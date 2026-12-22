@@ -626,6 +626,22 @@ class MeetingMinutes(Base):
     # rather than one rebuilt from today's roster.
     quorum_required: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     quorum_basis: Mapped[Optional[str]] = mapped_column(String(300), nullable=True)
+    # A result an officer set by hand in place of the calculated one, with who
+    # and why (MM6-20). While the reason is set, quorum_met is that officer's
+    # answer; the count and the bar beside it are still calculated. The name
+    # is kept as text so the record survives the account.
+    quorum_override_reason: Mapped[Optional[str]] = mapped_column(
+        String(500), nullable=True
+    )
+    quorum_override_by: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    quorum_override_by_name: Mapped[Optional[str]] = mapped_column(
+        String(200), nullable=True
+    )
+    quorum_override_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
 
     # Quorum configuration for this meeting
     # quorum_type: "count" (absolute headcount) or "percentage" (of active members)

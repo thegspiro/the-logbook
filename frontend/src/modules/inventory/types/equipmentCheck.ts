@@ -758,6 +758,8 @@ export interface CheckSealSubmit {
 
 export interface ShiftEquipmentCheckCreate {
   template_id: string;
+  /** The checklist version the crew answered, so an edit made meanwhile does not refuse the check. */
+  content_revision?: number | undefined;
   check_timing: string;
   client_submission_id?: string | undefined;
   items: CheckItemResultSubmit[];
@@ -768,6 +770,8 @@ export interface ShiftEquipmentCheckCreate {
 
 export interface StandaloneEquipmentCheckCreate {
   template_id: string;
+  /** See ShiftEquipmentCheckCreate. */
+  content_revision?: number | undefined;
   apparatus_id?: string | undefined;
   check_timing: string;
   items: CheckItemResultSubmit[];
@@ -816,6 +820,8 @@ export interface ShiftEquipmentCheckRecord {
   organizationId: string;
   shiftId?: string;
   templateId?: string;
+  /** The checklist version this check was filed against. */
+  templateRevision?: number | null;
   apparatusId?: string;
   checkedBy?: string;
   checkedByName?: string;

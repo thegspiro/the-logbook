@@ -1713,6 +1713,11 @@ async def cancel_scheduled_email(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="This email has already been sent and cannot be cancelled",
         )
+    if scheduled.status == ScheduledEmailStatus.SENDING:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="This email is being sent now and cannot be cancelled",
+        )
     if scheduled.status == ScheduledEmailStatus.CANCELLED:
         return
 

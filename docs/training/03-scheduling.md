@@ -3602,6 +3602,13 @@ number. Finishing the check sends the failure notice and sets or clears the
 rig's **Deficiency** badge like any other check, and until you finish it you
 still get the end-of-shift reminder.
 
+_(2026-12-22)_ **If an officer edits the checklist while you are part-way
+through**, you finish the version you started. It opens with the same questions
+you were answering, and it can be filed even though the checklist is off the
+shift until the officer publishes it again. A check saved offline is filed the
+same way when you reconnect. What is on the truck, such as lots and dates, is
+always today's.
+
 ![My Equipment Checklists — a part-answered check with its progress and Continue checklist button, a finished one reading Passed, and the untouched ones offering Open checklist](./images/03-99-checklists-resume.png)
 
 > **What if the checklist changed while I was part-way through?** Answers to
@@ -3623,12 +3630,10 @@ no shift. The flag clears only when a later fully answered check passes every
 item. A check filed incomplete with no failure leaves the flag as it was.
 Logging a repair does not clear it.
 
-> **Decided, not yet built (EC2-20 to EC2-22 and EC2-24, 2026-12-15).** Today a
+> **Decided, not yet built (EC2-20 to EC2-22, 2026-12-15).** Today a
 > passing check on any of a truck's checklists clears its flag. The owner
 > decided that the flag will clear only when every checklist's latest check on
-> that truck is free of open findings, as Fleet Readiness already judges it. A
-> check already started, or saved offline, will be filed against the checklist
-> as it was when the check began.
+> that truck is free of open findings, as Fleet Readiness already judges it.
 
 #### Equipment Check Edge Cases
 
@@ -4090,10 +4095,11 @@ proposals and ticks from the last time it was open are never applied.
 - **Bulk edit** saves every item you selected.
 - **Bulk delete** is safe to retry. If it is sent twice — a weak connection, a
   double tap — the second one cannot delete rows you did not select.
-- **A crew member's saved draft is matched to the checklist's version.** If you
-  change the checklist while someone has a draft open, their draft is not
-  scored against questions that have changed (see
-  [Resuming In-Progress Checks](#resuming-in-progress-checks)).
+- **A check already started keeps its version of the checklist.** If you change
+  the checklist while someone is part-way through, they finish and file the
+  version they started, including a question you have since deleted (see
+  [Resuming In-Progress Checks](#resuming-in-progress-checks)). The next check
+  uses your new version, once you publish it.
 
 ---
 

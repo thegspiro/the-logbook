@@ -136,6 +136,11 @@ import type {
   NotSeenReport,
 } from '../modules/inventory/types/nfc';
 import { asArray, expectArray } from '../utils/asArray';
+import { withRetryKey } from '../utils/retryKey';
+
+/** Post a stock change so that a double tap or a retry makes it once. */
+const postOnce = <T>(url: string, payload: object) =>
+  withRetryKey(url, payload, (idempotency_key) => api.post<T>(url, { ...payload, idempotency_key }));
 
 export const inventoryService = {
   /**
@@ -620,7 +625,7 @@ export const inventoryService = {
     issueReason?: string,
     overrideAllowance: boolean = false
   ): Promise<ItemIssuance> {
-    const response = await api.post<ItemIssuance>(`/inventory/items/${itemId}/issue`, {
+    const response = await postOnce<ItemIssuance>(`/inventory/items/${itemId}/issue`, {
       user_id: userId,
       quantity,
       issue_reason: issueReason,
@@ -633,7 +638,7 @@ export const inventoryService = {
     issuanceId: string,
     options?: { return_condition?: string; return_notes?: string; quantity_returned?: number }
   ): Promise<{ message: string }> {
-    const response = await api.post<{ message: string }>(`/inventory/issuances/${issuanceId}/return`, {
+    const response = await postOnce<{ message: string }>(`/inventory/issuances/${issuanceId}/return`, {
       return_condition: options?.return_condition,
       return_notes: options?.return_notes,
       quantity_returned: options?.quantity_returned,
@@ -659,7 +664,7 @@ export const inventoryService = {
 
   // Bulk issuance
   async bulkIssueFromPool(itemId: string, targets: BulkIssuanceTarget[]): Promise<BulkIssuanceResponse> {
-    const response = await api.post<BulkIssuanceResponse>(`/inventory/items/${itemId}/bulk-issue`, { targets });
+    const response = await postOnce<BulkIssuanceResponse>(`/inventory/items/${itemId}/bulk-issue`, { targets });
     return response.data;
   },
 
@@ -941,7 +946,7 @@ export const inventoryService = {
   },
 
   async distributeItems(data: DistributeItemsRequest): Promise<DistributeItemsResponse> {
-    const response = await api.post<DistributeItemsResponse>('/inventory/distribute-items', data);
+    const response = await postOnce<DistributeItemsResponse>('/inventory/distribute-items', data);
     return response.data;
   },
 
@@ -951,7 +956,7 @@ export const inventoryService = {
   },
 
   async batchReturn(data: BatchReturnRequest): Promise<BatchReturnResponse> {
-    const response = await api.post<BatchReturnResponse>('/inventory/batch-return', data);
+    const response = await postOnce<BatchReturnResponse>('/inventory/batch-return', data);
     return response.data;
   },
 
@@ -1529,9 +1534,7 @@ export const inventoryService = {
     selections?: Record<string, string>
   ): Promise<{ message: string; items_issued: number }> {
     const url = `/inventory/kits/${kitId}/issue/${userId}`;
-    const response = selections
-      ? await api.post<{ message: string; items_issued: number }>(url, { selections })
-      : await api.post<{ message: string; items_issued: number }>(url);
+    const response = await postOnce<{ message: string; items_issued: number }>(url, selections ? { selections } : {});
     return response.data;
   },
 
@@ -1582,7 +1585,7 @@ export const inventoryService = {
   },
 
   async addItemLot(itemId: string, data: InventoryLotCreate): Promise<InventoryLot> {
-    const response = await api.post<InventoryLot>(`/inventory/items/${itemId}/lots`, data);
+    const response = await postOnce<InventoryLot>(`/inventory/items/${itemId}/lots`, data);
     return response.data;
   },
 
@@ -1593,7 +1596,7 @@ export const inventoryService = {
    * unable to tell which lines landed, and re-entering it would double-count.
    */
   async addLotsBulk(entries: InventoryLotBulkEntry[]): Promise<InventoryLot[]> {
-    const response = await api.post<InventoryLot[]>('/inventory/lots/bulk', { entries });
+    const response = await postOnce<InventoryLot[]>('/inventory/lots/bulk', { entries });
     return asArray(response.data);
   },
 

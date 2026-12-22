@@ -3536,8 +3536,23 @@ result, and it is sealed into the approved version. Before, the result was
 kept but the number required was worked out again from today's member list,
 so a department that had grown since could have an adopted record reading
 "quorum met, 20 present, 30 required". Minutes adopted before this change
-still use today's figure. The minutes page itself shows only **Met** or **Not
-Met** and the count present.
+still use today's figure. The minutes page shows **Met** or **Not Met**, how
+many were present and how many were required.
+
+_(2026-12-22)_ Approving minutes works the quorum out one last time from the
+roll as it then stands. If no attendance was recorded there is nothing to
+count, and the approved minutes give no quorum result.
+
+**If the calculated result is wrong**, for example because a member was missed
+on the roll, someone who can manage minutes can set it by hand before approval:
+
+1. On the minutes page, beside **Quorum**, select **Set as met** or **Set as
+   not met**.
+2. Say why, in at least 10 characters, and select **Set the result**.
+
+The page then shows who set it, when and why. Approval keeps that result, and
+the reason is printed with the minutes. **Use the calculated result** goes back
+to the count from the roll. Approved minutes have to be reopened first.
 
 If your department turns quorum checking off, a draft's earlier result is
 cleared the next time its roll is saved: the minutes page, the printed minutes

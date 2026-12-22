@@ -4552,6 +4552,10 @@ async def mark_pr_paid(
     approved estimate is recorded, so an API client written before the
     amount was asked for keeps working. Refused with a 400 while the request
     has no uploaded receipt.
+
+    An amount more than 10% over the approved one records no payment: the
+    request goes back for approval at that amount and is returned with the
+    status ``pending_approval`` (owner decision 2026-12-16).
     """
     service = FinanceService(db)
     try:
@@ -4561,6 +4565,33 @@ async def mark_pr_paid(
             actual_amount,
             acted_by=str(current_user.id),
         )
+        if pr.status == PurchaseRequestStatus.PENDING_APPROVAL:
+            await log_audit_event(
+                db=db,
+                event_type="finance.purchase_request_returned_for_approval",
+                event_category="finance",
+                severity="warning",
+                event_data={
+                    "request_number": pr.request_number,
+                    "approved_amount": str(pr.reapproval_from_amount),
+                    "amount": str(pr.estimated_amount),
+                },
+                user_id=str(current_user.id),
+                username=current_user.username,
+            )
+            payload = await _with_approval_steps(
+                service,
+                PurchaseRequestResponse.model_validate(pr),
+                ApprovalEntityType.PURCHASE_REQUEST,
+                pr.id,
+                str(current_user.organization_id),
+                current_user,
+            )
+            response = await _with_reimbursement_links(
+                service, payload, KIND_PURCHASE, pr, str(current_user.organization_id)
+            )
+            await _commit_and_send_notices(db, service)
+            return response
         await log_audit_event(
             db=db,
             event_type="finance.purchase_request_paid",

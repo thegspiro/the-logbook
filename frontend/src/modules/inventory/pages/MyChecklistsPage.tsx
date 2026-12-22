@@ -33,6 +33,7 @@ import { useTimezone } from '../../../hooks/useTimezone';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { useAuthStore } from '../../../stores/authStore';
 import { lazyWithRetry } from '../../../utils/lazyWithRetry';
+import { startedDraftRevision } from '../../../utils/equipmentCheckDrafts';
 import { crewVisibleTemplates } from './equipmentCheckTemplates';
 
 import { useConfirm } from '../../../contexts/ConfirmContext';
@@ -151,7 +152,7 @@ function groupRuns<T>(items: T[], keyOf: (item: T) => string): { key: string; it
 export const MyChecklistsPage: React.FC = () => {
   const { confirm } = useConfirm();
   const timezone = useTimezone();
-  const { checkPermission } = useAuthStore();
+  const { checkPermission, user } = useAuthStore();
   // The links this gates all open the checklist admin console, whose route
   // requires `inventory.check_manage`. It used to accept `scheduling.manage`
   // too, from when they pointed at a signpost card inside Scheduling Settings —
@@ -294,23 +295,49 @@ export const MyChecklistsPage: React.FC = () => {
   // Handlers
   // ------------------------------------------------------------------
 
-  const handleStartCheck = useCallback(async (checklist: ActiveChecklist) => {
-    try {
-      const template = await equipmentCheckService.getEquipmentCheckTemplate(checklist.templateId);
-      setActiveTemplate(template);
-      setActiveShiftId(checklist.shiftId);
-      setActiveCheckId(checklist.checkId || null);
-      // The open checklist keeps saying which shift it belongs to; without this
-      // two trucks on one template produce the same screen.
-      setActiveShiftContext({
-        apparatusName: checklist.apparatusName,
-        shiftDate: checklist.shiftDate,
-        checkTiming: checklist.checkTiming,
-      });
-    } catch (err: unknown) {
-      toast.error(getErrorMessage(err, 'Failed to load check template'));
-    }
-  }, []);
+  // A check already begun, here or saved part-way on the server, reopens on the
+  // checklist version it began on: an edit made since does not change its
+  // questions (owner decision 2026-12-15). The device's draft wins, because it
+  // holds answers the server has not seen.
+  const loadChecklist = useCallback(
+    async (templateId: string, shiftId: string | null, savedRevision?: number | null) => {
+      const draftRevision = user
+        ? await startedDraftRevision({
+            organizationId: user.organization_id,
+            userId: user.id,
+            shiftId: shiftId ?? 'standalone',
+            templateId,
+          })
+        : undefined;
+      return equipmentCheckService.getEquipmentCheckTemplate(templateId, draftRevision ?? savedRevision ?? undefined);
+    },
+    [user]
+  );
+
+  const handleStartCheck = useCallback(
+    async (checklist: ActiveChecklist) => {
+      try {
+        const template = await loadChecklist(
+          checklist.templateId,
+          checklist.shiftId,
+          checklist.checkId ? checklist.templateRevision : undefined
+        );
+        setActiveTemplate(template);
+        setActiveShiftId(checklist.shiftId);
+        setActiveCheckId(checklist.checkId || null);
+        // The open checklist keeps saying which shift it belongs to; without this
+        // two trucks on one template produce the same screen.
+        setActiveShiftContext({
+          apparatusName: checklist.apparatusName,
+          shiftDate: checklist.shiftDate,
+          checkTiming: checklist.checkTiming,
+        });
+      } catch (err: unknown) {
+        toast.error(getErrorMessage(err, 'Failed to load check template'));
+      }
+    },
+    [loadChecklist]
+  );
 
   // No toast here: the form has already said how the check ended — submitted,
   // saved offline, or queued for sync — and only it knows which. A second
@@ -357,16 +384,19 @@ export const MyChecklistsPage: React.FC = () => {
     }
   }, []);
 
-  const handleStartStandaloneCheck = useCallback(async (templateId: string) => {
-    try {
-      const template = await equipmentCheckService.getEquipmentCheckTemplate(templateId);
-      setActiveTemplate(template);
-      setActiveShiftId(null);
-      setShowTemplatePicker(false);
-    } catch (err: unknown) {
-      toast.error(getErrorMessage(err, 'Failed to load check template'));
-    }
-  }, []);
+  const handleStartStandaloneCheck = useCallback(
+    async (templateId: string) => {
+      try {
+        const template = await loadChecklist(templateId, null);
+        setActiveTemplate(template);
+        setActiveShiftId(null);
+        setShowTemplatePicker(false);
+      } catch (err: unknown) {
+        toast.error(getErrorMessage(err, 'Failed to load check template'));
+      }
+    },
+    [loadChecklist]
+  );
 
   const handleViewCheckDetail = useCallback(async (checkId: string) => {
     try {
@@ -377,21 +407,24 @@ export const MyChecklistsPage: React.FC = () => {
     }
   }, []);
 
-  const handleResumeCheck = useCallback(async (check: ShiftEquipmentCheckRecord) => {
-    if (!check.templateId) {
-      toast.error('Cannot resume: no template associated with this check');
-      return;
-    }
-    try {
-      const template = await equipmentCheckService.getEquipmentCheckTemplate(check.templateId);
-      setActiveTemplate(template);
-      setActiveShiftId(check.shiftId || null);
-      setActiveCheckId(check.id);
-      setSelectedCheck(null);
-    } catch (err: unknown) {
-      toast.error(getErrorMessage(err, 'Failed to load check template'));
-    }
-  }, []);
+  const handleResumeCheck = useCallback(
+    async (check: ShiftEquipmentCheckRecord) => {
+      if (!check.templateId) {
+        toast.error('Cannot resume: no template associated with this check');
+        return;
+      }
+      try {
+        const template = await loadChecklist(check.templateId, check.shiftId || null, check.templateRevision);
+        setActiveTemplate(template);
+        setActiveShiftId(check.shiftId || null);
+        setActiveCheckId(check.id);
+        setSelectedCheck(null);
+      } catch (err: unknown) {
+        toast.error(getErrorMessage(err, 'Failed to load check template'));
+      }
+    },
+    [loadChecklist]
+  );
 
   // ------------------------------------------------------------------
   // Render: Equipment check form

@@ -151,7 +151,19 @@ could read "quorum met, 20 present, 30 required" on a ratified record. Minutes
 approved before the bar was recorded fall back to today's figures. The two
 values are sealed into the approved-version snapshot when present, so a
 snapshot sealed before still verifies. The `/quorum` response shape is
-unchanged; the minutes page shows only Met / Not Met and the count.
+unchanged.
+
+**Approval settles the result, and an officer can set it by hand**
+_(2026-12-22, #PRNUM, MM6-20)_. `approve_minutes` calls `QuorumService.settle`
+in its own transaction, so what is approved is counted from the roll as it then
+stands. With no roll, `quorum_met` is NULL and `quorum_basis` reads "No
+attendance recorded". `PUT /minutes/{id}/quorum-override` (`minutes.manage`;
+`quorum_met`, and a `reason` of 10 to 500 characters) stores the result with
+who set it, when and why in `meeting_minutes.quorum_override_*` (migration
+`a1d7e40c95b2`); calculating again and approving both keep it, and it is
+printed and sealed with the minutes. `DELETE` on the same path returns to the
+calculated result. Both are audited, and refused on approved minutes. The
+create and update payloads no longer decide the result.
 
 **"Quorum checking not enabled" is no result, not a pass.** With the rule
 off, a draft's stored `quorum_met`, `quorum_count` and `quorum_required` are

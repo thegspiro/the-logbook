@@ -65,6 +65,7 @@ from app.schemas.inventory import (
     InventoryItemCreateIfAbsentResult,
     InventoryItemResponse,
     InventoryItemUpdate,
+    InventoryLotBase,
     InventoryLotBulkCreate,
     InventoryLotCreate,
     InventoryLotResponse,
@@ -91,6 +92,7 @@ from app.services.inventory_service import (
     LotHoldsUnitsError,
     LotQuantityChangedError,
     LotReceivedAgainstReorderError,
+    StockRequestKeyReusedError,
     is_pool_without_stock,
 )
 from app.services.upload_scanning import reject_if_malicious
@@ -1417,9 +1419,9 @@ async def import_medical_items_csv(
                 failed += 1
                 continue
             item_data["tracking_type"] = "pool"
-            lot_data = InventoryLotCreate(
-                quantity=lot_quantity, **lot_fields
-            ).model_dump(exclude_unset=True)
+            lot_data = InventoryLotBase(quantity=lot_quantity, **lot_fields).model_dump(
+                exclude_unset=True
+            )
 
             existing_id = pool_by_name.get(normalize_name(item_data["name"]))
             if existing_id is not None and existing_id not in kept_in_stock:
@@ -2112,13 +2114,17 @@ async def add_medical_item_lot(
     org_id = str(current_user.organization_id)
     await _require_medical_item(service, item_id, org_id)
 
-    lot = await service.add_lot(
-        item_id=item_id,
-        organization_id=org_id,
-        data=data.model_dump(exclude_unset=True),
-        created_by=str(current_user.id),
-        required_item_types=MEDICAL_ITEM_TYPES,
-    )
+    try:
+        lot = await service.add_lot(
+            item_id=item_id,
+            organization_id=org_id,
+            data=data.model_dump(exclude_unset=True, exclude={"idempotency_key"}),
+            created_by=str(current_user.id),
+            required_item_types=MEDICAL_ITEM_TYPES,
+            idempotency_key=data.idempotency_key,
+        )
+    except StockRequestKeyReusedError as e:
+        raise HTTPException(status_code=400, detail=safe_error_detail(e))
     if lot is None:
         raise HTTPException(status_code=404, detail=_NOT_FOUND)
     return lot
@@ -2161,6 +2167,7 @@ async def receive_medical_delivery(
             entries=[e.model_dump(exclude_unset=True) for e in data.entries],
             created_by=str(current_user.id),
             required_item_types=MEDICAL_ITEM_TYPES,
+            idempotency_key=data.idempotency_key,
         )
     except ItemOutsideDomainError:
         raise HTTPException(status_code=404, detail=_NOT_FOUND)

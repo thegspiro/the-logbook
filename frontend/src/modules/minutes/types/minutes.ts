@@ -229,6 +229,12 @@ export interface MeetingMinutes {
   attendance_listing_effective?: AttendanceListing;
   quorum_met?: boolean;
   quorum_count?: number;
+  /** The head-count the result was measured against. */
+  quorum_required?: number | null;
+  /** Set only when an officer entered the result by hand, with who and when. */
+  quorum_override_reason?: string | null;
+  quorum_override_by_name?: string | null;
+  quorum_override_at?: string | null;
   event_id?: string;
   template_id?: string;
   sections: SectionEntry[];

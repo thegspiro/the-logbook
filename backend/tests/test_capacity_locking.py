@@ -672,7 +672,7 @@ class TestLockedMutationsUseTheSharedHelper:
         for method in (
             inventory_service.InventoryService.assign_item_to_user,
             inventory_service.InventoryService.checkout_item,
-            inventory_service.InventoryService.issue_from_pool,
+            inventory_service.InventoryService._issue_from_pool,
         ):
             source = _source_of(method)
             assert "_get_item_locked(" in source, (

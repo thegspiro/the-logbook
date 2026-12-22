@@ -904,6 +904,17 @@ sections on receipts, the paid amount and expense reports).
   difference. A paid request reports `paid_difference` (paid less approved);
   the page shows it as "$30.00 over" or "$14.50 under". A request paid before
   this with no amount recorded shows none.
+- **More than 10% over goes back for approval** _(2026-12-22, #PRNUM,
+  FIN2-7)_. When `actual_amount` is above 110% of the approved estimate,
+  `mark_pr_paid` records no payment. `_return_for_approval` releases the
+  encumbrance, any cover hold and the grant reservation, stamps the earlier
+  approval steps `superseded_at`, sets `estimated_amount` to the new amount and
+  routes the request as a new one of that amount would be. The endpoint still
+  answers 200: read `status`, which is `pending_approval`, and
+  `reapproval_from_amount`, the amount first approved, which stays on the
+  request after it is approved again. A chain that approves the new amount
+  with nobody to ask lets the payment go ahead in the same call. Superseded
+  steps are stored but left out of the approval history the API returns.
 - **A receipt before payment.** `mark_pr_paid` and `issue_check` refuse (400,
   `ReceiptRequiredError`, which says to attach it) a purchase request or a
   check request with no uploaded receipt; a typed `receipt_url` does not

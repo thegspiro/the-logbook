@@ -1982,7 +1982,7 @@ class TestMemberOrgValidation:
                 organization_id=org_id,
                 issued_by=uuid4(),
             )
-        assert result is None
+        assert result == 0
         assert err == "Member not found"
 
     @pytest.mark.unit

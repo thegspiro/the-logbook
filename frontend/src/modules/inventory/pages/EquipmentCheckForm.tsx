@@ -1974,6 +1974,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
     const submittedSeals = buildSubmissionSeals();
     const answers = {
       template_id: template.id,
+      content_revision: template.contentRevision,
       check_timing: template.checkTiming,
       items,
       seals: submittedSeals,

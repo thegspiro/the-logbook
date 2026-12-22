@@ -683,7 +683,7 @@ class TestOnlyTheLinesAPaymentReachesNeedAccounts:
         # the estimate, the excess still goes to the grant line.
         pr = await money_pr._approved(db_session, env, money, "300")
         assert pr.cover_portion == D("0")
-        pr = await money_pr._pay(db_session, env, pr, "350")
+        pr = await money_pr._pay(db_session, env, pr, "330")
         pr.paid_at = PAID
         accounts["category"].qb_account_name = None
         await db_session.delete(accounts["mapping"])
@@ -695,8 +695,8 @@ class TestOnlyTheLinesAPaymentReachesNeedAccounts:
         )
 
         assert [r[3:6] for r in entry] == [
-            ["Grant Equipment", "350.00", ""],
-            ["Grant Checking", "", "350.00"],
+            ["Grant Equipment", "330.00", ""],
+            ["Grant Checking", "", "330.00"],
         ]
 
 

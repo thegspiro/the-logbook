@@ -7,6 +7,7 @@ assignments, checkouts, maintenance, and reporting.
 
 import copy
 import json
+from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from io import BytesIO
@@ -37,12 +38,13 @@ from sqlalchemy import (
     select,
     update,
 )
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import load_only, selectinload
 from sqlalchemy.sql import Select
 
 from app.core.audit import log_audit_event
+from app.core.utils import generate_uuid
 from app.models.apparatus import (
     CheckItemDeployedLot,
     CheckTemplateCompartment,
@@ -67,6 +69,7 @@ from app.models.inventory import (
     InventoryLot,
     InventoryLotRecall,
     InventoryNfcScanAction,
+    InventoryStockRequest,
     InventoryVendor,
     InventoryVendorContact,
     IssuanceAllowance,
@@ -88,6 +91,7 @@ from app.models.inventory import (
     ReturnRequest,
     ReturnRequestStatus,
     ReturnRequestType,
+    StockRequestKind,
     StorageArea,
     TrackingType,
     WriteOffReason,
@@ -715,11 +719,31 @@ def overdue_checkout_clause(now: datetime) -> Any:
     )
 
 
+class StockRequestKeyReusedError(ValueError):
+    """A client sent one change's key with another change."""
+
+
+@dataclass(frozen=True)
+class _StockClaim:
+    """The key row a stock change is being made under. The id alone, since a
+    rollback inside the change expires the row itself."""
+
+    id: str
+
+
+def _line_key(idempotency_key: Optional[str], line: int) -> Optional[str]:
+    """The key of one line of a batch, from the batch's own."""
+    return f"{idempotency_key}:{line}" if idempotency_key else None
+
+
 class InventoryService:
     """Service for inventory management"""
 
     def __init__(self, db: AsyncSession):
         self.db = db
+        # Set when a stock change was a resend: nothing moved, so the endpoint
+        # has nothing new to audit or announce.
+        self.repeated_request = False
         # Per-request memo for the requestable catalog's eligibility check.
         # The service is constructed per request, so this cannot outlive the
         # caller whose rank/positions it holds.
@@ -4789,8 +4813,12 @@ class InventoryService:
         override_allowance: bool = False,
         *,
         commit: bool = True,
+        idempotency_key: Optional[str] = None,
     ) -> Tuple[Optional["ItemIssuance"], Optional[str]]:
         """Issue units from a pool-tracked item to a member.
+
+        ``idempotency_key``: a resend with a key already used answers with the
+        issuance the first one made and moves no stock (INV2-13).
 
         Enforces the member's per-category issuance allowance (e.g. "3 polos
         per year") unless *override_allowance* is set, which lets a
@@ -4798,6 +4826,43 @@ class InventoryService:
 
         ``commit=False`` behaves as on :meth:`assign_item_to_user`.
         """
+        try:
+            claim, prior = await self._claim_stock_request(
+                organization_id, StockRequestKind.POOL_ISSUE, idempotency_key, item_id
+            )
+        except StockRequestKeyReusedError as e:
+            return None, str(e)
+        if prior is not None:
+            issuance = await self._get_issuance(prior[0], organization_id)
+            return issuance, None if issuance else "Issuance record not found"
+        issuance, error = await self._issue_from_pool(
+            item_id,
+            user_id,
+            organization_id,
+            issued_by,
+            quantity,
+            reason,
+            override_allowance,
+            commit=commit,
+            claim=claim,
+        )
+        if error:
+            await self._release_stock_request(claim)
+        return issuance, error
+
+    async def _issue_from_pool(
+        self,
+        item_id: UUID,
+        user_id: UUID,
+        organization_id: UUID | str,
+        issued_by: UUID | str,
+        quantity: int,
+        reason: Optional[str],
+        override_allowance: bool,
+        *,
+        commit: bool,
+        claim: Optional[_StockClaim],
+    ) -> Tuple[Optional["ItemIssuance"], Optional[str]]:
         try:
             # Lock the item row to prevent concurrent issuance race
             # conditions. _get_item_locked, not an inline SELECT: see
@@ -4883,6 +4948,7 @@ class InventoryService:
 
             # Create issuance record
             issuance = ItemIssuance(
+                id=generate_uuid(),
                 organization_id=organization_id,
                 item_id=item_id,
                 user_id=user_id,
@@ -4897,6 +4963,7 @@ class InventoryService:
                 lot_allocations=allocations or None,
             )
             self.db.add(issuance)
+            await self._settle_stock_request(claim, [str(issuance.id)])
 
             # Queue notification
             await self._queue_inventory_notification(
@@ -4920,6 +4987,112 @@ class InventoryService:
             await self.db.rollback()
             return None, str(e)
 
+    async def _get_issuance(
+        self, issuance_id: str, organization_id: UUID | str
+    ) -> Optional[ItemIssuance]:
+        return (
+            await self.db.execute(
+                select(ItemIssuance).where(
+                    ItemIssuance.id == issuance_id,
+                    ItemIssuance.organization_id == str(organization_id),
+                )
+            )
+        ).scalar_one_or_none()
+
+    async def _claim_stock_request(
+        self,
+        organization_id: UUID | str,
+        kind: StockRequestKind,
+        idempotency_key: Optional[str],
+        target_id: Any = None,
+    ) -> Tuple[Optional[_StockClaim], Optional[List[str]]]:
+        """Take a client's key for one stock change (INV2-13).
+
+        Returns ``(claim, None)`` when the change is to be made, or ``(None,
+        ids)`` with what the first request made when this is a resend. Without
+        a key, ``(None, None)``: an internal caller that cannot be resent.
+
+        The key is inserted before anything is read, rather than looked up: two
+        copies arriving together would both find nothing, and a locking lookup
+        of a missing key takes a gap lock that deadlocks the insert. The second
+        insert waits for the first request to commit, then is refused.
+        """
+        if not idempotency_key:
+            return None, None
+        target = str(target_id) if target_id is not None else None
+        row = InventoryStockRequest(
+            id=generate_uuid(),
+            organization_id=str(organization_id),
+            kind=kind.value,
+            idempotency_key=idempotency_key,
+            target_id=target,
+        )
+        try:
+            async with self.db.begin_nested():
+                self.db.add(row)
+                await self.db.flush()
+            return _StockClaim(id=str(row.id)), None
+        except IntegrityError:
+            pass
+        # A locking read: this transaction's snapshot can predate the commit
+        # the insert just waited for.
+        first = (
+            await self.db.execute(
+                select(InventoryStockRequest)
+                .where(
+                    InventoryStockRequest.organization_id == str(organization_id),
+                    InventoryStockRequest.kind == kind.value,
+                    InventoryStockRequest.idempotency_key == idempotency_key,
+                )
+                .with_for_update()
+            )
+        ).scalar_one()
+        if first.target_id != target or not first.result_ids:
+            raise StockRequestKeyReusedError(
+                "This request key was already used for a different stock change"
+            )
+        self.repeated_request = True
+        return None, list(first.result_ids)
+
+    async def _stock_request_made(
+        self,
+        organization_id: UUID | str,
+        kind: StockRequestKind,
+        idempotency_key: Optional[str],
+    ) -> bool:
+        if not idempotency_key:
+            return False
+        found = await self.db.scalar(
+            select(InventoryStockRequest.id).where(
+                InventoryStockRequest.organization_id == str(organization_id),
+                InventoryStockRequest.kind == kind.value,
+                InventoryStockRequest.idempotency_key == idempotency_key,
+            )
+        )
+        return found is not None
+
+    async def _settle_stock_request(
+        self, claim: Optional[_StockClaim], result_ids: List[str]
+    ) -> None:
+        """Record what the change made, in the transaction that makes it."""
+        if claim is not None:
+            await self.db.execute(
+                update(InventoryStockRequest)
+                .where(InventoryStockRequest.id == claim.id)
+                .values(result_ids=result_ids)
+                .execution_options(synchronize_session=False)
+            )
+
+    async def _release_stock_request(self, claim: Optional[_StockClaim]) -> None:
+        """Give back the key of a change that was refused, so that nothing
+        committed later in this session keeps it."""
+        if claim is not None:
+            await self.db.execute(
+                delete(InventoryStockRequest)
+                .where(InventoryStockRequest.id == claim.id)
+                .execution_options(synchronize_session=False)
+            )
+
     async def return_to_pool(
         self,
         issuance_id: UUID,
@@ -4930,11 +5103,52 @@ class InventoryService:
         quantity_returned: Optional[int] = None,
         *,
         commit: bool = True,
+        idempotency_key: Optional[str] = None,
     ) -> Tuple[bool, Optional[str]]:
         """Return issued units back to the pool.
 
         ``commit=False`` behaves as on :meth:`unassign_item`.
+        ``idempotency_key``: a resend with a key already used succeeds and
+        moves no stock (INV2-13); part of an issuance stays open to return, so
+        a repeat would otherwise take back units nobody handed in.
         """
+        try:
+            claim, prior = await self._claim_stock_request(
+                organization_id,
+                StockRequestKind.POOL_RETURN,
+                idempotency_key,
+                issuance_id,
+            )
+        except StockRequestKeyReusedError as e:
+            return False, str(e)
+        if prior is not None:
+            return True, None
+        success, error = await self._return_to_pool(
+            issuance_id,
+            organization_id,
+            returned_by,
+            return_condition,
+            return_notes,
+            quantity_returned,
+            commit=commit,
+            claim=claim,
+        )
+        if error:
+            await self._release_stock_request(claim)
+        return success, error
+
+    async def _return_to_pool(
+        self,
+        issuance_id: UUID,
+        organization_id: UUID | str,
+        returned_by: UUID | str,
+        return_condition: Optional[ItemCondition],
+        return_notes: Optional[str],
+        quantity_returned: Optional[int],
+        *,
+        commit: bool,
+        claim: Optional[_StockClaim],
+    ) -> Tuple[bool, Optional[str]]:
         try:
             # item_id is immutable on an issuance once created, so a plain,
             # unlocked read of it is safe -- it exists only to say which item
@@ -5062,6 +5276,8 @@ class InventoryService:
                 quantity=qty,
                 performed_by=returned_by,
             )
+
+            await self._settle_stock_request(claim, [str(issuance.id)])
 
             if not commit:
                 return True, None
@@ -6776,11 +6992,13 @@ class InventoryService:
         performed_by: UUID | str,
         items: List[Dict[str, Any]],
         reason: Optional[str] = None,
+        idempotency_key: Optional[str] = None,
     ) -> Dict[str, Any]:
         """
         Distribute scanned items using the explicitly requested operation for
         individual gear. Quantity-tracked stock always follows pool issuance
-        policy, independently of the requested duration.
+        policy, independently of the requested duration. Each line has a key of
+        its own, so a resend of the batch issues no pool units twice.
 
         Returns a summary with per-item results.
         """
@@ -6788,7 +7006,7 @@ class InventoryService:
         successful = 0
         failed = 0
 
-        for scan in items:
+        for line, scan in enumerate(items):
             code = scan["code"]
             quantity = scan.get("quantity", 1)
             scan_item_id = scan.get("item_id")
@@ -6823,6 +7041,7 @@ class InventoryService:
                         issued_by=performed_by,
                         quantity=quantity,
                         reason=reason,
+                        idempotency_key=_line_key(idempotency_key, line),
                     )
                     results.append(
                         self._batch_result(code, item, "issued", not err, err)
@@ -7166,18 +7385,22 @@ class InventoryService:
         performed_by: UUID | str,
         items: List[Dict[str, Any]],
         notes: Optional[str] = None,
+        idempotency_key: Optional[str] = None,
     ) -> Dict[str, Any]:
         """
         Process a batch of scanned items being returned by a member.
         Determines the correct return operation (unassign, check-in,
         or pool return) based on how the item is currently held.
+
+        Each line has a key of its own, so a resend of the batch takes no
+        pool units back twice.
         """
         results = []
         successful = 0
         failed = 0
         user_id_str = str(user_id)
 
-        for scan in items:
+        for line, scan in enumerate(items):
             code = scan["code"]
             condition_str = scan.get("return_condition", "good")
             damage_notes = scan.get("damage_notes")
@@ -7287,6 +7510,19 @@ class InventoryService:
                 # the order backwards. A stale id is caught by
                 # return_to_pool's own locked re-check.
                 if item.tracking_type == TrackingType.POOL:
+                    # Asked before choosing the issuance: the first send may
+                    # have closed it, and a resend must not fall through to
+                    # the member's next one.
+                    if await self._stock_request_made(
+                        organization_id,
+                        StockRequestKind.POOL_RETURN,
+                        _line_key(idempotency_key, line),
+                    ):
+                        results.append(
+                            self._batch_result(code, item, "returned_to_pool", True)
+                        )
+                        successful += 1
+                        continue
                     issuance_result = await self.db.execute(
                         select(ItemIssuance)
                         .where(
@@ -7307,6 +7543,7 @@ class InventoryService:
                             return_condition=condition,
                             return_notes=damage_notes or notes,
                             quantity_returned=quantity,
+                            idempotency_key=_line_key(idempotency_key, line),
                         )
                         results.append(
                             self._batch_result(
@@ -8456,10 +8693,15 @@ class InventoryService:
         targets: List[Dict[str, Any]],
         organization_id: UUID | str,
         issued_by: UUID | str,
+        idempotency_key: Optional[str] = None,
     ) -> List[Dict[str, Any]]:
-        """Issue a pool item to multiple members at once."""
+        """Issue a pool item to multiple members at once.
+
+        Each member is their own change with a key of their own, so a resend
+        completes the ones that failed and repeats none that went through.
+        """
         results = []
-        for target in targets:
+        for line, target in enumerate(targets):
             user_id = target["user_id"]
             qty = target.get("quantity", 1)
             reason = target.get("issue_reason")
@@ -8471,6 +8713,7 @@ class InventoryService:
                 issued_by=issued_by,
                 quantity=qty,
                 reason=reason,
+                idempotency_key=_line_key(idempotency_key, line),
             )
             if error:
                 results.append({"user_id": user_id, "success": False, "error": error})
@@ -10312,18 +10555,28 @@ class InventoryService:
         data: Dict[str, Any],
         created_by: Optional[str] = None,
         required_item_types: Optional[Iterable[ItemType]] = None,
+        idempotency_key: Optional[str] = None,
     ) -> Optional[InventoryLot]:
         """Add a ready-stock lot to an item.
 
         ``required_item_types``: see ``_items_in_domain_locked``; a miss
         returns ``None``, the same as an unknown item.
+        ``idempotency_key``: a resend answers with the lot already added.
         """
+        claim, prior = await self._claim_stock_request(
+            organization_id, StockRequestKind.DELIVERY, idempotency_key, item_id
+        )
+        if prior is not None:
+            lots = await self._lots_by_ids(prior, organization_id)
+            return lots[0] if lots else None
         if required_item_types is not None and not await self._items_in_domain_locked(
             [item_id], organization_id, required_item_types
         ):
+            await self._release_stock_request(claim)
             return None
         item = await self._get_item(item_id, organization_id)
         if not item:
+            await self._release_stock_request(claim)
             return None
 
         await self._carry_forward_column_stock(
@@ -10331,15 +10584,36 @@ class InventoryService:
         )
 
         lot = InventoryLot(
+            id=generate_uuid(),
             organization_id=organization_id,
             inventory_item_id=item_id,
             created_by=created_by,
             **data,
         )
         self.db.add(lot)
+        await self._settle_stock_request(claim, [str(lot.id)])
         await self.db.commit()
         await self.db.refresh(lot)
         return lot
+
+    async def _lots_by_ids(
+        self, lot_ids: List[str], organization_id: str
+    ) -> List[InventoryLot]:
+        """The lots a delivery made, in its order; one since deleted is left out."""
+        rows = (
+            (
+                await self.db.execute(
+                    select(InventoryLot).where(
+                        InventoryLot.id.in_(lot_ids),
+                        InventoryLot.organization_id == organization_id,
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        by_id = {str(lot.id): lot for lot in rows}
+        return [by_id[lot_id] for lot_id in lot_ids if lot_id in by_id]
 
     async def add_lots_bulk(
         self,
@@ -10347,6 +10621,7 @@ class InventoryService:
         entries: List[Dict[str, Any]],
         created_by: Optional[str] = None,
         required_item_types: Optional[Iterable[ItemType]] = None,
+        idempotency_key: Optional[str] = None,
     ) -> List[InventoryLot]:
         """Record a whole delivery at once — one lot per item line.
 
@@ -10362,10 +10637,18 @@ class InventoryService:
 
         All or nothing. A partially-applied delivery is worse than a rejected
         one: the officer has no way to tell which lines landed, and re-entering
-        the shipment would double-count whatever did.
+        the shipment would double-count whatever did. A resend with the same
+        ``idempotency_key`` answers with the lots already received.
         """
         if not entries:
             return []
+        # Every refusal below raises, which ends the request and rolls the
+        # claim back with it.
+        claim, prior = await self._claim_stock_request(
+            organization_id, StockRequestKind.DELIVERY, idempotency_key
+        )
+        if prior is not None:
+            return await self._lots_by_ids(prior, organization_id)
 
         # XC-1: every inventory_item_id here is client-supplied. Resolve them
         # in one org-scoped query rather than trusting the ids — an unchecked
@@ -10397,6 +10680,7 @@ class InventoryService:
         for entry in entries:
             data = {k: v for k, v in entry.items() if k != "inventory_item_id"}
             lot = InventoryLot(
+                id=generate_uuid(),
                 organization_id=organization_id,
                 inventory_item_id=str(entry["inventory_item_id"]),
                 created_by=created_by,
@@ -10404,6 +10688,7 @@ class InventoryService:
             )
             self.db.add(lot)
             lots.append(lot)
+        await self._settle_stock_request(claim, [str(lot.id) for lot in lots])
 
         await self.db.commit()
         for lot in lots:
@@ -12278,16 +12563,43 @@ class InventoryService:
         organization_id: UUID | str,
         issued_by: UUID,
         selections: Optional[Dict[str, str]] = None,
-    ) -> Tuple[Optional[List[ItemIssuance | ItemAssignment]], Optional[str]]:
+        idempotency_key: Optional[str] = None,
+    ) -> Tuple[int, Optional[str]]:
         """Issue all items in a kit to a member. A deleted kit is not found.
 
         ``selections`` maps a line id to the row the quartermaster chose for
         it, which must be a size of that line's own product. A size-selectable
         line with no selection falls back to the member's recorded size, then
-        to the row stored on the line -- the behaviour callers had before
-        sizes were resolved, so an API client that sends no body is unchanged
-        apart from now getting the member's size where one is on file.
+        to the row stored on the line.
+
+        Returns how many items were issued. A resend with the same
+        ``idempotency_key`` answers with the first one's count.
         """
+        try:
+            claim, prior = await self._claim_stock_request(
+                organization_id, StockRequestKind.KIT_ISSUE, idempotency_key, kit_id
+            )
+        except StockRequestKeyReusedError as e:
+            return 0, str(e)
+        if prior is not None:
+            return len(prior), None
+        issuances, error = await self._issue_kit_to_member(
+            kit_id, user_id, organization_id, issued_by, selections, claim
+        )
+        if error or issuances is None:
+            await self._release_stock_request(claim)
+            return 0, error or "The kit could not be issued"
+        return len(issuances), None
+
+    async def _issue_kit_to_member(
+        self,
+        kit_id: UUID,
+        user_id: UUID,
+        organization_id: UUID | str,
+        issued_by: UUID,
+        selections: Optional[Dict[str, str]],
+        claim: Optional[_StockClaim],
+    ) -> Tuple[Optional[List[ItemIssuance | ItemAssignment]], Optional[str]]:
         try:
             kit = await self.get_equipment_kit_by_id(
                 kit_id, organization_id, active_only=True
@@ -12390,6 +12702,7 @@ class InventoryService:
                 if result:
                     issuances.append(result)
 
+            await self._settle_stock_request(claim, [str(row.id) for row in issuances])
             await self.db.commit()
             return issuances, None
         except Exception as e:

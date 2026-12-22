@@ -2618,21 +2618,6 @@ A calendar month is "waived" if the leave covers **15 or more days** of that mon
 **Recommended crontab**:
 
 ```
-
-#### Equipment Request: The Member Was Not Told It Was Decided
-
-**Symptoms**: A quartermaster approved, declined or issued a member's request on **Inventory Administration → Gear Requests**, but the member says nothing arrived.
-
-Since 2026-09-28 each decision sends the member a bell entry linking to **My Issued Gear**, a web push if push is configured, and an email (never a text). The request's status and the quartermaster's note are always visible on **My Issued Gear → My Requests**, whatever else fails.
-
-**Causes and checks, in order**:
-
-1. **The department turned the notice off.** Under **Notifications → Notification Rules**, an **Equipment Request Update** rule that is switched off stops the bell entry, push and email together. With no rule it is on.
-2. **The member is inactive, or has no email address** — inactive members are skipped entirely; no address means no email.
-3. **The member turned the email off.** **Equipment and inventory updates**, or the master **Email Notifications** switch, under **My Account → Notifications** stops the email only; the bell entry still arrives. A department can make it required under **Administration → Forms & Comms → Member Emails & Texts**.
-4. **It was approved with Approve & fulfill now.** That path says nothing at approval; the member hears once, when the item is issued. If the fulfil dialog was abandoned, the member hears nothing until the request is fulfilled.
-5. **Email is not working** — check the email configuration and the backend log.
-6. **The API restarted at the wrong moment.** The notice runs after the response, inside the API process, and is not retried; if the process stopped in between, that notice is lost.
 # Daily at 6:00 AM — cert expiration alerts
 0 6 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=cert_expiration_alerts
 
@@ -2650,6 +2635,9 @@ Since 2026-09-28 each decision sends the member a bell entry linking to **My Iss
 
 # Every 15 minutes — publish & escalate scheduled department messages
 */15 * * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=publish_scheduled_messages
+
+# Hourly at :55 — scheduled reports to anyone the first send did not reach
+55 * * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=saved_report_retries
 ```
 
 > **Note:** Department messages scheduled for a future time are published by the
@@ -2670,6 +2658,21 @@ Since 2026-09-28 each decision sends the member a bell entry linking to **My Iss
 **Manual trigger**: Any task can be run on-demand via the same endpoint.
 
 **View tasks**: `GET /api/v1/scheduled/tasks` lists all tasks with their schedules.
+
+#### Equipment Request: The Member Was Not Told It Was Decided
+
+**Symptoms**: A quartermaster approved, declined or issued a member's request on **Inventory Administration → Gear Requests**, but the member says nothing arrived.
+
+Since 2026-09-28 each decision sends the member a bell entry linking to **My Issued Gear**, a web push if push is configured, and an email (never a text). The request's status and the quartermaster's note are always visible on **My Issued Gear → My Requests**, whatever else fails.
+
+**Causes and checks, in order**:
+
+1. **The department turned the notice off.** Under **Notifications → Notification Rules**, an **Equipment Request Update** rule that is switched off stops the bell entry, push and email together. With no rule it is on.
+2. **The member is inactive, or has no email address** — inactive members are skipped entirely; no address means no email.
+3. **The member turned the email off.** **Equipment and inventory updates**, or the master **Email Notifications** switch, under **My Account → Notifications** stops the email only; the bell entry still arrives. A department can make it required under **Administration → Forms & Comms → Member Emails & Texts**.
+4. **It was approved with Approve & fulfill now.** That path says nothing at approval; the member hears once, when the item is issued. If the fulfil dialog was abandoned, the member hears nothing until the request is fulfilled.
+5. **Email is not working** — check the email configuration and the backend log.
+6. **The API restarted at the wrong moment.** The notice runs after the response, inside the API process, and is not retried; if the process stopped in between, that notice is lost.
 
 #### Membership: Editing Tier Requirements
 

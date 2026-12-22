@@ -2759,6 +2759,50 @@ class ReorderReceipt(Base):
     )
 
 
+class StockRequestKind(str, enum.Enum):
+    """What a stock request did; one key may be used once for each."""
+
+    DELIVERY = "delivery"
+    POOL_ISSUE = "pool_issue"
+    POOL_RETURN = "pool_return"
+    KIT_ISSUE = "kit_issue"
+
+
+class InventoryStockRequest(Base):
+    """The client's key for one stock change, so a resend applies it once.
+
+    A delivery, a pool issue or a partial return whose answer was lost is sent
+    again with the same key, and the unique constraint is what stops the second
+    one from moving stock (owner decision INV2-13; the shape ReorderReceipt
+    gives a reorder's receipts). Committed with the change itself, so a request
+    that was refused leaves no row and can be corrected and resent.
+    """
+
+    __tablename__ = "inventory_stock_requests"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    organization_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
+    )
+    kind: Mapped[str] = mapped_column(String(20), nullable=False)
+    idempotency_key: Mapped[str] = mapped_column(String(100), nullable=False)
+    # What the request was about: the item, the issuance or the kit. NULL for a
+    # delivery of several items.
+    target_id: Mapped[Optional[str]] = mapped_column(String(36), nullable=True)
+    # The rows it made, for answering a resend as the first was answered.
+    result_ids: Mapped[Optional[list[str]]] = mapped_column(JSON, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    __table_args__ = (
+        UniqueConstraint(
+            "organization_id",
+            "kind",
+            "idempotency_key",
+            name="uq_inventory_stock_request_key",
+        ),
+    )
+
+
 # ============================================
 # Variant Group & Kit Models
 # ============================================

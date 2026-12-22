@@ -857,7 +857,7 @@ export interface ScheduledEmail {
   bcc_emails?: string[];
   context: Record<string, unknown>;
   scheduled_at: string;
-  status: 'pending' | 'sent' | 'failed' | 'cancelled';
+  status: 'pending' | 'sending' | 'sent' | 'failed' | 'cancelled';
   sent_at?: string;
   error_message?: string;
   created_by?: string;

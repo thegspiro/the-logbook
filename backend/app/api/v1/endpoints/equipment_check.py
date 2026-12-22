@@ -27,6 +27,7 @@ from app.core.database import get_db
 from app.core.utils import safe_error_detail
 from app.models.training import ShiftEquipmentCheck, ShiftEquipmentCheckItem
 from app.models.user import Organization, User
+from app.schemas.column_bounds import INT32_MAX
 from app.schemas.equipment_check import (
     ApparatusInventoryResponse,
     AutoLinkResponse,
@@ -184,6 +185,13 @@ async def list_templates(
 )
 async def get_template(
     template_id: str,
+    revision: int | None = Query(
+        None,
+        ge=1,
+        le=INT32_MAX,
+        description="Return the checklist as it was at this content revision, "
+        "to resume a check that was started on it.",
+    ),
     db: AsyncSession = Depends(get_db),
     # EC-7: view OR submit (see get_shift_checklists). This is the endpoint the
     # check form itself loads — the member taps "Start Check" on a checklist
@@ -211,6 +219,17 @@ async def get_template(
         visible_positions = await service.get_user_check_positions(
             str(current_user.id), str(current_user.organization_id)
         )
+    if revision is not None:
+        started_on = await service.get_template_revision(
+            template_id,
+            str(current_user.organization_id),
+            revision,
+            visible_positions=visible_positions,
+            submitter_user_id=str(current_user.id),
+        )
+        if not started_on:
+            raise HTTPException(status_code=404, detail="Template not found")
+        return started_on
     template = await service.get_template(
         template_id,
         current_user.organization_id,
@@ -1227,6 +1246,7 @@ async def get_my_checklists(
                 "checkId": (
                     check.id if check and check.overall_status == "incomplete" else None
                 ),
+                "templateRevision": check.template_revision if check else None,
             }
         )
 

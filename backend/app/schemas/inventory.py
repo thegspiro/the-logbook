@@ -1002,7 +1002,21 @@ class InventoryLotBase(BaseModel):
     notes: Optional[FreeText] = None
 
 
-class InventoryLotCreate(InventoryLotBase):
+class StockRequestKey(BaseModel):
+    """The key a client repeats when it resends the same stock change.
+
+    64 characters, not the column's 100: a batch adds each line's number.
+    """
+
+    idempotency_key: str = Field(
+        ...,
+        min_length=1,
+        max_length=64,
+        description="Unique per change; a resend with the same key applies once",
+    )
+
+
+class InventoryLotCreate(StockRequestKey, InventoryLotBase):
     """Schema for adding a stock lot to an item."""
 
 
@@ -1016,7 +1030,7 @@ class InventoryLotBulkEntry(InventoryLotBase):
     quantity: int = Field(..., ge=1, le=INT32_MAX)
 
 
-class InventoryLotBulkCreate(BaseModel):
+class InventoryLotBulkCreate(StockRequestKey):
     """A whole delivery entered at once, one lot per item line."""
 
     entries: List[InventoryLotBulkEntry] = Field(..., min_length=1, max_length=200)
@@ -1144,7 +1158,7 @@ class UnassignItemRequest(BaseModel):
 # ============================================
 
 
-class ItemIssuanceCreate(BaseModel):
+class ItemIssuanceCreate(StockRequestKey):
     """Schema for issuing units from a pool item to a member"""
 
     user_id: UUID
@@ -1158,7 +1172,7 @@ class ItemIssuanceCreate(BaseModel):
     )
 
 
-class ItemIssuanceReturnRequest(BaseModel):
+class ItemIssuanceReturnRequest(StockRequestKey):
     """Schema for returning issued units back to the pool"""
 
     return_condition: Optional[ReturnConditionLiteral] = None
@@ -1748,7 +1762,7 @@ class BatchScanItem(BaseModel):
         return self
 
 
-class DistributeItemsRequest(BaseModel):
+class DistributeItemsRequest(StockRequestKey):
     """Request to distribute multiple scanned items to a member at once."""
 
     user_id: UUID
@@ -1831,7 +1845,7 @@ class BatchReturnItem(BaseModel):
     )
 
 
-class BatchReturnRequest(BaseModel):
+class BatchReturnRequest(StockRequestKey):
     """Request to return multiple scanned items from a member at once"""
 
     user_id: UUID
@@ -2440,7 +2454,7 @@ class BulkIssuanceTarget(BaseModel):
     issue_reason: Optional[FreeText] = None
 
 
-class BulkIssuanceRequest(BaseModel):
+class BulkIssuanceRequest(StockRequestKey):
     """Issue a pool item to multiple members at once."""
 
     targets: List[BulkIssuanceTarget] = Field(
@@ -2963,7 +2977,7 @@ class KitIssuePlanResponse(BaseModel):
     lines: List[KitIssuePlanLine] = []
 
 
-class KitIssueRequest(BaseModel):
+class KitIssueRequest(StockRequestKey):
     """Optional quartermaster size choices when issuing a kit.
 
     Maps a kit line id to the inventory row chosen for it. Lines left out use

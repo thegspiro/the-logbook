@@ -7,6 +7,7 @@ import {
   EQUIPMENT_CHECK_DRAFT_RETENTION_MS,
   loadEquipmentCheckDraft,
   saveEquipmentCheckDraft,
+  startedDraftRevision,
   type EquipmentCheckDraftIdentity,
 } from './equipmentCheckDrafts';
 
@@ -164,5 +165,24 @@ describe('equipment-check drafts', () => {
 
     expect(await clearAllEquipmentCheckDrafts()).toBe(2);
     expect(await loadEquipmentCheckDraft(base)).toBeNull();
+  });
+
+  // EC2-24: a check begun on the device reopens on the version it began on.
+  describe('startedDraftRevision', () => {
+    it('is the revision of the unfinished answers', async () => {
+      await saveEquipmentCheckDraft({ ...base, templateRevision: '4' }, { answer: 'pass' });
+
+      expect(await startedDraftRevision(base)).toBe(4);
+    });
+
+    it('is nothing when no check was begun', async () => {
+      expect(await startedDraftRevision(base)).toBeUndefined();
+    });
+
+    it('is nothing when the draft names no revision', async () => {
+      await saveEquipmentCheckDraft({ ...base, templateRevision: '' }, { answer: 'pass' });
+
+      expect(await startedDraftRevision(base)).toBeUndefined();
+    });
   });
 });

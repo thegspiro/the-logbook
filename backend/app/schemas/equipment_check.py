@@ -537,6 +537,10 @@ class ShiftEquipmentCheckCreate(BaseModel):
     """Schema for submitting an equipment check tied to a shift."""
 
     template_id: str
+    # The content_revision of the checklist the crew was shown. A check started
+    # before the checklist was edited is filed against that version. Left out,
+    # the check is judged against the checklist as it stands.
+    content_revision: Optional[int] = Field(None, ge=1, le=INT32_MAX)
     items: List[CheckItemResultSubmit] = Field(..., min_length=1)
     seals: List[CheckSealSubmit] = Field(default_factory=list)
     notes: Optional[str] = None
@@ -548,6 +552,10 @@ class StandaloneEquipmentCheckCreate(BaseModel):
     """Schema for standalone equipment check (no shift)."""
 
     template_id: str
+    # The content_revision of the checklist the crew was shown. A check started
+    # before the checklist was edited is filed against that version. Left out,
+    # the check is judged against the checklist as it stands.
+    content_revision: Optional[int] = Field(None, ge=1, le=INT32_MAX)
     apparatus_id: Optional[str] = None
     items: List[CheckItemResultSubmit] = Field(..., min_length=1)
     seals: List[CheckSealSubmit] = Field(default_factory=list)
@@ -561,6 +569,10 @@ class StandaloneEquipmentCheckCreate(BaseModel):
 class EquipmentCheckCompleteItems(BaseModel):
     """Schema for completing remaining items on an incomplete check."""
 
+    # The content_revision of the checklist the crew was shown. A check started
+    # before the checklist was edited is filed against that version. Left out,
+    # the check is judged against the checklist as it stands.
+    content_revision: Optional[int] = Field(None, ge=1, le=INT32_MAX)
     items: List[CheckItemResultSubmit] = Field(..., min_length=1)
     seals: List[CheckSealSubmit] = Field(default_factory=list)
     notes: Optional[str] = None
@@ -617,6 +629,7 @@ class ShiftEquipmentCheckResponse(UTCResponseBase):
     organization_id: str
     shift_id: Optional[str] = None
     template_id: Optional[str] = None
+    template_revision: Optional[int] = None
     check_context: str = "shift_based"
     apparatus_id: Optional[str] = None
     checked_by: Optional[str] = None

@@ -57,6 +57,7 @@ from app.schemas.minute import (
 from app.services import file_storage_service as file_storage
 from app.services.file_storage_service import StorageArea
 from app.services.minutes_election_filing import file_waiting_elections
+from app.services.quorum_service import QuorumService
 from app.services.separation_of_duties import assert_different_person
 from app.services.template_service import TemplateService
 from app.utils.agenda_items import (
@@ -1476,6 +1477,50 @@ class MinuteService:
         await self.db.commit()
         return await self.get_minutes(minutes_id, organization_id)
 
+    async def override_quorum(
+        self,
+        minutes_id: str,
+        organization_id: UUID | str,
+        actor: User,
+        *,
+        quorum_met: Optional[bool],
+        reason: Optional[str],
+    ) -> Optional[MeetingMinutes]:
+        """Record a quorum result by hand, or clear one (``quorum_met`` None).
+
+        The officer and the reason stay with the result, and approval keeps it
+        (owner decision MM6-20). Clearing returns to the calculated result.
+        """
+        from app.services.minutes_record_service import MinutesRecordService
+
+        minutes = await MinutesRecordService(self.db).lock_minutes(
+            minutes_id, organization_id
+        )
+        if minutes is None:
+            return None
+        if minutes.status == MinutesStatus.APPROVED.value:
+            raise ValueError(
+                "Approved minutes are locked. Reopen them to correct the "
+                "quorum result."
+            )
+        if quorum_met is None:
+            minutes.quorum_override_reason = None
+            minutes.quorum_override_by = None
+            minutes.quorum_override_by_name = None
+            minutes.quorum_override_at = None
+        else:
+            minutes.quorum_met = quorum_met
+            minutes.quorum_override_reason = reason
+            minutes.quorum_override_by = str(actor.id)
+            minutes.quorum_override_by_name = actor.display_name[:200]
+            # Whole seconds, for the reason approval's own stamp is.
+            minutes.quorum_override_at = datetime.now(timezone.utc).replace(
+                microsecond=0
+            )
+        await QuorumService(self.db).settle(minutes, organization_id)
+        await self.db.commit()
+        return await self.get_minutes(minutes_id, organization_id, refresh=True)
+
     async def approve_minutes(
         self,
         minutes_id: str,
@@ -1532,6 +1577,10 @@ class MinuteService:
         as_amended = adoption.as_amended
         if as_amended is None:
             as_amended = await records.has_accepted_suggestions(minutes.id)
+
+        # Settled now, under the row's lock: the stored result was only as fresh
+        # as the last time somebody opened the quorum (owner decision MM6-20).
+        await QuorumService(self.db).settle(minutes, organization_id, approving=True)
 
         # Whole seconds: MySQL rounds a fractional second when it stores one,
         # MariaDB truncates, and the snapshot truncates. A value with a
