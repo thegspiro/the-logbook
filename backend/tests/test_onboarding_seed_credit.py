@@ -14,10 +14,11 @@ shared test database cannot make this test's own.
 """
 
 from types import SimpleNamespace
-from unittest.mock import MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
+from app.services.document_service import DocumentService
 from app.services.onboarding import OnboardingService
 
 pytestmark = pytest.mark.unit
@@ -55,7 +56,10 @@ async def _seeded_by(db) -> str:
         calls.append((organization_id, created_by))
         return {"categories_count": 0, "mappings_created": 0}
 
-    with patch("app.services.onboarding.seed_admin_hours_data", seed):
+    with (
+        patch("app.services.onboarding.seed_admin_hours_data", seed),
+        patch.object(DocumentService, "add_missing_system_folders", AsyncMock()),
+    ):
         await OnboardingService(db)._seed_default_data(owner_username="chief")
     assert len(calls) == 1
     assert calls[0][0] == "org-1"
