@@ -13175,7 +13175,7 @@ hide the message only for themselves.
 **The decision:** whether audiences stay as published or follow the roster,
 and whether clearing from the Dashboard is per member.
 
-✅ **Owner decision 2026-12-16: standing notices follow the roster, and the Dashboard's clear is per member.** Built 2026-12-22 (#PRNUM).
+✅ **Owner decision 2026-12-16: standing notices follow the roster, and the Dashboard's clear is per member.** Built 2026-12-22 (#5600).
 A standing notice is one marked "Keep in inbox after it is read"; every other message
 keeps the audience it was published to. The roster is read every 15 minutes.
 
@@ -13197,7 +13197,7 @@ pending, without telling them.
 **The decision:** whether a text change requires acknowledging again, and
 whether members are told when acknowledgment becomes required.
 
-✅ **Owner decision 2026-12-16: re-acknowledging is needed only when the editor ticks "ask again", and members are notified when acknowledgment becomes required.** Built 2026-12-22 (#PRNUM).
+✅ **Owner decision 2026-12-16: re-acknowledging is needed only when the editor ticks "ask again", and members are notified when acknowledgment becomes required.** Built 2026-12-22 (#5600).
 Asking again keeps the earlier acknowledgment on record. Both requests go by email and
 the in-app bell, never by text.
 
@@ -15313,7 +15313,7 @@ it.
 the campaign has never been listed (or at any time, accepting broken links),
 or keep it fixed.
 
-✅ **Owner decision 2026-12-16: a campaign's public address can be changed until the campaign is first listed.** Built 2026-12-22 (#PRNUM).
+✅ **Owner decision 2026-12-16: a campaign's public address can be changed until the campaign is first listed.** Built 2026-12-22 (#5600).
 "First listed" is when the campaign is marked for the website, Active and past its start
 date, whether or not the website itself is switched on yet. Existing campaigns marked for
 the website count as listed.
