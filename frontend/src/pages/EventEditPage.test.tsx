@@ -492,6 +492,11 @@ describe('EventEditPage', () => {
       check_in_minutes_before: 60,
       check_in_minutes_after: 15,
       require_checkout: false,
+      is_restricted: false,
+      attendance_mode: 'in_person',
+      audience_position_ids: [],
+      audience_added_member_ids: [],
+      audience_removed_member_ids: [],
     };
 
     beforeEach(() => {

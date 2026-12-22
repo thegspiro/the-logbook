@@ -58,6 +58,7 @@ import { NoticesSection } from '../event-form/sections/NoticesSection';
 import { DetailsSection } from '../event-form/sections/DetailsSection';
 import { ScheduleSection } from '../event-form/sections/ScheduleSection';
 import { LocationSection } from '../event-form/sections/LocationSection';
+import { AudienceSection } from '../event-form/sections/AudienceSection';
 import { AttendanceSection } from '../event-form/sections/AttendanceSection';
 import { RsvpSection } from '../event-form/sections/RsvpSection';
 import { CheckInSection } from '../event-form/sections/CheckInSection';
@@ -134,6 +135,8 @@ const EVENT_FIELD_STEP: Record<EventField, WizardStep> = {
   recurrence_custom_days: DETAILS,
   location: DETAILS,
   location_details: DETAILS,
+  virtual_meeting_url: DETAILS,
+  audience_position_ids: DETAILS,
   mandatory_membership_types: SETTINGS,
   rsvp_deadline: SETTINGS,
   max_attendees: SETTINGS,
@@ -1030,6 +1033,7 @@ export const TrainingEventWizard: React.FC<TrainingEventWizardProps> = ({
               />
               <hr className="border-theme-surface-border" />
               <LocationSection model={model} variant="training" />
+              <AudienceSection model={model} rule="before" />
             </>
           )}
 
