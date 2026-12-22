@@ -44,6 +44,7 @@ import type {
   ISOReadiness,
   AnnualComplianceReport,
   RecordCompleteness,
+  ReportStanding,
   ComplianceAttestation,
   ComplianceForecastAverage,
   ComplianceForecastReport,
@@ -257,7 +258,7 @@ const AnnualReportSection: React.FC = () => {
         <SummaryCard
           label="Overall Compliance"
           value={summary.overall_compliance_pct === null ? 'N/A' : `${summary.overall_compliance_pct}%`}
-          color={pctColor(summary.overall_compliance_pct)}
+          color={STANDING_COLOR[summary.overall_status]}
           icon={Shield}
         />
         <SummaryCard
@@ -511,11 +512,7 @@ const AnnualReportSection: React.FC = () => {
                       {req.members_total === 0 ? (
                         <span className="text-theme-text-muted">Not applicable</span>
                       ) : (
-                        <span
-                          className={`font-semibold ${req.compliance_pct >= 80 ? 'text-green-500' : req.compliance_pct >= 50 ? 'text-yellow-500' : 'text-red-500'}`}
-                        >
-                          {req.compliance_pct}%
-                        </span>
+                        <span className={`font-semibold ${STANDING_TEXT[req.status]}`}>{req.compliance_pct}%</span>
                       )}
                     </td>
                   </tr>
@@ -1270,8 +1267,20 @@ interface SummaryCardProps {
   icon: React.ElementType;
 }
 
-const pctColor = (pct: number | null): SummaryCardProps['color'] =>
-  pct === null ? 'muted' : pct >= 80 ? 'green' : pct >= 50 ? 'yellow' : 'red';
+const STANDING_TEXT: Record<ReportStanding, string> = {
+  compliant: 'text-green-500',
+  at_risk: 'text-yellow-500',
+  non_compliant: 'text-red-500',
+  not_applicable: 'text-theme-text-muted',
+};
+
+/** The server's own standing, so the report and the dashboard cannot disagree. */
+const STANDING_COLOR: Record<ReportStanding, NonNullable<SummaryCardProps['color']>> = {
+  compliant: 'green',
+  at_risk: 'yellow',
+  non_compliant: 'red',
+  not_applicable: 'muted',
+};
 
 const SummaryCard: React.FC<SummaryCardProps> = ({ label, value, color, icon: Icon }) => {
   const colorMap = {

@@ -895,6 +895,7 @@ export interface TrainingReport {
   records: TrainingRecord[];
   requirements_met: string[];
   requirements_pending: string[];
+  tier_exemptions_unreadable?: boolean | undefined;
 }
 
 export interface RequirementProgress {
@@ -3142,7 +3143,12 @@ export interface AnnualReportRequirement {
   members_compliant: number;
   members_total: number;
   compliance_pct: number;
+  /** At risk while any member it grades is unmet, as on the dashboard. */
+  status: ReportStanding;
 }
+
+/** A standing the server decided, against the department's own thresholds. */
+export type ReportStanding = 'compliant' | 'at_risk' | 'non_compliant' | 'not_applicable';
 
 export interface AnnualComplianceReport {
   report_type: 'annual_compliance';
@@ -3152,6 +3158,7 @@ export interface AnnualComplianceReport {
   executive_summary: {
     /** Of graded members; null when no member is graded against anything. */
     overall_compliance_pct: number | null;
+    overall_status: ReportStanding;
     total_members: number;
     /** Members at least one requirement grades — the percentage's denominator. */
     graded_members?: number;

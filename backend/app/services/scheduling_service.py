@@ -93,13 +93,12 @@ from app.services.suspension_policy import (
     load_suspension_policy,
 )
 from app.services.training_compliance import (
-    ComplianceGrading,
     CreditedHours,
-    _load_compliance_config,
     completion_window,
     counted_through,
     counts_shift_attendance,
     evaluate_member_requirement_detail,
+    load_compliance_grading,
     load_credited_shift_dates,
     member_join_date,
     requirement_as_of,
@@ -12971,9 +12970,7 @@ class SchedulingService:
         # pitfall 29). Each row here is one requirement's met or unmet, with
         # no member standing, so the profile narrows who is listed and its
         # thresholds do not apply.
-        grading = ComplianceGrading.from_config(
-            await _load_compliance_config(self.db, str(organization_id))
-        )
+        grading = await load_compliance_grading(self.db, str(organization_id))
         graded_ids: Dict[str, set] = {
             str(u.id): {
                 str(r.id)

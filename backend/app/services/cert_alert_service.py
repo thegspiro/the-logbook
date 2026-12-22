@@ -47,6 +47,7 @@ from app.services.email_service import EmailService, wrap_email_body
 from app.services.email_template_service import EmailTemplateService
 from app.services.email_theme import ACCENT_RED
 from app.services.notifications_service import NotificationsService
+from app.utils.certification_currency import not_renewed
 from app.utils.org_locks import CERT_ALERT_RUN, lock_organization_scope
 from app.utils.org_timezone import org_today, resolve_org_today
 
@@ -184,6 +185,8 @@ class CertAlertService:
             .where(TrainingRecord.expiration_date.isnot(None))
             .where(TrainingRecord.expiration_date <= cutoff)
             .where(TrainingRecord.expiration_date >= today)
+            # A renewed card's old record sends nothing (NOTIF2-13).
+            .where(not_renewed())
             # A locking read, for process_alerts: see the run lock there.
             .with_for_update()
         )
@@ -204,6 +207,7 @@ class CertAlertService:
             .where(TrainingRecord.expiration_date.isnot(None))
             .where(TrainingRecord.expiration_date < today)
             .where(TrainingRecord.escalation_sent_at.is_(None))
+            .where(not_renewed())
             # A locking read, for process_alerts: see the run lock there.
             .with_for_update()
         )

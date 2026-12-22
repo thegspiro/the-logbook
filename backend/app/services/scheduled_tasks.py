@@ -7571,8 +7571,12 @@ async def run_compliance_auto_reports(db: AsyncSession) -> Dict[str, Any]:
     """Generate and email scheduled compliance reports for all organizations.
 
     Checks each organization's compliance config for auto_report_frequency.
-    On the configured report_day_of_month, generates monthly reports.
-    On January 1st, generates yearly reports.
+    From the configured report_day_of_month to the end of the month, generates
+    the report for the period just ended if it does not exist yet: a run that
+    failed or never happened is caught up by a later one that month (owner
+    decision 2026-12-15, CS6-8). Monthly reports are due every month,
+    quarterly ones in January, April, July and October and cover the whole
+    quarter (CS8-5), and yearly ones in January.
 
     Every run first re-sends scheduled reports from the last
     ``ComplianceReportService.UNSENT_EMAIL_RETRY_DAYS`` days that were stored
@@ -7629,16 +7633,7 @@ async def run_compliance_auto_reports(db: AsyncSession) -> Dict[str, Any]:
             days_in_month = calendar.monthrange(today.year, today.month)[1]
             effective_day = min(report_day, days_in_month)
 
-            should_generate_monthly = (
-                freq in ("monthly", "quarterly") and today.day == effective_day
-            )
-            # For quarterly, only generate on quarter months
-            if freq == "quarterly" and today.month not in (1, 4, 7, 10):
-                should_generate_monthly = False
-
-            should_generate_yearly = (
-                freq == "yearly" and today.month == 1 and today.day == effective_day
-            )
+            report_day_reached = today.day >= effective_day
 
             service = ComplianceReportService(db)
 
@@ -7672,13 +7667,16 @@ async def run_compliance_auto_reports(db: AsyncSession) -> Dict[str, Any]:
                 results.append(retry_entry)
 
             due: list[tuple[str, int, Optional[int]]] = []
-            if should_generate_monthly:
-                # Generate for the previous month
-                prev_month = today.month - 1 if today.month > 1 else 12
-                prev_year = today.year if today.month > 1 else today.year - 1
-                due.append(("monthly", prev_year, prev_month))
-            if should_generate_yearly:
-                due.append(("yearly", today.year - 1, None))
+            # The period just ended; a quarter's is named by its last month.
+            prev_month = today.month - 1 if today.month > 1 else 12
+            prev_year = today.year if today.month > 1 else today.year - 1
+            if report_day_reached:
+                if freq == "monthly":
+                    due.append(("monthly", prev_year, prev_month))
+                elif freq == "quarterly" and today.month in (1, 4, 7, 10):
+                    due.append(("quarterly", prev_year, prev_month))
+                elif freq == "yearly" and today.month == 1:
+                    due.append(("yearly", today.year - 1, None))
 
             for report_type, year, month in due:
                 period = f"{year}-{month:02d}" if month else str(year)

@@ -75,6 +75,7 @@ import { ReportContentDisplay } from '../../modules/scheduling/components/Report
 import { CallTypeChips } from '../../modules/scheduling/components/CallTypeChips';
 import { labelCallTypeChoices, orgCallTypeChoices } from '../../modules/scheduling/components/callTypeChoices';
 import { callTypesAreOrgSlugs, useOrgCallTypes } from '../../modules/scheduling/hooks/useCallTypeLabels';
+import { PendingSkillSignoffs } from '../../components/training/PendingSkillSignoffs';
 import { getErrorMessage } from '../../utils/errorHandling';
 import { blankToNull } from '../../utils/formValues';
 import { saveDraft, loadDraft, deleteDraft, type ShiftReportDraft } from '../../utils/shiftReportDrafts';
@@ -1718,6 +1719,7 @@ export const ShiftReportsTab: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      <PendingSkillSignoffs />
       {/* A member without training.manage has exactly one view, and a
           segmented control with one segment is a button that does nothing —
           it read as a control with no information behind it. Say what the

@@ -240,6 +240,33 @@ def _criterion_point_value(
     return DEFAULT_CRITERION_WEIGHT
 
 
+PASS_MARK_WITHOUT_POINTS = (
+    "This skill sheet has a passing percentage but no step that earns points, "
+    "so the pass mark could never fail anyone. Score at least one step, turn "
+    "on scoring for pass/fail steps, or clear the passing percentage."
+)
+
+
+def pass_mark_has_no_points(
+    sections: Any, passing_percentage: float | None, score_pass_fail: bool
+) -> bool:
+    """Whether a sheet sets a pass mark that no step can count toward.
+
+    With no point-earning step a test has no percentage, and
+    :func:`calculate_test_result` reads a missing percentage as meeting the
+    mark. Saving or publishing such a sheet is refused (owner decision CS6-3).
+    """
+    if passing_percentage is None:
+        return False
+    return not any(
+        _criterion_point_value(criterion, score_pass_fail) is not None
+        for section in (sections or [])
+        if isinstance(section, dict)
+        for criterion in (section.get("criteria") or [])
+        if isinstance(criterion, dict)
+    )
+
+
 def _criterion_deduction(criterion: dict[str, Any], score_pass_fail: bool) -> float:
     """Points this criterion takes off the total when it is failed.
 
@@ -968,6 +995,37 @@ async def apply_test_pass_to_pipeline(
                 )
     except Exception as e:  # pragma: no cover - defensive
         logger.error(f"Failed to apply skills-test pipeline progress: {e}")
+
+
+async def another_pass_credits_requirement(
+    db: AsyncSession, test: SkillTest, requirement_id: str
+) -> bool:
+    """Whether a different validated pass still credits this requirement.
+
+    Asked when *test* is voided: the requirement stays met while another
+    official, validated, non-voided pass by the same member stands (owner
+    decision CS6-9). Call it after the void has committed, so that of two
+    passes voided at once the later one sees neither.
+    """
+    from sqlalchemy import select
+
+    from app.models.skills_testing import SkillTest, SkillTestResult, SkillTestStatus
+
+    found = await db.execute(
+        select(SkillTest.id)
+        .where(
+            SkillTest.organization_id == str(test.organization_id),
+            SkillTest.candidate_id == str(test.candidate_id),
+            SkillTest.requirement_id == str(requirement_id),
+            SkillTest.id != str(test.id),
+            SkillTest.is_practice.is_(False),
+            SkillTest.status == SkillTestStatus.COMPLETED.value,
+            SkillTest.result == SkillTestResult.PASS.value,
+            SkillTest.validated_at.isnot(None),
+        )
+        .limit(1)
+    )
+    return found.first() is not None
 
 
 async def revert_test_pass_from_pipeline(

@@ -14,6 +14,7 @@ from loguru import logger
 from sqlalchemy import desc, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.models.apparatus import Apparatus, EquipmentCheckTemplate
 from app.models.call_tracking import (
@@ -52,6 +53,11 @@ from app.models.training import (
 from app.services.call_tracking_service import CallTrackingService
 from app.services.shift_eligibility_service import (
     ShiftEligibilityService,
+)
+from app.services.skill_signoff_service import (
+    PASSED,
+    PENDING,
+    named_evaluator_decision,
 )
 from app.services.training_module_config_service import (
     TrainingModuleConfigService,
@@ -1260,10 +1266,26 @@ class ShiftCompletionService:
             organization_id, trainee_id, officer_id, demonstrated, report_id
         )
         if restate and report_id:
+            # Every skill still listed, not only those counted: a pending or
+            # refused sign-off is not in ``matched`` and must survive an edit.
+            listed = await self._resolve_skill_evaluations(
+                organization_id, self._skill_names(demonstrated)
+            )
             await self._remove_stale_report_checkoffs(
-                organization_id, trainee_id, report_id, set(matched)
+                organization_id, trainee_id, report_id, set(listed.values())
             )
         return matched
+
+    @staticmethod
+    def _skill_names(skills: list) -> List[str]:
+        return [
+            (
+                s.get("skill_name", "")
+                if isinstance(s, dict)
+                else getattr(s, "skill_name", "")
+            )
+            for s in skills
+        ]
 
     async def _remove_stale_report_checkoffs(
         self,
@@ -1309,33 +1331,34 @@ class ShiftCompletionService:
         if not demonstrated:
             return []
 
-        names = [
-            (
-                s.get("skill_name", "")
-                if isinstance(s, dict)
-                else getattr(s, "skill_name", "")
-            )
-            for s in demonstrated
-        ]
-        skill_map = await self._resolve_skill_evaluations(organization_id, names)
+        skill_map = await self._resolve_skill_evaluations(
+            organization_id, self._skill_names(demonstrated)
+        )
         if not skill_map:
             return []
 
-        already_signed_off: set = set()
+        may_sign = await self._skills_officer_may_sign(
+            organization_id, officer_id, set(skill_map.values())
+        )
+
+        # This report's earlier sign-offs, by skill: each keeps the status it
+        # has, which a named evaluator may since have decided.
+        already_recorded: Dict[str, str] = {}
         if report_id:
             prior = await self.db.execute(
                 select(
                     SkillCheckoff.skill_evaluation_id,
                     SkillCheckoff.evaluation_results,
+                    SkillCheckoff.status,
                 ).where(
                     SkillCheckoff.organization_id == str(organization_id),
                     SkillCheckoff.user_id == trainee_id,
                     SkillCheckoff.skill_evaluation_id.in_(set(skill_map.values())),
                 )
             )
-            already_signed_off = {
-                str(eval_id)
-                for eval_id, results in prior.all()
+            already_recorded = {
+                str(eval_id): str(status)
+                for eval_id, results, status in prior.all()
                 if isinstance(results, dict)
                 and results.get(SHIFT_REPORT_CHECKOFF_KEY) == str(report_id)
             }
@@ -1365,17 +1388,21 @@ class ShiftCompletionService:
             eval_id = skill_map.get(name.lower())
             if not eval_id:
                 continue
-            matched_ids.append(eval_id)
-            if eval_id in already_signed_off:
+            if eval_id in already_recorded:
+                if already_recorded[eval_id] == PASSED:
+                    matched_ids.append(eval_id)
                 continue
-            already_signed_off.add(eval_id)
+            status = PASSED if eval_id in may_sign else PENDING
+            already_recorded[eval_id] = status
+            if status == PASSED:
+                matched_ids.append(eval_id)
 
             checkoff = SkillCheckoff(
                 organization_id=str(organization_id),
                 user_id=trainee_id,
                 skill_evaluation_id=eval_id,
                 evaluator_id=str(officer_id) if officer_id else None,
-                status="passed",
+                status=status,
                 score=float(score) if score is not None else None,
                 notes=comment or notes or None,
                 evaluation_results=(
@@ -1383,6 +1410,10 @@ class ShiftCompletionService:
                 ),
             )
             self.db.add(checkoff)
+            if status == PENDING:
+                # From outside the skill's evaluator list: recorded, and worth
+                # nothing until a named evaluator confirms it.
+                continue
 
             await self._update_member_competency(
                 organization_id=organization_id,
@@ -1393,6 +1424,47 @@ class ShiftCompletionService:
             )
 
         return matched_ids
+
+    async def _skills_officer_may_sign(
+        self,
+        organization_id: UUID | str,
+        officer_id: UUID | str | None,
+        skill_ids: set,
+    ) -> set:
+        """Those of ``skill_ids`` the filing officer may sign off.
+
+        A skill that names no evaluators is signed off by whoever files the
+        report. A filing officer whose account is gone is on nobody's list.
+        """
+        from app.models.user import User
+
+        skills = (
+            await self.db.scalars(
+                select(SkillEvaluation).where(
+                    SkillEvaluation.id.in_(skill_ids),
+                    SkillEvaluation.organization_id == str(organization_id),
+                )
+            )
+        ).all()
+        officer = None
+        if officer_id and any(skill.allowed_evaluators for skill in skills):
+            officer = await self.db.scalar(
+                select(User)
+                .options(selectinload(User.positions))
+                .where(
+                    User.id == str(officer_id),
+                    User.organization_id == str(organization_id),
+                )
+            )
+        allowed = set()
+        for skill in skills:
+            if not skill.allowed_evaluators:
+                allowed.add(str(skill.id))
+            elif officer is not None:
+                decision = named_evaluator_decision(skill, officer)
+                if decision is not None and decision[0]:
+                    allowed.add(str(skill.id))
+        return allowed
 
     async def _update_member_competency(
         self,

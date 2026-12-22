@@ -167,9 +167,8 @@ from app.services.file_storage_service import StoredFile
 from app.services.notifications_service import NotificationsService
 from app.services.requirement_override_service import holds_chief_position
 from app.services.training_compliance import (
-    ComplianceGrading,
-    _load_compliance_config,
     is_session_attendance,
+    load_compliance_grading,
     member_join_date,
     session_counts_for,
 )
@@ -1113,9 +1112,7 @@ class AttendanceWaiverService:
             .scalars()
             .all()
         )
-        grading = ComplianceGrading.from_config(
-            await _load_compliance_config(self.db, org_id)
-        )
+        grading = await load_compliance_grading(self.db, org_id)
         return [
             req
             for req in grading.for_member(member, requirements).requirements

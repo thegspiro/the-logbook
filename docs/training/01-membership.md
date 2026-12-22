@@ -3124,10 +3124,10 @@ _"These tiers have not been saved yet — nothing reads them until you do."_
 
 **What each tier gives its members (Show rights):**
 
-| Setting                               | What it does                                                                                                                                                                                                                                                                                                                             |
-| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Can hold elected office**           | When cleared, members at this tier cannot be nominated, accept a nomination or be added as a candidate                                                                                                                                                                                                                                   |
-| **Exempt from training requirements** | Meant to leave members at this tier ungraded for training. Today only the member's own training report follows it; the Compliance Matrix, the dashboard, the profile card and My Training still grade them _(found 2026-11-27, TR2-6; the project owner decided on 2026-12-15 to apply it everywhere members are graded, not yet built)_ |
+| Setting                               | What it does                                                                                                                                                                                              |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Can hold elected office**           | When cleared, members at this tier cannot be nominated, accept a nomination or be added as a candidate                                                                                                    |
+| **Exempt from training requirements** | Members at this tier are not graded on training requirements anywhere: the Compliance Matrix, the dashboard, the profile card, My Training and the reports show them as **Not applicable** _(2026-12-22)_ |
 
 _(2026-11-13)_ **Can vote in elections** and **Must meet a meeting-attendance
 threshold to vote** are no longer on this screen. **Show rights** opens with

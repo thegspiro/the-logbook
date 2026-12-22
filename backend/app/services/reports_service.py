@@ -56,12 +56,14 @@ from app.services.inventory_service import InventoryService
 from app.services.period_roster import members_during
 from app.services.training_compliance import (
     catch_up_deadline,
+    load_tier_exemptions,
     member_join_date,
     requirement_applies_to_user,
 )
 from app.services.training_record_source import record_sources
 from app.services.training_waiver_service import fetch_org_waivers, leave_months_in
 from app.utils.apparatus_ref import resolve_apparatus_labels
+from app.utils.certification_currency import certificate_clause, not_renewed
 from app.utils.event_queries import published_event_clause
 from app.utils.hours import (
     hours_from_minutes,
@@ -482,6 +484,7 @@ class ReportsService:
         requirements = req_result.scalars().all()
 
         requirement_breakdown = []
+        exemptions = await load_tier_exemptions(self.db, str(organization_id))
         if requirements:
             enrollments_result = await self.db.execute(
                 select(ProgramEnrollment)
@@ -526,7 +529,9 @@ class ReportsService:
                 graded = 0
                 met = 0
                 for member in population:
-                    if not requirement_applies_to_user(req, member):
+                    if not requirement_applies_to_user(
+                        req, member
+                    ) or exemptions.exempts(member, req):
                         continue
                     is_met = rid in completed_by_user.get(str(member.id), set())
                     if (
@@ -1082,6 +1087,10 @@ class ReportsService:
             .where(
                 TrainingRecord.organization_id == str(organization_id),
                 TrainingRecord.status == TrainingStatus.COMPLETED,
+                # Each member's current card per course, certificates only
+                # (owner decision 2026-12-16, RPT2-59).
+                certificate_clause(),
+                not_renewed(),
             )
             .order_by(*nulls_last_asc(TrainingRecord.expiration_date))
         )
@@ -1416,6 +1425,7 @@ class ReportsService:
         )
         requirements = req_result.scalars().all()
         req_map = {str(r.id): r for r in requirements}
+        exemptions = await load_tier_exemptions(self.db, str(organization_id))
 
         # positions eager-loaded for the per-member applicability check.
         users_result = await self.db.execute(
@@ -1495,7 +1505,9 @@ class ReportsService:
             graded = []
             upcoming_deadlines = []
             for rid, req in req_map.items():
-                if not requirement_applies_to_user(req, user):
+                if not requirement_applies_to_user(req, user) or exemptions.exempts(
+                    user, req
+                ):
                     continue
                 deadline = (
                     None

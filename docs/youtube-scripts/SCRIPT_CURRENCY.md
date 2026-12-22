@@ -632,8 +632,8 @@ Ubuntu 24.04, and no `alembic upgrade head` in the update steps.
   failed-load notice with **Try again** (#4828).
 - **04 Fire Chief, Attendance (about lines 183 and 309).** Still accurate; a
   re-shoot of the Attendance tab could show **Has a request** (#4896).
-- **04 Fire Chief, Certification Expiration (about line 1190).** Accurate,
-  but a renewed certificate's old record can still count as expired (RPT2-59).
+- **04 Fire Chief, Certification Expiration (about line 1190).** Accurate; a
+  renewed certificate's old record is no longer counted (RPT2-59).
 - **03 IT manager, Platform Analytics (about lines 1184 – 1192).** Adoption
   now counts current members only (#4844).
 - **01 Installing, bundled nginx (about lines 481 – 505).** Could add that the
@@ -803,8 +803,7 @@ summary strip.
 **Flagged, not edited:** nothing they say is wrong.
 
 - **02 First-time setup.** "Are they exempt from training" narrates the tier
-  setting correctly, but only the member's own training report honours it
-  (TR2-6, open). Hold any re-record until that is decided.
+  setting correctly, and every graded screen now follows it (TR2-6).
 - **03 IT Manager.** The last-administrator line could add that clearing the
   chief's rank is now refused too (#4751). The Historical Data Import beat
   could show **Review every unpaired seat and hours entry** (#4737).

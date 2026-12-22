@@ -778,6 +778,8 @@ async def _training_attention(ctx: MetricContext) -> list[AdminAttentionItem]:
         TrainingRecord.expiration_date.isnot(None),
         TrainingRecord.expiration_date >= ctx.today,
         TrainingRecord.expiration_date <= horizon,
+        not_renewed(),
+        held_by_current_member(ctx.organization_id),
         date_column=TrainingRecord.expiration_date,
     )
     if expiring_count:

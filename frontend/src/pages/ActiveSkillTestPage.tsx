@@ -69,6 +69,7 @@ import type {
   SectionResult,
   SkillTestStatus,
   SkillTestUpdate,
+  SkillTest,
 } from '../types/skillsTesting';
 import { attributionName } from '../utils/memberName';
 
@@ -1182,6 +1183,10 @@ function localScoringCoversServer(server: SectionResult[] | undefined, local: Se
   return true;
 }
 
+/** The scorecard and clock as one comparable value, for "has anything changed". */
+const scoringJson = (results: SectionResult[] | null | undefined, elapsedSeconds: number): string =>
+  JSON.stringify([results ?? [], elapsedSeconds]);
+
 // ==================== Main Active Test Page ====================
 
 export const ActiveSkillTestPage: React.FC = () => {
@@ -1192,6 +1197,7 @@ export const ActiveSkillTestPage: React.FC = () => {
     testLoading,
     loadTest,
     updateTest,
+    saveTestOnExit,
     completeTest,
     discardPracticeTest,
     emailTestResults,
@@ -1209,6 +1215,7 @@ export const ActiveSkillTestPage: React.FC = () => {
   const online = useOnlineStatus();
 
   const isOfficer = useAuthStore((state) => state.checkPermission('training.manage'));
+  const viewerId = useAuthStore((state) => state.user?.id);
 
   const tz = useTimezone();
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -1245,6 +1252,15 @@ export const ActiveSkillTestPage: React.FC = () => {
   // Raised by saveTest and by the draft→in_progress transition below; shown as
   // the concurrent-edit banner, which also suspends the autosave.
   const [conflict, setConflict] = useState(false);
+
+  // What the server (or this device's queue) already holds. A save is worth
+  // making only when the scorecard or the clock has moved off it: comparing
+  // against the state at mount instead made merely opening a test a change.
+  const savedScoringRef = useRef<{ testId: string; json: string } | null>(null);
+  // Saves share one version number, so they go one at a time.
+  const savingRef = useRef<Promise<void> | null>(null);
+  // Read by the exit save, which runs after this screen has let go of the test.
+  const versionRef = useRef<{ testId: string; version: number | undefined } | null>(null);
 
   // Load the test
   useEffect(() => {
@@ -1341,9 +1357,14 @@ export const ActiveSkillTestPage: React.FC = () => {
   const loadedTestId = currentTest?.id;
   const loadedElapsedSeconds = currentTest?.elapsed_seconds;
   const loadedTestStatus = currentTest?.status;
+  const viewerIsExaminer = viewerId !== undefined && viewerId === currentTest?.examiner_id;
   useEffect(() => {
     if (!loadedTestId || hydratedTimerForTestRef.current === loadedTestId) return;
     hydratedTimerForTestRef.current = loadedTestId;
+    savedScoringRef.current = {
+      testId: loadedTestId,
+      json: scoringJson(useSkillsTestingStore.getState().currentTest?.section_results, loadedElapsedSeconds ?? 0),
+    };
 
     // The running flag is read from the store rather than the render closure so
     // it stays out of the dependency list — this is a one-shot restore keyed on
@@ -1353,12 +1374,18 @@ export const ActiveSkillTestPage: React.FC = () => {
       // Only a live test is being *resumed* — opening a completed one (e.g. to
       // edit notes) restores the display, not the stopwatch, and must not mark
       // the recorded timing unverified. The server refuses the flag on
-      // non-live tests too; not sending it keeps the wire honest.
-      if (isTestLive(loadedTestStatus)) {
+      // non-live tests too; not sending it keeps the wire honest. Nor is an
+      // officer looking in from Records the examiner picking scoring back up.
+      if (isTestLive(loadedTestStatus) && viewerIsExaminer) {
         pendingResumeTestIdRef.current = loadedTestId;
       }
     }
-  }, [loadedTestId, loadedElapsedSeconds, loadedTestStatus, setActiveTestTimer]);
+  }, [loadedTestId, loadedElapsedSeconds, loadedTestStatus, viewerIsExaminer, setActiveTestTimer]);
+
+  const loadedVersion = currentTest?.version;
+  useEffect(() => {
+    if (loadedTestId) versionRef.current = { testId: loadedTestId, version: loadedVersion };
+  }, [loadedTestId, loadedVersion]);
 
   // Hydrate template sections from the API response (must be before callbacks
   // that reference it). Memoized on the raw payload so the derived progress
@@ -1554,6 +1581,11 @@ export const ActiveSkillTestPage: React.FC = () => {
   const saveTest = useCallback(
     async (updates: SkillTestUpdate) => {
       if (!currentTest) return;
+      while (savingRef.current) await savingRef.current;
+      let release: () => void = () => undefined;
+      savingRef.current = new Promise<void>((resolve) => {
+        release = resolve;
+      });
       setSaveState('saving');
       const reportingResume = pendingResumeTestIdRef.current === currentTest.id;
       try {
@@ -1564,11 +1596,16 @@ export const ActiveSkillTestPage: React.FC = () => {
         if (transitionRef.current) await transitionRef.current;
         const stored = useSkillsTestingStore.getState().currentTest;
         const version = stored?.id === currentTest.id ? stored.version : currentTest.version;
-        await updateTest(currentTest.id, {
+        const saved = await updateTest(currentTest.id, {
           ...updates,
           ...(reportingResume ? { resumed: true } : {}),
           expected_version: version,
         });
+        versionRef.current = { testId: saved.id, version: saved.version };
+        savedScoringRef.current = {
+          testId: saved.id,
+          json: scoringJson(saved.section_results, updates.elapsed_seconds ?? 0),
+        };
         if (reportingResume) pendingResumeTestIdRef.current = undefined;
         setSaveState('saved');
       } catch (err: unknown) {
@@ -1577,6 +1614,9 @@ export const ActiveSkillTestPage: React.FC = () => {
           setConflict(true);
         }
         throw err;
+      } finally {
+        savingRef.current = null;
+        release();
       }
     },
     [currentTest, updateTest]
@@ -1611,6 +1651,8 @@ export const ActiveSkillTestPage: React.FC = () => {
     setConflict(false);
     setSaveState('idle');
     await loadTest(testId);
+    const state = useSkillsTestingStore.getState();
+    savedScoringRef.current = { testId, json: scoringJson(state.currentTest?.section_results, state.activeTestTimer) };
     toast.success('Reloaded the current results');
   }, [testId, loadTest]);
 
@@ -1635,6 +1677,12 @@ export const ActiveSkillTestPage: React.FC = () => {
   const persistAutoSave = useCallback(
     async (payload: { section_results: SectionResult[]; elapsed_seconds: number }) => {
       if (!currentTest) return;
+      if (
+        savedScoringRef.current?.testId === currentTest.id &&
+        savedScoringRef.current.json === scoringJson(payload.section_results, payload.elapsed_seconds)
+      ) {
+        return;
+      }
       await saveTest(payload);
     },
     [currentTest, saveTest]
@@ -1652,6 +1700,82 @@ export const ActiveSkillTestPage: React.FC = () => {
     // on a screen already explaining why.
     enabled: currentTest != null && !reviewing && !conflict && isTestLive(currentTest.status),
   });
+
+  // Marks made since the last autosave are saved on the way out. The snapshot
+  // is taken every render because by the time the exit runs, the store may
+  // already have let go of the test.
+  const exitSnapshotRef = useRef<{ test: SkillTest; elapsed: number } | null>(null);
+  useEffect(() => {
+    const canSave = currentTest != null && !conflict && !discarding && isTestLive(currentTest.status);
+    if (canSave) exitSnapshotRef.current = { test: currentTest, elapsed: activeTestTimer };
+    // A test that finished or was discarded has nothing left to save; one that
+    // was merely unloaded keeps its snapshot for the exit below.
+    else if (currentTest != null) exitSnapshotRef.current = null;
+  }, [currentTest, activeTestTimer, conflict, discarding]);
+
+  const saveOnExit = useCallback(
+    async (keepalive: boolean) => {
+      const snapshot = exitSnapshotRef.current;
+      if (!snapshot) return;
+      const { test, elapsed } = snapshot;
+      if (!keepalive) {
+        while (savingRef.current) await savingRef.current;
+        if (transitionRef.current) await transitionRef.current;
+      } else if (savingRef.current || transitionRef.current) {
+        // One is already on its way with this version; a second would be
+        // refused as a conflict with it.
+        return;
+      }
+      const json = scoringJson(test.section_results, elapsed);
+      const held = savedScoringRef.current;
+      if (held?.testId === test.id && held.json === json) return;
+      const reportingResume = pendingResumeTestIdRef.current === test.id;
+      const known = versionRef.current;
+      const version = known?.testId === test.id ? known.version : test.version;
+      const save = saveTestOnExit(
+        test,
+        {
+          section_results: test.section_results ?? [],
+          elapsed_seconds: elapsed,
+          ...(reportingResume ? { resumed: true } : {}),
+          ...(version !== undefined ? { expected_version: version } : {}),
+        },
+        keepalive
+      );
+      const settled = save.then(
+        () => undefined,
+        () => undefined
+      );
+      savingRef.current = settled;
+      try {
+        await save;
+        savedScoringRef.current = { testId: test.id, json };
+        if (reportingResume) pendingResumeTestIdRef.current = undefined;
+      } catch (err: unknown) {
+        toast.error(getErrorMessage(err, 'The last marks on this test were not saved'));
+      } finally {
+        if (savingRef.current === settled) savingRef.current = null;
+      }
+    },
+    [saveTestOnExit]
+  );
+
+  useEffect(() => {
+    // Hiding the page is the last event a phone reliably delivers before the
+    // tab is refreshed, closed or killed.
+    const onHidden = () => {
+      if (document.visibilityState === 'hidden') void saveOnExit(true);
+    };
+    document.addEventListener('visibilitychange', onHidden);
+    return () => document.removeEventListener('visibilitychange', onHidden);
+  }, [saveOnExit]);
+
+  useEffect(() => {
+    return () => {
+      void saveOnExit(false);
+      exitSnapshotRef.current = null;
+    };
+  }, [testId, saveOnExit]);
 
   /** Stop the clock, save, and move on to the review screen. */
   const enterReview = useCallback(async () => {
@@ -1915,6 +2039,7 @@ export const ActiveSkillTestPage: React.FC = () => {
     setDiscarding(true);
     try {
       await discardPracticeTest(currentTest.id);
+      exitSnapshotRef.current = null;
       toast.success('Practice attempt discarded');
       void navigate('/training/skills-testing');
     } catch {

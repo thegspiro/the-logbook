@@ -1785,7 +1785,7 @@ full-screen, with an `sr-only` heading on each screen.
 - **Flagged for the owner** (`docs/KNOWN_LIMITATIONS.md`): TR2-33 (Shift
   Compliance and training rolling windows start on different days), TR2-34
   (reversing an approval commits partway), TR2-35 (a broken tier setting is
-  ignored without a log).
+  now logged and named on the report, 2026-12-22).
 
 **App review B22 pass 8** (#4981; `docs/app-review/compliance-skills.md`):
 
@@ -1800,9 +1800,8 @@ full-screen, with an `sr-only` heading on each screen.
   History** show a failed load with **Try again** instead of "No published
   templates found", "isn't one of yours" or "No reports generated yet"; four
   compliance officer dashboard sections gain **Try again** (CS8-F1 to F5).
-- **Flagged** (CS8-5): a **Quarterly** auto report covers the last month of
-  the quarter, not the quarter. Owner decision 2026-12-16: it will cover the
-  whole quarter; not yet built.
+- **Built 2026-12-22** (CS8-5): a **Quarterly** auto report covers the whole
+  quarter, and a missed report is caught up later that month (CS6-8).
 
 ---
 
@@ -1850,8 +1849,7 @@ is now **No sessions yet**. The API adds `excused` to the matrix cell
   day with a half-open end, as `admin_hours_service` does, not UTC.
 - **Check it yourself:** CS7-10, "Email this report to…" also sends to
   `report_email_recipients` (owner decision 2026-12-16: only the addresses
-  typed; not yet built); CS7-11, `POST /training/skills-testing/tests`
-  accepts a candidate who is not a current member.
+  typed; not yet built).
 
 ---
 
@@ -2195,16 +2193,17 @@ template may have left since.
   edit (Update, Cancel, or deleting that submission) empties the form, so the
   next Submit does not file a second copy.
 - **Member Visibility Settings.** A refused save now says why.
-- **Decided, not yet built** (TR2-5 to TR2-9, owner decisions 2026-12-15, in
+- **Built 2026-12-22** (TR2-6, TR2-7, TR2-9; owner decisions 2026-12-15): the
+  tier's "Exempt from training requirements" applies everywhere members are
+  graded (`TierExemptions` in `training_compliance.py`); a self-report any
+  active requirement would credit goes to review even under auto-approve; My
+  Training shows the newest certificate per course and the server leaves voided
+  records out.
+- **Decided, not built in this change** (TR2-5, TR2-8, in
   `docs/KNOWN_LIMITATIONS.md` → "Training — Decisions From App Review B18
   Pass 6"): remove the one-month floor on leave proration so a fully excused
-  period counts as met; apply the tier's "Exempt from training requirements"
-  everywhere members are graded; send a self-report any active requirement
-  would credit to review even under auto-approve; require a second officer
-  for an officer's own created, imported or edited record (qualifications
-  included); show the newest certificate per course on My Training and leave
-  voided records out on the server. Until built, the behaviour described
-  above stands.
+  period counts as met; require a second officer for an officer's own created,
+  imported or edited record (qualifications included).
 
 ## Certification expiry on the matrix, its CSV and printout _(2026-11-23)_
 

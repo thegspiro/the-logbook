@@ -1685,7 +1685,8 @@ the guide must be revisited when it is made.
 
 - **Tier "Exempt from training requirements"** (TR2-6). Guides 01 and 02 said
   members at the tier are not graded. Only the member's own training report
-  honours it.
+  honours it. _(2026-12-22)_ Built: the exemption now
+  applies everywhere, and both guides say so.
 - **A whole month on leave** (TR2-5). Guide 02 said it is excused in full; the
   one-month floor contradicts that for a monthly requirement and for a fully
   excused period. _(2026-12-16)_ TR2-5 and TR2-6 were decided on 2026-12-15
@@ -12367,7 +12368,7 @@ compliance screens already treat a renewal as replacing the old certificate.
 **The decision:** how two records count as the same certificate (the same
 course, or the same course name), so the alerts follow the compliance rule.
 
-✅ **Owner decision 2026-12-15: a later record supersedes an earlier one when it is for the same course, or, without a course, has the same course name,** and the superseded record's alerts stop. Recorded, not yet built.
+✅ **Owner decision 2026-12-15: a later record supersedes an earlier one when it is for the same course, or, without a course, has the same course name,** and the superseded record's alerts stop. _(Built 2026-12-22.)_ The rule is `not_renewed` / `newest_per_card` in `certification_currency.py`, read by the alerts, the expiring list, the admin hub, My Training and every report. "Later" is the later completion date, as the compliance grader picks its record. A record linked to a course and one with no course match on the course name; two different courses of one name are two certificates.
 
 ### NOTIF2-14 — Which notifications reach the lock screen
 
@@ -12781,7 +12782,7 @@ compliance at all") does not hold. The report's check also swallows any error.
 **The decision:** apply the exemption where members are graded, or remove it
 from the report and the settings screen.
 
-✅ **Owner decision 2026-12-15: apply the tier exemption everywhere members are graded.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: apply the tier exemption everywhere members are graded.** _(Built 2026-12-22.)_ `ComplianceGrading.for_member` applies it, so the matrix, dashboard, profile card, My Training and the reports agree. A member exempt from everything reads Not applicable. A tier that is exempt is also left out when an event's "Mandatory for" is filled from its requirements.
 
 ### TR2-7 — Auto-approved self-reports can satisfy requirements
 
@@ -12794,7 +12795,7 @@ reviewer involved (reproduced).
 **The decision:** route a submission to review when any active requirement
 would credit it, or accept and document that auto-approval credits.
 
-✅ **Owner decision 2026-12-15: a self-report that any active requirement would credit goes to review, even under auto-approve.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: a self-report that any active requirement would credit goes to review, even under auto-approve.** _(Built 2026-12-22.)_ Any active requirement counts, not only those that grade the member today, because the record outlives a promotion or a change of membership type.
 
 ### TR2-8 — An officer can record their own completed training
 
@@ -12834,7 +12835,7 @@ could filter on.
 **The decision:** show the newest per course in the section too, and leave
 voided records out on the server.
 
-✅ **Owner decision 2026-12-15: My Training shows the newest certificate per course, and the server leaves voided records out.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: My Training shows the newest certificate per course, and the server leaves voided records out.** _(Built 2026-12-22.)_
 
 ## Events — Decisions and Open Defects From App Review B17 Pass 6 (2026-11-26)
 
@@ -13050,7 +13051,7 @@ day ("expiring soon"); training member stats count it as expired on that day.
 
 **The decision:** which one, for both.
 
-✅ **Owner decision 2026-12-16: valid through its expiry day, everywhere.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: valid through its expiry day, everywhere.** _(Built 2026-12-22.)_
 
 ### RPT2-35 — The QR analytics tab is shown to officers who cannot open it
 
@@ -13308,7 +13309,7 @@ outcome on such a sheet can fail.
 step (at save and publish), or treat a set pass mark with no percentage as not
 met. Either one changes how existing published templates of this shape grade.
 
-✅ **Owner decision 2026-12-15: a skills sheet with a pass mark but no scored steps is refused at save and publish.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: a skills sheet with a pass mark but no scored steps is refused at save and publish.** _(Built 2026-12-22.)_ A stored sheet of this shape keeps grading as it did until its next edit or publish.
 
 ### CS6-4 — A skill's allowed evaluators are not enforced
 
@@ -13320,7 +13321,7 @@ setting is stored but nothing reads it (Pitfall #19).
 **The decision:** enforce the list on shift sign-offs (refuse, or file the
 check-off as pending), or label the setting as not in effect.
 
-✅ **Owner decision 2026-12-15: enforce the allowed-evaluator list on shift sign-offs; a sign-off from outside the list stays pending.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: enforce the allowed-evaluator list on shift sign-offs; a sign-off from outside the list stays pending.** _(Built 2026-12-22.)_ The pending sign-off gives no competency and no credit until a named evaluator answers it under Skill sign-offs waiting for an evaluator, on the Skills Evaluations tab or Shift Reports. They sign it off or record it as not met. A skill that names nobody is still signed off by whoever files the report, and nobody decides their own.
 
 ### CS6-8 — A missed monthly compliance report is never generated
 
@@ -13329,7 +13330,7 @@ fails or does not happen, the month's report is never made.
 
 **The decision:** whether a later run in the same month should catch up.
 
-✅ **Owner decision 2026-12-15: a missed monthly compliance report catches up later that month.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: a missed monthly compliance report catches up later that month.** _(Built 2026-12-22.)_ Every run from the report day to the end of the month makes the report if it does not exist. A period that keeps failing keeps one failed row.
 
 ### CS6-9 — Voiding one of two passes clears the requirement
 
@@ -13339,7 +13340,7 @@ another validated, non-voided pass for the same member and requirement exists.
 **The decision:** keep the requirement met while another skills-test pass still
 credits it.
 
-✅ **Owner decision 2026-12-15: the requirement stays met while another validated, non-voided pass still credits it.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: the requirement stays met while another validated, non-voided pass still credits it.** _(Built 2026-12-22.)_
 
 ### CS6-F3 — Opening a live test writes to it
 
@@ -13350,7 +13351,7 @@ at a test from Records changes its resume count and save time.
 **The decision:** whether only the examiner's opening counts as a resume, and
 whether autosave should wait for a real change.
 
-✅ **Owner decision 2026-12-15: only the examiner's opening counts as a resume, and autosave writes only after a real change.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: only the examiner's opening counts as a resume, and autosave writes only after a real change.** _(Built 2026-12-22.)_
 
 ### CS6-F4 — Leaving the scoring screen loses up to 30 seconds of marks
 
@@ -13359,7 +13360,7 @@ out, so marks made since the last save are lost on leaving or refreshing.
 
 **The decision:** flush on leave, or ask before leaving with unsaved marks.
 
-✅ **Owner decision 2026-12-15: the scoring screen saves unsaved marks on the way out.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: the scoring screen saves unsaved marks on the way out.** _(Built 2026-12-22.)_ It saves on leaving the screen, on switching to another test, and when the page is hidden or closed. With no signal the marks go to the device's queue.
 
 ### CS6-F9 — The annual report colours its own thresholds
 
@@ -13371,7 +13372,7 @@ of 10 met reads green here and at risk there (Pitfall #29).
 **The decision:** the server sends a status per requirement and overall, or the
 colours are dropped. Either needs a backend field.
 
-✅ **Owner decision 2026-12-15: the server sends a status per requirement and overall, matching the dashboard, and the report colours by it.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: the server sends a status per requirement and overall, matching the dashboard, and the report colours by it.** _(Built 2026-12-22.)_ Requirements read as the dashboard does: at risk while any member they grade is unmet.
 
 ### CS6-F14 — Requirements-config page permissions disagree with its endpoints
 
@@ -14152,7 +14153,7 @@ receive an enrollment-expired bell notice.
 withdraw a member's enrollments when they leave. The second changes records an
 officer may want kept.
 
-✅ **Owner decision 2026-12-15: skip members who are not current in both runs.** Enrollments are not withdrawn. Recorded, not yet built.
+✅ **Owner decision 2026-12-15: skip members who are not current in both runs.** Enrollments are not withdrawn. _(Built 2026-12-22.)_
 
 ### NOTIF2-38 — The end-of-shift summary can be sent repeatedly
 
@@ -15101,7 +15102,7 @@ quarter (a new report period, so a change to report generation and storage),
 or keep the monthly report and say on the settings screen that it covers the
 last month of the quarter.
 
-✅ **Owner decision 2026-12-16: the quarterly compliance report covers the whole quarter.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: the quarterly compliance report covers the whole quarter.** _(Built 2026-12-22.)_ A quarterly report can also be generated by hand. Reports already stored keep the month they covered.
 
 ## Compliance & Skills — Decisions From App Review B22 Pass 7 (2026-12-01)
 
@@ -15142,7 +15143,7 @@ archived member, and validating it credits their pipeline.
 **The decision:** whether creating a test refuses a candidate who is not a
 current member (`ACTIVE_ACCOUNT_STATUSES`), and whether an officer may override.
 
-✅ **Owner decision 2026-12-16: opening a skills test for a member who has left is refused, with no override.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: opening a skills test for a member who has left is refused, with no override.** _(Built 2026-12-22.)_ Practice tests are refused too, and so is a test for a member who is on leave, inactive or suspended: the picker already offered only current members.
 
 ## Finance — Decisions From App Review B20 Pass 8 (2026-12-05)
 
@@ -15746,7 +15747,7 @@ and tests pin it.
 **The decision:** keep the spec's dates, or start both from the day after, so
 that every source dates the first day out.
 
-✅ **Owner decision 2026-12-16: start from the day after, so every source dates a lapse from the first day out.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: start from the day after, so every source dates a lapse from the first day out.** _(Built 2026-12-22.)_
 
 ## Scheduling — Found by the Line-by-Line Review, Pass 10 (2026-12-15)
 
@@ -16169,7 +16170,7 @@ compliant; only the label differs.
 started), or the requirement reads as not started (or a failed state) until a
 pass, perhaps "In progress" only while an attempt is open or attempts remain.
 
-✅ **Owner decision 2026-12-16: a failed online knowledge test reads In progress while retries remain.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: a failed online knowledge test reads In progress while retries remain.** _(Built 2026-12-22.)_ In progress now means a test is being taken, is waiting for review, or can be taken again. Attempts are counted against `max_attempts` as starting one counts them: online attempts only, not a score an officer entered.
 
 ## Finance — Decisions From App Review B20 Pass 9 (2026-12-11)
 
@@ -16380,7 +16381,7 @@ exemption from the report, without a log.
 
 **The decision:** log the error and carry on, or refuse the report.
 
-✅ **Owner decision 2026-12-16: log the error and carry on: the report runs without tier exemptions and says the tiers could not be read.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: log the error and carry on: the report runs without tier exemptions and says the tiers could not be read.** _(Built 2026-12-22.)_
 
 ## Training — Decisions From App Review B18 Pass 7 (2026-12-01)
 
@@ -16409,7 +16410,7 @@ email the channel of record.
 
 **The decision:** which of these send email, with what templates.
 
-✅ **Owner decision 2026-12-15: deadline passed, recertification reset and program completed send email; enrolled and phase advanced stay in-app.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: deadline passed, recertification reset and program completed send email; enrolled and phase advanced stay in-app.** _(Built 2026-12-22.)_ All three follow the member's Training reminders email preference and are sent beside the bell notice.
 
 ### TR2-26 (MED-LOW) — A member can undo an officer's sign-off on their own requirement
 
@@ -16421,7 +16422,7 @@ reopens a completed enrollment. Only an officer can put it back.
 **The decision:** whether a member may change the status of a requirement an
 officer has already satisfied (the proposed rule: they may not).
 
-✅ **Owner decision 2026-12-15: a member may not change the status of a requirement an officer verified or waived.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: a member may not change the status of a requirement an officer verified or waived.** _(Built 2026-12-22.)_ This covers a requirement an officer marked complete as well. The same change closed a gap found on the way: a member could waive a department requirement linked to their own program, or lift a waiver on one.
 
 ### TR2-27 (LOW) — A new requirement's year defaults to this year
 
@@ -16812,7 +16813,7 @@ figures people already read.
 **The decision:** show the latest record per member and course (and count
 only certificates), or keep the full history and label it so.
 
-✅ **Owner decision 2026-12-16: the latest record per member and course, certificates only, in the report and member stats.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: the latest record per member and course, certificates only, in the report and member stats.** _(Built 2026-12-22.)_
 
 ### RPT2-60 (LOW) — The overview's average training hours mixes populations
 
