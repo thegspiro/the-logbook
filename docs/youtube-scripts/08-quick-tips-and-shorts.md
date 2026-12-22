@@ -15653,4 +15653,6 @@ approval; the members who could give it are emailed _"Second approval needed:
 {title} ({amount})"_ under _Finance duties_ (`notify_second_approval_needed`).
 It also left out the thresholds by request type and the named office;
 corrected. Names and amounts are invented. Narration scored 1.00 on all seven
-lines; the short runs 50 seconds with the end card.]**
+lines; the short runs 50 seconds with the end card. Re-rendered 2026-12-22
+after the card and the Approval Chains page were corrected to name
+reimbursement requests, which the rule and the chains already covered.]**
