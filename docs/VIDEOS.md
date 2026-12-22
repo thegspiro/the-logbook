@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-455 videos, 10 with a link.
+457 videos, 10 with a link.
 
 ## Generated so far
 
@@ -365,6 +365,8 @@ YouTube link; an empty one is still to upload.
 - [ ] `8jh-retire-dues-schedule-vertical.mp4`: Editing and Retiring a Dues Schedule
 - [ ] `8ji-fix-draft-report-vertical.mp4`: Fixing a Draft Expense Report
 - [ ] `8jj-reconcile-register-vertical.mp4`: Reconciling the Check Register with the Bank
+- [ ] `8jk-restrict-category-lines-vertical.mp4`: Who Can Charge a Category's Lines
+- [ ] `8jl-budget-vs-actual-vertical.mp4`: Budget vs Actual for a Board Meeting
 - [ ] `8k-data-export-vertical.mp4`: Download Your Whole Record
 - [ ] `8l-texts-vertical.mp4`: Not Getting Department Texts?
 - [ ] `8m-unwaive-vertical.mp4`: You Waived Dues by Mistake? Undo It
@@ -1496,6 +1498,12 @@ YouTube link; an empty one is still to upload.
   - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Raising and approving a request
 - `8jj-reconcile-register-vertical.mp4`: Reconciling the Check Register with the Bank
   - Placed in [11-finance.md](../docs/training/11-finance.md) › Reconciling the register with the bank
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Reports
+- `8jk-restrict-category-lines-vertical.mp4`: Who Can Charge a Category's Lines
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Who Can Charge a Category's Lines
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Setting up the year
+- `8jl-budget-vs-actual-vertical.mp4`: Budget vs Actual for a Board Meeting
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Running budget vs actual for a meeting
   - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Reports
 - `8k-data-export-vertical.mp4`: Download Your Whole Record
   - Placed in [Security-Privacy.md](../wiki/Security-Privacy.md) › Personal Data Export

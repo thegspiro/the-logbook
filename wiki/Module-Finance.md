@@ -99,6 +99,9 @@ request).
 <!-- video: 8ih-budget-category-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 8jk-restrict-category-lines-vertical.mp4 -->
+<!-- /video -->
+
 1. **Finance Settings → New Fiscal Year.** A year is a **draft**, **active** or
    **closed**; only one may be active at a time. The Create Fiscal Year dialog
    refuses an end date before the start date on the field _(2026-11-16)_, and
@@ -601,6 +604,9 @@ a transaction reference cannot be recorded twice.
 ## Reports
 
 <!-- video: 8jj-reconcile-register-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8jl-budget-vs-actual-vertical.mp4 -->
 <!-- /video -->
 
 **Reports** (`finance.view`) has eleven tabs, each with a CSV download and a

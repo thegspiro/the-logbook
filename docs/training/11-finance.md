@@ -424,6 +424,9 @@ sub-lines under their top-level category, with a subtotal.
 
 ### Who Can Charge a Category's Lines
 
+<!-- video: 8jk-restrict-category-lines-vertical.mp4 -->
+<!-- /video -->
+
 A category can say who may pick its budget lines on a purchase request, check request or expense report. A Quartermaster category might hold an open **Boot reimbursement** line that everyone can use and an **Officer brass** line kept for the Quartermaster and the positions they choose.
 
 In the category's settings (the pencil beside it under **Finance > Settings > Budget Categories** opens **Edit Budget Category**), **Who can charge these lines** has three choices:
@@ -2632,6 +2635,9 @@ setting only tells the report which budget to show.
 ![Screening costs for the current budget year: Expected, Booked / due and Budget, with Expected costs exceed the budget under a Medical Screenings budget; the by-month table with January marked After the year ends, not in this year's total, and a Total for the year; and the by-requirement table with each requirement's visits and cost](./images/11-38-screening-costs-report.png)
 
 ### Running budget vs actual for a meeting
+
+<!-- video: 8jl-budget-vs-actual-vertical.mp4 -->
+<!-- /video -->
 
 1. Pick the **Fiscal year** (the active year is chosen for you).
 2. Set **Through** to the date the report should stand at -- for a monthly
