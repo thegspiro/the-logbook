@@ -2543,6 +2543,9 @@ After creating a schedule, you need to generate individual dues records for each
 
 ### Member Dues Statuses
 
+<!-- video: 8kl-dues-statuses-vertical.mp4 -->
+<!-- /video -->
+
 | Status      | Description                                                                        |
 | ----------- | ---------------------------------------------------------------------------------- |
 | **Pending** | Payment is expected but not yet received                                           |
@@ -3105,6 +3108,9 @@ _(2026-12-10)_ **If the chart cannot be loaded**, the section shows _"Could not 
 ![The QuickBooks chart of accounts section shows the load failure and Try again](./images/11-34-chart-of-accounts-load-failed.png)
 
 ### Dues Payments
+
+<!-- video: 8km-dues-accounts-vertical.mp4 -->
+<!-- /video -->
 
 Dues payments go to QuickBooks too: each one is an entry that puts the money in the account it was deposited to and credits an income account.
 

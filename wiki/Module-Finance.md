@@ -651,6 +651,9 @@ or closes anything.
 <!-- video: 8kg-dues-summary-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 8kl-dues-statuses-vertical.mp4 -->
+<!-- /video -->
+
 **Finance → Dues** (`finance.manage` for every write): **New schedule** (name,
 amount, frequency, due date, grace period, late fee, fiscal year, the
 membership types it applies to), **Generate dues** for the members it applies
@@ -739,6 +742,9 @@ screening costs**. No member's name or result reaches Finance.
 <!-- /video -->
 
 <!-- video: 8kf-advance-accounts-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8km-dues-accounts-vertical.mp4 -->
 <!-- /video -->
 
 **QuickBooks Export** (`finance.manage`) produces a QuickBooks Online

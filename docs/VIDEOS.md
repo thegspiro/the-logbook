@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-482 videos, 10 with a link.
+484 videos, 10 with a link.
 
 ## Generated so far
 
@@ -393,6 +393,8 @@ YouTube link; an empty one is still to upload.
 - [ ] `8ki-budget-detail-vertical.mp4`: Reading a Budget Line's Transactions
 - [ ] `8kj-chain-steps-vertical.mp4`: Adding Steps to an Approval Chain
 - [ ] `8kk-completion-deadline-vertical.mp4`: Meeting a Reimbursement Request's Completion Deadline
+- [ ] `8kl-dues-statuses-vertical.mp4`: What a Dues Status Means
+- [ ] `8km-dues-accounts-vertical.mp4`: Sending Dues Payments to QuickBooks
 - [ ] `8l-texts-vertical.mp4`: Not Getting Department Texts?
 - [ ] `8m-unwaive-vertical.mp4`: You Waived Dues by Mistake? Undo It
 - [ ] `8n-duplicate-payment-vertical.mp4`: Recording a Dues Payment Twice Won't Charge Twice
@@ -1609,6 +1611,12 @@ YouTube link; an empty one is still to upload.
 - `8kk-completion-deadline-vertical.mp4`: Meeting a Reimbursement Request's Completion Deadline
   - Placed in [11-finance.md](../docs/training/11-finance.md) › The Completion Deadline
   - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Reimbursement requests
+- `8kl-dues-statuses-vertical.mp4`: What a Dues Status Means
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Member Dues Statuses
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Dues
+- `8km-dues-accounts-vertical.mp4`: Sending Dues Payments to QuickBooks
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Dues Payments
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › QuickBooks export
 - `8l-texts-vertical.mp4`: Not Getting Department Texts?
   - Placed in [Security-Privacy.md](../wiki/Security-Privacy.md) › Consent
   - Placed in [17-privacy-data-rights.md](../docs/training/17-privacy-data-rights.md) › Your Privacy Choices
