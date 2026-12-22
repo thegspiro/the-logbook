@@ -89,6 +89,31 @@ describe('MaintenanceListPage editing a record', () => {
     );
   });
 
+  it('keeps the system link when the facility is left blank', async () => {
+    const { user, dialog, picker } = await openEdit();
+    await user.selectOptions(picker, '');
+    await user.type(within(dialog).getByRole('textbox', { name: /^Vendor/ }), 'Door Co');
+    await user.click(within(dialog).getByRole('button', { name: 'Save Changes' }));
+
+    const body = vi.mocked(facilitiesService.updateMaintenanceRecord).mock.calls[0]?.[1];
+    expect(body).toMatchObject({ vendor: 'Door Co' });
+    expect(body).not.toHaveProperty('facility_id');
+    expect(body).not.toHaveProperty('system_id');
+  });
+
+  it('keeps the system link when the server refuses the new facility', async () => {
+    vi.mocked(facilitiesService.updateMaintenanceRecord).mockRejectedValueOnce({
+      response: { status: 422, data: { detail: [{ loc: ['body', 'facility_id'], msg: 'Not a facility' }] } },
+    });
+    const { user, dialog, picker } = await openEdit();
+    await user.selectOptions(picker, 'Station 1');
+    await user.click(within(dialog).getByRole('button', { name: 'Save Changes' }));
+
+    const resent = vi.mocked(facilitiesService.updateMaintenanceRecord).mock.calls[1]?.[1];
+    expect(resent).toBeDefined();
+    expect(resent).not.toHaveProperty('system_id');
+  });
+
   it('still offers the picker when creating', async () => {
     const user = userEvent.setup();
     renderWithRouter(<MaintenanceListPage />);

@@ -12,6 +12,7 @@ import os
 import re
 import secrets
 import tempfile
+from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 from io import BytesIO
 from types import SimpleNamespace
@@ -4112,8 +4113,14 @@ class ElectionService:
         into one ballot, and leaving it off split every sheet carrying a
         merged write-in into a ballot per row, its lower rankings counted as
         first choices (ELEC2-12).
+
+        A ballot that picked a candidate and its merged variant chose one
+        person, so the second pick is dropped rather than counted again. A
+        paper vote carries nothing to say which others share its sheet, so
+        each of those is kept. Ranked rows are left whole: the runoff count
+        already reads a repeated candidate as one preference.
         """
-        return [
+        remapped = [
             (
                 SimpleNamespace(
                     id=v.id,
@@ -4131,6 +4138,18 @@ class ElectionService:
             )
             for v in votes
         ]
+        merged = set(merge_map.values())
+        seen: set = set()
+        kept = []
+        for vote in remapped:
+            voter = vote.voter_hash or vote.voter_id
+            if voter and vote.vote_rank is None and vote.candidate_id in merged:
+                pick = (voter, vote.position, vote.candidate_id)
+                if pick in seen:
+                    continue
+                seen.add(pick)
+            kept.append(vote)
+        return kept
 
     async def get_election_results(
         self,
@@ -6102,7 +6121,11 @@ class ElectionService:
             return 0, None, "Election not found"
         if client_batch_key:
             earlier = await self._recorded_batch_for_key(
-                election_id, client_batch_key, entries, ranked_ballots or []
+                election_id,
+                client_batch_key,
+                entries,
+                ranked_ballots or [],
+                ballots_cast,
             )
             if earlier is not None:
                 return earlier
@@ -6483,6 +6506,7 @@ class ElectionService:
         client_batch_key: str,
         entries: List[Dict],
         ranked_ballots: List[Dict],
+        ballots_cast: Optional[int],
     ) -> Optional[Tuple[int, Optional[str], Optional[str]]]:
         """What to answer when this key already recorded a batch, else None.
 
@@ -6511,32 +6535,36 @@ class ElectionService:
             )
 
         rows = await self.db.execute(
-            select(Vote.candidate_id, Vote.vote_rank, func.count(Vote.id))
+            select(Vote.candidate_id, Vote.vote_rank, Vote.paper_ballot_id)
             .where(Vote.manual_batch_id == batch.id)
-            .group_by(Vote.candidate_id, Vote.vote_rank)
+            .order_by(Vote.paper_ballot_id, Vote.vote_rank)
             .with_for_update()
         )
-        stored = {(str(cid), rank): count for cid, rank, count in rows.all()}
-        sent: Dict[Tuple[str, Optional[int]], int] = {}
+        # Compared sheet by sheet: two ranked stacks can hold the same number
+        # of first, second and third places and still be different ballots. A
+        # tallied vote belongs to no sheet, so each stands alone.
+        stored: Counter[Tuple[str, ...]] = Counter()
+        sheets: Dict[str, List[str]] = {}
+        for candidate_id, rank, sheet_id in rows.all():
+            if rank is None:
+                stored["tally", str(candidate_id)] += 1
+            else:
+                sheets.setdefault(str(sheet_id), []).append(str(candidate_id))
+        stored.update(("ranked", *ranking) for ranking in sheets.values())
+        sent: Counter[Tuple[str, ...]] = Counter()
         for entry in entries:
-            key: Tuple[str, Optional[int]] = (str(entry["candidate_id"]), None)
-            sent[key] = sent.get(key, 0) + int(entry.get("count", 0))
+            sent["tally", str(entry["candidate_id"])] += int(entry.get("count", 0))
         for ballot in ranked_ballots:
-            for rank, cid in enumerate(ballot.get("rankings") or [], start=1):
-                key = (str(cid), rank)
-                sent[key] = sent.get(key, 0) + int(ballot.get("count", 0))
-        if stored != {key: count for key, count in sent.items() if count}:
+            ranking = [str(cid) for cid in ballot.get("rankings") or []]
+            sent[("ranked", *ranking)] += int(ballot.get("count", 0))
+        if stored != sent or batch.ballots_cast != ballots_cast:
             return (
                 0,
                 None,
                 "This stack was already recorded with different counts. Void "
                 "that batch first if it was wrong, then enter the stack again.",
             )
-        # One paper ballot is one row, or for a ranked race one first choice.
-        recorded = sum(
-            count for (_cid, rank), count in stored.items() if rank in (None, 1)
-        )
-        return recorded, str(batch.id), None
+        return sum(stored.values()), str(batch.id), None
 
     async def attest_manual_ballot_batch(
         self,

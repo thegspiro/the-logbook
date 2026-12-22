@@ -22,11 +22,16 @@ What each step closes, by its entry in docs/KNOWN_LIMITATIONS.md:
   the kept row has none. An extra that holds votes stays, because a vote's
   signature names its candidate: it loses its member link and is marked as
   merged into the kept row, which is how the count already treats two
-  spellings of one write-in, so its votes count for the kept candidate.
+  spellings of one write-in, so its votes count for the kept candidate. It
+  stops being an accepted candidate, so no ballot offers it again. One ballot
+  that picked both counts once; paper votes name no ballot, so a sheet that
+  picked both still counts twice, and an officer who finds one voids and
+  re-enters that batch.
 * Check results. The failing row is kept over a passing one, and an answered
   row over an unanswered one, then the newest: two people disagreeing about a
   safety item is settled as a fault. Photos and differing notes on the others
-  are carried onto it, and the others are deleted.
+  are carried onto it, and the others are deleted. The check's own totals and
+  outcome are then restated from the lines left.
 * Dues. An extra nothing was ever paid, waived or linked to is deleted. If two
   rows for one member and schedule both carry money, the upgrade stops and
   names them: how to merge payments is a treasurer's decision, not this
@@ -210,7 +215,7 @@ def _settle_candidates() -> None:
             )
             if extra["votes"]:
                 _run(
-                    "UPDATE candidates SET user_id = NULL, "
+                    "UPDATE candidates SET user_id = NULL, accepted = 0, "
                     "merged_into_candidate_id = :k WHERE id = :id",
                     k=keep["id"],
                     id=extra["id"],
@@ -224,9 +229,44 @@ def _photo_list(value: Any) -> list:
     return loaded if isinstance(loaded, list) else []
 
 
+def _restate_check(check_id: str) -> None:
+    """Bring a check's stored totals into line with its surviving results.
+
+    Reports read the stored outcome, so a check whose passing completion was
+    saved last would go on counting as a pass beside the fault that was kept.
+    ``total_items`` stays: it is the number of lines the checklist had then.
+    """
+    for check in _rows(
+        "SELECT total_items FROM shift_equipment_checks WHERE id = :id", id=check_id
+    ):
+        statuses = [
+            r["status"]
+            for r in _rows(
+                "SELECT status FROM shift_equipment_check_items WHERE check_id = :id",
+                id=check_id,
+            )
+        ]
+        total = check["total_items"] or len(statuses)
+        completed = min(total, sum(1 for s in statuses if s != "not_checked"))
+        failed = sum(1 for s in statuses if s in FAILING)
+        if completed < total:
+            outcome = "incomplete"
+        else:
+            outcome = "fail" if failed else "pass"
+        _run(
+            "UPDATE shift_equipment_checks SET overall_status = :o, "
+            "completed_items = :c, failed_items = :f WHERE id = :id",
+            o=outcome,
+            c=completed,
+            f=failed,
+            id=check_id,
+        )
+
+
 def _settle_check_items() -> None:
     if not _has_table("shift_equipment_check_items"):
         return
+    settled = set()
     for group in _rows(
         "SELECT check_id AS c, template_item_id AS t FROM shift_equipment_check_items "
         "WHERE template_item_id IS NOT NULL "
@@ -262,6 +302,9 @@ def _settle_check_items() -> None:
         )
         for row in ordered[1:]:
             _run("DELETE FROM shift_equipment_check_items WHERE id = :id", id=row["id"])
+        settled.add(group["c"])
+    for check_id in sorted(settled):
+        _restate_check(check_id)
 
 
 def _add_medical_screening_folders() -> None:
