@@ -3802,6 +3802,16 @@
       "heading": "## Key Features"
     }
   ],
+  "8hm-maintenance-due": [
+    {
+      "file": "docs/training/06-apparatus-facilities.md",
+      "heading": "### Logging Maintenance"
+    },
+    {
+      "file": "wiki/Module-Apparatus.md",
+      "heading": "### Full Apparatus Module"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

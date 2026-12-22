@@ -14845,7 +14845,7 @@ seconds with the end card.]**
 
 ## SHORT 8HM: Next Due Doesn't Schedule the Next Service
 
-**Length:** 45 seconds
+**Length:** 50 seconds
 **Extracted From:** Standalone (the handbook's "Logging Maintenance",
 Apparatus & Facilities guide)
 **Audience:** Apparatus officers, driver/operators who log service
@@ -14909,10 +14909,8 @@ reader of a Next Due Date is the NFPA tab, for NFPA-required types.
 are four weeks out so that the next oil change falls inside the 30-day window:
 the first time it is missing because Next Due is not read, not because it is
 too far off; at the seeded Oil Change interval of three months it would not
-be listed yet even as its own record. The planned "why" beat (back on the tab,
-the completed record) was folded into the second Add Record to keep the length
-down, and the form's note about Next Due is shown on screen rather than read
-out. The fleet page is reached in-app, not through the menu. Ladder 1's
+be listed yet even as its own record. The form's note about Next Due is shown
+on screen rather than read out, to keep the length down. The fleet page is reached in-app, not through the menu. Ladder 1's
 annual inspection, due in 75 days, and Engine 3's earlier brake inspection,
 completed with a Next Due Date 20 days out, sit in the data and are never
 listed. Asserted: the two `POST /apparatus/maintenance` bodies exactly —
