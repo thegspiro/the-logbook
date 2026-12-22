@@ -237,3 +237,22 @@ describe("the report's page", () => {
     expect(screen.queryByText(/deadline for claiming expenses/)).not.toBeInTheDocument();
   });
 });
+
+// The report's page also says how much of the report a cash advance covers;
+// it shares this file for the page harness above.
+describe('a report that accounts for an advance', () => {
+  it('says the rest is reimbursed when the advance covers part of it', () => {
+    renderReport({ advanceId: 'adv-1', advanceApplied: '60.00', lateLineCount: 0 });
+
+    expect(
+      screen.getByText('$60.00 of this report is covered by the advance; the rest is reimbursed')
+    ).toBeInTheDocument();
+  });
+
+  it('says nothing is reimbursed when the advance covers all of it', () => {
+    renderReport({ advanceId: 'adv-1', advanceApplied: '100.00', lateLineCount: 0 });
+
+    expect(screen.getByText('The advance covers all of this report, so nothing is reimbursed')).toBeInTheDocument();
+    expect(screen.queryByText(/the rest is reimbursed/)).not.toBeInTheDocument();
+  });
+});
