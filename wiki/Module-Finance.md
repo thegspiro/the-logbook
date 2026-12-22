@@ -87,6 +87,9 @@ request).
 <!-- video: 8ho-retire-a-category-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 8ig-create-budget-vertical.mp4 -->
+<!-- /video -->
+
 <!-- video: 8ih-budget-category-vertical.mp4 -->
 <!-- /video -->
 

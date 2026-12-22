@@ -486,6 +486,9 @@ Amounts are kept to the cent, with no rounding drift.
 
 ### Creating a Budget
 
+<!-- video: 8ig-create-budget-vertical.mp4 -->
+<!-- /video -->
+
 1. Open **Finance > Budgets**.
 2. Select **Add budget line** (shown only to finance managers).
 3. Select the **fiscal year**. It starts on the year the list is showing. Only
