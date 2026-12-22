@@ -205,6 +205,7 @@ _PLAIN_COLUMNS = [
         ],
     ),
     ("form_submissions", "id", ["sensitive_data"]),
+    ("screening_invoices", "id", ["vendor_name"]),
     ("prospect_form_requests", "id", ["token", "draft_data", "changes"]),
     (
         "screening_records",

@@ -194,6 +194,7 @@ _PLAIN_COLUMNS = [
         ],
     ),
     ("form_submissions", "id", ["sensitive_data"]),
+    ("screening_invoices", "id", ["vendor_name"]),
     ("prospect_form_requests", "id", ["token", "draft_data", "changes"]),
     (
         "screening_records",
@@ -307,6 +308,7 @@ _FINGERPRINT_COLUMNS = [
     ("event_external_attendees", "email", "email_hash"),
     ("store_orders", "customer_email", "customer_email_hash"),
     ("donors", "email", "email_hash"),
+    ("screening_invoices", "vendor_name", "vendor_name_hash"),
 ]
 
 

@@ -36,6 +36,7 @@ from app.core.encrypted_types import (
     EncryptedJSON,
     EncryptedReference,
     EncryptedText,
+    keep_email_fingerprint,
 )
 from app.core.utils import generate_uuid
 
@@ -668,7 +669,12 @@ class ScreeningInvoice(Base):
         ForeignKey("organizations.id", ondelete="CASCADE"),
         nullable=False,
     )
-    vendor_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    # Encrypted: the invoice links visits to members, so the clinic beside
+    # them says who saw each member, as provider_name does on the record.
+    # vendor_name_hash (a keyed fingerprint, trimmed and case-blind) is what
+    # the duplicate check and its unique key compare.
+    vendor_name: Mapped[str] = mapped_column(EncryptedText, nullable=False)
+    vendor_name_hash: Mapped[str] = mapped_column(String(64), nullable=False)
     invoice_number: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
     invoice_date: Mapped[date] = mapped_column(Date, nullable=False)
     amount: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
@@ -711,12 +717,15 @@ class ScreeningInvoice(Base):
         # to it.
         UniqueConstraint(
             "organization_id",
-            "vendor_name",
+            "vendor_name_hash",
             "invoice_number",
             name="uq_screening_invoice_number",
         ),
         Index("idx_screening_invoice_org_date", "organization_id", "invoice_date"),
     )
+
+
+keep_email_fingerprint(ScreeningInvoice.vendor_name, "vendor_name_hash")
 
 
 class ScreeningInfoPage(Base):

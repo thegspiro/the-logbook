@@ -15,7 +15,7 @@ from types import SimpleNamespace
 import pytest
 from fastapi import HTTPException
 from pydantic import ValidationError
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, text
 
 from app.api.dependencies import PermissionChecker
 from app.api.v1.endpoints import finance as finance_ep
@@ -759,3 +759,35 @@ class TestAPriceChangeAfterAVisitsDay:
         visit = await service.get_charge(record_id, org)
         assert visit is not None
         assert visit.standard_cost == Decimal("150.00")
+
+
+@pytest.mark.integration
+class TestTheClinicIsEncrypted:
+    async def test_the_stored_clinic_name_is_ciphertext(self, db_session):
+        # An invoice ties visits to members, so its clinic says who saw each
+        # one, as provider_name does; a database copy must not read it.
+        org = await _org(db_session)
+        invoice = await _open_invoice(db_session, org)
+
+        stored, fingerprint = (
+            await db_session.execute(
+                text(
+                    "SELECT vendor_name, vendor_name_hash FROM screening_invoices "
+                    "WHERE id = :id"
+                ),
+                {"id": invoice["id"]},
+            )
+        ).one()
+
+        assert "Valley" not in stored
+        assert "Valley" not in fingerprint
+        assert invoice["vendor_name"] == "Valley Occupational Health"
+
+    async def test_the_same_clinic_in_other_case_is_still_a_duplicate(self, db_session):
+        org = await _org(db_session)
+        await _open_invoice(db_session, org)
+
+        with pytest.raises(ValueError, match="already recorded"):
+            await _open_invoice(
+                db_session, org, vendor_name="valley occupational health "
+            )

@@ -64,7 +64,8 @@ def upgrade() -> None:
                 sa.ForeignKey(f"{ORGANIZATIONS}.id", ondelete="CASCADE"),
                 nullable=False,
             ),
-            sa.Column("vendor_name", sa.String(200), nullable=False),
+            sa.Column("vendor_name", sa.Text(), nullable=False),
+            sa.Column("vendor_name_hash", sa.String(64), nullable=False),
             sa.Column("invoice_number", sa.String(100), nullable=True),
             sa.Column("invoice_date", sa.Date(), nullable=False),
             sa.Column("amount", sa.Numeric(10, 2), nullable=False),
@@ -98,7 +99,7 @@ def upgrade() -> None:
                 server_default=sa.func.now(),
             ),
             sa.UniqueConstraint(
-                "organization_id", "vendor_name", "invoice_number", name=UQ_NUMBER
+                "organization_id", "vendor_name_hash", "invoice_number", name=UQ_NUMBER
             ),
         )
         op.create_index(IX_ORG_DATE, INVOICES, ["organization_id", "invoice_date"])

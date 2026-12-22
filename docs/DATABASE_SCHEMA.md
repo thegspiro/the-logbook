@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**471 tables · 7133 columns · 1559 foreign keys**
+**471 tables · 7134 columns · 1559 foreign keys**
 
 ---
 
@@ -593,7 +593,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`screening_appointment_reminder_sends`](#screening_appointment_reminder_sends) | `ScreeningAppointmentReminderSend` | 5 | One day-before reminder sent for one record and appointment date. |
 | [`screening_charges`](#screening_charges) | `ScreeningCharge` | 13 | What one screening visit cost, recorded once the visit has taken place. |
 | [`screening_info_pages`](#screening_info_pages) | `ScreeningInfoPage` | 20 | The department's physicals information page, one per organization. |
-| [`screening_invoices`](#screening_invoices) | `ScreeningInvoice` | 15 | A clinic's bill for screening visits, and the visits it covers. |
+| [`screening_invoices`](#screening_invoices) | `ScreeningInvoice` | 16 | A clinic's bill for screening visits, and the visits it covers. |
 | [`screening_records`](#screening_records) | `ScreeningRecord` | 20 | Individual screening instance for a user or prospective member. |
 | [`screening_reminder_sends`](#screening_reminder_sends) | `ScreeningReminderSend` | 6 | One expiry reminder sent for one screening, at one tier (W71b-4). |
 | [`screening_requirements`](#screening_requirements) | `ScreeningRequirement` | 17 | Organization-level definition of a required screening. |
@@ -9923,7 +9923,8 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 |---|---|---|---|---|---|
 | `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
 | `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
-| `vendor_name` | VARCHAR(200) | no |  |  |  |
+| `vendor_name` | TEXT | no |  |  |  |
+| `vendor_name_hash` | VARCHAR(64) | no |  |  |  |
 | `invoice_number` | VARCHAR(100) | yes |  |  |  |
 | `invoice_date` | DATE | no |  |  |  |
 | `amount` | NUMERIC(10, 2) | no |  |  |  |
@@ -9943,7 +9944,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 **Constraints**
 
-- UNIQUE `uq_screening_invoice_number` (`organization_id`, `vendor_name`, `invoice_number`)
+- UNIQUE `uq_screening_invoice_number` (`organization_id`, `vendor_name_hash`, `invoice_number`)
 
 ### `screening_records`
 
