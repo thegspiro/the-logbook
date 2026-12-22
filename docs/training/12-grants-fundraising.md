@@ -504,12 +504,13 @@ compliance tasks for you:
 
 The Activity Log notes how many tasks were created. This happens only once per
 application, even if it moves to Awarded again. Set the reporting frequency and
-the grant dates **before** you move the application to Awarded; entering them
-afterwards creates nothing. An application **created** already in the Awarded
-status gets no tasks either, because it never moves to Awarded. For a grant
-you have already won, create the application in an earlier status, enter the
-dates and frequency, then move it to Awarded, or add the tasks yourself with
-**Add Task**.
+the grant dates **before** you move the application to Awarded, or in the same
+save as the move; entering them afterwards creates nothing. An application
+**created** already in the Awarded status gets no tasks either, because it
+never moves to Awarded. For a grant you have already won, create the
+application as Submitted (only Submitted and Under Review can move to
+Awarded), enter the dates and frequency, then move it to Awarded, or add the
+tasks yourself with **Add Task**.
 
 ### Managing Tasks
 
