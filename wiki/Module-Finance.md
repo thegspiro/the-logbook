@@ -195,9 +195,9 @@ only finance rights open.
 <!-- /video -->
 
 **Approval Chains** (`finance.configure_approvals`) defines who approves what, in
-order. A chain applies to one type — purchase requests, expense reports or check
-requests — and routes only that type: a purchase chain never routes an expense
-report or a check request. It can be limited to an amount range or a budget
+order. A chain applies to one type — purchase requests, expense reports, check
+requests or reimbursement requests — and routes only that type: a purchase chain
+never routes an expense report or a check request. It can be limited to an amount range or a budget
 category; the most specific match wins, then the department's default chain for
 that type. Each step is either:
 
