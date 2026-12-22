@@ -37,7 +37,7 @@ services.
 | 7   | Secretary & Administrative Officer Guide                                | Secretaries, treasurers, admin staff   | 20–25 min   |
 | 17  | The Treasurer's Guide — The Department's Money, Start to Finish         | Treasurers, spending approvers         | 26–31 min   |
 | 18  | The Historian's Guide — Keeping the Department's Story                  | Historians, clearance reviewers        | 24–29 min   |
-| 22  | The Quartermaster's Guide — Getting Gear Out and Getting It Back        | Quartermasters, supply officers        | 22–26 min   |
+| 22  | The Quartermaster's Guide — Getting Gear Out and Getting It Back        | Quartermasters, supply officers        | 22–27 min   |
 | 23  | The Inventory Manager's Guide — Know What You Own, and Where It Is      | Inventory managers, supply officers    | 19–23 min   |
 
 > **Scripts 5 and 16 are one guide in two parts.** They were a single 26-minute

@@ -2917,8 +2917,9 @@ button to start a clearance by hand.
 > **Important.** **Written off** and **Waived** close the line on the clearance
 > but do **not** change the item. It still shows as held by the former member,
 > who stays on the **Former members still holding property** list and keeps
-> getting return reminders. Update the item itself as well, for example by
-> unassigning it and setting its status to Lost.
+> getting return reminders. Update the item itself as well: unassign it, or
+> check it in from **Temporary Loans** if it was a loan, then set its status to
+> Lost if it is not coming back.
 
 > **What if I return the gear on the Members page instead?** The gear goes back,
 > but the clearance line stays open. Resolve each line on the clearance instead;

@@ -1,7 +1,7 @@
 # Script 22: The Quartermaster's Guide — Getting Gear Out and Getting It Back
 
 **Video Type:** Role-Based Guide (Medium-Form series)
-**Estimated Length:** 22–26 minutes across 15 episodes
+**Estimated Length:** 22–27 minutes across 15 episodes
 **Target Audience:** Quartermasters, supply officers, and anyone who hands gear to members and takes it back
 **Roles Covered:** quartermaster, plus what members see of the same work
 **Chapters:** 15 (each designed as a standalone video with its own clock starting at 0:00)
@@ -48,7 +48,7 @@
 | 9       | Quartermaster: Loans That Come Back                    | 1:15   |
 | 10      | Quartermaster: Taking Gear Back                        | 1:20   |
 | 11      | Quartermaster: Damaged, Lost and Who Pays              | 2:00   |
-| 12      | Quartermaster: When a Member Leaves                    | 1:55   |
+| 12      | Quartermaster: When a Member Leaves                    | 2:00   |
 | 13      | Quartermaster: Plan a Whole-Department Issue           | 1:40   |
 | 14      | Quartermaster: The Department Store, Where It Fits     | 1:25   |
 | 15      | Quartermaster: Your Weekly, Monthly and Yearly Routine | 1:35   |
@@ -532,7 +532,7 @@ decided but not built, so re-check this shot before filming.]**
 
 ---
 
-## EPISODE 12: Quartermaster: When a Member Leaves (0:00 – 1:55)
+## EPISODE 12: Quartermaster: When a Member Leaves (0:00 – 2:00)
 
 ### HOOK (0:00 – 0:15)
 
@@ -550,7 +550,7 @@ decided but not built, so re-check this shot before filming.]**
 
 **[CALLOUT: "Retiring? Check their gear yourself."]**
 
-### WORK THE LIST (0:45 – 1:30)
+### WORK THE LIST (0:45 – 1:35)
 
 **[SCREEN: The clearance. Press Resolve on the helmet: Returned, condition Good. Then the coat: Returned damaged, with a note.]**
 
@@ -558,9 +558,9 @@ decided but not built, so re-check this shot before filming.]**
 
 > "When you choose Returned, that takes it off their record. You don't need to do it again on the Members page."
 
-> "Written off and waived are different. They settle the line, but the gear stays on that person's record. Unassign it from the item's page too, or the reminders may keep going out. And if it's never coming back, set its status to Lost, so nobody goes looking for it on the shelf."
+> "Written off and waived are different. They settle the line, but the gear stays on that person's record. Unassign it from the item's page too. If it was a loan, check it in from Temporary Loans instead. Skip that, and the reminders may keep going out. And if it's never coming back, set its status to Lost, so nobody goes looking for it on the shelf."
 
-### CLOSE IT (1:30 – 1:55)
+### CLOSE IT (1:35 – 2:00)
 
 **[SCREEN: Every line resolved. Complete clearance. Then a different clearance: Close incomplete, with the Keep it open button.]**
 
