@@ -101,6 +101,7 @@ sites were enumerated from the AST, not grepped (app-review A9 pass 3,
 | Meeting minutes   | approve                                                                                           | approver vs. submitter                       |
 | Driver exceptions | approve (checked twice: against the requester **and** the exception's subject)                    | reviewer vs. requester / subject             |
 | Course cohorts    | `credit_missed_class`                                                                             | crediting officer vs. the credited member    |
+| Inventory         | `review_write_off`, approving only (denying your own request withdraws it)                        | reviewer vs. whoever requested the write-off |
 | IP security       | `approve_exception` (checked twice: against the exception's member **and** whoever filed it)      | approver vs. member / requester              |
 
 **Dual approval** _(2026-10-11)_ is a second, separate control on finance
