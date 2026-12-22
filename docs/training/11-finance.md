@@ -191,7 +191,7 @@ A fiscal year defines the accounting period for your department. All budgets, pu
 
 | Status      | Meaning                                                                                                                                                                          |
 | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Draft**   | The fiscal year is being set up. Budgets can be created and edited freely. Members can already file requests for it, such as a course that will be paid from next year's budget. |
+| **Draft**   | Being set up. Lines are added and edited; from Board review on, an amount changes only by a confirmed amendment. Members can already file requests for it, such as a new course. |
 | **Active**  | The fiscal year is open for business. Requests can be submitted, budgets track spending, and approval workflows run. Only one fiscal year can be active at a time.               |
 | **Closing** | The year is in its year-end close. Late requests can still be filed and submitted; everything submitted must be decided, and paid or cancelled, before the year is locked.       |
 | **Closed**  | The year is locked. Nothing can be filed, paid or changed in it. Its data is read-only for reporting purposes.                                                                   |
@@ -232,14 +232,25 @@ Adopting the budget and starting the year are separate steps. The board usually 
 3. Enter the date the board adopted it (not in the future) and the motion or minutes reference, and optionally notes such as the vote count.
 4. Select **Record adoption**.
 
-The year's badge reads **Adopted** and its row shows _"Adopted by the board {date} · {reference}"_. Its budget is final from here: the stage can no longer be moved back.
+The year stays a **Draft**; its stage badge reads **Adopted** and its row
+shows _"Adopted by the board {date} · {reference}"_. The adoption cannot be
+edited and the stage can no longer be moved back. As since board review, a
+line's amount changes only through an amendment another officer confirms.
 
 **Start the year** on or after its start date:
 
 1. Begin the current year's year-end close first (below) — only one year can be active, and starting a new one never closes the old one for you.
-2. Select **Start the year** on the adopted draft and confirm.
+2. Select **Start the year** on the adopted draft and confirm with **Start the year**.
 
-The year becomes the current period for all financial operations, and each line owner is emailed the lines their position owns with the adopted amounts. Starting is refused before the year's start date, while another year is still active, or if the board's adoption has not been recorded.
+The year reads **Active** and becomes the current period for all financial
+operations, and each line owner is emailed the lines their position owns with
+the adopted amounts (unless they have turned off the _Next year's budget
+requests_ email kind). Starting is refused before the year's start date
+(_"{year} starts on {date}; it can be started on or after that day."_), while
+another year is still active (_"{year} is still the active fiscal year. Begin
+its year-end close first."_), if the board's adoption has not been recorded,
+or while a line is too small for the reimbursement requests approved against
+it while the year was planned. _(2026-12-22)_
 
 ### Closing and Locking a Fiscal Year
 
@@ -1984,9 +1995,33 @@ A submitted request goes to the type's approval chain, else to the department's
 chain for reimbursement requests at its amount; with no chain it waits to be
 decided by hand. It appears on the **Approvals** screen and in approval emails
 like any other request, and the department's second-approver rule applies.
-The request's page shows its costs, files, the approval route and timeline,
-any limit warnings, and the member's other reimbursement requests in the same
-budget year.
+The request's page shows its costs, files, approval timeline, any limit
+warnings, and the member's other reimbursement requests in the same budget
+year.
+
+1. Open **Finance > Approvals** (it lists the request for an approver with
+   `finance.approve`), or the link in the approval email, and select the
+   request's title.
+2. Read what the member asks for: the **Vendor or school**, **Starts** and
+   **Ends**, each line under **Costs**, **Why it is needed**, the **Files**
+   attached, any limits listed under _"When it was submitted, its approvers
+   were told:"_, and the member's other requests this budget year.
+3. Under **Approval Timeline**, the box says who the step is waiting on; when
+   it is you, it says _"You can approve or deny this step."_ Select
+   **Approve**, add **Notes** if you like (they are shown on the timeline),
+   and select **Approve** again (_"Approved"_). **Deny** asks for a
+   **Reason**, which is saved on the request and emailed to the member.
+
+A request no chain applies to says _"No approval chain applies to this
+request. Approve or deny it here."_ instead, with its own **Approve** and
+**Deny**.
+
+Once its last step is approved, the request reads **Approved**: its total is
+held on its budget line (or planned, in a draft year), its payout stages are
+set out, its completion deadline (if its type sets one) is fixed, and the
+member is emailed _"Reimbursement request approved"_. An approver cannot
+change what is asked for; to ask for a different amount, deny it with a
+reason and the member files a new request.
 
 ---
 

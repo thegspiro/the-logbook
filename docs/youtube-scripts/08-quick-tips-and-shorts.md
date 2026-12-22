@@ -18465,3 +18465,206 @@ deadline, one live request per line) and `submit_request` (draft only, while
 open, both fields present). Narration scored 1.00 on five lines and 0.94 on
 the Save draft line (the transcriber hears "Treasury"); the short runs 47
 seconds with the end card.]**
+
+---
+
+## SHORT 8JA: Approving a Reimbursement Request
+
+**Length:** 45 seconds
+**Extracted From:** Standalone (the handbook's "Deciding a Reimbursement
+Request (approvers)", Finance)
+**Audience:** Officers whose position an approval chain names; finance
+approvers
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, as an officer holding **finance.approve** whose
+position the chain's step names. **Finance › Approvals**, "Requests waiting
+on you.": one card, "Rope rescue technician course", **Type**
+Reimbursement request, **Requested by** the member, **Amount** $1,150.00,
+**Step** Training officer review, **Waiting on** Training Officer position,
+with **Approve** and **Deny**. Tap the title.]**
+
+> "A member wants the department to pay for a course, and the request is
+> waiting on you. Open Approvals, and tap it."
+
+**[0:06 — SCREEN: The request's page: **Pending approval**, RR-2026-0012 ·
+Rescue course, **Total** $1,150.00, **Budget year**, **Budget line**
+Training & Certification, **Vendor or school** Ridgeline Rescue Academy,
+**Starts** / **Ends**. Scroll to **Costs** (Tuition $1,050.00, Books
+$100.00) and **Why it is needed**.]**
+
+> "Read what they asked for: the school, the course dates, each cost, and
+> why it is needed."
+
+**[0:12 — SCREEN: **Files**: "Course syllabus · …syllabus.pdf" with a
+download button. Below, "{member}'s other requests in FY 2026-2027": EMT
+refresher course · RR-2026-0004 · EMT school, $400.00, **Paid**.]**
+
+> "Below are the files attached, and the member's other requests in this
+> budget year."
+
+**[0:17 — SCREEN: **Approval Timeline**: "Waiting on Training Officer
+position. You can approve or deny this step." Tap **Approve**; the dialog
+**Approve request**: "Approve Rope rescue technician course (RR-2026-0012) at
+the Training officer review step. If more steps follow, the request moves to
+the next one." Type a note under **Notes (optional)** and tap **Approve**.
+The toast "Approved".]**
+
+> "The timeline says the step is waiting on you. Tap Approve, add a note,
+> then tap Approve again."
+
+**[0:25 — SCREEN: The timeline step reads **Approved** with the time and
+the note. Scroll up: the request is **Approved**, "$1,150.00 is held on this
+line." under **Budget line**.]**
+
+> "The request is approved, and its total is now held on the budget line."
+
+**[0:34 — SCREEN: The same request, as the member: **Payouts** —
+**Enrollment**, $575.00, "Once approved, to the vendor", **Ready to pay**;
+**Certification**, $575.00, "Once completion is verified, to the member",
+"Waits for the verified completion claim". Scroll up to **Completion**:
+"Send the completion claim by Mar 17, 2027, or the approval lapses."]**
+
+> "The member is emailed. Their request now lists the payouts, and the date
+> to send the completion claim by."
+
+**Production:** new footage, on a phone, as an invented officer holding only
+**finance.approve**, with the last shot as the member. The pages are
+`ApprovalsPage.tsx` and `ReimbursementRequestDetailPage.tsx`, the decision
+`ApprovalStepActions` with `ApprovalDecisionDialog`. Who may act is the
+server's `canAct` (`step_actor_flags`, the step's named approver); the
+approval is `approve_step` and `_finalize_approval` in `finance_service.py`,
+which for a reimbursement request holds the total on its line
+(`hold_on_approval`), sets out the payout stages from the type's plan
+(`set_out_payouts`) and fixes the completion deadline (`set_due_on`); the
+member is emailed by `_notify_decided`. An approver can approve or deny, not
+change the amount.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8ja-decide-reimbursement`). The
+approver is the invented Robin Hale, holding the Training Officer position,
+which the one step ("Training officer review") of the department's chain
+for reimbursement requests names; the member is the E2E fixture's Alex
+Tester. The request is under the Rescue course type 8IY sets up (no
+eligibility limits, so no warnings; a 60-day completion window; Enrollment
+50% once approved to the vendor, Certification 50% once completion is
+verified to the member), for the invented Ridgeline Rescue Academy's course,
+$1,050 tuition and $100 books, starting 22 and ending 25 days after the
+capture day, so the deadline moves with it (Mar 17, 2027 on a 2026-12-22
+capture). The budget year is July–June. The note reads "Approved. Book the
+first class that has room." The member's sign-in is a reload made off
+camera, after the result shot's hold; nothing is pressed as the member. The
+plan's order holds. Asserted: exactly one write, `POST
+/finance/approvals/{step}/approve` with exactly `{notes: "Approved. Book the
+first class that has room."}`; the Approvals card, the page before (Pending
+approval, no hold, no Cancel Request for the approver, the syllabus not
+removable, the other request), the dialog's wording, the toast, the step
+Approved with the note, the hold line, and the member's payouts (no button:
+the vendor stage is a finance manager's), deadline, **Send completion
+claim** and **Cancel Request**; no GET is left unmocked. The stand-in server
+applies `_readable_request`, the named-approver, current-step, pending and
+separation-of-duties checks of `approve_step`, the second-approver threshold
+(the request is under it), the hold on a line with room, `set_out_payouts`,
+`set_due_on` and `stage_state`. Narration scored 1.00 on five lines and 0.93
+on the files line (the transcriber hears "members'"); the short runs 45
+seconds with the end card.]**
+
+---
+
+## SHORT 8JB: Adopting and Starting a Fiscal Year
+
+**Length:** 54 seconds
+**Extracted From:** Standalone (the handbook's "Adopting and Starting a Fiscal
+Year" and "Fiscal Year Statuses", Finance)
+**Audience:** Treasurers and finance managers
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, as the Treasurer. **Finance Settings** ›
+**Fiscal Years**: next year is badged **Draft** with the stage **Board
+review**, "Requests closed"; this year is **Active**. Tap **Record
+adoption**; the dialog "Record adoption of {next year}" opens: "Record the
+board's vote. … Start the year on or after its start date to make it
+spendable; line owners are emailed their adopted amounts then."]**
+
+> "The board has voted on next year's budget. In Finance Settings, it's in
+> Board review. Tap Record adoption."
+
+**[0:07 — SCREEN: **Date the board adopted it** set to the meeting date
+(it opens on today and takes no later date), **Motion or minutes reference**
+and **Notes** typed.]**
+
+> "Enter the meeting date, the motion that adopted it, and any notes, like
+> the vote."
+
+**[0:14 — SCREEN: Tap **Record adoption**. The toast "{next year} adopted";
+the stage badge reads **Adopted** (the status is still **Draft**) and the row
+"Adopted by the board {date} · {reference}". The stage buttons are gone;
+**Start the year** is offered.]**
+
+> "Tap Record adoption. The year reads Adopted, with the board's date and
+> motion, and it can't be moved back."
+
+**[0:23 — SCREEN: The new year has begun; the banner "{this year} ended
+{date}. Begin its year-end close to start reconciling." Tap **Start the
+year**; the confirmation "Make {next year} the active fiscal year? …", **Start
+the year**. The toast "{this year} is still the active fiscal year. Begin its
+year-end close first."]**
+
+> "When the new year begins, tap Start the year. It's refused while last year
+> is still active."
+
+**[0:30 — SCREEN: On this year, **Begin year-end close**, confirmed with
+**Begin close**: it reads **Closing**.]**
+
+> "So on last year, tap Begin year-end close, and confirm. It now reads
+> Closing."
+
+**[0:36 — SCREEN: **Start the year** again, confirmed. The toast "{next
+year} started"; next year reads **Active**, keeping its adoption line, and
+offers **Begin year-end close**.]**
+
+> "Now tap Start the year again. It's Active, and line owners are emailed
+> their adopted amounts."
+
+**[0:45 — SCREEN: **Finance › Budgets** opens on "{next year} (Active)":
+**Total Budgeted** and **Remaining** $71,500, and the first line, Fuel,
+$19,500 with nothing spent.]**
+
+> "Budgets now opens on the new year, with its lines ready to spend against."
+
+**Production:** new footage, on a phone, as a finance manager
+(**finance.manage**; every step needs it, and no second officer is involved).
+The controls are `PlanningStageControls` and `YearCloseControls` in
+`FiscalYearSettingsPage.tsx` and `BudgetAdoptionDialog.tsx`; the rules are
+`adopt_fiscal_year` (a draft in board review; a reference; a date not after
+the department's today), `activate_fiscal_year` (adopted, on or after its
+start date, no other year active; nothing is closed for you) and
+`begin_year_end_close` in `finance_service.py`. Starting emails each line
+owner through `notify_budget_adopted` (under the _Next year's budget
+requests_ email kind).
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8jb-adopt-fiscal-year`). The
+department runs calendar fiscal years: on a December 2026 capture FY 2026 is
+Active and FY 2027 is a Draft in **Board review**, its request deadline Nov
+17, 2026. The board met eight days before the capture day (Dec 14, 2026); the
+reference is "Motion 2026-41" and the notes "Passed 5-0". Off camera, after
+the adoption's hold, the clock moves to January 2, 2027 and the page reloads,
+so FY 2026's close-due banner shows. The refused start is filmed with its
+confirmation; the narration does not mention it. The refusal toast is
+dismissed off camera. The narration does not repeat the dialog's "the
+budget can no longer change": from board review on, a line's amount still
+changes through an amendment another officer confirms, so it says only that
+the adopted year cannot be moved back. The three lines are invented: Fuel $19,500, Station
+Supplies $7,000, Turnout Gear $45,000, owned through their categories by the
+Fleet Officer, Station Captain and Quartermaster. Asserted: exactly four
+writes — `POST /finance/fiscal-years/{next}/adopt` with exactly
+`{adoptedOn, adoptionReference, adoptionNotes}`, `POST
+/finance/fiscal-years/{next}/activate` with no body (refused, 400), `POST
+/finance/fiscal-years/{this}/begin-close` with no body, and `POST
+/finance/fiscal-years/{next}/activate` with no body; the dialog's wording, the
+date box's default and maximum, the start confirmation, every toast, the
+badges and the adoption line word for word; no GET is left unmocked. The
+stand-in server applies `FiscalYearAdoption`, `adopt_fiscal_year`,
+`activate_fiscal_year` and `begin_year_end_close`, and builds rows as
+`fiscal_year_rows` does. Narration scored 1.00 on six lines and 0.94 on the
+refused line (the transcriber hears "taps"); the short runs 54 seconds with
+the end card.]**

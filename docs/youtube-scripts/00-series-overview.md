@@ -398,6 +398,8 @@ services.
 | 8ix | Claiming a Course Is Done                                                              | Standalone    |
 | 8iy | Setting Up a Reimbursement Type                                                        | Standalone    |
 | 8iz | Requesting Next Year's Budget                                                          | Standalone    |
+| 8ja | Approving a Reimbursement Request                                                      | Standalone    |
+| 8jb | Adopting and Starting a Fiscal Year                                                    | Standalone    |
 | 15a | Your Skills Test Results Are on My Training Now                                        | Script 15     |
 | 15b | Void, Cancel, Delete — Which One?                                                      | Script 15     |
 | 15c | Deliver a Failure in Person                                                            | Script 15     |

@@ -4206,6 +4206,26 @@
       "heading": "## Next year's budget"
     }
   ],
+  "8ja-decide-reimbursement": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Deciding a Reimbursement Request (approvers)"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Reimbursement requests"
+    }
+  ],
+  "8jb-adopt-fiscal-year": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Adopting and Starting a Fiscal Year"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Next year's budget"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",
