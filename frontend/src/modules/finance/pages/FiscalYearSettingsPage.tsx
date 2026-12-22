@@ -172,8 +172,8 @@ const CreateFYModal: React.FC<CreateFYModalProps> = ({ onClose }) => {
     else if (name.trim().length > MAX_FY_NAME) next.name = `Keep the name to ${String(MAX_FY_NAME)} characters.`;
     if (!startDate) next.startDate = 'Enter the date the fiscal year starts.';
     if (!endDate) next.endDate = 'Enter the date the fiscal year ends.';
-    // ISO dates compare as text. The backend does not check the order, so a
-    // year ending before it starts would otherwise be stored as typed.
+    // ISO dates compare as text. The backend refuses a year ending before it
+    // starts too (_refuse_backwards_year); checking here keeps it on the field.
     else if (startDate && endDate < startDate) next.endDate = 'The end date cannot be before the start date.';
     if (!flag(next)) return;
     setFormError(null);
