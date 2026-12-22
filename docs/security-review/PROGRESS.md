@@ -227,6 +227,49 @@ one — worth a fresh notification only if it stops clearing within a
 few more tends, or if `CI Success` itself goes red rather than staying
 queued.
 
+**Watchdog tend (2026-12-22, ~21:43 UTC):** Picked up by the scheduled
+check-in; the dedicated `/loop 30m /security-review` session
+(`session_011T1ZyyLrD5HagusgK9uDw2`) was reported unreachable via
+`ListAgents` (no other Claude session visible on this machine),
+consistent with every prior pickup in this log — and with a roughly
+seven-hour gap since the ~14:43 tend above, the largest gap recorded
+in this PR's own log. Re-verified fresh rather than trusted: head
+still `86ee307b` (the ~14:43 note's own commit — a docs-only push, so
+the reviewed code is still unchanged since `76f9523128`), only one
+open `claude/security-review-*` PR (`gh api
+"repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`,
+filtered, confirms #5551 alone — the rotation has not forked),
+`mergeable: true`, `mergeable_state: blocked`, `auto_merge: null`,
+zero unresolved review threads (`gh api
+.../pulls/5551/ccr/review_threads` → `[]`). No new issue comments
+since the ~14:43 tend's own last one (14:49:06Z) — no further Codex
+usage-limit notices and no human review activity. Check runs: every
+job except `CI Success` itself remains `completed`/`success` or
+`completed`/`skipped`, unchanged from the ~14:43 reading. `CI
+Success` — the one check this repo's branch ruleset actually requires
+alongside `Migration Chain` — is itself still `queued`, now against a
+fresh `started_at` of `20:03:07Z` (re-queued again since the ~14:43
+tend's `13:56:58Z` observation; conclusion still `None`). Repo-wide the
+backlog has **not eased** since the ~14:43 reading and is markedly
+worse: 212 runs queued / 3 `in_progress`, more than double the 93/2
+recorded then (which was itself double the 48/2 before that) — three
+consecutive tends now show the backlog growing, not draining, which is
+different in kind from the "same congestion, still clearing eventually"
+framing of the three tends before this one. `origin/main` gained 3
+commits since the ~14:43 check (`feat(aws)` CDK/CI-workflow changes,
+a `KNOWN_LIMITATIONS.md` owner-decision entry, and an S3-storage
+change), none overlapping this feature's files, and GitHub's own
+`mergeable: true` still confirms no textual conflict, so per Step 0's
+conflict rule this tend did not merge `main` in. No conflicts, no CI
+failure (as opposed to CI congestion), no new review activity needing
+a response — nothing in this feature's own code for this iteration to
+fix. **Still needs the CI backlog to finish draining, or a
+maintainer's direct merge once enough of it has** — this PR has now
+been blocked on this one check for roughly 13.5 hours, and the backlog
+has grown rather than cleared across the last three tends, which is
+exactly the condition the ~14:43 note said would warrant a fresh
+notification; notifying the user this tend.
+
 <details>
 <summary>Superseded — prior Open PR notes (Feature 12, Facilities,
 pass 22, PR #5500, merged), preserved for history</summary>
