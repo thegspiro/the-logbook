@@ -167,12 +167,14 @@ const ChainCard: React.FC<ChainCardProps> = ({
 
   return (
     <div className="card">
-      {/* Header */}
-      <div className="flex items-center justify-between p-4">
+      {/* Header. The row wraps, and the name keeps a minimum width, so the
+          step count and buttons drop below it on a phone instead of
+          squeezing it to a word a line. */}
+      <div className="flex flex-wrap items-center justify-between gap-2 p-4">
         <button
           type="button"
           onClick={() => setExpanded(!expanded)}
-          className="flex items-center gap-3 text-left"
+          className="flex min-w-[14rem] flex-1 items-center gap-3 text-left"
           aria-expanded={expanded}
         >
           {expanded ? (
@@ -214,7 +216,7 @@ const ChainCard: React.FC<ChainCardProps> = ({
             </div>
           </div>
         </button>
-        <div className="flex items-center gap-1">
+        <div className="ml-auto flex items-center gap-1">
           <span className="text-theme-text-secondary mr-1 text-xs">
             {chain.steps.length} step{chain.steps.length !== 1 ? 's' : ''}
           </span>
