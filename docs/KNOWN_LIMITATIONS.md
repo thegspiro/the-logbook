@@ -11978,7 +11978,7 @@ in the meantime, making stock that does not exist issuable.
 stale edit with a conflict the editor shows, and say how the officer resolves
 it; or send the quantity only when the officer changed it.
 
-✅ **Owner decision 2026-12-16: the edit sends the quantity it loaded, and a stale edit is refused with a conflict and the form reloads current figures.** Built in #PRNUM.
+✅ **Owner decision 2026-12-16: the edit sends the quantity it loaded, and a stale edit is refused with a conflict and the form reloads current figures.** Built in #5565.
 
 ### INV2-12 — Stock changes leave no movement record
 
@@ -12014,7 +12014,7 @@ was left in the item's quantity becomes on-hand stock.
 **The decision:** refuse a quantity edit on a lot-stocked item, and refuse (or
 warn before) deleting a lot that still holds units.
 
-✅ **Owner decision 2026-12-16: a quantity edit on a lot-stocked item is refused, and a lot still holding units cannot be deleted.** Built in #PRNUM.
+✅ **Owner decision 2026-12-16: a quantity edit on a lot-stocked item is refused, and a lot still holding units cannot be deleted.** Built in #5565.
 
 ### INV2-15 — The dashboard's expiring count and the expiring list disagree
 
@@ -12117,7 +12117,7 @@ question is about the draft itself.
 **The decision:** whether a failed or out-of-service line alerts officers and
 flags the apparatus whatever the check's overall result.
 
-✅ **Owner decision 2026-12-15: any failed or out-of-service line alerts officers and flags the apparatus, whatever the check's overall result.** Built in #PRNUM.
+✅ **Owner decision 2026-12-15: any failed or out-of-service line alerts officers and flags the apparatus, whatever the check's overall result.** Built in #5565.
 
 ### EC2-20 — What clears an apparatus's deficiency flag?
 
@@ -12170,7 +12170,7 @@ to crews) will. A required item answered "not applicable" passes.
 **The decision:** whether a required item must be answered, by the server,
 before a check can be filed, and whether "not applicable" counts as an answer.
 
-✅ **Owner decision 2026-12-15: the server refuses a check with a required item unanswered, and "not applicable" is not accepted on a required item.** Built in #PRNUM.
+✅ **Owner decision 2026-12-15: the server refuses a check with a required item unanswered, and "not applicable" is not accepted on a required item.** Built in #5565.
 
 ### EC2-24 — Editing a checklist while a crew is using it
 
@@ -13794,7 +13794,7 @@ write-off on a pool item today, so this is reachable only through the API.
 **The decision:** refuse pool items, or give a write-off a quantity and close
 only the issuances it covers.
 
-✅ **Owner decision 2026-12-16: refuse write-offs on pool items.** Built in #PRNUM.
+✅ **Owner decision 2026-12-16: refuse write-offs on pool items.** Built in #5565.
 
 ### INV2-27 — A transfer skips what every other return does
 
@@ -13808,7 +13808,7 @@ A transfer writes the return condition onto the old record only. It does not:
 **The decision:** whether a damaged return should refuse the transfer, or
 transfer the item and quarantine it.
 
-✅ **Owner decision 2026-12-16: the transfer runs the full return (notices, notifications, auto-archive) and quarantines a damaged item instead of handing it on.** Built in #PRNUM.
+✅ **Owner decision 2026-12-16: the transfer runs the full return (notices, notifications, auto-archive) and quarantines a damaged item instead of handing it on.** Built in #5565.
 
 ### INV2-28 — The impact planner repeats its effect when run twice
 
@@ -13869,7 +13869,7 @@ which `/items` keeps behind `inventory.view_medical`.
 **The decision:** whether to refuse duplicates and self-approval, and whether
 Lost or Stolen items leave the active set.
 
-✅ **Owner decision 2026-12-16: refuse a second pending write-off and self-approval; Lost and Stolen items leave the active set.** Built in #PRNUM.
+✅ **Owner decision 2026-12-16: refuse a second pending write-off and self-approval; Lost and Stolen items leave the active set.** Built in #5565.
 
 ### INV2-32 — An online shelf audit can be filed twice
 
@@ -17054,7 +17054,7 @@ amount on an item that has no recorded cost, which leaves the amount NULL.
 **The decision:** whether an applied charge may be reversed, and by whom; then
 make the screen or the backend say the same thing.
 
-✅ **Owner decision 2026-12-16: `inventory.manage` may reverse an applied charge with a reason, audited, and the screen says so;** "charged" requires an amount. Built in #PRNUM.
+✅ **Owner decision 2026-12-16: `inventory.manage` may reverse an applied charge with a reason, audited, and the screen says so;** "charged" requires an amount. Built in #5565.
 
 ### INV2-64 — Lint suppressions already in the tree
 
