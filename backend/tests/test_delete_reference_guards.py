@@ -675,10 +675,10 @@ class TestDeletedEquipmentKit:
         deleted, _ = await service.delete_equipment_kit(kit_id, org.id)
         assert deleted
 
-        issuances, error = await service.issue_kit_to_member(
+        issued, error = await service.issue_kit_to_member(
             kit_id, uuid.UUID(actor), org.id, uuid.UUID(actor)
         )
-        assert issuances is None
+        assert issued == 0
         assert error == "Equipment kit not found"
         # Still readable by id: that is how a deleted kit is inspected.
         assert await service.get_equipment_kit_by_id(kit_id, org.id) is not None

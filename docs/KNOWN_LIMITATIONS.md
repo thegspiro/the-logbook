@@ -3084,7 +3084,7 @@ see or rely on.
 
   Either changes the availability existing departments see.
 
-  ✅ **Owner decision 2026-12-16: (a), units on hand: an order lowers `stock_quantity` and a cancel restores it, across every window.** Built in #5561.
+  ✅ **Owner decision 2026-12-16: (a), units on hand: an order lowers `stock_quantity` and a cancel restores it, across every window.** Built in #5561; since #5578 each order line records what it took, so a cancel returns nothing to a count that was started after the order.
 
 - **Money on an order the member cancels drops out of the books (W67b-2,
   HIGH).**

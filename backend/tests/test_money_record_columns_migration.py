@@ -1,4 +1,4 @@
-"""``a1d7e40c95b2``: the columns and tables of seven money and record decisions.
+"""``a1d7e40c95b2``: the columns and tables of eight money and record decisions.
 
 Run for real against MySQL/MariaDB on uniquely named scratch tables (DDL
 cannot ride in a rolled-back transaction, and CI's database user may not
@@ -61,6 +61,7 @@ _TABLES = (
     "CHECKS",
     "CHECK_RESULTS",
     "CHECK_SEALS",
+    "STORE_ORDER_ITEMS",
     "ORGANIZATIONS",
     "USERS",
 )
@@ -91,6 +92,7 @@ CREATE TABLE {SAVED_REPORTS} (id VARCHAR(36) PRIMARY KEY);
 CREATE TABLE {MEETING_MINUTES} (id VARCHAR(36) PRIMARY KEY);
 CREATE TABLE {APPROVAL_STEPS} (id VARCHAR(36) PRIMARY KEY);
 CREATE TABLE {PURCHASE_REQUESTS} (id VARCHAR(36) PRIMARY KEY);
+CREATE TABLE {STORE_ORDER_ITEMS} (id VARCHAR(36) PRIMARY KEY);
 CREATE TABLE {SCHEDULED_EMAILS} (id VARCHAR(36) PRIMARY KEY,
   status ENUM('pending','sent','failed','cancelled') NOT NULL DEFAULT 'pending',
   error_message TEXT);
@@ -135,6 +137,7 @@ INSERT INTO {SAVED_REPORTS} VALUES ('s1');
 INSERT INTO {MEETING_MINUTES} VALUES ('m1');
 INSERT INTO {APPROVAL_STEPS} VALUES ('a1');
 INSERT INTO {PURCHASE_REQUESTS} VALUES ('p1');
+INSERT INTO {STORE_ORDER_ITEMS} VALUES ('i1');
 INSERT INTO {CHECKS} VALUES ('c1');
 INSERT INTO {SCHEDULED_EMAILS} (id, status) VALUES ('e1', 'pending'), ('e2', 'sent');
 INSERT INTO {CHECK_TEMPLATES} (id, organization_id, name, check_timing,
@@ -238,6 +241,10 @@ class TestUpgrade:
         ) == [(None, None, 0, None)]
         assert _all(scratch, "SELECT superseded_at FROM {APPROVAL_STEPS}") == [(None,)]
         assert _all(scratch, "SELECT template_revision FROM {CHECKS}") == [(None,)]
+        assert _all(
+            scratch,
+            "SELECT product_stock_taken, variant_stock_taken FROM {STORE_ORDER_ITEMS}",
+        ) == [(0, 0)]
         assert _all(scratch, "SELECT id, status FROM {SCHEDULED_EMAILS}") == [
             ("e1", "pending"),
             ("e2", "sent"),

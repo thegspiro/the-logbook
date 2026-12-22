@@ -23,6 +23,7 @@ from typing import (
     List,
     Optional,
     Sequence,
+    Set,
     Tuple,
 )
 
@@ -283,6 +284,15 @@ def _money(value: Any) -> Decimal:
     which charged 0.10 tax on a cart the preview had shown at 0.11.
     """
     return Decimal(value or 0).quantize(_CENTS, rounding=ROUND_HALF_UP)
+
+
+def _units_by_id(units: Iterable[Tuple[Optional[str], int]]) -> Dict[str, int]:
+    """Units per catalog row, leaving out lines with no row and none to move."""
+    totals: Dict[str, int] = {}
+    for row_id, quantity in units:
+        if row_id and quantity:
+            totals[row_id] = totals.get(row_id, 0) + int(quantity)
+    return totals
 
 
 def _payment_gate_error(
@@ -1929,12 +1939,10 @@ class StorefrontService:
 
         await self._flush_with_unique_number(order, organization_id)
 
-        await self._move_stock(
+        counted_products, counted_variants = await self._move_stock(
             organization_id,
-            [
-                (line["product_id"], line["variant_id"], line["quantity"])
-                for line in lines
-            ],
+            _units_by_id((line["product_id"], line["quantity"]) for line in lines),
+            _units_by_id((line["variant_id"], line["quantity"]) for line in lines),
             direction=-1,
         )
         for line in lines:
@@ -1953,6 +1961,16 @@ class StorefrontService:
                     personalization_method=line["personalization_method"],
                     unit_price=line["unit_price"],
                     quantity=line["quantity"],
+                    product_stock_taken=(
+                        line["quantity"]
+                        if line["product_id"] in counted_products
+                        else 0
+                    ),
+                    variant_stock_taken=(
+                        line["quantity"]
+                        if line["variant_id"] in counted_variants
+                        else 0
+                    ),
                     line_total=line["line_total"],
                 )
             )
@@ -1989,9 +2007,10 @@ class StorefrontService:
     async def _move_stock(
         self,
         organization_id: str,
-        lines: Iterable[Tuple[Optional[str], Optional[str], int]],
+        per_product: Dict[str, int],
+        per_variant: Dict[str, int],
         direction: int,
-    ) -> None:
+    ) -> Tuple[Set[str], Set[str]]:
         """Take ordered units off the shelf, or put a cancelled order's back.
 
         ``stock_quantity`` is units on hand across every window (owner
@@ -1999,14 +2018,11 @@ class StorefrontService:
         Only counts being kept are moved: a product with stock tracking off, or
         an option with no count, has no figure to correct. Rows are locked
         products first, then options, each in id order, as checkout locks them.
+
+        Returns the ids of the products and of the options whose count moved.
         """
-        per_product: Dict[str, int] = {}
-        per_variant: Dict[str, int] = {}
-        for product_id, variant_id, quantity in lines:
-            if product_id:
-                per_product[product_id] = per_product.get(product_id, 0) + quantity
-            if variant_id:
-                per_variant[variant_id] = per_variant.get(variant_id, 0) + quantity
+        moved_products: Set[str] = set()
+        moved_variants: Set[str] = set()
         if per_product:
             products = await self.db.scalars(
                 select(StoreProduct)
@@ -2023,6 +2039,7 @@ class StorefrontService:
                     product.stock_quantity = max(
                         product.stock_quantity + direction * per_product[product.id], 0
                     )
+                    moved_products.add(product.id)
         if per_variant:
             variants = await self.db.scalars(
                 select(StoreProductVariant)
@@ -2039,18 +2056,26 @@ class StorefrontService:
                     variant.stock_quantity = max(
                         variant.stock_quantity + direction * per_variant[variant.id], 0
                     )
+                    moved_variants.add(variant.id)
+        return moved_products, moved_variants
 
     async def _restock_orders(
         self, organization_id: str, order_ids: Sequence[str]
     ) -> None:
-        """Put every unit on these orders back on the shelf."""
+        """Put back on the shelf what these orders took off it.
+
+        Not every ordered unit: an order placed while a product or an option
+        kept no count took nothing from it, and counting started since then
+        never missed those units.
+        """
         if not order_ids:
             return
         result = await self.db.execute(
             select(
                 StoreOrderItem.product_id,
                 StoreOrderItem.variant_id,
-                StoreOrderItem.quantity,
+                StoreOrderItem.product_stock_taken,
+                StoreOrderItem.variant_stock_taken,
             ).where(
                 StoreOrderItem.order_id.in_([str(oid) for oid in order_ids]),
                 StoreOrderItem.organization_id == str(organization_id),
@@ -2060,9 +2085,11 @@ class StorefrontService:
             # plain read answers from, and its units would stay off the shelf.
             .with_for_update()
         )
+        rows = result.all()
         await self._move_stock(
             organization_id,
-            [(pid, vid, int(qty or 0)) for pid, vid, qty in result.all()],
+            _units_by_id((pid, taken) for pid, _, taken, _ in rows),
+            _units_by_id((vid, taken) for _, vid, _, taken in rows),
             direction=1,
         )
 

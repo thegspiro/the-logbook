@@ -1,10 +1,10 @@
-"""Money and record integrity: the columns seven owner decisions need.
+"""Money and record integrity: the columns eight owner decisions need.
 
 Revision ID: a1d7e40c95b2
 Revises: 58196fa56cd7
 Create Date: 2026-12-22 17:15:00.000000
 
-Seven recorded owner decisions (``docs/KNOWN_LIMITATIONS.md``), in one
+Eight recorded owner decisions (``docs/KNOWN_LIMITATIONS.md``), in one
 revision because each is a few columns and none depends on another:
 
 * **NOTIF2-12** ``training_records.escalation_in_app_sent_at`` and
@@ -25,6 +25,10 @@ revision because each is a few columns and none depends on another:
 * **EC2-24** ``equipment_check_template_revisions`` and
   ``shift_equipment_checks.template_revision`` -- the questions of each
   published checklist version, and the version a check answered.
+* **W67b-1** ``store_order_items.product_stock_taken`` and
+  ``variant_stock_taken`` -- the units checkout took off each count, which a
+  cancellation puts back. Zero is right for the orders already placed: until
+  this release an order took nothing off the count.
 
 **Existing rows.** Every added column is nullable or has a server default of
 zero, so no row is left holding an implicit value (CLAUDE.md pitfall #35). The
@@ -78,6 +82,7 @@ CHECK_REVISIONS = "equipment_check_template_revisions"
 CHECKS = "shift_equipment_checks"
 CHECK_RESULTS = "shift_equipment_check_items"
 CHECK_SEALS = "shift_equipment_check_seals"
+STORE_ORDER_ITEMS = "store_order_items"
 ORGANIZATIONS = "organizations"
 USERS = "users"
 
@@ -123,6 +128,10 @@ def _added_columns() -> dict[str, list[sa.Column]]:
         ],
         CHECKS: [
             sa.Column("template_revision", sa.Integer(), nullable=True),
+        ],
+        STORE_ORDER_ITEMS: [
+            sa.Column(name, sa.Integer(), nullable=False, server_default="0")
+            for name in ("product_stock_taken", "variant_stock_taken")
         ],
     }
 

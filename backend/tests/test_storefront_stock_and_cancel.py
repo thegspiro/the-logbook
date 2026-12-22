@@ -176,6 +176,35 @@ class TestStockIsUnitsOnHand:
         await _buy(store, store.large, 1)
         assert await _on_hand(db_session, store) == (5, 2, None)
 
+    async def test_a_cancel_returns_nothing_to_a_count_started_since(
+        self, db_session, store
+    ):
+        """The order took nothing off either count, so the officer's figures,
+        which were set with those units already spoken for, stand."""
+        store.product.track_stock = False
+        await db_session.flush()
+        order = await _buy(store, store.large, 2)
+        store.product.track_stock = True
+        store.large.stock_quantity = 4
+        await db_session.flush()
+
+        await store.service.cancel_order(order.id, store.org_id, None)
+
+        assert await _on_hand(db_session, store) == (5, 2, 4)
+
+    async def test_a_cancel_returns_only_what_each_count_gave_up(
+        self, db_session, store
+    ):
+        """The product was counted at checkout and the option was not."""
+        order = await _buy(store, store.large, 2)
+        assert await _on_hand(db_session, store) == (3, 2, None)
+        store.large.stock_quantity = 4
+        await db_session.flush()
+
+        await store.service.cancel_order(order.id, store.org_id, None)
+
+        assert await _on_hand(db_session, store) == (5, 2, 4)
+
     async def test_an_edit_that_leaves_the_count_out_does_not_change_it(
         self, db_session, store
     ):

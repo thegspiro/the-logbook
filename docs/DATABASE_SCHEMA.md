@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**472 tables · 7143 columns · 1558 foreign keys**
+**472 tables · 7145 columns · 1558 foreign keys**
 
 ---
 
@@ -871,7 +871,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | Table | Model | Columns | Purpose |
 |---|---|---|---|
 | [`store_order_events`](#store_order_events) | `StoreOrderEvent` | 11 | Timeline entry on an order — the member-visible "order updates" feed |
-| [`store_order_items`](#store_order_items) | `StoreOrderItem` | 16 | A line item on an order. |
+| [`store_order_items`](#store_order_items) | `StoreOrderItem` | 18 | A line item on an order. |
 | [`store_order_windows`](#store_order_windows) | `StoreOrderWindow` | 28 | A time-boxed ordering period ("order window") |
 | [`store_orders`](#store_orders) | `StoreOrder` | 34 | A member order placed against an order window |
 | [`store_payment_events`](#store_payment_events) | `StorePaymentEvent` | 19 | A payment a provider says it received, and what we did about it. |
@@ -12459,6 +12459,8 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `quantity` | INTEGER | no |  | `1` |  |
 | `line_total` | NUMERIC(10, 2) | no |  | `0` |  |
 | `fulfilled_quantity` | INTEGER | no |  | `0` |  |
+| `product_stock_taken` | INTEGER | no |  | `0` |  |
+| `variant_stock_taken` | INTEGER | no |  | `0` |  |
 | `created_at` | DATETIME | no |  | `now()` |  |
 
 **Indexes**
