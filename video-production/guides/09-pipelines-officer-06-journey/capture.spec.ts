@@ -63,6 +63,12 @@ test('training pipelines: a trainee’s journey', async ({ page }) => {
 
   /** Move the story to `wall`, after the seeder's `scene` if there is one, as `username`. */
   const cut = async (wall: string, username: string, scene?: string) => {
+    if (scene) {
+      // Replayed answers are told apart by how many writes the page has made,
+      // and the seeder's are not the page's. Without this one, Jamie's page a
+      // month later answers for the evening of the first shift too.
+      await page.evaluate(() => fetch('/api/v1/video-scene', { method: 'POST' }));
+    }
     if (RECORDING) {
       execFileSync(
         process.env.VIDEO_BACKEND_PYTHON ?? 'python3',
@@ -305,7 +311,10 @@ test('training pipelines: a trainee’s journey', async ({ page }) => {
 
     await shot(
       'counted',
-      async () => undefined,
+      async () => {
+        await page.getByText('1 / 4 shifts').waitFor();
+        await page.getByText('3 / 10 calls').waitFor();
+      },
       async () => {
         await cut(ROAD_TEST, TRAINEE, 'saturdays');
         await program();
@@ -314,7 +323,10 @@ test('training pipelines: a trainee’s journey', async ({ page }) => {
     );
     await shot(
       'saturdays',
-      async () => undefined,
+      async () => {
+        await page.getByText('4 / 4 shifts').waitFor();
+        await page.getByText('11 / 10 calls').waitFor();
+      },
       async () => {
         await cut(ROAD_TEST, TRAINING_OFFICER);
         await enrollments();
