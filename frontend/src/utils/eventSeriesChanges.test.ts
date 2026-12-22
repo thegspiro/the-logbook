@@ -61,4 +61,67 @@ describe('onlyChangedSeriesFields', () => {
       )
     ).toEqual({ description: null, reminder_schedule: [24, 2], training_details: { training_type: 'refresher' } });
   });
+  it('clears every audience list when a series is opened up, even ones already empty here', () => {
+    const restricted = {
+      ...loaded,
+      is_restricted: true,
+      audience_position_ids: ['pos-board'],
+      audience_added_member_ids: [],
+    };
+    expect(
+      onlyChangedSeriesFields(
+        {
+          title: 'Monday Drill',
+          is_restricted: false,
+          audience_position_ids: [],
+          audience_added_member_ids: [],
+          audience_removed_member_ids: [],
+        },
+        restricted
+      )
+    ).toEqual({
+      is_restricted: false,
+      audience_position_ids: [],
+      audience_added_member_ids: [],
+      audience_removed_member_ids: [],
+    });
+  });
+
+  it('restricting a series leaves unchanged member lists out, so later dates keep their own', () => {
+    expect(
+      onlyChangedSeriesFields(
+        {
+          is_restricted: true,
+          audience_position_ids: ['pos-board'],
+          audience_added_member_ids: [],
+          audience_removed_member_ids: [],
+        },
+        { ...loaded, is_restricted: false }
+      )
+    ).toEqual({ is_restricted: true, audience_position_ids: ['pos-board'] });
+  });
+
+  it('leaves unchanged lists out when the restriction stays as it was', () => {
+    const restricted = {
+      ...loaded,
+      is_restricted: true,
+      audience_position_ids: ['pos-board'],
+      audience_added_member_ids: [],
+    };
+    expect(
+      onlyChangedSeriesFields(
+        { is_restricted: true, audience_position_ids: ['pos-board', 'pos-chief'], audience_added_member_ids: [] },
+        restricted
+      )
+    ).toEqual({ audience_position_ids: ['pos-board', 'pos-chief'] });
+  });
+
+  it('clears the room on every later date when a roomless series goes virtual', () => {
+    expect(
+      onlyChangedSeriesFields(
+        { attendance_mode: 'virtual', location_id: null, location: null, location_details: null },
+        { ...loaded, attendance_mode: 'in_person' }
+      )
+    ).toEqual({ attendance_mode: 'virtual', location_id: null, location: null, location_details: null });
+  });
 });

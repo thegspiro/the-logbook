@@ -360,6 +360,32 @@ describe('EventDetailPage', () => {
       });
     });
 
+    it('links a virtual meeting for a viewer the API sent the link to', async () => {
+      vi.mocked(eventService.getEvent).mockResolvedValue({
+        ...mockEvent,
+        attendance_mode: 'virtual',
+        virtual_meeting_url: 'https://meet.example.org/board',
+      });
+
+      renderWithRouter(<EventDetailPage />);
+
+      const link = await screen.findByRole('link', { name: 'Join the meeting' });
+      expect(link).toHaveAttribute('href', 'https://meet.example.org/board');
+    });
+
+    it('shows no join link when the API sent none, or the meeting is in person', async () => {
+      vi.mocked(eventService.getEvent).mockResolvedValue({
+        ...mockEvent,
+        attendance_mode: 'in_person',
+        virtual_meeting_url: 'https://meet.example.org/board',
+      });
+
+      renderWithRouter(<EventDetailPage />);
+
+      await screen.findByText('Station 1 Conference Room');
+      expect(screen.queryByRole('link', { name: 'Join the meeting' })).not.toBeInTheDocument();
+    });
+
     it('should display location', async () => {
       vi.mocked(eventService.getEvent).mockResolvedValue(mockEvent);
 

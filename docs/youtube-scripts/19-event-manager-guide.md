@@ -1,7 +1,7 @@
 # Script 19: The Event Manager's Guide — Set It Up, Run the Door, Close It Out
 
 **Video Type:** Role-Based Guide (Medium-Form series)
-**Estimated Length:** 20–25 minutes across 16 episodes
+**Estimated Length:** 22–26 minutes across 16 episodes
 **Target Audience:** Whoever keeps the department's calendar: event managers, secretaries, hall coordinators and officers who run drills, meetings and social events
 **Roles Covered:** any position with the **Manage all events** permission, plus what an event's organizer and its attendees see of the same work
 **Chapters:** 16 (each designed as a standalone video with its own clock starting at 0:00)
