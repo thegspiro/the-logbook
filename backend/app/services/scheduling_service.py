@@ -2984,11 +2984,12 @@ class SchedulingService:
         eligibility = ShiftEligibilityService(self.db)
         # The seat may be on the apparatus and not on the shift itself (see
         # _sync_officer_assignment), which the shift-level answer leaves out.
+        # Both are asked of the shift's own day.
         if member is not None:
             for shift_id in (str(shift.id), None):
                 if self._seat_in(
                     await eligibility.get_eligible_positions(
-                        member, str(organization_id), shift_id
+                        member, str(organization_id), shift_id, as_of=shift.shift_date
                     ),
                     position,
                 ):
@@ -11586,7 +11587,10 @@ class SchedulingService:
         released = [
             (assignment, shift)
             for assignment, shift in rows.all()
-            if (training_seat_base(assignment.position) or "").casefold() == seat
+            if (
+                self.training_seat_on_shift(shift, assignment.position) or ""
+            ).casefold()
+            == seat
         ]
         if not released:
             return 0

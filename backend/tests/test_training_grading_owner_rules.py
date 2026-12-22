@@ -9,7 +9,7 @@ CS8-5 / RPT2-34: quarterly reports, and the standing each report carries.
 """
 
 import uuid
-from datetime import date
+from datetime import date, timedelta
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
@@ -32,6 +32,7 @@ from app.services.training_compliance import (
     evaluate_member_requirement,
     load_compliance_grading,
 )
+from app.services.training_service import TrainingService
 from app.services.training_submission_service import TrainingSubmissionService
 from app.utils.certification_currency import newest_per_card
 
@@ -78,6 +79,8 @@ def _card(name, completed, expires, *, course=None, user="m1", **fields):
         completion_date=completed,
         expiration_date=expires,
         status=TrainingStatus.COMPLETED,
+        certification_number=None,
+        training_type=TrainingType.CONTINUING_EDUCATION,
     )
     return SimpleNamespace(**{**values, **fields})
 
@@ -112,6 +115,17 @@ class TestNewestPerCard:
         first = _card("CPR", *self.OLD)
         second = _card(other.pop("name", "CPR"), *self.NEW, **other)
         assert first in newest_per_card([first, second])
+
+    @pytest.mark.parametrize("course", ["c1", None])
+    def test_a_class_does_not_renew_a_certificate(self, course):
+        card = _card("CPR", *self.OLD, course="c1")
+        refresher = _card("CPR", self.NEW[0], None, course=course)
+        assert newest_per_card([card, refresher]) == [card, refresher]
+        # A certificate with no expiration date still renews it.
+        renewed = _card(
+            "CPR", self.NEW[0], None, course=course, certification_number="9"
+        )
+        assert newest_per_card([card, renewed]) == [renewed]
 
     def test_two_courses_of_one_name_are_two_cards(self):
         cards = [
@@ -190,6 +204,63 @@ async def dept(db_session):
     for member in members.values():
         await db_session.refresh(member, ["created_at", "updated_at", "positions"])
     return {"org": org, "requirement": requirement, **members}
+
+
+@pytest.mark.integration
+class TestCurrentCertificates:
+    @pytest.mark.parametrize(
+        ("number", "still_expiring"), [(None, True), ("CPR-9", False)]
+    )
+    async def test_only_a_certificate_takes_one_off_the_expiring_list(
+        self, db_session, dept, number, still_expiring
+    ):
+        today = date.today()
+        shared = dict(
+            organization_id=dept["org"].id,
+            user_id=dept["active"].id,
+            course_name="CPR",
+            hours_completed=2,
+            training_type=TrainingType.CONTINUING_EDUCATION,
+            status=TrainingStatus.COMPLETED,
+        )
+        card = TrainingRecord(
+            **shared,
+            completion_date=today - timedelta(days=700),
+            expiration_date=today + timedelta(days=10),
+        )
+        later = TrainingRecord(
+            **shared, completion_date=today, certification_number=number
+        )
+        db_session.add_all([card, later])
+        await db_session.flush()
+
+        expiring = await TrainingService(db_session).get_expiring_certifications(
+            dept["org"].id
+        )
+        assert [r.id for r in expiring] == ([card.id] if still_expiring else [])
+        assert (card in newest_per_card([card, later])) is still_expiring
+
+    async def test_the_annual_report_counts_a_card_without_a_number(
+        self, db_session, dept
+    ):
+        today = date.today()
+        db_session.add(
+            TrainingRecord(
+                organization_id=dept["org"].id,
+                user_id=dept["active"].id,
+                course_name="CPR",
+                hours_completed=2,
+                training_type=TrainingType.CERTIFICATION,
+                status=TrainingStatus.COMPLETED,
+                completion_date=today,
+                expiration_date=today + timedelta(days=100),
+            )
+        )
+        await db_session.flush()
+        report = await AnnualComplianceReportService(db_session).generate_annual_report(
+            dept["org"].id, today.year
+        )
+        assert report["executive_summary"]["total_certifications_active"] == 1
 
 
 @pytest.mark.integration

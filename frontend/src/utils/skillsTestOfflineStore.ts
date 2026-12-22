@@ -12,7 +12,7 @@
 
 import { openIndexedDb } from './offlineDb';
 import type { OwnedQueueEntry } from './offlineQueueOwner';
-import type { SkillTest, SkillTestCreate, SkillTestUpdate } from '../types/skillsTesting';
+import type { SectionResult, SkillTest, SkillTestCreate, SkillTestUpdate } from '../types/skillsTesting';
 
 export const DB_NAME = 'logbook-offline-skills';
 export const DB_VERSION = 1;
@@ -58,6 +58,9 @@ export interface SkillsPendingEntry extends OwnedQueueEntry {
   update?: SkillTestUpdate | undefined;
   /** The test version the queued save was made against. */
   baseVersion?: number | undefined;
+  /** Scoring this device had already sent when the save was queued, with the
+   *  answer not yet heard. Cleared once a save lands. */
+  sentScoring?: SectionResult[][] | undefined;
   complete: boolean;
   retries: number;
   /** Set when the server refused a step; the payload is kept. */

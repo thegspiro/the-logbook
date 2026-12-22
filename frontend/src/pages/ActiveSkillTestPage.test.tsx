@@ -36,6 +36,7 @@ import ActiveSkillTestPage from './ActiveSkillTestPage';
 const mockLoadTest = vi.fn();
 const mockUpdateTest = vi.fn();
 const mockSaveTestOnExit = vi.fn<(...args: unknown[]) => Promise<void>>();
+const mockHoldSaveBehind = vi.fn<(...args: unknown[]) => Promise<void>>();
 const mockCompleteTest = vi.fn();
 const mockSetActiveSectionIndex = vi.fn<(index: number) => void>();
 const mockSetActiveTestTimer = vi.fn();
@@ -237,6 +238,7 @@ function buildStoreState() {
     loadTest: mockLoadTest,
     updateTest: mockUpdateTest,
     saveTestOnExit: mockSaveTestOnExit,
+    holdSaveBehind: mockHoldSaveBehind,
     completeTest: mockCompleteTest,
     activeTestTimer: mockTimer,
     activeTestRunning: mockTimerRunning,
@@ -308,6 +310,8 @@ describe('ActiveSkillTestPage', () => {
     mockUpdateTest.mockImplementation(() => Promise.resolve(currentMockTest));
     mockSaveTestOnExit.mockReset();
     mockSaveTestOnExit.mockResolvedValue(undefined);
+    mockHoldSaveBehind.mockReset();
+    mockHoldSaveBehind.mockResolvedValue(undefined);
     mockLoadTest.mockResolvedValue(undefined);
   });
 
@@ -1251,6 +1255,37 @@ describe('ActiveSkillTestPage', () => {
       visibility.mockRestore();
 
       expect(mockSaveTestOnExit).toHaveBeenCalledWith(expect.anything(), expect.anything(), true);
+    });
+
+    it('keeps marks newer than a save still on its way when the page is hidden', async () => {
+      const user = userEvent.setup();
+      currentMockTest = { ...live, section_results: scored };
+      mockUpdateTest.mockReturnValueOnce(new Promise(() => undefined));
+      const { rerender } = renderWithRouter(<ActiveSkillTestPage />);
+      const hide = () => {
+        const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+        document.dispatchEvent(new Event('visibilitychange'));
+        visibility.mockRestore();
+      };
+      await user.click(screen.getByRole('button', { name: /^save$/i }));
+      await waitFor(() => expect(mockUpdateTest).toHaveBeenCalledTimes(1));
+
+      // Nothing newer than what is on its way: nothing to hold.
+      hide();
+      expect(mockHoldSaveBehind).not.toHaveBeenCalled();
+
+      const newer = [{ ...scored[0], criteria_results: [{ criterion_id: 'criterion-0-1', passed: false }] }];
+      currentMockTest = { ...live, section_results: newer } as typeof currentMockTest;
+      rerender(<ActiveSkillTestPage />);
+      hide();
+
+      expect(mockHoldSaveBehind).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'test-1' }),
+        expect.objectContaining({ section_results: newer, expected_version: 7 }),
+        [scored],
+        expect.any(Promise)
+      );
+      expect(mockSaveTestOnExit).not.toHaveBeenCalled();
     });
 
     it('saves nothing on the way out when nothing changed', async () => {

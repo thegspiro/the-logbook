@@ -39,6 +39,7 @@ import {
 } from 'lucide-react';
 import { TrainingPageHeader } from '../components/training/TrainingPageHeader';
 import toast from 'react-hot-toast';
+import { localScoringCoversServer } from '../utils/skillsTestScoring';
 import { useSkillsTestingStore } from '../stores/skillsTestingStore';
 import { skillsTestingService } from '../services/api';
 import { useAuthStore } from '../stores/authStore';
@@ -1144,45 +1145,6 @@ function steps(count: number): string {
   return `${count} step${count === 1 ? '' : 's'}`;
 }
 
-/** Two recordings of the same step, compared on everything that is a score. */
-function sameCriterionResult(a: CriterionResult, b: CriterionResult): boolean {
-  return (
-    (a.passed ?? null) === (b.passed ?? null) &&
-    (a.score ?? null) === (b.score ?? null) &&
-    (a.time_seconds ?? null) === (b.time_seconds ?? null) &&
-    (a.notes ?? '') === (b.notes ?? '') &&
-    JSON.stringify(a.checklist_completed ?? []) === JSON.stringify(b.checklist_completed ?? [])
-  );
-}
-
-/**
- * Does this screen's scoring still contain, unchanged, every result the server
- * holds?
- *
- * The draft→in_progress transition carries local section_results (see
- * startTimer for why), so after a 409 it may only be re-sent when doing so
- * cannot flatten whoever wrote in between: every criterion the server has
- * recorded must be present in the local copy with the same value. A mark this
- * examiner has just made and not yet saved is an addition on top of the
- * server's set and is safe; a mark another examiner recorded — or changed — is
- * not, and there is no version number that makes overwriting it acceptable.
- */
-function localScoringCoversServer(server: SectionResult[] | undefined, local: SectionResult[] | undefined): boolean {
-  const localResults = new Map<string, CriterionResult>();
-  for (const section of local ?? []) {
-    for (const result of section.criteria_results ?? []) {
-      localResults.set(`${section.section_id}::${result.criterion_id}`, result);
-    }
-  }
-  for (const section of server ?? []) {
-    for (const result of section.criteria_results ?? []) {
-      const mine = localResults.get(`${section.section_id}::${result.criterion_id}`);
-      if (!mine || !sameCriterionResult(mine, result)) return false;
-    }
-  }
-  return true;
-}
-
 /** The scorecard and clock as one comparable value, for "has anything changed". */
 const scoringJson = (results: SectionResult[] | null | undefined, elapsedSeconds: number): string =>
   JSON.stringify([results ?? [], elapsedSeconds]);
@@ -1198,6 +1160,7 @@ export const ActiveSkillTestPage: React.FC = () => {
     loadTest,
     updateTest,
     saveTestOnExit,
+    holdSaveBehind,
     completeTest,
     discardPracticeTest,
     emailTestResults,
@@ -1257,8 +1220,14 @@ export const ActiveSkillTestPage: React.FC = () => {
   // making only when the scorecard or the clock has moved off it: comparing
   // against the state at mount instead made merely opening a test a change.
   const savedScoringRef = useRef<{ testId: string; json: string } | null>(null);
+  // The scoring this screen last sent, newest last, kept until its answer is
+  // known: what the server may be holding if the page goes away meanwhile.
+  const sentScoringRef = useRef<SectionResult[][]>([]);
   // Saves share one version number, so they go one at a time.
   const savingRef = useRef<Promise<void> | null>(null);
+  const noteSent = useCallback((results: SectionResult[] | null | undefined) => {
+    sentScoringRef.current = [...sentScoringRef.current.slice(-2), results ?? []];
+  }, []);
   // Read by the exit save, which runs after this screen has let go of the test.
   const versionRef = useRef<{ testId: string; version: number | undefined } | null>(null);
 
@@ -1284,6 +1253,7 @@ export const ActiveSkillTestPage: React.FC = () => {
     loadedTestIdRef.current = testId;
     if (!previousTestId || previousTestId === testId) return;
 
+    sentScoringRef.current = [];
     setReviewing(false);
     setReviewNotes({});
     setSubmitting(false);
@@ -1477,6 +1447,7 @@ export const ActiveSkillTestPage: React.FC = () => {
     if (test?.status !== FormStatus.DRAFT || transitionRef.current) return;
 
     const markInProgress = async (): Promise<void> => {
+      noteSent(test.section_results);
       try {
         await updateTest(test.id, {
           status: 'in_progress',
@@ -1504,6 +1475,7 @@ export const ActiveSkillTestPage: React.FC = () => {
         // examiner reloads, rather than quietly replacing their colleague's
         // marks with a local snapshot that never saw them.
         if (!localScoringCoversServer(fresh.section_results, localResults)) throw err;
+        noteSent(localResults);
         await updateTest(test.id, {
           status: 'in_progress',
           section_results: localResults,
@@ -1529,7 +1501,7 @@ export const ActiveSkillTestPage: React.FC = () => {
       .finally(() => {
         transitionRef.current = null;
       });
-  }, [setActiveTestRunning, updateTest]);
+  }, [setActiveTestRunning, updateTest, noteSent]);
 
   const toggleTimer = useCallback(() => {
     if (activeTestRunning) {
@@ -1596,6 +1568,7 @@ export const ActiveSkillTestPage: React.FC = () => {
         if (transitionRef.current) await transitionRef.current;
         const stored = useSkillsTestingStore.getState().currentTest;
         const version = stored?.id === currentTest.id ? stored.version : currentTest.version;
+        if (updates.section_results) noteSent(updates.section_results);
         const saved = await updateTest(currentTest.id, {
           ...updates,
           ...(reportingResume ? { resumed: true } : {}),
@@ -1619,7 +1592,7 @@ export const ActiveSkillTestPage: React.FC = () => {
         release();
       }
     },
-    [currentTest, updateTest]
+    [currentTest, updateTest, noteSent]
   );
 
   const handleSaveProgress = useCallback(async () => {
@@ -1718,20 +1691,41 @@ export const ActiveSkillTestPage: React.FC = () => {
       const snapshot = exitSnapshotRef.current;
       if (!snapshot) return;
       const { test, elapsed } = snapshot;
+      const known = () => (versionRef.current?.testId === test.id ? versionRef.current.version : test.version);
       if (!keepalive) {
         while (savingRef.current) await savingRef.current;
         if (transitionRef.current) await transitionRef.current;
       } else if (savingRef.current || transitionRef.current) {
         // One is already on its way with this version; a second would be
-        // refused as a conflict with it.
+        // refused as a conflict with it. Marks newer than it are written to
+        // the device instead, which survives the tab being closed, and are
+        // sent once the one on its way has settled.
+        const results = test.section_results ?? [];
+        const newest = sentScoringRef.current[sentScoringRef.current.length - 1];
+        if (newest && JSON.stringify(newest) === JSON.stringify(results)) return;
+        const version = known();
+        const inFlight = Promise.all([savingRef.current, transitionRef.current]);
+        try {
+          await holdSaveBehind(
+            test,
+            {
+              section_results: results,
+              elapsed_seconds: elapsed,
+              ...(version !== undefined ? { expected_version: version } : {}),
+            },
+            [...sentScoringRef.current],
+            inFlight
+          );
+        } catch (err: unknown) {
+          toast.error(getErrorMessage(err, 'The last marks on this test were not saved'));
+        }
         return;
       }
       const json = scoringJson(test.section_results, elapsed);
       const held = savedScoringRef.current;
       if (held?.testId === test.id && held.json === json) return;
       const reportingResume = pendingResumeTestIdRef.current === test.id;
-      const known = versionRef.current;
-      const version = known?.testId === test.id ? known.version : test.version;
+      const version = known();
       const save = saveTestOnExit(
         test,
         {
@@ -1757,7 +1751,7 @@ export const ActiveSkillTestPage: React.FC = () => {
         if (savingRef.current === settled) savingRef.current = null;
       }
     },
-    [saveTestOnExit]
+    [saveTestOnExit, holdSaveBehind]
   );
 
   useEffect(() => {

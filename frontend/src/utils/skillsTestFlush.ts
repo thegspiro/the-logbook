@@ -18,6 +18,7 @@ import {
   recordDrainedVersion,
   type SkillsPendingEntry,
 } from './skillsTestOfflineStore';
+import { localScoringCoversServer } from './skillsTestScoring';
 
 const BASE = '/training/skills-testing';
 
@@ -77,6 +78,26 @@ async function markFailedOrRetry(
   return failedNow ? { kind: 'failed', message } : { kind: 'retry' };
 }
 
+/**
+ * After a 409: the version to save against instead, when the write that moved
+ * it was this device's own; null when it may have been somebody else's.
+ *
+ * A tab closed with a save in flight never hears its answer, so the marks
+ * queued behind it carry the version that save used up. The server holding
+ * nothing but scoring this device sent shows nobody else's marks are at stake.
+ */
+async function versionOfOwnSave(
+  ctx: SkillsFlushContext,
+  entry: SkillsPendingEntry | null,
+  err: unknown
+): Promise<number | null> {
+  if (!entry?.sentScoring?.length || ctx.transport.statusOf(err) !== 409) return null;
+  const current = await ctx.transport.get(`${BASE}/tests/${entry.testId}`);
+  if (current.status !== 'draft' && current.status !== 'in_progress') return null;
+  const own = entry.sentScoring.some((sent) => localScoringCoversServer(current.section_results, sent));
+  return own ? (current.version ?? null) : null;
+}
+
 export async function flushSkillsEntry(
   start: SkillsPendingEntry,
   ctx: SkillsFlushContext
@@ -111,8 +132,13 @@ export async function flushSkillsEntry(
     const sentRev = entry.rev;
     const body: SkillTestUpdate = { ...entry.update };
     if (entry.baseVersion !== undefined) body.expected_version = entry.baseVersion;
+    const path = `${BASE}/tests/${entry.testId}`;
     try {
-      latest = await transport.put(`${BASE}/tests/${entry.testId}`, body);
+      latest = await transport.put(path, body).catch(async (err: unknown) => {
+        const version = await versionOfOwnSave(ctx, entry, err);
+        if (version === null) throw err;
+        return transport.put(path, { ...body, expected_version: version });
+      });
     } catch (err) {
       if (transport.isNetworkError(err)) return { kind: 'offline' };
       return markFailedOrRetry(ctx, entry, err);
@@ -123,8 +149,8 @@ export async function flushSkillsEntry(
       if (!existing) return undefined;
       // A save written while this one was in flight stays queued, now made
       // against the version this one produced.
-      if (existing.rev !== sentRev) return { ...existing, baseVersion: savedVersion };
-      return { ...existing, update: undefined, baseVersion: savedVersion, retries: 0 };
+      if (existing.rev !== sentRev) return { ...existing, sentScoring: undefined, baseVersion: savedVersion };
+      return { ...existing, update: undefined, sentScoring: undefined, baseVersion: savedVersion, retries: 0 };
     });
     if (!entry) return { kind: 'synced', test: latest, completed: false };
     if (entry.update) return { kind: 'retry' };

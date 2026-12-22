@@ -4,7 +4,7 @@ return touches the clock (CS6-F3), and only current members are tested (CS7-11).
 """
 
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import pytest
 from fastapi import HTTPException
@@ -12,7 +12,15 @@ from fastapi import HTTPException
 from app.api.v1.endpoints import skills_testing as endpoint
 from app.data.skill_sheet_library import SKILL_SHEETS
 from app.models.skills_testing import SkillTemplate, SkillTest
-from app.models.training import RequirementType, TrainingRequirement
+from app.models.training import (
+    ProgramEnrollment,
+    ProgramRequirement,
+    RequirementProgress,
+    RequirementProgressStatus,
+    RequirementType,
+    TrainingProgram,
+    TrainingRequirement,
+)
 from app.models.user import UserStatus
 from app.schemas.skills_testing import (
     SkillTemplateCreate,
@@ -190,16 +198,19 @@ class TestWhoseReturnTouchesTheClock:
 
 @pytest.mark.integration
 class TestVoidingOneOfTwoPasses:
-    @pytest.mark.parametrize(("second_validated", "reverted"), [(True, 0), (False, 1)])
+    @pytest.mark.parametrize(
+        ("second_validated", "kept"),
+        [
+            (timedelta(hours=1), True),
+            (None, False),
+            # Validated before the recertification that began this cycle.
+            (timedelta(days=400), False),
+        ],
+    )
     async def test_the_other_pass_keeps_the_requirement(
-        self, db_session, dept, monkeypatch, second_validated, reverted
+        self, db_session, dept, second_validated, kept
     ):
-        calls = []
-
-        async def _revert(**kwargs):
-            calls.append(kwargs)
-
-        monkeypatch.setattr(endpoint, "revert_test_pass_from_pipeline", _revert)
+        now = datetime.now(timezone.utc)
         requirement = TrainingRequirement(
             id=str(uuid.uuid4()),
             organization_id=dept["org"],
@@ -207,9 +218,25 @@ class TestVoidingOneOfTwoPasses:
             requirement_type=RequirementType.SKILLS_EVALUATION,
             frequency="one_time",
         )
+        program = TrainingProgram(organization_id=dept["org"], name="SCBA program")
         template = await _template(db_session, dept)
-        db_session.add(requirement)
+        db_session.add_all([requirement, program])
         await db_session.flush()
+        enrollment = ProgramEnrollment(
+            organization_id=dept["org"],
+            user_id=dept["member"].id,
+            program_id=program.id,
+            enrolled_at=now - timedelta(days=800),
+            cycle_started_at=now - timedelta(days=30),
+        )
+        db_session.add(enrollment)
+        await db_session.flush()
+        progress = RequirementProgress(
+            enrollment_id=enrollment.id,
+            requirement_id=requirement.id,
+            status=RequirementProgressStatus.COMPLETED,
+            progress_percentage=100,
+        )
         tests = [
             SkillTest(
                 id=str(uuid.uuid4()),
@@ -220,11 +247,22 @@ class TestVoidingOneOfTwoPasses:
                 requirement_id=requirement.id,
                 status="completed",
                 result="pass",
-                validated_at=datetime.now(timezone.utc) if validated else None,
+                validated_at=None if ago is None else now - ago,
             )
-            for validated in (True, second_validated)
+            for ago in (timedelta(0), second_validated)
         ]
-        db_session.add_all(tests)
+        db_session.add_all(
+            [
+                progress,
+                # Owned by the program, so its progress is a ledger of its own.
+                ProgramRequirement(
+                    program_id=program.id,
+                    requirement_id=requirement.id,
+                    owns_requirement=True,
+                ),
+                *tests,
+            ]
+        )
         await db_session.flush()
 
         await endpoint.void_test(
@@ -234,4 +272,5 @@ class TestVoidingOneOfTwoPasses:
             dept["officer"],
         )
 
-        assert len(calls) == reverted
+        await db_session.refresh(progress)
+        assert (progress.status == RequirementProgressStatus.COMPLETED) is kept

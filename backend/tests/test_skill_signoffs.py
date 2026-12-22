@@ -17,6 +17,7 @@ from app.models.training import (
     TrainingModuleConfig,
 )
 from app.services.shift_completion_service import ShiftCompletionService
+from app.services.training_module_config_service import TrainingModuleConfigService
 from tests.test_skill_evaluation_crud import _client, _make_user, dept  # noqa: F401
 
 pytestmark = pytest.mark.integration
@@ -124,6 +125,35 @@ class TestFilingTheReport:
         assert [c.status for c in await _checkoffs(db_session, dept)] == ["pending"]
 
         await restate([])
+        assert await _checkoffs(db_session, dept) == []
+
+    @pytest.mark.parametrize("how", ["edited", "redacted"])
+    async def test_a_skill_taken_off_the_report_stops_waiting(
+        self, db_session, dept, how  # noqa: F811
+    ):
+        await _skill(db_session, dept, _roles(dept))
+        report = await _file_report(db_session, dept, dept["officer"])
+        config = await TrainingModuleConfigService(db_session).get_config(
+            dept["org_id"]
+        )
+        config.report_review_required = True
+        await db_session.flush()
+        service = ShiftCompletionService(db_session)
+        assert [c.status for c in await _checkoffs(db_session, dept)] == ["pending"]
+
+        if how == "edited":
+            edited = await service.update_report(
+                report.id, dept["org_id"], dept["officer"].id, {"skills_observed": []}
+            )
+            assert edited.review_status == "pending_review"
+        else:
+            await service.review_report(
+                report.id,
+                dept["org_id"],
+                dept["driver_trainer"].id,
+                "approved",
+                redact_fields=["skills_observed"],
+            )
         assert await _checkoffs(db_session, dept) == []
 
 

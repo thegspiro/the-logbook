@@ -20,8 +20,10 @@ from app.api.v1.endpoints.scheduling import (
     get_eligible_positions_bulk,
 )
 from app.models.operational_rank import OperationalRank
+from app.models.qualification import MemberQualification
 from app.models.training import (
     ShiftAssignment,
+    ShiftPosition,
     ShiftTimeOff,
     TimeOffStatus,
 )
@@ -251,3 +253,26 @@ class TestNamingTheShiftOfficer:
             officers.users["fern"]: "officer",
             officers.users["chief"]: "firefighter",
         }
+
+    @pytest.mark.parametrize(("expires_in", "may_move"), [(30, True), (1, False)])
+    async def test_a_card_must_still_be_good_on_the_day_of_the_shift(
+        self, db_session, officers, expires_in, may_move
+    ):
+        """Including for a seat that is on the apparatus and not the shift."""
+        svc = SchedulingService(db_session)
+        await _open_positions(db_session, officers.org, [])
+        shift = await _shift(svc, officers, positions=["officer"], days=5)
+        db_session.add(
+            MemberQualification(
+                organization_id=officers.org,
+                user_id=officers.users["cody"],
+                qualification_code="paramedic",
+                expires_on=shift.shift_date + timedelta(days=expires_in - 5),
+            )
+        )
+        await db_session.flush()
+
+        refusal = await svc._officer_move_refusal(
+            officers.org, shift, officers.users["cody"], ShiftPosition.EMS
+        )
+        assert (refusal is None) is may_move
