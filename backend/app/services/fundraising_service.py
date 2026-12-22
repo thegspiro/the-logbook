@@ -126,6 +126,16 @@ def pledge_status_after(
     return PledgeStatus.PARTIAL if fulfilled > 0 else PledgeStatus.PENDING
 
 
+def _check_campaign_dates(start: Optional[date], end: Optional[date]) -> None:
+    """Refuse a campaign that ends before it starts.
+
+    The form checks this too, but an update may send only one of the two
+    dates, so the rule is applied to the values the row will hold.
+    """
+    if start is not None and end is not None and end < start:
+        raise ValueError("The end date cannot be before the start date.")
+
+
 class FundraisingService:
     """Service for fundraising management"""
 
@@ -187,6 +197,7 @@ class FundraisingService:
     async def create_campaign(
         self, organization_id: str, data: Dict[str, Any], user_id: str
     ) -> FundraisingCampaign:
+        _check_campaign_dates(data.get("start_date"), data.get("end_date"))
         campaign = FundraisingCampaign(
             organization_id=organization_id,
             created_by=user_id,
@@ -252,6 +263,7 @@ class FundraisingService:
         )
         if campaign.is_restricted and not (campaign.restriction_purpose or "").strip():
             raise ValueError("A restricted fund needs the purpose it is for.")
+        _check_campaign_dates(campaign.start_date, campaign.end_date)
         await self.db.flush()
         # Listing a campaign on the public website, or printing one of its
         # figures or its donors there, publishes the department's data to

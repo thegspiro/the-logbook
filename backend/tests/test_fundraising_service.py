@@ -18,7 +18,10 @@ import pytest
 
 from app.core.utils import MAX_ERROR_DETAIL_LENGTH
 from app.models.grant import PaymentStatus
-from app.services.fundraising_service import FundraisingService
+from app.services.fundraising_service import (
+    PUBLIC_WEBSITE_FIELDS,
+    FundraisingService,
+)
 
 
 @pytest.fixture(autouse=True)
@@ -346,6 +349,40 @@ class TestCrudGuards:
     async def test_update_campaign_missing_returns_none(self):
         db = _db([_one(None)])
         assert await FundraisingService(db).update_campaign("c1", "org-1", {}) is None
+
+    async def test_create_campaign_refuses_an_end_before_the_start(self):
+        db = _db([])
+        with pytest.raises(ValueError, match="end date cannot be before"):
+            await FundraisingService(db).create_campaign(
+                "org-1",
+                {
+                    "name": "Rescue Tools Fund",
+                    "goal_amount": Decimal("24000"),
+                    "start_date": date(2026, 12, 21),
+                    "end_date": date(2026, 12, 20),
+                },
+                "u1",
+            )
+        db.add.assert_not_called()
+
+    async def test_update_campaign_refuses_an_end_before_the_stored_start(self):
+        # Only the end date is sent; the start it is checked against is the one
+        # already saved, so a partial update cannot slip past the rule.
+        campaign = SimpleNamespace(
+            id="c1",
+            is_restricted=False,
+            restriction_purpose=None,
+            start_date=date(2026, 12, 21),
+            end_date=None,
+            public_donor_display="off",
+            **{field: False for field in PUBLIC_WEBSITE_FIELDS},
+        )
+        db = _db([_one(campaign)])
+        with pytest.raises(ValueError, match="end date cannot be before"):
+            await FundraisingService(db).update_campaign(
+                "c1", "org-1", {"end_date": date(2026, 12, 1)}
+            )
+        db.flush.assert_not_called()
 
     async def test_delete_campaign_soft_deactivates(self):
         campaign = SimpleNamespace(id="c1", active=True)
