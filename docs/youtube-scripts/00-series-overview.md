@@ -39,6 +39,7 @@ services.
 | 18  | The Historian's Guide — Keeping the Department's Story                  | Historians, clearance reviewers        | 24–29 min   |
 | 22  | The Quartermaster's Guide — Getting Gear Out and Getting It Back        | Quartermasters, supply officers        | 22–27 min   |
 | 23  | The Inventory Manager's Guide — Know What You Own, and Where It Is      | Inventory managers, supply officers    | 21–25 min   |
+| 26  | The Communications Guide — Say It Once, and Know They Got It            | Communications officers, secretaries   | 20–25 min   |
 
 > **Scripts 5 and 16 are one guide in two parts.** They were a single 26-minute
 > video; it was the longest thing in the series aimed at somebody with a job to do
@@ -73,6 +74,13 @@ services.
 > (13–15), and working from a phone (16). Issuing gear to members is the Quartermaster's guide, Script 22. No
 > Inventory Manager position comes with the application, so the demo department
 > needs one created first.
+
+> **Script 26 is a series of 16 short episodes about the communications tools.** The
+> map (1), department messages (2–4), who gets which notification (5–6), email
+> (7–10), forms (11–13), suggestion boxes, photos and short links (14–15), and the
+> routine (16). The Communications Officer position cannot open Forms, Email
+> Templates or Email settings on day one, so some episodes are filmed as the Chief
+> or the Secretary.
 
 ### Feature Deep Dives (Medium/Short-Form, focused on one subsystem)
 

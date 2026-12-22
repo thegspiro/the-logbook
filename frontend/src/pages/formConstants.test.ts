@@ -52,3 +52,14 @@ describe('every starter template choice question', () => {
     }
   });
 });
+
+// A signed-in member's name is saved with their answers, and the description
+// is printed at the top of the form, so a template must not promise anonymity.
+describe('every starter template description', () => {
+  it.each(STARTER_TEMPLATES.map(({ id, description }) => [id, description] as const))(
+    '%s does not promise anonymity',
+    (_, description) => {
+      expect(description).not.toMatch(/anonym/i);
+    }
+  );
+});
