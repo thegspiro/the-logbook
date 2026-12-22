@@ -33,7 +33,7 @@
     {
       "id": "ask",
       "section": "How a member asks",
-      "say": "The member opens Leave Requests, picks the kind of leave, and sets the first and last day. If they don't know when they'll be back, they can say so. The reason is optional. Only the people who handle leave can read it, and it's never emailed."
+      "say": "The member opens Leave Requests, picks the kind of leave, and sets the first and last day. If they don't know when they'll be back, they can say so. The reason is optional. The people who decide can read it, and so can the officers who manage members or training. It's never emailed."
     },
     {
       "id": "decide",

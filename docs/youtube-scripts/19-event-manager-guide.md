@@ -46,7 +46,7 @@
 | 13      | Event Manager: Decide Where the Hours Go              | 1:40   |
 | 14      | Event Manager: Your Weekly Routine                    | 1:15   |
 | 15      | Event Manager: Can't Make It? How Waivers Work        | 1:25   |
-| 16      | Event Manager: Need Months Off? How Leave Works       | 1:30   |
+| 16      | Event Manager: Need Months Off? How Leave Works       | 1:32   |
 
 ---
 
@@ -724,7 +724,7 @@ record and its own request, so this episode leaves it out (Gabriel, 2026-12-21).
 
 ---
 
-## EPISODE 16: Event Manager: Need Months Off? How Leave Works (0:00 – 1:30)
+## EPISODE 16: Event Manager: Need Months Off? How Leave Works (0:00 – 1:32)
 
 ### LEAVE ISN'T A WAIVER (0:00 – 0:13)
 
@@ -742,25 +742,25 @@ record and its own request, so this episode leaves it out (Gabriel, 2026-12-21).
 
 > "Then pick the positions that decide, and how. The first answer can settle it, or you can ask for a majority, or everybody."
 
-### HOW A MEMBER ASKS (0:35 – 0:49)
+### HOW A MEMBER ASKS (0:35 – 0:51)
 
 **[SCREEN: Sam's Leave Requests. Kind of leave: Personal. First day, Last day, a short reason, Send request.]**
 
-> "The member opens Leave Requests, picks the kind of leave, and sets the first and last day. If they don't know when they'll be back, they can say so. The reason is optional. Only the people who handle leave can read it, and it's never emailed."
+> "The member opens Leave Requests, picks the kind of leave, and sets the first and last day. If they don't know when they'll be back, they can say so. The reason is optional. The people who decide can read it, and so can the officers who manage members or training. It's never emailed."
 
-### DECIDE A REQUEST (0:49 – 1:02)
+### DECIDE A REQUEST (0:51 – 1:04)
 
 **[SCREEN: Leave Requests as Casey, the captain. Sam's request under To decide, with Ask a question and Approve with changes. Approve.]**
 
 > "The people who decide get an email. They open the request, and they can ask a question, or send back different dates. If it looks right, they approve it, and the leave is recorded. Nobody has to type it in again."
 
-### WHAT LEAVE CHANGES (1:02 – 1:18)
+### WHAT LEAVE CHANGES (1:04 – 1:20)
 
 **[SCREEN: Sam's Events page. The drill and the meeting during the leave read On leave.]**
 
 > "Now look at that member's events. The meetings and drills during the leave say On leave, and nobody's chasing them for an answer. Their training, meeting and shift requirements come down for the time they're gone. And they come off any shifts they already had, so check the schedule for open seats."
 
-### BACK EARLY (1:18 – 1:30)
+### BACK EARLY (1:20 – 1:32)
 
 **[SCREEN: Two months later, Sam's Leave Requests. I'm back early, Your first day back, End my leave.]**
 
