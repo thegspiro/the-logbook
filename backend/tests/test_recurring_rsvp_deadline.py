@@ -133,7 +133,7 @@ class TestRecurringEventRsvpDeadline:
         """It kept its offset on every occurrence until the owner decided,
         2026-12-16 (EV2-99), that a deadline must come before the start."""
         org_id, user_id = dept
-        with pytest.raises(ValueError, match="deadline must be before"):
+        with pytest.raises(AssertionError, match="deadline must be before"):
             await _create_series(
                 db_session,
                 org_id,

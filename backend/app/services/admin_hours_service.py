@@ -64,6 +64,21 @@ UNEARNED_NOTE = (
 )
 
 
+def _sent_back(entry: AdminHoursEntry) -> bool:
+    return bool(entry.description and entry.description.startswith(UNEARNED_NOTE))
+
+
+def _private_description(entry: AdminHoursEntry) -> str:
+    """What stands in for the title of a private meeting the reader is not in.
+
+    The note that an entry was sent back names no meeting, and without it the
+    approver would see ordinary pending hours and approve them again.
+    """
+    if _sent_back(entry):
+        return f"{UNEARNED_NOTE} {PRIVATE_MEETING_TITLE}"
+    return PRIVATE_MEETING_TITLE
+
+
 def _ensure_utc(dt: datetime) -> datetime:
     """Ensure a datetime is timezone-aware (UTC).
 
@@ -858,7 +873,7 @@ class AdminHoursService:
             if row[7]:
                 # A member taken out of a private meeting's audience keeps the
                 # hours, as the list of everyone's does, but not its title.
-                d["description"] = PRIVATE_MEETING_TITLE
+                d["description"] = _private_description(entry)
                 d["source_event_name"] = PRIVATE_MEETING_TITLE
             if approver_first and approver_last:
                 d["approver_name"] = format_display_name(
@@ -954,7 +969,7 @@ class AdminHoursService:
             if row[10]:
                 # Hours from a restricted meeting the reader may not see
                 # still count; its title, copied into the entry, does not show.
-                d["description"] = PRIVATE_MEETING_TITLE
+                d["description"] = _private_description(entry)
                 d["source_event_name"] = PRIVATE_MEETING_TITLE
             d["user_name"] = format_display_name(first_name, last_name, preferred_name)
             if approver_first and approver_last:
@@ -1215,8 +1230,17 @@ class AdminHoursService:
         The row is kept as `withdrawn` rather than deleted so the record of
         what was claimed survives; withdrawn entries count toward nothing and
         do not block the member re-logging the same time.
+
+        Hours an officer had approved, sent back because the event no longer
+        earns them, are the officer's to settle (EV2-7): withdrawing them would
+        take them out of review with nobody having decided.
         """
         entry = await self._get_own_open_entry(entry_id, organization_id, user_id)
+        if _sent_back(entry):
+            raise ValueError(
+                "An officer is reviewing these hours again after the event's "
+                "attendance changed, so they can't be withdrawn."
+            )
         entry.status = AdminHoursEntryStatus.WITHDRAWN
         await self.db.flush()
         await self.db.refresh(entry, ["created_at", "updated_at"])
@@ -1685,7 +1709,11 @@ class AdminHoursService:
                         entry.entry_method.value if entry.entry_method else "manual",
                         entry.status.value if entry.status else "",
                         approver_name,
-                        PRIVATE_MEETING_TITLE if row[6] else entry.description or "",
+                        (
+                            _private_description(entry)
+                            if row[6]
+                            else entry.description or ""
+                        ),
                         label_for(admin_hours_imported(entry.entry_method)),
                     ]
                 )
@@ -2526,7 +2554,7 @@ class AdminHoursService:
         review is left for it, however often the event is finalized again.
         Returns True when the entry was removed.
         """
-        if entry.description and entry.description.startswith(UNEARNED_NOTE):
+        if _sent_back(entry):
             return False
         if (
             entry.status == AdminHoursEntryStatus.APPROVED
