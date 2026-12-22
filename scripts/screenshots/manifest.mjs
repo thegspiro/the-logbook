@@ -23340,7 +23340,7 @@ export const SHOTS = [
     doc: "06-apparatus-facilities.md",
     line: 113,
     anchor: "Screenshot of the fuel logs tab showing a table of fuel entries",
-    alt: "Apparatus fuel logs tab with entries and calculated efficiency",
+    alt: "Apparatus fuel logs tab listing fill-ups by date, fuel type, gallons, cost and mileage",
     route: "/apparatus",
     prepare: async (page) => {
       await openFirstFromApi(

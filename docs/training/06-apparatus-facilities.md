@@ -389,7 +389,7 @@ The tab's table shows **Date**, **Fuel Type**, **Gallons**, **Price/Gal**,
 **Cost**, **Mileage** and **Full Tank**. The Logbook does not work out miles
 per gallon.
 
-![Apparatus fuel logs tab with entries and calculated efficiency](./images/06-05-apparatus-fuel-tab.png)
+![Apparatus fuel logs tab listing fill-ups by date, fuel type, gallons, cost and mileage](./images/06-05-apparatus-fuel-tab.png)
 
 ---
 
