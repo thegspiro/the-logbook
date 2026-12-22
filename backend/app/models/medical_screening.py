@@ -69,6 +69,14 @@ class ScreeningStatus(str, enum.Enum):
     EXPIRED = "expired"
 
 
+class ScreeningDueBasis(str, enum.Enum):
+    """How a requirement's next due date is worked out (owner, 2026-12-22)."""
+
+    AFTER_VISIT = "after_visit"
+    CALENDAR = "calendar"
+    BIRTH_MONTH = "birth_month"
+
+
 class ScreeningBillingCadence(str, enum.Enum):
     """How often the clinic bills the department for a requirement's visits.
 
@@ -127,6 +135,21 @@ class ScreeningRequirement(Base):
         nullable=True,
         comment="Recurrence in months (e.g. 12 for annual). NULL = one-time.",
     )
+    # See app/services/screening_due_rule.py. Under ``calendar``, ``due_month``
+    # is set and ``due_day`` is the day, or NULL for the month's last day;
+    # otherwise both are NULL.
+    due_basis: Mapped[ScreeningDueBasis] = mapped_column(
+        Enum(
+            ScreeningDueBasis,
+            name="screening_due_basis_enum",
+            values_callable=lambda x: [e.value for e in x],
+        ),
+        nullable=False,
+        default=ScreeningDueBasis.AFTER_VISIT,
+        server_default=ScreeningDueBasis.AFTER_VISIT.value,
+    )
+    due_month: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    due_day: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     applies_to_roles: Mapped[Optional[list[str]]] = mapped_column(
         JSON,
         nullable=True,
@@ -309,6 +332,18 @@ class ScreeningRecord(Base):
         server_default="0",
         comment="Status last set by the record's own subject (MS-7).",
     )
+    # Owner decision 2026-12-22: the first annual after an applicant's entry
+    # screening may fall more than 13 months later only when the Chief allows
+    # it. Set on the entry screening's record; the person who allowed it may
+    # since have left, so the time is what says it was allowed.
+    long_gap_approved_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    long_gap_approved_by: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
     notes: Mapped[Optional[str]] = mapped_column(EncryptedText, nullable=True)
     created_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
@@ -395,6 +430,49 @@ class ScreeningReminderSend(Base):
             name="uq_screening_reminder_send",
         ),
         Index("idx_screening_reminder_org", "organization_id"),
+    )
+
+
+class ScreeningAwaitingReminderSend(Base):
+    """One visit still without the doctor's answer, listed to one coordinator.
+
+    The unique key ``(screening_record_id, recipient_id, waited_days)`` is what
+    makes a second run send nothing (pitfall #36). ``waited_days`` is the tier
+    reached (30, 60, ...), so a visit still waiting a month later is raised
+    again. Holds no PHI: a record id, a recipient and a number of days.
+    """
+
+    __tablename__ = "screening_awaiting_reminder_sends"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    organization_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    screening_record_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("screening_records.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    recipient_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    waited_days: Mapped[int] = mapped_column(Integer, nullable=False)
+    sent_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+    __table_args__ = (
+        UniqueConstraint(
+            "screening_record_id",
+            "recipient_id",
+            "waited_days",
+            name="uq_screening_awaiting_reminder",
+        ),
+        Index("idx_screening_awaiting_reminder_org", "organization_id"),
     )
 
 

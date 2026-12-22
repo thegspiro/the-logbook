@@ -78,7 +78,7 @@ import { useHasCrew } from '../../hooks/useHasCrew';
 import { leaveRequestNavLabel, useLeaveRequestNav } from '../../hooks/useLeaveRequestNav';
 import { useHoursBoardNav } from '../../hooks/useHoursBoardNav';
 import { useWaiverAttention } from '../../hooks/useWaiverAttention';
-import { SCREENING_INFO_PATH } from '../../modules/medical-screening/paths';
+import { FIRST_ANNUALS_PATH, SCREENING_INFO_PATH } from '../../modules/medical-screening/paths';
 
 interface SideNavigationProps {
   departmentName: string;
@@ -491,6 +491,7 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
               'members.manage_id_cards',
               'prospective_members.manage',
               'medical_screening.view',
+              'medical_screening.approve_gap',
             ],
             subItems: [
               ...(isModuleOn('prospective_members')
@@ -561,7 +562,13 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
                       path: '/medical-screening',
                       icon: Stethoscope,
                       permission: 'medical_screening.view',
-                      excludePrefixes: [SCREENING_INFO_PATH],
+                      excludePrefixes: [SCREENING_INFO_PATH, FIRST_ANNUALS_PATH],
+                    },
+                    {
+                      label: 'First Annual Approvals',
+                      path: '/medical-screening/first-annuals',
+                      icon: CalendarClock,
+                      permission: 'medical_screening.approve_gap',
                     },
                   ]
                 : []),

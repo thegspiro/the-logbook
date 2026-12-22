@@ -17,9 +17,11 @@ import type {
   ScreeningCharge,
   ScreeningChargeUpdate,
   ComplianceRoster,
-  ComplianceStanding,
+  ComplianceRosterFilter,
   ComplianceSummary,
   ExpiringScreening,
+  ScreeningBirthdaySet,
+  ScreeningLongGap,
   ScreeningSubjects,
   ScreeningInfoPage,
   ScreeningInfoPageUpdate,
@@ -118,7 +120,22 @@ export const medicalScreeningService = {
 
   // --- Compliance ---
 
-  async getComplianceRoster(standing?: ComplianceStanding): Promise<ComplianceRoster> {
+  /** Fills a blank birthday only; refused when one is on file. */
+  async addBirthday(payload: ScreeningBirthdaySet): Promise<void> {
+    await api.put(`${BASE}/birthdays`, payload);
+  },
+
+  async listLongGaps(): Promise<ScreeningLongGap[]> {
+    const { data } = await api.get<ScreeningLongGap[]>(`${BASE}/long-gaps`);
+    return expectArray(data, 'first annuals');
+  },
+
+  async decideLongGap(recordId: string, approved: boolean): Promise<ScreeningLongGap[]> {
+    const { data } = await api.put<ScreeningLongGap[]>(`${BASE}/long-gaps/${recordId}`, { approved });
+    return expectArray(data, 'first annuals');
+  },
+
+  async getComplianceRoster(standing?: ComplianceRosterFilter): Promise<ComplianceRoster> {
     const { data } = await api.get<ComplianceRoster>(`${BASE}/compliance`, {
       params: standing ? { standing } : undefined,
     });

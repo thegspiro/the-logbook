@@ -41,7 +41,9 @@ def _migration():
 
 
 def _reads_screenings(permissions) -> bool:
-    return any(p.startswith("medical_screening.") for p in permissions)
+    # Not medical_screening.approve_gap, the Chief's: it opens a list of names
+    # and dates, never a record.
+    return any(p in SCREENING for p in permissions)
 
 
 class TestRegistry:

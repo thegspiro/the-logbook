@@ -144,6 +144,7 @@ describe('side and top navigation parity', () => {
     // holds no member permission, so the one page the position exists for was
     // missing from their side menu.
     ['medical_screening.view', ['/medical-screening']],
+    ['medical_screening.approve_gap', ['/medical-screening/first-annuals']],
     ['prospective_members.manage', ['/prospective-members', '/prospective-members/settings']],
   ])('offers the %s holder their page in both layouts', (permission, paths) => {
     granted = new Set([permission]);

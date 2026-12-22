@@ -8,7 +8,13 @@ import React, { useState } from 'react';
 import { useDialog } from '../../../hooks/useDialog';
 import { useDiscardGuard } from '../../../hooks/useDiscardGuard';
 import { Plus, X } from 'lucide-react';
-import { BILLING_CADENCE_LABELS, ScreeningBillingCadence, ScreeningType, SCREENING_TYPE_LABELS } from '../types';
+import {
+  BILLING_CADENCE_LABELS,
+  ScreeningBillingCadence,
+  ScreeningDueBasis,
+  ScreeningType,
+  SCREENING_TYPE_LABELS,
+} from '../types';
 import type {
   ScreeningAppliesTo,
   ScreeningPositionCost,
@@ -22,6 +28,8 @@ import { getErrorMessage } from '../../../utils/errorHandling';
 import { FormField } from '../../../components/ux/FormField';
 import { mapServerFieldErrors, type ServerFieldSpec } from '../../../utils/serverFieldErrors';
 import { useScreeningPositions } from '../hooks/useScreeningPositions';
+import { MONTH_NAMES } from '../../../utils/eventCountRequirements';
+import { daysInMonth } from '../utils/dueRule';
 import { MAX_POSITION_COSTS, parseCost } from '../utils/screeningCost';
 
 interface ScreeningRequirementFormProps {
@@ -41,6 +49,7 @@ type RequirementField =
   | 'screening_type'
   | 'description'
   | 'frequency_months'
+  | 'due_basis'
   | 'applies_to_roles'
   | 'grace_period_days'
   | 'required_for_duty'
@@ -67,6 +76,8 @@ const REQUIREMENT_FIELDS: Record<RequirementField, ServerFieldSpec> = {
   screening_type: { label: 'Screening type' },
   description: { label: 'Description' },
   frequency_months: { label: 'Frequency' },
+  // One rule in three columns: refused, or left out of a partial save, together.
+  due_basis: { label: 'Due date', api: ['due_basis', 'due_month', 'due_day'] },
   applies_to_roles: { label: 'Applies to positions' },
   grace_period_days: { label: 'Grace period' },
   required_for_duty: { label: 'Required for duty' },
@@ -93,6 +104,7 @@ const REQUIREMENT_FIELD_IDS: Record<RequirementField, string> = {
   screening_type: 'req-type',
   description: 'req-desc',
   frequency_months: 'req-frequency',
+  due_basis: 'req-due-basis',
   applies_to_roles: 'req-roles',
   grace_period_days: 'req-grace',
   required_for_duty: 'req-duty',
@@ -125,6 +137,10 @@ export const ScreeningRequirementForm: React.FC<ScreeningRequirementFormProps> =
   // an annual physical added in a hurry never fall due. An existing
   // requirement opens as it was saved.
   const [isOneTime, setIsOneTime] = useState(requirement ? !requirement.frequency_months : false);
+  const [dueBasis, setDueBasis] = useState<ScreeningDueBasis>(requirement?.due_basis ?? ScreeningDueBasis.AFTER_VISIT);
+  const [dueMonth, setDueMonth] = useState(requirement?.due_month?.toString() ?? '');
+  // '' is the last day of the month.
+  const [dueDay, setDueDay] = useState(requirement?.due_day?.toString() ?? '');
   const [appliesTo, setAppliesTo] = useState<ScreeningAppliesTo[]>(requirement?.applies_to_positions ?? []);
   const { positions, loading: positionsLoading, error: positionsError } = useScreeningPositions();
   const [isActive, setIsActive] = useState(requirement?.is_active ?? true);
@@ -150,6 +166,9 @@ export const ScreeningRequirementForm: React.FC<ScreeningRequirementFormProps> =
     description,
     frequencyMonths,
     isOneTime,
+    dueBasis,
+    dueMonth,
+    dueDay,
     appliesTo.map((p) => p.slug),
     isActive,
     gracePeriodDays,
@@ -169,11 +188,27 @@ export const ScreeningRequirementForm: React.FC<ScreeningRequirementFormProps> =
     if (first) window.setTimeout(() => document.getElementById(REQUIREMENT_FIELD_IDS[first])?.focus(), 0);
   };
 
+  /** A one-time requirement never falls due again, so no yearly date applies. */
+  const hasYearlyDate = !isOneTime && dueBasis !== ScreeningDueBasis.AFTER_VISIT;
+  const dueRule = () => {
+    const calendar = hasYearlyDate && dueBasis === ScreeningDueBasis.CALENDAR;
+    return {
+      due_basis: hasYearlyDate ? dueBasis : ScreeningDueBasis.AFTER_VISIT,
+      due_month: calendar ? Number(dueMonth) : null,
+      due_day: calendar && dueDay ? Number(dueDay) : null,
+    };
+  };
+
   const validate = (): Partial<Record<RequirementField, string>> => {
     const newErrors: Partial<Record<RequirementField, string>> = {};
     if (!name.trim()) newErrors.name = 'Name is required';
     if (!isOneTime && (!frequencyMonths || Number(frequencyMonths) < 1)) {
       newErrors.frequency_months = 'Frequency must be at least 1 month';
+    } else if (hasYearlyDate && Number(frequencyMonths) % 12 !== 0) {
+      newErrors.frequency_months = 'A yearly due date needs a frequency in whole years, such as 12 or 24 months';
+    }
+    if (hasYearlyDate && dueBasis === ScreeningDueBasis.CALENDAR && !dueMonth) {
+      newErrors.due_basis = 'Choose the month it is due';
     }
     // The column is NOT NULL, so a blank cannot be saved as "no grace period";
     // it used to be replaced with 30 behind the user's back. Ask instead.
@@ -234,6 +269,10 @@ export const ScreeningRequirementForm: React.FC<ScreeningRequirementFormProps> =
     const omitRefused = () => {
       payload = { ...payload };
       for (const field of Object.keys(refused)) delete payload[field];
+      if (refused.due_basis) {
+        delete payload.due_month;
+        delete payload.due_day;
+      }
     };
     omitRefused();
     try {
@@ -287,6 +326,7 @@ export const ScreeningRequirementForm: React.FC<ScreeningRequirementFormProps> =
         screening_type: screeningType as ScreeningRequirementUpdate['screening_type'],
         description: blankToNull(description),
         frequency_months: isOneTime ? null : Number(frequencyMonths),
+        ...dueRule(),
         applies_to_roles: roles.length > 0 ? roles : null,
         is_active: isActive,
         grace_period_days: Number(gracePeriodDays),
@@ -298,11 +338,15 @@ export const ScreeningRequirementForm: React.FC<ScreeningRequirementFormProps> =
       };
       await save(data, refused);
     } else {
+      const rule = dueRule();
       const data: ScreeningRequirementCreate = {
         name: name.trim(),
         screening_type: screeningType as ScreeningRequirementCreate['screening_type'],
         description: description.trim() || undefined,
         frequency_months: isOneTime ? undefined : Number(frequencyMonths),
+        due_basis: rule.due_basis,
+        due_month: rule.due_month ?? undefined,
+        due_day: rule.due_day ?? undefined,
         applies_to_roles: roles.length > 0 ? roles : undefined,
         is_active: isActive,
         grace_period_days: Number(gracePeriodDays),
@@ -424,13 +468,17 @@ export const ScreeningRequirementForm: React.FC<ScreeningRequirementFormProps> =
             </label>
             {!isOneTime && (
               // W71-1: grading falls back to this when a record has no expiration
-              // date of its own (medical_screening_service._effective_expiration).
+              // date of its own (backend screening_due_rule.next_due).
               <FormField
                 label="Frequency (months)"
                 error={errors.frequency_months}
                 id="req-frequency"
                 className="mt-2"
-                hint="Fills in the expiration date when a record for this requirement is added. A record saved without an expiration date falls due this many months after it was completed."
+                hint={
+                  hasYearlyDate
+                    ? 'Use 12 for every year, or 24 for every other year.'
+                    : 'Fills in the expiration date when a record for this requirement is added. A record saved without an expiration date falls due this many months after it was completed.'
+                }
               >
                 {(field) => (
                   <input
@@ -449,6 +497,84 @@ export const ScreeningRequirementForm: React.FC<ScreeningRequirementFormProps> =
               </FormField>
             )}
           </div>
+
+          {!isOneTime && (
+            <div className="space-y-3">
+              <FormField
+                label="When it is due"
+                error={errors.due_basis}
+                id="req-due-basis"
+                hint={
+                  dueBasis === ScreeningDueBasis.AFTER_VISIT
+                    ? 'Each person has their own due date, counted from their last visit.'
+                    : 'A visit up to 6 months early still counts, and the next due date stays the same.'
+                }
+              >
+                {(field) => (
+                  <select
+                    {...field}
+                    value={dueBasis}
+                    onChange={(e) => {
+                      setDueBasis(e.target.value as ScreeningDueBasis);
+                      clearError('due_basis');
+                      clearError('frequency_months');
+                    }}
+                    className={inputClass}
+                  >
+                    <option value={ScreeningDueBasis.AFTER_VISIT}>Counted from the last visit</option>
+                    <option value={ScreeningDueBasis.CALENDAR}>Same date or month for all</option>
+                    <option value={ScreeningDueBasis.BIRTH_MONTH}>End of their birth month</option>
+                  </select>
+                )}
+              </FormField>
+              {dueBasis === ScreeningDueBasis.CALENDAR && (
+                <div className="flex flex-wrap gap-3">
+                  <label className="form-label min-w-0 flex-1">
+                    Month
+                    <select
+                      value={dueMonth}
+                      onChange={(e) => {
+                        setDueMonth(e.target.value);
+                        if (Number(dueDay) > daysInMonth(Number(e.target.value))) setDueDay('');
+                        clearError('due_basis');
+                      }}
+                      className={inputClass + ' mt-1'}
+                    >
+                      <option value="">Choose a month…</option>
+                      {MONTH_NAMES.map((month, index) => (
+                        <option key={month} value={index + 1}>
+                          {month}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="form-label min-w-0 flex-1">
+                    Day
+                    <select
+                      value={dueDay}
+                      onChange={(e) => {
+                        setDueDay(e.target.value);
+                        clearError('due_basis');
+                      }}
+                      className={inputClass + ' mt-1'}
+                    >
+                      <option value="">Last day</option>
+                      {Array.from({ length: dueMonth ? daysInMonth(Number(dueMonth)) : 31 }, (_, i) => (
+                        <option key={i + 1} value={i + 1}>
+                          {i + 1}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+              )}
+              {dueBasis === ScreeningDueBasis.BIRTH_MONTH && (
+                <p className="text-theme-text-muted text-xs">
+                  Anyone without a birthday on file is listed under Compliance, where you can add it.
+                </p>
+              )}
+            </div>
+          )}
 
           {/* Chosen from the department's positions, never typed: a misspelled
               one matched nobody, and the members who owed the screening were

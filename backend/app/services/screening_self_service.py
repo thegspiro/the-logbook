@@ -175,6 +175,7 @@ class ScreeningSelfService:
                     due_date=item.expiration_date,
                     in_grace_period=item.in_grace_period,
                     last_done=item.last_screening_date if item.is_compliant else None,
+                    awaiting_result_since=item.awaiting_result_since,
                     self_recorded=item.self_recorded,
                     appointment=(
                         MyScreeningAppointment(

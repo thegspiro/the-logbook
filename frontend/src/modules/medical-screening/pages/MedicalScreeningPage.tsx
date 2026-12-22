@@ -29,6 +29,7 @@ import { AdoptStandardDialog } from '../components/AdoptStandardDialog';
 import { MemberViewSetting } from '../components/MemberViewSetting';
 import { SelfRecordedBadge } from '../components/SelfRecordedBadge';
 import { useCanViewNarrative } from '../hooks/useCanViewNarrative';
+import { dueRuleText } from '../utils/dueRule';
 import { costSummary } from '../utils/screeningCost';
 import { useAuthStore } from '../../../stores/authStore';
 import AdminPageHeader from '../../../components/admin/AdminPageHeader';
@@ -365,6 +366,7 @@ export const MedicalScreeningPage: React.FC = () => {
                       {req.frequency_months
                         ? ` — Every ${req.frequency_months} month${req.frequency_months === 1 ? '' : 's'}`
                         : ' — One-time'}
+                      {dueRuleText(req) ? `, ${dueRuleText(req)}` : ''}
                       {req.applies_to_positions?.length
                         ? ` — ${req.applies_to_positions
                             .map((p) => (p.removed ? `${p.name} (no longer a position)` : p.name))

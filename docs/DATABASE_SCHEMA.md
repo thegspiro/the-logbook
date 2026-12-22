@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**470 tables · 7117 columns · 1556 foreign keys**
+**471 tables · 7128 columns · 1560 foreign keys**
 
 ---
 
@@ -591,11 +591,12 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 |---|---|---|---|
 | [`medical_clearance_digest_sends`](#medical_clearance_digest_sends) | `MedicalClearanceDigestSend` | 5 | One daily clearance digest sent to one recipient (owner decision 2026-12-14). |
 | [`screening_appointment_reminder_sends`](#screening_appointment_reminder_sends) | `ScreeningAppointmentReminderSend` | 5 | One day-before reminder sent for one record and appointment date. |
+| [`screening_awaiting_reminder_sends`](#screening_awaiting_reminder_sends) | `ScreeningAwaitingReminderSend` | 6 | One visit still without the doctor's answer, listed to one coordinator. |
 | [`screening_charges`](#screening_charges) | `ScreeningCharge` | 12 | What one screening visit cost, recorded once the visit has taken place. |
 | [`screening_info_pages`](#screening_info_pages) | `ScreeningInfoPage` | 20 | The department's physicals information page, one per organization. |
-| [`screening_records`](#screening_records) | `ScreeningRecord` | 20 | Individual screening instance for a user or prospective member. |
+| [`screening_records`](#screening_records) | `ScreeningRecord` | 22 | Individual screening instance for a user or prospective member. |
 | [`screening_reminder_sends`](#screening_reminder_sends) | `ScreeningReminderSend` | 6 | One expiry reminder sent for one screening, at one tier (W71b-4). |
-| [`screening_requirements`](#screening_requirements) | `ScreeningRequirement` | 17 | Organization-level definition of a required screening. |
+| [`screening_requirements`](#screening_requirements) | `ScreeningRequirement` | 20 | Organization-level definition of a required screening. |
 | [`screening_schedule_notices`](#screening_schedule_notices) | `ScreeningScheduleNotice` | 6 | One "your screening is scheduled" email sent for one appointment. |
 
 ### Meeting Minutes
@@ -9848,6 +9849,29 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 - UNIQUE `uq_screening_appointment_reminder` (`screening_record_id`, `scheduled_date`)
 
+### `screening_awaiting_reminder_sends`
+
+**ScreeningAwaitingReminderSend** · `app/models/medical_screening.py`
+
+> One visit still without the doctor's answer, listed to one coordinator. The unique key ``(screening_record_id, recipient_id, waited_days)`` is what makes a second run send nothing (pitfall #36). ``waited_days`` is the tier reached (30, 60, ...), so a visit still waiting a month later is raised again. Holds no PHI: a record id, a recipient and a number of days.
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
+| `screening_record_id` | VARCHAR(36) | no | FK |  | → `screening_records.id` ON DELETE CASCADE |
+| `recipient_id` | VARCHAR(36) | no | FK |  | → `users.id` ON DELETE CASCADE |
+| `waited_days` | INTEGER | no |  |  |  |
+| `sent_at` | DATETIME | yes |  | `now()` |  |
+
+**Indexes**
+
+- `idx_screening_awaiting_reminder_org` (`organization_id`)
+
+**Constraints**
+
+- UNIQUE `uq_screening_awaiting_reminder` (`screening_record_id`, `recipient_id`, `waited_days`)
+
 ### `screening_charges`
 
 **ScreeningCharge** · `app/models/medical_screening.py`
@@ -9935,6 +9959,8 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `reviewed_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `reviewed_at` | DATETIME | yes |  |  |  |
 | `self_recorded` | BOOL | no |  | `0` |  |
+| `long_gap_approved_at` | DATETIME | yes |  |  |  |
+| `long_gap_approved_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `notes` | TEXT | yes |  |  |  |
 | `created_at` | DATETIME | yes |  | `now()` |  |
 | `updated_at` | DATETIME | yes |  | `now()` |  |
@@ -9982,6 +10008,9 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `screening_type` | ENUM(`physical_exam`, `medical_clearance`, `drug_screening`, `vision_hearing`, `fitness_assessment`, `psychological`) | no |  |  |  |
 | `description` | TEXT | yes |  |  |  |
 | `frequency_months` | INTEGER | yes |  |  |  |
+| `due_basis` | ENUM(`after_visit`, `calendar`, `birth_month`) | no |  | `after_visit` |  |
+| `due_month` | INTEGER | yes |  |  |  |
+| `due_day` | INTEGER | yes |  |  |  |
 | `applies_to_roles` | JSON | yes |  |  |  |
 | `is_active` | BOOL | no |  | `1` |  |
 | `grace_period_days` | INTEGER | no |  | `30` |  |
@@ -15662,7 +15691,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 Every foreign key in the schema, grouped by the table it points at — the map of which id lives where.
 
-### → `users` (545 references)
+### → `users` (547 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -16095,8 +16124,10 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `saved_reports` | `created_by` | SET NULL | yes |
 | `scheduled_emails` | `created_by` | SET NULL | yes |
 | `scheduling_module_configs` | `updated_by` | SET NULL | yes |
+| `screening_awaiting_reminder_sends` | `recipient_id` | CASCADE | no |
 | `screening_charges` | `override_set_by` | SET NULL | yes |
 | `screening_info_pages` | `updated_by` | SET NULL | yes |
+| `screening_records` | `long_gap_approved_by` | SET NULL | yes |
 | `screening_records` | `reviewed_by` | SET NULL | yes |
 | `screening_records` | `user_id` | CASCADE | yes |
 | `self_report_configs` | `updated_by` | SET NULL | yes |
@@ -16212,7 +16243,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `youth_firesetter_sessions` | `delivered_by` | SET NULL | yes |
 | `zeffy_campaign_links` | `created_by` | SET NULL | yes |
 
-### → `organizations` (378 references)
+### → `organizations` (379 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -16512,6 +16543,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `scheduled_emails` | `organization_id` | CASCADE | no |
 | `scheduling_module_configs` | `organization_id` | CASCADE | no |
 | `screening_appointment_reminder_sends` | `organization_id` | CASCADE | no |
+| `screening_awaiting_reminder_sends` | `organization_id` | CASCADE | no |
 | `screening_charges` | `organization_id` | CASCADE | no |
 | `screening_info_pages` | `organization_id` | CASCADE | no |
 | `screening_records` | `organization_id` | CASCADE | no |
@@ -17195,6 +17227,16 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `history_media` | `source_id` | SET NULL | yes |
 | `history_stations` | `source_id` | SET NULL | yes |
 
+### → `screening_records` (5 references)
+
+| From table | Column | On delete | Nullable |
+|---|---|---|---|
+| `screening_appointment_reminder_sends` | `screening_record_id` | CASCADE | no |
+| `screening_awaiting_reminder_sends` | `screening_record_id` | CASCADE | no |
+| `screening_charges` | `screening_record_id` | CASCADE | no |
+| `screening_reminder_sends` | `screening_record_id` | CASCADE | no |
+| `screening_schedule_notices` | `screening_record_id` | CASCADE | no |
+
 ### → `suggestions` (5 references)
 
 | From table | Column | On delete | Nullable |
@@ -17312,15 +17354,6 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `program_milestone_achievements` | `enrollment_id` | CASCADE | no |
 | `requirement_progress` | `enrollment_id` | CASCADE | no |
 | `shift_completion_reports` | `enrollment_id` | SET NULL | yes |
-
-### → `screening_records` (4 references)
-
-| From table | Column | On delete | Nullable |
-|---|---|---|---|
-| `screening_appointment_reminder_sends` | `screening_record_id` | CASCADE | no |
-| `screening_charges` | `screening_record_id` | CASCADE | no |
-| `screening_reminder_sends` | `screening_record_id` | CASCADE | no |
-| `screening_schedule_notices` | `screening_record_id` | CASCADE | no |
 
 ### → `store_products` (4 references)
 

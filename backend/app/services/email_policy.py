@@ -98,6 +98,7 @@ class EmailKind(str, enum.Enum):
     # Optional, sent to officers because of a role they hold
     EVENT_DUTIES = "event_duties"
     SCHEDULING_DUTIES = "scheduling_duties"
+    MEDICAL_SCREENING_DUTIES = "medical_screening_duties"
     TRAINING_DUTIES = "training_duties"
     ELECTION_ADMIN = "election_admin"
     INVENTORY_DUTIES = "inventory_duties"
@@ -497,6 +498,16 @@ EMAIL_POLICIES: Mapping[EmailKind, EmailPolicy] = {
             "A member asked for a seat on an apparatus night you organize",
         ),
         rationale="The task also waits in the bell and on the event.",
+    ),
+    EmailKind.MEDICAL_SCREENING_DUTIES: EmailPolicy(
+        label="Medical screening officer duties",
+        required=False,
+        audience=_O,
+        includes=(
+            "Physicals still without the doctor's answer after 30 days, and "
+            "every 30 days after that",
+        ),
+        rationale="Compliance shows who is waiting on the doctor at any time.",
     ),
     EmailKind.SCHEDULING_DUTIES: EmailPolicy(
         label="Scheduling officer duties",
