@@ -2,7 +2,8 @@
 
 A truck can carry several checklists. The EMS check passing says nothing about
 what the driver's check found, so the flag stands until every checklist's
-latest finished check is clean, which is the fleet board's rule.
+latest check is clean, which is the fleet board's rule. An unfinished check
+counts only when it found a fault.
 """
 
 import uuid
@@ -71,6 +72,7 @@ async def _check(
         check_timing="start_of_shift",
         checked_at=NOW - timedelta(hours=hours_ago),
         overall_status=overall or ("fail" if item_status == "fail" else "pass"),
+        failed_items=1 if item_status == "fail" else 0,
     )
     db_session.add(check)
     await db_session.flush()
@@ -147,6 +149,20 @@ class TestWhatCountsAsOpen:
         await _check(
             db_session, org, truck, driver, "pass", hours_ago=1, overall="incomplete"
         )
+
+        assert await self._open(db_session, org, truck) is True
+
+    async def test_a_fault_in_an_unfinished_check_is_open(self, db_session):
+        """Filing it raised the flag (EC2-19), so another checklist passing
+        must not take the flag down."""
+        org = await _org(db_session)
+        truck = await _apparatus(db_session, org)
+        driver = await _checklist(db_session, org, "Driver")
+        ems = await _checklist(db_session, org, "EMS")
+        await _check(
+            db_session, org, truck, driver, "fail", hours_ago=3, overall="incomplete"
+        )
+        await _check(db_session, org, truck, ems, "pass", hours_ago=1)
 
         assert await self._open(db_session, org, truck) is True
 

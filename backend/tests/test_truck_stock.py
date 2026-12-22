@@ -740,6 +740,110 @@ class TestChangingWhichTrucksAChecklistCovers:
             )
 
 
+class TestACheckStartedOnAnEarlierVersion:
+    """The old version keeps its questions; each truck keeps its own counts."""
+
+    @pytest.fixture
+    async def started_on(self, rig):
+        await _count(rig, rig.e1, 1)
+        await _count(rig, rig.e2, 3)
+        rig.shift_id = (await _shift(rig, rig.e1)).id
+        rig.spare = CheckTemplateItem(
+            compartment_id=rig.bag.id,
+            name="Spare pouch",
+            sort_order=1,
+            check_type="present",
+            # Optional, so a check can be saved before it is answered.
+            is_required=False,
+        )
+        rig.db.add(rig.spare)
+        await rig.db.flush()
+        rig.ids = SimpleNamespace(
+            org=rig.org.id,
+            officer=rig.officer.id,
+            checklist=rig.checklist.id,
+            item=rig.item.id,
+            spare=rig.spare.id,
+        )
+        rig.db.expire_all()
+        await rig.checks.update_template(
+            rig.ids.checklist, rig.ids.org, {"is_active": True}
+        )
+        return await rig.db.scalar(
+            select(EquipmentCheckTemplate.content_revision).where(
+                EquipmentCheckTemplate.id == rig.ids.checklist
+            )
+        )
+
+    async def _reword(self, rig):
+        await rig.checks.update_item(
+            rig.ids.item, rig.ids.org, {"name": "Tourniquet, CAT"}
+        )
+
+    async def _file(self, rig, started_on, quantity, spare="pass"):
+        return await rig.checks.submit_check(
+            rig.shift_id,
+            rig.ids.org,
+            rig.ids.officer,
+            {
+                "template_id": rig.ids.checklist,
+                "content_revision": started_on,
+                "items": [
+                    {
+                        "template_item_id": rig.ids.item,
+                        "status": "pass",
+                        "quantity_found": quantity,
+                    },
+                    {"template_item_id": rig.ids.spare, "status": spare},
+                ],
+            },
+            allow_manage=True,
+        )
+
+    async def _aboard(self, rig, apparatus_id):
+        shown = await rig.checks.get_item_deployed_lots(
+            rig.ids.item, rig.ids.org, apparatus_id
+        )
+        return shown["quantity_on_truck"]
+
+    async def test_it_opens_on_its_own_trucks_count(self, rig, started_on):
+        await self._reword(rig)
+
+        for truck, count in ((rig.e1, 1), (rig.e2, 3)):
+            shown = await rig.checks.get_template_revision(
+                rig.ids.checklist, rig.ids.org, started_on, apparatus_id=truck
+            )
+            line = shown.compartments[0].items[0]
+            assert (line.name, line.quantity_on_truck) == ("Tourniquet", count)
+
+    async def test_filing_it_counts_its_own_truck(self, rig, started_on):
+        await self._reword(rig)
+
+        check = await self._file(rig, started_on, 2)
+
+        assert check.template_revision == started_on
+        assert await self._aboard(rig, rig.e1) == 2
+        assert await self._aboard(rig, rig.e2) == 3
+
+    async def test_finishing_it_after_a_move_leaves_the_new_truck_alone(
+        self, rig, started_on
+    ):
+        """The answers are about the first truck; the line is now the second's."""
+        saved = await self._file(rig, started_on, 2, spare="not_checked")
+        assert saved.overall_status == "incomplete"
+        saved_id = saved.id
+        await rig.checks.update_template(
+            rig.ids.checklist, rig.ids.org, {"apparatus_id": rig.e2}
+        )
+        assert await self._aboard(rig, None) == 3
+        await self._reword(rig)
+
+        done = await self._file(rig, started_on, 4)
+
+        assert (done.id, done.overall_status) == (saved_id, "pass")
+        assert await self._aboard(rig, None) == 3
+
+
 async def test_using_the_last_unit_of_the_last_lot_leaves_none(rig):
     """The stored count was read back as the total once no lot was left."""
     rig.checklist.apparatus_id = rig.e1

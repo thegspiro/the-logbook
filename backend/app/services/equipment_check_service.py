@@ -338,7 +338,7 @@ class EquipmentCheckService:
         template_id: str,
         organization_id: str,
         content_revision: Optional[int],
-        apparatus_id: Optional[str],
+        apparatus_id: Optional[str] = None,
     ) -> Optional[_StartedChecklist]:
         """The version a check was started on, if the checklist has moved on.
 
