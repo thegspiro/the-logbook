@@ -1384,8 +1384,9 @@ class FinanceService:
 
         Submitted items still in approval, approved purchases not yet paid,
         approved expense reports not yet paid, approved checks not yet
-        issued, and reimbursement requests still awaiting a decision (an
-        approved one is a promise to pay later, not money in flight). Drafts
+        issued, reimbursement requests still awaiting a decision (an
+        approved one is a promise to pay later, not money in flight), and
+        budget amendments still awaiting a second officer. Drafts
         are not open items: they moved no money, and once the year is locked
         nothing submits them.
 

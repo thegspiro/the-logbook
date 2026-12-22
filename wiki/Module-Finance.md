@@ -455,14 +455,17 @@ or closes anything.
    approved, and the last bills can still be paid and checks issued. The
    request forms list it as _"FY 2026 (Closing)"_. **Reopen** returns it to
    active.
-2. **Lock** opens a dialog listing every **open item** — requests submitted,
-   pending, approved, ordered or received, reimbursement requests awaiting a
-   decision, and pending amendments — each linked. The lock stays disabled
+2. **Lock** opens a dialog listing every **open item** — purchase requests
+   submitted, pending, approved, ordered or received; expense reports and
+   check requests submitted, pending or approved; reimbursement requests
+   awaiting a decision; and pending amendments — each linked. The lock stays disabled
    until there are none, and needs reconciliation notes. An **approved**
    reimbursement request is not an open item, but once the year is locked it
    cannot be paid, and one holding budget cannot be cancelled, so pay or
    cancel it first.
-3. A locked year reads **Closed** and nothing in it changes.
+3. A locked year reads **Closed** and its amounts are final: no amendment or
+   amount change is taken. A line's notes, station and owner can still be
+   edited.
 
 ## Dues
 

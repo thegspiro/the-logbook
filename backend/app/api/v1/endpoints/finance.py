@@ -557,11 +557,11 @@ async def begin_fiscal_year_close(
 
     **Requires permission: finance.manage**
 
-    From here no new purchase requests, expense reports or check requests can
-    be raised or submitted against the year; what was already submitted can
-    still be approved, paid, issued or cancelled, and amendments are still
-    allowed. Lock it once nothing is open. A year in another department is
-    404.
+    Late requests are still taken against a closing year (owner decision
+    2026-12-18), and each draws on the budget only once approved; what was
+    already submitted can still be approved, paid, issued or cancelled, and
+    amendments are still allowed. Lock it once nothing is open. A year in
+    another department is 404.
     """
     service = FinanceService(db)
     org_id = str(current_user.organization_id)
@@ -596,8 +596,10 @@ async def list_fiscal_year_open_items(
     **Requires permission: finance.manage**
 
     Purchase requests, expense reports and check requests submitted but not
-    yet decided, and approved ones not yet paid or issued. A year in another
-    department is 404.
+    yet decided, and approved ones not yet paid or issued (purchases also
+    while ordered or received); reimbursement requests awaiting a decision;
+    and pending budget amendments. Outstanding cash advances are listed too,
+    with ``blocks_lock`` false. A year in another department is 404.
     """
     service = FinanceService(db)
     try:
