@@ -47,8 +47,8 @@
 | 8       | Quartermaster: Set Fair Limits                         | 1:20   |
 | 9       | Quartermaster: Loans That Come Back                    | 1:15   |
 | 10      | Quartermaster: Taking Gear Back                        | 1:25   |
-| 11      | Quartermaster: Damaged, Lost and Who Pays              | 2:00   |
-| 12      | Quartermaster: When a Member Leaves                    | 2:00   |
+| 11      | Quartermaster: Damaged, Lost and Who Pays              | 2:05   |
+| 12      | Quartermaster: When a Member Leaves                    | 2:05   |
 | 13      | Quartermaster: Plan a Whole-Department Issue           | 1:40   |
 | 14      | Quartermaster: The Department Store, Where It Fits     | 1:25   |
 | 15      | Quartermaster: Your Weekly, Monthly and Yearly Routine | 1:35   |
@@ -481,7 +481,7 @@ way are kept out of issuable stock.]**
 
 ---
 
-## EPISODE 11: Quartermaster: Damaged, Lost and Who Pays (0:00 – 2:00)
+## EPISODE 11: Quartermaster: Damaged, Lost and Who Pays (0:00 – 2:05)
 
 ### HOOK (0:00 – 0:15)
 
@@ -507,15 +507,15 @@ way are kept out of issuable stock.]**
 
 **[CALLOUT: "A charge is a note, not a bill"]**
 
-### LOST (1:05 – 2:00)
+### LOST (1:05 – 2:05)
 
-**[SCREEN: The lost flashlight's item page. Unassign → Unassign and record return. Then edit the item, status Lost.]**
+**[SCREEN: The lost flashlight's item page. Unassign → Unassign and record return. Then the Items list: tick it → Change Status → Lost → Apply.]**
 
-> "Lost gear never comes back, so there's no return to receive. If it has its own serial number, open the item and unassign it. Then edit it, and set the status to Lost."
+> "Lost gear never comes back, so there's no return to receive. If it has its own serial number, open the item and unassign it. Then find it on the Items list, tick it, press Change Status, and pick Lost."
 
 **[SCREEN: Temporary Loans → Check In on a lost loaner radio, with "Lost, not returned" in the notes.]**
 
-> "Was it a loan? Then there's no Unassign. Check it in from Temporary Loans first, and write in the notes that it's lost. That closes the loan and stops the reminders. Then set the status to Lost, right away, because checking it in can put it back on the shelf."
+> "Was it a loan? Then there's no Unassign. Check it in from Temporary Loans first, and write in the notes that it's lost. That closes the loan and stops the reminders. Then change the status to Lost, right away, because checking it in can put it back on the shelf."
 
 > "Now it's off their record, and nobody goes looking for it on the shelf. If it has to be written off, that's a separate step, and it's in the inventory manager's series."
 
@@ -532,7 +532,7 @@ decided but not built, so re-check this shot before filming.]**
 
 ---
 
-## EPISODE 12: Quartermaster: When a Member Leaves (0:00 – 2:00)
+## EPISODE 12: Quartermaster: When a Member Leaves (0:00 – 2:05)
 
 ### HOOK (0:00 – 0:15)
 
@@ -550,7 +550,7 @@ decided but not built, so re-check this shot before filming.]**
 
 **[CALLOUT: "Retiring? Check their gear yourself."]**
 
-### WORK THE LIST (0:45 – 1:35)
+### WORK THE LIST (0:45 – 1:40)
 
 **[SCREEN: The clearance. Press Resolve on the helmet: Returned, condition Good. Then the coat: Returned damaged, with a note.]**
 
@@ -558,9 +558,9 @@ decided but not built, so re-check this shot before filming.]**
 
 > "When you choose Returned, that takes it off their record. You don't need to do it again on the Members page."
 
-> "Written off and waived are different. They settle the line, but the gear stays on that person's record. Unassign it from the item's page too. If it was a loan, check it in from Temporary Loans instead. Skip that, and the reminders may keep going out. And if it's never coming back, set its status to Lost, so nobody goes looking for it on the shelf."
+> "Written off and waived are different. They settle the line, but the gear stays on that person's record. Unassign it from the item's page too. If it was a loan, check it in from Temporary Loans instead. Skip that, and the reminders may keep going out. And if it's never coming back, tick it on the Items list, press Change Status, and pick Lost, so nobody goes looking for it on the shelf."
 
-### CLOSE IT (1:35 – 2:00)
+### CLOSE IT (1:40 – 2:05)
 
 **[SCREEN: Every line resolved. Complete clearance. Then a different clearance: Close incomplete, with the Keep it open button.]**
 

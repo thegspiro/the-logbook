@@ -872,8 +872,8 @@ assigned item.
 2. Select **Return** on the member's row. The **Return Items** window lists
    everything they hold, with nothing selected. Tick what came back, or use
    **Select All**.
-3. Set a return condition for each item, which starts at **Good**: **Excellent**, **Good**, **Fair**,
-   **Poor** or **Damaged**. For pool items you can return fewer than were
+3. Set a return condition for each item: **Excellent**, **Good**, **Fair**,
+   **Poor** or **Damaged**. Each one starts at **Good**. For pool items you can return fewer than were
    issued.
 4. Select **Return _n_ Items**.
 
@@ -2918,8 +2918,9 @@ button to start a clearance by hand.
 > but do **not** change the item. It still shows as held by the former member,
 > who stays on the **Former members still holding property** list and keeps
 > getting return reminders. Update the item itself as well: unassign it, or
-> check it in from **Temporary Loans** if it was a loan, then set its status to
-> Lost if it is not coming back.
+> check it in from **Temporary Loans** if it was a loan, then, if it is
+> not coming back, tick it on the item list and use **Change Status** to set it
+> to Lost.
 
 > **What if I return the gear on the Members page instead?** The gear goes back,
 > but the clearance line stays open. Resolve each line on the clearance instead;
@@ -4015,7 +4016,8 @@ FF Garcia brings his gear to the station. Lt. Park resolves each line with
 - FF Garcia says it was lost on a wildland deployment six months ago.
 - **Written off**, with the note: "Lost during Willow Creek deployment, August 2025. Incident report #WC-2025-087."
 - Written off does not change the pager's own record. Lt. Park opens the pager,
-  unassigns it, and sets its status to **Lost**.
+  unassigns it, then ticks it on the item list and uses **Change Status** to
+  set it to **Lost**.
 
 **Station Boots:**
 
