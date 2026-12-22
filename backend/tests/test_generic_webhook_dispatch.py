@@ -13,6 +13,10 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from pydantic import ValidationError
 
+from app.api.v1.endpoints.integrations import (
+    _stored_config_for_validation,
+    _validate_config,
+)
 from app.schemas.integration import GenericWebhookConfig
 from app.services.integration_services import notification_dispatch
 from app.services.integration_services.notification_dispatch import (
@@ -98,6 +102,22 @@ async def test_an_unknown_kind_sends_nothing():
 
     assert sent == 0
     send.assert_not_awaited()
+
+
+@pytest.mark.parametrize(
+    ("stored", "saved"),
+    [
+        # Nothing it chose is still sent, so it must not turn into "all".
+        (["training.recorded"], ["training.recorded"]),
+        (["training.recorded", "shift.created"], ["shift.created"]),
+        ([], []),
+    ],
+)
+def test_changing_another_setting_does_not_widen_the_events(stored, saved):
+    webhook = _webhook(event_types=stored)
+    change = {**_stored_config_for_validation(webhook), "url": "https://new.example"}
+    config = {**webhook.config, **_validate_config("generic-webhook", change)}
+    assert config["event_types"] == saved
 
 
 def test_settings_accept_only_the_known_event_types():

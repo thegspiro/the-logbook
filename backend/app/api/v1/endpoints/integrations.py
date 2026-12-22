@@ -618,10 +618,14 @@ def _stored_config_for_validation(integration: Integration) -> dict[str, Any]:
         # An event no longer sent (training, INT2-15) would otherwise refuse
         # every later settings change.
         types = stored.get("event_types")
-        if isinstance(types, list):
-            stored["event_types"] = [
-                t for t in types if t in WEBHOOK_EVENT_TYPES.values()
-            ]
+        if isinstance(types, list) and types:
+            still_sent = [t for t in types if t in WEBHOOK_EVENT_TYPES.values()]
+            if still_sent:
+                stored["event_types"] = still_sent
+            else:
+                # Left out of the merge, so the stored list stays: an empty
+                # one means every event, which nobody chose for this webhook.
+                stored.pop("event_types")
     return stored
 
 
