@@ -6331,10 +6331,10 @@ class EmailTemplateService:
         Ensure default templates exist for an organization.
         Creates any missing default templates. Idempotent.
 
-        Nothing in the table refuses a second template of a type, so two
-        first visits at once used to store and list every template twice. The
-        missing ones are created under the department's lock, after looking
-        again for what another request created while this one waited.
+        Two first visits at once both find the same templates missing, and
+        the second insert fails on the unique key. The missing ones are
+        created under the department's lock, after looking again for what
+        another request created while this one waited.
         """
         created: List[EmailTemplate] = []
         if not self._missing_defaults(await self._stored_types(organization_id)):
