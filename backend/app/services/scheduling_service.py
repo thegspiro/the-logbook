@@ -13825,12 +13825,28 @@ class SchedulingService:
         for att in att_rows:
             minutes = int(att.duration_minutes or 0)
             combined_minutes += minutes
+            # The checklist close-out stores hours an officer typed beside the
+            # shift's scheduled start and end, so that pair says "the whole
+            # shift" whatever was credited. The wizard works hours out from the
+            # two times and saves what it works out, so handed that pair it
+            # showed 12 hours for a member credited 8 and wrote 12 on Next.
+            # The same test update_attendance uses: a duration the pair does
+            # not yield was typed, and the end time that yields it is sent.
+            checked_out_at = att.checked_out_at
+            if (
+                minutes
+                and att.checked_in_at
+                and checked_out_at
+                and minutes
+                != int((checked_out_at - att.checked_in_at).total_seconds() / 60)
+            ):
+                checked_out_at = att.checked_in_at + timedelta(minutes=minutes)
             members.append(
                 {
                     "user_id": str(att.user_id),
                     "user_name": name_map.get(str(att.user_id), ""),
                     "checked_in_at": att.checked_in_at,
-                    "checked_out_at": att.checked_out_at,
+                    "checked_out_at": checked_out_at,
                     "hours": hours_from_minutes(minutes) if minutes else 0.0,
                     # NULL means "never asked", which the wizard shows as the
                     # apparatus count rather than as a deliberate zero.

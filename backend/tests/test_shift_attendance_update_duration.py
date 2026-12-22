@@ -199,6 +199,57 @@ class TestManualCloseOutHours:
         assert err is None
         assert updated.duration_minutes == 480
 
+    async def _credited_member_in_wizard(self, svc, org_id, att_id):
+        shift_id, user_id = (
+            await svc.db.execute(
+                text("SELECT shift_id, user_id FROM shift_attendance WHERE id = :id"),
+                {"id": att_id},
+            )
+        ).one()
+        state, err = await svc.get_closeout_state(
+            uuid.UUID(shift_id), uuid.UUID(org_id)
+        )
+        assert err is None, err
+        member = next(m for m in state["members"] if m["user_id"] == user_id)
+        return shift_id, state, member
+
+    async def test_the_wizard_is_shown_the_credited_hours(self, attended):
+        """The wizard works hours out from the two times it is given. Given
+        the scheduled start and end, it showed a member credited 8 hours as
+        having worked all 12."""
+        svc, org_id, att_id = await self._credited_then_reopened(attended, 8)
+
+        _, _, member = await self._credited_member_in_wizard(svc, org_id, att_id)
+
+        assert member["hours"] == 8
+        assert member["checked_out_at"] - member["checked_in_at"] == timedelta(hours=8)
+
+    async def test_saving_the_wizard_step_untouched_keeps_the_credit(self, attended):
+        svc, org_id, att_id = await self._credited_then_reopened(attended, 8)
+        shift_id, state, _ = await self._credited_member_in_wizard(svc, org_id, att_id)
+
+        _, err = await svc.save_closeout_attendance(
+            uuid.UUID(shift_id),
+            uuid.UUID(org_id),
+            [
+                {
+                    "user_id": m["user_id"],
+                    "checked_in_at": m["checked_in_at"],
+                    "checked_out_at": m["checked_out_at"],
+                }
+                for m in state["members"]
+            ],
+        )
+
+        assert err is None, err
+        minutes = (
+            await svc.db.execute(
+                text("SELECT duration_minutes FROM shift_attendance WHERE id = :id"),
+                {"id": att_id},
+            )
+        ).scalar_one()
+        assert minutes == 480
+
 
 class TestTheShiftIsLocked:
     async def test_the_finalized_check_reads_a_locked_shift(self, attended):
