@@ -72,7 +72,12 @@ async def enrolling_member():
 
     yield SimpleNamespace(org_id=org_id, user_id=user_id, secret=secret)
 
-    await discard_committed_audit_rows("organization_id = :o", {"o": org_id})
+    # Matched on the event data: this event is written with neither a user nor an
+    # organization in its columns, and a row left behind breaks the audit-chain
+    # tests that run later.
+    await discard_committed_audit_rows(
+        "event_type = 'mfa_enabled' AND event_data->>'$.user_id' = :u", {"u": user_id}
+    )
     async with database_manager.engine.begin() as conn:
         for table in ("message_history", "notification_logs", "users"):
             await conn.execute(
