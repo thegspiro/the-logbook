@@ -101,7 +101,7 @@ others) that fill in a starting configuration.
 | Manual Approval       | A coordinator's approval                                                              | —                                                     |
 | Enable Status Page    | Nothing — turns the applicant's public status page on (or off) on arrival             | Completes itself                                      |
 | Automated Email       | Nothing — sends the configured email on arrival                                       | Completes itself once the email is sent               |
-| Reference Check       | The configured number of references — **which nothing can record yet** (see below)    | Has no effect                                         |
+| Reference Check       | The configured number of references who answered (see below)                          | Auto-advance when all references have answered        |
 | Checklist             | Every item ticked in the applicant's drawer                                           | Auto-advance when checklist is completed              |
 | Interview Requirement | The required number of recorded interviews                                            | Auto-advance when interview requirement is met        |
 | Multi-Signer Approval | A sign-off from each required position                                                | The last signature advances                           |
@@ -153,14 +153,13 @@ Four more rules, as of 2026-11-28 (app-review B9 pass 6):
 - **Required documents count only when filed at this stage.** The drawer's tick
   now follows the gate, so a document uploaded at an earlier stage shows no
   tick here.
-- **A Reference Check stage cannot be completed.** The gate counts references
-  recorded against the stage and no screen or endpoint records one, so Advance
-  answers "This step requires at least _N_ reference(s); only 0 received" (_N_ is the stage's required count, 3 by default), and
-  Skip is refused while the stage is Required. Until reference capture exists,
-  untick **Require all references verified before advancing** on the stage, or
-  untick Required and Skip it. MP2-18 in `docs/KNOWN_LIMITATIONS.md`: owner
-  decision 2026-12-16, build reference recording (who, contacted when,
-  outcome); not yet built.
+- **Reference checks are recorded on the applicant's page** _(2026-12-22,
+  MP2-18)_: who, contacted when, and the outcome. Only a reference with an
+  outcome other than **Could not reach them** counts. An unfavorable one stops
+  auto-advance and bulk advance, but a coordinator can still advance the
+  applicant. Before this, nothing recorded a reference and the stage could not
+  be completed. The stage's **Collection Method** setting was removed: nothing
+  read it.
 - **The Medical Screenings panel in the drawer reads nothing.** It always says
   "No screening data recorded yet"; the gate grades the applicant's real
   screening records regardless (MP2-21; owner decision 2026-12-16: the
@@ -457,7 +456,7 @@ A coordinator can reactivate it like any other withdrawal.
   module) — `pipelines` (and `/{id}/steps`, `/kanban`, `/stats`,
   `/purge-inactive`, `/duplicate`), `prospects` (and `/{id}/advance`,
   `/regress`, `/skip-step`, `/assign-stage`, `/status`, `/transfer`,
-  `/documents`, `/events`, `/interviews`, `/election-package`),
+  `/documents`, `/events`, `/interviews`, `/references`, `/election-package`),
   `prospects/bulk-advance`, `prospects/bulk-status`, `my-sign-offs`,
   `prospects/{id}/approve-step`, `election-packages`.
 - **Public:** `/api/public/v1/application-status/{token}` (plus `/withdraw` and
@@ -466,7 +465,7 @@ A coordinator can reactivate it like any other withdrawal.
 - **Models:** `app/models/membership_pipeline.py` — `membership_pipelines`,
   `membership_pipeline_steps`, `prospective_members`, `prospect_step_progress`,
   `prospect_activity_log`, `prospect_documents`, `prospect_election_packages`,
-  `prospect_interviews`, `prospect_event_links`, `prospect_form_requests`
+  `prospect_interviews`, `prospect_references`, `prospect_event_links`, `prospect_form_requests`
   (follow-up form links, drafts and reminders), `prospect_assignments` (case
   managers and interviewers; the assignment is what lets a member without
   `prospective_members.view_all` see the applicant). A converted applicant is

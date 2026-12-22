@@ -77,7 +77,7 @@ from app.models.user import (
 from app.schemas.election import VALID_VICTORY_CONDITIONS
 from app.schemas.membership_pipeline import resolve_conversion_outcome
 from app.services import file_storage_service as file_storage
-from app.services import pending_file_deletions
+from app.services import form_files, pending_file_deletions
 from app.services.email_policy import (
     EmailKind,
     department_required_kinds,
@@ -89,6 +89,7 @@ from app.services.pending_file_deletions import (
     enqueue as enqueue_pending_file_deletions,
 )
 from app.services.prospect_assignment_service import ProspectAssignmentService
+from app.services.prospect_reference_service import reference_check_progress
 from app.utils.membership import (
     ADMINISTRATIVE_RANK_MESSAGE,
     DEACTIVATED_EMAIL_MESSAGE,
@@ -2480,8 +2481,8 @@ class MembershipPipelineService:
 
         The stored row is only ever written by complete_step itself, so a
         gate that graded the stored value alone rejected every first
-        legitimate completion of a checklist / multi-approval /
-        reference-check stage. Submitted keys win so the caller's payload is
+        legitimate completion of a checklist or multi-approval
+        stage. Submitted keys win so the caller's payload is
         what gets graded; stored keys survive so any previously recorded
         progress is not lost.
         """
@@ -2603,17 +2604,23 @@ class MembershipPipelineService:
                     )
 
         elif step_type == PipelineStepType.REFERENCE_CHECK:
-            required_count = config.get("required_count", 1)
-            require_all = config.get("require_all_before_advance", True)
-            if require_all:
-                references = self._effective_action_result(
-                    prospect, step, action_result
-                ).get("references", [])
-                if len(references) < required_count:
-                    raise ValueError(
-                        f"This step requires at least {required_count} "
-                        f"reference(s); only {len(references)} received."
-                    )
+            # The recorded rows, never a list sent with the request: a
+            # reference counts once somebody has recorded when it was
+            # contacted and what was said (MP2-18).
+            standing = await reference_check_progress(self.db, prospect, step)
+            if standing["required_before_advance"] and not standing["complete"]:
+                raise ValueError(
+                    f"This step requires at least {standing['required_count']} "
+                    f"reference(s); only {standing['answered_count']} recorded "
+                    "with an outcome."
+                )
+            # An unfavorable reference is for a person to weigh, so it stops
+            # the paths nobody weighs it on. A coordinator can still advance.
+            if automated and standing["unfavorable_count"]:
+                raise ValueError(
+                    "A reference was unfavorable. Review it on the applicant's "
+                    "page and advance them from there."
+                )
 
         elif step_type == PipelineStepType.DOCUMENT_UPLOAD:
             required_document_types = config.get("required_document_types", [])
@@ -7516,6 +7523,9 @@ class MembershipPipelineService:
             .all()
         )
         if follow_up_submissions:
+            await form_files.delete_for_submissions(
+                self.db, [str(s) for s in follow_up_submissions], organization_id
+            )
             await self.db.execute(
                 delete(FormSubmission).where(
                     FormSubmission.id.in_(list(follow_up_submissions)),

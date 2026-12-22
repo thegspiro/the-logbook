@@ -31,6 +31,7 @@ vi.mock('../store/prospectiveMembersStore', () => ({
 vi.mock('../services/api', () => ({
   applicantService: {
     getDocuments: (...a: unknown[]) => mocks.getDocuments(...a) as unknown,
+    getReferences: () => Promise.resolve({ references: [], stage: null }),
     getActivity: (...a: unknown[]) => mocks.getActivity(...a) as unknown,
     updateApplicant: (...a: unknown[]) => mocks.updateApplicant(...a) as unknown,
     // These tests describe a coordinator, who may do everything; what an

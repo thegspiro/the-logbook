@@ -95,6 +95,9 @@ Recommended crontab (add to host or container cron):
 # Every 30 minutes — start-of-shift reminders with equipment checklists
 */30 * * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=shift_reminders
 
+# Every 15 minutes — record the equipment checklists each started shift owes
+*/15 * * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=equipment_occasion_recording
+
 # Every 30 minutes — end-of-shift checklist reminders
 */30 * * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=end_of_shift_checklist_reminders
 
@@ -647,6 +650,12 @@ SCHEDULE = {
         "frequency": "every 30 minutes",
         "recommended_time": "*/30 * * * *",
         "cron": "*/30 * * * *",
+    },
+    "equipment_occasion_recording": {
+        "description": "Record which equipment checklists each started shift owes, so later edits to a checklist do not change past results",
+        "frequency": "every 15 minutes",
+        "recommended_time": "*/15 * * * *",
+        "cron": "*/15 * * * *",
     },
     "end_of_shift_checklist_reminders": {
         "description": "Remind assigned members to complete end-of-shift equipment checklists before their shift ends",
@@ -1812,6 +1821,9 @@ async def run_action_item_reminders(db: AsyncSession) -> Dict[str, Any]:
     Checks both meeting_action_items and minutes_action_items tables.
     Sends notifications at 3 days before, 1 day before, and on overdue.
 
+    Safe to run twice (pitfall #36): ``reminder_bell_on`` is written in the
+    same commit as the bell entries, so a second run that day adds none.
+
     A meeting-record item's reminder is also emailed (owner decision
     2026-11-01); a minutes item's email comes from
     ``run_minutes_action_item_reminders``. See
@@ -1864,6 +1876,18 @@ async def run_action_item_reminders(db: AsyncSession) -> Dict[str, Any]:
             today = todays.get(str(item.organization_id), fallback_today)
             days_until = (item.due_date - today).days if item.due_date else None
             if days_until is not None and days_until in (3, 1, 0, -1):
+                # The email has a stamp of its own, so a run that finds the
+                # bell already sent today still retries an email that failed.
+                owed_emails.append(
+                    OwedReminder(
+                        item_id=str(item.id),
+                        organization_id=str(item.organization_id),
+                        days_until=days_until,
+                        today=today,
+                    )
+                )
+                if item.reminder_bell_on == today:
+                    continue
                 # Log notification for the assignee
                 try:
                     from app.core.utils import generate_uuid
@@ -1884,15 +1908,8 @@ async def run_action_item_reminders(db: AsyncSession) -> Dict[str, Any]:
                         delivered=True,
                     )
                     db.add(log)
+                    item.reminder_bell_on = today
                     total_reminders += 1
-                    owed_emails.append(
-                        OwedReminder(
-                            item_id=str(item.id),
-                            organization_id=str(item.organization_id),
-                            days_until=days_until,
-                            today=today,
-                        )
-                    )
                 except Exception as e:
                     logger.error(f"Failed to create action item notification: {e}")
 
@@ -1953,7 +1970,11 @@ async def run_action_item_reminders(db: AsyncSession) -> Dict[str, Any]:
                 fallback_today,
             )
             days_until = (due_d - today).days if due_d else None
-            if days_until is not None and days_until in (3, 1, 0, -1):
+            if (
+                days_until is not None
+                and days_until in (3, 1, 0, -1)
+                and minutes_item.reminder_bell_on != today
+            ):
                 try:
                     from app.core.utils import generate_uuid
                     from app.models.notification import NotificationLog
@@ -1977,6 +1998,7 @@ async def run_action_item_reminders(db: AsyncSession) -> Dict[str, Any]:
                         delivered=True,
                     )
                     db.add(log)
+                    minutes_item.reminder_bell_on = today
                     total_reminders += 1
                 except Exception as e:
                     logger.error(
@@ -3957,6 +3979,22 @@ async def run_shift_reminders(db: AsyncSession) -> Dict[str, Any]:
         "total_emails_sent": total_emails,
         "organizations": results,
     }
+
+
+async def run_equipment_occasion_recording(db: AsyncSession) -> Dict[str, Any]:
+    """Record the equipment checklists each started shift owes (EC2-22).
+
+    Safe to run twice: a shift already recorded and over is not looked at
+    again, and one under way is rewritten only when what it owes has changed.
+    """
+    from app.services.equipment_occasion_service import EquipmentOccasionService
+
+    async def _process(db_session, org):
+        changed = await EquipmentOccasionService(db_session).record(str(org.id))
+        await db_session.commit()
+        return changed
+
+    return await _for_each_org(db, "equipment_occasion_recording", _process)
 
 
 async def run_end_of_shift_checklist_reminders(
@@ -9911,6 +9949,7 @@ TASK_RUNNERS = {
     "training_approval_reminders": run_training_approval_reminders,
     "post_shift_validation": run_post_shift_validation,
     "shift_reminders": run_shift_reminders,
+    "equipment_occasion_recording": run_equipment_occasion_recording,
     "end_of_shift_checklist_reminders": run_end_of_shift_checklist_reminders,
     "end_of_shift_summary": run_end_of_shift_summary,
     "trainee_report_escalation": run_trainee_report_escalation,
@@ -10020,6 +10059,9 @@ TASK_INTERVALS_SECONDS: Dict[str, int] = {
     "inventory_notifications": 900,
     "election_lifecycle": 900,
     "shift_auto_checkout": 900,
+    # Often enough that a shift's checklists are recorded while they still
+    # apply; an edit in between records them itself.
+    "equipment_occasion_recording": 900,
     "publish_scheduled_messages": 900,
     "storefront_window_lifecycle": 900,
     # Each request lapses once: only a still-pending one is picked up.

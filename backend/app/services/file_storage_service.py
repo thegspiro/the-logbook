@@ -425,12 +425,16 @@ class PreparedUpload:
     """An upload read, scanned and converted or stripped, ready to store with
     :meth:`FileStorageService.store_prepared`. Made only by
     :meth:`FileStorageService.prepare_upload`, so its photo is already safe to
-    keep and its rules already refuse HEIC."""
+    keep and its rules already refuse HEIC.
+
+    ``scanned`` is set by :meth:`FileStorageService.scan_prepared` alone: these
+    exact bytes were malware-scanned, so storing them does not scan again."""
 
     content: bytes
     original_name: Optional[str]
     rules: FileRules
     upload_kind: str
+    scanned: bool = False
 
 
 #: libmagic reports an iPhone photo as image/heic, and a HEIF container whose
@@ -622,8 +626,12 @@ class FileStorageService:
         user: Any,
         record_id: Any = None,
         upload_kind: Optional[str] = None,
+        scanned: bool = False,
     ) -> StoredFile:
-        """Inspect, scan and write *content*; return where it went."""
+        """Inspect, scan and write *content*; return where it went.
+
+        *scanned* is for :meth:`store_prepared` only: the bytes are inspected
+        but not scanned a second time."""
         if len(content) > rules.max_bytes:
             limit_mb = rules.max_bytes // (1024 * 1024)
             raise CodedHTTPException(
@@ -631,14 +639,17 @@ class FileStorageService:
                 detail=f"File too large. Maximum size is {limit_mb}MB.",
                 error_code=ErrorCode.UPLD_TOO_LARGE,
             )
-        detected, extension = await self.check(
-            content,
-            original_name,
-            rules,
-            upload_kind=upload_kind or area.value,
-            user=user,
-            organization_id=organization_id,
-        )
+        if scanned:
+            detected, extension = self.inspect(content, original_name, rules)
+        else:
+            detected, extension = await self.check(
+                content,
+                original_name,
+                rules,
+                upload_kind=upload_kind or area.value,
+                user=user,
+                organization_id=organization_id,
+            )
         name = f"{uuid.uuid4().hex}{extension}"
         path = await write_file(
             organization_id, area, record_id, name, content, db=self.db
@@ -681,6 +692,24 @@ class FileStorageService:
         # somehow skipped conversion is refused rather than kept.
         return PreparedUpload(content, original_name, without_heic(rules), upload_kind)
 
+    async def scan_prepared(
+        self, prepared: PreparedUpload, *, user: Any, organization_id: Any
+    ) -> tuple[PreparedUpload, str]:
+        """*prepared* inspected and scanned as it will be stored, and its type.
+
+        For a caller that changes records before it stores the file. A
+        detection commits its security alert on the caller's session, so one
+        made while storing would commit those changes too."""
+        mime, _extension = await self.check(
+            prepared.content,
+            prepared.original_name,
+            prepared.rules,
+            upload_kind=prepared.upload_kind,
+            user=user,
+            organization_id=organization_id,
+        )
+        return replace(prepared, scanned=True), mime
+
     async def store_prepared(
         self,
         prepared: PreparedUpload,
@@ -700,6 +729,7 @@ class FileStorageService:
             user=user,
             record_id=record_id,
             upload_kind=prepared.upload_kind,
+            scanned=prepared.scanned,
         )
 
     async def store_upload(

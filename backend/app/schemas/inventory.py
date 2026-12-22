@@ -19,6 +19,7 @@ from pydantic import (
     model_validator,
 )
 
+from app.models.inventory_stock_movement import StockMovementReason
 from app.schemas.base import UTCDateTime, UTCResponseBase
 from app.schemas.column_bounds import (
     FLOAT32_MAX,
@@ -1052,6 +1053,34 @@ class ExpiringLotResponse(InventoryLotResponse):
     # Set by the medical route only; gear lots leave it empty.
     item_size: Optional[str] = None
     days_until_expiration: Optional[int] = None
+
+
+class StockMovementResponse(UTCResponseBase):
+    """One change to an on-hand count. ``lot_id`` is empty for the item's own."""
+
+    id: UUID
+    lot_id: Optional[UUID] = None
+    lot_number: Optional[str] = None
+    reason: StockMovementReason
+    quantity_before: int
+    quantity_after: int
+    # Who it was issued to or came back from; empty once that member is deleted.
+    member_name: Optional[str] = None
+    # Who made the change; empty when no path named one, or they were deleted.
+    actor_name: Optional[str] = None
+    detail: Optional[str] = None
+    moved_at: datetime
+
+    model_config = _response_config
+
+
+class StockMovementListResponse(BaseModel):
+    """A page of an item's stock ledger, newest first."""
+
+    items: List[StockMovementResponse]
+    total: int
+    skip: int
+    limit: int
 
 
 # ============================================

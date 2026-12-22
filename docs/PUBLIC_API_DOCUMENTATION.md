@@ -428,7 +428,7 @@ curl -X POST \
 
 **Security Notes:**
 
-- All submitted values are HTML-escaped and sanitized before storage
+- Submitted values are validated and length-limited, then stored as typed. Escape them wherever you show them
 - Required field validation is enforced server-side
 - Email fields are validated for format and header injection
 - Select/radio/checkbox values are validated against allowed options
@@ -780,7 +780,7 @@ for the applicant workflow.
 Public form endpoints include multiple layers of protection:
 
 1. **Rate Limiting**: Separate rate limits for viewing (60/min) and submitting (10/min) per IP address, with automatic lockout periods
-2. **Input Sanitization**: All submitted data is HTML-escaped, null bytes removed, and length-limited per field type
+2. **Input Sanitization**: Null bytes are removed and every answer is validated and length-limited per field type. Answers are stored as typed and escaped where they are shown
 3. **Type Validation**: Server-side validation of email formats, phone numbers, numeric ranges, and allowed options for select/radio/checkbox fields
 4. **Honeypot Detection**: A hidden `website` field is included in the form. Bots that fill it in are silently rejected with a fake success response
 5. **Slug Validation**: Form slugs are validated against a strict 12-character hex pattern before any database query

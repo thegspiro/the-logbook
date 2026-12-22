@@ -207,9 +207,10 @@ The public form page (`/f/:slug`) is a standalone React page with:
 
 - Light theme (white background, blue accents) distinct from the internal dark theme
 - Organization name and form description header
-- Field types rendered with HTML5 inputs, with three exceptions: `member_lookup`
-  fields are left out of the public view (`api/public/forms.py`), and `file`
-  and `signature` fall through to a plain text box (FORM2-4, open).
+- Field types rendered with HTML5 inputs, with one exception: `member_lookup`
+  fields are left out of the public view (`api/public/forms.py`). `file` and
+  `signature` use the same picker and pad as the internal form _(2026-12-22,
+  FORM2-4)_; before that they fell through to a plain text box.
   `multiselect` renders as checkboxes since 2026-11-27 (it was a text box)
 - A sign-in notice when the form needs a signed-in member (see above)
 - Loading, error, and success states (**Response Submitted** — "Your response
@@ -293,12 +294,18 @@ All form submissions (both public and authenticated) pass through `_sanitize_sub
 
 1. **Unknown field IDs rejected**: Values for field IDs not in the form definition are silently dropped
 2. **Null byte removal**: `\x00` characters stripped
-3. **HTML escaping**: All values passed through `html.escape()` before storage
+3. **Stored as typed** _(2026-12-22, FORM2-5)_: values are no longer HTML-escaped
+   before storage; the screen, email or export that shows an answer escapes it
 4. **Length limits**: Per-field-type maximums (5K text, 50K textarea, 254
-   email), measured on the text as typed, before escaping _(2026-11-27)_.
-   `min_length` applies to any non-empty answer, required or not. The 5K cap
-   also applies to `file` and `signature` answers, which are base64 text, so
-   most are refused (FORM2-4, open)
+   email), measured on the text as typed _(2026-11-27)_.
+   `min_length` applies to any non-empty answer, required or not. `file` and
+   `signature` answers are not measured as text _(2026-12-22, FORM2-4)_:
+   `services/form_files.py` checks the size (10 MB, or 1 MB for a signature)
+   and the type from the contents, stores the file as a document in **Form
+   Uploads**, and keeps `{document_id, file_name, file_size, file_type}` as the
+   answer. `GET /forms/{form_id}/submissions/{submission_id}/files/{field_id}`
+   serves it (`forms.manage`, plus `sensitive_answers.view` for a sensitive
+   field)
 5. **Type validation**:
    - Email: Format regex + header injection check (no newlines)
    - Phone: Character whitelist (digits, +, -, (), spaces)

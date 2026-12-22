@@ -4271,6 +4271,13 @@ class Shift(Base):
     # count was never asked for.
     closeout_step: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
 
+    # The apparatus whose equipment checklists were recorded for this shift
+    # (``equipment_check_occasions``), NULL until they are. Compared with
+    # ``apparatus_id``, so a shift moved to another truck is recorded again.
+    checks_recorded_for: Mapped[Optional[str]] = mapped_column(
+        String(36), nullable=True
+    )
+
     # Leadership reopening signup after the department's cutoff has passed:
     # an absolute UTC instant until which this shift still accepts additions,
     # from members and officers alike. NULL — every shift, until somebody
@@ -6527,6 +6534,8 @@ class ShiftEquipmentCheck(Base):
     client_submission_id: Mapped[Optional[str]] = mapped_column(
         String(100), nullable=True
     )
+    # The checklist's content_revision the answers were given to (EC2-22).
+    template_revision: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
 
     created_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
@@ -6658,6 +6667,13 @@ class ShiftEquipmentCheckItem(Base):
     __table_args__ = (
         Index("idx_shift_equip_check_item_check", "check_id"),
         Index("idx_shift_equip_check_item_tmpl", "template_item_id"),
+        # One result per checklist line (EC2-21). A deleted line leaves NULL
+        # here, and NULLs never collide.
+        UniqueConstraint(
+            "check_id",
+            "template_item_id",
+            name="uq_shift_equip_check_item_line",
+        ),
     )
 
 

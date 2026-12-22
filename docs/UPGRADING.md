@@ -157,6 +157,50 @@ See [RELEASING.md](RELEASING.md#upgrade-and-roll-back).
 Newest first. Every entry here is a change that was safe on a fresh install
 and refused to boot an existing one.
 
+### Duplicate dues, candidates and check results are settled (2026-12-22)
+
+Migration `2d48f7a99f89` adds five unique keys. It settles stored duplicates
+first, and one kind of duplicate stops the upgrade.
+
+- **Can block startup: a member with two dues records on one schedule, both
+  with money.** If each carries a payment, a waiver or a linked online payment,
+  the migration stops with `member_dues holds more than one paid or waived
+record for the same member and schedule` and lists the record ids. Which
+  record should hold the payments is the treasurer's decision. On the previous
+  version, move the payments onto one record, delete the other, and upgrade
+  again. To look first:
+
+  ```sql
+  SELECT dues_schedule_id, user_id, COUNT(*) FROM member_dues
+  GROUP BY dues_schedule_id, user_id HAVING COUNT(*) > 1;
+  ```
+
+- **Settled without asking.** An extra dues record nothing was paid on is
+  deleted. An extra candidate row for the same member and position is deleted if
+  it has no votes; one with votes is merged, so its votes count for the row that
+  is kept. Two results for one line of an equipment check become one, keeping
+  the fault if either was a fault, and the photos and notes of both.
+- **Added.** Every organization without a **Medical Screening** document folder
+  gets one.
+- **Rolling back.** The downgrade drops the keys and columns. It does not bring
+  back the deleted duplicates or remove the new folders.
+
+### Form answers are stored as typed; uploads and signatures become documents (2026-12-22)
+
+Nothing blocks a restart, provided `ENCRYPTION_KEY` is set as it already must
+be: migration `c91b7e3a5d20` rewrites encrypted answers as well as plain ones.
+
+- **Stored answers are unescaped once**, with the submitter's name and email
+  and the event requests copied from a form (`O&#x27;Brien` becomes
+  `O'Brien`). It runs in one transaction, so a failure changes nothing. The
+  downgrade escapes them again.
+- **A program that reads answers through the API must escape them itself**
+  before putting them in a web page. They used to arrive already escaped.
+- **File and signature answers sent before this version stay as text.** New
+  ones are filed in a **Form Uploads** document folder, made when first needed.
+  Rolling back leaves those documents and folders; the previous version shows
+  such an answer as a list of the link's fields.
+
 ### The quartermaster is emailed about new inventory requests (2026-12-22)
 
 Nothing blocks a restart.

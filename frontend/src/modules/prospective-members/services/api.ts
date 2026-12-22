@@ -74,6 +74,9 @@ import type {
   FollowUpAnswers,
   FollowUpFormRequest,
   InterviewRequirementProgress,
+  ApplicantReference,
+  ApplicantReferences,
+  ReferenceInput,
   ProspectAccess,
   ProspectAssignment,
   PublicFollowUpForm,
@@ -739,6 +742,31 @@ export const applicantService = {
    * The applicant's current Interview Requirement stage as the server grades
    * it, or null when they are not on one.
    */
+  async getReferences(applicantId: string): Promise<ApplicantReferences> {
+    const response = await api.get<ApplicantReferences>(`/prospective-members/prospects/${applicantId}/references`);
+    return { ...response.data, references: asArray(response.data.references) };
+  },
+
+  async addReference(applicantId: string, data: ReferenceInput): Promise<ApplicantReference> {
+    const response = await api.post<ApplicantReference>(
+      `/prospective-members/prospects/${applicantId}/references`,
+      data
+    );
+    return response.data;
+  },
+
+  async updateReference(applicantId: string, referenceId: string, data: ReferenceInput): Promise<ApplicantReference> {
+    const response = await api.put<ApplicantReference>(
+      `/prospective-members/prospects/${applicantId}/references/${referenceId}`,
+      data
+    );
+    return response.data;
+  },
+
+  async deleteReference(applicantId: string, referenceId: string): Promise<void> {
+    await api.delete(`/prospective-members/prospects/${applicantId}/references/${referenceId}`);
+  },
+
   async getInterviewRequirement(applicantId: string): Promise<InterviewRequirementProgress | null> {
     const response = await api.get<InterviewRequirementProgress | null>(
       `/prospective-members/prospects/${applicantId}/interview-requirement`
@@ -1434,6 +1462,15 @@ export const followUpFormService = {
       `/prospective-members/prospects/${applicantId}/interview/follow-up-forms/${requestId}/answers`
     );
     return { ...response.data, answers: asArray(response.data.answers) };
+  },
+
+  /** A file or signature given on a follow-up form, by the same rules. */
+  async getInterviewAnswerFile(applicantId: string, requestId: string, fieldId: string): Promise<Blob> {
+    const response = await api.get<Blob>(
+      `/prospective-members/prospects/${applicantId}/interview/follow-up-forms/${requestId}/answers/${fieldId}/file`,
+      { responseType: 'blob', timeout: 0 }
+    );
+    return response.data;
   },
 };
 

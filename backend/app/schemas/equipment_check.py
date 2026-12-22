@@ -245,6 +245,9 @@ class CheckTemplateItemResponse(UTCResponseBase):
     # for a position that may hold three, and there is no way to tell whether
     # what is in the bag is what the record says.
     lots_aboard: List["DeployedLot"] = []
+    # On a checklist trucks share: some truck has its own date recorded here,
+    # so the line needs none of its own to be published.
+    dated_per_truck: bool = False
     has_expiration: bool
     expiration_date: Optional[date] = None
     expiration_warning_days: int
@@ -1018,6 +1021,13 @@ class ApparatusInventoryCompartment(BaseModel):
     items: List[ApparatusInventoryItem] = []
 
 
+class ChecklistApparatusOption(BaseModel):
+    """One apparatus a shared checklist can be filled in for."""
+
+    id: str
+    name: str
+
+
 class ApparatusInventoryResponse(BaseModel):
     """What an apparatus is carrying right now.
 
@@ -1496,6 +1506,8 @@ class CheckLogEntry(UTCResponseBase):
     template_id: str
     template_name: str
     check_timing: str
+    # The checklist's revision this occasion is judged against (EC2-22).
+    template_revision: Optional[int] = None
     status: str
     checked_at: Optional[datetime] = None
     checked_by: Optional[str] = None

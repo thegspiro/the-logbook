@@ -59,6 +59,7 @@ from app.models.membership_pipeline import (
     ProspectStepProgress,
 )
 from app.services import file_storage_service as file_storage
+from app.services import form_files
 from app.services.file_storage_service import StorageArea
 from app.utils.sql_results import rows_affected
 
@@ -573,6 +574,7 @@ async def delete_transferred_applications(
         )
     )
     if submission_ids:
+        await form_files.delete_for_submissions(db, submission_ids, organization_id)
         await db.execute(
             delete(FormSubmission).where(
                 FormSubmission.id.in_(submission_ids),

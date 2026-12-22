@@ -259,7 +259,6 @@ const STAGE_PRESETS: StagePreset[] = [
     config: () => ({
       required_count: 3,
       reference_types: ['Professional', 'Personal'],
-      collect_method: 'manual' as const,
       require_all_before_advance: true,
     }),
   },

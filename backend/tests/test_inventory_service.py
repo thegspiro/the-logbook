@@ -1165,6 +1165,7 @@ class TestUpdateLot:
             quantity=10,
         )
         service._get_lot = AsyncMock(return_value=lot)
+        service.get_lot_locked = AsyncMock(return_value=lot)
 
         with pytest.raises(ValueError, match="cannot be cleared"):
             await service.update_lot(
@@ -1185,6 +1186,7 @@ class TestUpdateLot:
             quantity=10,
         )
         service._get_lot = AsyncMock(return_value=lot)
+        service.get_lot_locked = AsyncMock(return_value=lot)
 
         updated = await service.update_lot(
             lot_id=lot.id,

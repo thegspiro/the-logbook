@@ -12,8 +12,11 @@ endpoints cannot answer:
 The second is the reason this module exists. ``shift_equipment_checks`` only
 records checks that were performed, so every count derived from it alone
 silently uses "checks done" as its denominator and can never fall below 100%.
-The expected side is reconstructed here from (shift x resolved template), the
-same pairing ``get_my_checklists`` walks for one user.
+The expected side is (shift x checklist), the same pairing
+``get_my_checklists`` walks for one user. For a shift that has started it is
+read from the record made at the time (``equipment_check_occasions``), so
+editing or retiring a checklist later does not change what past shifts owed
+(EC2-22); only a shift not recorded yet is resolved from today's checklists.
 
 Three rules the reconstruction has to honor, each of which produced a wrong
 number when it was left implicit:
@@ -55,6 +58,7 @@ from app.models.apparatus import (
     CheckTemplateItem,
     EquipmentCheckTemplate,
 )
+from app.models.equipment_check_occasion import OccasionSource
 from app.models.training import (
     BasicApparatus,
     Shift,
@@ -63,6 +67,13 @@ from app.models.training import (
     ShiftTemplateEquipmentCheck,
 )
 from app.models.user import User
+from app.services.equipment_occasion_service import (
+    EquipmentOccasionService,
+    OwedChecklist,
+    is_recorded,
+    is_under_way,
+    settle,
+)
 from app.utils.apparatus_ref import ApparatusRef
 from app.utils.org_timezone import (
     local_date,
@@ -148,6 +159,7 @@ class _Occasion:
     template_id: str
     template_name: str
     check_timing: str
+    template_revision: Optional[int] = None
     check: Optional[ShiftEquipmentCheck] = None
     status: str = STATUS_MISSED
     finding_count: int = 0
@@ -617,13 +629,61 @@ class EquipmentReadinessService:
         organization_id: str,
         fleet: Dict[str, FleetUnit],
         shifts: Sequence[Shift],
-    ) -> List[Tuple[Shift, EquipmentCheckTemplate]]:
+    ) -> List[Tuple[Shift, OwedChecklist]]:
         """(shift, checklist) for every check a shift expected.
 
         The definition of an expected check — one per shift per applicable
         checklist — shared by the fleet board, the check log and the compliance
         report, so the three cannot count differently.
+
+        A recorded shift is judged against its record. While it is under way
+        the checklists published since its last recording are owed too.
         """
+        recorded_ids = [str(s.id) for s in shifts if is_recorded(s)]
+        recorded: Dict[str, List[OwedChecklist]] = {}
+        filed: Dict[str, Dict[str, OwedChecklist]] = {}
+        open_ids: Set[str] = set()
+        if recorded_ids:
+            occasions = EquipmentOccasionService(self.db)
+            recorded = await occasions.load_recorded(organization_id, recorded_ids)
+            now = datetime.now(timezone.utc)
+            today = await resolve_org_today(self.db, organization_id)
+            open_ids = {
+                str(s.id)
+                for s in shifts
+                if is_recorded(s) and is_under_way(s, now, today)
+            }
+            if open_ids:
+                filed = await occasions.load_filed(organization_id, list(open_ids))
+        closed_ids = set(recorded_ids) - open_ids
+        live = await self.applicable_checklists(
+            organization_id, fleet, [s for s in shifts if str(s.id) not in closed_ids]
+        )
+        expected: List[Tuple[Shift, OwedChecklist]] = []
+        for shift in shifts:
+            shift_id = str(shift.id)
+            if shift_id in closed_ids:
+                owed = recorded.get(shift_id, [])
+            elif shift_id in open_ids:
+                owed = settle(
+                    recorded.get(shift_id, []),
+                    live.get(shift_id, []),
+                    set(filed.get(shift_id, {})),
+                )
+            else:
+                owed = live.get(shift_id, [])
+            expected.extend((shift, checklist) for checklist in owed)
+        return expected
+
+    async def applicable_checklists(
+        self,
+        organization_id: str,
+        fleet: Dict[str, FleetUnit],
+        shifts: Sequence[Shift],
+    ) -> Dict[str, List[OwedChecklist]]:
+        """The published checklists that apply to each shift, by shift id."""
+        if not shifts:
+            return {}
         by_apparatus, by_type, by_id = await self._load_templates(organization_id)
         links = await self._load_shift_template_links(organization_id)
         # Only a shift with no recorded end needs the department's calendar to
@@ -633,7 +693,7 @@ class EquipmentReadinessService:
 
         # Only dates that actually expected a check become columns — a shift on
         # a rig with no template configured is not a missed check.
-        expected: List[Tuple[Shift, EquipmentCheckTemplate]] = []
+        applicable: Dict[str, List[OwedChecklist]] = {}
         for shift in shifts:
             unit = fleet.get(str(shift.apparatus_id or ""))
             if unit is None:
@@ -643,11 +703,16 @@ class EquipmentReadinessService:
             # report a rig compliant or missed against a checklist set the crew
             # was never shown.
             linked = links.get(str(getattr(shift, "template_id", None) or ""))
-            templates = (
-                [by_id[tid] for tid in linked if tid in by_id]
-                if linked is not None
-                else self._templates_for(unit, by_apparatus, by_type)
-            )
+            if linked is not None:
+                source = OccasionSource.SHIFT_TEMPLATE
+                templates = [by_id[tid] for tid in linked if tid in by_id]
+            else:
+                templates = self._templates_for(unit, by_apparatus, by_type)
+                source = (
+                    OccasionSource.APPARATUS
+                    if unit.full_id and by_apparatus.get(unit.full_id)
+                    else OccasionSource.APPARATUS_TYPE
+                )
             for tmpl in templates:
                 if (
                     tz is None
@@ -656,8 +721,16 @@ class EquipmentReadinessService:
                 ):
                     tz = await resolve_scheduling_timezone(self.db, organization_id)
                 if self._checklist_existed_during(shift, tmpl, tz):
-                    expected.append((shift, tmpl))
-        return expected
+                    applicable.setdefault(str(shift.id), []).append(
+                        OwedChecklist(
+                            id=str(tmpl.id),
+                            name=tmpl.name,
+                            check_timing=tmpl.check_timing,
+                            revision=getattr(tmpl, "content_revision", None),
+                            source=source.value,
+                        )
+                    )
+        return applicable
 
     @staticmethod
     def _checklist_existed_during(
@@ -694,7 +767,7 @@ class EquipmentReadinessService:
         self,
         organization_id: str,
         fleet: Dict[str, FleetUnit],
-        expected: List[Tuple[Shift, EquipmentCheckTemplate]],
+        expected: List[Tuple[Shift, OwedChecklist]],
         start: date,
         end: date,
         today: date,
@@ -709,6 +782,8 @@ class EquipmentReadinessService:
         for shift, tmpl in expected:
             unit_key = str(shift.apparatus_id)
             check = checks.get((str(shift.id), str(tmpl.id)))
+            if check is None and tmpl.check_id:
+                check = checks.get((str(shift.id), tmpl.check_id))
             occ = _Occasion(
                 shift_id=str(shift.id),
                 shift_date=shift.shift_date,
@@ -716,6 +791,10 @@ class EquipmentReadinessService:
                 template_id=str(tmpl.id),
                 template_name=tmpl.name,
                 check_timing=tmpl.check_timing,
+                # What the crew answered, where they filed one.
+                template_revision=(
+                    getattr(check, "template_revision", None) or tmpl.revision
+                ),
                 check=check,
             )
             if check is not None:
@@ -740,7 +819,10 @@ class EquipmentReadinessService:
     async def _load_checks(
         self, organization_id: str, shift_ids: List[str]
     ) -> Dict[Tuple[str, str], ShiftEquipmentCheck]:
-        """Submitted checks for these shifts, keyed by (shift, template)."""
+        """Submitted checks for these shifts, keyed by (shift, template).
+
+        A check whose checklist has been deleted is keyed by its own id.
+        """
         if not shift_ids:
             return {}
         result = await self.db.execute(
@@ -753,9 +835,7 @@ class EquipmentReadinessService:
         )
         checks: Dict[Tuple[str, str], ShiftEquipmentCheck] = {}
         for check in result.scalars().all():
-            if not check.template_id:
-                continue
-            checks[(str(check.shift_id), str(check.template_id))] = check
+            checks[(str(check.shift_id), str(check.template_id or check.id))] = check
         return checks
 
     @staticmethod
@@ -971,6 +1051,7 @@ class EquipmentReadinessService:
                     "template_id": occ.template_id,
                     "template_name": occ.template_name,
                     "check_timing": occ.check_timing,
+                    "template_revision": occ.template_revision,
                     "status": occ.status,
                     "checked_at": check.checked_at if check else None,
                     "checked_by": str(check.checked_by) if check else None,
@@ -1071,6 +1152,58 @@ class EquipmentReadinessService:
     # Fleet readiness detail
     # ------------------------------------------------------------------
 
+    async def _shared_supply_counts(
+        self, organization_id: str, fleet: Dict[str, FleetUnit], cutoff: date
+    ) -> Dict[str, Dict[str, int]]:
+        """The same counts, from the checklists trucks share."""
+        # Imported here: that service resolves trucks through this one.
+        from app.services.truck_stock_service import TruckPosition, TruckStockService
+
+        placed = (
+            await self.db.execute(
+                select(CheckTemplateItem, EquipmentCheckTemplate.id)
+                .join(
+                    CheckTemplateCompartment,
+                    CheckTemplateCompartment.id == CheckTemplateItem.compartment_id,
+                )
+                .join(
+                    EquipmentCheckTemplate,
+                    EquipmentCheckTemplate.id == CheckTemplateCompartment.template_id,
+                )
+                .where(
+                    EquipmentCheckTemplate.organization_id == organization_id,
+                    EquipmentCheckTemplate.is_active.is_(True),
+                    EquipmentCheckTemplate.apparatus_id.is_(None),
+                )
+            )
+        ).all()
+        counts: Dict[str, Dict[str, int]] = {}
+        if not placed:
+            return counts
+        aboard = await TruckStockService(self.db).expand(
+            organization_id, [(item, str(tid), None) for item, tid in placed]
+        )
+        for position in (p for held in aboard.values() for p in held):
+            if not isinstance(position, TruckPosition):
+                continue
+            if position.apparatus_id not in fleet:
+                continue
+            bucket = counts.setdefault(
+                position.apparatus_id, {"expiring": 0, "restock": 0}
+            )
+            dates = [
+                lot.expiration_date
+                for lot in position.deployed_lots
+                if lot.quantity > 0 and lot.expiration_date
+            ]
+            if position.has_expiration and position.expiration_date:
+                dates.append(position.expiration_date)
+            if any(when <= cutoff for when in dates):
+                bucket["expiring"] += 1
+            if position.restock_needed:
+                bucket["restock"] += 1
+        return counts
+
     async def _supply_counts(
         self,
         organization_id: str,
@@ -1080,12 +1213,11 @@ class EquipmentReadinessService:
     ) -> Dict[str, Dict[str, int]]:
         """Expiring and restock-needed item counts per apparatus.
 
-        Only apparatus-scoped templates can attribute an item to a truck; a
-        type-level template describes every rig of that type and its items are
-        deliberately left out of a per-rig count rather than counted against
-        all of them.
+        An item on a checklist written for one apparatus is that truck's; on a
+        shared one, each truck is counted by its own dates and reports.
         """
         cutoff = today + timedelta(days=expiring_days)
+        counts = await self._shared_supply_counts(organization_id, fleet, cutoff)
         result = await self.db.execute(
             select(
                 EquipmentCheckTemplate.apparatus_id,
@@ -1110,7 +1242,7 @@ class EquipmentReadinessService:
         )
         rows = result.all()
         if not rows:
-            return {}
+            return counts
 
         item_ids = [row[1] for row in rows]
         lot_result = await self.db.execute(
@@ -1130,7 +1262,6 @@ class EquipmentReadinessService:
         # one, so this map is exact rather than lossy.
         by_full_id = {u.full_id: u.key for u in fleet.values() if u.full_id}
 
-        counts: Dict[str, Dict[str, int]] = {}
         for apparatus_id, item_id, has_expiration, expiration, restock in rows:
             key = by_full_id.get(str(apparatus_id))
             if key is None:

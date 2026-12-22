@@ -243,10 +243,7 @@ The builder offers thirteen types in all. The other five — Enable Status Page,
 Reference Check, Checklist, Interview Requirement and Medical Screening — are
 described in [Membership → Pipeline Stage Types](./01-membership.md#pipeline-stage-types).
 
-> **Two of these do not work as their screens suggest** _(found 2026-11-28)_.
-> A **Reference Check** stage cannot be completed, because nothing records a
-> reference; the way round it is in
-> [Membership → Pipeline Stage Types](./01-membership.md#pipeline-stage-types).
+> **One of these does not work as its screen suggests** _(found 2026-11-28)_.
 > On a **Medical Screening** stage the drawer's **Medical Screenings** panel
 > always reads "No screening data recorded yet." Ignore it: **Advance** checks
 > the applicant's real records in the Medical Screening module, and tells you

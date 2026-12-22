@@ -95,6 +95,7 @@ import type {
   InventoryLotBulkEntry,
   InventoryLotCreate,
   InventoryLotUpdate,
+  StockMovementPage,
   ExpiringLot,
   FulfillmentOption,
   FulfillmentOptionsResponse,
@@ -1570,6 +1571,12 @@ export const inventoryService = {
   async getItemLots(itemId: string): Promise<InventoryLot[]> {
     const response = await api.get<InventoryLot[]>(`/inventory/items/${itemId}/lots`);
     return asArray(response.data);
+  },
+
+  /** Every change to the item's on-hand stock, newest first. */
+  async getStockMovements(itemId: string, params: { skip: number; limit: number }): Promise<StockMovementPage> {
+    const response = await api.get<StockMovementPage>(`/inventory/items/${itemId}/stock-movements`, { params });
+    return response.data;
   },
 
   async addItemLot(itemId: string, data: InventoryLotCreate): Promise<InventoryLot> {

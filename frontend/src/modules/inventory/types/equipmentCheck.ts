@@ -383,6 +383,11 @@ export interface CheckTemplateItem {
    * them — one date cannot describe what is in the bag.
    */
   lotsAboard?: DeployedLot[];
+  /**
+   * On a checklist trucks share: some truck has its own date recorded on this
+   * line, so the checklist needs none of its own to be published.
+   */
+  datedPerTruck?: boolean;
   hasExpiration: boolean;
   expirationDate?: string;
   expirationWarningDays: number;
@@ -1327,6 +1332,8 @@ export interface CheckLogEntry {
   templateId: string;
   templateName: string;
   checkTiming: string;
+  /** Which revision of the checklist this check was judged against. */
+  templateRevision?: number | null;
   status: CheckOutcome;
   checkedAt?: string;
   checkedBy?: string;

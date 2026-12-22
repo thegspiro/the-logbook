@@ -1624,8 +1624,8 @@ the count actually stored.
 
 ### Which trucks carry this item
 
-Open any item's **Stock Lots** tab. Below the lots on the shelf is **Deployed
-on apparatus**: the checklist positions this item fills, the apparatus and
+Open any item's **Stock Lots** tab. Below the lots on the shelf is **On
+apparatus**: the checklist positions this item fills, the apparatus and
 compartment of each, what that truck carries right now, and the soonest
 expiration aboard.
 
@@ -1636,6 +1636,33 @@ rigs to visit. For the opposite question ("what is expiring on my trucks?"), use
 **Inventory Administration → Expiring on Apparatus**. See
 [Shifts & Scheduling → Supply Tracking](./03-scheduling.md#supply-tracking-keeping-the-truck-and-the-shelf-in-step).
 
+### Stock history: why a count is what it is
+
+Below the lots, **Stock history** lists every change to this item's on-hand
+stock, newest first. It is for people who manage inventory, because it names who
+stock was issued to. Medical Supplies has the same list in a supply's **Lots**
+window.
+
+Each entry shows:
+
+- **What happened**: a lot added, a delivery received, a count corrected, a lot
+  deleted, units issued to or returned by a member, or units put on an apparatus
+  during an equipment check.
+- **How much, from what to what**: for example **−3**, **12 to 9**.
+- **Which lot**, or **Item count** for an item that has no lots.
+- **When, and who made the change.**
+
+Use it when a shelf count does not match the screen: find the last entry you
+agree with, then read up from there. A deleted lot keeps its entries.
+
+When an item that was counted by hand gets its first lot, its count moves into
+an opening lot. That shows as two **Moved to lots** entries: the item count going
+to zero, and the new lot holding the same number.
+
+The list starts from the day this was added. Earlier changes were never
+recorded. Units returned damaged do not appear as a return, because they do not
+go back into stock; the member's issue record shows them.
+
 ### Stock Lot Edge Cases
 
 | What happens                                               | What it means                                                                                                                                                                          |
@@ -1643,7 +1670,7 @@ rigs to visit. For the opposite question ("what is expiring on my trucks?"), use
 | A lot passes its expiration date                           | It stops counting toward on hand, is flagged in the list, and an equipment-check swap refuses it                                                                                       |
 | Every lot of an item has expired                           | On hand reads **zero**                                                                                                                                                                 |
 | An item has no lots                                        | Nothing changes. It reports its pool figures                                                                                                                                           |
-| A swap uses up a lot                                       | The lot is removed. What went onto the truck keeps its own copy of the lot number and expiration                                                                                       |
+| A swap uses up a lot                                       | It stays in the list at zero. What went onto the truck keeps its own copy of the lot number and expiration                                                                             |
 | A lot is deleted while some of it is on an apparatus       | The truck's record keeps its lot number and expiration                                                                                                                                 |
 | One line of **Receive Stock** has a problem                | **Nothing is saved.** Fix the line and submit the whole delivery again                                                                                                                 |
 | An **Add Several** line names an item you already have     | It is skipped and named. The rest are created                                                                                                                                          |
@@ -2134,12 +2161,9 @@ then keep tapping.
 - **Put-away:** taps are sent in order when signal returns, and a message says
   what moved. After that, tap the shelf again.
 - **Shelf audit:** select **Finish audit** as usual. Without signal it is kept
-  on the phone and saved later. If the signal drops just as you finish, the
-  audit can be filed twice, with its missing and unexpected items repeated.
-  Check **Recent audits** and ignore the copy (INV2-32 in
-  `docs/KNOWN_LIMITATIONS.md`; the owner decided on 2026-12-16 that a repeat
-  will be recognised and filed once, which is not built yet). Finish an audit before closing the screen; an
-  unfinished one is not kept.
+  on the phone and saved later. An audit whose signal drops just as you finish
+  is still filed once _(2026-12-22)_. Finish an audit before closing the
+  screen; an unfinished one is not kept.
 
 ![Put Away by NFC with the browser offline: the amber "No signal: keep tapping" banner saying taps are saved on this phone and applied when signal returns](./images/05-116-put-away-offline.png)
 
@@ -3717,6 +3741,14 @@ item picker and **Catalog Links** allow for this:
   moment does, because the crew can still do it. A shift with no recorded end
   owes it from the checklist's creation day. Changing a checklist's apparatus or
   type does not restart this.
+- **Past shifts keep the checklist they had** _(2026-12-22)_. Within 15 minutes
+  of a shift starting, The Logbook records which checklists it owes and which
+  revision of each. Editing, unpublishing or deleting a checklist afterwards
+  does not change what earlier shifts are shown to have missed, passed or
+  failed. Before, an edit took a checklist's past checks out of the counts until
+  it was published again. Each line in the check log names the revision, such
+  as **Revision 3**. Shifts from before the upgrade are recorded from the
+  checklists published at the time of the upgrade.
 - **Check Reports counts what was expected.** Each unit under **Apparatus
   Compliance** reads "_n_ of _m_ expected" and, when any were skipped,
   **Missed: _n_**. The **Missed checks** tile totals them, and the CSV and PDF
@@ -3752,12 +3784,29 @@ item picker and **Catalog Links** allow for this:
   files the check without answering that item, the number is no longer recorded
   as a count, so it cannot reset the truck's stock.
 
-  > **Known limitation (EC2-49):** on a type-wide checklist, one used by every
-  > engine for example, that number and the seal shortcut come from whichever
-  > truck filed the checklist last, not necessarily the one in front of you,
-  > and the running total is one figure shared by every truck of that type.
-  > Count the item rather than accepting the number shown. This is waiting on
-  > an owner decision; see `docs/KNOWN_LIMITATIONS.md`.
+- **A shared checklist keeps its numbers for each truck** _(2026-12-22)_. When
+  one checklist is used by several trucks, every engine for example, each truck
+  has its own counts, lots, dates and restock reports. The numbers a check opens
+  with, and the seal it compares against, come from the last check of the truck
+  in front of you. **Apparatus Inventory** lists the shared checklist under each
+  truck, and the supply lists name the truck a shortage or an expiring lot is
+  on.
+  - A truck nobody has counted yet shows no number to start from. Count it once
+    and the next check opens with that figure.
+  - Counts recorded on a shared checklist before this change are not used,
+    because nothing says which truck they came from.
+  - When you start an **Unscheduled checklist** that trucks share, you are asked
+    **Which apparatus?** Choose the truck. **Not on an apparatus** files the
+    check without changing any truck's numbers.
+  - Counts, lots and dates stay with the truck they were recorded on when you
+    change a checklist's **Specific Apparatus**. If you move a checklist from
+    Engine 1 to Engine 2, Engine 1's dates do not go with it, and Engine 2's
+    own come back if it has any.
+  - A **Date** line with no date for the truck in front of you shows **No date
+    on record. Add the date on the unit aboard**. Enter the date printed on the
+    unit.
+    The line cannot be passed until the date is entered. **Fail** and the other
+    answers need no date.
 
 - **A dated item is judged on the earliest expiry date aboard**
   _(2026-11-26)_. After a

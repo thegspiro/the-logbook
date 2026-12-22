@@ -387,15 +387,16 @@ on-truck stock endpoints (`/apparatus/{id}/inventory`,
 
 ### Data Model
 
-| Table                         | Description                                              |
-| ----------------------------- | -------------------------------------------------------- |
-| `equipment_check_templates`   | Master template (name, timing, type, assigned positions) |
-| `check_template_compartments` | Named sections, nested via `parent_compartment_id`       |
-| `check_template_items`        | Items with check type, expiration, serial/lot, quantity  |
-| `check_item_deployed_lots`    | Each lot aboard a position                               |
-| `shift_equipment_checks`      | Submitted check records                                  |
-| `shift_equipment_check_items` | Individual item results                                  |
-| `shift_equipment_check_seals` | Seal readings recorded on a check                        |
+| Table                         | Description                                                               |
+| ----------------------------- | ------------------------------------------------------------------------- |
+| `equipment_check_templates`   | Master template (name, timing, type, assigned positions)                  |
+| `check_template_compartments` | Named sections, nested via `parent_compartment_id`                        |
+| `check_template_items`        | Items with check type, expiration, serial/lot, quantity                   |
+| `check_item_deployed_lots`    | Each lot aboard a position                                                |
+| `check_item_truck_stock`      | One truck's count, lot, date and restock on a shared checklist's position |
+| `shift_equipment_checks`      | Submitted check records                                                   |
+| `shift_equipment_check_items` | Individual item results                                                   |
+| `shift_equipment_check_seals` | Seal readings recorded on a check                                         |
 
 ---
 

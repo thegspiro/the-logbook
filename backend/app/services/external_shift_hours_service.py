@@ -27,6 +27,7 @@ from loguru import logger
 from sqlalchemy import func
 from sqlalchemy import inspect as sa_inspect
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, selectinload
 
@@ -159,6 +160,26 @@ class ExternalShiftHoursService:
     async def create(
         self, organization_id: str, user_id: str, payload: Mapping[str, Any]
     ) -> ExternalShiftHours:
+        entry, _created = await self.log(organization_id, user_id, payload)
+        return entry
+
+    async def log(
+        self, organization_id: str, user_id: str, payload: Mapping[str, Any]
+    ) -> Tuple[ExternalShiftHours, bool]:
+        """Log a shift; returns the entry and whether this call made it.
+
+        ``client_request_id`` makes a resend safe (SCH2-41): a device repeats
+        it on every attempt at one entry, and a repeat returns the entry the
+        first attempt stored. It is checked before anything else, because the
+        first attempt already passed the checks below and told the officers.
+        """
+        request_id = payload.get("client_request_id") or None
+        if request_id:
+            existing = await self._find_by_client_request(
+                organization_id, user_id, request_id
+            )
+            if existing is not None:
+                return existing, False
         if payload.get("start_at") is not None and payload.get("end_at") is not None:
             timing = await self._span(
                 organization_id, payload["start_at"], payload["end_at"]
@@ -182,14 +203,41 @@ class ExternalShiftHoursService:
             role=payload.get("role"),
             notes=payload.get("notes"),
             status=_PENDING if needs_approval else _COUNTED,
+            client_request_id=request_id,
         )
         self.db.add(entry)
-        await self.db.commit()
+        try:
+            await self.db.commit()
+        except IntegrityError:
+            # Two attempts at the same entry raced past the lookup above; the
+            # unique key let one in, and that one stands.
+            await self.db.rollback()
+            if request_id:
+                existing = await self._find_by_client_request(
+                    organization_id, user_id, request_id
+                )
+                if existing is not None:
+                    return existing, False
+            raise
         await self.db.refresh(entry)
         if needs_approval:
             await self.notify_officers_awaiting_approval(entry)
             await self._reload_if_expired(entry)
-        return entry
+        return entry, True
+
+    async def _find_by_client_request(
+        self, organization_id: str, user_id: str, client_request_id: str
+    ) -> Optional[ExternalShiftHours]:
+        """The member's entry logged under ``client_request_id``, if any."""
+        result = await self.db.execute(
+            select(ExternalShiftHours).where(
+                ExternalShiftHours.organization_id == str(organization_id),
+                ExternalShiftHours.user_id == str(user_id),
+                ExternalShiftHours.client_request_id == client_request_id,
+            )
+        )
+        existing: Optional[ExternalShiftHours] = result.scalar_one_or_none()
+        return existing
 
     async def _reload_if_expired(self, entry: ExternalShiftHours) -> None:
         """Load the entry again when a rollback has expired it.

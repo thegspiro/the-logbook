@@ -187,6 +187,7 @@ from app.schemas.inventory import (
     ScanLookupResponse,
     SizeVariantCreate,
     SizeVariantCreateResponse,
+    StockMovementListResponse,
     StorageAreaCreate,
     StorageAreaResponse,
     StorageAreaScanHit,
@@ -2297,6 +2298,7 @@ async def update_item(
         item_id=item_id,
         organization_id=current_user.organization_id,
         update_data=update_data.model_dump(exclude_unset=True),
+        updated_by=str(current_user.id),
     )
 
     if error or updated_item is None:
@@ -7983,6 +7985,33 @@ async def list_item_lots(
     return await service.list_lots(item_id, str(current_user.organization_id))
 
 
+@router.get(
+    "/items/{item_id}/stock-movements",
+    response_model=StockMovementListResponse,
+)
+async def list_item_stock_movements(
+    item_id: str,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(25, ge=1, le=100),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("inventory.manage")),
+):
+    """
+    List every change to an item's on-hand stock, newest first
+
+    Names the members stock was issued to, so it is for inventory managers.
+
+    **Authentication required**
+    **Requires permission: inventory.manage**
+    """
+    service = InventoryService(db)
+    org_id = str(current_user.organization_id)
+    rows, total = await service.list_stock_movements(
+        item_id, org_id, skip=skip, limit=limit
+    )
+    return StockMovementListResponse(items=rows, total=total, skip=skip, limit=limit)
+
+
 @router.post(
     "/items/{item_id}/lots",
     response_model=InventoryLotResponse,
@@ -8051,6 +8080,7 @@ async def update_item_lot(
             lot_id=lot_id,
             organization_id=str(current_user.organization_id),
             data=data.model_dump(exclude_unset=True),
+            updated_by=str(current_user.id),
         )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=safe_error_detail(e))
@@ -8068,7 +8098,11 @@ async def delete_item_lot(
     """Delete a stock lot. A lot received against a reorder is refused (409)."""
     service = InventoryService(db)
     try:
-        deleted = await service.delete_lot(lot_id, str(current_user.organization_id))
+        deleted = await service.delete_lot(
+            lot_id,
+            str(current_user.organization_id),
+            deleted_by=str(current_user.id),
+        )
     except LotReceivedAgainstReorderError as e:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail=safe_error_detail(e)

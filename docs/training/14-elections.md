@@ -605,11 +605,9 @@ themselves, the label goes away.
 - The nominee must be an active member of your department. Duplicates are
   refused.
 
-  > **Check it yourself (ELEC2-48, open):** two members nominating the same
-  > person for the same position at the same moment can both succeed, so the
-  > nominee is listed twice. Before you select **Close Nominations**, look over
-  > the **Candidates** section and remove any duplicate. (The owner decided on
-  > 2026-12-16 that a duplicate will be refused; not built yet.)
+  A member can be listed once for each position _(2026-12-22)_. A second
+  nomination, or adding the same member by hand, is refused, even when two
+  people do it at the same moment.
 
 - One member may have at most **10** pending nominations of other people in
   one election.

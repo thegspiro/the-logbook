@@ -129,9 +129,7 @@ async def _seed(db, *, auto_advance=True) -> _Seed:
         pipeline_id=pipeline_id,
         current_step_id=seed.step_ids[0],
         first_name="Pat",
-        # Stored escaped, as the interest form leaves it (FormsService escapes
-        # every answer before it reaches the applicant record).
-        last_name="O&#x27;Brien",
+        last_name="O'Brien",
         email=seed.old_email,
         phone="555-0100",
         address_street="12 Old Road",
@@ -334,7 +332,6 @@ class TestTheLink:
         view = await FollowUpFormService(db_session).public_view(_token_from(link))
 
         values = view["values"]
-        # Unescaped: the applicant sees their name, not "O&#x27;Brien".
         assert values[seed.fields["Last Name"]] == "O'Brien"
         assert values[seed.fields["Street Address"]] == "12 Old Road"
         assert seed.fields["Criminal history"] not in values
@@ -435,8 +432,7 @@ class TestSubmitting:
         request = await _request(db_session, seed)
         assert request.submitted_at is not None
         assert request.draft_data is None
-        # The unchanged last name is not a change, though the record held it
-        # escaped and the answer arrived unescaped.
+        # The unchanged last name is not a change.
         assert request.changes == [
             {
                 "field": "address_street",

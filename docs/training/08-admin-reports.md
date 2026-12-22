@@ -3995,11 +3995,11 @@ day.
 its duration: **Expires** and a date while it counts, **Expired** and a date
 once that passes. A lapsed approval reads **Expired** straight away, and
 **Revoke** is no longer offered on it. Before, it read **Approved** until the
-next daily check, with **Revoke** still showing. The page works this out
-itself because the daily check that should mark lapsed approvals expired has
-a fault and marks none (SEC7-6). The address is still refused once the
-end date passes; only the stored record lags. The project owner approved the
-fix on 2026-12-15; it is not built yet.
+next daily check, with **Revoke** still showing. The daily check also marks
+lapsed approvals expired in the stored record and adds an **expired** line to
+the exception's history with no member named, because no person did it
+_(2026-12-22; it had a fault before and marked none)_. The address is refused
+from the moment the end date passes either way.
 
 **My IP Exceptions** _(2026-12-01)_. If a member's list cannot be loaded, the
 page says _"Your IP exceptions could not be loaded."_ with the reason and a

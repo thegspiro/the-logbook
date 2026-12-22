@@ -449,9 +449,10 @@ const ExpiryRow: React.FC<{
       !submitterMaySwap(expired, item.expectedQuantity ?? null, item.carriedQuantity ?? null));
 
   // A line nothing else tracks has no swap, so the crew dates the unit they
-  // put in instead. Offered once the date matters, and kept open after, when
-  // the line already reads the new unit's date.
-  const offerReplacement = item.takesReplacementDate === true && (expired || inWindow || !!answer?.expirationFound);
+  // put in instead. Offered once the date matters or when there is none on
+  // record, and kept open after, when the line already reads the new date.
+  const offerReplacement =
+    item.takesReplacementDate === true && (days === null || expired || inWindow || !!answer?.expirationFound);
 
   return (
     <div
@@ -512,7 +513,8 @@ const ExpiryRow: React.FC<{
           ) : null}
           <button
             type="button"
-            disabled={disabled}
+            // With no date on record there is nothing to have read yet.
+            disabled={disabled || (days === null && item.takesReplacementDate === true)}
             onClick={() => onAnswer(expiryAnswer(item, today))}
             className={`min-h-11 shrink-0 rounded-lg border px-3 text-[14px] font-bold transition-colors disabled:opacity-50 ${
               confirmed

@@ -598,6 +598,7 @@ Left open:
   | Apparatus photos and documents                                             | `apparatus.py`, through `module_documents.store_as_document` |
   | Facility photos and documents                                              | `facilities.py` `_store_facility_file`, the same             |
   | Finance receipts (purchase, check and expense requests)                    | `finance.py` `_store_receipt`, the same                      |
+  | Files and signatures sent with a form                                      | `form_files.py` `store`, the same                            |
 
   **New behaviour on these paths: a JPEG or PNG whose structure cannot be
   read is refused** with the waiver path's 400 ("We couldn't read this photo.
@@ -1746,14 +1747,12 @@ the guide must be revisited when it is made.
 - **Time off approved after a shift** (SCH2-6). Guide 03 said every shift in
   the dates is cancelled. A finalized shift now keeps the seat (SCH2-16); a
   past shift not yet closed out still loses it.
-- **A Reference Check stage** (MP2-18). Guides 01 and 15 and the wiki
-  described it as working. It cannot be completed, it is Required by default,
-  and it is still offered as a Quick Preset. The guides give the two ways
-  round it.
-- **Signature and File Upload questions** (FORM2-4). Guide 07 listed both as
-  ordinary field types and its worked example had a driver sign with a
-  finger. On the form's link both are plain text boxes, so any existing form
-  with a Signature question has been collecting typed text.
+- **A Reference Check stage** (MP2-18, built in #5575). Guides 01 and 15 and
+  the wiki described it as working before it could be completed.
+- **Signature and File Upload questions** (FORM2-4, built in #5572). Guide 07
+  listed both as ordinary field types and its worked example had a driver sign
+  with a finger. On the form's link both were plain text boxes, so any form
+  with a Signature question collected typed text until then.
 - **A message sent "By status" to Leave or Inactive** (MSG2-13). Guide 07
   offered both as examples; they reach nobody.
 
@@ -12110,7 +12109,7 @@ trail; only reorder receipts and recalls do.
 **The decision:** whether to add a movement ledger, which is a new table and a
 write on every stock-changing path.
 
-✅ **Owner decision 2026-12-16: add the movement ledger (what, how much, from, to, who), written on every stock-changing path.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: add the movement ledger (what, how much, from, to, who), written on every stock-changing path.** Built in #5564.
 
 ### INV2-13 — Retried stock requests apply twice
 
@@ -12218,7 +12217,7 @@ still open. Both need a stored stamp, which is a migration.
 **The decision:** whether a repeat is acceptable, or the stamp is worth a
 column.
 
-✅ **Owner decision 2026-12-16: add a sent-stamp column so reminders and re-approval emails are not repeated.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: add a sent-stamp column so reminders and re-approval emails are not repeated.** Built in #5563. A re-approval still emails an item handed to a different member since.
 
 ## Equipment Checks — Decisions From App Review B7 Pass 6 (2026-11-26)
 
@@ -12264,7 +12263,7 @@ migration that must first settle any duplicates already stored.
 
 **The decision:** approve the migration, or accept the race as rare.
 
-✅ **Owner decision 2026-12-15: approved: the unique-key migration on (check, template item), settling stored duplicates first.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: approved: the unique-key migration on (check, template item), settling stored duplicates first.** Built in #5563, with the check and its results locked while a completion is filed.
 
 ### EC2-22 — Which checklists does history judge against?
 
@@ -12279,7 +12278,7 @@ nobody was offered.
 **The decision:** whether history is judged against the checklist that applied
 at the time (which means recording it) or against today's set.
 
-✅ **Owner decision 2026-12-15: record the checklist revision on each occasion and judge history against it.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: record the checklist revision on each occasion and judge history against it.** Built in #5569: `equipment_check_occasions` holds what each started shift owed, written every 15 minutes and just before a checklist changes. Two limits: shifts from before the upgrade are recorded from the checklists published at the upgrade, and the shift detail page's own list of outstanding checklists still reads today's.
 
 ### EC2-23 — Does "required" block filing a check?
 
@@ -12396,7 +12395,7 @@ starter template includes a file question.
 answer) or stop offering file and signature questions. Raising the cap would
 put 10 MB answers in a JSON column.
 
-✅ **Owner decision 2026-12-16: store uploads and signatures as documents, with a link in the answer.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: store uploads and signatures as documents, with a link in the answer.** Built in #5572: each is filed in the **Form Uploads** folder, and a sensitive question's in a folder only `sensitive_answers.view` opens. A file or signature is not kept with a follow-up form's saved draft, and the outreach feedback screen shows its name only; open it from the form's submissions.
 
 ### FORM2-5 — Answers are shown HTML-escaped
 
@@ -12409,7 +12408,7 @@ applicant's record.
 **The decision:** unescape answers where they are shown, or stop escaping at
 storage (the screens already escape on output) and migrate the stored answers.
 
-✅ **Owner decision 2026-12-16: stop escaping at storage and migrate the stored answers;** the screens already escape on output. Recorded, not yet built.
+✅ **Owner decision 2026-12-16: stop escaping at storage and migrate the stored answers;** the screens already escape on output. Built in #5572.
 
 ### FORM2-6 — Starter templates create required choice questions with no choices
 
@@ -12710,7 +12709,7 @@ Adding one needs a migration that settles any duplicates already stored (pitfall
 
 **The decision:** whether to add the key, and how to merge existing duplicates.
 
-✅ **Owner decision 2026-12-16: add a unique key on `member_dues` (schedule, member);** nothing is stored, so nothing needs merging. Recorded, not yet built.
+✅ **Owner decision 2026-12-16: add a unique key on `member_dues` (schedule, member);** nothing is stored, so nothing needs merging. Built in #5563. An upgrade that finds two paid or waived records for one member and schedule stops and names them (see `docs/UPGRADING.md`).
 
 ### FIN2-5 — Waiving paid dues, and what the collection rate measures
 
@@ -13351,7 +13350,7 @@ references are verified" option has no effect.
 **The decision:** build a way to record references (who, contacted when,
 outcome), or stop enforcing the stage until there is one.
 
-✅ **Owner decision 2026-12-16: build reference recording (who, contacted when, outcome).** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: build reference recording (who, contacted when, outcome).** Built in #5575. Two choices were made without a ruling: someone who could not be reached does not count toward the number required, and an unfavorable reference stops auto-advance and bulk advance but not a coordinator's own **Advance**.
 
 ### MP2-19 — What undoes a failed membership vote?
 
@@ -14000,7 +13999,7 @@ with a new key, which duplicates its missing and unexpected lines.
 **The decision:** add a `client_submission_id` to the online create, which is
 an API change.
 
-✅ **Owner decision 2026-12-16: add a `client_submission_id` to the online create, reused by the offline replay.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: add a `client_submission_id` to the online create, reused by the offline replay.** Built in #5563.
 
 ## Apparatus — Decisions From App Review B2 Pass 7 (2026-11-30)
 
@@ -14255,7 +14254,7 @@ no system folder to upload them to. New organizations do get it.
 organization, as `20260215_0200_add_apparatus_system_folder.py` did for
 Apparatus, or have the information page create it on first use.
 
-✅ **Owner decision 2026-12-16: a data migration creates the folder for every organization that lacks it.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: a data migration creates the folder for every organization that lacks it.** Built in #5563.
 
 ## Notifications — Decisions From App Review B11 Pass 8 (2026-12-05)
 
@@ -15798,7 +15797,7 @@ a unique rule on member, date, unit and start time, or a client request id.
 **The decision:** which key, given that two genuine shifts on one unit on one
 day are possible.
 
-✅ **Owner decision 2026-12-15: a client request id is the idempotency key,** so a retry returns the first entry and two genuine shifts on one unit and day still log. Recorded, not yet built.
+✅ **Owner decision 2026-12-15: a client request id is the idempotency key,** so a retry returns the first entry and two genuine shifts on one unit and day still log. Built in #5563 (`client_request_id`).
 
 ### SCH2-42 (LOW/MED) — A submitted shift evaluation can be rewritten without history
 
@@ -16625,7 +16624,7 @@ and Void Batch limit the damage but do not prevent it.
 **The decision:** whether to add a client-supplied batch key, which is an API
 change.
 
-✅ **Owner decision 2026-12-16: add a client-supplied batch key,** so a resubmitted batch is recorded once. Recorded, not yet built.
+✅ **Owner decision 2026-12-16: add a client-supplied batch key,** so a resubmitted batch is recorded once. Built in #5563 (`client_batch_key`); the same key with different counts, or for a batch voided since, is refused.
 
 ### ELEC2-32 — An older election's quorum count ignores tier attendance
 
@@ -16707,7 +16706,7 @@ person at once can therefore both succeed, and the nominee appears twice.
 duplicates already stored, pitfall #35), or accept the rare duplicate, which a
 manager can remove before Close Nominations.
 
-✅ **Owner decision 2026-12-16: add the unique key on election, member and position, settling stored duplicates first.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: add the unique key on election, member and position, settling stored duplicates first.** Built in #5563.
 
 ### ELEC2-49 (LOW) — A manager can add a candidate after the slate is frozen
 
@@ -16760,7 +16759,7 @@ per truck, in which case the prefill, the seal shortcut and the restock
 figures can all be per truck, or keep one shared figure, in which case the
 seal shortcut should not confirm a count on a shared checklist.
 
-✅ **Owner decision 2026-12-16: a shared checklist tracks one running quantity per truck, so the prefill, the seal shortcut and the restock figures are all per truck.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: a shared checklist tracks one running quantity per truck, so the prefill, the seal shortcut and the restock figures are all per truck.** Built in #5569. Figures recorded on a shared checklist before the change are kept but no longer read: nothing says which truck they came from, so each truck reads as uncounted until it is next counted. A check outside a shift that is filed for no apparatus sets no truck's figures. A checklist changed from shared to one truck keeps that truck's figures, and one changed from one truck to shared, or to another truck, leaves its figures with the truck they were recorded on. A Date line that a truck has its own date for can be published on a shared checklist with no date of its own, and a crew can date a line that has none on record.
 
 ## Core Infrastructure — Decisions From App Review B24 Pass 8 (2026-12-05)
 
@@ -16818,7 +16817,7 @@ needs no backfill), with the sweep writing `None` and the response schema
 `Optional[str]`. Recommended; it is flagged rather than done because it is a
 schema change.
 
-✅ **Owner decision 2026-12-15: approved: the migration making `performed_by` nullable,** with the sweep writing `None` and the response schema `Optional[str]`. Recorded, not yet built.
+✅ **Owner decision 2026-12-15: approved: the migration making `performed_by` nullable,** with the sweep writing `None` and the response schema `Optional[str]`. Built in #5563.
 
 ### SEC7-7 (LOW) — An approved exception outlives the member it was granted for
 
@@ -17084,7 +17083,7 @@ appears only on create. If records should be movable (a work order filed under
 the wrong station), the update schemas need `facility_id`, validated in-org and
 with the record's system re-checked against the new facility.
 
-✅ **Owner decision 2026-12-16: records are movable;** the update schemas take `facility_id`, checked in-org, with the record's system re-checked against the new facility. Recorded, not yet built.
+✅ **Owner decision 2026-12-16: records are movable;** the update schemas take `facility_id`, checked in-org, with the record's system re-checked against the new facility. Built in #5563: the picker is back on the edit dialogs of the two cross-facility pages, and moving a maintenance record there removes its system link.
 
 ### FAC2-11 — Which inspection is current, and what does a missed one look like?
 

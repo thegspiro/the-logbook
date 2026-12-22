@@ -630,9 +630,10 @@ DELETE /apparatus/{apparatus_id}        # Refused once shifts are logged on it (
 review paths do _(2026-12-01, SCH2-31)_. Unlocked, an approval landing between
 the read and the write left `update_own` deciding from "pending": it neither
 sent the entry back for review nor stopped its new hours replacing the
-approved ones (Pitfall #27). There is still no idempotency key on `POST /`
-(SCH2-41; owner decision 2026-12-15, not yet built: a client request id), and
-approve/restore do not compare the reviewer with the entry's member (SCH2-40;
+approved ones (Pitfall #27). `POST /` takes a `client_request_id`,
+unique per member, and answers a repeat with the entry already logged
+_(2026-12-22, SCH2-41)_.
+Approve/restore do not compare the reviewer with the entry's member (SCH2-40;
 decided 2026-12-15, not yet built: refused while approval is required).
 
 **A saved entry survives a failed follow-up** _(2026-12-16, #5361, SCH2-94)_.
@@ -861,6 +862,7 @@ task loop.
 | Task                               | Cadence      | What it does                                                                                                                                                                                                                                                                                                                                                                                       |
 | ---------------------------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `shift_auto_checkout`              | every 15 min | Checkout reminders at shift end; auto-checks-out anyone still in 30 minutes later                                                                                                                                                                                                                                                                                                                  |
+| `equipment_occasion_recording`     | every 15 min | Records which equipment checklists, and which revision, each started shift owes (`equipment_check_occasions`), so a later edit does not change past results. First runs after an upgrade work back 400 days, 500 shifts at a time                                                                                                                                                                  |
 | `shift_reminders`                  | every 30 min | Start-of-shift reminders, with the shift's equipment checklists, to assigned members. `cc_emails` get one deduplicated roster email per shift, not a CC on each reminder _(2026-12-16, #5387, SCH2-99)_                                                                                                                                                                                            |
 | `post_shift_validation`            | every 30 min | Asks shift officers to validate attendance and timing after the shift ends. Its "N shift completion reports still needed" counts members in a training seat with a working status and no report from anyone, the `missing_trainee_reports` rule _(2026-12-16, #5363, SCH2-97)_. Outstanding end-of-shift checklists ignore drafts (`overall_status = "incomplete"`) _(2026-12-16, #5369, SCH2-98)_ |
 | `end_of_shift_checklist_reminders` | every 30 min | Reminds assigned members to complete end-of-shift equipment checklists before the shift ends                                                                                                                                                                                                                                                                                                       |

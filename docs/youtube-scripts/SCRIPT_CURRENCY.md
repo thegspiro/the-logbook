@@ -428,8 +428,8 @@ need nothing.
 - **07 Secretary, Public Website (about line 920).** Still accurate; could
   mention campaign pages (#5083) and scheduled news posts (#5081).
 - **12 Elections, nominations (about line 820).** "Duplicates are rejected"
-  holds in normal use; two simultaneous nominations can still both land
-  (ELEC2-48, open).
+  now holds for two simultaneous nominations as well (ELEC2-48, closed
+  2026-12-22).
 - **12 Elections, write-in merges (about lines 944 and 1474).** Accurate for new
   merges; a two-step merge made before 2026-12-10 keeps its old count
   (ELEC2-50, open).
@@ -820,8 +820,8 @@ summary strip.
 - **07 Secretary.** The Treasurer note on dues could add that Total Waived
   counts only the unpaid part and that dues read Overdue on the due date
   (#4750). Admin Hours could add the clock-out cap (#4745). Forms could warn
-  that Signature and File Upload questions are not reliable yet (FORM2-4,
-  open). Messages could add that an edit does not re-send (#4736).
+  that Signature and File Upload questions store a document (FORM2-4, built in
+  #5572). Messages could add that an edit does not re-send (#4736).
 
 ## 2026-11-26 pass
 

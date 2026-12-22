@@ -186,6 +186,7 @@ const UNCACHEABLE_SUBSTRINGS = [
   '/attendance-petitions', // members' requests to be marked present: names and
   // their free-text reasons (PII), and a pending/decided state that a 30s-stale
   // copy would misreport right after the organizer acts on it.
+  '/stock-movements', // a supply's stock ledger names who it was issued to, on the gear and medical routes (PII)
   '/eligible-members', // returns member first/last name + email (PII)
   '/staffing', // an outreach signup sheet's volunteers by name (GET /events/{id}/staffing,
   // /event-requests/{id}/staffing) and the historical import's staffing previews,
