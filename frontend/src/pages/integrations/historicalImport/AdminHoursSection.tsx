@@ -81,6 +81,12 @@ const AdminHoursSection: React.FC<AdminHoursSectionProps> = ({ detail }) => {
     }
   };
 
+  // Which columns are read as what decides what would be imported, so a change
+  // to them (saved from the card above) makes the preview on screen another
+  // file's: it is dropped, and read again.
+  const columnRoles = JSON.stringify([detail.column_mapping, detail.hour_columns, detail.call_columns]);
+  useEffect(() => setPreview(null), [columnRoles]);
+
   const load = useCallback(async () => {
     setBusy(true);
     try {
@@ -94,7 +100,7 @@ const AdminHoursSection: React.FC<AdminHoursSectionProps> = ({ detail }) => {
 
   useEffect(() => {
     if (opened) void load();
-  }, [opened, load]);
+  }, [opened, load, columnRoles]);
 
   const saveSettings = () =>
     void run(async () => {
@@ -141,7 +147,7 @@ const AdminHoursSection: React.FC<AdminHoursSectionProps> = ({ detail }) => {
     });
     if (!ok) return;
     await run(async () => {
-      apply(await historicalImportService.commitAdmin(importId, longRows > 0));
+      apply(await historicalImportService.commitAdmin(importId, longRows > 0 ? (preview.long_rows_key ?? null) : null));
       toast.success('Administrative hours imported');
       announceStepChanged();
     }, 'Could not import the administrative hours');

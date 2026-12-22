@@ -174,13 +174,37 @@ describe('AdminHoursSection', () => {
     expect(within(dialog).getByRole('button', { name: 'Import entries' })).toHaveClass('bg-blue-600');
     await user.click(within(dialog).getByRole('button', { name: 'Import entries' }));
 
-    await waitFor(() => expect(mockCommit).toHaveBeenCalledWith('hist-1', false));
+    await waitFor(() => expect(mockCommit).toHaveBeenCalledWith('hist-1', null));
     expect(await screen.findByText(/Imported 36,105 entries/)).toBeInTheDocument();
+  });
+
+  it('reads the file again when the columns are re-sorted', async () => {
+    const user = userEvent.setup();
+    const section = (shown: HistoricalImportDetail) => (
+      <ConfirmProvider>
+        <AdminHoursSection detail={shown} />
+      </ConfirmProvider>
+    );
+    const { rerender } = render(section(detail));
+    await user.click(screen.getByRole('button', { name: 'Set up administrative hours' }));
+    await screen.findByText(/36,105 entries to import/);
+
+    let answer: (value: AdminPreview) => void = () => undefined;
+    mockPreview.mockReturnValue(new Promise<AdminPreview>((resolve) => (answer = resolve)));
+    rerender(section({ ...detail, hour_columns: { ...detail.hour_columns, BDParty: 'admin' } }));
+
+    // Nothing worked out from the old columns can be imported meanwhile.
+    expect(screen.queryByRole('button', { name: 'Import administrative hours' })).not.toBeInTheDocument();
+    answer(preview({ pending_records: 40000 }));
+    expect(await screen.findByText(/40,000 entries to import/)).toBeInTheDocument();
+    expect(mockPreview).toHaveBeenCalledTimes(2);
   });
 
   describe('rows over 1,000 hours', () => {
     beforeEach(() => {
-      mockPreview.mockResolvedValue(preview({ long_rows: ['Line 12: 1200 hours.'], long_row_count: 1 }));
+      mockPreview.mockResolvedValue(
+        preview({ long_rows: ['Line 12: 1200 hours.'], long_row_count: 1, long_rows_key: 'rows-12' })
+      );
     });
 
     it('lists them and imports only once they are confirmed', async () => {
@@ -191,7 +215,7 @@ describe('AdminHoursSection', () => {
       await user.click(await screen.findByRole('button', { name: 'They are correct' }));
       await user.click(await screen.findByRole('button', { name: 'Import entries' }));
 
-      await waitFor(() => expect(mockCommit).toHaveBeenCalledWith('hist-1', true));
+      await waitFor(() => expect(mockCommit).toHaveBeenCalledWith('hist-1', 'rows-12'));
     });
 
     it('imports nothing when the importer goes back to check', async () => {

@@ -36,6 +36,8 @@ class TestWebsite:
             ("www.department.org", "https://www.department.org"),
             ("http://department.org/join", "http://department.org/join"),
             ("https://dept.example.co.uk:8443", "https://dept.example.co.uk:8443"),
+            ("www.café.org", "https://www.café.org"),
+            ("https://département.example.org/a", "https://département.example.org/a"),
             ("  ", None),
             (None, None),
         ],
@@ -53,6 +55,8 @@ class TestWebsite:
             "ftp://x.org",
             "https://[bad",
             "10.0.0.1",
+            "café",
+            "www.caf\u00e9..org",
         ],
     )
     def test_refuses(self, typed):

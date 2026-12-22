@@ -6,7 +6,7 @@ Endpoints for user management and listing.
 
 import copy
 from datetime import datetime, timezone
-from typing import Optional
+from typing import Any, Optional
 from uuid import UUID
 
 from fastapi import (
@@ -328,24 +328,46 @@ async def list_member_directory(
     )
 
 
-def _validated_phone_changes(user: User, sent: dict) -> dict:
-    """The phone/mobile values to store, from whichever of them were sent.
-
-    Blank clears (an explicit null or empty box). Refuses a new value that is
-    not a phone number with a 400 naming the rule.
-    """
+def _checked_phone_changes(user: User, sent: dict) -> tuple[dict, dict[str, str]]:
+    """The phone/mobile values to store, from whichever of them were sent, and
+    the message for each one refused. Blank clears (an explicit null or empty
+    box)."""
     changes = {}
+    refused: dict[str, str] = {}
     for field in ("phone", "mobile"):
         if field not in sent:
             continue
         try:
             changes[field] = validate_member_phone(sent[field], getattr(user, field))
         except ValueError as e:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"{'Phone' if field == 'phone' else 'Mobile'}: {e}",
-            ) from e
+            refused[field] = str(e)
+    return changes, refused
+
+
+def _validated_phone_changes(user: User, sent: dict) -> dict:
+    """``_checked_phone_changes``, refusing the save with a 400 naming the rule."""
+    changes, refused = _checked_phone_changes(user, sent)
+    for field, message in refused.items():
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"{'Phone' if field == 'phone' else 'Mobile'}: {message}",
+        )
     return changes
+
+
+def _checked_contact_phones(
+    user: User, contacts: list[dict[str, Any]]
+) -> dict[str, str]:
+    """Clean each emergency contact's phone in place; the message for each one
+    refused, keyed by the path a schema error on it would carry."""
+    on_file = [str(c.get("phone") or "") for c in user.emergency_contacts or []]
+    refused: dict[str, str] = {}
+    for index, contact in enumerate(contacts):
+        try:
+            contact["phone"] = validate_contact_phone(contact["phone"], on_file)
+        except ValueError as e:
+            refused[f"emergency_contacts.{index}.phone"] = str(e)
+    return refused
 
 
 async def _department_email_for_directory_account(
@@ -2534,7 +2556,20 @@ async def update_user_profile(
 
     # New writes only (W04-7): a number sent back unchanged passes even if it
     # predates the rule, so a member can still save the rest of their profile.
-    update_data.update(_validated_phone_changes(user, update_data))
+    # Refused by field, the way a schema error is, so the officer's editor can
+    # flag the number and still save the rest.
+    phones, refused_phones = _checked_phone_changes(user, update_data)
+    update_data.update(phones)
+    contacts = [ec.model_dump() for ec in profile_update.emergency_contacts or []]
+    refused_phones.update(_checked_contact_phones(user, contacts))
+    if refused_phones:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=[
+                {"field": field, "message": message}
+                for field, message in refused_phones.items()
+            ],
+        )
 
     # Owner decision 2026-11-01 (PERM-10): a rank carries its own permissions,
     # so giving a member a different one re-verifies like granting a role.
@@ -2565,18 +2600,6 @@ async def update_user_profile(
     if "emergency_contacts" in update_data:
         ec_list = update_data.pop("emergency_contacts")
         if ec_list is not None:
-            contacts = [
-                ec.model_dump() for ec in profile_update.emergency_contacts or []
-            ]
-            on_file = [str(c.get("phone") or "") for c in user.emergency_contacts or []]
-            for contact in contacts:
-                try:
-                    contact["phone"] = validate_contact_phone(contact["phone"], on_file)
-                except ValueError as e:
-                    raise HTTPException(
-                        status_code=status.HTTP_400_BAD_REQUEST,
-                        detail=f"Emergency contact {contact['name']}: {e}",
-                    ) from e
             user.emergency_contacts = contacts
 
     # Allowlist of safe fields to prevent mass-assignment of sensitive columns
