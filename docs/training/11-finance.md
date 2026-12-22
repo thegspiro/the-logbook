@@ -693,6 +693,9 @@ the reversal is rejected instead, the original can be reversed again.
 
 ### Budget Owners
 
+<!-- video: 8jx-budget-owners-vertical.mp4 -->
+<!-- /video -->
+
 A budget line is owned by a **position**, not a person, so ownership follows
 whoever holds the position — an election or a resignation needs no
 reassignment.
@@ -2596,6 +2599,9 @@ payments**. See
 [Confirming a dues payment](./12-grants-fundraising.md#confirming-a-dues-payment).
 
 ### Payment History
+
+<!-- video: 8jy-dues-payment-history-vertical.mp4 -->
+<!-- /video -->
 
 **Required Permission:** finance viewer for your own dues; finance manager for
 any member's _(corrected 2026-12-22)_

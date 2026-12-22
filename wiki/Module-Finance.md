@@ -35,6 +35,9 @@ _(2026-11-27)_ Settings and QuickBooks Export show there only with
 <!-- video: 8hz-my-budgets-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 8jx-budget-owners-vertical.mp4 -->
+<!-- /video -->
+
 | Permission                    | Grants                                                                                                                                                                         | Seeded to         |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------- |
 | `finance.request`             | Raise, submit and track **your own** purchase requests, expense reports, check requests and reimbursement requests; charge a grant line                                        | Member (everyone) |
@@ -614,6 +617,9 @@ or closes anything.
 <!-- /video -->
 
 <!-- video: 8jo-my-dues-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8jy-dues-payment-history-vertical.mp4 -->
 <!-- /video -->
 
 **Finance → Dues** (`finance.manage` for every write): **New schedule** (name,
