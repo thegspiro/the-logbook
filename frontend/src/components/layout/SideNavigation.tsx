@@ -481,8 +481,17 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
             // the ID scanner, and members.check_in holders for the Check-In
             // Station, and members.manage_id_cards holders for ID Cards; the
             // manage-only entries below stay gated, and the group still hides
-            // when none of its rows is visible.
-            anyPermission: ['users.view', 'members.manage', 'members.check_in', 'members.manage_id_cards'],
+            // when none of its rows is visible. Every row's own permission
+            // belongs here, or its holder never sees the group: the Physicals
+            // Coordinator holds medical_screening.view and nothing else on it.
+            anyPermission: [
+              'users.view',
+              'members.manage',
+              'members.check_in',
+              'members.manage_id_cards',
+              'prospective_members.manage',
+              'medical_screening.view',
+            ],
             subItems: [
               ...(isModuleOn('prospective_members')
                 ? [
