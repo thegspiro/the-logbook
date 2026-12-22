@@ -227,7 +227,9 @@ policy, agreements, and law above the terms themselves.
 Both pages show a **Last updated** date. The built-in date lives in
 `DEFAULT_LEGAL_LAST_UPDATED` in `LegalPage.tsx` and must be bumped whenever the
 default text changes; a department publishing its own wording supplies its own
-date via `legal.last_updated`, and no date is shown if it does not — the
+date per document (`legal.privacy_policy_effective_date` /
+`legal.terms_of_service_effective_date`; the older shared `legal.last_updated`
+is read only as a fallback), and no date is shown if it does not — the
 built-in date describes the built-in text and would misdate custom wording.
 
 ### Editing the wording: Governance -> Legal Documents
@@ -266,8 +268,10 @@ may change anyone's. Published and archived revisions are immutable.
 
 Departments replace the wording via organization settings
 (`legal.privacy_policy` / `legal.terms_of_service`), served by
-`GET /api/public/v1/legal`. Custom text renders as **plain paragraphs, never
-HTML**, so an administrator cannot inject markup into a public page. Custom
+`GET /api/public/v1/legal`. Custom text renders through `LegalMarkup`, which
+applies headings, lists and paragraphs but places every string as a React text
+node, **never HTML**, so an administrator cannot inject markup into a public
+page. Custom
 text replaces a document wholesale — a department's counsel-reviewed notice is
 not merged with the defaults, so a replacement must restate the control and
 access language itself. Values are read defensively (`settings["legal"]` is

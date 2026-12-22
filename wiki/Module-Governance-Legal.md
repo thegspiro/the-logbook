@@ -103,7 +103,7 @@ table.
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `draft`     | A proposal. Not public                                                                                                                                             |
 | `published` | What `/privacy` or `/terms` currently serves. The service archives the previous one as it publishes, so in practice one per document type — but see the note below |
-| `archived`  | Was published and has been replaced, or was a draft that was superseded                                                                                            |
+| `archived`  | Was published and has been replaced, or is the record of a revert to the built-in wording. Drafts are never archived: they are published or deleted                |
 
 Archived rows are kept permanently.
 
@@ -123,15 +123,16 @@ Archived rows are kept permanently.
   date their policies however their records officer does — `March 3, 2026`,
   `FY26-Q1`, `Adopted at the 3/3/26 business meeting`. It is displayed
   verbatim.
-- **Clearing that date clears the revision, not the public page.** Emptying
-  the box does persist as a cleared value on the revision (rather than being
-  silently dropped from the payload). But the **public** "Last updated" line
-  lives once in the organization's settings and is shared by `/privacy` and
-  `/terms`; `_write_settings` only assigns it when a revision carries a date
-  and never deletes it. So publishing a revision with an empty date leaves the
-  previously shown date in place. This is deliberate — reverting the terms must
-  not blank the date above a privacy notice that is still published — but it
-  means **the only way to change the public date is to publish a new one.**
+- **Each document has its own public date, and it belongs to the revision.**
+  `_write_settings` stores the "Last updated" line per document
+  (`privacy_policy_effective_date`, `terms_of_service_effective_date`), so
+  publishing the terms never changes the date above the privacy notice.
+  Publishing a revision with no date **clears** that document's public date
+  rather than keeping the previous one — a carried-over date would attribute
+  the new text to an old revision. Reverting a document to the built-in
+  wording removes its date too. The old shared `last_updated` key is read only
+  as a fallback, for a document not yet published since the per-document keys
+  shipped (`effective_date_for`).
 - **Deleting the member who drafted or published a revision does not delete
   the revision.** The author reference is cleared and the record stays — the
   wording published on a date is a department record and outlives the account.
