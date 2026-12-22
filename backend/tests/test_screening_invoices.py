@@ -801,6 +801,10 @@ class TestTheClinicNameKey:
             "clinica san jose"
         )
 
+    def test_a_mark_that_changes_a_letter_is_kept(self):
+        # The Devanagari virama is a combining mark but not an accent.
+        assert canonical_name("कर्म क्लिनिक") != canonical_name("करम कलिनिक")
+
     def test_different_names_stay_different(self):
         assert canonical_name("Valley Health") != canonical_name("Valley Health 2")
 

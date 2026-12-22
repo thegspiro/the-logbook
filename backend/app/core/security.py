@@ -725,7 +725,11 @@ def canonical_name(value: str) -> str:
     "Clínica  San José" and "clinica san jose" are the same clinic.
     """
     decomposed = unicodedata.normalize("NFKD", value)
-    bare = "".join(c for c in decomposed if not unicodedata.combining(c))
+    # Only the Combining Diacritical Marks block (U+0300-U+036F), the accents
+    # Latin, Greek and Cyrillic letters decompose into. Other scripts'
+    # combining marks carry meaning -- a Devanagari virama changes the
+    # consonant -- so dropping them would make two clinics one.
+    bare = "".join(c for c in decomposed if not "\u0300" <= c <= "\u036f")
     return " ".join(bare.casefold().split())
 
 
