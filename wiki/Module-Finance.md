@@ -186,6 +186,9 @@ budget**, **Current budget** and the amendments.
 <!-- video: 8js-edit-cancel-purchase-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 8ko-mileage-trips-vertical.mp4 -->
+<!-- /video -->
+
 A member opens **Purchase Requests**, **Expense Reports** or **Check
 Requests → New …**, picks a budget line (the picker shows how much is left only
 to a finance viewer or manager, or the line's owner), and submits. The form's **Who will approve this** panel shows the route the request
@@ -287,6 +290,9 @@ step tied with a pending one is sent a link that is refused.
 <!-- /video -->
 
 <!-- video: 8jp-expense-deadline-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8kn-mileage-rate-vertical.mp4 -->
 <!-- /video -->
 
 Five cards on **Approval Chains** are written through the organization

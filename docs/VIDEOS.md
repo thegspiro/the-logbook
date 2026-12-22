@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-484 videos, 10 with a link.
+486 videos, 10 with a link.
 
 ## Generated so far
 
@@ -395,6 +395,8 @@ YouTube link; an empty one is still to upload.
 - [ ] `8kk-completion-deadline-vertical.mp4`: Meeting a Reimbursement Request's Completion Deadline
 - [ ] `8kl-dues-statuses-vertical.mp4`: What a Dues Status Means
 - [ ] `8km-dues-accounts-vertical.mp4`: Sending Dues Payments to QuickBooks
+- [ ] `8kn-mileage-rate-vertical.mp4`: Setting the Mileage Rate
+- [ ] `8ko-mileage-trips-vertical.mp4`: Claiming Mileage with a Trip Log
 - [ ] `8l-texts-vertical.mp4`: Not Getting Department Texts?
 - [ ] `8m-unwaive-vertical.mp4`: You Waived Dues by Mistake? Undo It
 - [ ] `8n-duplicate-payment-vertical.mp4`: Recording a Dues Payment Twice Won't Charge Twice
@@ -1617,6 +1619,12 @@ YouTube link; an empty one is still to upload.
 - `8km-dues-accounts-vertical.mp4`: Sending Dues Payments to QuickBooks
   - Placed in [11-finance.md](../docs/training/11-finance.md) › Dues Payments
   - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › QuickBooks export
+- `8kn-mileage-rate-vertical.mp4`: Setting the Mileage Rate
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Claiming mileage with a trip log
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Rules set by a settings administrator
+- `8ko-mileage-trips-vertical.mp4`: Claiming Mileage with a Trip Log
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Claiming mileage with a trip log
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Raising and approving a request
 - `8l-texts-vertical.mp4`: Not Getting Department Texts?
   - Placed in [Security-Privacy.md](../wiki/Security-Privacy.md) › Consent
   - Placed in [17-privacy-data-rights.md](../docs/training/17-privacy-data-rights.md) › Your Privacy Choices

@@ -1523,6 +1523,12 @@ A **Mileage** line with trips has no **Amount** or **Date** of its own; see
 
 #### Claiming mileage with a trip log
 
+<!-- video: 8kn-mileage-rate-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8ko-mileage-trips-vertical.mp4 -->
+<!-- /video -->
+
 Once the department's **mileage rate** is set, a **Mileage** line records its trips instead of an amount and a receipt:
 
 1. Choose **Mileage** as the line's type. A **Trips** list appears.
