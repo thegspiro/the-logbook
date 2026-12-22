@@ -66,7 +66,11 @@ CLASSES = [
 EXAM = [
     (
         "Before backing the engine at a scene, what comes first?",
-        ("Post a spotter where you can see them", "Sound the horn once", "Back up slowly"),
+        (
+            "Post a spotter where you can see them",
+            "Sound the horn once",
+            "Back up slowly",
+        ),
     ),
     (
         "You lose sight of your spotter while backing. What do you do?",
@@ -382,8 +386,7 @@ class Seeder:
                     "apparatus_id": self.ids["engine"],
                     "shift_officer_id": self.users[CAPTAIN],
                     "positions": [
-                        {"position": seat, "required": True}
-                        for seat in SEATS
+                        {"position": seat, "required": True} for seat in SEATS
                     ],
                     "min_staffing": 4,
                 },
@@ -430,11 +433,7 @@ class Seeder:
             captain.call(
                 "PUT",
                 f"/scheduling/shifts/{shift}/training-seats",
-                {
-                    "positions": [
-                        {"position": "driver", "in_place_of": "firefighter"}
-                    ]
-                },
+                {"positions": [{"position": "driver", "in_place_of": "firefighter"}]},
             )
             trainee.post(
                 f"/scheduling/shifts/{shift}/signup", {"position": "training:driver"}

@@ -242,7 +242,9 @@ test('training pipelines: a trainee’s journey', async ({ page }) => {
     await shot('seat', async () => {
       await beat(2.5);
       await tap(page, page.getByRole('button', { name: 'Shift details' }));
-      const box = shiftDetails.getByRole('checkbox', { name: 'Driver/Operator training seat' });
+      const box = shiftDetails.getByRole('checkbox', {
+        name: 'Driver/Operator training seat',
+      });
       await box.waitFor();
       await settle(page);
       await centre(page, box);
@@ -275,7 +277,12 @@ test('training pipelines: a trainee’s journey', async ({ page }) => {
       'signup',
       async () => {
         await beat(5);
-        await tap(page, page.getByRole('button', { name: 'Take the Driving Candidate seat on this shift' }));
+        await tap(
+          page,
+          page.getByRole('button', {
+            name: 'Take the Driving Candidate seat on this shift',
+          })
+        );
         await page.getByText('Seat claimed.').waitFor();
       },
       async () => {
@@ -295,8 +302,13 @@ test('training pipelines: a trainee’s journey', async ({ page }) => {
       }
     );
 
-    const next = shiftDetails.getByRole('button', { name: 'Next', exact: true });
-    const steps = shiftDetails.getByRole('navigation', { name: 'Close-out progress' });
+    const next = shiftDetails.getByRole('button', {
+      name: 'Next',
+      exact: true,
+    });
+    const steps = shiftDetails.getByRole('navigation', {
+      name: 'Close-out progress',
+    });
     // Clear of the dialog's sticky header, so the step's question can be read.
     const topOfStep = async () => {
       await steps.evaluate((el) => {
@@ -419,14 +431,24 @@ test('training pipelines: a trainee’s journey', async ({ page }) => {
       async () => {
         await cut(ROAD_TEST, TRAINEE);
         await saturday('2026-12-12');
-        await centre(page, page.getByRole('button', { name: 'Take the Driver/Operator seat on this shift' }));
+        await centre(
+          page,
+          page.getByRole('button', {
+            name: 'Take the Driver/Operator seat on this shift',
+          })
+        );
       }
     );
     await shot(
       'drive',
       async () => {
         await beat(6.8);
-        await tap(page, page.getByRole('button', { name: 'Take the Driver/Operator seat on this shift' }));
+        await tap(
+          page,
+          page.getByRole('button', {
+            name: 'Take the Driver/Operator seat on this shift',
+          })
+        );
         await page.getByText('Seat claimed.').waitFor();
         // The moment the whole story leads to; hold on it.
         await beat(2.5);
