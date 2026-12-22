@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-443 videos, 10 with a link.
+445 videos, 10 with a link.
 
 ## Generated so far
 
@@ -352,6 +352,8 @@ YouTube link; an empty one is still to upload.
 - [ ] `8iv-cash-advance-vertical.mp4`: Asking for a Cash Advance
 - [ ] `8iw-account-advance-vertical.mp4`: Accounting for a Cash Advance
 - [ ] `8ix-course-completion-vertical.mp4`: Claiming a Course Is Done
+- [ ] `8iy-reimbursement-type-vertical.mp4`: Setting Up a Reimbursement Type
+- [ ] `8iz-next-year-request-vertical.mp4`: Requesting Next Year's Budget
 - [ ] `8j-end-of-shift-checks-vertical.mp4`: Require End-of-Shift Checks
 - [ ] `8k-data-export-vertical.mp4`: Download Your Whole Record
 - [ ] `8l-texts-vertical.mp4`: Not Getting Department Texts?
@@ -1446,6 +1448,12 @@ YouTube link; an empty one is still to upload.
 - `8ix-course-completion-vertical.mp4`: Claiming a Course Is Done
   - Placed in [11-finance.md](../docs/training/11-finance.md) › Claiming the Course Is Done (members)
   - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Reimbursement requests
+- `8iy-reimbursement-type-vertical.mp4`: Setting Up a Reimbursement Type
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Setting Up Reimbursement Types (Treasurer)
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Reimbursement requests
+- `8iz-next-year-request-vertical.mp4`: Requesting Next Year's Budget
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Requesting Next Year's Budget (Line Owners)
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Next year's budget
 - `8j-end-of-shift-checks-vertical.mp4`: Require End-of-Shift Checks
   - Placed in [Module-Scheduling.md](../wiki/Module-Scheduling.md) › Close-out rules
   - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › Close-Out Rules and Other Shift Settings

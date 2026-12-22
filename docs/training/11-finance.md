@@ -297,6 +297,9 @@ Moving back to **Taking requests** reopens the year to owners until the deadline
 
 ### Requesting Next Year's Budget (Line Owners)
 
+<!-- video: 8iz-next-year-request-vertical.mp4 -->
+<!-- /video -->
+
 If your position owns a budget line (see [Budget Owners](#budget-owners)), you propose what it needs next year. When the Treasurer sets a request deadline you get an email, _"Budget requests for {year} are open until {date}"_, and reminders before the deadline while a line still has no submitted request — 7 days and 1 day before, unless the finance office has set other days under **Budget request reminders** on **Finance > Settings**, where it can also have each reminder appear in your notification bell.
 
 1. Open **Finance > Next year's budget**. The entry appears once your position owns a line in next year's draft budget, or you have made a request.
@@ -1749,6 +1752,9 @@ Reimbursement request numbers take the form **RR-YYYY-0001**, counted through
 the budget year as other request numbers are.
 
 ### Setting Up Reimbursement Types (Treasurer)
+
+<!-- video: 8iy-reimbursement-type-vertical.mp4 -->
+<!-- /video -->
 
 **Required Permission:** finance manager
 
