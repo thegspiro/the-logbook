@@ -30,8 +30,9 @@ What each step closes, by its entry in docs/KNOWN_LIMITATIONS.md:
 * Check results. The failing row is kept over a passing one, and an answered
   row over an unanswered one, then the newest: two people disagreeing about a
   safety item is settled as a fault. Photos and differing notes on the others
-  are carried onto it, and the others are deleted. The check's own totals and
-  outcome are then restated from the lines left.
+  are carried onto it, and the others are deleted. A check stored as passed
+  that now holds a fault is restated as failed, and its apparatus flagged
+  unless a later check settled the matter.
 * Dues. An extra nothing was ever paid, waived or linked to is deleted. If two
   rows for one member and schedule both carry money, the upgrade stops and
   names them: how to merge payments is a treasurer's decision, not this
@@ -230,37 +231,60 @@ def _photo_list(value: Any) -> list:
 
 
 def _restate_check(check_id: str) -> None:
-    """Bring a check's stored totals into line with its surviving results.
+    """Bring a check's stored outcome into line with a fault that was kept.
 
     Reports read the stored outcome, so a check whose passing completion was
-    saved last would go on counting as a pass beside the fault that was kept.
-    ``total_items`` stays: it is the number of lines the checklist had then.
+    saved last would go on counting as a pass beside the fault. Only that is
+    changed: how many lines there were and how many were answered stay as the
+    crew's own completion recorded them, because the rows left cannot say
+    which of them it counted. A line since taken off the checklist
+    (``template_item_id`` NULL) is history and decides nothing.
     """
+    failed = _rows(
+        "SELECT COUNT(*) AS n FROM shift_equipment_check_items WHERE check_id = :id "
+        "AND template_item_id IS NOT NULL AND status IN ('fail', 'out_of_service')",
+        id=check_id,
+    )[0]["n"]
+    _run(
+        "UPDATE shift_equipment_checks SET failed_items = :n WHERE id = :id",
+        n=failed,
+        id=check_id,
+    )
+    if not failed:
+        return
     for check in _rows(
-        "SELECT total_items FROM shift_equipment_checks WHERE id = :id", id=check_id
+        "SELECT organization_id, apparatus_id, checked_at "
+        "FROM shift_equipment_checks WHERE id = :id AND overall_status = 'pass'",
+        id=check_id,
     ):
-        statuses = [
-            r["status"]
-            for r in _rows(
-                "SELECT status FROM shift_equipment_check_items WHERE check_id = :id",
-                id=check_id,
-            )
-        ]
-        total = check["total_items"] or len(statuses)
-        completed = min(total, sum(1 for s in statuses if s != "not_checked"))
-        failed = sum(1 for s in statuses if s in FAILING)
-        if completed < total:
-            outcome = "incomplete"
-        else:
-            outcome = "fail" if failed else "pass"
         _run(
-            "UPDATE shift_equipment_checks SET overall_status = :o, "
-            "completed_items = :c, failed_items = :f WHERE id = :id",
-            o=outcome,
-            c=completed,
-            f=failed,
+            "UPDATE shift_equipment_checks SET overall_status = 'fail' WHERE id = :id",
             id=check_id,
         )
+        _flag_apparatus(check)
+
+
+def _flag_apparatus(check: Any) -> None:
+    """Flag the apparatus a check found a fault on, as completing it would
+    have, unless a later check has settled the matter either way."""
+    if not check["apparatus_id"] or not _has_table("apparatus"):
+        return
+    if _rows(
+        "SELECT id FROM shift_equipment_checks WHERE organization_id = :org "
+        "AND apparatus_id = :a AND checked_at > :at "
+        "AND overall_status IN ('pass', 'fail')",
+        org=check["organization_id"],
+        a=check["apparatus_id"],
+        at=check["checked_at"],
+    ):
+        return
+    _run(
+        "UPDATE apparatus SET has_deficiency = 1, deficiency_since = :at "
+        "WHERE id = :a AND organization_id = :org AND has_deficiency = 0",
+        at=check["checked_at"],
+        a=check["apparatus_id"],
+        org=check["organization_id"],
+    )
 
 
 def _settle_check_items() -> None:

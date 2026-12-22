@@ -38,7 +38,10 @@ SCHEMA = (
     "CREATE TABLE candidates (id TEXT PRIMARY KEY, election_id TEXT, user_id TEXT, "
     "position TEXT, accepted INTEGER, statement TEXT, "
     "merged_into_candidate_id TEXT, created_at TEXT)",
-    "CREATE TABLE shift_equipment_checks (id TEXT PRIMARY KEY, overall_status TEXT, "
+    "CREATE TABLE apparatus (id TEXT PRIMARY KEY, organization_id TEXT, "
+    "has_deficiency INTEGER DEFAULT 0, deficiency_since TEXT)",
+    "CREATE TABLE shift_equipment_checks (id TEXT PRIMARY KEY, organization_id TEXT, "
+    "apparatus_id TEXT, checked_at TEXT, overall_status TEXT, "
     "total_items INTEGER, completed_items INTEGER, failed_items INTEGER)",
     "CREATE TABLE votes (id TEXT PRIMARY KEY, candidate_id TEXT)",
     "CREATE TABLE shift_equipment_check_items (id TEXT PRIMARY KEY, check_id TEXT, "
@@ -244,6 +247,9 @@ class TestCheckResults:
             (("fail", 2, 2, 2), ("fail", "fail"), ("fail", 2, 2, 1)),
             # A line nobody answered still leaves the check unfinished.
             (("incomplete", 3, 2, 0), ("fail", "pass"), ("incomplete", 3, 2, 1)),
+            # A total counted while both answers were there does not make a
+            # finished check unfinished.
+            (("pass", 3, 3, 0), ("pass", "pass"), ("pass", 3, 3, 0)),
         ],
     )
     def test_the_check_reports_what_its_surviving_lines_say(
@@ -278,6 +284,74 @@ class TestCheckResults:
             "SELECT overall_status, total_items, completed_items, failed_items "
             "FROM shift_equipment_checks",
         ) == [settled]
+
+    def test_a_retired_question_does_not_finish_a_check(self, db):
+        _add(
+            db,
+            "shift_equipment_checks",
+            id="c1",
+            overall_status="incomplete",
+            total_items=2,
+            completed_items=1,
+            failed_items=0,
+        )
+        _result(db, "older", "2026-01-01", "pass")
+        _result(db, "newer", "2026-01-02", "pass")
+        _add(
+            db,
+            "shift_equipment_check_items",
+            id="retired",
+            check_id="c1",
+            template_item_id=None,
+            status="fail",
+            created_at="2025-12-01",
+        )
+
+        _upgrade(db)
+
+        assert _all(
+            db,
+            "SELECT overall_status, completed_items, failed_items "
+            "FROM shift_equipment_checks",
+        ) == [("incomplete", 1, 0)]
+
+    @pytest.mark.parametrize(
+        ("later", "flagged"),
+        [
+            (None, (1, "2026-01-02 08:00")),
+            ("incomplete", (1, "2026-01-02 08:00")),
+            ("pass", (0, None)),
+        ],
+    )
+    def test_a_fault_kept_on_the_latest_check_flags_the_apparatus(
+        self, db, later, flagged
+    ):
+        """The passing completion cleared the flag. A newer verdict stands."""
+        _add(db, "apparatus", id="e1", organization_id="o1")
+        checks = [("c1", "2026-01-02 08:00", "pass")]
+        if later:
+            checks.append(("c2", "2026-01-03 08:00", later))
+        for check_id, checked_at, status in checks:
+            _add(
+                db,
+                "shift_equipment_checks",
+                id=check_id,
+                organization_id="o1",
+                apparatus_id="e1",
+                checked_at=checked_at,
+                overall_status=status,
+                total_items=1,
+                completed_items=1,
+                failed_items=0,
+            )
+        _result(db, "older", "2026-01-02 08:00", "fail")
+        _result(db, "newer", "2026-01-02 08:01", "pass")
+
+        _upgrade(db)
+
+        assert _all(db, "SELECT has_deficiency, deficiency_since FROM apparatus") == [
+            flagged
+        ]
 
 
 class TestMedicalScreeningFolder:
