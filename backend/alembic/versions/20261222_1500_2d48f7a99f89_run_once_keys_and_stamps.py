@@ -32,7 +32,7 @@ What each step closes, by its entry in docs/KNOWN_LIMITATIONS.md:
   safety item is settled as a fault. Photos and differing notes on the others
   are carried onto it, and the others are deleted. A check stored as passed
   that now holds a fault is restated as failed, and its apparatus flagged
-  unless a later check settled the matter.
+  unless a check finished later settled the matter.
 * Dues. An extra nothing was ever paid, waived or linked to is deleted. If two
   rows for one member and schedule both carry money, the upgrade stops and
   names them: how to merge payments is a treasurer's decision, not this
@@ -231,57 +231,58 @@ def _photo_list(value: Any) -> list:
 
 
 def _restate_check(check_id: str) -> None:
-    """Bring a check's stored outcome into line with a fault that was kept.
+    """Fail a check that was stored as passed and holds a fault that was kept.
 
     Reports read the stored outcome, so a check whose passing completion was
-    saved last would go on counting as a pass beside the fault. Only that is
-    changed: how many lines there were and how many were answered stay as the
-    crew's own completion recorded them, because the rows left cannot say
-    which of them it counted. A line since taken off the checklist
-    (``template_item_id`` NULL) is history and decides nothing.
+    saved last would go on counting as a pass beside the fault. Every other
+    total stays as the crew's own completion stored it, because the rows left
+    cannot say which of them it counted. A line since taken off the checklist
+    (``template_item_id`` NULL) is history and cannot fail a check.
     """
+    checks = _rows(
+        "SELECT organization_id, apparatus_id, "
+        "COALESCE(updated_at, checked_at) AS finished_at "
+        "FROM shift_equipment_checks WHERE id = :id AND overall_status = 'pass'",
+        id=check_id,
+    )
     failed = _rows(
         "SELECT COUNT(*) AS n FROM shift_equipment_check_items WHERE check_id = :id "
         "AND template_item_id IS NOT NULL AND status IN ('fail', 'out_of_service')",
         id=check_id,
     )[0]["n"]
+    if not checks or not failed:
+        return
     _run(
-        "UPDATE shift_equipment_checks SET failed_items = :n WHERE id = :id",
+        "UPDATE shift_equipment_checks SET overall_status = 'fail', "
+        "failed_items = :n WHERE id = :id",
         n=failed,
         id=check_id,
     )
-    if not failed:
-        return
-    for check in _rows(
-        "SELECT organization_id, apparatus_id, checked_at "
-        "FROM shift_equipment_checks WHERE id = :id AND overall_status = 'pass'",
-        id=check_id,
-    ):
-        _run(
-            "UPDATE shift_equipment_checks SET overall_status = 'fail' WHERE id = :id",
-            id=check_id,
-        )
-        _flag_apparatus(check)
+    _flag_apparatus(checks[0])
 
 
 def _flag_apparatus(check: Any) -> None:
     """Flag the apparatus a check found a fault on, as completing it would
-    have, unless a later check has settled the matter either way."""
+    have, unless a check finished later has settled the matter either way.
+
+    Ordered by when each was finished, not begun: a draft keeps the
+    ``checked_at`` of its first save.
+    """
     if not check["apparatus_id"] or not _has_table("apparatus"):
         return
     if _rows(
         "SELECT id FROM shift_equipment_checks WHERE organization_id = :org "
-        "AND apparatus_id = :a AND checked_at > :at "
+        "AND apparatus_id = :a AND COALESCE(updated_at, checked_at) > :at "
         "AND overall_status IN ('pass', 'fail')",
         org=check["organization_id"],
         a=check["apparatus_id"],
-        at=check["checked_at"],
+        at=check["finished_at"],
     ):
         return
     _run(
         "UPDATE apparatus SET has_deficiency = 1, deficiency_since = :at "
         "WHERE id = :a AND organization_id = :org AND has_deficiency = 0",
-        at=check["checked_at"],
+        at=check["finished_at"],
         a=check["apparatus_id"],
         org=check["organization_id"],
     )
