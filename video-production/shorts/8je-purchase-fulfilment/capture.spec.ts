@@ -519,6 +519,21 @@ test('capture 8je-purchase-fulfilment', async ({ page }) => {
       await expect(button('Mark Ordered')).toBeVisible();
       await expect(button('Mark Received')).toHaveCount(0);
       await expect(button('Mark Paid')).toHaveCount(0);
+      // The classification select shows its whole chosen option (commit
+      // 2276e7e992): measured as finance-functional-class-select.spec.ts does.
+      const classification = main.getByRole('combobox', { name: `Expense classification for ${number}` });
+      await expect(classification.locator('option:checked')).toHaveText('Category: Program services');
+      const fit = await classification.evaluate((el) => {
+        const node = el as HTMLSelectElement;
+        const style = getComputedStyle(node);
+        const context = document.createElement('canvas').getContext('2d');
+        if (!context) throw new Error('no 2d canvas context');
+        context.font = style.font || `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+        const text = node.options[node.selectedIndex]?.text ?? '';
+        const room = node.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - 20;
+        return { text, over: context.measureText(text).width - room };
+      });
+      expect(fit.over, JSON.stringify(fit)).toBeLessThanOrEqual(0);
       await settle(page);
       await page.waitForTimeout(1500);
       await centre(page, field('Vendor'));

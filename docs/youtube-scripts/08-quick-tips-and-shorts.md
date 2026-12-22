@@ -18851,7 +18851,7 @@ amounts are invented. Narration scored 1.00 on all six lines; the short runs
 
 ## SHORT 8JE: After a Purchase Request Is Approved
 
-**Length:** 52 seconds
+**Length:** 53 seconds
 **Extracted From:** Standalone (the handbook's "Progressing a Purchase Request
 After Approval", Finance guide)
 **Audience:** Finance managers
@@ -18892,13 +18892,13 @@ paid**.]**
 > "Tap Mark Paid. Enter what the invoice came to, $470, and tap the Mark paid
 > button."
 
-**[0:32 — SCREEN: The toast "PR-{year}-0047 marked paid"; the badge **Paid**,
+**[0:34 — SCREEN: The toast "PR-{year}-0047 marked paid"; the badge **Paid**,
 **Amount Paid** $470.00 and **Difference from Approved** "$30.00 under".]**
 
 > "The request reads Paid. It shows the amount paid, and that it came in $30
 > under what was approved."
 
-**[0:39 — SCREEN: Back on the budget line: **Spent** $1,720, **Committed** $0,
+**[0:40 — SCREEN: Back on the budget line: **Spent** $1,720, **Committed** $0,
 **Remaining** $2,280; the request is listed as **Spent** $470.00.]**
 
 > "On the budget line, the $500 commitment is released and only $470 is spent,
@@ -18934,8 +18934,12 @@ amount, **Amount Paid** and **Difference from Approved**, the line's figures
 before and after and its top transaction row; no GET is left unmocked. The
 stand-in server applies the three service methods, the query rule and the
 schema's `paid_difference`. Names, the vendor and amounts are invented.
-Narration scored 1.00 on all seven lines; the short runs 52 seconds with the
-end card.]**
+Re-filmed 2026-12-22 after the **Expense classification** select was widened
+(commit 2276e7e992): it spans the row and reads **Category: Program
+services**, and the capture asserts that text and that it fits the select
+(the canvas measurement of `finance-functional-class-select.spec.ts`).
+Narration scored 1.00 on six lines and 0.97 on the Paid line (its opening
+"The" dropped); the short runs 53 seconds with the end card.]**
 
 ---
 
