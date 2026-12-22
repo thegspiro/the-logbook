@@ -92,21 +92,21 @@ configure it. The picker offers quick presets (Application Form, Background
 Check Docs, Chief Interview, Membership Vote, Welcome Email, Physical Exam and
 others) that fill in a starting configuration.
 
-| Type                  | What it waits for                                                                   | Auto-advance option                                   |
-| --------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| Form Submission       | A form from the Forms module                                                        | Auto-advance when form is submitted                   |
-| Document Upload       | The listed document types (optionally via Documenso e-signature)                    | Auto-advance when documents are uploaded              |
-| Meeting               | A **settled** check-in at an event of the stage's type (optionally Cal.com booking) | Auto-advance when the event's attendance is finalized |
-| Election / Vote       | A membership vote, through an election package                                      | —                                                     |
-| Manual Approval       | A coordinator's approval                                                            | —                                                     |
-| Enable Status Page    | Nothing — turns the applicant's public status page on (or off) on arrival           | Completes itself                                      |
-| Automated Email       | Nothing — sends the configured email on arrival                                     | Completes itself once the email is sent               |
-| Reference Check       | The configured number of references — **which nothing can record yet** (see below)  | Has no effect                                         |
-| Checklist             | Every item ticked in the applicant's drawer                                         | Auto-advance when checklist is completed              |
-| Interview Requirement | The required number of recorded interviews                                          | Auto-advance when interview requirement is met        |
-| Multi-Signer Approval | A sign-off from each required position                                              | The last signature advances                           |
-| Medical Screening     | A Passed or Completed record for each **Required Screening Type**                   | Auto-advance when all screenings pass                 |
-| Follow-up Form        | The applicant submitting a form emailed to them, pre-filled with what is on file    | Advance the applicant when they submit the form       |
+| Type                  | What it waits for                                                                     | Auto-advance option                                   |
+| --------------------- | ------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| Form Submission       | A form from the Forms module                                                          | Auto-advance when form is submitted                   |
+| Document Upload       | The listed document types, uploaded by the department or, where ticked, the applicant | Auto-advance when documents are uploaded              |
+| Meeting               | A **settled** check-in at an event of the stage's type (optionally Cal.com booking)   | Auto-advance when the event's attendance is finalized |
+| Election / Vote       | A membership vote, through an election package                                        | —                                                     |
+| Manual Approval       | A coordinator's approval                                                              | —                                                     |
+| Enable Status Page    | Nothing — turns the applicant's public status page on (or off) on arrival             | Completes itself                                      |
+| Automated Email       | Nothing — sends the configured email on arrival                                       | Completes itself once the email is sent               |
+| Reference Check       | The configured number of references — **which nothing can record yet** (see below)    | Has no effect                                         |
+| Checklist             | Every item ticked in the applicant's drawer                                           | Auto-advance when checklist is completed              |
+| Interview Requirement | The required number of recorded interviews                                            | Auto-advance when interview requirement is met        |
+| Multi-Signer Approval | A sign-off from each required position                                                | The last signature advances                           |
+| Medical Screening     | A Passed or Completed record for each **Required Screening Type**                     | Auto-advance when all screenings pass                 |
+| Follow-up Form        | The applicant submitting a form emailed to them, pre-filled with what is on file      | Advance the applicant when they submit the form       |
 
 Every stage also has:
 

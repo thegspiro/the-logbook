@@ -40,6 +40,7 @@ async def reject_if_malicious(
     upload_kind: str,
     detected_mime: Optional[str],
     user: Any,
+    organization_id: Any = None,
 ) -> None:
     """Scan *content* and raise unless clamd reports it clean.
 
@@ -52,6 +53,9 @@ async def reject_if_malicious(
     *upload_kind* names the upload path in the audit record
     (``"document"``, ``"event_attachment"``, ...). Nothing from the file
     itself is recorded beyond its size, detected type and SHA-256.
+
+    *organization_id* puts a detection in that department's audit log. An
+    upload with no signed-in user has nothing else to place it by.
     """
     if not is_malware_scan_enabled():
         return
@@ -80,6 +84,7 @@ async def reject_if_malicious(
             upload_kind=upload_kind,
             detected_mime=detected_mime,
             user=user,
+            organization_id=str(organization_id) if organization_id else None,
         )
         await db.commit()
     raise CodedHTTPException(

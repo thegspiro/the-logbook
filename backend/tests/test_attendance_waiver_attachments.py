@@ -638,7 +638,7 @@ class TestHeicIsStoredAsJpeg:
     ):
         scanned: list = []
 
-        async def _record_scan(db, content, *, upload_kind, detected_mime, user):
+        async def _record_scan(db, content, *, upload_kind, detected_mime, user, **_):
             scanned.append((detected_mime, hashlib.sha256(content).hexdigest()))
 
         monkeypatch.setattr(file_storage_service, "reject_if_malicious", _record_scan)
@@ -713,7 +713,7 @@ class TestHeicIsStoredAsJpeg:
     ):
         decoded: list = []
 
-        async def _unavailable(db, content, *, upload_kind, detected_mime, user):
+        async def _unavailable(db, content, *, upload_kind, detected_mime, user, **_):
             raise CodedHTTPException(
                 status_code=503,
                 detail="Malware scanning is unavailable.",
@@ -811,7 +811,7 @@ class TestJpegAndPngAreStoredWithoutMetadata:
         original = (METADATA_FIXTURES / name).read_bytes()
         scanned: list = []
 
-        async def _record_scan(db, content, *, upload_kind, detected_mime, user):
+        async def _record_scan(db, content, *, upload_kind, detected_mime, user, **_):
             scanned.append((detected_mime, hashlib.sha256(content).hexdigest()))
 
         monkeypatch.setattr(file_storage_service, "reject_if_malicious", _record_scan)
@@ -885,7 +885,7 @@ class TestJpegAndPngAreStoredWithoutMetadata:
     ):
         stripped: list = []
 
-        async def _unavailable(db, content, *, upload_kind, detected_mime, user):
+        async def _unavailable(db, content, *, upload_kind, detected_mime, user, **_):
             raise CodedHTTPException(
                 status_code=503,
                 detail="Malware scanning is unavailable.",

@@ -5279,6 +5279,18 @@ of `sensitive_answers.view` (see "Sensitive Fields" in
 `sensitive_answers.view` is granted to no seeded position, so a department
 that wants its membership committee to read these answers grants it by hand.
 
+## Uploads — A File Is Received Before Its Sender Is Checked (2026-12-22)
+
+FastAPI parses a multipart form before any dependency or handler runs. So every
+upload endpoint, including the applicant's one on the public status page, takes
+in the whole request before it checks the session, the status link or the hourly
+limit. A caller who will be refused can still make the server receive up to
+`MAX_REQUEST_BODY_SIZE` (60 MB). Nothing from a refused request is scanned or
+stored.
+
+✅ **Owner decision 2026-12-22: accepted.** The request ceiling already applies,
+and the applicant's endpoint is no more exposed than the others.
+
 ## Prospective Members — Follow-up Form Links (2026-10-29)
 
 **Open, each deliberate.**

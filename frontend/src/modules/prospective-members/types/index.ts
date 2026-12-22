@@ -91,6 +91,13 @@ export const DEFAULT_INACTIVITY_CONFIG: InactivityConfig = {
 };
 
 /** Allowed file upload constraints. */
+/** What the public status page accepts; see APPLICANT_UPLOAD_RULES in portal.py. */
+export const APPLICANT_UPLOAD_LIMITS = {
+  maxSizeBytes: 20 * 1024 * 1024,
+  maxSizeLabel: '20 MB',
+  allowedExtensions: ['.pdf', '.jpg', '.jpeg', '.png', '.heic', '.heif'],
+} as const;
+
 export const FILE_UPLOAD_LIMITS = {
   maxSizeBytes: 50 * 1024 * 1024, // 50 MB
   maxSizeLabel: '50 MB',
@@ -129,6 +136,8 @@ export type DocumentCollectionMethod = 'upload' | 'documenso';
 
 export interface DocumentStageConfig {
   required_document_types: string[];
+  /** Which of them the applicant may upload from their status page. None by default. */
+  applicant_document_types?: string[] | undefined;
   allow_multiple: boolean;
   auto_advance?: boolean | undefined;
   // Optional Documenso e-signature settings. Only usable when the org has the
@@ -1014,10 +1023,14 @@ export interface SignOffResult {
  * documents will be sent for e-signature via Documenso).
  */
 export interface CurrentStageAction {
-  type: 'calcom_scheduling' | 'documenso_signature' | 'follow_up_form';
+  type: 'calcom_scheduling' | 'documenso_signature' | 'follow_up_form' | 'document_upload';
   label: string;
   url?: string | undefined;
   message?: string | undefined;
+  /** For `document_upload`: the stage asking, which an upload must name. */
+  stage_id?: string | undefined;
+  /** For `document_upload`: what the applicant may send, and what has arrived. */
+  documents?: { name: string; received: boolean }[] | undefined;
 }
 
 /** The meeting an applicant's public status page tells them to attend. */
@@ -1120,6 +1133,8 @@ export interface ApplicantDocument {
   file_size: number;
   mime_type: string;
   uploaded_by: string;
+  /** Sent by the applicant from their status page, not filed by a member. */
+  uploaded_by_applicant: boolean;
   uploaded_at: string;
 }
 
@@ -1452,6 +1467,7 @@ export interface BackendDocumentResponse {
   file_size: number;
   mime_type: string | null;
   uploaded_by: string | null;
+  uploaded_by_applicant?: boolean | undefined;
   created_at: string;
 }
 
