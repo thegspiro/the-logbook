@@ -349,6 +349,9 @@ Budget categories organize your department's spending into logical groups. Categ
 
 ### Creating a Category
 
+<!-- video: 8ih-budget-category-vertical.mp4 -->
+<!-- /video -->
+
 1. On the **Finance > Settings** page, find the **Budget Categories** section.
 2. Select **New Category**.
 3. Enter a **Name** (for example, "Training").

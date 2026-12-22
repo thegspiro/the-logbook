@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-425 videos, 10 with a link.
+426 videos, 10 with a link.
 
 ## Generated so far
 
@@ -334,6 +334,7 @@ YouTube link; an empty one is still to upload.
 - [ ] `8id-fundraising-event-vertical.mp4`: Adding a Fundraising Event
 - [ ] `8ie-create-campaign-vertical.mp4`: Creating a Fundraising Campaign
 - [ ] `8if-generate-dues-vertical.mp4`: Generating Member Dues
+- [ ] `8ih-budget-category-vertical.mp4`: Creating a Budget Category
 - [ ] `8j-end-of-shift-checks-vertical.mp4`: Require End-of-Shift Checks
 - [ ] `8k-data-export-vertical.mp4`: Download Your Whole Record
 - [ ] `8l-texts-vertical.mp4`: Not Getting Department Texts?
@@ -1373,6 +1374,9 @@ YouTube link; an empty one is still to upload.
 - `8if-generate-dues-vertical.mp4`: Generating Member Dues
   - Placed in [11-finance.md](../docs/training/11-finance.md) › Generating Member Dues
   - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Dues
+- `8ih-budget-category-vertical.mp4`: Creating a Budget Category
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Creating a Category
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Setting up the year
 - `8j-end-of-shift-checks-vertical.mp4`: Require End-of-Shift Checks
   - Placed in [Module-Scheduling.md](../wiki/Module-Scheduling.md) › Close-out rules
   - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › Close-Out Rules and Other Shift Settings
