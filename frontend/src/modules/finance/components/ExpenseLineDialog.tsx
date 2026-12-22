@@ -42,7 +42,14 @@ import { GRANT_LINE_REQUIRED, grantLineFieldId, grantLineMissing } from '../util
 import { useGrantLineOptions } from '../hooks/useGrantLineOptions';
 import { MileageTripLog } from './MileageTripLog';
 import { useMileageRate } from '../hooks/useMileageRate';
-import { fromStoredTrips, priceTrips, toTripPayload, tripLogError, type TripEntry } from '../utils/mileage';
+import {
+  earliestTripDate,
+  fromStoredTrips,
+  priceTrips,
+  toTripPayload,
+  tripLogError,
+  type TripEntry,
+} from '../utils/mileage';
 import { ExpenseType, type ExpenseLineItem, type ExpenseLineItemUpdatePayload } from '../types';
 
 type LineField =
@@ -164,6 +171,8 @@ export const ExpenseLineDialog: React.FC<ExpenseLineDialogProps> = ({
   const logged = isMileage && Boolean(mileageRate) && trips.length > 0;
   const previewAmount = logged ? priceTrips(trips, mileageRate) : null;
   const late = logged ? null : lateWarning(dateIncurred);
+  const firstTrip = earliestTripDate(trips);
+  const lateTrip = logged && firstTrip ? lateWarning(firstTrip) : null;
 
   const flag = (next: Partial<Record<LineField, string>>) => {
     setErrors(next);
@@ -423,6 +432,7 @@ export const ExpenseLineDialog: React.FC<ExpenseLineDialogProps> = ({
               }}
               rate={mileageRate}
               today={getTodayLocalDate(tz)}
+              lateWarning={lateTrip}
             />
           </div>
         )}

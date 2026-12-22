@@ -24,9 +24,18 @@ interface MileageTripLogProps {
   rate: string | null;
   /** Today in the department's timezone, the latest date a trip may carry. */
   today: string;
+  /** The claiming-deadline warning for the line's earliest trip, if any. */
+  lateWarning?: string | null | undefined;
 }
 
-export const MileageTripLog: React.FC<MileageTripLogProps> = ({ idPrefix, trips, onChange, rate, today }) => {
+export const MileageTripLog: React.FC<MileageTripLogProps> = ({
+  idPrefix,
+  trips,
+  onChange,
+  rate,
+  today,
+  lateWarning,
+}) => {
   if (!rate) {
     return (
       <p className="alert-info text-sm" role="note">
@@ -163,6 +172,7 @@ export const MileageTripLog: React.FC<MileageTripLogProps> = ({ idPrefix, trips,
           </p>
         )}
       </div>
+      {lateWarning && <p className="text-sm text-amber-800 dark:text-amber-300">{lateWarning}</p>}
     </fieldset>
   );
 };
