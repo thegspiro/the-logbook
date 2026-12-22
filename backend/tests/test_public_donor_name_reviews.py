@@ -3,15 +3,18 @@
 GF2-48: a name approved for one campaign's page is not approved for another's,
 and an approval does not survive the gift or its donor being marked anonymous
 and un-marked again. PP9-4: the website reads approved names from a cache that
-a committed change to the department's gifts or donors discards.
+a committed change to a gift or donor discards.
 """
 
 from datetime import date, datetime, timezone
 from decimal import Decimal
+from typing import cast
 
 import pytest
+from fastapi import Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.public import site
 from app.core.cache import cache_manager
 from app.models.grant import (
     CampaignType,
@@ -28,6 +31,7 @@ from app.services.campaign_public_names import (
     approved_names,
     decide_name,
     discard_cached_names,
+    names_version,
     offered_donations,
     review_status,
 )
@@ -148,7 +152,7 @@ class TestTheWebsitesCopy:
     async def test_a_second_view_reads_no_gifts(
         self, db_session, gift, store, monkeypatch
     ):
-        read = (gift.organization_id, str(gift.campaign_id))
+        read = (gift.organization_id, str(gift.campaign_id), "v1")
         assert await approved_names(db_session, *read) == ["Margaret Okafor"]
 
         async def no_read(*_args):
@@ -159,23 +163,59 @@ class TestTheWebsitesCopy:
 
     async def test_a_discarded_copy_is_never_read_again(self, db_session, gift, store):
         read = (gift.organization_id, str(gift.campaign_id))
-        assert await approved_names(db_session, *read) == ["Margaret Okafor"]
+        before = await names_version()
+        assert await approved_names(db_session, *read, before) == ["Margaret Okafor"]
         gift.is_anonymous = True
         await db_session.flush()
-        await discard_cached_names(gift.organization_id)
-        assert await approved_names(db_session, *read) == []
+        await discard_cached_names()
+        after = await names_version()
+        assert await approved_names(db_session, *read, after) == []
 
-    async def test_a_committed_change_discards_the_departments_copy(
+    async def test_a_page_older_than_the_change_does_not_file_the_old_names(
+        self, db_session, gift, store
+    ):
+        """The page read its version, then the name was withdrawn, then the
+        page read the gifts as they stood when its transaction began."""
+        read = (gift.organization_id, str(gift.campaign_id))
+        page_version = await names_version()
+        await discard_cached_names()
+        assert await approved_names(db_session, *read, page_version) == [
+            "Margaret Okafor"
+        ]
+        gift.is_anonymous = True
+        await db_session.flush()
+        assert await approved_names(db_session, *read, await names_version()) == []
+
+    async def test_the_campaign_page_reads_its_version_before_the_database(
+        self, monkeypatch
+    ):
+        steps: list[str] = []
+
+        async def version() -> str:
+            steps.append("version")
+            return "v1"
+
+        async def no_site(_db):
+            steps.append("database")
+
+        monkeypatch.setattr(site, "names_version", version)
+        monkeypatch.setattr(site, "_site", no_site)
+        await site.support_campaign(
+            "new-engine", Request({"type": "http"}), cast(AsyncSession, None)
+        )
+        assert steps == ["version", "database"]
+
+    async def test_a_committed_change_discards_the_copy(
         self, db_session, gift, monkeypatch
     ):
-        discarded: list[str] = []
+        discarded: list[bool] = []
 
-        async def record(organization_id: str) -> None:
-            discarded.append(organization_id)
+        async def record() -> None:
+            discarded.append(True)
 
         monkeypatch.setattr(names, "discard_cached_names", record)
         gift.notes = "Thanked by letter"
         await db_session.commit()
         for task in list(names._discard_tasks):
             await task
-        assert discarded == [gift.organization_id]
+        assert discarded == [True]
