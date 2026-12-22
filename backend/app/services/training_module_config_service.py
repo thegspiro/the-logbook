@@ -75,10 +75,16 @@ class TrainingModuleConfigService:
         the loser's insert fails. Without the savepoint and re-read below, that
         raw ``IntegrityError`` surfaced as an unhandled 500 on a plain page
         load — the same race ``SchedulingModuleConfigService._create_row``
-        already guards against for the sibling settings table. The re-read
-        locks for the same reason that one does: under REPEATABLE READ, a
-        plain ``SELECT`` would still answer from the snapshot taken at the
+        already guards against for the sibling settings table.
+
+        The re-read locks for the same reason that one does: under REPEATABLE
+        READ, a plain ``SELECT`` could answer from the snapshot taken at the
         query above, which is the one that found no row.
+
+        The loser commits before it reads again, as the winner does after its
+        insert, to give up the locks the refused insert took. Kept, its shared
+        lock on the organization deadlocks against another request's when both
+        go on to lock that row for update.
         """
         result = await self.db.execute(
             select(TrainingModuleConfig).where(
@@ -94,6 +100,7 @@ class TrainingModuleConfigService:
                     self.db.add(config)
                     await self.db.flush()
             except IntegrityError:
+                await self.db.commit()
                 existing = (
                     (
                         await self.db.execute(
