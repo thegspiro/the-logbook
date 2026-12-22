@@ -250,6 +250,81 @@ class TestManualCloseOutHours:
         ).scalar_one()
         assert minutes == 480
 
+    async def test_saving_the_wizard_step_untouched_keeps_the_stored_end(
+        self, attended
+    ):
+        """The end time the wizard is shown for a credited row is worked out
+        for display. A history import stores a real end beside stated hours
+        the same way, so an untouched Next must not write the display value
+        over it."""
+        svc, org_id, att_id = await self._credited_then_reopened(attended, 8)
+        shift_id, state, _ = await self._credited_member_in_wizard(svc, org_id, att_id)
+        stored_before = (
+            await svc.db.execute(
+                text("SELECT checked_out_at FROM shift_attendance WHERE id = :id"),
+                {"id": att_id},
+            )
+        ).scalar_one()
+
+        _, err = await svc.save_closeout_attendance(
+            uuid.UUID(shift_id),
+            uuid.UUID(org_id),
+            [
+                {
+                    "user_id": m["user_id"],
+                    "checked_in_at": m["checked_in_at"],
+                    "checked_out_at": m["checked_out_at"],
+                }
+                for m in state["members"]
+            ],
+        )
+
+        assert err is None, err
+        stored_after, minutes = (
+            await svc.db.execute(
+                text(
+                    "SELECT checked_out_at, duration_minutes "
+                    "FROM shift_attendance WHERE id = :id"
+                ),
+                {"id": att_id},
+            )
+        ).one()
+        assert stored_after == stored_before
+        assert minutes == 480
+
+    async def test_an_end_the_officer_moved_is_saved(self, attended):
+        svc, org_id, att_id = await self._credited_then_reopened(attended, 8)
+        shift_id, state, member = await self._credited_member_in_wizard(
+            svc, org_id, att_id
+        )
+        moved = member["checked_in_at"] + timedelta(hours=10)
+
+        _, err = await svc.save_closeout_attendance(
+            uuid.UUID(shift_id),
+            uuid.UUID(org_id),
+            [
+                {
+                    "user_id": m["user_id"],
+                    "checked_in_at": m["checked_in_at"],
+                    "checked_out_at": (
+                        moved
+                        if m["user_id"] == member["user_id"]
+                        else m["checked_out_at"]
+                    ),
+                }
+                for m in state["members"]
+            ],
+        )
+
+        assert err is None, err
+        minutes = (
+            await svc.db.execute(
+                text("SELECT duration_minutes FROM shift_attendance WHERE id = :id"),
+                {"id": att_id},
+            )
+        ).scalar_one()
+        assert minutes == 600
+
 
 class TestTheShiftIsLocked:
     async def test_the_finalized_check_reads_a_locked_shift(self, attended):
