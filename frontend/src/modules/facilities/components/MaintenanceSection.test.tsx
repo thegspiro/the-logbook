@@ -71,7 +71,9 @@ describe('MaintenanceSection list', () => {
   it('shows a Decimal cost, which arrives as a string, as currency', async () => {
     getMaintenancePage.mockResolvedValue({ items: [{ ...pending, cost: '1250.5' }], total: 1, skip: 0, limit: 50 });
     renderWithRouter(<MaintenanceSection facilityId="facility-1" canEdit canDelete />);
-    expect(await screen.findByText('$1,250.50')).toBeInTheDocument();
+    const cost = await screen.findByText('$1,250.50');
+    // An icon here would draw a second "$" beside the formatted amount.
+    expect(cost.querySelector('.lucide-dollar-sign')).toBeNull();
   });
 
   it('says a failed load in an alert with Try again, and retries', async () => {

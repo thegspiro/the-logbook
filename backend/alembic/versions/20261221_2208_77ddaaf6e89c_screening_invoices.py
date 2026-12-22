@@ -20,7 +20,7 @@ Downgrade drops the column and the table, and with them every invoice and
 every visit's match to one. The previous release reads neither.
 
 Revision ID: 77ddaaf6e89c
-Revises: 58196fa56cd7
+Revises: 4e54a410f5a1
 Create Date: 2026-12-21 22:08:00.000000
 """
 
@@ -31,7 +31,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "77ddaaf6e89c"
-down_revision: Union[str, None] = "58196fa56cd7"
+down_revision: Union[str, None] = "4e54a410f5a1"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

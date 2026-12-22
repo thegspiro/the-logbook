@@ -46,5 +46,3 @@ export const EvaluationsPageHeader: React.FC<PageHeaderProps> = (props) => {
     />
   );
 };
-
-export default EvaluationsPageHeader;

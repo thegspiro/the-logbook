@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**471 tables · 7134 columns · 1559 foreign keys**
+**471 tables · 7138 columns · 1559 foreign keys**
 
 ---
 
@@ -277,7 +277,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`event_audience_entries`](#event_audience_entries) | `EventAudienceEntry` | 8 | One position, added member or removed member on a restricted event. |
 | [`event_external_attendees`](#event_external_attendees) | `EventExternalAttendee` | 18 | External (non-member) attendee at an event. |
 | [`event_rsvps`](#event_rsvps) | `EventRSVP` | 22 | Event RSVP model for tracking attendance |
-| [`event_templates`](#event_templates) | `EventTemplate` | 33 | Event Template model for reusable event configurations |
+| [`event_templates`](#event_templates) | `EventTemplate` | 37 | Event Template model for reusable event configurations |
 | [`events`](#events) | `Event` | 72 | Event model for managing department events |
 | [`rsvp_history`](#rsvp_history) | `RSVPHistory` | 9 | RSVP History model for tracking RSVP status changes. |
 
@@ -4180,6 +4180,10 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `custom_fields_template` | JSON | yes |  |  |  |
 | `training_details` | JSON | yes |  |  |  |
 | `staffing_roles` | JSON | yes |  |  |  |
+| `is_restricted` | BOOL | no |  | `0` |  |
+| `audience_position_ids` | JSON | yes |  |  |  |
+| `attendance_mode` | VARCHAR(20) | no |  | `in_person` |  |
+| `virtual_meeting_url` | VARCHAR(500) | yes |  |  |  |
 | `is_active` | BOOL | no |  | `1` |  |
 | `created_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE RESTRICT |
 | `updated_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE RESTRICT |
