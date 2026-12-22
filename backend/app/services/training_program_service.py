@@ -744,8 +744,8 @@ class TrainingProgramService:
         """Take members off the future training seats a program put them in
         (SCH2-70), after the enrollment change that ended it has committed.
 
-        ``program`` is its (target position, name), for a program that has been
-        deleted. Best-effort: the change is saved, and a failure here must not
+        ``program`` is its (target position, name) as they were, for a program
+        that has been deleted or edited. Best-effort: the change is saved, and a failure here must not
         be answered as that change failing. A failure rolls the session back,
         so the caller refreshes what it still holds.
         """
@@ -1740,6 +1740,8 @@ class TrainingProgramService:
         # withdraws nothing new.
         deactivating = data.get("active") is False and program.active is True
 
+        # Before the edit: the seats were given for the target it had then.
+        described = (program.target_position, program.name)
         for field, value in data.items():
             setattr(program, field, value)
 
@@ -1749,7 +1751,9 @@ class TrainingProgramService:
             await self._withdraw_in_progress_enrollments(program.id)
 
         await self.db.commit()
-        await self._release_training_seats(program_id, seated, organization_id)
+        await self._release_training_seats(
+            program_id, seated, organization_id, described
+        )
         await self.db.refresh(program)
         await self.attach_prerequisite_summaries([program], organization_id)
         return program, None

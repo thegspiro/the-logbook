@@ -20,10 +20,12 @@ from app.models.training import (
     ShiftAssignment,
     TrainingProgram,
 )
+from app.schemas.training_program import TrainingProgramUpdate
 from app.services.scheduling_service import SchedulingService
 from app.services.training_program_service import TrainingProgramService
 from tests.test_training_shift_seats import (  # noqa: F401
     CREW,
+    _shift,
     _sign_up,
     _training_shift,
     dept,
@@ -137,8 +139,36 @@ class TestTheSeatGoesWithTheEnrollment:
         assert outcome == ("deactivated" if deactivate else "deleted")
         assert await _status(db_session, seated.seat_id) == AssignmentStatus.CANCELLED
 
+    async def test_deactivating_while_changing_the_target_releases_it(
+        self, db_session, seated
+    ):
+        _, err = await TrainingProgramService(db_session).update_training_program(
+            uuid.UUID(seated.programs["driver"]),
+            seated.org,
+            TrainingProgramUpdate(active=False, target_position="officer"),
+        )
+        assert err is None, err
+        assert await _status(db_session, seated.seat_id) == AssignmentStatus.CANCELLED
+
 
 class TestWhatIsLeftAlone:
+    async def test_a_crew_seat_the_department_named_that_way(self, db_session, seated):
+        svc = SchedulingService(db_session)
+        named = await _shift(svc, seated, positions=["training:driver"], days=5)
+        seat = ShiftAssignment(
+            organization_id=seated.org,
+            shift_id=named.id,
+            user_id=seated.users["cody"],
+            position="training:driver",
+            assignment_status=AssignmentStatus.CONFIRMED,
+        )
+        db_session.add(seat)
+        await db_session.flush()
+        seat_id = str(seat.id)
+        await _withdraw(db_session, seated)
+        assert await _status(db_session, seat_id) != AssignmentStatus.CANCELLED
+        assert await _status(db_session, seated.seat_id) == AssignmentStatus.CANCELLED
+
     async def test_an_ordinary_seat(self, db_session, seated):
         svc = SchedulingService(db_session)
         other = await _training_shift(svc, seated, positions=CREW, days=5)
