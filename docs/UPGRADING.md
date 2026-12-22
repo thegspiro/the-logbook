@@ -185,6 +185,22 @@ record for the same member and schedule` and lists the record ids. Which
 - **Rolling back.** The downgrade drops the keys and columns. It does not bring
   back the deleted duplicates or remove the new folders.
 
+### Form answers are stored as typed; uploads and signatures become documents (2026-12-22)
+
+Nothing blocks a restart, provided `ENCRYPTION_KEY` is set as it already must
+be: migration `c91b7e3a5d20` rewrites encrypted answers as well as plain ones.
+
+- **Stored answers are unescaped once**, with the submitter's name and email
+  and the event requests copied from a form (`O&#x27;Brien` becomes
+  `O'Brien`). It runs in one transaction, so a failure changes nothing. The
+  downgrade escapes them again.
+- **A program that reads answers through the API must escape them itself**
+  before putting them in a web page. They used to arrive already escaped.
+- **File and signature answers sent before this version stay as text.** New
+  ones are filed in a **Form Uploads** document folder, made when first needed.
+  Rolling back leaves those documents and folders; the previous version shows
+  such an answer as a list of the link's fields.
+
 ### Waiver requests: the last-day escalation waits five minutes (2026-12-20)
 
 Nothing blocks a restart. No migration.

@@ -35,6 +35,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.core.utils import generate_uuid
+from app.models.document import Document
 from app.models.event_request import (
     EventRequest,
     EventRequestActivity,
@@ -51,6 +53,7 @@ from app.models.forms import (
 )
 from app.models.user import Organization
 from app.schemas.membership_pipeline import PublicFollowUpFormField
+from app.services import form_files
 from app.services.event_request_service import (
     get_pipeline_settings,
     get_user_name,
@@ -318,7 +321,8 @@ class OutreachFeedbackService:
             EventRequest.status_token_hash == EventRequest.hash_status_token(token)
         )
         if lock:
-            query = query.with_for_update()
+            # populate_existing: submit() reads the request before it locks it.
+            query = query.with_for_update().execution_options(populate_existing=True)
         return (await self.db.execute(query)).scalar_one_or_none()
 
     async def _existing(self, request_id: str) -> Optional[EventRequestFeedback]:
@@ -383,6 +387,23 @@ class OutreachFeedbackService:
         user_agent: Optional[str] = None,
     ) -> Optional[datetime]:
         """Check and store the response; None when the form is not offered."""
+        # Files are read and scanned before the request is locked: a scan can
+        # take seconds.
+        opened = await self._open(token)
+        if opened is None:
+            return None
+        _request, organization, form, _rating = opened
+        try:
+            data, files = await form_files.prepare(
+                self.db,
+                data,
+                form.fields,
+                FormsService._visible_field_ids(form.fields, data),
+                organization_id=str(organization.id),
+            )
+        except form_files.FormFileError as exc:
+            raise FeedbackError(str(exc))
+
         opened = await self._open(token, lock=True)
         if opened is None:
             return None
@@ -409,6 +430,7 @@ class OutreachFeedbackService:
 
         plain, sensitive = FormsService._split_sensitive(sanitized, form.fields)
         submission = FormSubmission(
+            id=generate_uuid(),
             organization_id=str(organization.id),
             form_id=form.id,
             data=plain,
@@ -421,44 +443,61 @@ class OutreachFeedbackService:
             # its only consumer.
             integration_processed=True,
         )
-        self.db.add(submission)
-        await self.db.flush()
-
-        stamp = _now()
-        self.db.add(
-            EventRequestFeedback(
-                organization_id=str(organization.id),
-                request_id=str(event_request.id),
-                form_id=str(form.id),
-                form_submission_id=str(submission.id),
-                rating=rating,
-                submitted_at=stamp,
-            )
-        )
-        self.db.add(
-            EventRequestActivity(
-                request_id=str(event_request.id),
-                action="feedback_received",
-                notes="The requester sent feedback",
-                details={"rating": rating, "form_submission_id": str(submission.id)},
-            )
-        )
-        # The bells join this transaction, so they exist exactly when the
-        # response does; the emails wait for the commit.
-        notices = OutreachFeedbackNoticeService(self.db)
-        notice = await notices.prepare(
-            event_request,
-            organization,
-            rating,
-            rating_scale_max(rating_field) if rating_field is not None else None,
-        )
+        stored: List[Document] = []
         try:
-            await self.db.commit()
-        except IntegrityError:
-            # Two sends raced past the check above; the unique constraint kept
-            # the first, and rolled this one's bells back with it.
-            await self.db.rollback()
-            raise FeedbackAlreadySent()
+            await form_files.store(
+                self.db,
+                files,
+                stored,
+                organization_id=str(organization.id),
+                submission_id=str(submission.id),
+                form_name=form.name,
+                kept_ids=sanitized.keys(),
+            )
+            self.db.add(submission)
+            await self.db.flush()
+
+            stamp = _now()
+            self.db.add(
+                EventRequestFeedback(
+                    organization_id=str(organization.id),
+                    request_id=str(event_request.id),
+                    form_id=str(form.id),
+                    form_submission_id=str(submission.id),
+                    rating=rating,
+                    submitted_at=stamp,
+                )
+            )
+            self.db.add(
+                EventRequestActivity(
+                    request_id=str(event_request.id),
+                    action="feedback_received",
+                    notes="The requester sent feedback",
+                    details={
+                        "rating": rating,
+                        "form_submission_id": str(submission.id),
+                    },
+                )
+            )
+            # The bells join this transaction, so they exist exactly when the
+            # response does; the emails wait for the commit.
+            notices = OutreachFeedbackNoticeService(self.db)
+            notice = await notices.prepare(
+                event_request,
+                organization,
+                rating,
+                rating_scale_max(rating_field) if rating_field is not None else None,
+            )
+            try:
+                await self.db.commit()
+            except IntegrityError:
+                # Two sends raced past the check above; the unique constraint kept
+                # the first, and rolled this one's bells back with it.
+                await self.db.rollback()
+                raise FeedbackAlreadySent()
+        except BaseException:
+            await form_files.discard(stored)
+            raise
         logger.info(
             "Outreach feedback received for request {} (rating {})",
             event_request.id,

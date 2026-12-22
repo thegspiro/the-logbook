@@ -24,6 +24,7 @@ from typing import (
 )
 from uuid import UUID
 
+from fastapi import HTTPException
 from loguru import logger
 from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.exc import IntegrityError, OperationalError
@@ -33,7 +34,8 @@ from sqlalchemy.orm import selectinload
 from app.core.config import settings
 from app.core.security import email_fingerprints
 from app.core.security_middleware import daily_cap_exceeded
-from app.core.utils import safe_error_detail, sanitize_error_message
+from app.core.utils import generate_uuid, safe_error_detail, sanitize_error_message
+from app.models.document import Document
 from app.models.forms import (
     FieldType,
     Form,
@@ -46,6 +48,7 @@ from app.models.forms import (
     IntegrationType,
 )
 from app.models.user import ACTIVE_ACCOUNT_STATUSES, Organization, User
+from app.services import form_files
 from app.utils.contact_visibility import ContactPolicy
 from app.utils.model_updates import apply_updates
 from app.utils.org_timezone import (
@@ -450,6 +453,7 @@ class FormsService:
         are not reached from here and keep the value they were given.
         """
         moved = 0
+        document_ids: List[str] = []
         for submission in await self._lock_form_submissions(form):
             data = submission.data if isinstance(submission.data, dict) else {}
             if field_id not in data:
@@ -460,7 +464,12 @@ class FormsService:
             # (CLAUDE.md pitfall #12).
             submission.sensitive_data = sealed
             submission.data = {k: v for k, v in data.items() if k != field_id}
+            if form_files.is_file_answer(data[field_id]):
+                document_ids.append(str(data[field_id]["document_id"]))
             moved += 1
+        await form_files.move_to_sensitive(
+            self.db, str(form.organization_id), document_ids
+        )
         return moved
 
     async def _has_sealed_answers(self, form: Form, field_id: str) -> bool:
@@ -484,7 +493,7 @@ class FormsService:
         """
         field_map = {str(f.id): f for f in fields}
         visible_ids = FormsService._visible_field_ids(fields, data)
-        sanitized = {}
+        sanitized: Dict[str, Any] = {}
 
         for field_id, value in data.items():
             if field_id not in field_map:
@@ -500,6 +509,22 @@ class FormsService:
             # values, the same inputs the renderer used to hide the field, and
             # follows the branch up: a follow-up to a hidden question is hidden.
             if field_id not in visible_ids:
+                continue
+
+            field_type = (
+                field.field_type
+                if isinstance(field.field_type, str)
+                else field.field_type.value
+            )
+            if field_type in form_files.FILE_FIELD_TYPES:
+                # Read, scanned and measured already (form_files.prepare). The
+                # class is the proof: a client's own dict or text is refused.
+                if isinstance(value, form_files.FileAnswer):
+                    sanitized[field_id] = value
+                elif FormsService._is_empty_value(value):
+                    sanitized[field_id] = ""
+                else:
+                    return {}, f"'{field.label}' could not be read. Attach it again"
                 continue
 
             # Coerce to string for sanitization
@@ -518,11 +543,6 @@ class FormsService:
             typed_length_stripped = len(str_value.strip())
 
             # Enforce length limits by field type
-            field_type = (
-                field.field_type
-                if isinstance(field.field_type, str)
-                else field.field_type.value
-            )
             if field_type == FieldType.TEXTAREA.value:
                 max_len = field.max_length or FormsService.MAX_TEXTAREA_LENGTH
             elif field_type == FieldType.EMAIL.value:
@@ -1711,12 +1731,24 @@ class FormsService:
         commit, outside the retry.
         """
         try:
+            # Before the retry loop and its locks. A form that will refuse the
+            # submission is not worth a scan, so it is left to say why itself.
+            files: List[form_files.PreparedAnswer] = []
+            open_form = await self.get_form_by_id(form_id, organization_id)
+            if open_form and open_form.status == FormStatus.PUBLISHED:
+                data, files = await self._prepare_files(
+                    open_form,
+                    data,
+                    str(organization_id),
+                    str(submitted_by) if submitted_by else None,
+                )
             for attempt in (1, 2):
                 try:
                     submission, form, error = await self._create_member_submission(
                         form_id,
                         organization_id,
                         data,
+                        files,
                         submitted_by,
                         ip_address,
                         user_agent,
@@ -1739,6 +1771,11 @@ class FormsService:
             await self._process_integrations(submission, form)
 
             return submission, None
+        except HTTPException:
+            # A file that could not be checked right now (503): sending the
+            # response again later works, which a 400 would not say.
+            await self.db.rollback()
+            raise
         except Exception as e:
             await self.db.rollback()
             return None, safe_error_detail(e)
@@ -1778,6 +1815,7 @@ class FormsService:
         form_id: UUID,
         organization_id: UUID | str,
         data: Dict[str, Any],
+        files: List[form_files.PreparedAnswer],
         submitted_by: UUID | str | None,
         ip_address: Optional[str],
         user_agent: Optional[str],
@@ -1819,6 +1857,7 @@ class FormsService:
 
         plain_data, sensitive_data = self._split_sensitive(sanitized_data, form.fields)
         submission = FormSubmission(
+            id=generate_uuid(),
             organization_id=organization_id,
             form_id=form_id,
             submitted_by=submitted_by,
@@ -1827,10 +1866,81 @@ class FormsService:
             ip_address=ip_address,
             user_agent=user_agent,
         )
-        self.db.add(submission)
-        await self.db.commit()
-        await self.db.refresh(submission)
+        await self._commit_with_files(submission, form, sanitized_data, files)
         return submission, form, None
+
+    async def _prepare_files(
+        self,
+        form: Form,
+        data: Dict[str, Any],
+        organization_id: str,
+        submitted_by: Optional[str],
+    ) -> Tuple[Dict[str, Any], List[form_files.PreparedAnswer]]:
+        """*data* with its file answers read and scanned; see ``form_files``."""
+        if not any(form_files.is_file_field(f) for f in form.fields):
+            return data, []
+        user = await self._submitter(submitted_by, organization_id)
+        return await form_files.prepare(
+            self.db,
+            data,
+            form.fields,
+            self._visible_field_ids(form.fields, data),
+            organization_id=organization_id,
+            user=user,
+        )
+
+    async def _submitter(
+        self, submitted_by: Optional[str], organization_id: str
+    ) -> Optional[User]:
+        if not submitted_by:
+            return None
+        return (
+            await self.db.execute(
+                select(User).where(
+                    User.id == submitted_by, User.organization_id == organization_id
+                )
+            )
+        ).scalar_one_or_none()
+
+    async def _commit_with_files(
+        self,
+        submission: FormSubmission,
+        form: Form,
+        answers: Dict[str, Any],
+        files: List[form_files.PreparedAnswer],
+    ) -> None:
+        """Commit *submission* with its files, or neither.
+
+        The documents are filed first: that completes the links in the
+        answers, which the INSERT below then writes.
+        """
+        stored: List[Document] = []
+        try:
+            if files:
+                organization_id = str(submission.organization_id)
+                await form_files.store(
+                    self.db,
+                    files,
+                    stored,
+                    organization_id=organization_id,
+                    submission_id=str(submission.id),
+                    form_name=form.name,
+                    kept_ids=answers.keys(),
+                    user=await self._submitter(
+                        (
+                            str(submission.submitted_by)
+                            if submission.submitted_by
+                            else None
+                        ),
+                        organization_id,
+                    ),
+                )
+            self.db.add(submission)
+            await self.db.commit()
+        except BaseException:
+            await form_files.discard(stored)
+            raise
+        await self.db.refresh(submission)
 
     async def submit_public_form(
         self,
@@ -1872,6 +1982,14 @@ class FormsService:
                 prior = await self._submission_by_key(slug, key_digest, submitted_by)
                 if prior is not None:
                     return await self._answer_repeat(slug, prior, submitted_by)
+            # A submission the honeypot caught is read the same way, so a file
+            # is refused alike for a bot and a person.
+            files: List[form_files.PreparedAnswer] = []
+            open_form = await self.get_form_by_slug(slug)
+            if open_form and self._takes_from(open_form, submitted_by):
+                data, files = await self._prepare_files(
+                    open_form, data, str(open_form.organization_id), submitted_by
+                )
             try:
                 submission, form, error = await self._create_public_submission(
                     slug=slug,
@@ -1884,6 +2002,7 @@ class FormsService:
                     enforce_daily_cap=enforce_daily_cap,
                     honeypot_caught=bool(honeypot_value),
                     submission_key=key_digest,
+                    files=files,
                 )
             except IntegrityError:
                 await self.db.rollback()
@@ -1939,9 +2058,21 @@ class FormsService:
             )
 
             return submission, None
+        except HTTPException:
+            # A file that could not be checked right now (503): sending the
+            # response again later works, which a 400 would not say.
+            await self.db.rollback()
+            raise
         except Exception as e:
             await self.db.rollback()
             return None, safe_error_detail(e)
+
+    @staticmethod
+    def _takes_from(form: Form, submitted_by: Optional[str]) -> bool:
+        """Whether *form* would look at this sender's answers at all."""
+        return bool(submitted_by) or not (
+            form.require_authentication or not form.allow_multiple_submissions
+        )
 
     @staticmethod
     def _has_integration_to_run(form: Form) -> bool:
@@ -2054,6 +2185,7 @@ class FormsService:
         enforce_daily_cap: bool,
         honeypot_caught: bool = False,
         submission_key: Optional[str] = None,
+        files: Optional[List[form_files.PreparedAnswer]] = None,
     ) -> Tuple[Optional[FormSubmission], Optional[Form], Optional[str]]:
         """Validate, lock-check, and insert a public form submission.
 
@@ -2173,6 +2305,7 @@ class FormsService:
                     sanitized_data, form.fields
                 )
                 submission = FormSubmission(
+                    id=generate_uuid(),
                     organization_id=form.organization_id,
                     form_id=form.id,
                     data=plain_data,
@@ -2185,9 +2318,9 @@ class FormsService:
                     submitted_by=submitted_by,
                     submission_key=submission_key,
                 )
-                self.db.add(submission)
-                await self.db.commit()
-                await self.db.refresh(submission)
+                await self._commit_with_files(
+                    submission, form, sanitized_data, files or []
+                )
                 return submission, form, None
             except OperationalError as exc:
                 await self.db.rollback()
@@ -2313,8 +2446,12 @@ class FormsService:
             if not submission:
                 return False, "Submission not found"
 
+            queued = await form_files.delete_for_submissions(
+                self.db, [str(submission.id)], organization_id
+            )
             await self.db.delete(submission)
             await self.db.commit()
+            await form_files.remove_queued(self.db, queued)
             return True, None
         except Exception as e:
             await self.db.rollback()
@@ -2916,9 +3053,7 @@ class FormsService:
         from app.models.membership_pipeline import ProspectiveMember
         from app.services.membership_pipeline_service import MembershipPipelineService
 
-        sub_data: Dict[str, Any] = (
-            submission.data if isinstance(submission.data, dict) else {}
-        )
+        sub_data: Dict[str, Any] = form_files.text_answers(submission.data)
         mapped_data: Dict[str, Any] = {}
 
         # --- Phase 1: field_mappings (legacy path only) ---
@@ -3504,9 +3639,7 @@ class FormsService:
         Process an equipment assignment form submission.
         Maps form data to inventory assignment fields for processing.
         """
-        sub_data: Dict[str, Any] = (
-            submission.data if isinstance(submission.data, dict) else {}
-        )
+        sub_data: Dict[str, Any] = form_files.text_answers(submission.data)
         mapped_data: Dict[str, Any] = {}
 
         if integration is not None:
@@ -3612,9 +3745,7 @@ class FormsService:
         Creates an EventRSVP (if the submitter is a member) or stores
         registration data for admin review.
         """
-        sub_data: Dict[str, Any] = (
-            submission.data if isinstance(submission.data, dict) else {}
-        )
+        sub_data: Dict[str, Any] = form_files.text_answers(submission.data)
         mapped_data: Dict[str, Any] = {}
 
         if integration is not None:
@@ -3844,9 +3975,7 @@ class FormsService:
         if already_filed:
             return self._already_filed_result(already_filed)
 
-        sub_data: Dict[str, Any] = (
-            submission.data if isinstance(submission.data, dict) else {}
-        )
+        sub_data: Dict[str, Any] = form_files.text_answers(submission.data)
         mapped_data: Dict[str, Any] = {}
 
         if integration is not None:

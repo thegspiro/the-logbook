@@ -132,7 +132,9 @@ class ProspectReferenceService:
             select(ProspectReference)
             .where(ProspectReference.prospect_id == str(prospect_id))
             .options(selectinload(ProspectReference.recorder))
-            .order_by(ProspectReference.created_at, ProspectReference.id)
+            # created_at is kept to the second, so two entered together need a
+            # second key to stay in one order.
+            .order_by(ProspectReference.created_at, ProspectReference.name)
         )
         return list(result.scalars().all())
 

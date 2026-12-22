@@ -77,7 +77,7 @@ from app.models.user import (
 from app.schemas.election import VALID_VICTORY_CONDITIONS
 from app.schemas.membership_pipeline import resolve_conversion_outcome
 from app.services import file_storage_service as file_storage
-from app.services import pending_file_deletions
+from app.services import form_files, pending_file_deletions
 from app.services.email_policy import (
     EmailKind,
     department_required_kinds,
@@ -7470,6 +7470,9 @@ class MembershipPipelineService:
             .all()
         )
         if follow_up_submissions:
+            await form_files.delete_for_submissions(
+                self.db, [str(s) for s in follow_up_submissions], organization_id
+            )
             await self.db.execute(
                 delete(FormSubmission).where(
                     FormSubmission.id.in_(list(follow_up_submissions)),

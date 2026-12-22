@@ -132,6 +132,7 @@ from app.services.membership_pipeline_service import (
     effective_step_type,
     interviewer_title,
 )
+from app.services.module_documents import serve_document
 from app.services.prospect_access import (
     ProspectAccess,
     assigned_prospect_ids,
@@ -144,6 +145,7 @@ from app.services.recruitment_pause_service import (
     release_held_in_background,
 )
 from app.utils import download_names
+from app.utils.download_names import original_stem
 from app.utils.org_timezone import resolve_scheduling_timezone
 
 # Applied router-wide, not per route: every endpoint that takes a
@@ -2960,6 +2962,17 @@ async def review_follow_up_contact_change(
     raise HTTPException(status_code=404, detail="Follow-up form not found")
 
 
+def _sensitive_answer_grant(
+    current_user: User, access: ProspectAccess, *, for_interview: bool
+) -> str | None:
+    """What lets this viewer read a sensitive answer here, or None."""
+    if user_has_permission(current_user, SENSITIVE_ANSWERS_VIEW.name):
+        return "permission"
+    if for_interview and access.is_interviewer:
+        return "interviewer_assignment"
+    return None
+
+
 async def _follow_up_answers(
     db: AsyncSession,
     current_user: User,
@@ -2986,12 +2999,7 @@ async def _follow_up_answers(
     # the Interview page, which reads through the interview route: the
     # interviewer reads the answers they are interviewing about, and nothing
     # else the permission would open. The audit row records which applied.
-    if user_has_permission(current_user, SENSITIVE_ANSWERS_VIEW.name):
-        via: str | None = "permission"
-    elif for_interview and access.is_interviewer:
-        via = "interviewer_assignment"
-    else:
-        via = None
+    via = _sensitive_answer_grant(current_user, access, for_interview=for_interview)
     reveal = via is not None
     revealed = False
     for answer in result["answers"]:
@@ -3000,6 +3008,7 @@ async def _follow_up_answers(
                 revealed = True
             else:
                 answer["answer"] = None
+                answer["has_file"] = False
                 answer["withheld"] = True
     if revealed:
         # Same event the Forms module records for a reveal, so one audit
@@ -3068,6 +3077,70 @@ async def get_interview_follow_up_form_answers(
     """
     return await _follow_up_answers(
         db, current_user, access, prospect_id, request_id, for_interview=True
+    )
+
+
+@router.get(
+    "/prospects/{prospect_id}/interview/follow-up-forms/{request_id}"
+    "/answers/{field_id}/file"
+)
+async def download_interview_follow_up_file(
+    prospect_id: UUID,
+    request_id: UUID,
+    field_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+    access: ProspectAccess = Depends(require_prospect_access(Level.SEE)),
+):
+    """
+    Download a file or signature the applicant gave on a follow-up form. A
+    file given for a sensitive question follows the answers' own rule: a
+    ``sensitive_answers.view`` holder or the applicant's assigned interviewer,
+    audit-logged.
+
+    **Requires permission: prospective_members.view_all, or an assignment to this applicant as case manager or interviewer**
+    """
+    found = await FollowUpFormService(db).answer_file(
+        str(prospect_id),
+        str(request_id),
+        str(field_id),
+        str(current_user.organization_id),
+    )
+    if found is None:
+        raise HTTPException(status_code=404, detail="File not found")
+    answer, is_sensitive, submission = found
+    if is_sensitive:
+        via = _sensitive_answer_grant(current_user, access, for_interview=True)
+        if via is None:
+            raise HTTPException(
+                status_code=403,
+                detail="You do not have permission to view sensitive answers",
+            )
+        await log_audit_event(
+            db=db,
+            event_type="form_sensitive_answers_viewed",
+            event_category="forms",
+            severity="info",
+            event_data={
+                "form_id": str(submission.form_id),
+                "follow_up_request_id": str(request_id),
+                "prospect_id": str(prospect_id),
+                "field_id": str(field_id),
+                "via": via,
+                "screen": "interview",
+            },
+            user_id=str(current_user.id),
+            username=current_user.username,
+        )
+    # The applicant's record is the authority here, not the Form Uploads
+    # folder: an interviewer reads this application without forms.manage.
+    return await serve_document(
+        db,
+        answer["document_id"],
+        current_user,
+        name_parts=[original_stem(answer.get("file_name"))],
+        fallback="form-answer",
+        folder_rights=False,
     )
 
 

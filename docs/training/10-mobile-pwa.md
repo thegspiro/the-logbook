@@ -1138,7 +1138,7 @@ Forms work well on a phone:
 - Date and time fields use your phone's own pickers.
 - File uploads can use the camera or your photo library. An iPhone photo
   (HEIC) is accepted for training certificates and attachments, Documents,
-  event and minutes attachments, an applicant's documents, apparatus and
+  event and minutes attachments, form answers, an applicant's documents, apparatus and
   facility photos and finance receipts, and is kept as a JPEG named `.jpg`
   _(2026-12-09)_. A profile photo, an equipment-check photo, a Department
   Store picture or a suggestion screenshot does not take HEIC, so set
