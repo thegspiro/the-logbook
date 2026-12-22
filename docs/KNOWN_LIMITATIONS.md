@@ -1703,7 +1703,7 @@ the guide must be revisited when it is made.
   described it as working. It cannot be completed, it is Required by default,
   and it is still offered as a Quick Preset. The guides give the two ways
   round it.
-- **Signature and File Upload questions** (FORM2-4, built in #PR4N). Guide 07
+- **Signature and File Upload questions** (FORM2-4, built in #5572). Guide 07
   listed both as ordinary field types and its worked example had a driver sign
   with a finger. On the form's link both were plain text boxes, so any form
   with a Signature question collected typed text until then.
@@ -12277,7 +12277,7 @@ starter template includes a file question.
 answer) or stop offering file and signature questions. Raising the cap would
 put 10 MB answers in a JSON column.
 
-✅ **Owner decision 2026-12-16: store uploads and signatures as documents, with a link in the answer.** Built in #PR4N: each is filed in the **Form Uploads** folder, and a sensitive question's in a folder only `sensitive_answers.view` opens. A file or signature is not kept with a follow-up form's saved draft, and the outreach feedback screen shows its name only; open it from the form's submissions.
+✅ **Owner decision 2026-12-16: store uploads and signatures as documents, with a link in the answer.** Built in #5572: each is filed in the **Form Uploads** folder, and a sensitive question's in a folder only `sensitive_answers.view` opens. A file or signature is not kept with a follow-up form's saved draft, and the outreach feedback screen shows its name only; open it from the form's submissions.
 
 ### FORM2-5 — Answers are shown HTML-escaped
 
@@ -12290,7 +12290,7 @@ applicant's record.
 **The decision:** unescape answers where they are shown, or stop escaping at
 storage (the screens already escape on output) and migrate the stored answers.
 
-✅ **Owner decision 2026-12-16: stop escaping at storage and migrate the stored answers;** the screens already escape on output. Built in #PR4N.
+✅ **Owner decision 2026-12-16: stop escaping at storage and migrate the stored answers;** the screens already escape on output. Built in #5572.
 
 ### FORM2-6 — Starter templates create required choice questions with no choices
 
