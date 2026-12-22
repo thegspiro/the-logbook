@@ -620,8 +620,11 @@ Whoever entered an amendment does not get **Confirm** on it, but gets
 amendment is entered, everyone else who may confirm it is emailed (_"Budget
 amendment to confirm: {line} (+$X)"_, under the optional _Finance duties_ email
 kind), and **Finance > Budget amendments** lists every amendment waiting,
-across all lines, with **Confirm** and **Reject** on each. It is also on the
-line itself and in the year's open items at year-end.
+across all lines, with **Confirm** and **Reject** on each (only **Withdraw**
+on your own). Each row names its line, fiscal year, amount, approval and
+reason, so a budget reviewer who cannot open the line itself (without
+**finance.view**) confirms from there. It is also on the line itself and in
+the year's open items at year-end.
 
 ### Correcting a Mistaken Amendment
 

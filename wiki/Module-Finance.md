@@ -140,7 +140,8 @@ budget**, **Current budget** and the amendments.
   `finance.manage`, other than the officer who entered it — is **emailed**
   when one is entered (the optional _Finance duties_ email), and **Finance ›
   Budget amendments** lists every amendment waiting, across all lines, with
-  **Confirm** and **Reject** on each.
+  **Confirm** and **Reject** on each — except your own entry, which offers only
+  **Withdraw**, and a locked year's, which offers neither.
 - Once a year goes before the board — and throughout an active or closing year —
   a line's amount changes **only** through an amendment. Owner, station and
   notes stay editable.

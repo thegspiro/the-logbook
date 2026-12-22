@@ -18668,3 +18668,181 @@ stand-in server applies `FiscalYearAdoption`, `adopt_fiscal_year`,
 `fiscal_year_rows` does. Narration scored 1.00 on six lines and 0.94 on the
 refused line (the transcriber hears "taps"); the short runs 54 seconds with
 the end card.]**
+
+---
+
+## SHORT 8JC: Confirming a Budget Amendment
+
+**Length:** 49 seconds
+**Extracted From:** Standalone (the handbook's "Confirming an Amendment",
+Finance guide)
+**Audience:** Budget reviewers (the President, for example), treasurers and
+finance managers
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, as the Treasurer. **Finance > Budget amendments**,
+"Budget amendments awaiting confirmation": one row, **Hose & Nozzles**, FY
+2026, +$1,200.00, "Approved 12/16/2026 by Board vote 12/16", the reason, and
+"Entered by Alex Tester on Monday, December 21, 2026 at 4:10 PM".]**
+
+> "Budget amendments wait for a second officer before they move any money.
+> They're listed under Finance, Budget amendments."
+
+**[0:07 — SCREEN: The row offers **Withdraw** and no **Confirm** or
+**Reject**.]**
+
+> "The Treasurer entered this one, so it offers only Withdraw, for taking back
+> their own mistake."
+
+**[0:15 — SCREEN: Signed in as the President, the same queue: the row offers
+**Confirm** and **Reject**.]**
+
+> "A budget reviewer who didn't enter it, like the President, gets Confirm and
+> Reject."
+
+**[0:21 — SCREEN: Tap **Hose & Nozzles**; the line opens: "1 amendment is
+awaiting confirmation by a second officer and is not yet in these figures.",
+**Budgeted** $18,000; under **Amendments**, +$1,200.00 marked **Pending
+confirmation**.]**
+
+> "Open the line. The amendment is marked Pending confirmation, and the budget
+> hasn't moved yet."
+
+**[0:26 — SCREEN: The amendment's approval, reason and who entered it; tap
+**Confirm**.]**
+
+> "Check the amount and the approval against the minutes, then tap Confirm."
+
+**[0:33 — SCREEN: **Confirm amendment**: "This raises the line's budget by
+$1,200.00. Confirm only if it matches what Board vote 12/16 approved.", with
+**Not yet** and **Confirm amendment**. Tap **Confirm amendment**; the toast
+"Amendment confirmed".]**
+
+> "The note says how much it raises the line's budget. If that matches, tap
+> Confirm amendment."
+
+**[0:38 — SCREEN: **Original budget** $18,000.00, **Current budget**
+$19,200.00, **Amendments** +$1,200.00 (1); the amendment reads "Confirmed
+12/22/2026 by Jordan Avery", with no buttons left on it.]**
+
+> "The budget goes up at once, and the amendment reads Confirmed, with the date
+> and the President's name."
+
+**Production:** new footage, on a phone. The Treasurer holds `finance.view`
+and `finance.manage`; the President `finance.view` and `finance.budget_review`.
+The pages are `PendingAmendmentsPage` (`/finance/budget-amendments`, the
+**Budget amendments** item, shown to `finance.manage` and
+`finance.budget_review`) and `BudgetDetailPage` (`/finance/budgets/{id}`); the
+note is the `useConfirm` dialog both pages open. `GET
+/finance/budget-amendments/pending` (`list_pending_amendments`) lists pending
+rows oldest first with their line and fiscal year; `POST
+/finance/budgets/{id}/amendments/{amendment_id}/confirm` (`finance.budget_review`
+or `finance.manage`, no body) applies it through `confirm_budget_amendment`:
+pending only (409 once decided), `assert_different_person` refuses whoever
+entered it, refused in a locked year, then `amount_budgeted` rises by the
+amount. Both pages hide **Confirm** on the viewer's own entry and label
+Reject **Withdraw** there.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8jc-confirm-amendment`). The
+amendment was entered off camera the day before; the short opens on the
+queue rather than on the line, so the Treasurer's **Withdraw** and the
+President's **Confirm** are seen on the same row, and the officer switch is a
+cut after the Treasurer's queue has held. The President opens the line from
+the row's link and confirms there, as the handbook's steps do; the queue
+offers the same **Confirm**. The handbook section gained one sentence: the
+queue offers only **Withdraw** on your own entry, and each row names its line,
+year, amount, approval and reason, so a budget reviewer without
+**finance.view** — who cannot open the line — confirms from the queue.
+Asserted: both views of the queue row's buttons by their accessible names;
+the pending notice, the **Budgeted** figure and the badge before; the
+note, the toast and the figures after, word for word; exactly one write, the
+confirm POST with no body, made by the President; no GET is left unmocked.
+The stand-in server applies the rules above. Names and amounts are invented.
+Narration scored 1.00 on six lines and 0.92 on the opening line ("They're"
+heard as "They are"); the short runs 49 seconds with the end card.]**
+
+---
+
+## SHORT 8JD: Verifying a Completion Claim
+
+**Length:** 47 seconds
+**Extracted From:** Standalone (the handbook's "Verifying a Completion Claim
+(finance managers)" and "Getting Paid", Finance guide)
+**Audience:** Finance managers
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, as a finance manager who is not the member. An
+approved reimbursement request, "Hazardous materials technician course",
+badged **Approved**, **Requested by** Riley Quinlan, the school Brightwater
+Regional Fire School.]**
+
+> "A member has sent a completion claim for an approved course. As a finance
+> manager, open their reimbursement request."
+
+**[0:07 — SCREEN: **Completion**: "Claimed {date}; waiting for the finance
+office to verify it.", the answers **Passed the course** Yes, **Final exam
+score** 88, **Certificate date**, and the **Verify claim** and **Send back**
+buttons.]**
+
+> "Under Completion, check the answers they sent. They passed, with an exam
+> score and the date on the certificate."
+
+**[0:14 — SCREEN: **Files**: "Certificate date · {file}" marked
+**Completion proof**, with its download button and no remove button.]**
+
+> "Under Files, the certificate is marked Completion proof. Download it and
+> check that it matches."
+
+**[0:20 — SCREEN: Tap **Send back**: "Send this claim back?", "The member is
+emailed the reason and can fix their answers or proof, then claim again.",
+the **What needs fixing** box, **Keep it** and **Send back**. Tap **Keep
+it**.]**
+
+> "If something is wrong, Send back asks what needs fixing, and the member is
+> emailed. This one is fine, so keep it."
+
+**[0:27 — SCREEN: Tap **Verify claim**; the toast "Completion verified" and
+"Verified {date and time}." in place of the buttons.]**
+
+> "Tap the Verify claim button. It's offered only to a finance manager who
+> isn't the member and didn't send the claim."
+
+**[0:34 — SCREEN: **Payouts**: **Deposit**, once approved, to the vendor,
+**Paid** with its check number; **Balance**, once completion is verified, to
+the vendor, now **Ready to pay** with **Pay the vendor by check**. Back at the
+top, the request is still **Approved**.]**
+
+> "Completion now reads Verified. Under Payouts, the balance is ready to pay
+> the school by check. The request stays Approved until every stage is paid."
+
+**Production:** new footage, on a phone, as a finance manager
+(**finance.manage**; the member is someone else). The page is
+`ReimbursementRequestDetailPage` with `ReimbursementCompletionPanel` and
+`ReimbursementPayoutsPanel`. `POST
+/finance/reimbursement-requests/{id}/completion/verify` takes `{claimNumber}`
+and runs `verify_completion` through `_claimed` in
+`reimbursement_request_service.py`: a claim waiting, the claim number the page
+read (else _"This claim was sent again after you opened it. Reload the request
+and review the new claim"_), and a reviewer who is neither the member nor
+whoever sent the claim (`may_review_claim`; else _"Someone else must review a
+completion claim you made"_). `close_if_settled` makes the request **Paid**
+only once every stage is paid as well.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8jd-verify-completion`). The
+type pays the school in two stages: Deposit, 25% ($300), once approved,
+already paid by check, and Balance, 75% ($900), once completion is verified,
+so the stage that becomes payable is the finance manager's **Pay the vendor
+by check** rather than the member's **Claim this payment** (8IX shows that
+side); it is not pressed. The claim was sent by the member the evening
+before, with the certificate attached under **Certificate date**. **Send
+back** is opened and kept with **Keep it**, so nothing is sent back. The
+handbook section and `wiki/Module-Finance.md` match the code and were not
+changed. Asserted: exactly one write, `POST .../completion/verify` with
+exactly `{"claimNumber": 1}`; the claim line, the three answers, the proof's
+badge and missing remove button, the send-back dialog's title, message, field
+and buttons, the toast, the **Verified** line, both stages' wording and
+buttons and the **Approved** badge after; no GET is left unmocked. The
+stand-in server applies `_claimed`, `verify_completion`, `return_completion`,
+`stage_state`, `_payout_views` and `close_if_settled`. Names, the school and
+amounts are invented. Narration scored 1.00 on all six lines; the short runs
+47 seconds with the end card.]**

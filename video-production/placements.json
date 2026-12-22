@@ -4226,6 +4226,26 @@
       "heading": "## Next year's budget"
     }
   ],
+  "8jc-confirm-amendment": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Confirming an Amendment"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "### Changing a line's amount: amendments"
+    }
+  ],
+  "8jd-verify-completion": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Verifying a Completion Claim (finance managers)"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Reimbursement requests"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",
