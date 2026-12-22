@@ -219,6 +219,9 @@ step tied with a pending one is sent a link that is refused.
 
 ### Rules set by a settings administrator
 
+<!-- video: 8ht-two-approvers-vertical.mp4 -->
+<!-- /video -->
+
 Three cards at the top of **Approval Chains** are written through the
 organization settings, so only `settings.manage` can change them — the finance
 officers they bind cannot lift them:

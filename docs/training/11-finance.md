@@ -1079,6 +1079,9 @@ their own page_; open one to decide it.
 
 ### Large Requests Need Two Approvers
 
+<!-- video: 8ht-two-approvers-vertical.mp4 -->
+<!-- /video -->
+
 A department can require a **second approver** for large requests. At or above
 the amount it sets, a purchase request, check request, expense report or
 reimbursement request is
