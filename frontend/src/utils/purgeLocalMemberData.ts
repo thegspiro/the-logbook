@@ -30,9 +30,11 @@
  * temporary access token, and the in-memory API cache.
  *
  * We purge rather than keep, because on a shared terminal confidentiality wins
- * over convenience. To avoid destroying work silently, the purge first makes a
- * best-effort attempt to flush anything still queued (when online), and always
- * reports how many items were discarded so the UI can tell the member.
+ * over convenience. The purge itself sends nothing: queued items are deleted
+ * as they stand. Only unsent skills evaluations get a send attempt first, from
+ * useSkillsLogoutGuard before Logout reaches here. To avoid destroying work
+ * silently, the purge reports how many items were discarded so the sign-in
+ * page can tell the member.
  */
 
 import { blockDraftSaves, clearAllDrafts } from './shiftReportDrafts';

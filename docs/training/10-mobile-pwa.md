@@ -813,14 +813,15 @@ device.
 
 **If you have queued work, get back online and let it send before you sign
 out.** Anything still waiting is deleted. Unsent skills evaluations are the
-one exception that asks first: **Sign Out** tries to send them, and if it
-cannot, it warns you and offers **Stay signed in**. The app tells you what was
-lost: if signing out threw away unsent items, the sign-in page says how many,
+one exception that asks first: **Logout** (at the foot of the menu) tries to
+send them, and if it cannot, it warns you and offers **Stay signed in**. The
+app tells you what was lost: if signing out threw away unsent items, the
+sign-in page says how many, for a few seconds at the top of the screen,
 for example _"2 unsent items were cleared from this device at sign-out to
 protect your privacy on a shared computer. Re-enter them after signing back
 in."_
 
-The device is also cleared **without you selecting Sign Out**, and without
+The device is also cleared **without you selecting Logout**, and without
 that message, in two cases:
 
 - **Your session has expired** and The Logbook cannot renew it. The app

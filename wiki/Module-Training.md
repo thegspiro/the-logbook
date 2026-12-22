@@ -1284,7 +1284,7 @@ offline queue covers an evaluation run with **no connectivity at all** (see
   the save state, a "Submitted on this device" screen for a queued submission
   (no provisional score), a named toast when the server refuses one, and the
   pending count in the nav pill.
-- **Sign-out** — Sign Out sends what it can, then warns before the local purge
+- **Sign-out** — **Logout** sends what it can, then warns before the local purge
   deletes unsent evaluations. The idle timeout, an expired session and
   another member signing in keep them on the device for that examiner alone,
   for seven days; only they see or send them when they sign back in.
