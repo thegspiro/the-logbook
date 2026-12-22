@@ -1384,8 +1384,12 @@ class FinanceService:
 
         Submitted items still in approval, approved purchases not yet paid,
         approved expense reports not yet paid, approved checks not yet
-        issued, and reimbursement requests still awaiting a decision (an
-        approved one is a promise to pay later, not money in flight). Drafts
+        issued, and reimbursement requests awaiting a decision or approved
+        with a stage still unpaid (owner decision 2026-12-22: once the year
+        is locked, an approved one could be neither paid nor cancelled, and
+        its hold would stay). A request turns ``paid`` with its last stage, so
+        every approved one has a stage left; its amount here is what is left
+        to pay. Drafts
         are not open items: they moved no money, and once the year is locked
         nothing submits them.
 
@@ -1455,7 +1459,10 @@ class FinanceService:
                 ReimbursementRequest.request_number,
                 ReimbursementRequest.title,
                 ReimbursementRequest.total_amount,
-                (ReimbursementRequestStatus.PENDING_APPROVAL,),
+                (
+                    ReimbursementRequestStatus.PENDING_APPROVAL,
+                    ReimbursementRequestStatus.APPROVED,
+                ),
             ),
         )
         busy = (
@@ -1481,6 +1488,11 @@ class FinanceService:
                 )
                 .order_by(number)
             )
+            paid = (
+                await self._paid_stage_totals([row[0] for row in rows], org_id)
+                if model is ReimbursementRequest
+                else {}
+            )
             for row in rows:
                 items.append(
                     {
@@ -1489,7 +1501,7 @@ class FinanceService:
                         "number": row[1],
                         "description": row[2],
                         "status": getattr(row[3], "value", row[3]),
-                        "amount": row[4],
+                        "amount": row[4] - paid[row[0]] if row[0] in paid else row[4],
                         "blocks_lock": True,
                     }
                 )
@@ -1538,6 +1550,27 @@ class FinanceService:
             )
         items.extend(await self._outstanding_advance_items(fy.id, org_id))
         return items
+
+    async def _paid_stage_totals(
+        self, request_ids: list[str], org_id: str
+    ) -> dict[str, Decimal]:
+        """What the paid stages of each reimbursement request come to, for
+        those with one paid."""
+        if not request_ids:
+            return {}
+        rows = await self.db.execute(
+            select(
+                ReimbursementRequestPayout.request_id,
+                func.sum(ReimbursementRequestPayout.amount),
+            )
+            .where(
+                ReimbursementRequestPayout.organization_id == org_id,
+                ReimbursementRequestPayout.request_id.in_(request_ids),
+                ReimbursementRequestPayout.paid_at.is_not(None),
+            )
+            .group_by(ReimbursementRequestPayout.request_id)
+        )
+        return {str(request_id): Decimal(total) for request_id, total in rows.all()}
 
     async def _outstanding_advance_items(self, fy_id: str, org_id: str) -> list[dict]:
         """The year's issued advances not yet fully accounted for, oldest

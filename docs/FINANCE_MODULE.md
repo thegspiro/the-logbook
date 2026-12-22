@@ -788,8 +788,8 @@ takes (`finance.manage`), each audited. Migration `af92f1496c43`.
 - **Open items** (`GET /fiscal-years/{id}/open-items`): purchase requests
   `submitted`, `pending_approval`, `approved`, `ordered` or `received`;
   expense reports and check requests `submitted`, `pending_approval` or
-  `approved`; reimbursement requests `pending_approval` (an approved one is a
-  promise to pay later, not money in flight). Drafts are not open items — they
+  `approved`; reimbursement requests `pending_approval`, or `approved` with a
+  stage still unpaid _(2026-12-22)_, listed at what is left to pay. Drafts are not open items — they
   moved no money, and once the year is locked they can no longer be submitted.
   The lock reads them with NOWAIT locking reads, so a submission that
   committed while it waited for the year is seen, and a request being changed
@@ -1219,11 +1219,11 @@ the completion claim (2026-12-18), payouts (2026-12-19) and expiry
   - The migration's downgrade releases every approved request's hold before
     dropping the columns, leaving other holds on the line alone.
   - The line's activity lists a held request as `reimbursement_request`,
-    encumbered. An approved request does not hold the year's lock back (only
-    `pending_approval` is an open item), yet once the year is locked its
-    stages cannot be paid (`require_year_accepts` in the payout endpoints)
-    and a held one cannot be cancelled, so the hold stays. See "Not built
-    yet" under Payouts.
+    encumbered. An approved request is an open item, so it holds the year's
+    lock back until its last stage is paid or it is cancelled or lapses
+    _(2026-12-22)_: in a locked year its stages could not be paid
+    (`require_year_accepts` in the payout endpoints) nor a held one
+    cancelled.
 - **Completion claim** (`app/services/reimbursement_request_completion.py`,
   migration `243018e18e8f`; owner decisions 2026-12-16). A type's
   `completion_questions` are `[{label, kind: yes_no | number | date,
@@ -1297,8 +1297,7 @@ either}]`, up to ten, with unique labels and shares adding up to exactly 100. A 
     a payment that committed while they waited is seen.
   - Downgrade refuses once any stage is paid (see `docs/UPGRADING.md`).
   - Not built yet: stages placed on different fiscal years (every stage draws
-    on the request's own year), and an approved, unpaid request holding the
-    year's lock back.
+    on the request's own year).
 - **Expiry** (`app/services/reimbursement_request_expiry.py`, migration
   `6c1e0b7d2f94`; owner decisions 2026-12-16). A type's
   `completion_window_days` (null: never lapses) is added to the request's end
