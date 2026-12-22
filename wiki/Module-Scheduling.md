@@ -600,14 +600,20 @@ _(2026-11-21, #4531)_.
   a completion report against that program.
 - **Training seats** _(2026-12-10, #5120, #5131)_ — under **Make this a
   training shift**, an officer ticks **Driver/Operator training seat** and/or
-  **Officer training seat**. Each adds a **Driver/Operator (training)** or
-  **Officer (training)** seat beside the real one (`shifts.training_positions`;
-  the assignment is stored as `training:<seat>`). Only a member with an active
+  **Officer training seat**. Each adds a **Driving Candidate** or **Officer
+  Candidate** seat beside the real one, which then reads **Driver Trainer** or
+  **Officer Trainer** (`shifts.training_positions`; the assignment is stored as
+  `training:<seat>`). The **Create Shift** form can build one from the start.
+  The trainee takes a spare seat on the apparatus, or a crew seat the shift
+  manager gives up to them when there is none _(2026-12-22)_; if that seat is
+  held, the manager names who comes off the shift, and that member is
+  notified. Only a member with an active
   enrollment in a program for that seat may take it, and an officer's override
-  does not bypass that. A trainee does not count toward minimum staffing, the
-  crew total or the "positions filled" tally, and is never read as the shift's
-  driver or officer. **Move a crew member into a training seat** converts a
-  filled shift, adding a training seat if none is free. Any seat on the
+  does not bypass that. A trainee counts toward minimum staffing and the crew
+  total only in a crew seat they are cleared for themselves, and is never read
+  as the shift's driver or officer. **Move a crew member into a training seat** converts a
+  filled shift, adding a training seat if none is free; on a full apparatus
+  the member stays in the seat they ride in. Any seat on the
   crew, including the department's own, can take a training seat. From the
   moment a training seat is added _(2026-12-11, #5155; before, only while a
   trainee was aboard)_, only a member holding that seat's **trainer card** may
@@ -1319,9 +1325,9 @@ Operations — each linking into the schedule already filtered to what it
 counted. Each tile keeps its own horizon and filters, stored per member
 (`/scheduling/dashboard/widget-preferences`).
 
-A trainee in a training seat fills no crew seat on Open Slots or Future
-Coverage Gaps; Today's Staffing still counts them as on duty _(2026-12-11,
-SCH2-65)_.
+A trainee in a training seat fills a crew seat on Open Slots and Future
+Coverage Gaps only when they are cleared for the seat they use _(2026-12-22)_;
+Today's Staffing counts every trainee as on duty _(2026-12-11, SCH2-65)_.
 
 `GET /scheduling/dashboard/widgets` bounds its own window: a range that is
 inverted, or 93 days or longer, is a `422`. `station_id` and `platoon` are

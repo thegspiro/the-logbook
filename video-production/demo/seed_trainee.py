@@ -62,13 +62,39 @@ CLASSES = [
     ("Driver/Operator Class 3: Pump Theory", 10, 17),
     ("Driver/Operator Class 4: Hydraulics", 10, 24),
 ]
+#: The written exam, taken online: question, choices, the right one.
+EXAM = [
+    (
+        "Before backing the engine at a scene, what comes first?",
+        ("Post a spotter where you can see them", "Sound the horn once", "Back up slowly"),
+    ),
+    (
+        "You lose sight of your spotter while backing. What do you do?",
+        ("Stop until you can see them again", "Slow down", "Ask over the radio"),
+    ),
+    (
+        "What is a pump tested against each year?",
+        ("Its rated capacity", "The nearest hydrant", "The length of the hose bed"),
+    ),
+    (
+        "Water flows through 200 feet of hose. What does a longer line add?",
+        ("More friction loss", "Less friction loss", "Nothing"),
+    ),
+    (
+        "When may the engine move with a member standing on it?",
+        ("Never", "Below ten miles an hour", "Inside the station"),
+    ),
+]
 SATURDAYS = [(11, 7), (11, 14), (11, 21), (11, 28), (12, 12)]
 CREW = [
     (CAPTAIN, "officer"),
     (TRAINER, "driver"),
     ("sokafor", "firefighter"),
-    ("lnakamura", "firefighter"),
 ]
+#: Holds the other firefighter's seat on the last Saturday, when nobody is training.
+FOURTH = ("lnakamura", "firefighter")
+#: Engine 2 has four seats and no more, so a trainee uses one of the crew's.
+SEATS = ["officer", "driver", "firefighter", "firefighter"]
 #: The training shifts after the first, which is on camera: day, calls by type,
 #: rating, what the captain wrote.
 LATER_SHIFTS = [
@@ -242,7 +268,7 @@ class Seeder:
                 "make": "Pierce",
                 "model": "Enforcer",
                 "primaryStationId": station["id"],
-                "seatingCapacity": 6,
+                "seatingCapacity": len(SEATS),
                 "minStaffing": 4,
             },
         )
@@ -280,6 +306,44 @@ class Seeder:
                     "requirement_id": classes["requirement_id"],
                 },
             )
+        self.exam(officer, rows)
+
+    def exam(self, officer: Api, rows: list) -> None:
+        """The knowledge test whose score completes the Written Exam."""
+        test = officer.post(
+            "/training/knowledge-tests",
+            {
+                "name": "Driver/Operator Written Exam",
+                "description": "Road laws, pump theory and hydraulics.",
+                "requirement_ids": [
+                    next(
+                        r["requirement_id"]
+                        for r in rows
+                        if r["requirement"]["name"] == "Written Exam"
+                    )
+                ],
+                "passing_score": 80,
+                "time_limit_minutes": 30,
+                "shuffle_questions": False,
+            },
+        )
+        for order, (prompt, choices) in enumerate(EXAM):
+            officer.post(
+                f"/training/knowledge-tests/{test['id']}/questions",
+                {
+                    "prompt": prompt,
+                    "question_type": "single_choice",
+                    "sort_order": order,
+                    # The right answer is not always the first on the page.
+                    "options": [
+                        {"text": text, "correct": text == choices[0]}
+                        for text in choices[order % 3 :] + choices[: order % 3]
+                    ],
+                },
+            )
+        officer.call(
+            "PATCH", f"/training/knowledge-tests/{test['id']}", {"status": "published"}
+        )
 
     def classes(self) -> None:
         """The first three are finalized; the fourth is, on camera."""
@@ -303,8 +367,9 @@ class Seeder:
     def shifts(self) -> None:
         """Engine 2's Saturdays: four to train on, and one to drive.
 
-        Casey drives the first four. The last has its driver's seat open, for
-        whoever has earned it by then.
+        Casey drives the first four, which leave a firefighter's seat open for
+        a trainee to use. The last has its driver's seat open, for whoever has
+        earned it by then.
         """
         captain = self.sign_in(CAPTAIN)
         for month, day in SATURDAYS:
@@ -318,16 +383,17 @@ class Seeder:
                     "shift_officer_id": self.users[CAPTAIN],
                     "positions": [
                         {"position": seat, "required": True}
-                        for seat in ("officer", "driver", "firefighter", "firefighter")
+                        for seat in SEATS
                     ],
                     "min_staffing": 4,
                 },
             )
-            for username, seat in CREW:
+            last = (month, day) == SATURDAYS[-1]
+            for username, seat in CREW + ([FOURTH] if last else []):
                 # Making the captain the shift officer seated them already.
                 if username == CAPTAIN:
                     continue
-                if username == TRAINER and (month, day) == SATURDAYS[-1]:
+                if username == TRAINER and last:
                     continue
                 captain.post(
                     f"/scheduling/shifts/{shift['id']}/assignments",
@@ -364,7 +430,11 @@ class Seeder:
             captain.call(
                 "PUT",
                 f"/scheduling/shifts/{shift}/training-seats",
-                {"positions": ["driver"]},
+                {
+                    "positions": [
+                        {"position": "driver", "in_place_of": "firefighter"}
+                    ]
+                },
             )
             trainee.post(
                 f"/scheduling/shifts/{shift}/signup", {"position": "training:driver"}

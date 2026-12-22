@@ -24,6 +24,8 @@ export interface ShiftCreate {
   min_staffing?: number | undefined;
   notes?: string | undefined;
   activities?: unknown;
+  /** Set to build the shift as a training shift from the start. */
+  training_positions?: Array<{ position: string; in_place_of?: string }> | undefined;
 }
 
 export interface ShiftUpdate {

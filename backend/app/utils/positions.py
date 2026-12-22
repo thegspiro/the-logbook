@@ -115,7 +115,7 @@ POSITION_LABELS = {
 }
 
 
-# A training seat is an extra seat beside a real one, for a member still in the
+# A training seat stands beside a real one, for a member still in the
 # program that leads to it (owner decision, 2026-12-10): a driver candidate
 # rides in "training:driver" while a qualified driver holds "driver". The
 # trainee is stored under this distinct token, not under the seat they are
@@ -153,9 +153,11 @@ def normalize_training_positions(positions: Any) -> List[Dict[str, str]]:
     """``shifts.training_positions`` in its one stored shape (Pitfall #20).
 
     ``[{"position": "driver"}]`` — one entry per training seat, naming the seat
-    it trains for, never the ``training:`` token. Accepts bare names, dicts
-    and parsed request models; anything else, a blank name, or a training
-    token (there is no training seat for a training seat) is dropped.
+    it trains for, never the ``training:`` token. ``in_place_of`` is present
+    when the trainee rides in one of the crew's seats, and names that seat; an
+    entry without it is a spare seat on the apparatus. Accepts bare names,
+    dicts and parsed request models; anything else, a blank name, or a
+    training token (there is no training seat for a training seat) is dropped.
     """
     if not isinstance(positions, list):
         return []
@@ -167,9 +169,63 @@ def normalize_training_positions(positions: Any) -> List[Dict[str, str]]:
         if not isinstance(raw, str):
             continue
         name = canonical_position(raw)
-        if name and not training_seat_base(name):
-            seats.append({"position": name})
+        if not name or training_seat_base(name):
+            continue
+        seat = {"position": name}
+        given_up = entry.get("in_place_of") if isinstance(entry, dict) else None
+        if isinstance(given_up, str) and canonical_position(given_up):
+            seat["in_place_of"] = canonical_position(given_up)
+        seats.append(seat)
     return seats
+
+
+def given_up_seats(
+    training_positions: Any, slots: List[Dict[str, Any]]
+) -> List[Optional[str]]:
+    """The crew seat each training seat uses, in stored order; None for a spare.
+
+    ``slots`` is the shift's crew seats. A seat the shift no longer lists (its
+    positions were edited afterwards) is not one the trainee can be using, so
+    that entry reads as a spare seat.
+    """
+    left: Dict[str, int] = {}
+    for slot in slots:
+        name = str(slot.get("position") or "").strip().casefold()
+        left[name] = left.get(name, 0) + 1
+    seats: List[Optional[str]] = []
+    for entry in normalize_training_positions(training_positions):
+        used = entry.get("in_place_of")
+        if used and left.get(used.casefold(), 0) > 0:
+            left[used.casefold()] -= 1
+            seats.append(used)
+        else:
+            seats.append(None)
+    return seats
+
+
+def crew_slots_left(
+    slots: List[Dict[str, Any]], training_positions: Any
+) -> List[Dict[str, Any]]:
+    """The crew seats a crew member can still sit in.
+
+    The shift's seats less the ones its training seats use. Of several seats
+    with one name, one the shift does not require is used first.
+    """
+    left = list(slots)
+    for name in given_up_seats(training_positions, slots):
+        if name is None:
+            continue
+        matching = [
+            slot
+            for slot in left
+            if str(slot.get("position") or "").strip().casefold() == name.casefold()
+        ]
+        used = next(
+            (slot for slot in matching if not slot.get("required", True)),
+            matching[-1],
+        )
+        left = [slot for slot in left if slot is not used]
+    return left
 
 
 def training_seat_tokens(positions: Any) -> List[str]:
@@ -219,7 +275,11 @@ def position_label(name: Any, custom_labels: Optional[Mapping[str, str]] = None)
         return ""
     trained_seat = training_seat_base(token)
     if trained_seat:
-        return f"{position_label(trained_seat, custom_labels)} (training)"
+        # The department's words for the pair (owner decision, 2026-12-22):
+        # a Driving Candidate beside a Driver Trainer.
+        if canonical_position(trained_seat) == "driver":
+            return "Driving Candidate"
+        return f"{position_label(trained_seat, custom_labels)} Candidate"
     canonical = canonical_position(token)
     if custom_labels:
         chosen = custom_labels.get(canonical.casefold())

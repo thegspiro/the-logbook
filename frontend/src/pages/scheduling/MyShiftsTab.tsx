@@ -32,7 +32,6 @@ import { formatHours } from '../../utils/hoursFormatting';
 import { ASSIGNMENT_STATUS_COLORS, AssignmentStatus } from '../../constants/enums';
 import { useAuthStore } from '../../stores/authStore';
 import { useSchedulingStore } from '../../modules/scheduling/store/schedulingStore';
-import { SeatName } from '../../modules/scheduling/components/SeatName';
 import { positionLabel } from '../../modules/scheduling/utils/positionLabels';
 import OutreachTag from '../../modules/scheduling/components/OutreachTag';
 import { outreachTitle } from '../../modules/scheduling/utils/shiftBoard';
@@ -673,9 +672,7 @@ export const MyShiftsTab: React.FC<MyShiftsTabProps> = ({ onViewShift, refreshKe
                                 {assignment.outreach_role_label ? (
                                   `Role: ${assignment.outreach_role_label}`
                                 ) : (
-                                  <>
-                                    Position: <SeatName position={assignment.position} />
-                                  </>
+                                  <>Position: {positionLabel(assignment.position)}</>
                                 )}
                               </p>
                               <span

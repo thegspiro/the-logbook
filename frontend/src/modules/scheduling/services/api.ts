@@ -93,6 +93,13 @@ export interface ShiftRosterSeat {
   outreach_role_label?: string | null;
   status?: string | null;
   is_training?: boolean;
+  /** A trainee's own: the crew seat they ride in, or null in a spare one. */
+  crew_seat?: string | null;
+  /**
+   * Whether this member is counted in the crew. False for a trainee who is
+   * not cleared for the crew seat they ride in. Decided by the server.
+   */
+  counts_as_crew?: boolean;
 }
 
 /** One role on a community-outreach signup sheet, and how full it is. */
@@ -112,9 +119,17 @@ export interface OutreachRoleSlot {
   essential?: boolean;
 }
 
+/** A training seat to put on a shift, as the API takes it. */
+export interface TrainingSeatRequest {
+  /** The seat it trains for. */
+  position: string;
+  /** The crew seat the trainee rides in. Left out to use a spare seat. */
+  in_place_of?: string;
+}
+
 /**
- * One training seat on a training shift: an extra seat beside one of the
- * crew's, for a member still in the program that leads to it.
+ * One training seat on a training shift, beside one of the crew's, for a
+ * member still in the program that leads to it.
  */
 export interface TrainingSeat {
   /** The seat it trains for, e.g. `driver`. */
@@ -125,6 +140,8 @@ export interface TrainingSeat {
    * so no screen composes it.
    */
   seat: string;
+  /** The crew seat the trainee rides in, or null when they use a spare one. */
+  in_place_of?: string | null;
   /**
    * The department has named a trainer card for this seat
    * (`trainerQualifications` in the shift settings) and nobody holding it is
@@ -156,8 +173,13 @@ export interface ShiftRecord {
   platoon?: string | null;
   positions?: PositionSlot[] | null;
   apparatus_positions?: PositionSlot[] | null;
-  /** The extra seats that make this a training shift. Absent or empty otherwise. */
+  /** The training seats that make this a training shift. Absent or empty otherwise. */
   training_positions?: TrainingSeat[];
+  /**
+   * Seats on the apparatus used by neither crew nor trainee. Null when nothing
+   * says how many people it carries, so there is no limit.
+   */
+  spare_seats?: number | null;
   min_staffing?: number | null;
   station_id?: string;
   shift_officer_id?: string;
@@ -668,6 +690,8 @@ export interface ApparatusOption {
   source: 'apparatus' | 'basic' | 'default';
   positions?: PositionSlot[];
   min_staffing?: number;
+  /** Seats in the vehicle, where the apparatus record states it. */
+  seating_capacity?: number | null;
 }
 
 /** An apparatus option a shift can actually be put on: a real vehicle, not a type placeholder. */
@@ -1606,15 +1630,24 @@ export const schedulingService = {
   /**
    * Set the training seats a shift carries — the whole list, one entry per
    * seat, each naming the seat it trains for. An empty list makes the shift an
-   * ordinary one again.
+   * ordinary one again. `removeAssignmentId` is the member who comes off the
+   * shift when the seat a trainee will use is taken.
    */
-  async setTrainingSeats(shiftId: string, positions: string[]): Promise<ShiftRecord> {
-    const response = await api.put<ShiftRecord>(`/scheduling/shifts/${shiftId}/training-seats`, { positions });
+  async setTrainingSeats(
+    shiftId: string,
+    positions: TrainingSeatRequest[],
+    removeAssignmentId?: string
+  ): Promise<ShiftRecord> {
+    const response = await api.put<ShiftRecord>(`/scheduling/shifts/${shiftId}/training-seats`, {
+      positions,
+      ...(removeAssignmentId ? { remove_assignment_id: removeAssignmentId } : {}),
+    });
     return normalizeShift(response.data);
   },
   /**
    * Move a member already on a shift into the training seat for `position`,
-   * adding that seat if the shift has no free one. The seat they held opens.
+   * adding that seat if the shift has no free one. On a full apparatus they
+   * keep the seat they ride in; otherwise it opens.
    */
   async moveToTrainingSeat(assignmentId: string, position: string): Promise<Assignment> {
     const response = await api.post<Assignment>(`/scheduling/assignments/${assignmentId}/move-to-training`, {

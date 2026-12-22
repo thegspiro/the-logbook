@@ -42,6 +42,15 @@ const SIGN_UP = '2026-11-02T19:00';
 const SHIFT_OVER = '2026-11-07T19:10';
 const ROAD_TEST = '2026-12-05T10:00';
 
+/** The right answers to the exam in demo/seed_trainee.py, in the order asked. */
+const ANSWERS = [
+  'Post a spotter where you can see them',
+  'Stop until you can see them again',
+  'Its rated capacity',
+  'More friction loss',
+  'Never',
+];
+
 /** The instant of a New York wall-clock time; standard time begins November 1. */
 const instant = (wall: string) => new Date(`${wall}:00${wall < '2026-11-01' ? '-04:00' : '-05:00'}`);
 
@@ -166,23 +175,64 @@ test('training pipelines: a trainee’s journey', async ({ page }) => {
       },
       async () => {
         await cut(EXAM, TRAINING_OFFICER);
-        await enrollments();
+        await open('/training/admin?page=evaluations&tab=knowledge-tests');
+        await page.getByText('Counts toward: Written Exam').waitFor();
+        await settle(page);
       }
     );
-    await shot('exam', async () => {
-      await beat(3.5);
-      await tap(page, page.getByRole('button', { name: 'Manage progress for Jamie Ortiz' }));
-      await progress.getByText('Driver/Operator Classes').waitFor();
-      await beat(4);
-      const exam = requirement('Written Exam');
-      await type(exam.getByRole('spinbutton'), '88');
-      await beat(0.5);
-      await tap(page, exam.getByRole('button', { name: 'Record' }));
-      await progress.getByText('Current phase: Training Shifts').waitFor();
+
+    const settings = page.getByRole('dialog');
+    await shot(
+      'link',
+      async () => {
+        await beat(2);
+        await tap(page, page.getByRole('button', { name: 'Settings', exact: true }));
+        const link = settings.getByRole('checkbox', { name: /^Written Exam/ });
+        await link.waitFor();
+        await beat(1);
+        await centre(page, link);
+      },
+      async () => {
+        await cut(EXAM, TRAINEE);
+        await open('/training/knowledge-tests');
+        await page.getByRole('button', { name: 'Start' }).waitFor();
+      }
+    );
+    const submit = page.getByRole('button', { name: 'Submit answers' });
+    await shot('start', async () => {
+      await beat(2.2);
+      await tap(page, page.getByRole('button', { name: 'Start' }));
+      await submit.waitFor();
+      await settle(page);
+    });
+    await shot('answers', async () => {
+      for (const answer of ANSWERS) {
+        const choice = page.getByRole('radio', { name: answer });
+        await centre(page, choice);
+        // Each answer is a write, and a replay counts writes.
+        const saved = page.waitForResponse((r) => r.request().method() === 'PUT' && r.url().includes('/answers'));
+        await tap(page, choice);
+        await saved;
+      }
     });
     await shot(
+      'graded',
+      async () => {
+        await tap(page, submit);
+        await tap(page, page.getByRole('button', { name: 'Submit', exact: true }));
+        await page.getByText('100%').first().waitFor();
+      },
+      async () => {
+        await program();
+        await centre(page, page.getByText('Written Exam', { exact: true }));
+      }
+    );
+    await shot(
       'moved',
-      async () => undefined,
+      async () => {
+        await beat(5);
+        await centre(page, phase('Phase 2'));
+      },
       async () => {
         await cut(SIGN_UP, CAPTAIN);
         await saturday('2026-11-07');
@@ -196,30 +246,46 @@ test('training pipelines: a trainee’s journey', async ({ page }) => {
       await box.waitFor();
       await settle(page);
       await centre(page, box);
-      await beat(2);
+      await beat(3);
       await tap(page, box);
-      await shiftDetails.getByText('Driver/Operator trainer: Casey Morgan').waitFor();
+      await shiftDetails.getByLabel('The trainee uses').waitFor();
     });
     await shot(
-      'beside',
+      'giveup',
+      async () => {
+        const used = shiftDetails.getByLabel('The trainee uses');
+        await beat(3);
+        await used.focus();
+        await used.selectOption({ label: 'Firefighter' });
+        await beat(3);
+        await tap(page, shiftDetails.getByRole('button', { name: 'Add the training seat' }));
+        await shiftDetails.getByText('Driver/Operator trainer: Casey Morgan').waitFor();
+      },
+      () => saturday('2026-11-07')
+    );
+    await shot(
+      'board',
       async () => undefined,
       async () => {
         await cut(SIGN_UP, TRAINEE);
         await saturday('2026-11-07');
-        await page.getByRole('button', { name: 'Shift details' }).click();
-        const offer = shiftDetails.getByRole('button', { name: 'Sign myself up as Driver/Operator (training)' });
-        await offer.waitFor();
-        await settle(page);
-        await centre(page, offer);
       }
     );
     await shot(
       'signup',
       async () => {
-        await beat(6);
-        await tap(page, shiftDetails.getByRole('button', { name: 'Sign myself up as Driver/Operator (training)' }));
-        await shiftDetails.getByText('Jamie Ortiz').waitFor();
+        await beat(5);
+        await tap(page, page.getByRole('button', { name: 'Take the Driving Candidate seat on this shift' }));
+        await page.getByText('Seat claimed.').waitFor();
       },
+      async () => {
+        await cut(SIGN_UP, CAPTAIN);
+        await saturday('2026-11-07');
+      }
+    );
+    await shot(
+      'aboard',
+      async () => undefined,
       async () => {
         await cut(SHIFT_OVER, CAPTAIN, 'first-shift');
         await saturday('2026-11-07');

@@ -54,6 +54,33 @@ The historical import brings in past business meetings for voting eligibility
   duplicate. Raised by review on #5484; the owner accepted it rather than store
   every row's start with each meeting.
 
+## Owner Decisions of 2026-12-22 — A Trainee's Seat on the Apparatus
+
+Until 2026-12-22 a training seat was always one more seat, so a four-seat
+engine could carry five people. The guide is
+[Training shifts](./training/03-scheduling.md#training-shifts-a-training-seat-for-the-driver-or-officer).
+
+- **Nobody rides without a seat.** A trainee uses a spare seat on the
+  apparatus first. When there is none, the shift manager chooses which crew
+  seat becomes the training seat. If that seat is held, they also name the
+  member who comes off the shift, and that member is notified.
+- **A trainee counts toward the crew only if they are cleared for the seat
+  they use.** A qualified firefighter learning to drive still counts as that
+  firefighter. This replaces the 2026-12-10 rule that a trainee never counts.
+- **A shift can be built as a training shift.** It reads Officer, Driver
+  Trainer, Driving Candidate, Firefighter, with an EMT in place of the
+  firefighter on an ambulance.
+
+**Limits that remain:**
+
+- An apparatus that states neither a **Seating Capacity** nor crew positions
+  has no limit to hold a shift to.
+- Outside a training shift, an officer can still assign more people than the
+  apparatus seats when the shift names no positions. That was already the case
+  and is deliberate: see `enforce_capacity` in `scheduling_service.py`.
+- Shift templates and patterns do not carry a training seat, so shifts they
+  generate are made into training shifts one at a time.
+
 ## Owner Decisions of 2026-12-20 — Covering a Grant Overrun
 
 Described in [FINANCE_MODULE.md](./FINANCE_MODULE.md#covering-a-grant-overrun-2026-12-20).

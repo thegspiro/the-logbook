@@ -146,23 +146,25 @@ that require confirmation. Narration only — the callout still works.]**
 
 **[SCREEN: A shift's details panel, Training seats section: Make this a
 training shift with Driver/Operator training seat ticked, a driver candidate
-in the Driver/Operator (training) seat, and Driver/Operator trainer: with the
+in the Driving Candidate seat, and Driver/Operator trainer: with the
 trainer's name under them.]**
 
 > "For a driver or officer candidate, put them on a **training shift**. Open the
 > shift, tick **Driver/Operator training seat** under **Make this a training
-> shift**, and the candidate gets a seat of their own beside the real driver —
-> who should be one of your designated driver trainers. Only a member enrolled
+> shift**, and the candidate rides beside the real driver — who should be one
+> of your designated driver trainers. If the engine has no spare seat, you
+> choose which crew seat the candidate uses. Only a member enrolled
 > in that program can take it, their program rides with the seat, and at
-> close-out their report is drafted against it. They don't count toward the
-> crew."
+> close-out their report is drafted against it. They count toward the crew
+> only if they're already cleared for the seat they use."
 
 **[PRODUCTION NOTE — 2026-12-11. New beat, about 25 seconds; re-time Chapter 3.
 Training seats are #5120, the designated trainer #5131. The demo trainer needs
 the Driver Trainer qualification on their profile, or the panel shows the
 amber "Driver/Operator trainer needed." note instead — film that too if the
-take wants it. The marker reads "(training)" in lower case everywhere since
-#5139; do not use footage showing "(Training)". Details:
+take wants it. Since 2026-12-22 the seats read **Driver Trainer** and
+**Driving Candidate**; do not use footage showing "(training)", or a trainee
+as a fifth person on a four-seat engine. Details:
 docs/training/03-scheduling.md, "Training shifts".]**
 
 **[PRODUCTION NOTE — 2026-12-12. Re-shoot check for the beat above (#5155).
@@ -515,7 +517,7 @@ phase two.]**
 ### CLASSES COUNT FIRST
 
 **[SCREEN: The fourth class in Events, then its attendance finalized; then the
-program's Enrollments tab and Jamie's progress.]**
+exam's settings, Jamie taking it, and Jamie's program page.]**
 
 > "The fourth class has just ended. Avery Whitfield, the training officer,
 > opens it in Events and finalizes the attendance."
@@ -523,27 +525,46 @@ program's Enrollments tab and Jamie's progress.]**
 > "The class was linked to the program when it was scheduled, so everyone who
 > attended gets their four hours. That makes sixteen."
 
-> "The exam comes a few days later. On the program's Enrollments tab, Avery
-> opens Jamie's progress. The classes are already complete, so Avery types the
-> exam score, eighty-eight, and records it."
+> "The written exam is a knowledge test, taken online. Avery built it earlier,
+> and under Counts toward requirements, picked the Written Exam in Jamie's
+> program. That one link is what carries the score over."
 
-> "Eighty is a pass. That finishes phase one, and Jamie moves on to Training
-> Shifts automatically."
+> "Jamie opens Knowledge Tests, under Training, and starts the exam."
+
+> "Jamie answers the questions, and presses Submit."
+
+> "The Logbook grades it on the spot. A hundred percent, and eighty was enough
+> to pass."
+
+> "And the score is already in Jamie's program. Nobody typed it in. Phase one is
+> finished, and Jamie moves on to Training Shifts automatically. If your exam is
+> on paper, a training officer can enter the score instead."
 
 ### A SEAT ON THE ENGINE
 
-**[SCREEN: Saturday's shift on Engine 2: the captain ticks the training seat,
-then Jamie signs up for it.]**
+**[SCREEN: Saturday's shift on Engine 2: the captain ticks the training seat and
+picks the seat it uses; the schedule's list of seats; then Jamie signs up from
+that list and appears in it.]**
 
 > "Now for the schedule. Captain Robin Castillo opens Saturday's shift on
-> Engine 2. Under Training seats, Robin ticks Driver Operator training seat."
+> Engine 2. The engine has four seats, and Robin wants Jamie in one of them, so
+> Robin ticks Driver Operator training seat."
 
-> "That adds an extra seat, beside the driver. Casey Morgan, a driver trainer,
-> stays in the real one. A trainee is never counted toward the crew."
+> "There's no spare seat on Engine 2, so The Logbook asks which seat the trainee
+> will use. Robin picks the open firefighter seat. If somebody were already in
+> it, Robin would choose who comes off the shift."
 
-> "On Jamie's screen, the same shift now offers that seat, because Jamie is
-> enrolled in the program for it. One press on Sign up, and Jamie is riding on
-> Saturday."
+> "Now the schedule reads Officer, Driver Trainer, Driving Candidate, and
+> Firefighter. That's still four seats. Casey Morgan, a driver trainer, stays at
+> the wheel."
+
+> "On Jamie's screen, that seat is open, because Jamie is enrolled in the
+> program for it. One press, and Jamie is on the schedule with the rest of the
+> crew."
+
+> "Four seats, and four people. Jamie is already cleared as a firefighter, so
+> Jamie counts toward the crew. A trainee who isn't cleared for the seat they
+> use doesn't count."
 
 ### THE SHIFT IS WORKED
 
@@ -612,6 +633,11 @@ phase, then the road test.]**
   requirement in the member's program, in any phase, not only the current one.
   A trainee who rides early keeps the credit. The narration says what each
   phase asks for, and never that a shift is refused before its phase.
+- An online test's score reaches the program by itself only when the test's
+  **Counts toward requirements** names that requirement and nothing in the test
+  waits for an officer to grade it.
+- A trainee uses a spare seat first. With none, the captain picks one of the
+  crew's, so the shift never holds more people than the engine has seats.
 - A report counts on approval only where **report review** is on in the training
   settings; it is off by default, and a report then counts when submitted.
 - Only an officer who may file trainee reports can be the evaluator, so the

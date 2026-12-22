@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.training import AssignmentStatus, Shift, ShiftAssignment, ShiftStatus
 from app.models.user import Organization
+from app.services.scheduling_service import SchedulingService
 from app.utils.positions import normalize_stored_positions, training_seat_tokens
 
 MAX_WIDGET_WINDOW_DAYS = 93
@@ -110,19 +111,25 @@ class SchedulingWidgetService:
                 and shift.activities.get("shift_type") == shift_type
             ]
         shift_ids = [shift.id for shift in shifts]
+        on_shifts: list[ShiftAssignment] = []
         assignments: list[ShiftAssignment] = []
         if shift_ids:
             assignment_query = select(ShiftAssignment).where(
                 ShiftAssignment.organization_id == organization_id,
                 ShiftAssignment.shift_id.in_(shift_ids),
             )
-            if position:
-                assignment_query = assignment_query.where(
-                    ShiftAssignment.position == position
+            on_shifts = list(
+                (
+                    await self.db.execute(
+                        assignment_query.order_by(ShiftAssignment.created_at)
+                    )
                 )
-            assignments = list(
-                (await self.db.execute(assignment_query)).scalars().all()
+                .scalars()
+                .all()
             )
+            assignments = [
+                item for item in on_shifts if not position or item.position == position
+            ]
 
         by_shift = Counter(
             str(item.shift_id)
@@ -136,16 +143,25 @@ class SchedulingWidgetService:
             if _as_utc(shift.start_time) < today_end
             and _as_utc(shift.end_time or shift.start_time) > today_start
         )
-        # A trainee in a training seat rides beside the crew and fills none of
-        # its seats, so the gap figures count crew only, as the shift list,
-        # calendar and coverage report do (SCH2-65). today_staffing above is a
-        # headcount of who is on duty and keeps them.
+        # The gap figures count crew only, as the shift list, calendar and
+        # coverage report do (SCH2-65): a trainee is crew when they are cleared
+        # for the crew seat they ride in. today_staffing above is a headcount
+        # of who is on duty and keeps every trainee.
         shift_by_id = {str(shift.id): shift for shift in shifts}
+        filling = await SchedulingService(self.db).trainee_crew_seats(
+            organization_id,
+            shifts,
+            [a for a in on_shifts if a.assignment_status in ACTIVE_ASSIGNMENTS],
+        )
         crew_by_shift = Counter(
             str(item.shift_id)
-            for item in assignments
+            for item in on_shifts
             if item.assignment_status in ACTIVE_ASSIGNMENTS
-            and not _is_trainee(shift_by_id.get(str(item.shift_id)), item)
+            and (not position or filling.get(str(item.id), item.position) == position)
+            and (
+                str(item.id) in filling
+                or not _is_trainee(shift_by_id.get(str(item.shift_id)), item)
+            )
         )
         gaps = 0
         open_slots = 0

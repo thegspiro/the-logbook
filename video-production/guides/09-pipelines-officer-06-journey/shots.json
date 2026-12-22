@@ -38,26 +38,49 @@
       "say": "The class was linked to the program when it was scheduled, so everyone who attended gets their four hours. That makes sixteen."
     },
     {
-      "id": "exam",
-      "say": "The exam comes a few days later. On the program's Enrollments tab, Avery opens Jamie's progress. The classes are already complete, so Avery types the exam score, eighty-eight, and records it."
+      "id": "link",
+      "section": "An online exam",
+      "say": "The written exam is a knowledge test, taken online. Avery built it earlier, and under Counts toward requirements, picked the Written Exam in Jamie's program. That one link is what carries the score over."
+    },
+    {
+      "id": "start",
+      "say": "Jamie opens Knowledge Tests, under Training, and starts the exam."
+    },
+    {
+      "id": "answers",
+      "say": "Jamie answers the questions, and presses Submit."
+    },
+    {
+      "id": "graded",
+      "say": "The Logbook grades it on the spot. A hundred percent, and eighty was enough to pass."
     },
     {
       "id": "moved",
-      "say": "Eighty is a pass. That finishes phase one, and Jamie moves on to Training Shifts automatically."
+      "say": "And the score is already in Jamie's program. Nobody typed it in. Phase one is finished, and Jamie moves on to Training Shifts automatically. If your exam is on paper, a training officer can enter the score instead."
     },
     {
       "id": "seat",
       "section": "A seat on the engine",
-      "say": "Now for the schedule. Captain Robin Castillo opens Saturday's shift on Engine 2. Under Training seats, Robin ticks Driver Operator training seat.",
-      "speak": "Now for the sked-yool. Captain Robin Castillo opens Saturday's shift on Engine 2. Under Training seats, Robin ticks Driver Operator training seat."
+      "say": "Now for the schedule. Captain Robin Castillo opens Saturday's shift on Engine 2. The engine has four seats, and Robin wants Jamie in one of them, so Robin ticks Driver Operator training seat.",
+      "speak": "Now for the sked-yool. Captain Robin Castillo opens Saturday's shift on Engine 2. The engine has four seats, and Robin wants Jamie in one of them, so Robin ticks Driver Operator training seat."
     },
     {
-      "id": "beside",
-      "say": "That adds an extra seat, beside the driver. Casey Morgan, a driver trainer, stays in the real one. A trainee is never counted toward the crew."
+      "id": "giveup",
+      "say": "There's no spare seat on Engine 2, so The Logbook asks which seat the trainee will use. Robin picks the open firefighter seat. If somebody were already in it, Robin would choose who comes off the shift."
+    },
+    {
+      "id": "board",
+      "say": "Now the schedule reads Officer, Driver Trainer, Driving Candidate, and Firefighter. That's still four seats. Casey Morgan, a driver trainer, stays at the wheel.",
+      "speak": "Now the sked-yool reads Officer, Driver Trainer, Driving Candidate, and Firefighter. That's still four seats. Casey Morgan, a driver trainer, stays at the wheel."
     },
     {
       "id": "signup",
-      "say": "On Jamie's screen, the same shift now offers that seat, because Jamie is enrolled in the program for it. One press on Sign up, and Jamie is riding on Saturday."
+      "say": "On Jamie's screen, that seat is open, because Jamie is enrolled in the program for it. One press, and Jamie is on the schedule with the rest of the crew.",
+      "speak": "On Jamie's screen, that seat is open, because Jamie is enrolled in the program for it. One press, and Jamie is on the sked-yool with the rest of the crew."
+    },
+    {
+      "id": "aboard",
+      "say": "Four seats, and four people. Jamie is already cleared as a firefighter, so Jamie counts toward the crew. A trainee who isn't cleared for the seat they use doesn't count."
     },
     {
       "id": "hours",

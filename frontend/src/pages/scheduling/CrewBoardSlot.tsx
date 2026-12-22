@@ -28,6 +28,10 @@ interface CrewBoardSlotProps {
    * educator's.
    */
   outreachRoleLabel?: string | null;
+  /** The seat's name on this shift, where it differs: "Driver Trainer". */
+  label?: string | undefined;
+  /** A training seat, open only to a member in the program for it. */
+  isTraining?: boolean;
   required: boolean;
   assignment: Assignment | null;
   currentUserId: string | undefined;
@@ -72,6 +76,8 @@ interface CrewBoardSlotProps {
 export const CrewBoardSlot: React.FC<CrewBoardSlotProps> = ({
   position,
   outreachRoleLabel = null,
+  label,
+  isTraining = false,
   required,
   assignment,
   currentUserId,
@@ -93,7 +99,7 @@ export const CrewBoardSlot: React.FC<CrewBoardSlotProps> = ({
   onSignup,
 }) => {
   const isCurrentUser = assignment?.user_id === currentUserId;
-  const seatLabel = outreachRoleLabel ?? positionLabel(position);
+  const seatLabel = outreachRoleLabel ?? label ?? positionLabel(position);
 
   return (
     <div
@@ -170,7 +176,13 @@ export const CrewBoardSlot: React.FC<CrewBoardSlotProps> = ({
                 {!required && <span className="text-theme-text-muted ml-1 text-[10px]">(optional)</span>}
               </p>
               <p className="text-theme-text-muted text-xs">
-                {outreachRoleLabel ? 'Open role' : required ? 'Open position' : 'Optional position'}
+                {isTraining
+                  ? 'Open to members in the program'
+                  : outreachRoleLabel
+                    ? 'Open role'
+                    : required
+                      ? 'Open position'
+                      : 'Optional position'}
               </p>
             </div>
           </>

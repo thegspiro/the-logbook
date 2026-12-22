@@ -127,6 +127,22 @@ TemplatePositionsInput = Annotated[
 # ============================================
 
 
+class TrainingSeatRequest(BaseModel):
+    """One training seat to put on a shift.
+
+    ``position`` is the seat it trains for. ``in_place_of`` names the crew seat
+    the trainee rides in; leave it out to use a spare seat on the apparatus.
+    """
+
+    position: SeatToken
+    in_place_of: Optional[SeatToken] = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def _from_bare_name(cls, value: Any) -> Any:
+        return {"position": value} if isinstance(value, str) else value
+
+
 class ShiftCreate(BaseModel):
     """Schema for creating a shift"""
 
@@ -146,6 +162,11 @@ class ShiftCreate(BaseModel):
     # carries are resolved through its template. Validated in-org before it is
     # stored.
     template_id: Optional[str] = None
+    # Set to build the shift as a training shift from the start, under the
+    # rules ``PUT /shifts/{id}/training-seats`` applies to one already made.
+    training_positions: Optional[List[TrainingSeatRequest]] = Field(
+        None, max_length=MAX_TRAINING_SEATS
+    )
 
     @model_validator(mode="after")
     def validate_shift_times(self) -> "ShiftCreate":
@@ -191,6 +212,8 @@ class TrainingSeat(BaseModel):
 
     position: str
     seat: str
+    # The crew seat the trainee rides in; None when they use a spare one.
+    in_place_of: Optional[str] = None
     # The trainer rule, for a seat the department has named a trainer card
     # for. From the moment this training seat exists, the real seat beside it
     # is for a designated trainer. ``trainer_needed`` is true when no
@@ -210,13 +233,17 @@ class TrainingSeat(BaseModel):
 class ShiftTrainingSeatsUpdate(BaseModel):
     """The training seats a shift should carry: the whole list, one per seat.
 
-    Each entry names the seat it trains for ("driver", "officer"). An empty
-    list makes the shift an ordinary one again.
+    Each entry names the seat it trains for ("driver", "officer"), alone or
+    with the crew seat the trainee uses. An empty list makes the shift an
+    ordinary one again.
     """
 
-    positions: List[SeatToken] = Field(
+    positions: List[TrainingSeatRequest] = Field(
         default_factory=list, max_length=MAX_TRAINING_SEATS
     )
+    # The member who comes off the shift when the seat the trainee will use is
+    # taken. Ignored when it is free.
+    remove_assignment_id: Optional[UUID] = None
 
 
 class MoveToTrainingSeatRequest(BaseModel):
@@ -243,6 +270,10 @@ class ShiftRosterSeat(UTCResponseBase):
     outreach_role_label: Optional[str] = None
     status: Optional[str] = None
     is_training: bool = False
+    # A trainee's own: the crew seat they ride in (None in a spare seat), and
+    # whether they fill it, which takes being cleared for that seat.
+    crew_seat: Optional[str] = None
+    counts_as_crew: bool = True
 
     model_config = _response_config
 
@@ -284,9 +315,13 @@ class ShiftResponse(UTCResponseBase):
     platoon: Optional[str] = None
     positions: Optional[List[PositionSlot | str]] = None
     apparatus_positions: Optional[List[PositionSlot | str]] = None
-    # The extra seats that make this a training shift; empty on every other
-    # shift. Never part of ``positions``: a trainee rides beside the crew.
+    # The training seats that make this a training shift; empty on every other
+    # shift. Kept apart from ``positions``, which stays the whole crew list:
+    # an entry's ``in_place_of`` says which of those seats the trainee uses.
     training_positions: List[TrainingSeat] = Field(default_factory=list)
+    # Seats on the apparatus used by neither crew nor trainee. None when
+    # nothing says how many people it carries, so there is no limit.
+    spare_seats: Optional[int] = None
     min_staffing: Optional[int] = None
     # The template this shift came from, when it came from one. NULL on ad-hoc
     # shifts and on every shift created before the column existed.
@@ -2002,6 +2037,7 @@ class ApparatusOption(BaseModel):
     source: str  # "apparatus", "basic", or "default"
     positions: Optional[List[PositionSlot | str]] = None
     min_staffing: Optional[int] = None
+    seating_capacity: Optional[int] = None
 
 
 class ApparatusOptionsResponse(BaseModel):

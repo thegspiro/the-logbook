@@ -18,6 +18,7 @@ import userEvent from '@testing-library/user-event';
 import type { ComponentProps } from 'react';
 import { AssignmentStatus } from '../../constants/enums';
 import type { Assignment } from '../../types/scheduling';
+import { ConfirmProvider } from '../../contexts/ConfirmContext';
 import { TrainingSeatsSection } from './TrainingSeatsSection';
 
 vi.mock('../../modules/scheduling/services/shiftSettingsApi', () => ({
@@ -56,7 +57,14 @@ const setup = (overrides: Partial<Props> = {}) => {
     renderAssignmentRow: (a) => <div data-testid="trainee-row">{a.user_name}</div>,
     ...overrides,
   };
-  return { props, ...render(<TrainingSeatsSection {...props} />) };
+  return {
+    props,
+    ...render(
+      <ConfirmProvider>
+        <TrainingSeatsSection {...props} />
+      </ConfirmProvider>
+    ),
+  };
 };
 
 describe('TrainingSeatsSection', () => {
@@ -74,11 +82,11 @@ describe('TrainingSeatsSection', () => {
       onSignup,
     });
 
-    expect(screen.getByText('Driver/Operator (training)')).toBeInTheDocument();
-    expect(screen.getByText('Officer (training)')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Sign myself up as Officer (training)' })).not.toBeInTheDocument();
+    expect(screen.getByText('Driving Candidate')).toBeInTheDocument();
+    expect(screen.getByText('Officer Candidate')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Sign myself up as Officer Candidate' })).not.toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Sign myself up as Driver/Operator (training)' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Sign myself up as Driving Candidate' }));
     expect(onSignup).toHaveBeenCalledTimes(1);
     expect(onSignup).toHaveBeenCalledWith('training:driver');
   });
@@ -95,8 +103,8 @@ describe('TrainingSeatsSection', () => {
     });
 
     expect(screen.getByTestId('trainee-row')).toHaveTextContent('Cody Candidate');
-    expect(screen.queryByText('Driver/Operator (training)')).not.toBeInTheDocument();
-    expect(screen.getByText('Officer (training)')).toBeInTheDocument();
+    expect(screen.queryByText('Driving Candidate')).not.toBeInTheDocument();
+    expect(screen.getByText('Officer Candidate')).toBeInTheDocument();
   });
 
   it('pairs two seats of one kind with two different members', () => {
@@ -123,7 +131,7 @@ describe('TrainingSeatsSection', () => {
     await userEvent.click(driver);
 
     expect(onSetSeats).toHaveBeenCalledTimes(1);
-    expect(onSetSeats).toHaveBeenCalledWith(['driver']);
+    expect(onSetSeats).toHaveBeenCalledWith([{ position: 'driver' }]);
   });
 
   it('adds the officer seat beside the driver seat rather than replacing it', async () => {
@@ -132,7 +140,7 @@ describe('TrainingSeatsSection', () => {
 
     await userEvent.click(screen.getByRole('checkbox', { name: /Officer training seat/ }));
     expect(onSetSeats).toHaveBeenCalledTimes(1);
-    expect(onSetSeats).toHaveBeenCalledWith(['driver', 'officer']);
+    expect(onSetSeats).toHaveBeenCalledWith([{ position: 'driver' }, { position: 'officer' }]);
   });
 
   it('takes an empty seat away, and only that one', async () => {
@@ -141,7 +149,7 @@ describe('TrainingSeatsSection', () => {
 
     await userEvent.click(screen.getByRole('checkbox', { name: /Driver\/Operator training seat/ }));
     expect(onSetSeats).toHaveBeenCalledTimes(1);
-    expect(onSetSeats).toHaveBeenCalledWith(['officer']);
+    expect(onSetSeats).toHaveBeenCalledWith([{ position: 'officer' }]);
   });
 
   it('will not offer to take away a seat somebody is sitting in', () => {
@@ -224,7 +232,7 @@ describe('TrainingSeatsSection', () => {
 
       await userEvent.click(screen.getByRole('checkbox', { name: /Rope Team training seat/ }));
       expect(onSetSeats).toHaveBeenCalledTimes(1);
-      expect(onSetSeats).toHaveBeenCalledWith(['driver', 'rope_team']);
+      expect(onSetSeats).toHaveBeenCalledWith([{ position: 'driver' }, { position: 'rope_team' }]);
     });
 
     it('keeps a box for a training seat the shift has beside a seat its crew does not carry', async () => {
@@ -271,7 +279,7 @@ describe('TrainingSeatsSection', () => {
   it('says where a designated trainer comes into it, for any seat', () => {
     setup({ canManageSeats: true });
 
-    const explanation = screen.getByText(/An extra seat beside one of the crew’s/);
+    const explanation = screen.getByText(/rides beside the qualified member/);
     expect(explanation).toHaveTextContent(
       'Where the department has named a trainer card for the seat, the real seat is for a designated trainer from the moment the training seat is added.'
     );
@@ -282,7 +290,7 @@ describe('TrainingSeatsSection', () => {
     const onAssign = vi.fn();
     setup({ canManageSeats: true, trainingSeats: [OFFICER_SEAT], onAssign });
 
-    await userEvent.click(screen.getByRole('button', { name: 'Assign someone as Officer (training)' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Assign someone as Officer Candidate' }));
     expect(onAssign).toHaveBeenCalledTimes(1);
     expect(onAssign).toHaveBeenCalledWith('training:officer');
   });
@@ -384,7 +392,7 @@ describe('TrainingSeatsSection', () => {
       );
       expect(notice).not.toHaveTextContent(/trainee|beside/);
       // The seat itself is still open and still drawn.
-      expect(screen.getByText('Driver/Operator (training)')).toBeInTheDocument();
+      expect(screen.getByText('Driving Candidate')).toBeInTheDocument();
     });
 
     it('names the trainer already in the real seat', () => {
@@ -422,7 +430,7 @@ describe('TrainingSeatsSection', () => {
         ],
       });
 
-      expect(screen.getByText('Rope Team (training)')).toBeInTheDocument();
+      expect(screen.getByText('Rope Team Candidate')).toBeInTheDocument();
       expect(screen.queryByText(/trainer needed/)).not.toBeInTheDocument();
       expect(screen.queryByText(/trainer:/)).not.toBeInTheDocument();
     });
@@ -450,7 +458,7 @@ describe('TrainingSeatsSection', () => {
       const open = { ...DRIVER_SEAT, trainer_needed: true, trainer_user_id: null };
       setup({ trainingSeats: [open, open] });
 
-      expect(screen.getAllByText('Driver/Operator (training)')).toHaveLength(2);
+      expect(screen.getAllByText('Driving Candidate')).toHaveLength(2);
       expect(screen.getAllByRole('status')).toHaveLength(1);
     });
 
@@ -484,5 +492,75 @@ describe('TrainingSeatsSection move form on a phone', () => {
     expect(field).toContainElement(screen.getByLabelText('Move a crew member into a training seat'));
     expect(field).toHaveClass('basis-full');
     expect(field).toHaveClass('sm:basis-0');
+  });
+});
+
+describe('TrainingSeatsSection on a full apparatus', () => {
+  const ENGINE = ['officer', 'driver', 'firefighter', 'firefighter'];
+  const FERN = assignment('a-fern', 'Fern Ito', 'firefighter');
+  const OLIVE = assignment('a-olive', 'Olive Ray', 'firefighter');
+
+  const full = (overrides: Partial<Props> = {}) =>
+    setup({ canManageSeats: true, shiftSeats: ENGINE, spareSeats: 0, ...overrides });
+
+  it('asks which crew seat the trainee uses, never the only driver seat', async () => {
+    const { props } = full();
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Driver/Operator training seat' }));
+
+    expect(props.onSetSeats).not.toHaveBeenCalled();
+    const options = within(screen.getByLabelText('The trainee uses')).getAllByRole('option');
+    expect(options.map((option) => option.textContent)).toEqual(['Choose a seat…', 'Officer', 'Firefighter']);
+  });
+
+  it('gives up an open seat without taking anybody off', async () => {
+    const { props } = full({ crew: [FERN] });
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Driver/Operator training seat' }));
+    await userEvent.selectOptions(screen.getByLabelText('The trainee uses'), 'firefighter');
+    expect(screen.queryByLabelText(/Who comes off the shift/)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Add the training seat' }));
+
+    expect(props.onSetSeats).toHaveBeenCalledWith([{ position: 'driver', in_place_of: 'firefighter' }]);
+  });
+
+  it('takes the member the officer names off the shift, once they confirm', async () => {
+    const { props } = full({ crew: [FERN, OLIVE] });
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Driver/Operator training seat' }));
+    await userEvent.selectOptions(screen.getByLabelText('The trainee uses'), 'firefighter');
+    expect(screen.getByRole('button', { name: 'Add the training seat' })).toBeDisabled();
+    await userEvent.selectOptions(screen.getByLabelText(/Who comes off the shift/), 'Olive Ray');
+    await userEvent.click(screen.getByRole('button', { name: 'Add the training seat' }));
+
+    const dialog = await screen.findByRole('dialog', { name: 'Take Olive Ray off this shift?' });
+    expect(props.onSetSeats).not.toHaveBeenCalled();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Take them off' }));
+    expect(props.onSetSeats).toHaveBeenCalledWith([{ position: 'driver', in_place_of: 'firefighter' }], 'a-olive');
+  });
+
+  it('changes nothing when the officer keeps the member on', async () => {
+    const { props } = full({ crew: [FERN, OLIVE] });
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Driver/Operator training seat' }));
+    await userEvent.selectOptions(screen.getByLabelText('The trainee uses'), 'firefighter');
+    await userEvent.selectOptions(screen.getByLabelText(/Who comes off the shift/), 'Olive Ray');
+    await userEvent.click(screen.getByRole('button', { name: 'Add the training seat' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Keep them on' }));
+    expect(props.onSetSeats).not.toHaveBeenCalled();
+  });
+
+  it('keeps the seat an earlier trainee uses when another is added', async () => {
+    const { props } = full({
+      spareSeats: 1,
+      trainingSeats: [{ ...DRIVER_SEAT, in_place_of: 'firefighter' }],
+    });
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Officer training seat' }));
+    expect(props.onSetSeats).toHaveBeenCalledWith([
+      { position: 'driver', in_place_of: 'firefighter' },
+      { position: 'officer' },
+    ]);
+  });
+
+  it('leaves the seats themselves to the crew board', () => {
+    full({ trainingSeats: [{ ...DRIVER_SEAT, trainer_needed: true }], seatsOnBoard: true });
+    expect(screen.queryByText('Driving Candidate')).not.toBeInTheDocument();
+    expect(screen.getByText('Driver/Operator trainer needed.')).toBeInTheDocument();
   });
 });

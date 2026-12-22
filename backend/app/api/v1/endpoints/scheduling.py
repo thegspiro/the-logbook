@@ -689,12 +689,20 @@ async def _enrich_shifts(
             list({s.user_id for s in seats if s.user_id})
         )
         shifts_by_id = {str(s.id): s for s in shifts}
+        riding = service.trainee_riding_seats(shifts, seats)
+        filling = await service.trainee_crew_seats(organization_id, shifts, seats)
         for seat in seats:
             key = str(seat.shift_id)
             # attendee_count is the crew's strength: the calendar and the
             # staffing-gap list measure it against the crew size. A trainee in
-            # a training seat is on the roster below but is not crew.
-            if service.training_seat_on_shift(shifts_by_id[key], seat.position) is None:
+            # a training seat is on the roster below, and is crew only when
+            # they fill the crew seat they ride in.
+            is_crew = (
+                str(seat.id) in filling
+                or service.training_seat_on_shift(shifts_by_id[key], seat.position)
+                is None
+            )
+            if is_crew:
                 attendee_counts[key] = attendee_counts.get(key, 0) + 1
             rosters.setdefault(key, []).append(
                 {
@@ -708,6 +716,8 @@ async def _enrich_shifts(
                     ),
                     "status": _enum_value(seat.assignment_status),
                     "is_training": bool(seat.is_training),
+                    "crew_seat": riding.get(str(seat.id)),
+                    "counts_as_crew": is_crew,
                 }
             )
 
@@ -1715,10 +1725,13 @@ async def set_shift_training_seats(
     """
     Set the training seats on a shift, which is what makes it a training shift.
 
-    A training seat is an extra seat beside one of the crew's — a driver's or
-    an officer's — for a member still in the program that leads to it. The
-    qualified member keeps the real seat, and the trainee is not counted
-    toward the crew or its minimum staffing. Only a member with an active
+    A training seat is beside one of the crew's — a driver's or an officer's —
+    for a member still in the program that leads to it. The qualified member
+    keeps the real seat. The trainee uses a spare seat on the apparatus, or
+    the crew seat named in ``in_place_of`` when it has none, and counts toward
+    the crew only when cleared for that crew seat themselves. If that seat is
+    taken, ``remove_assignment_id`` names the member who comes off the shift
+    to make room; they are notified. Only a member with an active
     enrollment in a program for that seat can take it, by signing up or by
     being assigned.
 
@@ -1736,8 +1749,9 @@ async def set_shift_training_seats(
         shift, error = await service.set_training_seats(
             shift_id,
             current_user.organization_id,
-            list(body.positions),
+            [seat.model_dump() for seat in body.positions],
             actor=_roster_actor(current_user),
+            remove_assignment_id=body.remove_assignment_id,
         )
     except CodedValueError as e:
         raise _curated_refusal(e)
@@ -1754,9 +1768,10 @@ async def set_shift_training_seats(
         event_data={
             "organization_id": str(current_user.organization_id),
             "shift_id": str(shift_id),
-            "training_positions": [
-                seat.get("position") for seat in shift.training_positions or []
-            ],
+            "training_positions": shift.training_positions or [],
+            "removed_assignment_id": (
+                str(body.remove_assignment_id) if body.remove_assignment_id else None
+            ),
         },
         user_id=str(current_user.id),
         username=current_user.username,
@@ -3440,9 +3455,10 @@ async def move_assignment_to_training_seat(
 
     Converts a filled shift in one step: the shift gains a training seat for
     ``position`` if it has no free one, the member's assignment moves into
-    it, and the crew seat they held is open again. The member must have an
-    active enrollment in a program for that seat; when they do not, nothing
-    changes, the added seat included.
+    it, and the crew seat they held is open again. On an apparatus with no
+    spare seat they stay in the seat they ride in, which becomes the training
+    seat. The member must have an active enrollment in a program for that
+    seat; when they do not, nothing changes, the added seat included.
 
     **Permissions required:** scheduling.assign, or being the shift's officer.
     A community outreach signup sheet has no training seats, so the move is
