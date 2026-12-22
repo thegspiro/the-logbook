@@ -2627,6 +2627,9 @@ to confirm. It never repeats a reminder, so running it early does no harm.
 
 ## Leave of Absence
 
+<!-- video: 19-events-16-leave.mp4 -->
+<!-- /video -->
+
 > **Leave badges _(2026-10-31)_.** A leave on the member profile is badged by
 > its dates, not just "Active": **Future** before it starts, **Active** while
 > it runs, **Expired** after it ends, and **Permanent** for a leave with no

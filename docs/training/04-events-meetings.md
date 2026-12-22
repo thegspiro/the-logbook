@@ -4140,6 +4140,9 @@ meeting's event page, where their notice links.
 
 ### Leave of Absence & Meeting Attendance
 
+<!-- video: 19-events-16-leave.mp4 -->
+<!-- /video -->
+
 When a member has an active **leave of absence**, meetings during the leave
 are left out of their count automatically. Leaves are created on the
 **Waivers** page (see

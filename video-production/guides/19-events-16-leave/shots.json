@@ -1,0 +1,54 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/19-event-manager-guide.md — EPISODE 16",
+  "series": "Event Manager Guide",
+  "chapter": "Episode 16",
+  "title": "Need Months Off? How Leave Works",
+  "callout": "One leave covers every day in it",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Leave isn't a waiver",
+      "say": "A new baby. A surgery. A parent who needs looking after. Sometimes a member needs months off, not one night. Asking to be excused from one drill at a time won't do it. What they need is a leave of absence."
+    },
+    {
+      "id": "turn-on",
+      "section": "Turn requests on",
+      "say": "Members can ask for leave right in The Logbook, once your department turns that on. Until then, an officer records it for them. In Members Administration, open Settings, then Leave of Absence, and turn on Members may ask for leave.",
+      "speak": "Members can ask for leave right in the Log Book, once your department turns that on. Until then, an officer records it for them. In Members Administration, open Settings, then Leave of Absence, and turn on Members may ask for leave."
+    },
+    {
+      "id": "deciders",
+      "say": "Then pick the positions that decide, and how. The first answer can settle it, or you can ask for a majority, or everybody."
+    },
+    {
+      "id": "ask",
+      "section": "How a member asks",
+      "say": "The member opens Leave Requests, picks the kind of leave, and sets the first and last day. If they don't know when they'll be back, they can say so. The reason is optional. Only the people who handle leave can read it, and it's never emailed."
+    },
+    {
+      "id": "decide",
+      "section": "Decide a request",
+      "say": "The people who decide get an email. They open the request, and they can ask a question, or send back different dates. If it looks right, they approve it, and the leave is recorded. Nobody has to type it in again."
+    },
+    {
+      "id": "effect",
+      "section": "What leave changes",
+      "say": "Now look at that member's events. The meetings and drills during the leave say On leave, and nobody's chasing them for an answer. Their training, meeting and shift requirements come down for the time they're gone. And they come off any shifts they already had, so check the schedule for open seats."
+    },
+    {
+      "id": "back",
+      "section": "Back early",
+      "say": "And if they're ready sooner than they thought, they choose I'm back early and put in their first day back. No vote needed. The officers who manage leave are told, and the member is back on the job."
+    }
+  ]
+}

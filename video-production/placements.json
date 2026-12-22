@@ -3817,5 +3817,15 @@
       "file": "wiki/Module-Training.md",
       "heading": "## Training, compliance and waivers, 2026-11-23"
     }
+  ],
+  "19-events-16-leave": [
+    {
+      "file": "docs/training/01-membership.md",
+      "heading": "## Leave of Absence"
+    },
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### Leave of Absence & Meeting Attendance"
+    }
   ]
 }

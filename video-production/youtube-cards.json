@@ -166,6 +166,10 @@
     "19-events-15-waivers": {
       "title": "How Waivers Work",
       "shot": "review"
+    },
+    "19-events-16-leave": {
+      "title": "How Leave Works",
+      "shot": "effect"
     }
   }
 }

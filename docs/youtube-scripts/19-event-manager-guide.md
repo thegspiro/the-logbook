@@ -1,18 +1,19 @@
 # Script 19: The Event Manager's Guide — Set It Up, Run the Door, Close It Out
 
 **Video Type:** Role-Based Guide (Medium-Form series)
-**Estimated Length:** 20–25 minutes across 15 episodes
+**Estimated Length:** 20–25 minutes across 16 episodes
 **Target Audience:** Whoever keeps the department's calendar: event managers, secretaries, hall coordinators and officers who run drills, meetings and social events
 **Roles Covered:** any position with the **Manage all events** permission, plus what an event's organizer and its attendees see of the same work
-**Chapters:** 15 (each designed as a standalone video with its own clock starting at 0:00)
+**Chapters:** 16 (each designed as a standalone video with its own clock starting at 0:00)
 
 > **Companion material:** Training guide 04 (Events & Meetings) is the written
 > version of every episode.
 
 > **How the series is split.** Episodes 1–7 set events up. Episodes 8–10 are
 > check-in, the door, and changes of plan. Episodes 11–14 are closing out, credit,
-> and the routine that ties it together. Episode 15 is about waivers, and is for
-> training officers and secretaries as much as event managers. Somebody who only
+> and the routine that ties it together. Episode 15 is about waivers and
+> Episode 16 about leaves of absence, and both are for training officers and
+> secretaries as much as event managers. Somebody who only
 > runs one event needs Episodes 8, 9 and 12.
 
 > **Not repeated here.** Outreach requests, volunteer sheets, apparatus events and
@@ -45,6 +46,7 @@
 | 13      | Event Manager: Decide Where the Hours Go              | 1:40   |
 | 14      | Event Manager: Your Weekly Routine                    | 1:15   |
 | 15      | Event Manager: Can't Make It? How Waivers Work        | 1:25   |
+| 16      | Event Manager: Need Months Off? How Leave Works       | 1:30   |
 
 ---
 
@@ -719,6 +721,65 @@ on the RSVP form only for a training session or business meeting that counts tow
 that member's attendance. A **leave of absence** is a different thing with its own
 record and its own request, so this episode leaves it out (Gabriel, 2026-12-21). Each step has its own vertical short:
 8EN, 8EP, 8ER, 8CG and 8DA among them.]**
+
+---
+
+## EPISODE 16: Event Manager: Need Months Off? How Leave Works (0:00 – 1:30)
+
+### LEAVE ISN'T A WAIVER (0:00 – 0:13)
+
+**[SCREEN: Sam, a member, on Leave Requests. Scroll to the Ask for leave form.]**
+
+> "A new baby. A surgery. A parent who needs looking after. Sometimes a member needs months off, not one night. Asking to be excused from one drill at a time won't do it. What they need is a leave of absence."
+
+### TURN REQUESTS ON (0:13 – 0:35)
+
+**[SCREEN: As an officer who manages members: Members Administration → Settings → Leave of Absence. Turn on Members may ask for leave.]**
+
+> "Members can ask for leave right in The Logbook, once your department turns that on. Until then, an officer records it for them. In Members Administration, open Settings, then Leave of Absence, and turn on Members may ask for leave."
+
+**[SCREEN: Under Who decides, tick Captain. Scroll to How they decide.]**
+
+> "Then pick the positions that decide, and how. The first answer can settle it, or you can ask for a majority, or everybody."
+
+### HOW A MEMBER ASKS (0:35 – 0:49)
+
+**[SCREEN: Sam's Leave Requests. Kind of leave: Personal. First day, Last day, a short reason, Send request.]**
+
+> "The member opens Leave Requests, picks the kind of leave, and sets the first and last day. If they don't know when they'll be back, they can say so. The reason is optional. Only the people who handle leave can read it, and it's never emailed."
+
+### DECIDE A REQUEST (0:49 – 1:02)
+
+**[SCREEN: Leave Requests as Casey, the captain. Sam's request under To decide, with Ask a question and Approve with changes. Approve.]**
+
+> "The people who decide get an email. They open the request, and they can ask a question, or send back different dates. If it looks right, they approve it, and the leave is recorded. Nobody has to type it in again."
+
+### WHAT LEAVE CHANGES (1:02 – 1:18)
+
+**[SCREEN: Sam's Events page. The drill and the meeting during the leave read On leave.]**
+
+> "Now look at that member's events. The meetings and drills during the leave say On leave, and nobody's chasing them for an answer. Their training, meeting and shift requirements come down for the time they're gone. And they come off any shifts they already had, so check the schedule for open seats."
+
+### BACK EARLY (1:18 – 1:30)
+
+**[SCREEN: Two months later, Sam's Leave Requests. I'm back early, Your first day back, End my leave.]**
+
+> "And if they're ready sooner than they thought, they choose I'm back early and put in their first day back. No vote needed. The officers who manage leave are told, and the member is back on the job."
+
+**[CALLOUT: "One leave covers every day in it"]**
+
+**[SCREEN: End card: TheLogbook.us/help]**
+
+**[PRODUCTION NOTE — 2026-12-21. Leave has its own episode because it is not
+necessarily a waiver (Gabriel). The settings need **Manage member profiles**.
+Asking needs no permission. A member never decides their own request; an
+approver's own request goes to the Chief. With no position chosen under **Who
+decides**, requests go to the Chief, then to everyone who can record leave. An
+officer records a leave directly on **Members → Admin → Waivers**, which also needs
+**Assign members to shifts**, and can keep training requirements in force there. A
+member on leave can still answer an event with **Respond anyway**. Shorts 8BL, 8FA,
+8FI and 8GA cover open seats, reminders, how months count, and leave beside
+training hours.]**
 
 ---
 

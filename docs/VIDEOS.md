@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-393 videos, 10 with a link.
+394 videos, 10 with a link.
 
 ## Generated so far
 
@@ -423,6 +423,7 @@ YouTube link; an empty one is still to upload.
 - [ ] `19-events-13-hours.mp4`: Decide Where the Hours Go
 - [ ] `19-events-14-routine.mp4`: Your Weekly Routine
 - [ ] `19-events-15-waivers.mp4`: Can't Make It? How Waivers Work
+- [ ] `19-events-16-leave.mp4`: Need Months Off? How Leave Works
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
@@ -1636,3 +1637,6 @@ YouTube link; an empty one is still to upload.
   - Placed in [02-training.md](../docs/training/02-training.md) › Asking to be excused from a training session _(2026-11-11)_
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Business-meeting waiver requests: the screens _(2026-11-13)_
   - Placed in [Module-Training.md](../wiki/Module-Training.md) › Training, compliance and waivers, 2026-11-23
+- `19-events-16-leave.mp4`: Need Months Off? How Leave Works
+  - Placed in [01-membership.md](../docs/training/01-membership.md) › Leave of Absence
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Leave of Absence & Meeting Attendance
