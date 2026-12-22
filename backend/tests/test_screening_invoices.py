@@ -1031,6 +1031,20 @@ class TestTheClinicIsEncrypted:
         assert "Valley" not in fingerprint
         assert invoice["vendor_name"] == "Valley Occupational Health"
 
+    async def test_the_stored_notes_are_ciphertext(self, db_session):
+        org = await _org(db_session)
+        invoice = await _open_invoice(db_session, org, notes="Jordan's recheck")
+
+        stored = (
+            await db_session.execute(
+                text("SELECT notes FROM screening_invoices WHERE id = :id"),
+                {"id": invoice["id"]},
+            )
+        ).scalar_one()
+
+        assert "recheck" not in stored
+        assert invoice["notes"] == "Jordan's recheck"
+
     async def test_the_same_clinic_in_other_case_is_still_a_duplicate(self, db_session):
         org = await _org(db_session)
         await _open_invoice(db_session, org)

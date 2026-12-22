@@ -700,7 +700,9 @@ class ScreeningInvoice(Base):
         Numeric(10, 2), nullable=True
     )
     settled_unpriced: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
-    notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    # Free text joined to members through the charges: encrypted like the
+    # clinic's name, since a note may name a member or a finding.
+    notes: Mapped[Optional[str]] = mapped_column(EncryptedText, nullable=True)
     created_by: Mapped[Optional[str]] = mapped_column(
         String(36),
         ForeignKey("users.id", ondelete="SET NULL"),
