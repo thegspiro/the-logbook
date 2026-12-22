@@ -34,7 +34,7 @@
 | 3       | Make a Skills Test                 | 1:31   |
 | 4       | Run a Skills Test on Your Phone    | 1:22   |
 | 5       | Test Day                           | 1:14   |
-| 6       | Audit Day: Prove They're Qualified | 1:35   |
+| 6       | Audit Day: Prove They're Qualified | 1:36   |
 
 ---
 
@@ -344,7 +344,7 @@ One recruit, one morning, two tests. Theo Marsh takes the SCBA written test, the
 
 ---
 
-## EPISODE 6: Audit Day: Prove They're Qualified (0:00 – 1:35)
+## EPISODE 6: Audit Day: Prove They're Qualified (0:00 – 1:36)
 
 The state asks whether the person driving Engine 1 is qualified. Renee Castillo answers it from Walt Brennan's records, then for the whole department.
 
@@ -374,9 +374,9 @@ The state asks whether the person driving Engine 1 is qualified. Renee Castillo 
 
 > "Open one, and it's all there. Every step, who was watching, and how long it took."
 
-**[SCREEN: Skills Test Records, From and To dates, Export CSV.]**
+**[SCREEN: Skills Test Records, still searched for Brennan. Ring the search, the dates, then Export.]**
 
-> "Do they want a copy? Pick your dates, and export a spreadsheet. You get a row for every step of every test."
+> "Do they want a copy? Keep Walt's name in the search, pick your dates, and export a spreadsheet. You get a row for every step of every test."
 
 **[SCREEN: Training History: Add signature lines to PDF, ring Export PDF.]**
 
@@ -396,7 +396,7 @@ The state asks whether the person driving Engine 1 is qualified. Renee Castillo 
 
 > "And the Annual Report puts the year on one page. Export it, and send it with the rest."
 
-### MAKE IT EASY NEXT TIME (1:27 – 1:35)
+### MAKE IT EASY NEXT TIME (1:27 – 1:36)
 
 **[SCREEN: The Training Administration dashboard.]**
 

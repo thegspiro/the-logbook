@@ -1,3 +1,5 @@
+import { expect } from '@playwright/test';
+
 import { centre, choose, settle, tap } from '../../lib/recorder';
 import { OFFICER, testingGuide } from '../../lib/testing';
 
@@ -78,14 +80,23 @@ testingGuide(
         await page.mouse.wheel(0, 420);
         await beat(2);
       },
-      () => hub('tests', search)
+      async () => {
+        await hub('tests', search);
+        // The export follows the search, and the auditor asked about one member.
+        await search.fill('Brennan');
+        await expect(page.getByText(/Grace Tanaka/).filter({ visible: true })).toHaveCount(0);
+        await settle(page);
+      }
     );
     await shot(
       'export',
       async () => {
+        await beat(1);
+        await ring(search);
+        await beat(2);
         const dates = page.locator('input[type="date"]');
         await ring(dates.first().locator('xpath=../..'));
-        await beat(2);
+        await beat(1.5);
         await ring(page.getByText('Export', { exact: true }).filter({ visible: true }).first().locator('xpath=..'));
       },
       async () => {
