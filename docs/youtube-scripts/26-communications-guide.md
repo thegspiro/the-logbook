@@ -220,8 +220,8 @@ address on file is skipped.]**
 
 **[PRODUCTION NOTE — 2026-12-22. Scheduled messages are checked about every 15 minutes. A
 posted message has no **Schedule for later** field. The ✕ on a persistent message on
-the dashboard takes it down for everybody, after asking. Do not film it as "hide this
-for me".]**
+the dashboard clears it from your own dashboard only. To take a message down for
+everybody, delete it on Department Messages.]**
 
 ---
 

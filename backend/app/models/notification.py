@@ -412,6 +412,14 @@ class DepartmentMessage(Base):
         Boolean, default=False
     )
 
+    # How many times members were told this published message needs
+    # acknowledging: once when that became required, and once each time an
+    # editor asked again. Numbers each request's emails, so a second request
+    # is not mistaken for a repeat of the first.
+    ack_requests: Mapped[int] = mapped_column(
+        Integer, default=0, nullable=False, server_default="0"
+    )
+
     # Lifecycle
     posted_by: Mapped[Optional[str]] = mapped_column(
         String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
@@ -449,9 +457,11 @@ class DepartmentMessage(Base):
     )
 
     if TYPE_CHECKING:
-        # Not columns. MessagingService flags a message that an update published or
-        # newly targeted so the endpoint can notify. Declared only for the type
-        # checker: an annotation SQLAlchemy sees would have to be mapped.
+        # Not columns. MessagingService flags a message that an update published,
+        # newly targeted or asked to have acknowledged so the endpoint can
+        # notify. Declared only for the type checker: an annotation SQLAlchemy
+        # sees would have to be mapped.
+        _ack_requested: bool
         _published_by_update: bool
         _newly_targeted: Any
 
@@ -589,6 +599,17 @@ class DepartmentMessageRecipient(Base):
         DateTime(timezone=True), nullable=True
     )
     acknowledged_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    # The acknowledgment this member had given when an editor asked for a fresh
+    # one. Moved here rather than dropped: it is evidence of what they agreed
+    # to before the change, and no longer counts as acknowledging the message.
+    previous_acknowledged_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    # When this member took a standing message off their own dashboard. It
+    # stays in their Messages list, and on everyone else's dashboard.
+    cleared_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
     # Set when a published message's audience was narrowed and this member

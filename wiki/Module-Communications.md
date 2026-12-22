@@ -21,9 +21,9 @@ _rules_ and the member notification inbox are covered under
   report of who has and has not acknowledged (with an audience denominator).
 - **Scheduled send** — schedule a message to publish (and escalate) at a future
   time; it stays hidden until then.
-- **Persistent messages** — stay visible until an officer with
-  `notifications.manage` clears them. The Dashboard's clear takes the message
-  down for every member and asks first _(2026-11-28)_.
+- **Persistent messages** — stay on each member's dashboard until that member
+  clears them; the clear is theirs alone. They follow the roster: members who
+  join receive them, and members who leave stop owing them _(2026-12-22)_.
 - **Editing & soft delete** — edit a message in place; deleting hides it from
   members but preserves read/acknowledgment records as compliance evidence.
 - **Rename-safe role targeting** — role-targeted messages follow the role's
@@ -193,9 +193,11 @@ audience is re-resolved only when its stored audience changes. Of that
 review's open items, three were built on 2026-12-22: a retry whose channel no
 longer applies is retired and the limit counts only a real send (MSG2-12), the
 picker offers only **Active** and **Probationary** (MSG2-13), and the author is
-left out of the audience (MSG2-15). Still to come: standing notices that follow
-the roster with a per-member Dashboard clear (MSG2-14), and re-acknowledgment
-only when the editor ticks "ask again" (MSG2-16).
+left out of the audience (MSG2-15). The last two followed the same day:
+standing notices follow the roster through the `sync_standing_messages` task,
+with a per-member Dashboard clear (MSG2-14), and members acknowledge again only
+when the editor ticks **Ask everyone to acknowledge again**, or are told when
+acknowledgment first becomes required (MSG2-16).
 
 ## Recent Changes (2026-07-17)
 

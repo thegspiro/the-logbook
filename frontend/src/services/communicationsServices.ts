@@ -1123,6 +1123,10 @@ export const messagesService = {
   async markAsRead(messageId: string): Promise<void> {
     await api.post(`/messages/${messageId}/read`);
   },
+  /** Take a standing message off the caller's own dashboard. */
+  async clearMessage(messageId: string): Promise<void> {
+    await api.post(`/messages/${messageId}/clear`);
+  },
   async acknowledge(messageId: string): Promise<void> {
     await api.post(`/messages/${messageId}/acknowledge`);
   },

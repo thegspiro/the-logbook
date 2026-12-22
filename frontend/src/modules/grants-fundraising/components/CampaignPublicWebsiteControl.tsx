@@ -16,6 +16,7 @@ import React, { useState } from 'react';
 import toast from 'react-hot-toast';
 import { Globe } from 'lucide-react';
 import { Modal } from '@/components/Modal';
+import { FormField } from '@/components/ux/FormField';
 import { getErrorMessage } from '@/utils/errorHandling';
 import { fundraisingService } from '../services/api';
 import { PublicDonorDisplay } from '../types';
@@ -73,6 +74,9 @@ const DONOR_CHOICES: readonly { value: PublicDonorDisplay; label: string; hint: 
   },
 ];
 
+/** What the server accepts as an address (SLUG_PATTERN in public_site_news_service.py). */
+const ADDRESS_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
 const choicesOf = (campaign: FundraisingCampaign): Choices => ({
   publicPageEnabled: campaign.publicPageEnabled,
   publicShowGoal: campaign.publicShowGoal ?? false,
@@ -92,12 +96,26 @@ export const CampaignPublicWebsiteControl: React.FC<CampaignPublicWebsiteControl
   const [saving, setSaving] = useState(false);
   const [choices, setChoices] = useState<Choices>(() => choicesOf(campaign));
 
+  const [address, setAddress] = useState(campaign.publicSlug ?? '');
+  const [addressError, setAddressError] = useState<string | undefined>();
+  const addressFixed = campaign.publicAddressFixed ?? true;
+
   const start = () => {
     setChoices(choicesOf(campaign));
+    setAddress(campaign.publicSlug ?? '');
+    setAddressError(undefined);
     setOpen(true);
   };
 
+  const newAddress = address.trim().toLowerCase();
+  const addressChanged = !addressFixed && newAddress !== (campaign.publicSlug ?? '');
+
   const save = async () => {
+    if (addressChanged && !ADDRESS_PATTERN.test(newAddress)) {
+      setAddressError('Use only lowercase letters, numbers and single hyphens between them.');
+      document.getElementById(`campaign-${campaign.id}-address`)?.focus();
+      return;
+    }
     setSaving(true);
     try {
       // Every choice goes on every save: an omitted one would be left as it
@@ -105,6 +123,7 @@ export const CampaignPublicWebsiteControl: React.FC<CampaignPublicWebsiteControl
       await fundraisingService.updateCampaign(campaign.id, {
         ...choices,
         publicShowProgress: choices.publicShowProgress && choices.publicShowGoal,
+        ...(addressChanged ? { publicSlug: newAddress } : {}),
       });
       toast.success(
         choices.publicPageEnabled
@@ -121,7 +140,8 @@ export const CampaignPublicWebsiteControl: React.FC<CampaignPublicWebsiteControl
   };
 
   const saved = choicesOf(campaign);
-  const isDirty = (Object.keys(saved) as (keyof Choices)[]).some((key) => saved[key] !== choices[key]);
+  const isDirty =
+    addressChanged || (Object.keys(saved) as (keyof Choices)[]).some((key) => saved[key] !== choices[key]);
 
   return (
     <div className="space-y-1">
@@ -198,6 +218,40 @@ export const CampaignPublicWebsiteControl: React.FC<CampaignPublicWebsiteControl
             />
             Show this campaign on the public website
           </label>
+          {addressFixed ? (
+            campaign.publicSlug && (
+              <p className="text-theme-text-secondary text-sm">
+                Its address is <span className="break-all">/support/{campaign.publicSlug}</span>. The campaign has been
+                listed, so the address no longer changes and links to it keep working.
+              </p>
+            )
+          ) : (
+            <FormField
+              label="Web address"
+              id={`campaign-${campaign.id}-address`}
+              hint="The last part of the address, after /support/. It can be changed until the campaign is first listed."
+              error={addressError}
+            >
+              {(field) => (
+                <input
+                  {...field}
+                  type="text"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  autoComplete="off"
+                  spellCheck={false}
+                  maxLength={100}
+                  className="form-input"
+                  value={address}
+                  disabled={saving}
+                  onChange={(event) => {
+                    setAddress(event.target.value);
+                    setAddressError(undefined);
+                  }}
+                />
+              )}
+            </FormField>
+          )}
           <fieldset className="space-y-3" disabled={saving || !choices.publicPageEnabled}>
             <legend className="text-theme-text-primary text-sm font-semibold">Figures the public may see</legend>
             {FIGURES.map(({ name, label, hint }) => (

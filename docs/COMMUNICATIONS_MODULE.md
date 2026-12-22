@@ -161,13 +161,41 @@ is present.
   phone or address removed) is written down as failed, and the hourly limit
   counts only a send with somebody claimed for it (MSG2-12, 2026-12-22).
 
+## Standing notices follow the roster
+
+A persistent message is for whoever is on the roster today (MSG2-14,
+2026-12-22). `run_sync_standing_messages` (every 15 minutes) re-resolves the
+audience of each live one: a member who joined, or gained a targeted role, gets
+a recipient row and the usual bell, email and (if urgent) text; a member who
+left stops counting as targeted, and their receipt, if any, is kept with
+`revoked_at` set. Any other message keeps the audience it was published to.
+
 ## Dashboard clear
 
-The Dashboard's ✕ on a persistent message sends `PATCH /messages/{id}` with
-`is_active=false`, which takes the message down for every member. It is
-offered on `notifications.manage` only (the endpoint's own permission; it was
-also offered on `settings.manage`, which got a 403) and asks first through
-`useConfirm` _(2026-11-28)_.
+The Dashboard's ✕ on a persistent message sends `POST /messages/{id}/clear`,
+which stamps `cleared_at` on the member's own recipient row (MSG2-14,
+2026-12-22). It hides the message from that member's dashboard only: it stays
+in their Messages list and on everyone else's dashboard. It is refused while
+the member owes an acknowledgment. To take a message down for everyone, delete
+it on the Department Messages screen.
+
+## Asking for an acknowledgment after publishing
+
+An edit does not undo the acknowledgments already given (MSG2-16, 2026-12-22).
+
+- `PATCH /messages/{id}` with `ask_again: true` moves every member's
+  `acknowledged_at` to `previous_acknowledged_at`, so everyone owes a fresh
+  one, and puts the message back on dashboards it was cleared from.
+- Turning on `requires_acknowledgment` for a published message leaves receipts
+  alone and asks those who have not acknowledged.
+- Either way each member owing one gets a bell notice and an email, "Please
+  acknowledge: (title)". No text is sent.
+
+The bell notices and one `ack_email_N` delivery row per member are written in
+the edit's own transaction, already due (`N` is the message's `ack_requests`).
+`MessageDeliveryService.deliver_ack_requests` sends them after the response; if
+that run is lost, `run_retry_message_deliveries` sends them within 5 minutes. A
+request the member has answered, or a later one replaced, is closed unsent.
 
 ## API Endpoints
 
@@ -179,7 +207,7 @@ GET    /api/v1/messages                         # List (include_inactive, search
 POST   /api/v1/messages                         # Create (optional scheduled_at)
 GET    /api/v1/messages/roles                   # Roles for targeting (id, name, slug)
 GET    /api/v1/messages/{id}                     # Get
-PATCH  /api/v1/messages/{id}                     # Edit / reschedule
+PATCH  /api/v1/messages/{id}                     # Edit / reschedule / ask_again
 DELETE /api/v1/messages/{id}                     # Soft-delete
 GET    /api/v1/messages/{id}/stats               # Read/ack counts + total_targeted
 GET    /api/v1/messages/{id}/acknowledgments     # Per-recipient breakdown
@@ -187,6 +215,7 @@ GET    /api/v1/messages/inbox                    # Current user's messages
 GET    /api/v1/messages/inbox/unread-count        # Current user's unread/pending count
 POST   /api/v1/messages/{id}/read                # Mark read
 POST   /api/v1/messages/{id}/acknowledge         # Acknowledge
+POST   /api/v1/messages/{id}/clear               # Clear a persistent message from own dashboard
 ```
 
 ## Permissions
@@ -194,7 +223,7 @@ POST   /api/v1/messages/{id}/acknowledge         # Acknowledge
 | Action                                                 | Permission                             |
 | ------------------------------------------------------ | -------------------------------------- |
 | Create / edit / delete / stats / acknowledgment report | `notifications.manage`                 |
-| Read own inbox, mark read, acknowledge                 | Authenticated member (targeting-gated) |
+| Read own inbox, mark read, acknowledge, clear          | Authenticated member (targeting-gated) |
 
 Message create, update, delete, and acknowledgment are audit-logged.
 
@@ -610,3 +639,6 @@ Wiki overview: [Communications module](../wiki/Module-Communications.md).
 ## Suggestion box intake questions _(2026-10-11)_
 
 A suggestion box can carry `intake_questions`, asked before the title and details. Answers are stored in `suggestions.intake_answers` with their question labels so a destination's reviewers can read them. A question may depend on an earlier answer (the Forms module's branching rule), and a dropdown or single-choice option may route the submission to another box (`routed_from_box_id`, `ON DELETE SET NULL`). Routing is validated in `app/services/suggestion_intake.py`: same department, not the box itself, an anonymity-requiring box cannot route to one that refuses anonymity, and a route to a closed box is ignored. Only the destination's reviewers and watchers are told. Migration `778c3de73086` adds the three nullable columns; `4b7e1f0c9a2d` seeds a required concern-type question on unedited Compliance boxes (also applied to new departments by `seed_compliance_box`).
+
+- `20261222_2045_c6e80b4f1a97_message_clears_ack_requests_campaign_address.py` —
+  `cleared_at`, `previous_acknowledged_at` and `ack_requests`.

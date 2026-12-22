@@ -2169,7 +2169,7 @@ Campaigns are listed soonest to end first, up to 24.
 _(2026-12-09)_ **Each listed campaign has a page of its own.** Its name on
 the Support page is a link, and its card ends with **More about** and the
 campaign's name. The campaign's page, at `/support/` followed by words from
-its name, repeats the name, description and chosen figures, shows the
+its name (or the address chosen before it was first listed), repeats the name, description and chosen figures, shows the
 **Give with …** buttons, and is the only place approved donor names are
 printed (under **With thanks to**). The Support page itself no longer lists
 names; a count of gifts still shows on both. The page's address is fixed when
@@ -2598,17 +2598,16 @@ Pinning and persistence do different jobs:
   notifications instead of being pushed off the five rows. A pinned message
   that is not persistent still drops off once the member has read it.
 - **Persistence** keeps a message in the list after it has been read. It stays
-  until a manager clears it with the ✕ beside it, which takes it down for
-  everyone. The ✕ appears only on persistent messages, and only for officers
-  who manage notification rules. It asks **Clear this message for everyone?**
-  first _(2026-11-28)_. Before, officers with only **settings.manage** also
-  saw the ✕, and it failed for them. Ordinary members cannot clear a
-  persistent message.
+  until the member clears it with the ✕ beside it _(2026-12-22)_. That clears
+  it from their own dashboard and nobody else's; it stays on their **Messages**
+  page. Before, only officers who manage notification rules had the ✕, and it
+  took the message down for everyone. To do that now, delete the message under
+  **Department Messages**.
 
 A message that needs acknowledging is not in this list while it waits. It sits
 in the dashboard's **Needs you** panel with an **Acknowledge** button.
 
-![My Updates on the dashboard: a pinned announcement and a standing order badged Persistent above the unread notifications, with the clear control only a manager sees](./images/19-28-station-board-messages.png)
+![My Updates on the dashboard: a pinned announcement and a standing order badged Persistent above the unread notifications, with the ✕ that clears it from your own dashboard](./images/19-28-station-board-messages.png)
 
 ![The dashboard's My Updates feed — unread rows dotted amber, the unread count in the header, and Older Items linking to the full inbox](./images/08-60-dashboard-notification-cards.png)
 

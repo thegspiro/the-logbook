@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**470 tables · 7117 columns · 1556 foreign keys**
+**470 tables · 7121 columns · 1556 foreign keys**
 
 ---
 
@@ -368,7 +368,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 |---|---|---|---|
 | [`donations`](#donations) | `Donation` | 30 | Donation model mapping to the existing donations table. |
 | [`donors`](#donors) | `Donor` | 27 | Donor model mapping to the existing donors table. |
-| [`fundraising_campaigns`](#fundraising_campaigns) | `FundraisingCampaign` | 29 | Fundraising campaign model mapping to the existing fundraising_campaigns table. |
+| [`fundraising_campaigns`](#fundraising_campaigns) | `FundraisingCampaign` | 30 | Fundraising campaign model mapping to the existing fundraising_campaigns table. |
 | [`fundraising_events`](#fundraising_events) | `FundraisingEvent` | 22 | Fundraising event model mapping to the existing fundraising_events table. |
 | [`grant_applications`](#grant_applications) | `GrantApplication` | 33 | Individual grant application tracked through the pipeline. |
 | [`grant_budget_items`](#grant_budget_items) | `GrantBudgetItem` | 17 | Budget line item for a grant application. |
@@ -677,8 +677,8 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 |---|---|---|---|
 | [`department_message_deliveries`](#department_message_deliveries) | `DepartmentMessageDelivery` | 11 | Durable, per-recipient claim and result for an external delivery. |
 | [`department_message_reads`](#department_message_reads) | `DepartmentMessageRead` | 5 | Tracks which users have read/acknowledged a department message. |
-| [`department_message_recipients`](#department_message_recipients) | `DepartmentMessageRecipient` | 8 | Durable, queryable delivery and resolution state for one recipient. |
-| [`department_messages`](#department_messages) | `DepartmentMessage` | 19 | Department Message model |
+| [`department_message_recipients`](#department_message_recipients) | `DepartmentMessageRecipient` | 10 | Durable, queryable delivery and resolution state for one recipient. |
+| [`department_messages`](#department_messages) | `DepartmentMessage` | 20 | Department Message model |
 | [`notification_logs`](#notification_logs) | `NotificationLog` | 20 | Notification Log model |
 | [`notification_rules`](#notification_rules) | `NotificationRule` | 12 | Notification Rule model |
 | [`push_subscriptions`](#push_subscriptions) | `PushSubscription` | 10 | A single browser/device Web Push endpoint belonging to a user. |
@@ -6088,6 +6088,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `public_page_enabled` | BOOL | no |  | `0` |  |
 | `public_page_url` | VARCHAR(255) | yes |  |  |  |
 | `public_slug` | VARCHAR(100) | yes |  |  |  |
+| `public_first_listed_at` | DATETIME | yes |  |  |  |
 | `hero_image_url` | VARCHAR(500) | yes |  |  |  |
 | `thank_you_message` | TEXT | yes |  |  |  |
 | `public_show_goal` | BOOL | no |  | `0` |  |
@@ -11030,6 +11031,8 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `created_at` | DATETIME | yes |  | `now()` |  |
 | `read_at` | DATETIME | yes |  |  |  |
 | `acknowledged_at` | DATETIME | yes |  |  |  |
+| `previous_acknowledged_at` | DATETIME | yes |  |  |  |
+| `cleared_at` | DATETIME | yes |  |  |  |
 | `revoked_at` | DATETIME | yes |  |  |  |
 
 **Indexes**
@@ -11063,6 +11066,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `is_active` | BOOL | yes |  | `True` |  |
 | `is_persistent` | BOOL | no |  | `0` |  |
 | `requires_acknowledgment` | BOOL | yes |  | `False` |  |
+| `ack_requests` | INTEGER | no |  | `0` |  |
 | `posted_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `expires_at` | DATETIME | yes |  |  |  |
 | `deleted_at` | DATETIME | yes |  |  |  |

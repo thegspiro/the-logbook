@@ -23,7 +23,15 @@ from app.models.notification import (
     NotificationLog,
 )
 from app.models.user import Role, User, UserStatus
-from app.services.message_delivery_service import THROTTLED_REASON, UNREACHABLE_REASON
+from app.services.message_delivery_service import (
+    ACK_SETTLED_REASON,
+    MESSAGE_CATEGORY,
+    THROTTLED_REASON,
+    UNREACHABLE_REASON,
+    ack_email_channel,
+    ack_request_subject,
+    ack_request_text,
+)
 from app.utils.member_names import format_display_name
 from app.utils.membership import MemberStatus
 from app.utils.model_updates import reject_null_for_required
@@ -71,6 +79,7 @@ _PLAIN_DELIVERY_REASONS = frozenset(
     {
         THROTTLED_REASON,
         UNREACHABLE_REASON,
+        ACK_SETTLED_REASON,
         "email reported not sent",
         "sms reported 0 sent",
         "Message is no longer active; delivery abandoned",
@@ -337,8 +346,14 @@ class MessagingService:
         already been published/escalated, and moving it back to a future time
         would make the publish task escalate it a second time, so that is
         rejected.
+
+        ``ask_again`` in *updates* is the editor's request that everyone
+        acknowledge the message afresh (MSG2-16); it is not a field of the
+        message. Without it an acknowledgment survives any edit.
         """
         try:
+            updates = dict(updates)
+            ask_again = bool(updates.pop("ask_again", False))
             message = await self.get_message_by_id(message_id, organization_id)
             if not message:
                 return None, "Message not found"
@@ -470,6 +485,7 @@ class MessagingService:
                 message, {k: v for k, v in updates.items() if k in allowed_fields}
             )
             audience_before = _stored_audience(message)
+            acknowledgment_was_required = bool(message.requires_acknowledgment)
             for key, value in updates.items():
                 if key in allowed_fields:
                     if key == "priority":
@@ -498,6 +514,28 @@ class MessagingService:
                 dropped = set(audience_before[3]) - set(_stored_audience(message)[3])
                 await self._retire_recipients(message, dropped)
 
+            if ask_again and not message.requires_acknowledgment:
+                raise ValueError(
+                    "Members can only be asked again when the message requires "
+                    "acknowledgment"
+                )
+            ack_requested = (
+                bool(message.requires_acknowledgment)
+                and (ask_again or not acknowledgment_was_required)
+                and not was_pending
+                and self._is_live(message, now)
+            )
+            if ask_again and not was_pending and not ack_requested:
+                raise ValueError(
+                    "This message is no longer shown to members, so they cannot "
+                    "be asked to acknowledge it again"
+                )
+            if ack_requested:
+                await self._request_acknowledgment(
+                    message, afresh=ask_again, being_told=newly_targeted
+                )
+            message._ack_requested = ack_requested
+
             # The endpoint uses these transient flags to enqueue the same
             # channel fan-out as a scheduler publication without persisting
             # extra state. `_newly_targeted` is the narrower case: the message
@@ -515,6 +553,157 @@ class MessagingService:
         except Exception as e:
             await self.db.rollback()
             return None, safe_error_detail(e)
+
+    @staticmethod
+    def _is_live(message: DepartmentMessage, now: datetime) -> bool:
+        expires_at = _as_utc(message.expires_at)
+        return (
+            bool(message.is_active)
+            and message.deleted_at is None
+            and message.scheduled_at is None
+            and (expires_at is None or expires_at > now)
+        )
+
+    async def _request_acknowledgment(
+        self, message: DepartmentMessage, *, afresh: bool, being_told: Set[str]
+    ) -> None:
+        """Tell the audience a published message needs acknowledging (MSG2-16).
+
+        ``afresh`` sets aside every acknowledgment already given, keeping it as
+        ``previous_acknowledged_at``; otherwise members who have acknowledged
+        owe nothing and are not told. ``being_told`` are members this edit just
+        added, who get the message itself.
+
+        The bell notice and each email's delivery row are written in the edit's
+        own transaction, so a request cannot be saved without them. The emails
+        go out after the response, or from the retry task if that never runs.
+        """
+        result = await self.db.execute(
+            select(DepartmentMessageRecipient)
+            .where(
+                DepartmentMessageRecipient.message_id == message.id,
+                DepartmentMessageRecipient.organization_id
+                == str(message.organization_id),
+            )
+            .with_for_update()
+        )
+        owing = []
+        for row in result.scalars().all():
+            if afresh and row.acknowledged_at is not None:
+                # From a member taken out of the audience too: should they come
+                # back, the acknowledgment was of the earlier wording.
+                row.previous_acknowledged_at = row.acknowledged_at
+                row.acknowledged_at = None
+            if row.revoked_at is not None or row.acknowledged_at is not None:
+                continue
+            row.cleared_at = None
+            if str(row.user_id) not in being_told:
+                owing.append(str(row.user_id))
+
+        message.ack_requests = (message.ack_requests or 0) + 1
+        channel = ack_email_channel(message.ack_requests)
+        # Whole seconds: the column rounds, and a time rounded up would not be
+        # due yet when the emails go out moments from now.
+        now = datetime.now(timezone.utc).replace(microsecond=0)
+        # The audience's rows can outlive an account's active days.
+        targeted = {
+            str(user.id)
+            for user in await self._targeted_users(
+                message, str(message.organization_id)
+            )
+        }
+        for user_id in owing:
+            if user_id not in targeted:
+                continue
+            self.db.add(
+                NotificationLog(
+                    id=generate_uuid(),
+                    organization_id=str(message.organization_id),
+                    recipient_id=user_id,
+                    channel=NotificationChannel.IN_APP,
+                    category=MESSAGE_CATEGORY,
+                    subject=ack_request_subject(message.title),
+                    message=ack_request_text(afresh),
+                    action_url=f"/messages/{message.id}",
+                    delivered=True,
+                    expires_at=message.expires_at,
+                    notification_metadata={
+                        "message_id": message.id,
+                        "priority": message.priority.value,
+                        "requires_acknowledgment": True,
+                    },
+                )
+            )
+            self.db.add(
+                DepartmentMessageDelivery(
+                    id=generate_uuid(),
+                    message_id=message.id,
+                    recipient_id=user_id,
+                    channel=channel,
+                    # Due now, with no attempt made: the sender claims it as it
+                    # would a retry.
+                    status="retrying",
+                    attempt_count=0,
+                    next_attempt_at=now,
+                    idempotency_key=(
+                        f"department-message:{message.id}:{user_id}:{channel}"
+                    ),
+                )
+            )
+
+    async def sync_standing_audience(self, message: DepartmentMessage) -> Set[str]:
+        """Bring a standing notice's audience in line with today's roster.
+
+        A message kept in the inbox after it is read follows the roster
+        (MSG2-14): a member who joins receives it and one who leaves stops
+        owing it. Any other message keeps the audience it was published to.
+        Returns the members added, for the caller to notify.
+        """
+        if not message.is_persistent or not self._is_live(
+            message, datetime.now(timezone.utc)
+        ):
+            return set()
+        return await self.reconcile_recipients(message)
+
+    async def clear_message(
+        self, message_id: str, user_id: str, organization_id: str
+    ) -> Tuple[bool, Optional[str]]:
+        """Take a standing message off this member's own dashboard (MSG2-14)."""
+        try:
+            message = await self._visible_message_or_none(
+                message_id, user_id, organization_id
+            )
+            if not message:
+                return False, "Message not found"
+            record = (
+                await self.db.execute(
+                    select(DepartmentMessageRecipient)
+                    .where(
+                        DepartmentMessageRecipient.message_id == message_id,
+                        DepartmentMessageRecipient.user_id == user_id,
+                        DepartmentMessageRecipient.organization_id == organization_id,
+                    )
+                    .with_for_update()
+                    .execution_options(populate_existing=True)
+                )
+            ).scalar_one_or_none()
+            if record is None:
+                return False, "Message not found"
+            if message.requires_acknowledgment and record.acknowledged_at is None:
+                return False, "Acknowledge this message before you clear it"
+            now = datetime.now(timezone.utc)
+            if record.cleared_at is None:
+                record.cleared_at = now
+            if record.read_at is None:
+                record.read_at = now
+            await self._mark_message_notification_read(
+                message_id, user_id, organization_id
+            )
+            await self.db.commit()
+            return True, None
+        except Exception as e:
+            await self.db.rollback()
+            return False, safe_error_detail(e)
 
     async def delete_message(
         self, message_id: str, organization_id: str
@@ -590,7 +779,11 @@ class MessagingService:
         if not include_read:
             query = query.where(
                 or_(
-                    DepartmentMessage.is_persistent.is_(True),
+                    # Until this member clears it from their own dashboard.
+                    and_(
+                        DepartmentMessage.is_persistent.is_(True),
+                        DepartmentMessageRecipient.cleared_at.is_(None),
+                    ),
                     and_(
                         DepartmentMessage.requires_acknowledgment.is_(True),
                         DepartmentMessageRecipient.acknowledged_at.is_(None),
@@ -783,6 +976,14 @@ class MessagingService:
             )
         return len(users)
 
+    @staticmethod
+    def _has_receipt(row: DepartmentMessageRecipient) -> bool:
+        return (
+            row.read_at is not None
+            or row.acknowledged_at is not None
+            or row.previous_acknowledged_at is not None
+        )
+
     async def _retire_recipients(
         self, message: DepartmentMessage, user_ids: Set[str]
     ) -> None:
@@ -805,7 +1006,7 @@ class MessagingService:
         )
         now = datetime.now(timezone.utc)
         for row in result.scalars().all():
-            if row.read_at is None and row.acknowledged_at is None:
+            if not self._has_receipt(row):
                 await self.db.delete(row)
             elif row.revoked_at is None:
                 row.revoked_at = now
@@ -852,9 +1053,9 @@ class MessagingService:
             # _targeted_users filters on User.is_active, so a member simply
             # going on leave drops out of the audience and takes their
             # acknowledgment with them. Prune only rows that carry nothing.
-            if row.read_at is None and row.acknowledged_at is None:
+            if not self._has_receipt(row):
                 await self.db.delete(row)
-            else:
+            elif row.revoked_at is None:
                 # Keeping the row kept their access with it: every visibility
                 # query authorizes on the row's existence alone. An author who
                 # narrows a published audience means to take the message away,
@@ -1336,6 +1537,9 @@ class MessagingService:
             (str(d.recipient_id), d.channel): _delivery_state(d)
             for d in delivery_result.scalars().all()
         }
+        # Where members were asked to acknowledge, the email that matters is
+        # the latest request, for those it was sent to.
+        ack_channel = ack_email_channel(message.ack_requests or 0)
 
         recipients = []
         total_read = 0
@@ -1374,7 +1578,14 @@ class MessagingService:
                         if record and record.acknowledged_at
                         else None
                     ),
-                    "email_delivery": deliveries.get((str(u.id), "email")),
+                    "previous_acknowledged_at": (
+                        record.previous_acknowledged_at.isoformat()
+                        if record.previous_acknowledged_at
+                        else None
+                    ),
+                    "email_delivery": deliveries.get(
+                        (str(u.id), ack_channel), deliveries.get((str(u.id), "email"))
+                    ),
                     "sms_delivery": deliveries.get((str(u.id), "sms")),
                 }
             )

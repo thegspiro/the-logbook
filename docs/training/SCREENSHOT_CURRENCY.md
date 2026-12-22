@@ -815,7 +815,6 @@ The others passed the harness's own checks and were not opened.
 | `03-158-create-shift-custom-times`   | Create Shift on a night template with **Custom Times** 8:00 AM to 4:00 PM and "(same day)" (#4749). Placed by hand: its placeholder was indented in a list                                                                       |
 | `01-79-roster-time-in-seat`          | The roster filtered by **Time as Officer**, **This year**, with **Hours in seat** (#4739). The demo department has no finalized Driver/Operator seat time, so the shot takes the first seat anyone has time in; one member shows |
 | `05-158-inventory-items-tablet-sort` | The item list as cards at 820px with its **Sort:** row (#4760)                                                                                                                                                                   |
-| `07-52-clear-message-for-everyone`   | **Clear this message for everyone?** over My Updates (#4736)                                                                                                                                                                     |
 
 **Made wrong by this range, and replaced.**
 

@@ -34,6 +34,7 @@ def _msg(
         target_statuses=statuses,
         target_member_ids=members,
         requires_acknowledgment=requires_acknowledgment,
+        ack_requests=0,
         posted_by=None,
         deleted_at=None,
     )
@@ -488,12 +489,21 @@ class TestAcknowledgmentReport:
         users = [self._user("u1", "Ann"), self._user("u2", "Ben")]
         now = datetime.now(timezone.utc)
         read_u1 = SimpleNamespace(
-            user_id="u1", read_at=now, acknowledged_at=now, revoked_at=None
+            user_id="u1",
+            read_at=now,
+            acknowledged_at=now,
+            previous_acknowledged_at=None,
+            revoked_at=None,
         )
 
         db = MagicMock()
         msg_res = MagicMock(scalar_one_or_none=MagicMock(return_value=message))
-        pending = SimpleNamespace(read_at=None, acknowledged_at=None, revoked_at=None)
+        pending = SimpleNamespace(
+            read_at=None,
+            acknowledged_at=None,
+            previous_acknowledged_at=None,
+            revoked_at=None,
+        )
         recipients_res = MagicMock(
             all=MagicMock(return_value=[(users[0], read_u1), (users[1], pending)])
         )
@@ -544,7 +554,12 @@ class TestAcknowledgmentReport:
         message = _msg("m1", "all")
         user = self._user("u1", "Ann")
         due = datetime(2026, 10, 11, 12, 5)  # naive, as MySQL returns it
-        record = SimpleNamespace(read_at=None, acknowledged_at=None, revoked_at=None)
+        record = SimpleNamespace(
+            read_at=None,
+            acknowledged_at=None,
+            previous_acknowledged_at=None,
+            revoked_at=None,
+        )
         db = MagicMock()
         deliveries_res = MagicMock()
         deliveries_res.scalars.return_value.all.return_value = [
@@ -708,7 +723,7 @@ class TestRescheduleGuard:
         return db
 
     async def test_cannot_reschedule_already_published_message(self):
-        published = SimpleNamespace(scheduled_at=None)
+        published = SimpleNamespace(requires_acknowledgment=False, scheduled_at=None)
         db = self._db_with(published)
         future = datetime.now(timezone.utc) + timedelta(hours=1)
         message, err = await MessagingService(db).update_message(
@@ -719,7 +734,8 @@ class TestRescheduleGuard:
 
     async def test_can_reschedule_a_still_pending_message(self):
         pending = SimpleNamespace(
-            scheduled_at=datetime.now(timezone.utc) + timedelta(hours=5)
+            requires_acknowledgment=False,
+            scheduled_at=datetime.now(timezone.utc) + timedelta(hours=5),
         )
         db = self._db_with(pending)
         new_time = datetime.now(timezone.utc) + timedelta(hours=1)
@@ -736,7 +752,7 @@ class TestRescheduleGuard:
         already-published message, or the next publish sweep re-delivers it —
         duplicate in-app notifications, a duplicate email, and (if urgent) a
         duplicate SMS blast to the whole targeted audience."""
-        published = SimpleNamespace(scheduled_at=None)
+        published = SimpleNamespace(requires_acknowledgment=False, scheduled_at=None)
         db = self._db_with(published)
         past = datetime.now(timezone.utc) - timedelta(hours=1)
         message, err = await MessagingService(db).update_message(
@@ -746,7 +762,9 @@ class TestRescheduleGuard:
         assert published.scheduled_at is None
 
     async def test_clearing_schedule_on_published_message_is_allowed(self):
-        published = SimpleNamespace(scheduled_at=None, is_active=True)
+        published = SimpleNamespace(
+            requires_acknowledgment=False, scheduled_at=None, is_active=True
+        )
         db = self._db_with(published)
         message, err = await MessagingService(db).update_message(
             "m1", "org-1", {"scheduled_at": None, "is_active": False}
@@ -761,6 +779,7 @@ class TestRescheduleGuard:
         nothing at all. The added members got a recipient row and no email.
         """
         published = SimpleNamespace(
+            requires_acknowledgment=False,
             scheduled_at=None,
             target_type=None,
             target_member_ids=None,
@@ -781,7 +800,9 @@ class TestRescheduleGuard:
         assert message._newly_targeted == {"new-one"}
 
     async def test_an_edit_that_touches_no_audience_field_tells_nobody(self):
-        published = SimpleNamespace(scheduled_at=None, title="Old title")
+        published = SimpleNamespace(
+            requires_acknowledgment=False, scheduled_at=None, title="Old title"
+        )
         db = self._db_with(published)
         svc = MessagingService(db)
         svc.reconcile_recipients = AsyncMock()
@@ -793,7 +814,9 @@ class TestRescheduleGuard:
         svc.reconcile_recipients.assert_not_awaited()
 
     async def test_unrelated_edit_does_not_revalidate_legacy_audience(self):
-        published = SimpleNamespace(scheduled_at=None, title="Old title")
+        published = SimpleNamespace(
+            requires_acknowledgment=False, scheduled_at=None, title="Old title"
+        )
         db = self._db_with(published)
         service = MessagingService(db)
         service._validate_targeting = AsyncMock()
@@ -1055,12 +1078,13 @@ class TestRevokedRowsAreOutOfTheLiveFigures:
         return SimpleNamespace(
             read_at=stamp if read or acked else None,
             acknowledged_at=stamp if acked else None,
+            previous_acknowledged_at=None,
             revoked_at=stamp if revoked else None,
         )
 
     async def test_a_revoked_row_is_not_an_outstanding_acknowledgment(self):
         svc = _svc()
-        message = SimpleNamespace(id="m1", requires_acknowledgment=True)
+        message = SimpleNamespace(id="m1", requires_acknowledgment=True, ack_requests=0)
         svc.get_message_by_id = AsyncMock(return_value=message)
         svc._attach_author_names = AsyncMock()
         svc.db.execute = AsyncMock(
@@ -1083,7 +1107,9 @@ class TestRevokedRowsAreOutOfTheLiveFigures:
         last, since an unacknowledged revoked row is not an obligation."""
         svc = _svc()
         svc.get_message_by_id = AsyncMock(
-            return_value=SimpleNamespace(id="m1", requires_acknowledgment=True)
+            return_value=SimpleNamespace(
+                id="m1", requires_acknowledgment=True, ack_requests=0
+            )
         )
         svc._attach_author_names = AsyncMock()
         svc.db.execute = AsyncMock(
@@ -1112,7 +1138,9 @@ class TestRevokedRowsAreOutOfTheLiveFigures:
         """
         svc = _svc()
         svc.get_message_by_id = AsyncMock(
-            return_value=SimpleNamespace(id="m1", requires_acknowledgment=True)
+            return_value=SimpleNamespace(
+                id="m1", requires_acknowledgment=True, ack_requests=0
+            )
         )
         svc._attach_author_names = AsyncMock()
         svc.db.execute = AsyncMock(
@@ -1210,11 +1238,18 @@ class TestReconcileRecipients:
     """
 
     @staticmethod
-    def _row(user_id, read_at=None, acknowledged_at=None, revoked_at=None):
+    def _row(
+        user_id,
+        read_at=None,
+        acknowledged_at=None,
+        previous_acknowledged_at=None,
+        revoked_at=None,
+    ):
         return SimpleNamespace(
             user_id=user_id,
             read_at=read_at,
             acknowledged_at=acknowledged_at,
+            previous_acknowledged_at=None,
             revoked_at=revoked_at,
         )
 

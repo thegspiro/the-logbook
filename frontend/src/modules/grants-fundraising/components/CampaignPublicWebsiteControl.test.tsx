@@ -358,3 +358,55 @@ describe('CampaignPublicWebsiteControl', () => {
     });
   });
 });
+
+describe('the campaign address (GF2-49)', () => {
+  const open = async (extra: Partial<FundraisingCampaign>) => {
+    const user = userEvent.setup();
+    renderWithRouter(<CampaignPublicWebsiteControl campaign={campaign(extra)} canManage onChanged={onChanged} />);
+    await user.click(screen.getByRole('button', { name: 'Public website for Engine drive' }));
+    return { user, dialog: await screen.findByRole('dialog') };
+  };
+
+  it('can be changed before the campaign is first listed', async () => {
+    const { user, dialog } = await open({ publicSlug: 'working-title', publicAddressFixed: false });
+
+    const address = within(dialog).getByLabelText('Web address');
+    expect(address).toHaveValue('working-title');
+    await user.clear(address);
+    await user.type(address, 'Ladder-Truck');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+
+    await waitFor(() =>
+      expect(mockUpdate).toHaveBeenCalledWith('c-1', expect.objectContaining({ publicSlug: 'ladder-truck' }))
+    );
+  });
+
+  it('is left out of a save that did not change it', async () => {
+    const { user, dialog } = await open({ publicSlug: 'working-title', publicAddressFixed: false });
+
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(mockUpdate).toHaveBeenCalledTimes(1));
+    expect(mockUpdate.mock.calls[0]?.[1]).not.toHaveProperty('publicSlug');
+  });
+
+  it('flags one the website could not use, and saves nothing', async () => {
+    const { user, dialog } = await open({ publicSlug: 'working-title', publicAddressFixed: false });
+
+    const address = within(dialog).getByLabelText('Web address');
+    await user.clear(address);
+    await user.type(address, 'ladder truck');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+
+    expect(address).toHaveAccessibleDescription(/lowercase letters, numbers and single hyphens/);
+    expect(address).toHaveFocus();
+    expect(mockUpdate).not.toHaveBeenCalled();
+  });
+
+  it('is shown but fixed once the campaign has been listed', async () => {
+    const { dialog } = await open({ publicSlug: 'engine-drive', publicAddressFixed: true });
+
+    expect(within(dialog).queryByLabelText('Web address')).not.toBeInTheDocument();
+    expect(within(dialog).getByText(/address no longer changes/)).toHaveTextContent('/support/engine-drive');
+  });
+});
