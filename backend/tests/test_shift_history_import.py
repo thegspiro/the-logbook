@@ -32,6 +32,7 @@ from app.models.external_shift_hours import (
     ExternalShiftHours,
     ExternalShiftHoursStatus,
 )
+from app.models.historical_import import HistoricalImport
 from app.models.shift_history_import import ShiftHistoryImportRow
 from app.models.training import (
     AssignmentStatus,
@@ -431,6 +432,45 @@ class TestDepartmentZoneChange:
         analysis = (await service.detail(draft))["analysis"]
         assert analysis["can_commit"] is True
         assert not [i for i in analysis["issues"] if i["code"] == "timezone_changed"]
+
+    async def test_a_batch_from_the_historical_import_is_held_to_the_same_rule(
+        self, db_session, world
+    ):
+        """Owner decision 2026-12-22. The historical import's batches were
+        exempt, so they committed in the old zone with no warning."""
+        parent = HistoricalImport(
+            id=_uid(),
+            organization_id=world.org_id,
+            source_filename="hours.csv",
+            source_system="Old system",
+            timezone="America/New_York",
+            headers=[],
+            column_mapping={},
+            hour_columns={},
+            call_columns={},
+            row_count=1,
+            created_by=world.admin,
+        )
+        db_session.add(parent)
+        await db_session.flush()
+        service, draft = await _draft(
+            db_session, world, _csv("Alice Ng,101,A106E,2025-03-01,0700,0700,4,,")
+        )
+        draft.historical_import_id = parent.id
+        await db_session.commit()
+        import_id = draft.id
+        await self._move_department(db_session, world, "America/Chicago")
+
+        draft = await service.get_draft(world.org_id, import_id)
+        analysis = (await service.detail(draft))["analysis"]
+        assert "timezone_changed" in [i["code"] for i in analysis["issues"]]
+        with pytest.raises(ImportNotReady, match="America/Chicago"):
+            await service.commit(world.org_id, import_id, world.admin)
+
+        draft = await service.get_draft(world.org_id, import_id)
+        await service.update_settings(draft, timezone_name="America/Chicago")
+        committed = await service.commit(world.org_id, import_id, world.admin)
+        assert committed.timezone == "America/Chicago"
 
     async def test_an_approval_does_not_follow_the_row_to_another_shift(
         self, db_session, world

@@ -611,14 +611,13 @@ class ShiftHistoryImportService:
         A draft keeps the zone it was uploaded in. If the department's zone
         was corrected since, committing would write every time in the old
         one. Re-reading the draft in the current zone (update_settings)
-        clears this. A batch from the historical import follows its parent
-        import's zone and is left to that workflow.
+        clears this. A batch sent by the historical import is held to the same
+        rule (owner decision 2026-12-22): it copies its parent import's zone,
+        which can be older than the correction.
 
         Shared by the analysis, so the review page shows the draft as not
         ready, and by commit, which refuses it either way.
         """
-        if draft.historical_import_id:
-            return None
         department = scheduling_timezone(org).key
         if draft.timezone == department:
             return None
