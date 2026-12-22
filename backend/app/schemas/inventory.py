@@ -2562,6 +2562,15 @@ class IssuanceChargeRequest(BaseModel):
     reason: Optional[FreeText] = Field(
         None, description="Required to change a charge already applied"
     )
+    expected_amount: Optional[Decimal] = Field(
+        None,
+        ge=0,
+        le=MONEY_MAX,
+        description=(
+            "Required to change a charge already applied: its amount as shown "
+            "to the officer. Refused with 409 if the charge is now another amount"
+        ),
+    )
 
 
 class IssuanceChargeListItem(UTCResponseBase):

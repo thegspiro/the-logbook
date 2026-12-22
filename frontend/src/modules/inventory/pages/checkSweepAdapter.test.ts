@@ -144,9 +144,26 @@ describe('toLapStops — items', () => {
     expect(stops[0]?.items[0]?.passFloor).toBe(2);
   });
 
-  it('carries no floor for a par-only count, and the unit it is counted in', () => {
+  // EC2-23: a required item that is missing is a failure, and a crew says so
+  // with a count of zero. A line set up to hold none has nothing to miss.
+  it.each([
+    [{ expectedQuantity: 4 }, 1],
+    [{}, 1],
+    [{ expectedQuantity: 0 }, undefined],
+    [{ requiredQuantity: 0 }, 0],
+  ])('fails a required count of zero when no minimum is set: %o', (over, floor) => {
+    const stops = toLapStops({ compartments: [comp({ id: 'c', items: [item({ id: 'gauze', ...over })] })] });
+    expect(stops[0]?.items[0]?.passFloor).toBe(floor);
+  });
+
+  it('carries no floor for an optional par-only count, and the unit it is counted in', () => {
     const stops = toLapStops({
-      compartments: [comp({ id: 'c', items: [item({ id: 'tape', expectedQuantity: 4, unitOfMeasure: 'rolls' })] })],
+      compartments: [
+        comp({
+          id: 'c',
+          items: [item({ id: 'tape', isRequired: false, expectedQuantity: 4, unitOfMeasure: 'rolls' })],
+        }),
+      ],
     });
     expect(stops[0]?.items[0]?.passFloor).toBeUndefined();
     expect(stops[0]?.items[0]?.countUnit).toBe('rolls');

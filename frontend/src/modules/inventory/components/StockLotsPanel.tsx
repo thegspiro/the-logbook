@@ -104,16 +104,21 @@ const StockLotsPanel: React.FC<StockLotsPanelProps> = ({ itemId, canManage }) =>
     onClose: closeForm,
   });
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      setLots(await inventoryService.getItemLots(itemId));
-    } catch (err: unknown) {
-      toast.error(getErrorMessage(err, 'Failed to load stock lots'));
-    } finally {
-      setLoading(false);
-    }
-  }, [itemId]);
+  const load = useCallback(
+    async (fresh = false) => {
+      setLoading(true);
+      try {
+        setLots(
+          fresh ? await inventoryService.getItemLots(itemId, { fresh }) : await inventoryService.getItemLots(itemId)
+        );
+      } catch (err: unknown) {
+        toast.error(getErrorMessage(err, 'Failed to load stock lots'));
+      } finally {
+        setLoading(false);
+      }
+    },
+    [itemId]
+  );
 
   useEffect(() => {
     void load();
@@ -222,7 +227,7 @@ const StockLotsPanel: React.FC<StockLotsPanelProps> = ({ itemId, canManage }) =>
       toast.error(getErrorMessage(err, 'Failed to update quantity'));
       // Re-sync from the server rather than guessing the pre-click value. This
       // is also what shows the new count when a crew drew units in between.
-      void load();
+      void load(true);
     }
   };
 

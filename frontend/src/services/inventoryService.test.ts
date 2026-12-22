@@ -1000,6 +1000,11 @@ describe('inventoryService', () => {
 
       expect(mockGet).toHaveBeenCalledWith('/inventory/items/item-1/lots');
       expect(result).toEqual(lots);
+
+      // After a conflict the cached count is the one that was just refused.
+      mockGet.mockResolvedValueOnce({ data: lots });
+      await inventoryService.getItemLots('item-1', { fresh: true });
+      expect(mockGet).toHaveBeenLastCalledWith('/inventory/items/item-1/lots', { _skipCache: true });
     });
 
     it('addItemLot POSTs the lot payload', async () => {

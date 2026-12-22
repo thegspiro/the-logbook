@@ -218,6 +218,7 @@ describe('MedicalItemLotsModal', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(stale);
     await waitFor(() => expect(screen.getByLabelText('Quantity for lot GZ-11')).toHaveValue(4));
     expect(screen.getByLabelText('Lot number for lot GZ-11')).toHaveValue('GZ-11B');
+    expect(mockGetItemLots).toHaveBeenLastCalledWith(expect.any(String), { fresh: true });
 
     // The next save replaces the count now on screen.
     mockUpdateLot.mockResolvedValue(lot());

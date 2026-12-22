@@ -181,6 +181,7 @@ describe('StockLotsPanel adjusting a lot quantity', () => {
 
     await waitFor(() => expect(mockToastError).toHaveBeenCalledWith(stale));
     expect(await screen.findByText(/ready unit/)).toHaveTextContent('2 ready units');
+    expect(mockGetItemLots).toHaveBeenLastCalledWith('item-1', { fresh: true });
   });
 
   // The +/- buttons are on screen from the commit that renders the lots, but

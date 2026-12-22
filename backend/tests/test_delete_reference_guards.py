@@ -712,6 +712,26 @@ class TestStorageAreaDeleteRefusesWhileInUse:
         db_session.expire_all()
         assert (await db_session.get(StorageArea, area_id)).is_active is True
 
+    async def test_area_a_missing_item_would_come_back_to_is_refused(
+        self, db_session, org
+    ):
+        area_id = await self._area(db_session, org)
+        for status, active in (("lost", False), ("retired", False)):
+            db_session.add(
+                InventoryItem(
+                    id=_id(),
+                    organization_id=org.id,
+                    name="Radio",
+                    storage_area_id=area_id,
+                    status=status,
+                    active=active,
+                )
+            )
+        await db_session.flush()
+
+        with pytest.raises(StorageAreaNotEmptyError, match="1 lost or stolen item"):
+            await InventoryService(db_session).deactivate_storage_area(area_id, org.id)
+
     async def test_area_with_nested_areas_is_refused(self, db_session, org):
         area_id = await self._area(db_session, org)
         await self._area(db_session, org, parent_id=area_id)

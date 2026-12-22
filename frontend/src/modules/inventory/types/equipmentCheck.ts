@@ -179,15 +179,22 @@ export function targetQuantity(item: Pick<CheckTemplateItem, 'requiredQuantity' 
  * is blank — a count low enough to alert leadership is never a pass. Par is
  * deliberately absent: short of par is a restock line, not a failure.
  *
- * Mirrors `EquipmentCheckService._pass_floor`; keep the two in step, or the
- * form will offer a pass the server refuses.
+ * A required count with neither still fails at zero, because a required item
+ * that is missing is a failure (EC2-23); a line set up to hold none does not.
+ *
+ * Mirrors `EquipmentCheckService._template_floor`; keep the two in step, or
+ * the form will offer a pass the server refuses.
  */
 export function passFloor(
-  requiredQuantity: number | null | undefined,
-  criticalMinimumQuantity: number | null | undefined
+  item: Pick<
+    CheckTemplateItem,
+    'checkType' | 'isRequired' | 'requiredQuantity' | 'criticalMinimumQuantity' | 'expectedQuantity'
+  >
 ): number | null {
-  const floors = [requiredQuantity, criticalMinimumQuantity].filter((v): v is number => v != null);
-  return floors.length > 0 ? Math.max(...floors) : null;
+  const floors = [item.requiredQuantity, item.criticalMinimumQuantity].filter((v): v is number => v != null);
+  if (floors.length > 0) return Math.max(...floors);
+  const isCount = normalizeCheckType(item.checkType) === CheckType.COUNT;
+  return isCount && item.isRequired && item.expectedQuantity !== 0 ? 1 : null;
 }
 
 /**

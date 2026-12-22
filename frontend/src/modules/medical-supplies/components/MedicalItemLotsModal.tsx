@@ -110,17 +110,22 @@ export const MedicalItemLotsModal: React.FC<MedicalItemLotsModalProps> = ({ item
   // is counted, and dated, on the apparatus checklists.
   const apparatusOnly = Boolean(item.apparatus_only);
 
-  const load = useCallback(async (): Promise<InventoryLot[]> => {
-    setLoadError(null);
-    try {
-      const loaded = await medicalSuppliesService.getItemLots(item.id);
-      setLots(loaded);
-      return loaded;
-    } catch (err: unknown) {
-      setLoadError(getErrorMessage(err, 'Failed to load stock lots'));
-      return [];
-    }
-  }, [item.id]);
+  const load = useCallback(
+    async (fresh = false): Promise<InventoryLot[]> => {
+      setLoadError(null);
+      try {
+        const loaded = fresh
+          ? await medicalSuppliesService.getItemLots(item.id, { fresh })
+          : await medicalSuppliesService.getItemLots(item.id);
+        setLots(loaded);
+        return loaded;
+      } catch (err: unknown) {
+        setLoadError(getErrorMessage(err, 'Failed to load stock lots'));
+        return [];
+      }
+    },
+    [item.id]
+  );
 
   useEffect(() => {
     if (!apparatusOnly) void load();
@@ -212,7 +217,7 @@ export const MedicalItemLotsModal: React.FC<MedicalItemLotsModalProps> = ({ item
       editErrors.focusFirst(editErrors.setFromApiError(err, 'Failed to update the lot'));
       if (toAppError(err).status === 409) {
         // Show the count as it is now, keeping whatever else was typed.
-        const current = (await load()).find((l) => l.id === lot.id);
+        const current = (await load(true)).find((l) => l.id === lot.id);
         if (current) {
           const now = String(current.quantity);
           setEditForm((f) => ({ ...f, quantity: now }));

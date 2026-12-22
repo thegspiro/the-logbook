@@ -1894,6 +1894,26 @@ class EquipmentCheckService:
         return resolved
 
     @classmethod
+    def _template_floor(cls, template_item: CheckTemplateItem) -> Optional[int]:
+        """The count below which this line fails (``_pass_floor``).
+
+        A required count with no minimum still fails at zero: a required item
+        that is missing is a failure (EC2-23), and zero is how a crew says a
+        counted item is missing. A line set up to hold none is left alone.
+        """
+        floor = cls._pass_floor(
+            template_item.required_quantity, template_item.critical_minimum_quantity
+        )
+        if (
+            floor is None
+            and template_item.is_required
+            and template_item.expected_quantity != 0
+            and normalize_check_type(template_item.check_type) == COUNT
+        ):
+            return 1
+        return floor
+
+    @classmethod
     def _compute_check_status(
         cls,
         items_data: List[Dict[str, Any]],
@@ -1933,6 +1953,8 @@ class EquipmentCheckService:
             floor = cls._pass_floor(
                 item.get("required_quantity"), item.get("critical_minimum_quantity")
             )
+            if floor is None and tmpl_item is not None:
+                floor = cls._template_floor(tmpl_item)
             found_qty = item.get("quantity_found")
             if floor is not None and found_qty is not None and found_qty < floor:
                 item["status"] = "fail"
@@ -2396,10 +2418,7 @@ class EquipmentCheckService:
             # validated snapshot value. This assignment is intentionally
             # before either destination consumes the submission.
             item["quantity_found"] = quantity
-            floor = EquipmentCheckService._pass_floor(
-                template_item.required_quantity,
-                template_item.critical_minimum_quantity,
-            )
+            floor = EquipmentCheckService._template_floor(template_item)
             if floor is not None:
                 observation_passes = quantity >= floor
         elif check_type == LEVEL and item.get("level_reading") is not None:
@@ -2594,13 +2613,17 @@ class EquipmentCheckService:
                 quantity = item.get("quantity_found", existing.quantity_found)
             if status not in ("not_checked", "not_applicable"):
                 continue
+            name = str(template_item.name or "Unnamed item")
+            shown_name = name if len(name) <= 40 else name[:39] + "…"
+            if tmpl_id not in submitted:
+                # Nothing below applies: only a submitted line is scored, so an
+                # expired unit left out would be recorded nowhere.
+                unanswered.append(shown_name)
+                continue
             expiration = cls._resolve_expiration(item, template_item)
             if expiration is not None and expiration < today:
                 continue
-            floor = cls._pass_floor(
-                template_item.required_quantity,
-                template_item.critical_minimum_quantity,
-            )
+            floor = cls._template_floor(template_item)
             if (
                 status == "not_checked"
                 and floor is not None
@@ -2608,8 +2631,7 @@ class EquipmentCheckService:
                 and quantity < floor
             ):
                 continue
-            name = str(template_item.name or "Unnamed item")
-            unanswered.append(name if len(name) <= 40 else name[:39] + "…")
+            unanswered.append(shown_name)
 
         if not unanswered:
             return
@@ -3382,6 +3404,10 @@ class EquipmentCheckService:
             floor = self._pass_floor(
                 item.required_quantity, item.critical_minimum_quantity
             )
+            if floor is None:
+                floor = self._template_floor(
+                    template_items_map[str(item.template_item_id)]
+                )
             found_qty = item.quantity_found
             if floor is not None and found_qty is not None and found_qty < floor:
                 item.status = "fail"

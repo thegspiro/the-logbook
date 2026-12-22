@@ -24,6 +24,7 @@ from app.models.user import Organization, User, UserStatus
 from app.services.inventory_last_seen_service import InventoryLastSeenService
 from app.services.inventory_service import (
     InventoryService,
+    IssuanceChargeChangedError,
     LotHoldsUnitsError,
     LotQuantityChangedError,
 )
@@ -322,6 +323,44 @@ class TestIssuanceCharges:
         assert error is not None
         assert "amount" in error
 
+    @pytest.mark.parametrize("shown", [None, Decimal("45.00")])
+    async def test_a_reversal_applies_only_to_the_charge_that_was_shown(
+        self, db_session, dept, shown
+    ):
+        """Another officer replaced $45 with $60 while the dialog was open."""
+        org, chief, _, member = dept
+        issuance = await self._issuance(
+            db_session,
+            org,
+            member,
+            charge_status="charged",
+            charge_amount=Decimal("60.00"),
+        )
+        await db_session.commit()
+        issuance_id = issuance.id
+        reversal = InventoryService(db_session).update_issuance_charge(
+            issuance_id,
+            org.id,
+            "pending",
+            reason="Wrong amount",
+            expected_amount=shown,
+            actor=chief,
+        )
+
+        if shown is None:
+            ok, error = await reversal
+            assert (ok, error) == (False, "Send the amount of the charge being changed")
+        else:
+            with pytest.raises(IssuanceChargeChangedError, match=r"\$60\.00"):
+                await reversal
+
+        stored = await db_session.scalar(
+            select(ItemIssuance)
+            .where(ItemIssuance.id == issuance_id)
+            .execution_options(populate_existing=True)
+        )
+        assert (stored.charge_status, stored.charge_amount) == ("charged", 60)
+
     async def test_an_applied_charge_is_reversed_only_with_a_reason(
         self, db_session, dept
     ):
@@ -343,7 +382,12 @@ class TestIssuanceCharges:
         assert "reason" in error
 
         ok, error = await svc.update_issuance_charge(
-            issuance.id, org.id, "pending", reason="Wrong member", actor=chief
+            issuance.id,
+            org.id,
+            "pending",
+            reason="Wrong member",
+            expected_amount=Decimal("45.00"),
+            actor=chief,
         )
 
         assert error is None

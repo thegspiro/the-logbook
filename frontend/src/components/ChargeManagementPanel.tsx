@@ -4,7 +4,7 @@ import { FormField } from '../components/ux/FormField';
 import { DollarSign, CheckCircle, XCircle, Clock, AlertTriangle } from 'lucide-react';
 import { inventoryService } from '../services/inventoryService';
 import type { IssuanceChargeListItem } from '../services/eventServices';
-import { getErrorMessage } from '../utils/errorHandling';
+import { getErrorMessage, toAppError } from '../utils/errorHandling';
 import { formatDate } from '../utils/dateFormatting';
 import { useTimezone } from '../hooks/useTimezone';
 import { formatCurrency } from '@/utils/currencyFormatting';
@@ -44,8 +44,10 @@ const ChargeManagementPanel: React.FC = () => {
         charged: Number(data.total_charged),
         waived: data.total_waived,
       });
+      return data.items;
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Failed to load charges'));
+      return null;
     } finally {
       setLoading(false);
     }
@@ -69,7 +71,8 @@ const ChargeManagementPanel: React.FC = () => {
           actionModal.item.issuance_id,
           actionModal.action,
           undefined,
-          reverseReason.trim()
+          reverseReason.trim(),
+          Number(actionModal.item.charge_amount)
         );
       } else {
         await inventoryService.updateIssuanceCharge(actionModal.item.issuance_id, actionModal.action, amount);
@@ -83,6 +86,13 @@ const ChargeManagementPanel: React.FC = () => {
       await loadCharges();
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Failed to update charge'));
+      if (toAppError(err).status === 409) {
+        // Another officer changed the charge. Show the one there now, keeping
+        // the typed reason, or close if there is no longer one to reverse.
+        const current = (await loadCharges())?.find((i) => i.issuance_id === actionModal.item?.issuance_id);
+        if (current?.charge_status === 'charged') setActionModal({ ...actionModal, item: current });
+        else setActionModal({ open: false, item: null, action: '' });
+      }
     } finally {
       setSubmitting(false);
     }
