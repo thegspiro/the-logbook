@@ -184,6 +184,8 @@ async def test_the_admins_own_address_typed_out_still_gets_real_records(own):
     )
     assert context["event_title"] == "Pump Ops Drill"
     assert len(kwargs["attachment_paths"]) == 1
+    # A look-alike must not receive them, so the address on file is used.
+    assert kwargs["to_emails"] == ["chief@station12.org"]
 
 
 async def test_a_test_to_another_address_carries_sample_data_only():

@@ -98,6 +98,14 @@ def test_a_generic_webhook_host_is_covered_once_named():
     assert redact_url_secrets(url) == url
 
 
+@pytest.mark.parametrize(
+    "logged", ["https://xn--bcher-kva.example", "https://bücher.example"]
+)
+def test_an_international_host_is_covered_as_typed_and_as_httpx_logs_it(logged):
+    protect_webhook_url(f"https://Bücher.example/hook/{TOKEN}")
+    assert redact_outbound_secrets(f"{logged}/hook/{TOKEN}") == f"{logged}/[REDACTED]"
+
+
 def test_remembered_hosts_are_capped_and_the_oldest_goes_first():
     cap = logging_config._MAX_REMEMBERED_WEBHOOK_HOSTS
     for n in range(cap + 1):

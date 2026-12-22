@@ -203,7 +203,11 @@ async def send_test_email(
         )
     # Any other address may be outside the department, so a test sent there
     # carries sample data only: no real event or shift, officer or attachment.
-    to_self = to_email.casefold() == own_address.casefold()
+    to_self = to_email.strip().casefold() == own_address.casefold()
+    if to_self:
+        # Case folding is looser than a mail server's reading ("ß" folds to
+        # "ss"), so real records go to the address on file, not the typed one.
+        to_email = own_address
 
     subject = TEST_EMAIL_SUBJECT
     template_type = None

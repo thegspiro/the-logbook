@@ -23,6 +23,7 @@ from types import FrameType
 from typing import TYPE_CHECKING, Any, Dict, Optional
 from urllib.parse import urlsplit
 
+import httpx
 from loguru import logger
 
 if TYPE_CHECKING:
@@ -167,12 +168,17 @@ def install_httpx_url_redaction() -> None:
 def protect_webhook_url(url: str) -> None:
     """Keep ``url``'s path out of the logs; call before sending to it."""
     install_httpx_url_redaction()
-    host = (urlsplit(url).hostname or "").lower()
-    if not host:
-        return
+    hosts = {(urlsplit(url).hostname or "").lower()}
+    try:
+        # httpx logs an international host name in its ASCII ("xn--") form.
+        hosts.add(httpx.URL(url).raw_host.decode("ascii").lower())
+    except httpx.InvalidURL:
+        # httpx refuses to send to this address, so it will not log it either.
+        pass
     with _remembered_webhook_hosts_lock:
-        _remembered_webhook_hosts[host] = None
-        _remembered_webhook_hosts.move_to_end(host)
+        for host in sorted(hosts - {""}):
+            _remembered_webhook_hosts[host] = None
+            _remembered_webhook_hosts.move_to_end(host)
         while len(_remembered_webhook_hosts) > _MAX_REMEMBERED_WEBHOOK_HOSTS:
             _remembered_webhook_hosts.popitem(last=False)
 

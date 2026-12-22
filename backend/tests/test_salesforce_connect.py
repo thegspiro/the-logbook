@@ -20,6 +20,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.requests import Request
 
+from app.api.v1.endpoints import integrations as integrations_ep
 from app.api.v1.endpoints import salesforce_sync as sf_ep
 from app.core.config import settings
 from app.models.integration import Integration
@@ -394,6 +395,60 @@ class TestRefreshTokenRotation:
             await _client(row, store)._refresh_access_token()
         await db_session.refresh(row)
         assert row.get_secret("refresh_token") is None
+
+    async def test_starting_a_sign_in_keeps_a_token_rotated_meanwhile(
+        self, db_session, connected, salesforce
+    ):
+        row, store = connected
+        # This session still holds the row as it was before the rotation.
+        assert await store.replace("r1", "r2")
+        assert row.get_secret("refresh_token") == "r1"
+        admin = await _admin(db_session, row.organization_id)
+        await _start(db_session, admin)
+        assert await store.current() == "r2"
+
+    async def test_finishing_a_sign_in_keeps_settings_saved_meanwhile(
+        self, db_session, connected, salesforce
+    ):
+        row, store = connected
+        admin = await _admin(db_session, row.organization_id)
+        query, nonce = await _start(db_session, admin)
+        exchange = oauth.exchange_code_for_tokens
+
+        async def saved_during_exchange(*args, **kwargs):
+            async with store._session_factory() as other:
+                saved = await other.get(Integration, row.id)
+                saved.set_secret("webhook_secret", "new-secret")
+                await other.commit()
+            return await exchange(*args, **kwargs)
+
+        with patch.object(oauth, "exchange_code_for_tokens", saved_during_exchange):
+            assert "salesforce=connected" in await _callback(
+                db_session, query["state"], nonce
+            )
+        await db_session.refresh(row)
+        assert row.get_secret("webhook_secret") == "new-secret"
+        assert row.get_secret("refresh_token") == "fresh-refresh"
+
+    async def test_saving_settings_keeps_a_token_rotated_meanwhile(
+        self, db_session, connected
+    ):
+        row, store = connected
+        assert await store.replace("r1", "r2")
+        admin = await _admin(db_session, row.organization_id)
+        # Its safety check looks the host up, which a test cannot.
+        with patch.object(integrations_ep, "_validate_urls_in_config"):
+            await integrations_ep.update_integration(
+                str(row.id),
+                _request(),
+                body=integrations_ep.IntegrationUpdateRequest(
+                    config={"instance_url": INSTANCE_URL}
+                ),
+                db=db_session,
+                current_user=admin,
+                _stepup=admin,
+            )
+        assert await store.current() == "r2"
 
     async def test_a_removed_token_stops_the_run(self, db_session, connected):
         row, store = connected

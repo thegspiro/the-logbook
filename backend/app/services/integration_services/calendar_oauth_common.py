@@ -208,7 +208,9 @@ async def load_integration(
         Integration.integration_type == integration_type,
     )
     if lock:
-        stmt = stmt.with_for_update()
+        # Re-read under the lock: a row this session already holds may carry
+        # secrets another request has replaced, and saving it writes them all.
+        stmt = stmt.with_for_update().execution_options(populate_existing=True)
     result = await db.execute(stmt)
     integration: Integration | None = result.scalar_one_or_none()
     return integration

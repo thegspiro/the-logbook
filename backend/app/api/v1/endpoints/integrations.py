@@ -1258,17 +1258,11 @@ async def connect_integration(
     _stepup: User = Depends(require_stepup),
 ):
     """Connect/enable an integration"""
-    result = await db.execute(
-        select(Integration).where(
-            Integration.id == integration_id,
-            Integration.organization_id == str(current_user.organization_id),
-        )
+    # Locked until the save: all secrets share one encrypted column, so saving
+    # a stale copy would put back a token a sync has just rotated.
+    integration = await _get_org_integration(
+        db, integration_id, str(current_user.organization_id), lock=True
     )
-    integration = result.scalar_one_or_none()
-    if not integration:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Integration not found"
-        )
     _require_available(integration)
     _require_directory_admin(integration, current_user)
     _reject_oauth_managed_keys(integration, body.config)
@@ -1513,17 +1507,11 @@ async def update_integration(
     _stepup: User = Depends(require_stepup),
 ):
     """Update integration configuration"""
-    result = await db.execute(
-        select(Integration).where(
-            Integration.id == integration_id,
-            Integration.organization_id == str(current_user.organization_id),
-        )
+    # Locked until the save: all secrets share one encrypted column, so saving
+    # a stale copy would put back a token a sync has just rotated.
+    integration = await _get_org_integration(
+        db, integration_id, str(current_user.organization_id), lock=True
     )
-    integration = result.scalar_one_or_none()
-    if not integration:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Integration not found"
-        )
 
     config = body.config
     clear_salesforce_refresh_token = (
@@ -1809,7 +1797,7 @@ async def _get_org_integration(
         Integration.organization_id == str(organization_id),
     )
     if lock:
-        query = query.with_for_update()
+        query = query.with_for_update().execution_options(populate_existing=True)
     integration: Integration | None = (await db.execute(query)).scalar_one_or_none()
     if not integration:
         raise HTTPException(

@@ -523,7 +523,10 @@ async def start_salesforce_connect(
     the attempt expires after ten minutes and a newer one replaces it.
     """
     org_id = str(current_user.organization_id)
-    integration = await common.load_integration(db, org_id, "salesforce")
+    # Locked, because the attempt is saved in the same encrypted bundle as the
+    # refresh token: a sync that rotates the token in between would have its
+    # new one overwritten by the one read here, which Salesforce has retired.
+    integration = await common.load_integration(db, org_id, "salesforce", lock=True)
     if integration is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -608,6 +611,13 @@ async def salesforce_oauth_callback(
         logger.opt(exception=True).warning("Salesforce token exchange raised")
         return _connect_result_redirect("server_error")
 
+    # The row was unlocked during the exchange, so its settings may have changed.
+    locked = await common.load_integration(
+        db, attempt.organization_id, "salesforce", lock=True
+    )
+    if locked is None:
+        return _connect_result_redirect("integration_not_found")
+    integration = locked
     integration.set_secret("refresh_token", tokens["refresh_token"])
     access_token = tokens.get("access_token")
     if access_token:
