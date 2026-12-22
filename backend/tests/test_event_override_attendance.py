@@ -80,8 +80,11 @@ async def _override(
     event_result.scalar_one_or_none.return_value = event or _event()
     rsvp_result = MagicMock()
     rsvp_result.scalar_one_or_none.return_value = rsvp
+    # Read only for a time outside the event's hours, to place it on a day.
+    org_result = MagicMock()
+    org_result.scalar_one_or_none.return_value = None
     db = AsyncMock()
-    db.execute.side_effect = [event_result, rsvp_result]
+    db.execute.side_effect = [event_result, rsvp_result, org_result]
     result, error = await EventService(db).override_rsvp_attendance(
         uuid4(), uuid4(), uuid4(), uuid4(), data
     )

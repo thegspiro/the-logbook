@@ -1213,6 +1213,13 @@ class RSVPOverride(BaseModel):
         description="Override total attendance duration in minutes",
         le=INT32_MAX,
     )
+    confirm_outside_event: bool = Field(
+        False,
+        description=(
+            "The officer has confirmed times that are off the event's day or "
+            "longer than the event"
+        ),
+    )
 
     @field_validator("override_check_in_at", "override_check_out_at")
     @classmethod
@@ -2319,6 +2326,13 @@ class AttendancePetitionApprove(BaseModel):
     check_in_at: UTCDateTime
     check_out_at: UTCDateTime
     review_note: Optional[str] = Field(None, max_length=1000)
+    confirm_outside_event: bool = Field(
+        False,
+        description=(
+            "The officer has confirmed times that are off the event's day or "
+            "longer than the event"
+        ),
+    )
 
     @model_validator(mode="after")
     def _times_in_order(self) -> "AttendancePetitionApprove":

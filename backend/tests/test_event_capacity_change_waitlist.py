@@ -40,6 +40,7 @@ def _event(max_attendees):
         start_datetime=start,
         end_datetime=start + timedelta(hours=2),
         location_id=None,
+        rsvp_deadline=None,
         max_attendees=max_attendees,
         updated_by=None,
         updated_at=None,

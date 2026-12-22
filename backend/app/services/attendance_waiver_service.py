@@ -84,6 +84,7 @@ from typing import (
     Iterable,
     List,
     Literal,
+    Mapping,
     Optional,
     Sequence,
     Set,
@@ -962,10 +963,28 @@ class AttendanceWaiverService:
             .scalars()
             .all()
         )
-        covered = any(
-            ids is None or counting <= {str(i) for i in ids} for ids in waivers
-        )
+        covered = any(waiver_covers_session(ids, counting) for ids in waivers)
         return "waiver" if covered else None
+
+    async def counting_requirement_ids(
+        self, org_id: str, user_id: str, sessions: Mapping[str, date]
+    ) -> Dict[str, Set[str]]:
+        """For each session (event id and local day), the requirements it
+        counts toward for this member, as the card reads them. For the On leave
+        badge (``event_leave``), so the badge and the card cannot disagree."""
+        member = await self._member(org_id, user_id)
+        linked = await self._linked_requirement_ids(org_id, list(sessions))
+        graded = await self._graded_attendance_requirements(org_id, member)
+        joined = member_join_date(member)
+        return {
+            event_id: {
+                str(req.id)
+                for req in _counting_among(
+                    graded, linked.get(event_id, set()), day, joined
+                )
+            }
+            for event_id, day in sessions.items()
+        }
 
     async def _not_counted_refusal(
         self,
@@ -4314,6 +4333,14 @@ def _correction_keeps_decision(
     if _utc(request.event_start_snapshot) <= now:
         return True
     return local_date(event.start_datetime, tz) == request.session_date
+
+
+def waiver_covers_session(named: Optional[Iterable[Any]], counting: Set[str]) -> bool:
+    """Whether a training waiver covers a session: a blanket one always does,
+    and one naming requirements only when it names every requirement the
+    session counts toward (owner decision 2026-12-16)."""
+    ids = {str(i) for i in named or []}
+    return not ids or (bool(counting) and counting <= ids)
 
 
 def _counting_among(
