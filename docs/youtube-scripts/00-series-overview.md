@@ -406,6 +406,8 @@ services.
 | 8jf | Paying an Expense Report by Check                                                      | Standalone    |
 | 8jg | Editing a Budget Line                                                                  | Standalone    |
 | 8jh | Editing and Retiring a Dues Schedule                                                   | Standalone    |
+| 8ji | Fixing a Draft Expense Report                                                          | Standalone    |
+| 8jj | Reconciling the Check Register with the Bank                                           | Standalone    |
 | 15a | Your Skills Test Results Are on My Training Now                                        | Script 15     |
 | 15b | Void, Cancel, Delete — Which One?                                                      | Script 15     |
 | 15c | Deliver a Failure in Person                                                            | Script 15     |

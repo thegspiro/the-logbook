@@ -1451,12 +1451,18 @@ Each line item on an expense report has an expense type that classifies the spen
 While an expense report is a **Draft**, its detail page lets you fix it before
 anyone is asked to approve it:
 
-- **Add line** adds another expense, with its own receipt.
-- The **pencil** beside a line edits it (description, amount, date, type,
-  merchant and fund); the **bin** removes it. The total is recalculated.
-- **Withdraw Report** closes the draft for good. Use it for a report started by
-  mistake; a reimbursement claimed from a purchase request can then be claimed
-  again with the right amount.
+- **Add line** adds another expense; attach its receipt on the line once it is
+  added.
+- The **pencil** beside a line opens **Edit line** (description, amount, date,
+  type, merchant, and the budget line, restricted fund or grant line it
+  charges); **Save line** saves it. The **bin** asks first, and **Remove line**
+  takes the line off the report; its receipt stays on file. The total is
+  recalculated from the lines left.
+- **Withdraw Report** closes the draft for good, once you confirm with
+  **Withdraw report**: nobody is asked to approve it, and it cannot be
+  reopened. Use it for a report started by mistake, and start a new one to
+  claim those expenses later; a reimbursement claimed from a purchase request
+  can then be claimed again with the right amount.
 
 Once submitted, the report cannot be changed or withdrawn by its member. The
 finance office can **Cancel Report** while it is submitted, awaiting approval or
@@ -2647,11 +2653,15 @@ date, so a report for a past date leaves the column out rather than guess.
 ### Reconciling the register with the bank
 
 Set **From** and **To** to the statement period (at most 366 days) and compare
-the register with the statement. A check voided in the period appears twice:
-once on the day it was written, and again as a negative amount on the day it
-was voided. The register's total for a period equals the change in **Spent**
-on budget vs actual over the same period, for payments charged to that year's
-budget lines.
+the register with the statement. A check written and voided in the period
+appears twice: once on the day it was written, and again as a negative amount
+on the day it was voided, so the two cancel out, as a check the bank never
+paid should. A check written in an earlier period and voided in this one
+appears only as the negative. The register opens on this month so far, and a
+period longer than 366 days is refused before anything is fetched. The
+register's total for a period equals the change in **Spent** on budget vs
+actual over the same period, for payments charged to that year's budget
+lines.
 
 ### Edge Cases
 

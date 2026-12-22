@@ -4286,6 +4286,26 @@
       "heading": "## Dues"
     }
   ],
+  "8ji-fix-draft-report": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Correcting or Withdrawing a Draft Report"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Raising and approving a request"
+    }
+  ],
+  "8jj-reconcile-register": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Reconciling the register with the bank"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Reports"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

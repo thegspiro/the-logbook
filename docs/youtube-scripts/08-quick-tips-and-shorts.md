@@ -19246,3 +19246,208 @@ enabled and no title; no GET is left unmocked. The stand-in server applies
 `DuesScheduleUpdate`'s bounds and `update_dues_schedule`'s rules. Narration
 scored 1.00 on all six lines; the short runs 49 seconds with the end
 card.]**
+
+---
+
+## SHORT 8JI: Fixing a Draft Expense Report
+
+**Length:** 52 seconds
+**Extracted From:** Standalone (the handbook's "Correcting or Withdrawing a
+Draft Report", Finance)
+**Audience:** Every member
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, the member's own expense report, "Hazmat awareness
+class", ER-2026-0031, badged **Draft**: **Submit for Approval**, **Withdraw
+Report**, **Total Amount** $144.40; under **Line Items**, Class registration
+$85.00, Parking at the academy $21.00 and Lunch with the crew $38.40, each
+with its receipt, a pencil and a bin.]**
+
+> "Spotted a mistake on your expense report? While it is still a draft, you
+> can fix it yourself."
+
+**[0:06 — SCREEN: Tap the pencil beside Parking at the academy. **Edit
+line** opens: **Description**, **Amount** 21.00, **Date**, **Type**
+Travel, **Merchant** Oak Avenue Garage.]**
+
+> "The parking was $12, not $21, and at a different garage. Tap the pencil
+> beside that line."
+
+**[0:12 — SCREEN: **Amount** becomes 12.00 and **Merchant** Elm Street
+Garage; tap **Save line**. The toast "Line updated"; the line reads $12.00,
+the total $135.40.]**
+
+> "Correct the amount and the merchant, then tap Save line."
+
+**[0:19 — SCREEN: Tap the bin beside Lunch with the crew. "Remove this
+line?" names Lunch with the crew and $38.40, says it is taken off the report
+and its receipt stays on file, and offers **Keep it** and **Remove line**.
+Tap **Remove line**; the toast "Line removed".]**
+
+> "The department already paid for lunch. Tap the bin, then Remove line. Its
+> receipt stays on file."
+
+**[0:25 — SCREEN: The line list's **Total** reads $97.00, then the header's
+**Total Amount** $97.00.]**
+
+> "The total is worked out again from the lines that are left: $97."
+
+**[0:31 — SCREEN: **Back to Expense Reports**; the list; tap ER-2026-0032,
+"Hazmat class registration", a second **Draft** of $85.00. Tap **Withdraw
+Report**.]**
+
+> "Did you start a second report by mistake? Open that report, and tap the
+> Withdraw Report button."
+
+**[0:37 — SCREEN: "Withdraw this report?": "ER-2026-0032 is closed and
+nobody is asked to approve it. It cannot be reopened; start a new report to
+claim these expenses later.", **Keep it** and **Withdraw report**. Tap
+**Withdraw report**; the toast "Report withdrawn"; the badge reads
+**Cancelled**, with no **Withdraw Report**, pencil or bin left.]**
+
+> "Confirm with Withdraw report. It is closed for good, and nobody is asked
+> to approve it."
+
+**[0:43 — SCREEN: **Back to Expense Reports**: ER-2026-0032 **Cancelled**,
+ER-2026-0031 still **Draft** at $97.00.]**
+
+> "Once you submit a report, you can no longer change or withdraw it
+> yourself."
+
+**Production:** new footage, on a phone, as a member holding only
+**finance.request** (a baseline member grant). The pages are
+`ExpenseReportDetailPage.tsx` with `ExpenseLineDialog` and the shared
+confirmation dialog, and `ExpenseReportsPage.tsx`. The pencil, the bin,
+**Add line** and **Withdraw Report** show only on a **Draft** the member may
+act for (`canEditLines`, `canCancel`). `FinanceService._draft_line` refuses a
+line change once the report is not a draft ("Lines can only be changed while
+the report is a draft"); `update_expense_line_item` writes only the fields
+sent, an explicit null clearing an optional one; `delete_expense_line_item`
+keeps the receipt document; `_recalculate_report_total` re-sums the lines
+left. `cancel_expense_report` lets a member withdraw only their own draft
+("You can withdraw your own report only while it is a draft; ask the finance
+office to cancel a submitted report"), and a withdrawn report frees a
+purchase it claimed back for another claim.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8ji-fix-draft-report`). The
+class was four days before the capture day and both reports were started the
+evening after it; every line charges the Training budget line and has its
+receipt, so **Submit for Approval** is enabled throughout. The department has
+no restricted funds, grant lines or mileage rate, so **Edit line** shows no
+fund, grant or trip-log fields. The merchant is not shown on the report's
+page, only in **Edit line**. The plan's "Started a second report by mistake?"
+was heard as "Start at a second report" and reworded. Asserted: the dialog's
+fields read back as stored; exactly three writes, in order — `PUT
+/finance/expense-reports/{id}/items/{parking}` with exactly `{description:
+"Parking at the academy", expenseType: "travel", merchant: "Elm Street
+Garage", fundCampaignId: null, budgetId: "bud-training", grantBudgetItemId:
+null, mileageTrips: null, amount: "12.00"}` (no date, as it was not
+changed), `DELETE .../items/{lunch}` and `POST /finance/expense-reports/{second
+id}/cancel`, both with no body — and nothing sent before **Save line**; both
+confirmations' titles, text and buttons word for word; the toasts; the totals
+$144.40, $135.40 and $97.00; **Draft**, then **Cancelled** with no
+**Withdraw Report**, **Submit for Approval**, pencil or bin; the list's
+statuses and amount; no GET is left unmocked. The stand-in server applies
+`ExpenseLineItemUpdate`'s fields and limits, `_draft_line`,
+`apply_updates`, the re-summed total and `cancel_expense_report`'s rules. The
+handbook's "Correcting or Withdrawing a Draft Report" said **Add line** takes
+a receipt (the dialog does not; it is attached on the line afterwards) and
+listed the pencil's fields as "description, amount, date, type, merchant and
+fund" (it also edits the budget line and grant line); both were corrected
+with this short, which also names **Save line**, **Remove line** and
+**Withdraw report**. Narration scored 1.00 on seven lines and 0.94 on the
+second; the short runs 52 seconds with the end card.]**
+
+---
+
+## SHORT 8JJ: Reconciling the Check Register with the Bank
+
+**Length:** 52 seconds
+**Extracted From:** Standalone (the handbook's "Reconciling the register with
+the bank" and "Board Reports", Finance)
+**Audience:** Treasurers and finance viewers
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, **Finance reports**, open on the **Budget vs
+actual** tab. Tap the **Payments register** tab.]**
+
+> "November's bank statement is in. To check it, open Finance, then Reports,
+> and tap Payments register."
+
+**[0:07 — SCREEN: **From** and **To** read the 1st of this month and today
+("Every payment made in a period, oldest first." becomes "Dec 1, 2026 to Dec
+22, 2026", with this month's one check). Set **From** to Nov 1 and **To** to
+Nov 30: the subtitle reads "Nov 1, 2026 to Nov 30, 2026".]**
+
+> "It opens on this month so far. Set From and To to the statement period,
+> here, all of November."
+
+**[0:15 — SCREEN: The rows as cards, oldest first: Nov 3, **Purchase**,
+PR-…-0041, Example Hose Supply, "Two attack hose lengths", Hose & Nozzles,
+$640.00; Nov 14, **Reimbursement**, ER-…-0019 "Check 2103", Jordan Pike, "Fire
+officer course mileage", Training, $86.40.]**
+
+> "Every payment in the period is listed, oldest first, with its date, type,
+> number, who was paid, its budget line and the amount."
+
+**[0:23 — SCREEN: Nov 6, **Check**, CK-…-0052 "Check 2101", Example Pump
+Service Co., $480.00; then Nov 20, **Check voided**, the same number and
+check, "Check voided", -$480.00.]**
+
+> "Check 2101 was voided in November, so it shows twice: once on the day it
+> was written, and again as a negative on the day it was voided."
+
+**[0:33 — SCREEN: Nov 21, **Check**, CK-…-0057 "Check 2104", "Replaces voided
+check 2101", $480.00; then **Total** $1,206.40.]**
+
+> "They cancel out, since the bank never paid it. The total, $1,206.40,
+> matches the statement."
+
+**[0:41 — SCREEN: **From** moved back a year: "Choose a period of at most 366
+days.", **Download CSV** and **Print** greyed out.]**
+
+> "A period can be up to 366 days. A longer one is refused, so run it in two
+> parts."
+
+**Production:** new footage, on a phone, as the Treasurer (`finance.view`).
+The page is `FinanceReportsPage.tsx` at `/finance/reports`, reached from the
+**Reports** card on the Finance dashboard; its tabs come from `REPORTS` and
+the register is `PaymentsRegister`, whose `usePeriod` starts on the 1st of
+this month through today and refuses a period of 366 days apart or more
+("Choose a period of at most 366 days.") without asking the server. It reads
+`GET /finance/reports/payments-register?start=&end=` (`finance.view`), built
+by `FinanceReportService.payments_register`: paid purchase requests by
+`paid_at`, issued and voided checks by `check_date`, a negative `check_void`
+row for each check voided in the period, a check that paid an expense report
+listed under the report's number, days on the department's calendar, sorted
+by day, number and kind, with the total their sum; more than 366 days
+inclusive is a 400. Columns, as `KIND_LABELS` and the table name them:
+**Date**, **Type** (Purchase, Check, Check voided, Reimbursement, Cash
+advance, Advance returned), **Number** (with "Check {n}" beneath), **Payee**,
+**Description**, **Budget line**, **Amount**, and **Total**. The bank
+statement is not in the app: its figure is said, not shown. Not filmed:
+**Download CSV** and **Print**; how the total compares with **Spent** on
+budget vs actual.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8jj-reconcile-register`). The
+statement period is the month before the render date, so the narration and
+captions name November only for a render in December; re-word them for a
+render in another month. Every name, number and amount is invented: a paid
+purchase request (Nov 3), check 2101 for $480.00 to Example Pump Service Co.
+(written Nov 6, voided Nov 20), a reimbursement paid by check 2103 (Nov 14),
+replacement check 2104 (Nov 21), and this month's diesel check 2107 so that
+the opening period is not empty. The script's "Set From and To" became one
+date at a time, From first, which asks for Nov 1 to today on the way, as the
+page does. The handbook said "a check voided in the period appears twice";
+that holds only for one also written in the period (one written earlier
+appears only as the negative), and the section was corrected with this short.
+Asserted: the opening query `{start: <1st of this month>, end: <today>}` and
+its one row, the queries in order (the period change asks for Nov 1 to today,
+then Nov 1 to Nov 30), every cell of all five November rows by its
+`data-label`, the subtitle and the **Total** $1,206.40, that the 395-day
+period shows the message, disables **Download CSV** and sends no request; no
+write of any kind; no GET is left unmocked. The stand-in server applies
+`payments_register`'s rules (422 without dates, the end-before-start and
+366-day refusals, the calendar-day window, the rows, the sort and the total).
+Narration scored 1.00 on all six lines; the short runs 52 seconds with the
+end card.]**
