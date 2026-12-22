@@ -4520,6 +4520,26 @@
       "heading": "## QuickBooks export"
     }
   ],
+  "8kf-advance-accounts": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Cash Advances"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## QuickBooks export"
+    }
+  ],
+  "8kg-dues-summary": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Dues Summary"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Dues"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

@@ -2704,14 +2704,16 @@ The dues summary provides an overview of collection status across all members:
 | **Total Collected**   | What has been paid                                                        |
 | **Total Outstanding** | Total Expected less Total Collected and Total Waived                      |
 | **Total Waived**      | The unpaid part of every waived record: its amount due less what was paid |
-| **Collection Rate**   | Total Collected as a percentage of Total Expected, to two decimal places  |
-| **Members Paid**      | Count of members with Paid status                                         |
+| **Collection Rate**   | Collected as a percentage of Expected, to two places (the card shows one) |
+| **Members Paid**      | Count of dues records with Paid status                                    |
 | **Members Overdue**   | Members with at least one overdue record, each counted once               |
-| **Members Waived**    | Count of members with Waived status                                       |
+| **Members Waived**    | Count of dues records with Waived status                                  |
 
 Selecting a schedule narrows the summary to that schedule. The Dues page shows
-the first four as cards (**Expected**, **Collected**, **Outstanding**,
-**Collection Rate**).
+four of these as cards: **Expected**, **Collected**, **Outstanding** and
+**Collection Rate**. Total Waived and the three counts are not on the page; the
+**Dues delinquency** report (Finance reports) shows the waived figure and how
+many members are overdue, for the dues falling due in its period.
 
 **Members Overdue** counts members, not dues records: a member with two
 overdue bills counts once, as on the **Dues delinquency** report. Overdue here
@@ -3084,7 +3086,7 @@ A cash advance is money the member owes the department until they account for it
 - The expense report that accounts for it charges its expense accounts as usual, but takes the money **from the advances account** up to the advance, and from the bank for anything reimbursed beyond it.
 - Returned cash moves money from the advances account back to the bank (Journal No starting `ADVR-`).
 
-The balance of the advances account in QuickBooks is then what members still owe, and should match the total on **Finance › Reports › Cash advances**. An export with an advance in it is refused until both accounts are set; a department that never uses advances does not need them.
+The balance of the advances account in QuickBooks is then what members still owe, and should match the total on **Finance › Reports › Cash advances** once every period up to today has been exported. _(2026-12-22)_ The report counts an expense report against an advance from the day it is submitted, but the export carries it only once it is paid, so a report still waiting on approval or payment is the difference between the two. An export with an advance in it is refused until both accounts are set; a department that never uses advances does not need them.
 
 ### Grant Accounts
 

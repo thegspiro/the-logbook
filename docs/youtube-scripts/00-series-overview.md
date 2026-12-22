@@ -463,6 +463,8 @@ services.
 | 8kc | Checking Account Names Against QuickBooks                                              | Standalone    |
 | 8kd | Starting Next Year's Budget                                                            | Standalone    |
 | 8ke | Marking a QuickBooks File as Imported                                                  | Standalone    |
+| 8kf | Posting Cash Advances to QuickBooks                                                    | Standalone    |
+| 8kg | Reading the Dues Summary                                                               | Standalone    |
 | 15a | Your Skills Test Results Are on My Training Now                                        | Script 15     |
 | 15b | Void, Cancel, Delete — Which One?                                                      | Script 15     |
 | 15c | Deliver a Failure in Person                                                            | Script 15     |

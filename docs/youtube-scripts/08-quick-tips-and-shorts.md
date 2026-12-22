@@ -21499,3 +21499,202 @@ backend always sets `error_message` on an interrupted or failed run; fixed
 after filming (2026-12-22), the card now shows the section's hint. Names
 and amounts are invented. Narration scored 1.00 on six lines and 0.98 on
 "Complete means…"; the short runs 51 seconds with the end card.]**
+
+## SHORT 8KF: Posting Cash Advances to QuickBooks
+
+**Length:** 52 seconds
+**Extracted From:** Standalone (the handbook's "Cash Advances", under
+QuickBooks Export, Finance guide)
+**Audience:** Treasurers and Finance managers
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, **Finance › QuickBooks Export**: the page title,
+then down to **Cash advances**, badge **No advances account**, both fields
+empty.]**
+
+> "Paying out cash advances? Before they go to QuickBooks, open Finance, then
+> QuickBooks Export."
+
+**[0:06 — SCREEN: **Run an export**, last month: tap **Download QuickBooks
+file**. Under the button: "Set QuickBooks accounts before exporting: cash
+advances have no advances account". No file.]**
+
+> "Until both accounts are set under Cash advances, the export is refused
+> whenever the period holds an advance."
+
+**[0:13 — SCREEN: Back at **Cash advances**: type Employee Advances into
+**Advances account** and Operating Checking into **Paid from and returned
+to**.]**
+
+> "Set the Advances account: an Other Current Asset you create in QuickBooks
+> first. Then Paid from and returned to, your bank."
+
+**[0:21 — SCREEN: Tap **Save**: the toast "Cash advance accounts saved"; the
+badge reads **Ready**.]**
+
+> "Save, and it reads Ready."
+
+**[0:23 — SCREEN: The section's own explanation: "A cash advance is owed to
+the department on an asset account until the member accounts for it. Its
+check is posted to that account from the bank; the expense reports that
+account for it, and any cash returned, are posted back against it."]**
+
+> "The check for an advance moves money from the bank to the advances
+> account."
+
+> "The expense report that accounts for it draws on the advances account up
+> to the advance, and on the bank beyond that."
+
+> "Returned cash moves from the advances account back to the bank."
+
+**[0:39 — SCREEN: Tap **Download QuickBooks file** again: the toast
+"QuickBooks file downloaded".]**
+
+> "Now the file downloads, with the advance in it."
+
+**[0:42 — SCREEN: **Finance › Reports › Cash advances**: the advances still
+outstanding as cards, CK-2026-0039 Sam Whitlock $87.60 and CK-2026-0047
+Riley Okafor $450.00, then **Outstanding** $537.60.]**
+
+> "In QuickBooks, that account's balance is what members still owe. It should
+> match Finance, Reports, Cash advances."
+
+**Production:** new footage, on a phone, as the Treasurer (`finance.view`,
+`finance.manage`). The page is `QuickBooksExportSettingsPage`
+(`/finance/settings/quickbooks`), with `AdvanceExportSection` and
+`RunExportSection`; the report is the **Cash advances** tab of
+`FinanceReportsPage` (`/finance/reports?report=advances`). The section's
+badge is `readiness.advances.status` from `_advance_accounts`
+(`no_advances_account` No advances account, `no_cash_account` No bank
+account, `ready` Ready, plus the payable/receivable, leading-character and
+chart refusals). **Save** sends `PUT /finance/export/advance-accounts` with
+both keys (`AdvanceAccountsUpdate`; blank or null clears one);
+`set_advance_accounts` refuses Accounts Payable/Receivable and a name
+starting with =, +, - or @, and the toast is "Cash advance accounts saved".
+`generate_export` refuses, before any export log, a period holding a cash
+advance's check not yet exported, a report settling an advance or an advance
+return while the accounts are not Ready, adding "cash advances have no
+advances account" (or "… no bank account", …) to `_resolve_export_accounts`'
+"Set QuickBooks accounts before exporting: " message. In the file the
+advance's check debits the advances account and credits the bank
+(`check_entries`); a report's line is credited to the advances account until
+the advance runs out and to the bank after it (`line_entry`); a return,
+Journal No `ADVR-` and memo "Advance returned: CK-…", debits the bank and
+credits the advances account. The report (`GET /finance/reports/advances`)
+lists issued advances still outstanding, oldest first: amount less the
+submitted, pending, approved or paid reports' `advance_applied` and the
+returns. 8IV, 8IW and 8JR cover asking for, accounting for and raising an
+advance, and 8KC the chart of accounts; none is repeated.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8kf-advance-accounts`). The
+three postings are narrated over the section's own explanation rather than
+shown in the file, which is downloaded but never opened on camera; the
+refusal stays under the button until the second run clears it, so it is
+still on screen as **Download QuickBooks file** is tapped again. Mocked: two
+Ready budget categories, dues off, no chart, no QuickBooks Online
+connection; last month holds Riley Okafor's new advance CK-2026-0047
+($450.00, check 2231) and $57.00 cash Jordan Ellery returned against
+CK-2026-0044; Sam Whitlock's CK-2026-0039 ($300.00, $212.40 accounted for)
+went out in an earlier export. Asserted: exactly three writes, in order —
+the refused run, the accounts and the second run — each with exactly its
+body (both runs `{dateRangeStart: <local midnight on the 1st of last
+month>, dateRangeEnd: <a millisecond before local midnight after its last
+day>, includeExported: false}`; the accounts `{advancesAccount: "Employee
+Advances", cashAccount: "Operating Checking"}`); the refusal's exact text
+and no export log for it; the badge going from No advances account to
+Ready; the downloaded file's name and exact bytes (the header, the check's
+debit to Employee Advances and credit to Operating Checking, the return's
+`ADVR-` pair the other way round); only that check and that return stamped;
+the report's two cards and its $537.60 total (CK-2026-0044, settled, is not
+listed); no GET left unmocked. The stand-in server applies
+`AdvanceAccountsUpdate` and `set_advance_accounts`' refusals,
+`_advance_accounts`, `ExportRequest`'s checks, `generate_export`'s selection,
+refusal and journal lines, and the report's balances. Names, accounts and
+amounts are invented. The handbook's "should match" now says when: the
+report counts an expense report from submission, the export only once it is
+paid. Narration scored 1.00 on five lines, 0.94 on "In QuickBooks, that
+account's balance…", 0.93 on "Set the Advances account…" (heard "Another
+current asset") and "The check for an advance…", and 0.91 on "Returned
+cash…" (heard "cache"); the short runs 52 seconds with the end card.]**
+
+## SHORT 8KG: Reading the Dues Summary
+
+**Length:** 49 seconds
+**Extracted From:** Standalone (the handbook's "Dues Summary", Finance)
+**Audience:** Treasurers, Finance managers, board members
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, **Finance → Dues**, **All Schedules** selected:
+the **Expected**, **Collected**, **Outstanding** and **Collection Rate**
+cards.]**
+
+> "Four figures sit at the top of the Dues page. Here's what each one
+> counts."
+
+**[0:05 — SCREEN: Down the list to Casey Morgan's annual dues: **Amount
+Paid** $50.00 of $120.00, **Waived**, **Reverse waiver**; back up to the
+cards.]**
+
+> "Expected adds up every member's dues. Collected is everything paid,
+> including money paid before a waiver."
+
+**[0:12 — SCREEN: The cards: **Expected** $960.00, **Collected** $430.00,
+**Outstanding** $340.00; down to Riya Patel's waived dues, **Amount Paid**
+$0.00; back up.]**
+
+> "Outstanding is what members still owe. Waived dues are left out, so it's
+> less than expected minus collected."
+
+**[0:19 — SCREEN: Hold on **Collection Rate** 44.8%.]**
+
+> "Collection Rate divides collected by expected, waived dues included. So a
+> waiver lowers the rate, though nobody owes it."
+
+**[0:27 — SCREEN: Tap the **Overdue** tab: three rows, all **Overdue** —
+Sam Okafor's Apparatus Fund Assessment, then Sam Okafor's and Jordan Lee's
+annual dues.]**
+
+> "Tap Overdue to see who's behind. Sam is behind on two bills, so his name
+> appears twice."
+
+**[0:38 — SCREEN: **Finance reports → Dues delinquency** for a period
+holding every record: **Expected**, **Collected**, **Waived** $190.00,
+**Outstanding**; Sam Okafor's row with **Records** 2; the footer **Total (2
+members)**.]**
+
+> "In Finance reports, Dues delinquency shows the waived total, and counts
+> each overdue member once."
+
+**Production:** new footage, on a phone, as a Treasurer (**finance.view** and
+**finance.manage**). The cards are `DuesManagementPage`'s `SummaryCards`, fed
+by `GET /finance/dues/summary`; `FinanceService.get_dues_summary` sums
+`amount_due` and `amount_paid`, counts only `waived_portion` (what a waiver
+forgave) as waived, sets Outstanding to expected less collected less waived,
+and divides collected by expected for the rate. The Overdue tab is
+`list_member_dues` with `dues_overdue_clause`, one row per record. The report
+is `FinanceReportService.dues_delinquency`, which uses the same totals over
+the records due in its period and one row per member. Read-only; no dollar
+figure or percentage is spoken.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8kg-dues-summary`). The summary
+returns eight figures, but the Dues page shows only four: **Total Waived**,
+**Members Paid**, **Members Overdue** and **Members Waived** appear on no
+screen. The short therefore shows the waived total and the once-per-member
+overdue count on the **Dues delinquency** report, which computes both with
+the same rules, and shows a member listed twice on the Dues page's Overdue tab.
+The planned "Members Paid / Waived" counts are not filmed: they count dues
+records, not members, and are not displayed. The handbook's "Dues Summary" is
+corrected: the cards are not "the first four" of its table, the card rounds
+the rate to one decimal place, Members Paid and Members Waived are described
+as record counts, and it now says where the waived figure and the overdue
+count can be seen. The move to the report and its period (from 90 days back)
+are made off camera. Asserted: each card against the stand-in's
+`get_dues_summary` ($960.00, $430.00, $340.00, 44.8% from 44.79), that the
+roster's expected less collected ($530.00) exceeds Outstanding by the $190.00
+waived, Casey's and Riya's rows, the Overdue tab's three rows with Sam twice,
+the report's four totals equal to the summary's, Sam's **Records** 2 and
+$160.00, Jordan's 1, "Total (2 members)" and $280.00, no write of any kind and
+no GET left unmocked. The stand-in server applies `effective_dues_status`,
+`waived_portion`, `dues_overdue_clause`, the list's ordering and the report's
+period, grouping and sorting. Names and amounts are invented. Narration scored
+1.00 on all six lines; the short runs 49 seconds with the end card.]**
