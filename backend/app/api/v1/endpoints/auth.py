@@ -315,7 +315,7 @@ async def get_login_branding(
 
 
 @router.get("/captcha-config")
-async def get_captcha_config():
+async def get_captcha_config(response: Response):
     """Challenge-response configuration for anonymous pages.
 
     Anonymous by design: the pages that need it (login, forgot-password, public
@@ -327,9 +327,17 @@ async def get_captcha_config():
     matching what the server actually enforces. A page that rendered a widget
     the server was not checking would be security theatre; one that rendered
     none while the server rejected every submission would be a dead form.
-    """
-    from app.core.captcha import is_captcha_configured
 
+    Also asked by nginx when it serves one of those pages: the header names the
+    provider's origins, which the page's Content-Security-Policy has to allow.
+    """
+    from app.core.captcha import (
+        CAPTCHA_ORIGINS_HEADER,
+        get_widget_origins,
+        is_captcha_configured,
+    )
+
+    response.headers[CAPTCHA_ORIGINS_HEADER] = " ".join(get_widget_origins())
     if not is_captcha_configured():
         return {"enabled": False, "provider": None, "siteKey": None}
 

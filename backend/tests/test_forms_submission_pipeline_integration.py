@@ -40,9 +40,7 @@ class TestAnswerLimits:
         surname = _field(
             id="f1", label="Surname", field_type=FieldType.TEXT, max_length=10
         )
-        data, err = FormsService._sanitize_submission_data(
-            {"f1": "O'Brien's"}, [surname]
-        )
+        data, err = FormsService._sanitize_values({"f1": "O'Brien's"}, [surname])
         assert err is None
         assert data == {"f1": "O&#x27;Brien&#x27;s"}
 
@@ -50,9 +48,7 @@ class TestAnswerLimits:
         surname = _field(
             id="f1", label="Surname", field_type=FieldType.TEXT, max_length=10
         )
-        _, err = FormsService._sanitize_submission_data(
-            {"f1": "O'Brien-Smith"}, [surname]
-        )
+        _, err = FormsService._sanitize_values({"f1": "O'Brien-Smith"}, [surname])
         assert err == "Value for 'Surname' exceeds maximum length of 10 characters"
 
     def test_min_length_applies_to_an_optional_answer(self):
@@ -63,7 +59,7 @@ class TestAnswerLimits:
             min_length=10,
             required=False,
         )
-        _, err = FormsService._sanitize_submission_data({"s": "ab"}, [notes])
+        _, err = FormsService._sanitize_values({"s": "ab"}, [notes])
         assert err == "Value for 'Notes' must be at least 10 characters"
 
     def test_an_optional_answer_may_still_be_left_empty(self):
@@ -74,7 +70,7 @@ class TestAnswerLimits:
             min_length=10,
             required=False,
         )
-        data, err = FormsService._sanitize_submission_data({"s": ""}, [notes])
+        data, err = FormsService._sanitize_values({"s": ""}, [notes])
         assert err is None
         assert data == {"s": ""}
 
@@ -87,7 +83,7 @@ class TestAnswerLimits:
             min_value=18,
             max_value=65,
         )
-        _, err = FormsService._sanitize_submission_data({"n": value}, [age])
+        _, err = FormsService._sanitize_values({"n": value}, [age])
         assert err == "Invalid number for 'Age'"
 
     def test_a_number_in_bounds_is_kept(self):
@@ -98,7 +94,7 @@ class TestAnswerLimits:
             min_value=18,
             max_value=65,
         )
-        data, err = FormsService._sanitize_submission_data({"n": "30"}, [age])
+        data, err = FormsService._sanitize_values({"n": "30"}, [age])
         assert err is None
         assert data == {"n": "30"}
 
@@ -330,6 +326,7 @@ class TestEquipmentAssignee:
             organization_id=org_id,
             form_id=form.id,
             data={member_field.id: member_id, item_field.id: str(uuid.uuid4())},
+            submitted_by=member_id,
         )
         return await FormsService(db)._process_equipment_assignment(
             submission, integration, form
@@ -393,6 +390,7 @@ class TestEquipmentAssignmentCommitsWithTheSubmission:
             organization_id=org_id,
             form_id=form.id,
             data={member_field.id: member, item_field.id: item.id},
+            submitted_by=member,
         )
         db_session.add(submission)
         await db_session.commit()

@@ -447,7 +447,7 @@ async def delete_minutes(
     current_user: User = Depends(require_permission("minutes.manage")),
 ):
     """
-    Delete meeting minutes (only drafts)
+    Delete meeting minutes (only drafts that were never approved or published)
 
     **Authentication required**
     **Requires permission: minutes.manage**

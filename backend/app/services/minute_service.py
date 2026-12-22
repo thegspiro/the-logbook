@@ -39,6 +39,7 @@ from app.models.minute import (
     MinutesAttachment,
     MinutesMeetingType,
     MinutesPublicCopy,
+    MinutesRevision,
     MinutesStatus,
     MinutesTemplate,
     Motion,
@@ -1280,13 +1281,37 @@ class MinuteService:
     async def delete_minutes(
         self, minutes_id: str, organization_id: UUID | str
     ) -> bool:
-        """Delete meeting minutes (only if in draft status)"""
-        minutes = await self.get_minutes(minutes_id, organization_id)
+        """Delete draft minutes that were never approved or published.
+
+        Reopening approved minutes returns them to draft, and deleting them
+        then left the published copy in the library marked "under correction"
+        for good (owner decision 2026-12-16, DOC2-14). Each approval leaves a
+        revision, which reopening keeps; the publishing stamps are checked as
+        well, for minutes published before revisions were kept.
+        """
+        minutes = await self._locked_minutes(minutes_id, organization_id)
         if not minutes:
             return False
 
         if minutes.status not in (MinutesStatus.DRAFT.value,):
             raise ValueError("Can only delete draft minutes")
+        # A locking read: an approval and a reopening may both have committed
+        # while this request waited for the row (pitfall #27).
+        approved_once = await self.db.scalar(
+            select(MinutesRevision.id)
+            .where(
+                MinutesRevision.minutes_id == minutes.id,
+                MinutesRevision.organization_id == str(organization_id),
+            )
+            .limit(1)
+            .with_for_update()
+        )
+        if approved_once or minutes.published_at or minutes.published_document_id:
+            raise ValueError(
+                "These minutes have been approved or published, so they are "
+                "part of the department's record and can't be deleted. Correct "
+                "them and submit them for approval again."
+            )
 
         await self._release_carried_sources(
             ActionItem.minutes_id == minutes.id, organization_id

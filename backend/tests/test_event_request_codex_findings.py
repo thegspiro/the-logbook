@@ -2062,7 +2062,7 @@ class TestQualificationFollowsRuntimePrecedence:
 
 
 class TestASanitizedOutreachChoiceIsDecoded:
-    """`_sanitize_submission_data` HTML-escapes every submitted value, so a
+    """`sanitize_submission` HTML-escapes every submitted value, so a
     configured type containing `&` arrives escaped while both vocabularies stay
     raw — the selection matches neither and is rewritten to `other`."""
 

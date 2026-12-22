@@ -42,8 +42,11 @@ from fastapi import (
     status,
 )
 from loguru import logger
+from pydantic import BaseModel
+from sqlalchemy import select
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import InstrumentedAttribute
 
 from app.api.dependencies import (
     can_view_kiosk_display_codes,
@@ -58,6 +61,23 @@ from app.models.document import (
     FACILITY_DOCUMENTS_SUB_FOLDER,
     FACILITY_PHOTOS_SUB_FOLDER,
     Document,
+)
+from app.models.facilities import (
+    FacilityCapitalProject,
+    FacilityComplianceChecklist,
+    FacilityComplianceItem,
+    FacilityDocument,
+    FacilityEmergencyContact,
+    FacilityInspection,
+    FacilityInsurancePolicy,
+    FacilityMaintenance,
+    FacilityOccupant,
+    FacilityPhoto,
+    FacilityRoom,
+    FacilityShutoffLocation,
+    FacilitySystem,
+    FacilityUtilityAccount,
+    FacilityUtilityReading,
 )
 from app.models.user import User
 from app.schemas.documents import FoldersListResponse
@@ -161,6 +181,65 @@ _SENSITIVE_READ_PERMISSIONS = (
 )
 
 
+async def _parent_of(
+    db: AsyncSession,
+    column: InstrumentedAttribute[str],
+    record_id: str,
+    current_user: User,
+) -> dict[str, str | None]:
+    """What a record about to be deleted belongs to, for its audit entry.
+
+    ``column`` is the record's parent id; the delete returns only whether it
+    happened, and afterwards the row is gone.
+    """
+    model = column.class_
+    parent = await db.scalar(
+        select(column).where(
+            model.id == record_id,
+            model.organization_id == str(current_user.organization_id),
+        )
+    )
+    return {column.key: str(parent) if parent else None}
+
+
+def _fields_changed(update: BaseModel) -> list[str]:
+    return list(update.model_dump(exclude_unset=True).keys())
+
+
+async def _audit_write(
+    db: AsyncSession,
+    current_user: User,
+    event_type: str,
+    record_id: str,
+    record: object = None,
+    *,
+    severity: str = "info",
+    **event_data: object,
+) -> None:
+    """Record one facility write (owner decision 2026-12-16, FAC2-49).
+
+    Ids and field names only, never values: a utility account number, a policy
+    number or an occupant's contact details would otherwise be readable by
+    everyone who reads the audit log, which is not who holds
+    ``facilities.view_sensitive``.
+    """
+    data: dict[str, object] = {"record_id": str(record_id)}
+    for parent in ("facility_id", "utility_account_id", "checklist_id"):
+        value = getattr(record, parent, None)
+        if value:
+            data[parent] = str(value)
+    data.update(event_data)
+    await log_audit_event(
+        db=db,
+        event_type=event_type,
+        event_category="facilities",
+        severity=severity,
+        event_data=data,
+        user_id=str(current_user.id),
+        username=current_user.username,
+    )
+
+
 async def _is_own_general_upload(
     documents: DocumentsService, document, current_user: User, organization_id
 ) -> bool:
@@ -207,8 +286,8 @@ async def _validate_shared_document_reference(
     than the record.
 
     Validating the reference is only half the job. The upload that produces it
-    stores a folderless document, and a folderless document is organization
-    level — ``DocumentsService.get_documents`` returns it to anyone holding
+    files it in General Documents, which is organization level —
+    ``DocumentsService.get_documents`` returns it to anyone holding
     ``documents.view``. So a facility record gated on
     ``facilities.view_sensitive`` pointed at a file the whole department could
     list and download through the Documents module, which is the contract this
@@ -589,6 +668,10 @@ async def delete_facility_type(
             status_code=status.HTTP_404_NOT_FOUND, detail="Facility type not found"
         )
 
+    await _audit_write(
+        db, current_user, "facilities.type_deleted", type_id, severity="warning"
+    )
+
 
 # ============================================================================
 # Facility Status Endpoints
@@ -650,6 +733,13 @@ async def create_facility_status(
             status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(e)
         )
 
+    await _audit_write(
+        db,
+        current_user,
+        "facilities.status_created",
+        facility_status.id,
+        facility_status,
+    )
     return facility_status
 
 
@@ -688,6 +778,14 @@ async def update_facility_status(
             status_code=status.HTTP_404_NOT_FOUND, detail="Facility status not found"
         )
 
+    await _audit_write(
+        db,
+        current_user,
+        "facilities.status_updated",
+        facility_status.id,
+        facility_status,
+        fields_changed=_fields_changed(status_data),
+    )
     return facility_status
 
 
@@ -727,6 +825,10 @@ async def delete_facility_status(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Facility status not found"
         )
+
+    await _audit_write(
+        db, current_user, "facilities.status_deleted", status_id, severity="warning"
+    )
 
 
 # ============================================================================
@@ -881,6 +983,7 @@ async def create_facility(
         "Facility",
     )
 
+    await _audit_write(db, current_user, "facilities.created", facility.id, facility)
     return _facility_response_for(facility, current_user)
 
 
@@ -918,6 +1021,14 @@ async def archive_facility(
             status_code=status.HTTP_404_NOT_FOUND, detail="Facility not found"
         )
 
+    await _audit_write(
+        db,
+        current_user,
+        "facilities.archived",
+        facility.id,
+        facility,
+        severity="warning",
+    )
     return _facility_response_for(facility, current_user)
 
 
@@ -952,6 +1063,14 @@ async def restore_facility(
             status_code=status.HTTP_404_NOT_FOUND, detail="Facility not found"
         )
 
+    await _audit_write(
+        db,
+        current_user,
+        "facilities.restored",
+        facility.id,
+        facility,
+        severity="warning",
+    )
     return _facility_response_for(facility, current_user)
 
 
@@ -1039,13 +1158,14 @@ async def create_facility_photo(
                 FACILITY_PHOTOS_SUB_FOLDER,
                 allowed_types=IMAGE_FILE_RULES.allowed_types,
             )
-            return await service.create_photo(
+            photo = await service.create_photo(
                 photo_data=photo_data.model_copy(
                     update=_file_identity(document, photo_data.file_name)
                 ),
                 organization_id=org_id,
                 uploaded_by=user_id,
             )
+            break
         except ValueError as e:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(e)
@@ -1059,7 +1179,10 @@ async def create_facility_photo(
                 attempt,
             )
             await reload_user_after_deadlock(db, user_id, org_id)
-    raise AssertionError("unreachable")  # pragma: no cover
+    else:
+        raise AssertionError("unreachable")  # pragma: no cover
+    await _audit_write(db, current_user, "facilities.photo_created", photo.id, photo)
+    return photo
 
 
 @router.post(
@@ -1192,6 +1315,14 @@ async def update_facility_photo(
             status_code=status.HTTP_404_NOT_FOUND, detail="Photo not found"
         )
 
+    await _audit_write(
+        db,
+        current_user,
+        "facilities.photo_updated",
+        photo.id,
+        photo,
+        fields_changed=_fields_changed(photo_data),
+    )
     return photo
 
 
@@ -1214,6 +1345,7 @@ async def delete_facility_photo(
     **Permissions required:** facilities.delete or facilities.manage
     """
     service = FacilitiesService(db)
+    parent = await _parent_of(db, FacilityPhoto.facility_id, photo_id, current_user)
 
     deleted = await service.delete_photo(
         photo_id=photo_id,
@@ -1224,6 +1356,15 @@ async def delete_facility_photo(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Photo not found"
         )
+
+    await _audit_write(
+        db,
+        current_user,
+        "facilities.photo_deleted",
+        photo_id,
+        **parent,
+        severity="warning",
+    )
 
 
 # ============================================================================
@@ -1303,6 +1444,9 @@ async def create_facility_document(
             status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(e)
         )
 
+    await _audit_write(
+        db, current_user, "facilities.document_created", document.id, document
+    )
     return document
 
 
@@ -1429,6 +1573,14 @@ async def update_facility_document(
             status_code=status.HTTP_404_NOT_FOUND, detail="Document not found"
         )
 
+    await _audit_write(
+        db,
+        current_user,
+        "facilities.document_updated",
+        document.id,
+        document,
+        fields_changed=_fields_changed(document_data),
+    )
     return document
 
 
@@ -1451,6 +1603,9 @@ async def delete_facility_document(
     **Permissions required:** facilities.delete or facilities.manage
     """
     service = FacilitiesService(db)
+    parent = await _parent_of(
+        db, FacilityDocument.facility_id, document_id, current_user
+    )
 
     deleted = await service.delete_document(
         document_id=document_id,
@@ -1461,6 +1616,15 @@ async def delete_facility_document(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Document not found"
         )
+
+    await _audit_write(
+        db,
+        current_user,
+        "facilities.document_deleted",
+        document_id,
+        **parent,
+        severity="warning",
+    )
 
 
 # ============================================================================
@@ -1534,6 +1698,13 @@ async def create_facility_maintenance_type(
             status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(e)
         )
 
+    await _audit_write(
+        db,
+        current_user,
+        "facilities.maintenance_type_created",
+        maint_type.id,
+        maint_type,
+    )
     return maint_type
 
 
@@ -1572,6 +1743,14 @@ async def update_facility_maintenance_type(
             status_code=status.HTTP_404_NOT_FOUND, detail="Maintenance type not found"
         )
 
+    await _audit_write(
+        db,
+        current_user,
+        "facilities.maintenance_type_updated",
+        maint_type.id,
+        maint_type,
+        fields_changed=_fields_changed(type_data),
+    )
     return maint_type
 
 
@@ -1609,6 +1788,14 @@ async def delete_facility_maintenance_type(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Maintenance type not found"
         )
+
+    await _audit_write(
+        db,
+        current_user,
+        "facilities.maintenance_type_deleted",
+        type_id,
+        severity="warning",
+    )
 
 
 # ============================================================================
@@ -1772,13 +1959,17 @@ async def create_facility_maintenance_record(
         )
 
     # Reload with relationships for response serialization
-    return ensure_found(
+    record = ensure_found(
         await service.get_maintenance_record(
             record_id=created.id,
             organization_id=current_user.organization_id,
         ),
         "Maintenance record",
     )
+    await _audit_write(
+        db, current_user, "facilities.maintenance_record_created", record.id, record
+    )
+    return record
 
 
 @router.get(
@@ -1854,11 +2045,22 @@ async def update_facility_maintenance_record(
         )
 
     # Reload with relationships for response serialization
-    record = await service.get_maintenance_record(
-        record_id=record.id,
-        organization_id=current_user.organization_id,
+    record = ensure_found(
+        await service.get_maintenance_record(
+            record_id=record.id,
+            organization_id=current_user.organization_id,
+        ),
+        "Maintenance record",
     )
 
+    await _audit_write(
+        db,
+        current_user,
+        "facilities.maintenance_record_updated",
+        record.id,
+        record,
+        fields_changed=_fields_changed(maintenance_data),
+    )
     return record
 
 
@@ -1881,6 +2083,9 @@ async def delete_facility_maintenance_record(
     **Permissions required:** facilities.delete or facilities.manage
     """
     service = FacilitiesService(db)
+    parent = await _parent_of(
+        db, FacilityMaintenance.facility_id, record_id, current_user
+    )
 
     deleted = await service.delete_maintenance_record(
         record_id=record_id,
@@ -1891,6 +2096,15 @@ async def delete_facility_maintenance_record(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Maintenance record not found"
         )
+
+    await _audit_write(
+        db,
+        current_user,
+        "facilities.maintenance_record_deleted",
+        record_id,
+        **parent,
+        severity="warning",
+    )
 
 
 # ============================================================================
@@ -1962,6 +2176,7 @@ async def create_facility_system(
             status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(e)
         )
 
+    await _audit_write(db, current_user, "facilities.system_created", system.id, system)
     return system
 
 
@@ -2034,6 +2249,14 @@ async def update_facility_system(
             status_code=status.HTTP_404_NOT_FOUND, detail="System not found"
         )
 
+    await _audit_write(
+        db,
+        current_user,
+        "facilities.system_updated",
+        system.id,
+        system,
+        fields_changed=_fields_changed(system_data),
+    )
     return system
 
 
@@ -2056,6 +2279,7 @@ async def delete_facility_system(
     **Permissions required:** facilities.delete or facilities.manage
     """
     service = FacilitiesService(db)
+    parent = await _parent_of(db, FacilitySystem.facility_id, system_id, current_user)
 
     if not await service.delete_system(
         system_id=system_id,
@@ -2065,6 +2289,15 @@ async def delete_facility_system(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="System not found"
         )
+
+    await _audit_write(
+        db,
+        current_user,
+        "facilities.system_deleted",
+        system_id,
+        **parent,
+        severity="warning",
+    )
 
 
 # ============================================================================
@@ -2194,6 +2427,9 @@ async def create_facility_inspection(
             status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(e)
         )
 
+    await _audit_write(
+        db, current_user, "facilities.inspection_created", inspection.id, inspection
+    )
     return inspection
 
 
@@ -2266,6 +2502,14 @@ async def update_facility_inspection(
             status_code=status.HTTP_404_NOT_FOUND, detail="Inspection not found"
         )
 
+    await _audit_write(
+        db,
+        current_user,
+        "facilities.inspection_updated",
+        inspection.id,
+        inspection,
+        fields_changed=_fields_changed(inspection_data),
+    )
     return inspection
 
 
@@ -2288,6 +2532,9 @@ async def delete_facility_inspection(
     **Permissions required:** facilities.delete or facilities.manage
     """
     service = FacilitiesService(db)
+    parent = await _parent_of(
+        db, FacilityInspection.facility_id, inspection_id, current_user
+    )
 
     deleted = await service.delete_inspection(
         inspection_id=inspection_id,
@@ -2298,6 +2545,15 @@ async def delete_facility_inspection(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Inspection not found"
         )
+
+    await _audit_write(
+        db,
+        current_user,
+        "facilities.inspection_deleted",
+        inspection_id,
+        **parent,
+        severity="warning",
+    )
 
 
 # ============================================================================
@@ -2375,6 +2631,14 @@ async def create_facility_utility_account(
             status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(e)
         )
 
+    await _audit_write(
+        db,
+        current_user,
+        "facilities.utility_account_created",
+        account.id,
+        account,
+        severity="warning",
+    )
     return account
 
 
@@ -2449,6 +2713,15 @@ async def update_facility_utility_account(
             status_code=status.HTTP_404_NOT_FOUND, detail="Utility account not found"
         )
 
+    await _audit_write(
+        db,
+        current_user,
+        "facilities.utility_account_updated",
+        account.id,
+        account,
+        fields_changed=_fields_changed(account_data),
+        severity="warning",
+    )
     return account
 
 
@@ -2471,6 +2744,9 @@ async def delete_facility_utility_account(
     **Permissions required:** facilities.delete or facilities.manage
     """
     service = FacilitiesService(db)
+    parent = await _parent_of(
+        db, FacilityUtilityAccount.facility_id, account_id, current_user
+    )
 
     deleted = await service.delete_utility_account(
         account_id=account_id,
@@ -2481,6 +2757,15 @@ async def delete_facility_utility_account(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Utility account not found"
         )
+
+    await _audit_write(
+        db,
+        current_user,
+        "facilities.utility_account_deleted",
+        account_id,
+        **parent,
+        severity="warning",
+    )
 
 
 # ============================================================================
@@ -2564,6 +2849,14 @@ async def create_facility_utility_reading(
             status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(e)
         )
 
+    await _audit_write(
+        db,
+        current_user,
+        "facilities.utility_reading_created",
+        reading.id,
+        reading,
+        severity="warning",
+    )
     return reading
 
 
@@ -2609,6 +2902,15 @@ async def update_facility_utility_reading(
             status_code=status.HTTP_404_NOT_FOUND, detail="Utility reading not found"
         )
 
+    await _audit_write(
+        db,
+        current_user,
+        "facilities.utility_reading_updated",
+        reading.id,
+        reading,
+        fields_changed=_fields_changed(reading_data),
+        severity="warning",
+    )
     return reading
 
 
@@ -2631,6 +2933,9 @@ async def delete_facility_utility_reading(
     **Permissions required:** facilities.delete or facilities.manage
     """
     service = FacilitiesService(db)
+    parent = await _parent_of(
+        db, FacilityUtilityReading.utility_account_id, reading_id, current_user
+    )
 
     deleted = await service.delete_utility_reading(
         reading_id=reading_id,
@@ -2641,6 +2946,15 @@ async def delete_facility_utility_reading(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Utility reading not found"
         )
+
+    await _audit_write(
+        db,
+        current_user,
+        "facilities.utility_reading_deleted",
+        reading_id,
+        **parent,
+        severity="warning",
+    )
 
 
 # ============================================================================
@@ -2975,6 +3289,7 @@ async def create_facility_room(
             status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(e)
         )
 
+    await _audit_write(db, current_user, "facilities.room_created", room.id, room)
     return room
 
 
@@ -3051,6 +3366,14 @@ async def update_facility_room(
     if not can_view_kiosk_display_codes(current_user):
         room.display_code = None
 
+    await _audit_write(
+        db,
+        current_user,
+        "facilities.room_updated",
+        room.id,
+        room,
+        fields_changed=_fields_changed(room_data),
+    )
     return room
 
 
@@ -3074,6 +3397,7 @@ async def delete_facility_room(
     **Permissions required:** facilities.delete or facilities.manage
     """
     service = FacilitiesService(db)
+    parent = await _parent_of(db, FacilityRoom.facility_id, room_id, current_user)
 
     try:
         deleted = await service.delete_room(
@@ -3089,6 +3413,15 @@ async def delete_facility_room(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Room not found"
         )
+
+    await _audit_write(
+        db,
+        current_user,
+        "facilities.room_deleted",
+        room_id,
+        **parent,
+        severity="warning",
+    )
 
 
 # ============================================================================
@@ -3164,6 +3497,9 @@ async def create_facility_emergency_contact(
             status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(e)
         )
 
+    await _audit_write(
+        db, current_user, "facilities.emergency_contact_created", contact.id, contact
+    )
     return contact
 
 
@@ -3236,6 +3572,14 @@ async def update_facility_emergency_contact(
             status_code=status.HTTP_404_NOT_FOUND, detail="Emergency contact not found"
         )
 
+    await _audit_write(
+        db,
+        current_user,
+        "facilities.emergency_contact_updated",
+        contact.id,
+        contact,
+        fields_changed=_fields_changed(contact_data),
+    )
     return contact
 
 
@@ -3258,6 +3602,9 @@ async def delete_facility_emergency_contact(
     **Permissions required:** facilities.delete or facilities.manage
     """
     service = FacilitiesService(db)
+    parent = await _parent_of(
+        db, FacilityEmergencyContact.facility_id, contact_id, current_user
+    )
 
     deleted = await service.delete_emergency_contact(
         contact_id=contact_id,
@@ -3268,6 +3615,15 @@ async def delete_facility_emergency_contact(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Emergency contact not found"
         )
+
+    await _audit_write(
+        db,
+        current_user,
+        "facilities.emergency_contact_deleted",
+        contact_id,
+        **parent,
+        severity="warning",
+    )
 
 
 # ============================================================================
@@ -3341,6 +3697,9 @@ async def create_facility_shutoff_location(
             status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(e)
         )
 
+    await _audit_write(
+        db, current_user, "facilities.shutoff_location_created", location.id, location
+    )
     return location
 
 
@@ -3413,6 +3772,14 @@ async def update_facility_shutoff_location(
             status_code=status.HTTP_404_NOT_FOUND, detail="Shutoff location not found"
         )
 
+    await _audit_write(
+        db,
+        current_user,
+        "facilities.shutoff_location_updated",
+        location.id,
+        location,
+        fields_changed=_fields_changed(location_data),
+    )
     return location
 
 
@@ -3435,6 +3802,9 @@ async def delete_facility_shutoff_location(
     **Permissions required:** facilities.delete or facilities.manage
     """
     service = FacilitiesService(db)
+    parent = await _parent_of(
+        db, FacilityShutoffLocation.facility_id, location_id, current_user
+    )
 
     deleted = await service.delete_shutoff_location(
         location_id=location_id,
@@ -3445,6 +3815,15 @@ async def delete_facility_shutoff_location(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Shutoff location not found"
         )
+
+    await _audit_write(
+        db,
+        current_user,
+        "facilities.shutoff_location_deleted",
+        location_id,
+        **parent,
+        severity="warning",
+    )
 
 
 # ============================================================================
@@ -3524,6 +3903,14 @@ async def create_facility_capital_project(
             status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(e)
         )
 
+    await _audit_write(
+        db,
+        current_user,
+        "facilities.capital_project_created",
+        project.id,
+        project,
+        severity="warning",
+    )
     return project
 
 
@@ -3598,6 +3985,15 @@ async def update_facility_capital_project(
             status_code=status.HTTP_404_NOT_FOUND, detail="Capital project not found"
         )
 
+    await _audit_write(
+        db,
+        current_user,
+        "facilities.capital_project_updated",
+        project.id,
+        project,
+        fields_changed=_fields_changed(project_data),
+        severity="warning",
+    )
     return project
 
 
@@ -3620,6 +4016,9 @@ async def delete_facility_capital_project(
     **Permissions required:** facilities.delete or facilities.manage
     """
     service = FacilitiesService(db)
+    parent = await _parent_of(
+        db, FacilityCapitalProject.facility_id, project_id, current_user
+    )
 
     deleted = await service.delete_capital_project(
         project_id=project_id,
@@ -3630,6 +4029,15 @@ async def delete_facility_capital_project(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Capital project not found"
         )
+
+    await _audit_write(
+        db,
+        current_user,
+        "facilities.capital_project_deleted",
+        project_id,
+        **parent,
+        severity="warning",
+    )
 
 
 # ============================================================================
@@ -3707,6 +4115,14 @@ async def create_facility_insurance_policy(
             status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(e)
         )
 
+    await _audit_write(
+        db,
+        current_user,
+        "facilities.insurance_policy_created",
+        policy.id,
+        policy,
+        severity="warning",
+    )
     return policy
 
 
@@ -3781,6 +4197,15 @@ async def update_facility_insurance_policy(
             status_code=status.HTTP_404_NOT_FOUND, detail="Insurance policy not found"
         )
 
+    await _audit_write(
+        db,
+        current_user,
+        "facilities.insurance_policy_updated",
+        policy.id,
+        policy,
+        fields_changed=_fields_changed(policy_data),
+        severity="warning",
+    )
     return policy
 
 
@@ -3803,6 +4228,9 @@ async def delete_facility_insurance_policy(
     **Permissions required:** facilities.delete or facilities.manage
     """
     service = FacilitiesService(db)
+    parent = await _parent_of(
+        db, FacilityInsurancePolicy.facility_id, policy_id, current_user
+    )
 
     deleted = await service.delete_insurance_policy(
         policy_id=policy_id,
@@ -3813,6 +4241,15 @@ async def delete_facility_insurance_policy(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Insurance policy not found"
         )
+
+    await _audit_write(
+        db,
+        current_user,
+        "facilities.insurance_policy_deleted",
+        policy_id,
+        **parent,
+        severity="warning",
+    )
 
 
 # ============================================================================
@@ -3886,6 +4323,14 @@ async def create_facility_occupant(
             status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(e)
         )
 
+    await _audit_write(
+        db,
+        current_user,
+        "facilities.occupant_created",
+        occupant.id,
+        occupant,
+        severity="warning",
+    )
     return occupant
 
 
@@ -3960,6 +4405,15 @@ async def update_facility_occupant(
             status_code=status.HTTP_404_NOT_FOUND, detail="Occupant not found"
         )
 
+    await _audit_write(
+        db,
+        current_user,
+        "facilities.occupant_updated",
+        occupant.id,
+        occupant,
+        fields_changed=_fields_changed(occupant_data),
+        severity="warning",
+    )
     return occupant
 
 
@@ -3982,6 +4436,9 @@ async def delete_facility_occupant(
     **Permissions required:** facilities.delete or facilities.manage
     """
     service = FacilitiesService(db)
+    parent = await _parent_of(
+        db, FacilityOccupant.facility_id, occupant_id, current_user
+    )
 
     deleted = await service.delete_occupant(
         occupant_id=occupant_id,
@@ -3992,6 +4449,15 @@ async def delete_facility_occupant(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Occupant not found"
         )
+
+    await _audit_write(
+        db,
+        current_user,
+        "facilities.occupant_deleted",
+        occupant_id,
+        **parent,
+        severity="warning",
+    )
 
 
 # ============================================================================
@@ -4074,6 +4540,13 @@ async def create_facility_compliance_checklist(
             status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(e)
         )
 
+    await _audit_write(
+        db,
+        current_user,
+        "facilities.compliance_checklist_created",
+        checklist.id,
+        checklist,
+    )
     return checklist
 
 
@@ -4148,6 +4621,14 @@ async def update_facility_compliance_checklist(
             detail="Compliance checklist not found",
         )
 
+    await _audit_write(
+        db,
+        current_user,
+        "facilities.compliance_checklist_updated",
+        checklist.id,
+        checklist,
+        fields_changed=_fields_changed(checklist_data),
+    )
     return checklist
 
 
@@ -4170,6 +4651,9 @@ async def delete_facility_compliance_checklist(
     **Permissions required:** facilities.delete or facilities.manage
     """
     service = FacilitiesService(db)
+    parent = await _parent_of(
+        db, FacilityComplianceChecklist.facility_id, checklist_id, current_user
+    )
 
     deleted = await service.delete_compliance_checklist(
         checklist_id=checklist_id,
@@ -4181,6 +4665,15 @@ async def delete_facility_compliance_checklist(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Compliance checklist not found",
         )
+
+    await _audit_write(
+        db,
+        current_user,
+        "facilities.compliance_checklist_deleted",
+        checklist_id,
+        **parent,
+        severity="warning",
+    )
 
 
 # ============================================================================
@@ -4252,6 +4745,9 @@ async def create_facility_compliance_item(
             status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(e)
         )
 
+    await _audit_write(
+        db, current_user, "facilities.compliance_item_created", item.id, item
+    )
     return item
 
 
@@ -4292,6 +4788,14 @@ async def update_facility_compliance_item(
             status_code=status.HTTP_404_NOT_FOUND, detail="Compliance item not found"
         )
 
+    await _audit_write(
+        db,
+        current_user,
+        "facilities.compliance_item_updated",
+        item.id,
+        item,
+        fields_changed=_fields_changed(item_data),
+    )
     return item
 
 
@@ -4314,6 +4818,9 @@ async def delete_facility_compliance_item(
     **Permissions required:** facilities.delete or facilities.manage
     """
     service = FacilitiesService(db)
+    parent = await _parent_of(
+        db, FacilityComplianceItem.checklist_id, item_id, current_user
+    )
 
     deleted = await service.delete_compliance_item(
         item_id=item_id,
@@ -4324,6 +4831,15 @@ async def delete_facility_compliance_item(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Compliance item not found"
         )
+
+    await _audit_write(
+        db,
+        current_user,
+        "facilities.compliance_item_deleted",
+        item_id,
+        **parent,
+        severity="warning",
+    )
 
 
 # ============================================================================
@@ -4491,9 +5007,20 @@ async def update_facility(
         )
 
     # Reload with relations
-    facility = await service.get_facility(
-        facility_id=facility.id,
-        organization_id=current_user.organization_id,
+    facility = ensure_found(
+        await service.get_facility(
+            facility_id=facility.id,
+            organization_id=current_user.organization_id,
+        ),
+        "Facility",
     )
 
+    await _audit_write(
+        db,
+        current_user,
+        "facilities.updated",
+        facility.id,
+        facility,
+        fields_changed=_fields_changed(facility_data),
+    )
     return _facility_response_for(facility, current_user)

@@ -172,7 +172,7 @@ class TestHiddenAnswersDiscarded:
 
     def test_stale_answer_to_hidden_question_is_dropped(self):
         form = _membership_form()
-        sanitized, error = FormsService._sanitize_submission_data(
+        sanitized, error = FormsService._sanitize_values(
             {"membership-type": "Administrative", "experience": "5 years"},
             form.fields,
         )
@@ -182,7 +182,7 @@ class TestHiddenAnswersDiscarded:
 
     def test_answer_to_visible_question_is_kept(self):
         form = _membership_form()
-        sanitized, error = FormsService._sanitize_submission_data(
+        sanitized, error = FormsService._sanitize_values(
             {"membership-type": "EMT", "experience": "5 years"},
             form.fields,
         )
@@ -193,7 +193,7 @@ class TestHiddenAnswersDiscarded:
     def test_invalid_stale_answer_does_not_reject_the_form(self):
         form = _membership_form()
         form.fields[1].validation_pattern = r"^\d+$"
-        sanitized, error = FormsService._sanitize_submission_data(
+        sanitized, error = FormsService._sanitize_values(
             {"membership-type": "Administrative", "experience": "lots"},
             form.fields,
         )
@@ -209,7 +209,7 @@ class TestConditionalRequiredOnSubmit:
     async def test_public_hidden_required_field_is_not_enforced(self):
         service = FormsService(AsyncMock())
         service.get_form_by_slug = AsyncMock(return_value=_membership_form())
-        service._sanitize_submission_data = MagicMock(
+        service.sanitize_submission = AsyncMock(
             return_value=({}, "stop-after-required-check")
         )
 
@@ -235,7 +235,7 @@ class TestConditionalRequiredOnSubmit:
     async def test_authenticated_hidden_required_field_is_not_enforced(self):
         service = FormsService(AsyncMock())
         service.get_form_by_id = AsyncMock(return_value=_membership_form())
-        service._sanitize_submission_data = MagicMock(
+        service.sanitize_submission = AsyncMock(
             return_value=({}, "stop-after-required-check")
         )
 

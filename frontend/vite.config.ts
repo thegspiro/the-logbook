@@ -233,6 +233,10 @@ export default defineConfig({
         // index.html carries DENY, so serving that copy would block the
         // embed with nothing in the console naming why.
         //
+        // /f/ and /forgot-password likewise: nginx writes the CAPTCHA
+        // provider's origins into their policy, and the precached copy's
+        // would block the challenge the server then insists on.
+        //
         // /.well-known/ is the backend's (security.txt, OAuth discovery);
         // answering it with the app shell hides the real document from anyone
         // opening it in a browser where the app is installed.
@@ -240,7 +244,14 @@ export default defineConfig({
         // /go/ is the link shortener's redirect, also the backend's: the app
         // shell there would show a member "page not found" instead of sending
         // them to the link's destination.
-        navigateFallbackDenylist: [/^\/api/, /^\/embed\//, /^\/\.well-known\//, /^\/go\//],
+        navigateFallbackDenylist: [
+          /^\/api/,
+          /^\/embed\//,
+          /^\/f\//,
+          /^\/forgot-password/,
+          /^\/\.well-known\//,
+          /^\/go\//,
+        ],
         runtimeCaching: [
           {
             urlPattern: /^.*\/api\/.*/,

@@ -744,13 +744,15 @@ class DocumentsService:
         Access is governed by the document's containing folder — the same
         boundary the folder/document list enforces — so a direct by-id fetch
         cannot bypass a leadership-only, owner-only (a member's personal files),
-        or role-restricted folder. Documents with no folder are organization
-        level and visible to anyone holding documents.view. None should
+        or role-restricted folder. A document with no folder has lost the rule
+        that said who may read it, so only a full administrator reaches it, to
+        file it again (owner decision 2026-12-16, DOC2-13). None should
         exist: uploads and moves file into General Documents instead, and
-        migration dcb8a46ac50c filed the ones already there.
+        migration dcb8a46ac50c filed the ones already there. A folder deleted
+        in the database itself still leaves its documents unfiled.
         """
         if not document.folder_id:
-            return True
+            return self.reads_unfiled_documents(user)
         folder = await self.get_folder_by_id(document.folder_id, organization_id)
         if folder is None:
             # Fail closed: a document that references a folder we can't resolve
@@ -784,10 +786,19 @@ class DocumentsService:
         return await reachable_folder_ids(self.db, str(organization_id), blocked)
 
     @staticmethod
-    def _document_access_predicate(accessible_folder_ids: Optional[Set[str]]):
+    def reads_unfiled_documents(user: User) -> bool:
+        """Whether *user* may see a document that is in no folder."""
+        return _is_full_admin(_get_user_permissions(user))
+
+    @staticmethod
+    def _document_access_predicate(
+        accessible_folder_ids: Optional[Set[str]], include_unfiled: bool
+    ):
         """SQL predicate shared by browse and aggregate document queries."""
         if accessible_folder_ids is None:
             return None
+        if not include_unfiled:
+            return Document.folder_id.in_(accessible_folder_ids)
         return or_(
             Document.folder_id.in_(accessible_folder_ids),
             Document.folder_id.is_(None),
@@ -1942,13 +1953,15 @@ class DocumentsService:
         accessible_folder_ids: Optional[Set[str]] = None,
         defer_content: bool = False,
         human_authored_only: bool = False,
+        include_unfiled: bool = False,
     ) -> Tuple[List[Document], int]:
         """Get documents with filtering and pagination.
 
         When *accessible_folder_ids* is provided, the result is restricted to
-        documents in those folders (or with no folder), so an unfiltered
-        listing can't leak documents from restricted folders. Pass None to
-        impose no folder restriction.
+        documents in those folders, so an unfiltered listing can't leak
+        documents from restricted folders. *include_unfiled* adds the ones in
+        no folder, for a caller ``reads_unfiled_documents`` admits. Pass None
+        to impose no folder restriction.
 
         *defer_content* leaves ``content_html`` (a LONGTEXT) unloaded, for a
         caller that renders metadata only; touching the attribute afterwards
@@ -1966,7 +1979,9 @@ class DocumentsService:
         if folder_id:
             query = query.where(Document.folder_id == str(folder_id))
 
-        access_predicate = self._document_access_predicate(accessible_folder_ids)
+        access_predicate = self._document_access_predicate(
+            accessible_folder_ids, include_unfiled
+        )
         if access_predicate is not None:
             query = query.where(access_predicate)
 
@@ -3537,7 +3552,9 @@ class DocumentsService:
     ) -> Dict[str, Any]:
         """Get statistics for the folders and active documents a caller can browse."""
         accessible_ids = await self.accessible_folder_ids(organization_id, current_user)
-        access_predicate = self._document_access_predicate(accessible_ids)
+        access_predicate = self._document_access_predicate(
+            accessible_ids, self.reads_unfiled_documents(current_user)
+        )
         # The department's month, bounded at its local midnight.
         tz = await resolve_scheduling_timezone(self.db, organization_id)
         month_start = local_day_start_utc(today_in(tz).replace(day=1), tz)

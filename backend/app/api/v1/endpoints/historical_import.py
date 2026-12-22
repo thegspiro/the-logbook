@@ -639,7 +639,8 @@ async def commit_training(
     current_user: User = Depends(require_permission("integrations.historical_import")),
 ):
     """Write the training rows as completed training records. Rows already
-    imported, and rows a provider sync already recorded, are skipped.
+    imported, and rows a provider sync already recorded, are skipped. The
+    caller's own rows stay pending for another officer to import.
     ``POST /{import_id}/undo/training`` takes them back."""
     org = str(current_user.organization_id)
     service = HistoricalImportService(db)

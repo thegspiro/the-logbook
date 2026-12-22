@@ -1289,6 +1289,22 @@ async def list_records(
     return responses
 
 
+# Owner decision 2026-12-15 (TR2-8), as for approving a submission: a record
+# counts as training, and may grant a qualification that clears a shift seat, so
+# the officer it is about cannot be the one who enters or changes it.
+OWN_TRAINING_RECORD_ERROR = (
+    "You cannot enter or change your own training record. Use Submit Training "
+    "instead, or ask another training officer to record it."
+)
+
+
+def _refuse_own_record(current_user: User, member_id: UUID | str) -> None:
+    if str(member_id) == str(current_user.id):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=OWN_TRAINING_RECORD_ERROR
+        )
+
+
 @router.post(
     "/records",
     response_model=TrainingRecordResponse,
@@ -1306,6 +1322,7 @@ async def create_record(
     **Authentication required**
     **Requires permission: training.manage**
     """
+    _refuse_own_record(current_user, record.user_id)
     record_data = record.model_dump()
 
     # XC-1: a client-supplied course_id must belong to the caller's org,
@@ -1536,6 +1553,11 @@ async def create_records_bulk(
     for idx, entry in enumerate(payload.records):
         user_id_str = str(entry.user_id)
 
+        if user_id_str == str(current_user.id):
+            errors.append(f"Row {idx + 1}: {OWN_TRAINING_RECORD_ERROR}")
+            failed += 1
+            continue
+
         # Check for duplicates
         dupes = await _check_duplicate_records(
             db,
@@ -1724,6 +1746,8 @@ async def update_record(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Record not found"
         )
+
+    _refuse_own_record(current_user, record.user_id)
 
     # A void is final: editing the status back would hand back credit the
     # department removed, behind the member's notice that it was gone.
@@ -3553,6 +3577,9 @@ async def parse_historical_import(
         elif match_by == "membership_number":
             try_match(membership_to_user, membership_val)
 
+        if user_id == str(current_user.id):
+            row_errors.append(OWN_TRAINING_RECORD_ERROR)
+
         if member_matched:
             members_matched_set.add(match_key)
         elif match_key:
@@ -4074,6 +4101,13 @@ async def confirm_historical_import(
         if str(row.user_id) not in courses.valid_member_ids:
             failed += 1
             errors.append("Row skipped: user is not a member of this organization")
+            continue
+
+        # Asked again here for the same reason as the rules below: the preview
+        # flags the row, but the rows come back from the client.
+        if str(row.user_id) == str(current_user.id):
+            failed += 1
+            errors.append(f"Row {row.row_number}: {OWN_TRAINING_RECORD_ERROR}")
             continue
 
         # The preview lists a row with errors under Errors, not as ready, so
@@ -5027,6 +5061,10 @@ async def import_training_csv(
                 failures.append(
                     {"row": row_num, "error": f"No member found with email: {email}"}
                 )
+                continue
+
+            if str(user.id) == str(current_user.id):
+                failures.append({"row": row_num, "error": OWN_TRAINING_RECORD_ERROR})
                 continue
 
             course_name = (row.get(col_map.get("coursename", ""), "") or "").strip()

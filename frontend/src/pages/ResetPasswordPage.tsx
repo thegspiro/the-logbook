@@ -203,7 +203,11 @@ export const ResetPasswordPage: React.FC = () => {
             <h1 className="text-theme-text-primary mb-4 text-2xl font-bold">Invalid Reset Link</h1>
             <p className="text-theme-text-secondary mb-6">{error}</p>
             <div className="space-y-3">
-              <Link to="/forgot-password" className="btn-primary block w-full rounded-md text-sm font-medium">
+              <Link
+                to="/forgot-password"
+                reloadDocument
+                className="btn-primary block w-full rounded-md text-sm font-medium"
+              >
                 Request New Reset Link
               </Link>
               <Link

@@ -242,6 +242,7 @@ export interface TrainingPreview {
     records_created?: number;
     provider_duplicates_skipped?: number;
     provider_unmatched_skipped?: number;
+    own_records_skipped?: number;
     members_created?: number;
   } | null;
 }

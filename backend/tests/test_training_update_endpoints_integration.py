@@ -149,9 +149,12 @@ def _model_for_table(name: str) -> Any:
 
 
 class _Bench:
-    def __init__(self, db: AsyncSession, user: User, client: AsyncClient):
+    def __init__(
+        self, db: AsyncSession, user: User, member_id: str, client: AsyncClient
+    ):
         self.db = db
         self.user = user
+        self.member_id = member_id
         self.client = client
         self.organization_id = str(user.organization_id)
 
@@ -189,6 +192,9 @@ class _Bench:
                 table = next(iter(column.foreign_keys)).column.table.name
                 if table == "organizations":
                     values[column.key] = self.organization_id
+                elif model is t.TrainingRecord and column.key == "user_id":
+                    # No officer edits their own training record (TR2-8).
+                    values[column.key] = self.member_id
                 elif table == "users":
                     values[column.key] = str(self.user.id)
                 else:
@@ -268,6 +274,7 @@ def _app() -> FastAPI:
 async def bench(db_session: AsyncSession) -> AsyncGenerator[_Bench]:
     org_id = str(uuid.uuid4())
     user_id = str(uuid.uuid4())
+    member_id = str(uuid.uuid4())
     position_id = str(uuid.uuid4())
     await db_session.execute(
         text(
@@ -276,19 +283,21 @@ async def bench(db_session: AsyncSession) -> AsyncGenerator[_Bench]:
         ),
         {"id": org_id, "slug": f"training-bench-{org_id[:8]}"},
     )
-    await db_session.execute(
-        text(
-            "INSERT INTO users (id, organization_id, username, first_name, "
-            "last_name, email, password_hash, status) "
-            "VALUES (:id, :org, :un, 'Bench', 'Officer', :em, 'hashed', 'active')"
-        ),
-        {
-            "id": user_id,
-            "org": org_id,
-            "un": f"bench-{user_id[:8]}",
-            "em": f"bench-{user_id[:8]}@test.example",
-        },
-    )
+    for person_id, last_name in ((user_id, "Officer"), (member_id, "Member")):
+        await db_session.execute(
+            text(
+                "INSERT INTO users (id, organization_id, username, first_name, "
+                "last_name, email, password_hash, status) "
+                "VALUES (:id, :org, :un, 'Bench', :last, :em, 'hashed', 'active')"
+            ),
+            {
+                "id": person_id,
+                "org": org_id,
+                "un": f"bench-{person_id[:8]}",
+                "last": last_name,
+                "em": f"bench-{person_id[:8]}@test.example",
+            },
+        )
     await db_session.execute(
         text(
             "INSERT INTO positions (id, organization_id, name, slug, permissions) "
@@ -310,7 +319,7 @@ async def bench(db_session: AsyncSession) -> AsyncGenerator[_Bench]:
         transport=ASGITransport(app=_app(), raise_app_exceptions=False),
         base_url="http://test",
     ) as client:
-        yield _Bench(db_session, user, client)
+        yield _Bench(db_session, user, member_id, client)
 
 
 # The response model's own before-validator turns a stored NULL into an empty

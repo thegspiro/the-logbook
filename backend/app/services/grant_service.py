@@ -40,6 +40,7 @@ from app.services.grant_charges import (
     lock_lines,
     recompute_line_totals,
 )
+from app.services.money_edit_audit import audit_money_edit, snapshot
 from app.utils.grant_spending import spending_warnings
 from app.utils.model_updates import apply_updates, reload_updated_at
 from app.utils.org_scoping import assert_current_members, assert_in_org
@@ -706,7 +707,11 @@ class GrantService:
         return list(result.scalars().all())
 
     async def create_budget_item(
-        self, application_id: str, organization_id: str, data: Dict[str, Any]
+        self,
+        application_id: str,
+        organization_id: str,
+        data: Dict[str, Any],
+        by: Optional[User] = None,
     ) -> GrantBudgetItem:
         app = await self.get_application(application_id, organization_id)
         if not app:
@@ -724,10 +729,15 @@ class GrantService:
         # donation_count, is_anonymous and active), and every unloaded one
         # raises MissingGreenlet when the response model reads it.
         await self.db.refresh(item)
+        await audit_money_edit(self.db, item, "created", by)
         return item
 
     async def update_budget_item(
-        self, item_id: str, data: Dict[str, Any], organization_id: str
+        self,
+        item_id: str,
+        data: Dict[str, Any],
+        organization_id: str,
+        by: Optional[User] = None,
     ) -> Optional[GrantBudgetItem]:
         # Scoped by org through the parent application (a cross-org id is not
         # found), and locked: Finance approvals and payments write this line's
@@ -737,14 +747,18 @@ class GrantService:
         item = await get_line_in_org(self.db, organization_id, item_id, for_update=True)
         if not item:
             return None
+        before = snapshot(item, data)
         apply_updates(item, data, skip={"application_id", "id"})
         await self.db.flush()
+        await audit_money_edit(self.db, item, "updated", by, before)
         await recompute_line_totals(self.db, organization_id, item.id)
         await self.db.flush()
         await reload_updated_at(self.db, item)
         return item
 
-    async def delete_budget_item(self, item_id: str, organization_id: str) -> bool:
+    async def delete_budget_item(
+        self, item_id: str, organization_id: str, by: Optional[User] = None
+    ) -> bool:
         """Delete a line no Finance document charges.
 
         Raises ``GrantLineChargedError`` when one does. The line is locked
@@ -756,6 +770,7 @@ class GrantService:
         if not item:
             return False
         await assert_lines_uncharged(self.db, [item.id])
+        await audit_money_edit(self.db, item, "deleted", by)
         await self.db.delete(item)
         await self.db.flush()
         return True
@@ -814,6 +829,7 @@ class GrantService:
         organization_id: str,
         data: Dict[str, Any],
         user_id: str,
+        by: Optional[User] = None,
     ) -> GrantExpenditure:
         app = await self.get_application(application_id, organization_id)
         if not app:
@@ -858,6 +874,7 @@ class GrantService:
         # created_at / updated_at are server-side defaults, and the response
         # model requires both.
         await self.db.refresh(expenditure)
+        await audit_money_edit(self.db, expenditure, "created", by)
         return expenditure
 
     async def spending_warnings(
@@ -891,7 +908,11 @@ class GrantService:
         return warnings
 
     async def update_expenditure(
-        self, expenditure_id: str, data: Dict[str, Any], organization_id: str
+        self,
+        expenditure_id: str,
+        data: Dict[str, Any],
+        organization_id: str,
+        by: Optional[User] = None,
     ) -> Optional[GrantExpenditure]:
         result = await self.db.execute(
             select(GrantExpenditure)
@@ -926,8 +947,10 @@ class GrantService:
             organization_id,
             [bid for bid in (old_budget_item_id, new_budget_item_id) if bid],
         )
+        before = snapshot(expenditure, data)
         apply_updates(expenditure, data, skip={"application_id", "id"})
         await self.db.flush()
+        await audit_money_edit(self.db, expenditure, "updated", by, before)
 
         # Recalculate budget item totals
         if old_budget_item_id:
@@ -951,7 +974,7 @@ class GrantService:
         raise FinanceExpenditureReadOnlyError(refs.get(expenditure.id))
 
     async def delete_expenditure(
-        self, expenditure_id: str, organization_id: str
+        self, expenditure_id: str, organization_id: str, by: Optional[User] = None
     ) -> bool:
         result = await self.db.execute(
             select(GrantExpenditure)
@@ -976,6 +999,7 @@ class GrantService:
         # flush would take the two in opposite orders and deadlock.
         if budget_item_id:
             await lock_lines(self.db, organization_id, [budget_item_id])
+        await audit_money_edit(self.db, expenditure, "deleted", by)
         await self.db.delete(expenditure)
         await self.db.flush()
         if budget_item_id:

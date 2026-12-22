@@ -12337,7 +12337,7 @@ permission.
 **The decision:** keep it as is, or require the integration's submitter to hold
 an inventory permission (or the form to be signed-in only).
 
-✅ **Owner decision 2026-12-16: an equipment-assignment form must be signed-in only.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: an equipment-assignment form must be signed-in only.** Built 2026-12-22 (#PRNUM). Reprocessing an older submission nobody signed in for is refused too.
 
 ## Notifications — Decisions From App Review B11 Pass 6 (2026-11-26)
 
@@ -12821,7 +12821,7 @@ existing decision from self-credited hours to a self-granted operational
 qualification. Not fixed here: changing it is the same owner decision already
 on file, now with a fuller account of what it is deciding.
 
-✅ **Owner decision 2026-12-15: an officer's own created, imported or edited training record needs a second officer,** which also covers qualifications it grants. Recorded, not yet built.
+✅ **Owner decision 2026-12-15: an officer's own created, imported or edited training record needs a second officer,** which also covers qualifications it grants. Built 2026-12-22 (#PRNUM). The officer's rows in a group entry or an import are left out and named; the rest go in. In the Historical Data Import their rows stay pending for another officer. Voiding one's own record is still allowed.
 
 ### TR2-9 — My Training's Certifications section and Upcoming disagree
 
@@ -13092,7 +13092,7 @@ to the whole department, whatever folder they used to sit in.
 **The decision:** fail closed (only full administrators read them), or treat
 them as General Documents. Either way, find and refile any that exist.
 
-✅ **Owner decision 2026-12-16: fail closed: only full administrators read a document with no folder; any found are refiled.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: fail closed: only full administrators read a document with no folder; any found are refiled.** Built 2026-12-22 (#PRNUM). Migration dcb8a46ac50c filed the ones that existed. One that appears later, from a folder deleted in the database itself, is left for an administrator to move, because filing it in General Documents would open it to everyone.
 
 ### DOC2-14 — Minutes deleted after being published
 
@@ -13104,7 +13104,7 @@ returning nothing.
 **The decision:** refuse to delete minutes that were ever approved or
 published, or remove or mark the published copy when they are deleted.
 
-✅ **Owner decision 2026-12-16: refuse deleting minutes that were ever approved or published.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: refuse deleting minutes that were ever approved or published.** Built 2026-12-22 (#PRNUM).
 
 ### DOC2-15 — Which folders may an upload go to?
 
@@ -13943,7 +13943,7 @@ control was used.
 a coordinator's changes to someone else's seat are, the release path should
 write the same row the assignment path does.
 
-✅ **Owner decision 2026-12-15: every seat change is audited, self sign-ups and releases included.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: every seat change is audited, self sign-ups and releases included.** Built 2026-12-22 (#PRNUM). Moving a member writes a row for each seat.
 
 ## Apparatus — Decisions From App Review B2 Pass 9 (2026-12-09)
 
@@ -13967,7 +13967,7 @@ an NFPA review may ask for can vanish without a record of who removed it.
 
 **The decision:** soft-delete them, or write an audit row on delete.
 
-✅ **Owner decision 2026-12-16: write an audit row when a maintenance record or a component note is deleted.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: write an audit row when a maintenance record or a component note is deleted.** Built 2026-12-22 (#PRNUM).
 
 ### AP2-51 — The label page pairs labels with ids by position
 
@@ -13998,7 +13998,7 @@ an insurance document record and nothing records who did it.
 Archive and restore, file deletes and the sensitive tier are the strongest
 candidates.
 
-✅ **Owner decision 2026-12-16: audit every facility write, the sensitive tier included.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: audit every facility write, the sensitive tier included.** Built 2026-12-22 (#PRNUM). Rows hold ids and field names, never the values, so an account or policy number does not reach the audit log.
 
 ### FAC2-50 — Maintenance and inspection `attachments` take any reference
 
@@ -14226,7 +14226,7 @@ This was read from the config and has not been confirmed in a browser.
 `script-src`, `frame-src` and `connect-src` for the public form routes, or
 render that CSP from configuration. Either way, confirm in a browser first.
 
-✅ **Owner decision 2026-12-16: render the public form routes' CSP from the configured CAPTCHA provider, and confirm it in a browser.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: render the public form routes' CSP from the configured CAPTCHA provider, and confirm it in a browser.** Built 2026-12-22 (#PRNUM). nginx asks the backend for the provider on each of these pages. The password-reset page had the same fault and follows the same rule. Confirmed in Chromium through nginx on 2026-12-22 with a stand-in for the provider: its script and frame load on these pages and are blocked elsewhere. The live provider was not reachable from the test machine.
 
 ### FORM2-37 (MED, raised from LOW by security-review FORM-26 pass 17) — No time limit on matching a validation pattern
 
@@ -14264,7 +14264,7 @@ rule on this. Tracked here, not newly fixed in
 **The decision:** whether to cap pattern complexity, run the match with a time
 limit, or accept the risk because only admins write patterns.
 
-✅ **Owner decision 2026-12-16: run each match off the event loop with a time limit; on timeout the answer is refused with "we couldn't check this answer".** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: run each match off the event loop with a time limit; on timeout the answer is refused with "we couldn't check this answer".** Built 2026-12-22 (#PRNUM). The match runs in a separate process that is stopped after two seconds. A thread was not enough: Python cannot interrupt a pattern match in one, and the match blocks every other thread while it runs.
 
 ### FORM2-38 (LOW) — Archiving a form does not check pipeline steps
 
@@ -15412,7 +15412,7 @@ trace than a webhook.
 **The decision:** whether to audit these, with ids, old and new amounts and
 status only.
 
-✅ **Owner decision 2026-12-16: hand edits to donations, pledges, budget lines and expenditures are audit-logged.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: hand edits to donations, pledges, budget lines and expenditures are audit-logged.** Built 2026-12-22 (#PRNUM). A row never says who gave: a changed donor is named only as a changed field.
 
 ### GF2-30 (LOW) — Database errors can log plaintext donor names
 

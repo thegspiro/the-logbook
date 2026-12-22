@@ -149,7 +149,7 @@ class TestSubmissionFollowsBranches:
     async def test_public_submit_does_not_demand_a_hidden_grandchild(self):
         service = FormsService(AsyncMock())
         service.get_form_by_slug = AsyncMock(return_value=_intake_form())
-        service._sanitize_submission_data = MagicMock(
+        service.sanitize_submission = AsyncMock(
             return_value=({}, "stop-after-required-check")
         )
 
@@ -162,7 +162,7 @@ class TestSubmissionFollowsBranches:
     async def test_authenticated_submit_does_not_demand_a_hidden_grandchild(self):
         service = FormsService(AsyncMock())
         service.get_form_by_id = AsyncMock(return_value=_intake_form())
-        service._sanitize_submission_data = MagicMock(
+        service.sanitize_submission = AsyncMock(
             return_value=({}, "stop-after-required-check")
         )
 
@@ -190,7 +190,7 @@ class TestSubmissionFollowsBranches:
         db.add.assert_not_called()
 
     def test_stale_answers_down_a_hidden_branch_are_not_stored(self):
-        sanitized, error = FormsService._sanitize_submission_data(
+        sanitized, error = FormsService._sanitize_values(
             {"certified": "no", "which": "EMT", "card": "123", "name": "Pat"},
             _intake_fields(),
         )

@@ -247,7 +247,7 @@ class TestDateAndTimeAnswers:
         ],
     )
     def test_what_the_pickers_send_is_kept(self, field_type, answer):
-        data, error = FormsService._sanitize_submission_data(
+        data, error = FormsService._sanitize_values(
             {"f1": answer}, [_typed(field_type)]
         )
 
@@ -269,7 +269,7 @@ class TestDateAndTimeAnswers:
         ],
     )
     def test_anything_else_is_refused(self, field_type, answer, message):
-        data, error = FormsService._sanitize_submission_data(
+        data, error = FormsService._sanitize_values(
             {"f1": answer}, [_typed(field_type)]
         )
 
@@ -277,9 +277,7 @@ class TestDateAndTimeAnswers:
         assert error == message
 
     def test_an_unanswered_optional_date_is_still_allowed(self):
-        data, error = FormsService._sanitize_submission_data(
-            {"f1": ""}, [_typed("date")]
-        )
+        data, error = FormsService._sanitize_values({"f1": ""}, [_typed("date")])
 
         assert error is None
         assert data == {"f1": ""}

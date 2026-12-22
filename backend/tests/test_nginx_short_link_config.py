@@ -65,10 +65,9 @@ def test_the_short_link_rule_is_on_the_members_site_only():
 
 def test_the_installed_app_does_not_answer_short_links_itself():
     config = VITE_CONFIG.read_text()
-    deny_line = next(
-        line for line in config.splitlines() if "navigateFallbackDenylist" in line
-    )
-    assert r"/^\/go\//" in deny_line
+    deny_list = re.search(r"navigateFallbackDenylist: \[(.*?)\],\n", config, re.DOTALL)
+    assert deny_list is not None
+    assert r"/^\/go\//" in deny_list.group(1)
 
 
 def _dev_proxy_keys() -> list[str]:

@@ -92,6 +92,16 @@ class SeatOutcome:
 
 
 @dataclass(frozen=True)
+class SeatChange:
+    """One seat whose occupant changed, for the audit row written after the
+    write commits (owner decision 2026-12-15, AP2-30)."""
+
+    seat_id: str
+    user_id: Optional[str]
+    previous_user_id: Optional[str]
+
+
+@dataclass(frozen=True)
 class RequestDecision:
     """A seat request closed by a write, for the email sent after it commits.
 
@@ -189,6 +199,8 @@ class ApparatusEventService:
         # (members to tell). See ``apparatus_seat_request_notices``.
         self.new_request_ids: List[str] = []
         self.decisions: List[RequestDecision] = []
+        # Seats a write filled or emptied, in order, for the audit log.
+        self.seat_changes: List[SeatChange] = []
 
     # ------------------------------------------------------------------
     # Reference validation
@@ -1197,6 +1209,19 @@ class ApparatusEventService:
             )
         )
 
+    def _occupy(self, seat: EventApparatusSeat, user_id: Optional[str]) -> None:
+        """Set who is in a seat. The only place that does, so that no change
+        of occupant can miss the audit log."""
+        if seat.user_id != user_id:
+            self.seat_changes.append(
+                SeatChange(
+                    seat_id=str(seat.id),
+                    user_id=user_id,
+                    previous_user_id=seat.user_id,
+                )
+            )
+        seat.user_id = user_id
+
     async def _vacate(
         self,
         seat: EventApparatusSeat,
@@ -1207,7 +1232,7 @@ class ApparatusEventService:
         were attending as crew — unless they already checked in, which the
         caller refuses before getting here."""
         former = seat.user_id
-        seat.user_id = None
+        self._occupy(seat, None)
         seat.assignment_method = None
         seat.assigned_by = None
         seat.assigned_at = None
@@ -1339,7 +1364,7 @@ class ApparatusEventService:
             self.new_request_ids.append(request_id)
             return SeatOutcome(warnings=warnings, requested=True)
 
-        seat.user_id = str(user.id)
+        self._occupy(seat, str(user.id))
         seat.assignment_method = ApparatusEventSeatMethod.SELF_SIGNUP.value
         seat.assigned_by = str(user.id)
         seat.assigned_at = datetime.now(dt_timezone.utc)
@@ -1454,13 +1479,13 @@ class ApparatusEventService:
 
         previous = await self._locked_seat_of(event_id, str(target.id), organization_id)
         if previous is not None and previous.id != seat.id:
-            previous.user_id = None
+            self._occupy(previous, None)
             previous.assignment_method = None
             previous.assigned_by = None
             previous.assigned_at = None
             await self.db.flush()
 
-        seat.user_id = str(target.id)
+        self._occupy(seat, str(target.id))
         seat.assignment_method = ApparatusEventSeatMethod.ASSIGNED.value
         seat.assigned_by = str(actor.id)
         seat.assigned_at = datetime.now(dt_timezone.utc)
@@ -1666,7 +1691,7 @@ class ApparatusEventService:
                 raise ValueError(outcome["blocked_reason"])
             warnings = list(outcome["warnings"])
 
-        seat.user_id = str(request.user_id)
+        self._occupy(seat, str(request.user_id))
         # The member chose the seat; the coordinator only agreed to it.
         seat.assignment_method = ApparatusEventSeatMethod.SELF_SIGNUP.value
         seat.assigned_by = str(actor.id)
