@@ -24,6 +24,7 @@ import {
   CheckCheck,
   Lightbulb,
   PackageCheck,
+  PackagePlus,
   Pencil,
   Trash2,
   Stethoscope,
@@ -98,6 +99,11 @@ const TRIGGER_DISPLAY: Record<string, { icon: React.ReactNode; color: string; la
     color: 'text-rose-700 dark:text-rose-400',
     label: 'Medical Clearance Digest',
   },
+  inventory_request_submitted: {
+    icon: <PackagePlus className="h-5 w-5" />,
+    color: 'text-amber-700 dark:text-amber-400',
+    label: 'Inventory Request Submitted',
+  },
 };
 
 // Dropdown options for the create modal.
@@ -140,6 +146,12 @@ const TRIGGER_OPTIONS = [
       'Tells a member when the quartermaster approves, declines or issues their equipment request, with any note left for them. Disabling it stops the notice; the request’s status still shows on My Equipment.',
   },
   {
+    label: 'Inventory Request Submitted',
+    value: 'inventory_request_submitted',
+    effect:
+      'Tells the quartermaster, by email and on the bell, when a member asks for gear or says they are bringing some back. On unless a rule for it is disabled; the request still waits on Inventory Administration.',
+  },
+  {
     label: 'Medical Screening Expiry',
     value: 'medical_screening_expiry',
     effect:
@@ -163,6 +175,7 @@ const TRIGGER_CATEGORY_MAP: Record<string, string> = {
   form_submitted: 'general',
   suggestion_submitted: 'general',
   equipment_request_update: 'general',
+  inventory_request_submitted: 'general',
   medical_screening_expiry: 'general',
   medical_clearance_digest: 'general',
 };

@@ -69,6 +69,7 @@ class EmailTemplateType(str, enum.Enum):
     APPLICATION_WITHDRAWN = "application_withdrawn"
     SUGGESTION_SUBMITTED = "suggestion_submitted"
     EQUIPMENT_REQUEST_UPDATE = "equipment_request_update"
+    INVENTORY_REQUEST_SUBMITTED = "inventory_request_submitted"
     EXTERNAL_COURSE_MATCH = "external_course_match"
     TRAINING_RECORD_VOIDED = "training_record_voided"
     TRAINING_RECORD_CHANGED = "training_record_changed"

@@ -58,6 +58,7 @@ class NotificationTrigger(str, enum.Enum):
     EQUIPMENT_REQUEST_UPDATE = "equipment_request_update"
     MEDICAL_SCREENING_EXPIRY = "medical_screening_expiry"
     MEDICAL_CLEARANCE_DIGEST = "medical_clearance_digest"
+    INVENTORY_REQUEST_SUBMITTED = "inventory_request_submitted"
 
 
 # Triggers whose senders actually consult the rules table. A rule for anything
@@ -74,6 +75,7 @@ ENFORCED_TRIGGERS = frozenset(
         NotificationTrigger.EQUIPMENT_REQUEST_UPDATE,
         NotificationTrigger.MEDICAL_SCREENING_EXPIRY,
         NotificationTrigger.MEDICAL_CLEARANCE_DIGEST,
+        NotificationTrigger.INVENTORY_REQUEST_SUBMITTED,
     }
 )
 

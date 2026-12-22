@@ -466,6 +466,17 @@ Review and fulfilment:
   assignment and the request's `fulfilled` status and reference commit
   together; any failure rolls back the whole attempt, leaving the request
   `approved` with nothing issued, so it can be retried.
+- **The quartermaster is told about a new request** _(2026-12-22)_.
+  `POST /inventory/requests` and `POST /inventory/return-requests` queue a
+  background notice (`app/services/inventory_request_notifications.py`): a
+  bell entry linking to `/inventory/admin/requests` or
+  `/inventory/admin/returns`, and an email from the editable
+  `inventory_request_submitted` template. **Never SMS.** Recipients are those
+  of the gear stock alerts (`_stock_alert_recipients`), less the requester.
+  A reason or note is mentioned but never quoted. The notice sits behind the
+  `inventory_request_submitted` notification-rule trigger, enforced and on
+  unless a department switches it off; the email is the optional
+  `inventory_duties` kind ("Quartermaster duties", default on).
 - **The requester is told the outcome.** Review and fulfil queue a background
   notice (`app/services/equipment_request_notifications.py`): an in-app bell
   entry linking to `/inventory/my-equipment`, a web push where configured,

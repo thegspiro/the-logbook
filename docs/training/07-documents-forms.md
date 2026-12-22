@@ -1002,14 +1002,15 @@ notifications **Sent This Month**.
 
 The trigger list offers only the notifications a rule can actually switch off:
 
-| Trigger                      | What switching it off stops                                                                                                                   |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Event Reminder**           | Reminders before scheduled events                                                                                                             |
-| **Training Expiry**          | Certification expiration alerts, when the training module has them switched on                                                                |
-| **Suggestion Submitted**     | Notices telling a suggestion box's reviewers, and anyone the box notifies, that a submission arrived. Replies and status updates still go out |
-| **Equipment Request Update** | The notice telling a member the quartermaster approved, declined or issued their equipment request. Its status still shows on My Equipment    |
-| **Medical Screening Expiry** | The emails reminding members that a medical screening falls due                                                                               |
-| **Medical Clearance Digest** | _(2026-12-15)_ The morning email to medical screening viewers listing members in seats that need medical clearance who will not be cleared    |
+| Trigger                         | What switching it off stops                                                                                                                                          |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Event Reminder**              | Reminders before scheduled events                                                                                                                                    |
+| **Training Expiry**             | Certification expiration alerts, when the training module has them switched on                                                                                       |
+| **Suggestion Submitted**        | Notices telling a suggestion box's reviewers, and anyone the box notifies, that a submission arrived. Replies and status updates still go out                        |
+| **Equipment Request Update**    | The notice telling a member the quartermaster approved, declined or issued their equipment request. Its status still shows on My Equipment                           |
+| **Inventory Request Submitted** | _(2026-12-22)_ The email and bell notice telling the quartermaster a member asked for gear or is returning some. The request still waits on Inventory Administration |
+| **Medical Screening Expiry**    | The emails reminding members that a medical screening falls due                                                                                                      |
+| **Medical Clearance Digest**    | _(2026-12-15)_ The morning email to medical screening viewers listing members in seats that need medical clearance who will not be cleared                           |
 
 A rule made earlier for another trigger, such as Schedule Change or Form
 Submitted, is still listed, badged **Not enforced**: switching it does

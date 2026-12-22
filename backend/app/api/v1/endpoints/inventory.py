@@ -207,6 +207,10 @@ from app.services.document_provenance import report_number_for
 from app.services.equipment_request_notifications import (
     send_equipment_request_notice,
 )
+from app.services.inventory_request_notifications import (
+    send_gear_request_submitted,
+    send_return_notice_submitted,
+)
 from app.services.inventory_service import (
     InventoryService,
     LotReceivedAgainstReorderError,
@@ -4381,11 +4385,12 @@ async def get_requestable_catalog(
 @router.post("/requests", status_code=status.HTTP_201_CREATED)
 async def create_equipment_request(
     request_data: EquipmentRequestCreate,
+    background_tasks: BackgroundTasks,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
     """
-    Create an equipment request.
+    Create an equipment request, and tell the quartermaster.
 
     Any authenticated member can submit a request for checkout, issuance, or purchase.
     Items with a rank restriction will be validated against the requester's rank.
@@ -4513,6 +4518,10 @@ async def create_equipment_request(
         },
         user_id=str(current_user.id),
         username=current_user.username,
+    )
+
+    background_tasks.add_task(
+        send_gear_request_submitted, str(current_user.organization_id), str(req.id)
     )
 
     return {
@@ -6806,6 +6815,7 @@ async def get_charges(
 )
 async def create_return_request(
     data: ReturnRequestCreate,
+    background_tasks: BackgroundTasks,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -6813,7 +6823,7 @@ async def create_return_request(
     Submit a return request for quartermaster review.
 
     Members use this to declare intent to return equipment. The quartermaster
-    must approve before the actual return is processed.
+    is told, and must approve before the actual return is processed.
 
     **Authentication required**
     """
@@ -6849,6 +6859,12 @@ async def create_return_request(
         },
         user_id=str(current_user.id),
         username=current_user.username,
+    )
+
+    background_tasks.add_task(
+        send_return_notice_submitted,
+        str(current_user.organization_id),
+        str(request_obj.id),
     )
 
     # Build response with requester name

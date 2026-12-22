@@ -157,6 +157,21 @@ See [RELEASING.md](RELEASING.md#upgrade-and-roll-back).
 Newest first. Every entry here is a change that was safe on a fresh install
 and refused to boot an existing one.
 
+### The quartermaster is emailed about new inventory requests (2026-12-22)
+
+Nothing blocks a restart.
+
+- **Schema.** Migration `5a0c7e93d1b6` (on `58196fa56cd7`) adds
+  `inventory_request_submitted` to the enums of `notification_rules.trigger`,
+  `email_templates.template_type` and `scheduled_emails.template_type`. No
+  existing row changes.
+- **Behaviour.** A new gear request or return notice now emails the
+  quartermaster and leaves a bell notice. It is on from the upgrade; to stop
+  it, add an **Inventory Request Submitted** rule under **Notifications →
+  Notification Rules** and switch it off.
+- **Rolling back.** The downgrade deletes rows carrying the new value before
+  narrowing each enum: a rule for this trigger, or an edited template.
+
 ### Waiver requests: the last-day escalation waits five minutes (2026-12-20)
 
 Nothing blocks a restart. No migration.

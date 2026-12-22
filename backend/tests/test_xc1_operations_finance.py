@@ -14,7 +14,7 @@ from datetime import date
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from fastapi import HTTPException
+from fastapi import BackgroundTasks, HTTPException
 from sqlalchemy import func, select
 
 from app.api.v1.endpoints.inventory import (
@@ -176,6 +176,7 @@ class TestEquipmentRequestCategory:
                     category_id=category_id,
                     requested_duration="ongoing",
                 ),
+                background_tasks=BackgroundTasks(),
                 db=db,
                 current_user=user,
             )
