@@ -157,8 +157,6 @@ See [RELEASING.md](RELEASING.md#upgrade-and-roll-back).
 Newest first. Every entry here is a change that was safe on a fresh install
 and refused to boot an existing one.
 
-<<<<<<< HEAD
-
 ### Physicals Coordinator position (2026-12-21)
 
 Nothing blocks a restart, and nobody's access changes. Migration
@@ -167,7 +165,9 @@ department that has none under the slug `physicals_coordinator`, holding the
 baseline member permissions and the three `medical_screening` permissions. It is
 assigned to nobody. A position the department already has under that slug is left
 alone. The downgrade keeps the position, so nothing linked to it is lost.
-=======
+
+Whoever is given the position must sign in with multi-factor authentication, as
+for any position that can read medical screenings.
 
 ### Waiver requests: the last-day escalation waits five minutes (2026-12-20)
 
@@ -189,8 +189,6 @@ Nothing blocks a restart. No migration.
   again.
 - **Rolling back.** The previous image escalates at filing again and ignores
   the new task. The claim table is unchanged, so nothing is sent twice.
-
-> > > > > > > origin/main
 
 ### Grant overrun cover (2026-12-20)
 
