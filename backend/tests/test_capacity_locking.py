@@ -1007,46 +1007,29 @@ class TestTrainingModuleConfigRace:
     """Two concurrent first-ever reads of a department's training visibility
     config (e.g. two members opening a training page the moment the org has
     never configured one) both read the row as missing and both attempt an
-    insert; ``organization_id`` is unique, so the loser's flush raises
-    ``IntegrityError``. Unlike the capacity checks above this isn't a
-    read-then-insert *count*, but the same read-then-insert race shape, and it
-    was unguarded: the loser's raw ``IntegrityError`` surfaced as an unhandled
-    500 on a plain page load (TRX-18 pass 14). The fix mirrors
-    ``SchedulingModuleConfigService._create_row``'s own guard against the
-    identical race on the sibling settings table (pitfall #27)."""
+    insert; ``organization_id`` is unique, so the loser's page load was a 500
+    (TRX-18 pass 14). The first fix inserted in a savepoint and re-read with
+    ``FOR UPDATE`` after the ``IntegrityError``. That holds for one loser: two
+    each keep the shared lock their failed insert took, each waits for the
+    other's, and InnoDB ends one as a deadlock, a 500 again. So the insert
+    now runs under the department's lock, after a locking re-read (pitfall
+    #27). ``tests/test_first_use_defaults_race.py`` drives the race with four
+    requests."""
 
-    def test_the_insert_is_wrapped_in_a_savepoint_and_guarded(self):
+    def test_the_insert_waits_for_the_lock_and_looks_again(self):
         from app.services.training_module_config_service import (
             TrainingModuleConfigService,
         )
 
         source = _source_of(TrainingModuleConfigService.get_config)
-        assert "begin_nested()" in source, (
-            "the insert must run inside a savepoint so the loser's session "
-            "stays usable after the IntegrityError."
+        assert (
+            source.index("lock_organization_scope(")
+            < source.index("with_for_update()")
+            < source.index("self.db.add(")
+        ), (
+            "take the lock, re-read with a locking read (a plain one answers "
+            "from the snapshot that found no row), and only then insert."
         )
-        assert "except IntegrityError" in source, (
-            "the loser's flush must be caught, not left to surface as an "
-            "unhandled 500."
-        )
-        assert source.index("begin_nested()") < source.index(
-            "except IntegrityError"
-        ), "the savepoint must wrap the insert that can raise."
-
-    def test_the_loser_re_reads_with_a_locking_read(self):
-        from app.services.training_module_config_service import (
-            TrainingModuleConfigService,
-        )
-
-        source = _source_of(TrainingModuleConfigService.get_config)
-        assert "with_for_update()" in source, (
-            "under REPEATABLE READ a plain SELECT after the race would still "
-            "answer from the snapshot taken before it, which is the one that "
-            "found no row — the re-read must lock to see the winner's commit."
-        )
-        assert source.index("except IntegrityError") < source.index(
-            "with_for_update()"
-        ), "the locking re-read must happen in the exception handler, not before."
 
 
 class TestAttendanceWaiverCapLocking:

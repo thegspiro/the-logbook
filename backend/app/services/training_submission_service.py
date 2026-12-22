@@ -43,6 +43,7 @@ from app.services.qualification_service import QualificationService
 from app.services.separation_of_duties import assert_different_person
 from app.utils.member_names import format_display_name
 from app.utils.model_updates import apply_updates
+from app.utils.org_locks import FIRST_USE_DEFAULTS, lock_organization_scope
 from app.utils.org_scoping import assert_in_org
 from app.utils.training_attachments import with_entry_ids
 
@@ -92,12 +93,20 @@ class TrainingSubmissionService:
         Creating the default row commits. A path holding row locks must call
         this before it takes them, or the commit releases them.
         """
-        result = await self.db.execute(
-            select(SelfReportConfig).where(
-                SelfReportConfig.organization_id == organization_id
-            )
+        query = select(SelfReportConfig).where(
+            SelfReportConfig.organization_id == organization_id
         )
-        config: Optional[SelfReportConfig] = result.scalar_one_or_none()
+        config: Optional[SelfReportConfig] = (
+            await self.db.execute(query)
+        ).scalar_one_or_none()
+
+        if not config:
+            # The organization is unique here, so two first reads that both
+            # found nothing answered the second with a 500.
+            await lock_organization_scope(self.db, organization_id, FIRST_USE_DEFAULTS)
+            config = (
+                await self.db.execute(query.with_for_update())
+            ).scalar_one_or_none()
 
         if not config:
             # Create default config

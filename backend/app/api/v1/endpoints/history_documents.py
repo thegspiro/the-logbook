@@ -692,11 +692,14 @@ async def list_document_types(
 
     **Authentication required**
     """
-    rows = await HistoryDocumentTypeService(db).list_types(
+    service = HistoryDocumentTypeService(db)
+    # Committed before the list is read: a first visit that waited for another
+    # one's starting list still cannot see it until its own transaction ends.
+    await service.ensure_defaults(str(current_user.organization_id))
+    await db.commit()
+    rows = await service.list_types(
         str(current_user.organization_id), include_retired=include_retired
     )
-    # The first read may have created the starting list.
-    await db.commit()
     return [_type_response(entry, usage) for entry, usage in rows]
 
 

@@ -8,7 +8,7 @@ import re
 import uuid
 from datetime import datetime, time, timedelta, timezone
 from html.parser import HTMLParser
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 from urllib.parse import urlsplit
 
 from loguru import logger
@@ -76,6 +76,7 @@ from app.services.email_theme import (  # noqa: F401  (re-exported: many service
 )
 from app.services.shift_wording import DUTY
 from app.utils.model_updates import apply_updates
+from app.utils.org_locks import FIRST_USE_DEFAULTS, lock_organization_scope
 from app.utils.org_timezone import ZONED_DATE_TIME_FORMAT
 
 # Organization columns that reach templates unchanged, as
@@ -6302,6 +6303,25 @@ class EmailTemplateService:
         _defn.update(colourway_for(_defn["html"]))
     del _defn
 
+    @classmethod
+    def _missing_defaults(cls, stored: Set[str]) -> List[Dict[str, Any]]:
+        return [
+            defn
+            for defn in cls._DEFAULT_TEMPLATE_DEFS
+            if defn["type"].value not in stored
+        ]
+
+    async def _stored_types(
+        self, organization_id: str, *, lock: bool = False
+    ) -> Set[str]:
+        """The wire values of the types this department has a template for."""
+        query = select(EmailTemplate.template_type).where(
+            EmailTemplate.organization_id == str(organization_id)
+        )
+        if lock:
+            query = query.with_for_update()
+        return {t.value for t in (await self.db.execute(query)).scalars().all()}
+
     async def ensure_default_templates(
         self,
         organization_id: str,
@@ -6310,29 +6330,34 @@ class EmailTemplateService:
         """
         Ensure default templates exist for an organization.
         Creates any missing default templates. Idempotent.
+
+        Nothing in the table refuses a second template of a type, so two
+        first visits at once used to store and list every template twice. The
+        missing ones are created under the department's lock, after looking
+        again for what another request created while this one waited.
         """
         created: List[EmailTemplate] = []
+        if not self._missing_defaults(await self._stored_types(organization_id)):
+            return created
+        await lock_organization_scope(self.db, organization_id, FIRST_USE_DEFAULTS)
+        stored = await self._stored_types(organization_id, lock=True)
 
-        for defn in self._DEFAULT_TEMPLATE_DEFS:
-            existing = await self.get_template(
-                organization_id, defn["type"], active_only=False
+        for defn in self._missing_defaults(stored):
+            template = await self.create_template(
+                organization_id=organization_id,
+                template_type=defn["type"],
+                name=defn["name"],
+                subject=defn["subject"],
+                html_body=defn["html"],
+                text_body=defn["text"],
+                description=defn.get("description"),
+                allow_attachments=defn.get("attachments", False),
+                created_by=created_by,
+                footer_key=defn.get("footer"),
+                header_accent=defn.get("accent"),
+                status_chip=defn.get("chip"),
+                layout=defn.get("layout"),
             )
-            if not existing:
-                template = await self.create_template(
-                    organization_id=organization_id,
-                    template_type=defn["type"],
-                    name=defn["name"],
-                    subject=defn["subject"],
-                    html_body=defn["html"],
-                    text_body=defn["text"],
-                    description=defn.get("description"),
-                    allow_attachments=defn.get("attachments", False),
-                    created_by=created_by,
-                    footer_key=defn.get("footer"),
-                    header_accent=defn.get("accent"),
-                    status_chip=defn.get("chip"),
-                    layout=defn.get("layout"),
-                )
-                created.append(template)
+            created.append(template)
 
         return created
