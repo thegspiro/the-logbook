@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-466 videos, 10 with a link.
+468 videos, 10 with a link.
 
 ## Generated so far
 
@@ -376,6 +376,8 @@ YouTube link; an empty one is still to upload.
 - [ ] `8js-edit-cancel-purchase-vertical.mp4`: Fixing or Withdrawing a Purchase Request
 - [ ] `8jt-quickbooks-export-vertical.mp4`: Exporting to QuickBooks
 - [ ] `8ju-no-chain-approval-vertical.mp4`: When No Approval Chain Applies
+- [ ] `8jv-restricted-fund-vertical.mp4`: Spending a Restricted Fund
+- [ ] `8jw-functional-expenses-vertical.mp4`: Classifying Expenses for the Annual Return
 - [ ] `8k-data-export-vertical.mp4`: Download Your Whole Record
 - [ ] `8l-texts-vertical.mp4`: Not Getting Department Texts?
 - [ ] `8m-unwaive-vertical.mp4`: You Waived Dues by Mistake? Undo It
@@ -1542,6 +1544,12 @@ YouTube link; an empty one is still to upload.
 - `8ju-no-chain-approval-vertical.mp4`: When No Approval Chain Applies
   - Placed in [11-finance.md](../docs/training/11-finance.md) › When No Approval Chain Applies
   - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Approval chains
+- `8jv-restricted-fund-vertical.mp4`: Spending a Restricted Fund
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Restricted Funds
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Restricted funds
+- `8jw-functional-expenses-vertical.mp4`: Classifying Expenses for the Annual Return
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Classifying Expenses
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Reports
 - `8k-data-export-vertical.mp4`: Download Your Whole Record
   - Placed in [Security-Privacy.md](../wiki/Security-Privacy.md) › Personal Data Export
   - Placed in [17-privacy-data-rights.md](../docs/training/17-privacy-data-rights.md) › Downloading Your Data

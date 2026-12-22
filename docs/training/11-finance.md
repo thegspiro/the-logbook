@@ -2899,6 +2899,9 @@ lines.
 
 ### Classifying Expenses
 
+<!-- video: 8jw-functional-expenses-vertical.mp4 -->
+<!-- /video -->
+
 A nonprofit's annual return (IRS Form 990, Part IX) reports expenses by what
 they were **for**, in three classes:
 
@@ -2932,6 +2935,9 @@ accounted for. Anything without a class is listed as **Unclassified**, with a
 reminder above the table, rather than guessed at.
 
 ### Restricted Funds
+
+<!-- video: 8jv-restricted-fund-vertical.mp4 -->
+<!-- /video -->
 
 When donors give for a stated purpose -- new turnout gear, replacing Engine 2,
 a community CPR program -- that money is **restricted**: it can be spent only

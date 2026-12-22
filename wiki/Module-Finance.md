@@ -511,6 +511,9 @@ school tuition, say. Numbered `RR-2026-0001`.
 
 ## Restricted funds
 
+<!-- video: 8jv-restricted-fund-vertical.mp4 -->
+<!-- /video -->
+
 A fundraising campaign marked **restricted** in
 [Grants & Fundraising](Module-Grants-Fundraising) becomes a fund a purchase,
 check or expense line can be charged to. Its balance is computed from the
@@ -651,6 +654,9 @@ a transaction reference cannot be recorded twice.
 <!-- /video -->
 
 <!-- video: 8jn-screening-costs-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8jw-functional-expenses-vertical.mp4 -->
 <!-- /video -->
 
 **Reports** (`finance.view`) has eleven tabs, each with a CSV download and a
