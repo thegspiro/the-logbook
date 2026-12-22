@@ -779,7 +779,7 @@ export const ReimbursementTypeDialog: React.FC<Props> = ({ existing, categories,
                     prev.map((st, i) => (i === index ? { ...st, after: afterOf(e.target.value) } : st))
                   )
                 }
-                className="form-input w-52"
+                className="form-input w-full sm:w-auto"
               >
                 {Object.entries(REIMBURSEMENT_PAYOUT_AFTER_LABELS).map(([value, label]) => (
                   <option key={value} value={value}>
@@ -798,7 +798,7 @@ export const ReimbursementTypeDialog: React.FC<Props> = ({ existing, categories,
                     prev.map((st, i) => (i === index ? { ...st, payee: payeeOf(e.target.value) } : st))
                   )
                 }
-                className="form-input w-44"
+                className="form-input w-full sm:w-auto"
               >
                 {Object.entries(REIMBURSEMENT_PAYOUT_PAYEE_LABELS).map(([value, label]) => (
                   <option key={value} value={value}>
