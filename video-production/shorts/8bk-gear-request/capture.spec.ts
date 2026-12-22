@@ -8,7 +8,7 @@ import { SCALE, SCREEN, centre, prepare, recordShots, settle, tap } from '../../
  *
  * On a phone: My Issued Gear → Request Equipment for a pair of gloves in a
  * size the department does not stock, the quartermaster's Gear Requests →
- * Review → Decline with a note, the bell notice the decline sends, and the
+ * Review → Deny with a note, the bell notice the decline sends, and the
  * note on the member's own request under My Requests.
  *
  * One request record is shared by every mock, so the review the quartermaster
@@ -284,7 +284,7 @@ test('capture 8bk-gear-request', async ({ page }) => {
       await notes.scrollIntoViewIfNeeded();
       await notes.pressSequentially(NOTE, { delay: 12 });
       await page.waitForTimeout(400);
-      await tap(page, page.getByRole('button', { name: 'Decline', exact: true }));
+      await tap(page, page.getByRole('button', { name: 'Deny', exact: true }));
       await page.getByText('Request declined').waitFor();
       await page.waitForTimeout(600);
     });
