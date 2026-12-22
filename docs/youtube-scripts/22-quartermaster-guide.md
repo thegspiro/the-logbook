@@ -460,7 +460,7 @@ loaner from the kiosk.]**
 
 **[SCREEN: Members → the member's row → Return. Return Items lists everything they hold, with nothing ticked. Tick what's in the bag. Each one starts on Good. Change one to Fair.]**
 
-> "No notice? Go to Members, find their row, and press Return. You'll see everything they have. Tick only what's in the bag. If they only brought back a helmet, just tick the helmet."
+> "If there's no notice, go to Members, find their row, and press Return. You'll see everything they have. Tick only what's in the bag. If they only brought back a helmet, just tick the helmet."
 
 > "Now slow down, because everything you tick starts out as Good. Pick up each piece and look at it before you leave it that way."
 
