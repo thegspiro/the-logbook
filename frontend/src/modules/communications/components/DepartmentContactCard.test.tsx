@@ -152,11 +152,11 @@ describe('DepartmentContactCard', () => {
 
     const phone = await screen.findByLabelText('Phone');
     await user.clear(phone);
-    await user.type(phone, '555');
+    await user.type(phone, '555-0199');
     await user.click(screen.getByRole('button', { name: /save contact details/i }));
 
     await waitFor(() => expect(mockUpdateContactDetails).toHaveBeenCalledTimes(1));
-    expect(screen.getByLabelText('Phone')).toHaveValue('555');
+    expect(screen.getByLabelText('Phone')).toHaveValue('555-0199');
     expect(onSaved).not.toHaveBeenCalled();
   });
 });

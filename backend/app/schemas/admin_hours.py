@@ -10,8 +10,13 @@ from typing import Any, List, Optional
 from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator
 from pydantic.alias_generators import to_camel
 
+from app.models.event import EventType
 from app.schemas.base import UTCResponseBase
 from app.schemas.column_bounds import FLOAT32_MAX, INT32_MAX
+
+# AH2-29 (owner decision, 2026-12-16): the same limit the historical import
+# truncates to. The columns are TEXT, which MySQL refuses past 64 KB as a 500.
+MAX_NOTE_LENGTH = 5000
 
 # Shared camelCase response config
 _RESPONSE_CONFIG = ConfigDict(
@@ -28,7 +33,7 @@ class AdminHoursCategoryCreate(BaseModel):
     """Schema for creating a new admin hours category"""
 
     name: str = Field(..., min_length=1, max_length=200)
-    description: Optional[str] = None
+    description: Optional[str] = Field(None, max_length=MAX_NOTE_LENGTH)
     color: Optional[str] = Field(None, max_length=7, pattern=r"^#[0-9A-Fa-f]{6}$")
     require_approval: bool = True
     auto_approve_under_hours: Optional[float] = Field(None, ge=0, le=FLOAT32_MAX)
@@ -40,7 +45,7 @@ class AdminHoursCategoryUpdate(BaseModel):
     """Schema for updating an admin hours category"""
 
     name: Optional[str] = Field(None, min_length=1, max_length=200)
-    description: Optional[str] = None
+    description: Optional[str] = Field(None, max_length=MAX_NOTE_LENGTH)
     color: Optional[str] = Field(None, max_length=7, pattern=r"^#[0-9A-Fa-f]{6}$")
     require_approval: Optional[bool] = None
     auto_approve_under_hours: Optional[float] = Field(None, ge=0, le=FLOAT32_MAX)
@@ -107,7 +112,7 @@ class AdminHoursEntryCreate(BaseModel):
     category_id: str
     clock_in_at: datetime
     clock_out_at: datetime
-    description: Optional[str] = None
+    description: Optional[str] = Field(None, max_length=MAX_NOTE_LENGTH)
 
 
 class AdminHoursEntryResponse(UTCResponseBase):
@@ -162,7 +167,7 @@ class AdminHoursEntryEdit(BaseModel):
 
     clock_in_at: Optional[datetime] = None
     clock_out_at: Optional[datetime] = None
-    description: Optional[str] = None
+    description: Optional[str] = Field(None, max_length=MAX_NOTE_LENGTH)
     category_id: Optional[str] = None
 
 
@@ -170,7 +175,7 @@ class AdminHoursApprovalAction(BaseModel):
     """Schema for approving or rejecting an entry"""
 
     action: str = Field(..., pattern=r"^(approve|reject)$")
-    rejection_reason: Optional[str] = None
+    rejection_reason: Optional[str] = Field(None, max_length=MAX_NOTE_LENGTH)
 
 
 class AdminHoursCategoryTotal(UTCResponseBase):
@@ -321,8 +326,9 @@ class AdminHoursComplianceItem(UTCResponseBase):
 class EventHourMappingCreate(BaseModel):
     """Schema for creating an event-to-admin-hours mapping"""
 
-    event_type: Optional[str] = None
-    custom_category: Optional[str] = None
+    # A typo used to be stored, listed and audited, and never matched an event.
+    event_type: Optional[EventType] = None
+    custom_category: Optional[str] = Field(None, max_length=100)
     admin_hours_category_id: str
     percentage: int = Field(100, ge=1, le=100)
 

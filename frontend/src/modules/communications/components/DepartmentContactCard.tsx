@@ -22,7 +22,12 @@ import type { OrganizationProfile } from '../../../services/api';
 import { useAuthStore } from '../../../stores/authStore';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { blankToNull } from '../../../utils/formValues';
-import { ORGANIZATION_PROFILE_MAX_LENGTH as MAX, organizationEmailError } from '../../../utils/organizationProfile';
+import {
+  ORGANIZATION_PROFILE_MAX_LENGTH as MAX,
+  organizationEmailError,
+  organizationPhoneError,
+  organizationWebsiteError,
+} from '../../../utils/organizationProfile';
 
 interface ContactForm {
   phone: string;
@@ -145,10 +150,14 @@ const DepartmentContactCard: React.FC<DepartmentContactCardProps> = ({ onSaved }
   const set = (key: keyof ContactForm) => (value: string) => setForm((prev) => ({ ...prev, [key]: value }));
 
   const emailError = organizationEmailError(form.email);
+  // A value still as it was loaded is accepted by the server whatever it says.
+  const phoneError = form.phone === saved.phone ? null : organizationPhoneError(form.phone);
+  const websiteError = form.website === saved.website ? null : organizationWebsiteError(form.website);
+  const hasError = !!(emailError || phoneError || websiteError);
   const isDirty = JSON.stringify(form) !== JSON.stringify(saved);
 
   const handleSave = async () => {
-    if (emailError) return;
+    if (hasError) return;
     setIsSaving(true);
     try {
       // Every field is sent, cleared ones as null: an omitted key would leave
@@ -213,7 +222,7 @@ const DepartmentContactCard: React.FC<DepartmentContactCardProps> = ({ onSaved }
               onClick={() => {
                 void handleSave();
               }}
-              disabled={!isDirty || isSaving || !!emailError}
+              disabled={!isDirty || isSaving || hasError}
               className="btn-primary flex items-center gap-2 disabled:cursor-not-allowed"
             >
               {isSaving ? (
@@ -252,6 +261,7 @@ const DepartmentContactCard: React.FC<DepartmentContactCardProps> = ({ onSaved }
               maxLength={MAX.phone}
               disabled={disabled}
               onChange={set('phone')}
+              error={phoneError}
               autoComplete="tel"
             />
             <Field
@@ -273,6 +283,7 @@ const DepartmentContactCard: React.FC<DepartmentContactCardProps> = ({ onSaved }
               maxLength={MAX.website}
               disabled={disabled}
               onChange={set('website')}
+              error={websiteError}
               autoComplete="url"
             />
           </div>

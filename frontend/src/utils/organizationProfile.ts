@@ -38,3 +38,38 @@ export function organizationEmailError(value: string): string | null {
   if (!trimmed || EMAIL_PATTERN.test(trimmed)) return null;
   return 'Enter an email address like office@example.org.';
 }
+
+// The backend's rule for every phone number (app/utils/phone_numbers.py):
+// digits, spaces, dashes, dots and brackets, a leading "+", an extension.
+const PHONE_EXTENSION = /\s*(?:ext\.?|x|#)\s*\d{1,6}\s*$/i;
+const PHONE_BODY = /^\+?[\d\s\-.()]+$/;
+
+/** Why the department's phone cannot be saved, or `null` if it can. */
+export function organizationPhoneError(value: string): string | null {
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  const body = trimmed.replace(PHONE_EXTENSION, '');
+  const digits = body.replace(/\D/g, '').length;
+  if (PHONE_BODY.test(body) && digits >= 7 && digits <= 15) return null;
+  return 'Enter a phone number, like 703-555-0101 or 703-555-0101 ext 4.';
+}
+
+const HOST_LABEL = '[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?';
+const HOST = new RegExp(`^(?:${HOST_LABEL}\\.)+(?=[a-z0-9-]*[a-z])${HOST_LABEL}$`, 'i');
+
+/**
+ * Why the department's website cannot be saved, or `null` if it can. The server
+ * adds https:// to an address typed without it (app/utils/website_address.py).
+ */
+export function organizationWebsiteError(value: string): string | null {
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  const message = 'Enter a website address, like www.department.org.';
+  if (/\s/.test(trimmed)) return message;
+  try {
+    const url = new URL(/^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`);
+    return HOST.test(url.hostname) ? null : message;
+  } catch {
+    return message;
+  }
+}

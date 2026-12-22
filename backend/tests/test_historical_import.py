@@ -644,6 +644,47 @@ class TestAdminHours:
         with pytest.raises(HistoricalImportNotReady, match="need a decision"):
             await service.commit_admin(org, record.id, _uid())
 
+    async def _long_row(self, db_session, hours):
+        """An import whose one new administrative row holds ``hours``."""
+        org, admin, _, record = await _admin_world(db_session)
+        service = HistoricalImportService(db_session)
+        settings = record.admin_settings
+        lines = ADMIN_CSV.splitlines()
+        first = lines[1].replace("0.75", hours, 1)
+        assert first != lines[1]
+        long = await service.create(
+            org,
+            admin,
+            "long.csv",
+            "\n".join([lines[0], first]),
+            "FCVFD Hours DB",
+            None,
+        )
+        await service.update_admin_settings(long, settings)
+        return org, admin, long, service
+
+    async def test_a_row_over_1000_hours_needs_confirming(self, db_session):
+        org, admin, record, service = await self._long_row(db_session, "1200")
+        preview = await service.admin_preview(await service.get(org, record.id))
+        assert preview["long_row_count"] == 1
+        assert "1200" in preview["long_rows"][0]
+        assert preview["can_commit"] is True
+
+        with pytest.raises(HistoricalImportNotReady, match="1,000 hours"):
+            await service.commit_admin(org, record.id, admin)
+        counts = await service.commit_admin(
+            org, record.id, admin, confirm_long_rows=True
+        )
+        assert counts["entries_created"] == 1
+
+    async def test_a_row_over_10000_hours_is_refused_even_confirmed(self, db_session):
+        org, admin, record, service = await self._long_row(db_session, "1e7")
+        preview = await service.admin_preview(await service.get(org, record.id))
+        assert preview["can_commit"] is False
+        assert "10,000 hours" in preview["problems"][0]
+        with pytest.raises(HistoricalImportNotReady, match="10,000 hours"):
+            await service.commit_admin(org, record.id, admin, confirm_long_rows=True)
+
     async def test_a_commit_writes_approved_imported_entries(self, db_session):
         from app.models.admin_hours import (
             AdminHoursEntry,

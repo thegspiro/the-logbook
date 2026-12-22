@@ -174,7 +174,33 @@ describe('AdminHoursSection', () => {
     expect(within(dialog).getByRole('button', { name: 'Import entries' })).toHaveClass('bg-blue-600');
     await user.click(within(dialog).getByRole('button', { name: 'Import entries' }));
 
-    await waitFor(() => expect(mockCommit).toHaveBeenCalledWith('hist-1'));
+    await waitFor(() => expect(mockCommit).toHaveBeenCalledWith('hist-1', false));
     expect(await screen.findByText(/Imported 36,105 entries/)).toBeInTheDocument();
+  });
+
+  describe('rows over 1,000 hours', () => {
+    beforeEach(() => {
+      mockPreview.mockResolvedValue(preview({ long_rows: ['Line 12: 1200 hours.'], long_row_count: 1 }));
+    });
+
+    it('lists them and imports only once they are confirmed', async () => {
+      const user = await openSection();
+      expect(screen.getByText('Line 12: 1200 hours.')).toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: 'Import administrative hours' }));
+      await user.click(await screen.findByRole('button', { name: 'They are correct' }));
+      await user.click(await screen.findByRole('button', { name: 'Import entries' }));
+
+      await waitFor(() => expect(mockCommit).toHaveBeenCalledWith('hist-1', true));
+    });
+
+    it('imports nothing when the importer goes back to check', async () => {
+      const user = await openSection();
+      await user.click(screen.getByRole('button', { name: 'Import administrative hours' }));
+      await user.click(await screen.findByRole('button', { name: 'Go back and check' }));
+
+      expect(screen.queryByRole('button', { name: 'Import entries' })).not.toBeInTheDocument();
+      expect(mockCommit).not.toHaveBeenCalled();
+    });
   });
 });

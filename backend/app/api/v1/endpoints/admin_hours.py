@@ -1093,11 +1093,12 @@ async def create_event_hour_mapping(
 ):
     """Create a mapping from an event type to an admin hours category."""
     service = AdminHoursService(db)
+    event_type = data.event_type.value if data.event_type else None
     try:
         mapping = await service.create_event_hour_mapping(
             organization_id=str(current_user.organization_id),
             created_by=str(current_user.id),
-            event_type=data.event_type,
+            event_type=event_type,
             custom_category=data.custom_category,
             admin_hours_category_id=data.admin_hours_category_id,
             percentage=data.percentage,
@@ -1112,7 +1113,7 @@ async def create_event_hour_mapping(
             event_category="administration",
             severity="info",
             event_data={
-                "event_type": data.event_type,
+                "event_type": event_type,
                 "custom_category": data.custom_category,
                 "category_name": cat.name if cat else None,
                 "percentage": data.percentage,

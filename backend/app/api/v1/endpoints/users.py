@@ -159,7 +159,7 @@ from app.utils.membership import (
     is_administrative,
     split_membership_type,
 )
-from app.utils.phone_numbers import validate_member_phone
+from app.utils.phone_numbers import validate_contact_phone, validate_member_phone
 from app.utils.security_notifications import notify_security_event
 
 
@@ -2565,9 +2565,19 @@ async def update_user_profile(
     if "emergency_contacts" in update_data:
         ec_list = update_data.pop("emergency_contacts")
         if ec_list is not None:
-            user.emergency_contacts = [
+            contacts = [
                 ec.model_dump() for ec in profile_update.emergency_contacts or []
             ]
+            on_file = [str(c.get("phone") or "") for c in user.emergency_contacts or []]
+            for contact in contacts:
+                try:
+                    contact["phone"] = validate_contact_phone(contact["phone"], on_file)
+                except ValueError as e:
+                    raise HTTPException(
+                        status_code=status.HTTP_400_BAD_REQUEST,
+                        detail=f"Emergency contact {contact['name']}: {e}",
+                    ) from e
+            user.emergency_contacts = contacts
 
     # Allowlist of safe fields to prevent mass-assignment of sensitive columns
     ALLOWED_PROFILE_FIELDS = {

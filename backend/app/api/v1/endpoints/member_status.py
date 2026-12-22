@@ -789,8 +789,11 @@ DROPPED_STATUSES = frozenset(
     {UserStatus.DROPPED_VOLUNTARY, UserStatus.DROPPED_INVOLUNTARY}
 )
 
-# Where an undone drop may put the member back. Suspended is left out on
-# purpose: undoing a drop must not launder an unresolved suspension.
+# Where an undone drop may put the member back. Suspended is left out: a
+# suspension is imposed by its own action, not restored by an undo. Leave stays
+# available whatever the member's status before the drop, a suspension
+# included, though a suspended member cannot be moved straight to leave (owner
+# decision ORU2-8, 2026-12-15).
 UNDO_DROP_RESTORE_STATUSES = frozenset(
     {
         UserStatus.ACTIVE,

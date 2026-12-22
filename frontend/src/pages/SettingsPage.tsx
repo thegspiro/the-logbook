@@ -49,7 +49,12 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { getErrorMessage, toAppError } from '../utils/errorHandling';
-import { ORGANIZATION_PROFILE_MAX_LENGTH, organizationEmailError } from '../utils/organizationProfile';
+import {
+  ORGANIZATION_PROFILE_MAX_LENGTH,
+  organizationEmailError,
+  organizationPhoneError,
+  organizationWebsiteError,
+} from '../utils/organizationProfile';
 import { HelpLink } from '../components/HelpLink';
 import { organizationService } from '../services/api';
 import type { ModuleSettingsData, OrganizationProfile } from '../services/api';
@@ -67,6 +72,34 @@ import SettingsPanelHead from '../components/settings/SettingsPanelHead';
 import { useSettingsAutosave } from '../hooks/useSettingsAutosave';
 import { useEmailConnectionTest } from '../hooks/useEmailConnectionTest';
 import { useAuthStore } from '../stores/authStore';
+
+// ── Contact fields ──
+
+type ContactField = 'phone' | 'email' | 'website';
+
+const CONTACT_FIELDS: {
+  field: ContactField;
+  label: string;
+  type: string;
+  placeholder: string;
+  errorFor: (value: string) => string | null;
+}[] = [
+  { field: 'phone', label: 'Phone', type: 'text', placeholder: '(555) 123-4567', errorFor: organizationPhoneError },
+  {
+    field: 'email',
+    label: 'Email',
+    type: 'email',
+    placeholder: 'info@firedept.org',
+    errorFor: organizationEmailError,
+  },
+  {
+    field: 'website',
+    label: 'Website',
+    type: 'url',
+    placeholder: 'https://firedept.org',
+    errorFor: organizationWebsiteError,
+  },
+];
 
 // ── Section definitions ──
 
@@ -460,7 +493,9 @@ export const SettingsPage: React.FC = () => {
   const [profile, setProfile] = useState<OrganizationProfile | null>(null);
   /** The name field while it is blank — shown, never saved (see the input). */
   const [blankNameDraft, setBlankNameDraft] = useState<string | null>(null);
-  const [invalidEmailDraft, setInvalidEmailDraft] = useState<string | null>(null);
+  const [invalidContactDrafts, setInvalidContactDrafts] = useState<Partial<Record<ContactField, string | undefined>>>(
+    {}
+  );
   const logoInputRef = useRef<HTMLInputElement>(null);
 
   // Module state
@@ -893,73 +928,50 @@ export const SettingsPage: React.FC = () => {
                   <Phone className="text-theme-text-muted h-4 w-4" /> Contact Information
                 </p>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div>
-                    <label htmlFor="settings-contact-phone" className="text-theme-text-muted mb-1 block text-xs">
-                      Phone
-                    </label>
-                    <input
-                      id="settings-contact-phone"
-                      type="text"
-                      value={profile?.phone || ''}
-                      maxLength={ORGANIZATION_PROFILE_MAX_LENGTH.phone}
-                      onChange={(e) => updateProfileField('phone', e.target.value)}
-                      placeholder="(555) 123-4567"
-                      className="form-input"
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="settings-contact-email" className="text-theme-text-muted mb-1 block text-xs">
-                      Email
-                    </label>
-                    <input
-                      id="settings-contact-email"
-                      type="email"
-                      value={invalidEmailDraft ?? (profile?.email || '')}
-                      maxLength={ORGANIZATION_PROFILE_MAX_LENGTH.email}
-                      onChange={(e) => {
-                        const value = e.target.value;
-                        // Held back as a draft, like a blank name: the address
-                        // prints in email footers, so a typo would go out on
-                        // every notice. The last good address stays saved.
-                        if (organizationEmailError(value)) {
-                          setInvalidEmailDraft(value);
-                          return;
-                        }
-                        setInvalidEmailDraft(null);
-                        updateProfileField('email', value);
-                      }}
-                      aria-invalid={invalidEmailDraft !== null}
-                      aria-describedby={invalidEmailDraft !== null ? 'settings-contact-email-error' : undefined}
-                      placeholder="info@firedept.org"
-                      className="form-input"
-                    />
-                    {invalidEmailDraft !== null && (
-                      <p
-                        id="settings-contact-email-error"
-                        role="alert"
-                        className="mt-1 text-sm wrap-break-word text-red-700 dark:text-red-400"
-                      >
-                        {organizationEmailError(invalidEmailDraft)}{' '}
-                        {profile?.email
-                          ? `It is still saved as “${profile.email}”.`
-                          : 'Nothing is saved until it is complete.'}
-                      </p>
-                    )}
-                  </div>
-                  <div>
-                    <label htmlFor="settings-contact-website" className="text-theme-text-muted mb-1 block text-xs">
-                      Website
-                    </label>
-                    <input
-                      id="settings-contact-website"
-                      type="url"
-                      value={profile?.website || ''}
-                      maxLength={ORGANIZATION_PROFILE_MAX_LENGTH.website}
-                      onChange={(e) => updateProfileField('website', e.target.value)}
-                      placeholder="https://firedept.org"
-                      className="form-input"
-                    />
-                  </div>
+                  {CONTACT_FIELDS.map(({ field, label, type, placeholder, errorFor }) => {
+                    const draft = invalidContactDrafts[field];
+                    const id = `settings-contact-${field}`;
+                    const saved = profile?.[field];
+                    return (
+                      <div key={field}>
+                        <label htmlFor={id} className="text-theme-text-muted mb-1 block text-xs">
+                          {label}
+                        </label>
+                        <input
+                          id={id}
+                          type={type}
+                          value={draft ?? (saved || '')}
+                          maxLength={ORGANIZATION_PROFILE_MAX_LENGTH[field]}
+                          onChange={(e) => {
+                            const value = e.target.value;
+                            // Held back as a draft, like a blank name: these
+                            // print in email footers, so a typo would go out on
+                            // every notice. The last good value stays saved.
+                            if (errorFor(value)) {
+                              setInvalidContactDrafts((prev) => ({ ...prev, [field]: value }));
+                              return;
+                            }
+                            setInvalidContactDrafts((prev) => ({ ...prev, [field]: undefined }));
+                            updateProfileField(field, value);
+                          }}
+                          aria-invalid={draft !== undefined}
+                          aria-describedby={draft !== undefined ? `${id}-error` : undefined}
+                          placeholder={placeholder}
+                          className="form-input"
+                        />
+                        {draft !== undefined && (
+                          <p
+                            id={`${id}-error`}
+                            role="alert"
+                            className="mt-1 text-sm wrap-break-word text-red-700 dark:text-red-400"
+                          >
+                            {errorFor(draft)}{' '}
+                            {saved ? `It is still saved as “${saved}”.` : 'Nothing is saved until it is complete.'}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })}
                   <div>
                     <label htmlFor="settings-contact-county" className="text-theme-text-muted mb-1 block text-xs">
                       County

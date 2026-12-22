@@ -25,6 +25,7 @@ from app.models.membership_pipeline import (
 )
 from app.schemas.base import UTCDateTime, UTCResponseBase
 from app.schemas.column_bounds import INT32_MAX, INT32_MIN
+from app.utils.phone_numbers import validate_contact_phone
 
 # step_type / action_type / status map to strict MySQL ENUM columns, but were
 # typed as free str and inserted raw (create_step/update_step, update_prospect's
@@ -942,6 +943,16 @@ class TransferProspectRequest(BaseModel):
     emergency_contacts: Optional[List[Dict[str, Any]]] = Field(
         None, description="Emergency contacts for the new member"
     )
+
+    @field_validator("emergency_contacts")
+    @classmethod
+    def _valid_contact_phones(
+        cls, v: Optional[List[Dict[str, Any]]]
+    ) -> Optional[List[Dict[str, Any]]]:
+        for contact in v or []:
+            contact["phone"] = validate_contact_phone(str(contact.get("phone") or ""))
+        return v
+
     membership_type: Optional[str] = Field(
         None,
         description=(

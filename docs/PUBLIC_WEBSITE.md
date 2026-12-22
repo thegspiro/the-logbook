@@ -165,10 +165,9 @@ unpublished or the News page is off, the screen says no post is on the website.
   `scheduled`.
 - Deleting a post removes it for good; its address then answers "Page not
   found".
-- **Website News lists only the 50 most recently written posts** ("Showing
-  the newest 50 of N posts"), with no way to page further. An older post
-  stays on the website but cannot be edited, unpublished or deleted from the
-  screen. See `docs/KNOWN_LIMITATIONS.md`.
+- **Website News lists the 50 most recently written posts** ("Showing the
+  newest 50 of N posts"). **Load more** adds the next 50, so an older post can
+  still be edited, unpublished or deleted.
 
 Posts are written by holders of `settings.manage`, the same permission as the
 rest of these settings. Creating, changing and deleting a post are written to

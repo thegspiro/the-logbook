@@ -40,6 +40,7 @@ import { QUARTER_HOUR, formatHours, formatHoursExact, roundHoursToQuarter } from
 import { endOfReportingDayUTC, startOfReportingDayUTC } from '../utils/reportingRange';
 import { addHoursExact, syncEndToStartExact, resolveEndUtc, type DerivedEndTime } from '../utils/entryTimes';
 import QuickDurationButtons from '../components/QuickDurationButtons';
+import { NOTE_MAX_LENGTH } from '../components/categoryFields';
 import MyEntryEditForm from '../components/MyEntryEditForm';
 import { LoadFailedNotice } from '../../../components/training/LoadFailedNotice';
 
@@ -56,7 +57,7 @@ const MANUAL_SERVER_FIELDS: Record<ManualField, ServerFieldSpec> = {
   category_id: { label: 'Category' },
   clock_in_at: { label: 'Start Time' },
   clock_out_at: { label: 'End Time' },
-  description: { label: 'Description' },
+  description: { label: 'Description', maxLength: NOTE_MAX_LENGTH },
 };
 
 const MANUAL_FIELD_IDS: Record<ManualField, string> = {
@@ -937,6 +938,7 @@ const AdminHoursPage: React.FC = () => {
                   type="text"
                   autoComplete="off"
                   value={manualData.description ?? ''}
+                  maxLength={NOTE_MAX_LENGTH}
                   onChange={(e) => {
                     setManualData({ ...manualData, description: e.target.value });
                     clearManualError('description');
