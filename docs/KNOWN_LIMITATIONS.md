@@ -11990,7 +11990,7 @@ trail; only reorder receipts and recalls do.
 **The decision:** whether to add a movement ledger, which is a new table and a
 write on every stock-changing path.
 
-✅ **Owner decision 2026-12-16: add the movement ledger (what, how much, from, to, who), written on every stock-changing path.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: add the movement ledger (what, how much, from, to, who), written on every stock-changing path.** Built in #5564.
 
 ### INV2-13 — Retried stock requests apply twice
 
