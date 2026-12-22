@@ -2924,9 +2924,12 @@ viewers see the class; members filing requests do not.
 
 **The report.** **Functional expenses** lists a period's payments under each
 class, then by budget category, with subtotals and a CSV. It counts the same
-payments as the payments register, so the totals agree. Anything without a
-class is listed as **Unclassified**, with a reminder above the table, rather
-than guessed at.
+payments as the payments register except cash advances: an advance is money
+the member owes back, not an expense, so its check and any cash returned are
+left out, and the expense report that accounts for it is counted when it is
+paid. The two totals differ by the advances paid in the period and not yet
+accounted for. Anything without a class is listed as **Unclassified**, with a
+reminder above the table, rather than guessed at.
 
 ### Restricted Funds
 

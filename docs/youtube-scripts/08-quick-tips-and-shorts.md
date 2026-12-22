@@ -20533,3 +20533,203 @@ unmocked. Names, vendors and amounts are invented. The handbook's requester
 bullet quoted the panel's wording from before 3c87c94a9f and was corrected.
 Narration scored 0.96 (the first line) and 1.00 on the other five; the short
 runs 42 seconds with the end card.]**
+
+## SHORT 8JV: Spending a Restricted Fund
+
+**Length:** 53 seconds
+**Extracted From:** Standalone (the handbook's "Restricted Funds", Finance
+guide)
+**Audience:** Treasurers, fundraising managers, members who raise purchase
+requests
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, Grants & Fundraising → **Fundraising Campaigns**:
+**Thermal Camera Fund** ($6,200 of $9,000) with **Mark as restricted fund**,
+and below it **Turnout Gear Fund**, already marked **Restricted fund**. Tap
+**Mark as restricted fund**: "Make Thermal Camera Fund a restricted fund",
+"Donations to it can then be spent only on what the donors gave for. Finance
+requests can be charged to it, and its balance shows on the Restricted funds
+report."]**
+
+> "Donors gave for a stated purpose? On the campaign's card, tap Mark as
+> restricted fund."
+
+**[0:06 — SCREEN: Type "A thermal imaging camera for Engine 2" in **What the
+donors gave for**; tap **Mark as restricted**. The toast "Campaign is now a
+restricted fund"; the card reads **Restricted fund**, "For: A thermal imaging
+camera for Engine 2" and **Make unrestricted**.]**
+
+> "Say what they gave for, and tap Mark as restricted."
+
+**[0:13 — SCREEN: A member's phone, **New Purchase Request**, "Thermal
+imaging camera for Engine 2" from Example Fire Equipment Co. The **Restricted
+fund** picker offers **Thermal Camera Fund — $6,200.00 left** and **Turnout
+Gear Fund — $4,550.00 left**; Thermal Camera Fund is chosen, and "Donors gave
+this for: A thermal imaging camera for Engine 2" appears under it.]**
+
+> "A member's purchase request can now charge it. The Restricted fund picker
+> shows what each fund has left."
+
+**[0:19 — SCREEN: **Estimated Amount** 6850; under the picker, "This is
+$650.00 more than the fund has left. It can still be approved, and the
+approvers will see the shortfall."; "Draft saved at 10:00 AM".]**
+
+> "Ask for more than that, and the form warns you at once. It can still be
+> approved, and the approvers see the shortfall."
+
+**[0:26 — SCREEN: **Save draft**; the request page, PR-2026-0061, **Draft**,
+**Restricted fund** Thermal Camera Fund, and "This is $650.00 more than its
+restricted fund has left."; tap **Submit for Approval**: the toast "Purchase
+request submitted for approval", **Pending Approval**, the notice still
+there.]**
+
+> "Save the draft and submit it. The request names its fund, and how far over
+> it goes."
+
+**[0:35 — SCREEN: The Treasurer's phone, **Finance reports** → **Restricted
+funds**: Thermal Camera Fund, Received $6,200.00, Spent $0.00, Committed
+$0.00, Available $6,200.00, Awaiting approval $6,850.00.]**
+
+> "On Finance reports, open Restricted funds. Received is completed donations.
+> Spent is payments made."
+
+**[0:42 — SCREEN: Turnout Gear Fund: Received $18,400.00, Spent $9,600.00,
+Committed $4,250.00, Available $4,550.00, Awaiting approval $1,180.00, and the
+Total row.]**
+
+> "Committed is approved but not yet paid. Available is what is left after
+> both. Awaiting approval is shown, but not taken off."
+
+**Production:** new footage, on a phone. The Treasurer holds
+`fundraising.manage` (the campaign's **Mark as restricted fund**, `PUT
+/grants/campaigns/{id}`, `FundraisingService.update_campaign`, which refuses a
+restricted fund without its purpose) and `finance.view` (the report, `GET
+/finance/reports/fund-balances`); the member holds only `finance.request`
+(`GET /finance/funds` for the picker, the active restricted funds by name with
+what each has left). The figures are `fund_balances` in
+`backend/app/services/restricted_funds.py`: received is completed donations
+only; spent is purchases paid (at the amount paid), checks issued and expense
+lines on paid reports; committed is purchases approved, ordered or received,
+checks approved and lines on approved reports; awaiting approval is submitted
+or pending and is not subtracted. The form's warning follows the department's
+fund rule (Warn, the default, here); the request page reports the shortfall
+until the request is decided. Every name and amount is invented.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8jv-restricted-fund`). The
+officer who marks the campaign and the Treasurer who reads the report are one
+person; the member's form and the report are reached off camera, as a
+sign-in on another phone. The member's title, description and vendor are
+typed off camera; the fund is chosen before the amount, so the warning
+appears as the amount is typed. A new request is saved as the member types:
+the draft autosave sends the create 1.5 seconds after the amount, and **Save
+draft** then sends nothing new. Asserted: exactly three writes, in order —
+the Treasurer's `PUT /grants/campaigns/{id}` with exactly `{"isRestricted":
+true, "restrictionPurpose": "A thermal imaging camera for Engine 2"}`, the
+member's `POST /finance/purchase-requests` with exactly `{"title", "description",
+"vendor", "estimatedAmount": "6850.00", "priority": "medium", "fiscalYearId",
+"fundCampaignId"}` and no blank field, and `POST
+/finance/purchase-requests/{id}/submit` with no body and no query; the
+dialog's and the form's text, the picker's options, the request page, and
+every figure on the report, totals included; no GET left unmocked. The
+stand-in server computes the figures from invented donations (a pending and a
+refunded one, not counted) and payments (a voided check, not counted) by
+`fund_balances`' rules, so the request counts under Awaiting approval only
+once it is submitted; a draft is not counted. On a phone the picker's chosen
+option is cut off ("Thermal Camera Fund — $6,200.0…"): the select is narrower
+than its label. The handbook section was checked against the code and needed
+no change. Narration scored 1.00 on six lines and 0.96 on the warning line
+(heard "then approvers"); the short runs 53 seconds with the end card.]**
+
+## SHORT 8JW: Classifying Expenses for the Annual Return
+
+**Length:** 52 seconds
+**Extracted From:** Standalone (the handbook's "Classifying Expenses",
+Finance guide)
+**Audience:** Treasurers and the finance office
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, **Finance Settings**, **Budget Categories**: Gear
+(top-level) with Gloves and Helmets indented beneath it; tap the pencil
+beside Gear.]**
+
+> "Your annual return reports spending by purpose. In Finance Settings, tap
+> the edit button beside Gear."
+
+**[0:07 — SCREEN: **Edit Budget Category**, **Expense classification** set
+from "Not set (use the parent category's)" to **Program services**; **Save**,
+the toast "Category saved", the list with Gloves and Helmets under Gear.]**
+
+> "Set Expense classification to Program services, and tap Save. Gloves and
+> Helmets, under Gear, are left Not set, so they take the same class."
+
+**[0:17 — SCREEN: Purchase request PR-2026-0058, "Leather work gloves for
+raffle prizes", **Paid**, paid from the Gloves line; **Expense
+classification** reads "Category: Program services".]**
+
+> "One payment is different: these gloves were raffle prizes. On the purchase
+> request, its class comes from the category."
+
+**[0:25 — SCREEN: Choose **Fundraising**; the toast "Classification saved";
+the first option now reads "Use the category's class".]**
+
+> "Change it to Fundraising, for this payment alone. Use the category's class
+> would put it back."
+
+**[0:32 — SCREEN: **Finance reports**, the **Functional expenses** tab, this
+month: Program services (Apparatus, Gloves, Helmets, Subtotal), Management &
+general (Insurance & Accounting, Subtotal), Fundraising (Gloves, Raffle
+Supplies, Subtotal).]**
+
+> "In Finance Reports, open Functional expenses. Payments are listed under each
+> class, then by budget category, each with a subtotal."
+
+**[0:41 — SCREEN: **Unclassified** (Office Supplies, Subtotal), the Total;
+the reminder above the table, "… is not classified yet. Give its budget
+categories an expense classification in Finance settings, or classify the
+payments themselves."; tap **Download CSV**.]**
+
+> "Anything without a class is listed as Unclassified, with a reminder.
+> Download the CSV for your accountant."
+
+**Production:** new footage, on a phone, as the Treasurer (`finance.view`,
+`finance.manage`). The category's **Expense classification** is
+`CategoryModal`'s select on **Finance Settings** (`PUT
+/finance/budget-categories/{id}` with the dialog's whole edit payload);
+_Not set (use the parent category's)_ sends null, and
+`FunctionalClassifier.category_class` then takes the nearest ancestor's class.
+One payment's class is `FunctionalClassControl` on the purchase request,
+check request and expense-report line pages (`finance.manage` edits it,
+`finance.view` reads it): `PUT /finance/purchase-requests/{id}/functional-class`
+with `{functionalClass}`, null clearing the override. **Functional expenses**
+(`GET /finance/reports/functional-expenses?start&end`, `finance.view`) runs
+`FinanceReportService.functional_expenses`: paid purchase requests, issued
+checks less those voided in the period, and paid expense reports line by line,
+each classified as its override, else its grant line's class, else its
+category's (or the nearest ancestor's), else Unclassified; cash advances are
+left out. The three classes are always listed; Unclassified only when it has
+something.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8jw-functional-expenses`).
+Filmed as planned; the subcategories' line shares a shot with the Save to
+keep the short under 55 seconds, and no dollar figure is spoken. The report's
+tab strip is scrolled off camera so the **Functional expenses** tab shows; the
+period is
+the page's default, the first of this month to today. Asserted: exactly two
+writes — `PUT /finance/budget-categories/cat-gear` with exactly `{name:
+"Gear", description: "Turnout gear, gloves and helmets", ownerPositionId:
+"pos-quartermaster", qbAccountName: null, functionalClass: "program",
+parentCategoryId: null, chargeAccess: null, chargePositionIds: []}`, and `PUT
+/finance/purchase-requests/{id}/functional-class` with exactly
+`{functionalClass: "fundraising"}`; the dialog's and the control's options
+before and after; both toasts; every row of the report, its reminder, its CSV
+and the CSV's filename; no GET left unmocked. The stand-in server resolves
+each payment's class by `FunctionalClassifier`'s rules, so the request's
+**Category: Program services** and the report both follow the category edit
+made a moment before. The handbook said the report "counts the same payments
+as the payments register, so the totals agree"; the service leaves cash
+advances out (an advance is owed back until a report accounts for it), so the
+two differ by advances not yet accounted for. Corrected; the report page's
+own footnote, which the film shows in its old wording, and the endpoint's
+docstring made the same claim and were corrected after filming. Names, vendors and amounts are invented. Narration
+scored 1.00 on all six lines; the short runs 52 seconds with the end
+card.]**

@@ -4420,6 +4420,26 @@
       "heading": "### Approval chains"
     }
   ],
+  "8jv-restricted-fund": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Restricted Funds"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Restricted funds"
+    }
+  ],
+  "8jw-functional-expenses": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Classifying Expenses"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Reports"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",
