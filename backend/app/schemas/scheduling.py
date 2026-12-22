@@ -704,6 +704,9 @@ class ShiftAttendanceResponse(UTCResponseBase):
     duration_minutes: Optional[int] = None
     call_count: Optional[int] = None
     created_at: datetime
+    # Set by the member's own check-out when it came more than an hour after
+    # the shift ended and was recorded at that hour instead (SCH2-5).
+    check_out_capped: bool = False
 
     model_config = _response_config
 

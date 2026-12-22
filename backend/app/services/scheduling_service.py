@@ -208,6 +208,34 @@ def _position_label(position, custom_labels=None) -> str:
     return position_label(value, custom_labels)
 
 
+#: How far past a shift's end a member's own check-out still counts.
+SELF_CHECK_OUT_GRACE = timedelta(hours=1)
+
+
+def self_check_out_time(
+    checked_in_at: datetime, shift_end: Optional[datetime], now: datetime
+) -> Tuple[datetime, bool]:
+    """When a member's own check-out is recorded, and whether it was capped.
+
+    Owner decision 2026-12-15 (SCH2-5): a check-out more than an hour after
+    the shift ended is recorded at that hour, so a member who forgets to
+    check out is not credited every hour until they remember. Checking out
+    five days after a 12-hour shift used to record 120 hours. An officer can
+    still correct the record, and close-out can enter the hours by hand.
+
+    A shift with no end time has nothing to cap against. A member who only
+    checked in after the cap is credited nothing rather than negative time.
+    """
+    end = _as_utc(shift_end)
+    current = _as_utc(now) or now
+    if end is None:
+        return current, False
+    latest = end + SELF_CHECK_OUT_GRACE
+    if current <= latest:
+        return current, False
+    return max(latest, _as_utc(checked_in_at) or latest), True
+
+
 def _as_utc(value: Optional[datetime]) -> Optional[datetime]:
     """A stored DATETIME as an aware UTC instant.
 
@@ -4212,13 +4240,19 @@ class SchedulingService:
         if existing.checked_out_at:
             return None, "Already checked out"
 
-        now = datetime.now(timezone.utc)
-        existing.checked_out_at = now
-        delta = now - existing.checked_in_at
-        existing.duration_minutes = int(delta.total_seconds() / 60)
+        checked_in_at = _as_utc(existing.checked_in_at) or existing.checked_in_at
+        checked_out_at, capped = self_check_out_time(
+            checked_in_at, shift.end_time, datetime.now(timezone.utc)
+        )
+        existing.checked_out_at = checked_out_at
+        delta = checked_out_at - checked_in_at
+        existing.duration_minutes = max(int(delta.total_seconds() / 60), 0)
         await self.db.commit()
         await self._sync_outreach_credit(shift_id, organization_id)
         await self.db.refresh(existing)
+        # Not a column: the endpoint reads it to tell the member their time
+        # was counted to an hour past the shift's end.
+        existing.check_out_capped = capped
         return existing, None
 
     async def get_my_attendance(
@@ -4322,7 +4356,10 @@ class SchedulingService:
 
         tz = await resolve_scheduling_timezone(self.db, organization_id)
         today = datetime.now(tz).date()
-        scope = [Shift.organization_id == str(organization_id)]
+        # Duty shifts only, in the three counts as in the hours figure beside
+        # them: a community outreach signup sheet is staffed from the schedule
+        # but is not a shift (owner decision 2026-12-15, SCH2-83).
+        scope = [Shift.organization_id == str(organization_id), duty_shifts_only()]
         if open_to_all_only:
             scope.append(Shift.open_to_all_members.is_(True))
 
@@ -4366,7 +4403,6 @@ class SchedulingService:
         hours_result = await self.db.execute(
             select(func.coalesce(func.sum(ShiftAttendance.duration_minutes), 0))
             .join(Shift, ShiftAttendance.shift_id == Shift.id)
-            .where(duty_shifts_only())
             .where(*scope)
             .where(Shift.shift_date >= first_of_month)
             .where(Shift.shift_date < next_month_first)
@@ -12428,6 +12464,10 @@ class SchedulingService:
             .where(Shift.shift_date >= start_date)
             .where(Shift.shift_date <= end_date)
             .where(Shift.status != ShiftStatus.CANCELLED)
+            # Coverage is duty staffing: an outreach signup sheet's open
+            # seats are not an understaffed shift (owner decision 2026-12-15,
+            # SCH2-10).
+            .where(duty_shifts_only())
             .order_by(Shift.shift_date.asc())
         )
         all_shifts = shift_result.scalars().all()
@@ -13653,11 +13693,13 @@ class SchedulingService:
             total_min = int(total_min) + await PreShiftWorkService(
                 self.db
             ).approved_minutes_for_shift(str(shift_id))
-            # Not rounded: this is a stored snapshot, and the quarter-hour rule
-            # is a reporting rule. A column holding 66.75 against attendance
-            # rows summing to 66.7 is a database that disagrees with itself.
+            # Not put on the quarter: this is a stored snapshot, and the
+            # quarter-hour rule is a reporting rule. Kept to the hundredth so
+            # that rule gives the snapshot the figure it gives the minutes: a
+            # tenth turned 22 minutes (0.37) into 0.4, which reports as 0.5
+            # beside attendance rows reporting 0.25.
             shift.total_hours = (
-                round(float(total_min) / 60.0, 1) if total_min > 0 else 0.0
+                round(float(total_min) / 60.0, 2) if total_min > 0 else 0.0
             )
 
             # Snapshot per-member call counts onto attendance records.

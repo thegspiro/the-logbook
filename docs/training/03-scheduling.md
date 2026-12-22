@@ -132,9 +132,9 @@ month**.
   Before, it read 3.
 - **Shifts on record (all dates)** still counts a cancelled shift: it is
   still on record.
-- All three counts include community outreach signup sheets, while the hours
-  figure covers duty shifts only. The owner decided on 2026-12-15 that the
-  three counts will cover duty shifts only; that is not built yet.
+- All four figures cover duty shifts only _(2026-12-22)_. A community
+  outreach signup sheet is not counted as a shift; before, the three counts
+  included signup sheets and the hours figure did not.
 
 ![Month calendar of shifts with the week and month view toggle](./images/03-44-month-calendar.png)
 
@@ -1290,6 +1290,12 @@ At or after the scheduled end, it checks you out without asking.
 > **What if I forget to check out?** Anyone still checked in is checked out
 > automatically at the shift's end time. The close-out checklist warns the
 > officer about this.
+>
+> _(2026-12-22)_ If you check out yourself more than an hour after the shift
+> ended, your time counts to one hour after the end and no later, and the
+> screen says so. Before, every hour until you checked out was recorded: five
+> days late on a 12-hour shift read 120 hours. An officer can correct the
+> record if you really did stay longer.
 
 > **What if I never checked in?** The officer closing out the shift sees
 > **Add hours for members who didn't check in**. They enter a number of hours
@@ -2437,10 +2443,10 @@ the **Manage schedules** permission. It has five tabs:
 
 Three things to know when you quote these figures (recorded 2026-11-27 in
 [Known Limitations](../KNOWN_LIMITATIONS.md); the owner decided each on
-2026-12-15, and none of the changes is built yet):
+2026-12-15; the first is built, the other two are not yet):
 
-- **Coverage** counts outreach shifts as well as duty shifts. The other duty
-  figures leave outreach out. Decided: coverage will mean duty shifts only.
+- **Coverage** counts duty shifts only _(built 2026-12-22)_: an outreach
+  signup sheet is not a shift to cover.
 - **Avg Response** on **Call Volume** is the average of each period's average,
   not of every call: a day with one slow call weighs as much as a day with
   forty. Decided: it will become an average over every call.

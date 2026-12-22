@@ -155,7 +155,6 @@ class TestDuesSummary:
         assert summary["members_overdue"] == 1
         assert summary["total_outstanding"] == Decimal("80.00")
 
-
     async def _summary(self, rows):
         db = MagicMock()
         result = MagicMock()

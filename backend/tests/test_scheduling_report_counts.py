@@ -10,6 +10,7 @@
 
 import uuid
 from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -104,6 +105,41 @@ class TestCoverage:
 
         assert report[0]["total_shifts"] == 0
         assert report[0]["understaffed_shifts"] == 0
+
+    async def test_an_outreach_signup_sheet_is_not_coverage_owed(
+        self, db_session, dept
+    ):
+        # Owner decision 2026-12-15 (SCH2-10): coverage is duty shifts only.
+        org, _members = dept
+        day = datetime.now(timezone.utc).date()
+        db_session.add(_shift(org, day, min_staffing=4, is_outreach=True))
+        await db_session.flush()
+
+        report = await SchedulingService(db_session).get_shift_coverage_report(
+            org.id, day, day
+        )
+
+        assert report[0]["total_shifts"] == 0
+        assert report[0]["understaffed_shifts"] == 0
+
+
+class TestSummaryCounts:
+    async def test_the_shift_counts_leave_out_outreach_signup_sheets(
+        self, db_session, dept
+    ):
+        # Owner decision 2026-12-15 (SCH2-83): the three counts match the
+        # hours figure beside them, which was already duty shifts only.
+        org, _members = dept
+        today = datetime.now(ZoneInfo("America/New_York")).date()
+        db_session.add(_shift(org, today))
+        db_session.add(_shift(org, today, is_outreach=True))
+        await db_session.flush()
+
+        summary = await SchedulingService(db_session).get_summary(org.id)
+
+        assert summary["shifts_scheduled"] == 1
+        assert summary["shifts_scheduled_this_week"] == 1
+        assert summary["shifts_scheduled_this_month"] == 1
 
 
 class TestMemberHoursScheduled:

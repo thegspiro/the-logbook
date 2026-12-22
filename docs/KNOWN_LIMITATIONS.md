@@ -12662,7 +12662,7 @@ hours at finalize, but an unfinalized shift reports the inflated figure.
 **The decision:** cap a self check-out at the shift's end plus a grace period
 (and say so to the member), or keep the raw figure for the officer to correct.
 
-✅ **Owner decision 2026-12-15: a late self check-out credits at most one hour past the shift's end, and the member is told.** An officer can correct it. Recorded, not yet built.
+✅ **Owner decision 2026-12-15: a late self check-out credits at most one hour past the shift's end, and the member is told.** An officer can correct it. Built 2026-12-22 (`self_check_out_time` in `scheduling_service.py`; the NFC check-out uses the same path).
 
 ### SCH2-6 — Time off cancels seats on past, unfinalized shifts
 
@@ -12720,7 +12720,7 @@ exclude with `duty_shifts_only`.
 
 **The decision:** whether coverage means duty shifts only.
 
-✅ **Owner decision 2026-12-15: coverage means duty shifts only.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: coverage means duty shifts only.** Built 2026-12-22.
 
 ### SCH2-11 — Call Volume's average response is unweighted
 
@@ -12961,7 +12961,7 @@ are capped at 24 hours.
 **The decision:** whether a session over 24 hours (or another length) on a
 category with no limit should go to Pending.
 
-✅ **Owner decision 2026-12-16: a session over 24 hours on a category with no limit goes to Pending.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: a session over 24 hours on a category with no limit goes to Pending.** Built 2026-12-22 (`clock_out` in `admin_hours_service.py`).
 
 ### AH2-4 — Approving one's own entries from Pending Review
 
@@ -15886,7 +15886,7 @@ and month figures; that is fixed in #5309, SCH2-82.)
 **The decision:** whether the three counts are duty shifts only, to match
 the hours figure, or stay as every shift and sheet on record.
 
-✅ **Owner decision 2026-12-15: the three shift counts are duty shifts only, matching the hours figure.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: the three shift counts are duty shifts only, matching the hours figure.** Built 2026-12-22.
 
 ### SCH2-84 (MEDIUM) — A shift officer who leaves the crew is still the shift's officer
 
