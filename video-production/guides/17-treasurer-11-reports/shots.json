@@ -1,0 +1,59 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/17-treasurer-guide.md — EPISODE 11: THE REPORTS YOUR BOARD WILL ASK FOR",
+  "series": "Treasurer Guide",
+  "chapter": "Chapter 11",
+  "title": "The Reports Your Board Will Ask For",
+  "callout": "Set the Through date to month end",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Budget versus actual",
+      "say": "The meeting starts in ten minutes, and you owe them a treasurer's report. From the dashboard, open Reports. Here are the three to print."
+    },
+    {
+      "id": "actual",
+      "say": "First, Budget versus actual. Pick the year, and set the Through date to the end of last month. That's the whole budget, what you've spent, and what's left, on one page."
+    },
+    {
+      "id": "date",
+      "say": "Setting a date matters. It means the report you print tonight still matches when you print it again in the spring."
+    },
+    {
+      "id": "register",
+      "section": "Payments register",
+      "say": "Second, the Payments register. It's every payment, one line at a time, between two dates. Hold it next to your bank statement."
+    },
+    {
+      "id": "twice",
+      "say": "A voided check shows up twice, once going out and once coming back. That's not a mistake. That's how it balances."
+    },
+    {
+      "id": "dues",
+      "section": "Dues and the rest",
+      "say": "Third, Dues delinquency shows who's behind. That one's for you, or for the officers who need it. It isn't for the whole room."
+    },
+    {
+      "id": "rest",
+      "say": "The others earn their keep once or twice a year. Functional expenses is the one your accountant wants for the nine-ninety."
+    },
+    {
+      "id": "vendor",
+      "say": "Purchases by vendor shows who you're buying from. The amendment log explains every change to the budget."
+    },
+    {
+      "id": "out",
+      "section": "Get it out",
+      "say": "Every report prints, and every report downloads as a spreadsheet file. Print one for the binder, and send the file to anybody who wants to do their own math."
+    }
+  ]
+}

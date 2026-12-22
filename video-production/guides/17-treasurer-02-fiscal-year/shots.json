@@ -1,0 +1,63 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/17-treasurer-guide.md — EPISODE 2: SET UP THE FISCAL YEAR",
+  "series": "Treasurer Guide",
+  "chapter": "Chapter 2",
+  "title": "Set Up the Fiscal Year",
+  "callout": "No room on the line? The request is refused.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "needs",
+      "section": "What the year needs",
+      "say": "Before The Logbook can track a dollar, it needs three things from you: a fiscal year, the categories you spend in, and an amount for each one. All of it can be done in an evening, with last year's budget open next to you."
+    },
+    {
+      "id": "year",
+      "section": "Create the year",
+      "say": "From the dashboard, open Settings, and choose New Fiscal Year. Give it a name, a start date and an end date. It doesn't have to match the calendar. If your year starts in July, start it in July."
+    },
+    {
+      "id": "draft",
+      "say": "It starts as a draft. That's your planning stage, when you can still set and change the numbers."
+    },
+    {
+      "id": "category",
+      "section": "Create the categories",
+      "say": "Next, categories: fuel, training, station supplies, turnout gear. Three of these boxes are worth a minute now."
+    },
+    {
+      "id": "owner",
+      "say": "Owner position is who answers for this money. Make the Training Officer the owner of training, and those lines show up under My Budgets for whoever holds that position. When the officer changes, the budget follows the position."
+    },
+    {
+      "id": "class",
+      "say": "Expense classification is for your tax return. Pick program services, management, or fundraising, and the functional expense report fills itself in at the end of the year."
+    },
+    {
+      "id": "charge",
+      "say": "And Who can charge these lines decides who's allowed to spend from it."
+    },
+    {
+      "id": "line",
+      "section": "Add the amounts",
+      "say": "Now open Budgets and add a budget line for each category. If a station has its own money, pick the station. Otherwise leave it department-wide."
+    },
+    {
+      "id": "table",
+      "say": "The table shows each line's budget, what's spent, what's encumbered, and what's left."
+    },
+    {
+      "id": "limit",
+      "say": "That amount is a hard limit. If a request is bigger than what remains, The Logbook refuses it. There's no button to push it through. The way to spend more is to change the budget, on the record, and that's its own video."
+    }
+  ]
+}

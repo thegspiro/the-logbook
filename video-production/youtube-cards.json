@@ -74,6 +74,11 @@
       "name": "Training Officer, Part 2",
       "tag": "Training Officer",
       "description": "Evaluating, reporting and running the calendar"
+    },
+    "17": {
+      "name": "Treasurer Guide",
+      "tag": "Treasurer",
+      "description": "The department's money, start to finish"
     }
   },
   "thumbnails": {
@@ -106,6 +111,16 @@
     },
     "6-member-07-profile": {
       "title": "Your Profile & Settings"
+    },
+    "17-treasurer-02-fiscal-year": {
+      "shot": "table"
+    },
+    "17-treasurer-08-amendments": {
+      "title": "Change the Budget This Year",
+      "shot": "log"
+    },
+    "17-treasurer-09-dues": {
+      "shot": "generate"
     }
   }
 }

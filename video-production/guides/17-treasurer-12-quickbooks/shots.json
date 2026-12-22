@@ -1,0 +1,59 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/17-treasurer-guide.md — EPISODE 12: SEND IT ALL TO QUICKBOOKS",
+  "series": "Treasurer Guide",
+  "chapter": "Chapter 12",
+  "title": "Send It All to QuickBooks",
+  "callout": "Download, import, then Mark as imported",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Match your accounts",
+      "say": "If your accountant lives in QuickBooks, you don't have to type everything twice. Set this up once, and after that it's a few minutes a month."
+    },
+    {
+      "id": "chart",
+      "say": "From the dashboard, open QuickBooks Export. Start by uploading your chart of accounts from QuickBooks. After that, The Logbook checks every account you name against that list, so a typo gets caught here."
+    },
+    {
+      "id": "categories",
+      "say": "Then go down the budget categories. Each one needs two answers: which QuickBooks account it goes to, and which account it's paid from."
+    },
+    {
+      "id": "ready",
+      "say": "When a row says Ready, it's done. A subcategory uses its parent's answer unless you give it one of its own.",
+      "speak": "When a row says Ready, it's done. A sub-category uses its parent's answer unless you give it one of its own."
+    },
+    {
+      "id": "dues",
+      "say": "Do the same for dues. Until those accounts are filled in, dues payments aren't exported."
+    },
+    {
+      "id": "advances",
+      "say": "If you give out cash advances, or pay for things from a grant, fill in Cash advances and Grant accounts too. Don't skip this one. If a payment in the file is missing an account, the whole export is refused until you fix it."
+    },
+    {
+      "id": "run",
+      "section": "Run the export",
+      "say": "Now run it. Last month is already filled in. Choose Download QuickBooks file. Every payment goes out one time."
+    },
+    {
+      "id": "once",
+      "say": "If you run it again tomorrow, yesterday's payments won't be in it. And if you voided a check that was already sent, the next file carries the entry that reverses it."
+    },
+    {
+      "id": "import",
+      "section": "Import and check",
+      "say": "In QuickBooks, import the file as journal entries. Then come back here, and mark the export as imported. That's how you'll know, in three months, whether you really did it or just meant to."
+    }
+  ]
+}

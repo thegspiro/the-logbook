@@ -54,6 +54,9 @@ may still deny (withdraw) it.
 
 ## Pages
 
+<!-- video: 17-treasurer-01-your-job.mp4 -->
+<!-- /video -->
+
 | Page                     | Route                                   | Who                                                   |
 | ------------------------ | --------------------------------------- | ----------------------------------------------------- |
 | Finance dashboard        | `/finance`                              | `finance.view`                                        |
@@ -81,6 +84,9 @@ request).
 
 ## Setting up the year
 
+<!-- video: 17-treasurer-02-fiscal-year.mp4 -->
+<!-- /video -->
+
 1. **Finance Settings → New Fiscal Year.** A year is a **draft**, **active** or
    **closed**; only one may be active at a time. The Create Fiscal Year dialog
    refuses an end date before the start date on the field _(2026-11-16)_, and
@@ -94,6 +100,9 @@ request).
    category's ("Training Officer (from category)").
 
 ### Changing a line's amount: amendments
+
+<!-- video: 17-treasurer-08-amendments.mp4 -->
+<!-- /video -->
 
 Once a budget is in force, extra money is recorded as an **amendment** on the
 line's page (**Add amendment**: amount, reason, who approved it, approval date),
@@ -118,6 +127,9 @@ budget**, **Current budget** and the amendments.
   notes stay editable.
 
 ## Raising and approving a request
+
+<!-- video: 17-treasurer-05-approvals.mp4 -->
+<!-- /video -->
 
 A member opens **Purchase Requests**, **Expense Reports** or **Check
 Requests → New …**, picks a budget line (the picker shows how much is left), and
@@ -155,6 +167,9 @@ only finance rights open.
 ### Approval chains
 
 <!-- video: 8bt-waiting-on-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 17-treasurer-04-approval-chains.mp4 -->
 <!-- /video -->
 
 **Approval Chains** (`finance.configure_approvals`) defines who approves what, in
@@ -233,6 +248,9 @@ cannot give the second approval as well.
 
 ## Cash advances and reimbursing a purchase
 
+<!-- video: 17-treasurer-07-pay-members.mp4 -->
+<!-- /video -->
+
 - **Cash advance** — on a new check request, tick **This is a cash advance to
   me**. It charges no budget line. The member accounts for it with an expense
   report (**Accounts for a cash advance**) and the office records any unspent
@@ -261,6 +279,9 @@ cannot give the second approval as well.
 ## Paying from a grant
 
 <!-- video: 04-chief-23-grant-finance.mp4 -->
+<!-- /video -->
+
+<!-- video: 17-treasurer-10-grants.mp4 -->
 <!-- /video -->
 
 A purchase request, check request or expense line can be charged to a budget
@@ -417,6 +438,9 @@ records (received − spent − committed), shown on the request forms and in
 <!-- video: 04-chief-19-second-person.mp4 -->
 <!-- /video -->
 
+<!-- video: 17-treasurer-03-plan-next-year.mp4 -->
+<!-- /video -->
+
 Next year is built in a **draft** fiscal year, which moves through stages on
 **Finance Settings**:
 
@@ -457,6 +481,9 @@ or closes anything.
 
 ## Closing the year
 
+<!-- video: 17-treasurer-13-close.mp4 -->
+<!-- /video -->
+
 1. **Begin year-end close** on the active year. It reads **Closing**: members
    can still file late requests against it, which draw on the budget only once
    approved, and the last bills can still be paid and checks issued. The
@@ -477,6 +504,9 @@ or closes anything.
 <!-- /video -->
 
 <!-- video: 8n-duplicate-payment-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 17-treasurer-09-dues.mp4 -->
 <!-- /video -->
 
 **Finance → Dues** (`finance.manage` for every write): **New schedule** (name,
@@ -512,6 +542,9 @@ a transaction reference cannot be recorded twice.
 
 ## Reports
 
+<!-- video: 17-treasurer-11-reports.mp4 -->
+<!-- /video -->
+
 **Reports** (`finance.view`) has eleven tabs, each with a CSV download and a
 **Print** view (use the browser's _Save as PDF_ for a PDF):
 
@@ -541,6 +574,9 @@ budget category it compares with is set on **Finance Settings → Medical
 screening costs**. No member's name or result reaches Finance.
 
 ## QuickBooks export
+
+<!-- video: 17-treasurer-12-quickbooks.mp4 -->
+<!-- /video -->
 
 **QuickBooks Export** (`finance.manage`) produces a QuickBooks Online
 **Journal Entries** import file. Paid purchase requests, issued checks, paid

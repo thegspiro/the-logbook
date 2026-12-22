@@ -1,0 +1,64 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/17-treasurer-guide.md — EPISODE 8: CHANGE THE BUDGET MID-YEAR",
+  "series": "Treasurer Guide",
+  "chapter": "Chapter 8",
+  "title": "Change the Budget Mid-Year",
+  "callout": "One officer records it. A different one confirms it.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Out of money in October",
+      "say": "It's October. The engine needs a pump repair, and the apparatus line has four hundred dollars left. The Logbook won't let the request through. Here's how to fix that the right way."
+    },
+    {
+      "id": "amend",
+      "section": "Add an amendment",
+      "say": "Once a year is running, you don't edit the budget. You amend it. Find the line, and choose Add amendment."
+    },
+    {
+      "id": "fields",
+      "say": "Enter how much to add, and the reason. Then say who approved it, like the October seventh board vote, and the date."
+    },
+    {
+      "id": "writing",
+      "say": "You're writing for somebody who wasn't at the meeting. A year from now, that might be you."
+    },
+    {
+      "id": "pending",
+      "section": "A second person confirms",
+      "say": "It doesn't count yet. It says Pending confirmation, and the officers who can confirm it get an email."
+    },
+    {
+      "id": "confirm",
+      "say": "One of them opens Budget amendments, and either confirms it, or rejects it with a reason."
+    },
+    {
+      "id": "through",
+      "say": "Now the money's there, and the repair can go ahead. If you spot your own mistake first, choose Withdraw and do it again."
+    },
+    {
+      "id": "reverse",
+      "section": "Undoing one",
+      "say": "What if the repair costs less than you thought? Reverse the amendment. You can take back all of it, or part of it."
+    },
+    {
+      "id": "once",
+      "say": "You only get one reversal per amendment, so wait for the final bill. A reversal needs a second officer too."
+    },
+    {
+      "id": "log",
+      "section": "The paper trail",
+      "say": "And it all lands in the amendment log: the amount, the reason, the vote, and who confirmed it. When somebody asks why the budget doesn't match the one they voted on in January, print this page."
+    }
+  ]
+}

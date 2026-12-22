@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-378 videos, 10 with a link.
+392 videos, 10 with a link.
 
 ## Generated so far
 
@@ -408,6 +408,20 @@ YouTube link; an empty one is still to upload.
 - [ ] `16-training-06-wrap-up.mp4`: What to Watch Next
 - [ ] `16-training-07-knowledge-tests.mp4`: Online Knowledge Tests
 - [ ] `16-training-08-test-records.mp4`: Test Records
+- [ ] `17-treasurer-01-your-job.mp4`: Your Job in Finance
+- [ ] `17-treasurer-02-fiscal-year.mp4`: Set Up the Fiscal Year
+- [ ] `17-treasurer-03-plan-next-year.mp4`: Plan and Adopt Next Year's Budget
+- [ ] `17-treasurer-04-approval-chains.mp4`: Decide Who Approves What
+- [ ] `17-treasurer-05-approvals.mp4`: Work the Approvals List
+- [ ] `17-treasurer-06-pay.mp4`: Pay for a Purchase or a Check
+- [ ] `17-treasurer-07-pay-members.mp4`: Pay Members Back
+- [ ] `17-treasurer-08-amendments.mp4`: Change the Budget Mid-Year
+- [ ] `17-treasurer-09-dues.mp4`: Collect Dues Without the Spreadsheet
+- [ ] `17-treasurer-10-grants.mp4`: Grants and Restricted Money
+- [ ] `17-treasurer-11-reports.mp4`: The Reports Your Board Will Ask For
+- [ ] `17-treasurer-12-quickbooks.mp4`: Send It All to QuickBooks
+- [ ] `17-treasurer-13-close.mp4`: Close the Year
+- [ ] `17-treasurer-14-routine.mp4`: Your Weekly, Monthly and Yearly Routine
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
@@ -1570,3 +1584,51 @@ YouTube link; an empty one is still to upload.
 - `16-training-08-test-records.mp4`: Test Records
   - Placed in [Module-Skills-Testing.md](../wiki/Module-Skills-Testing.md) › Where to find it
   - Placed in [09-skills-testing.md](../docs/training/09-skills-testing.md) › Test History
+
+## Treasurer Guide (`17-treasurer-guide.md`)
+
+- `17-treasurer-01-your-job.mp4`: Your Job in Finance
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Finance Dashboard
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Pages
+- `17-treasurer-02-fiscal-year.mp4`: Set Up the Fiscal Year
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Fiscal Years
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Budget Categories
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Setting up the year
+- `17-treasurer-03-plan-next-year.mp4`: Plan and Adopt Next Year's Budget
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Planning Next Year (Treasurer)
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Next year's budget
+- `17-treasurer-04-approval-chains.mp4`: Decide Who Approves What
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Approval Chains
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Approval chains
+- `17-treasurer-05-approvals.mp4`: Work the Approvals List
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Approving and Denying Requests
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Raising and approving a request
+- `17-treasurer-06-pay.mp4`: Pay for a Purchase or a Check
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Progressing a Purchase Request After Approval
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Issuing a Check
+- `17-treasurer-07-pay-members.mp4`: Pay Members Back
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Paying a Report by Check
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Cash Advances
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Cash advances and reimbursing a purchase
+- `17-treasurer-08-amendments.mp4`: Change the Budget Mid-Year
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Budget Amendments
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Changing a line's amount: amendments
+- `17-treasurer-09-dues.mp4`: Collect Dues Without the Spreadsheet
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Dues & Assessments
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Dues
+  - Placed in [12-grants-fundraising.md](../docs/training/12-grants-fundraising.md) › Confirming a Dues Payment
+- `17-treasurer-10-grants.mp4`: Grants and Restricted Money
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Paying From a Grant
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Restricted Funds
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Paying from a grant
+- `17-treasurer-11-reports.mp4`: The Reports Your Board Will Ask For
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Board Reports
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Reports
+- `17-treasurer-12-quickbooks.mp4`: Send It All to QuickBooks
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › QuickBooks Export
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › QuickBooks export
+- `17-treasurer-13-close.mp4`: Close the Year
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Closing and Locking a Fiscal Year
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Closing the year
+- `17-treasurer-14-routine.mp4`: Your Weekly, Monthly and Yearly Routine
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Finance Overview

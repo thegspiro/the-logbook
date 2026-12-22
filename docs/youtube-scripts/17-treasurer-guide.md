@@ -1,7 +1,7 @@
 # Script 17: The Treasurer's Guide — The Department's Money, Start to Finish
 
 **Video Type:** Role-Based Guide (Medium-Form series)
-**Estimated Length:** 26–31 minutes across 14 episodes
+**Length:** 26 minutes across 14 episodes
 **Target Audience:** Treasurers, assistant treasurers, finance committee members, and any officer who approves spending
 **Roles Covered:** treasurer, plus what the president, chief and members see of the same work
 **Chapters:** 14 (each designed as a standalone video with its own clock starting at 0:00)
@@ -27,59 +27,58 @@
 >   module, so the demo department needs it enabled.
 > - Use the invented demo department and invented members, vendors and amounts.
 >   Never film a real department's ledger.
-> - The timings are estimated from the narration at about 150 words a minute.
->   Re-time from the recorded audio.
+> - The timings are the finished videos', end card included.
 
 | Episode | Title                                              | Length |
 | ------- | -------------------------------------------------- | ------ |
-| 1       | Treasurer: Your Job in Finance                     | 1:55   |
-| 2       | Treasurer: Set Up the Fiscal Year                  | 2:00   |
-| 3       | Treasurer: Plan and Adopt Next Year's Budget       | 2:05   |
-| 4       | Treasurer: Decide Who Approves What                | 1:55   |
-| 5       | Treasurer: Work the Approvals List                 | 2:10   |
-| 6       | Treasurer: Pay for a Purchase or a Check           | 1:50   |
-| 7       | Treasurer: Pay Members Back                        | 2:15   |
-| 8       | Treasurer: Change the Budget Mid-Year              | 1:40   |
-| 9       | Treasurer: Collect Dues Without the Spreadsheet    | 2:10   |
-| 10      | Treasurer: Grants and Restricted Money             | 1:40   |
-| 11      | Treasurer: The Reports Your Board Will Ask For     | 1:40   |
-| 12      | Treasurer: Send It All to QuickBooks               | 1:50   |
-| 13      | Treasurer: Close the Year                          | 1:45   |
-| 14      | Treasurer: Your Weekly, Monthly and Yearly Routine | 1:35   |
+| 1       | Treasurer: Your Job in Finance                     | 1:58   |
+| 2       | Treasurer: Set Up the Fiscal Year                  | 1:48   |
+| 3       | Treasurer: Plan and Adopt Next Year's Budget       | 2:09   |
+| 4       | Treasurer: Decide Who Approves What                | 1:50   |
+| 5       | Treasurer: Work the Approvals List                 | 2:00   |
+| 6       | Treasurer: Pay for a Purchase or a Check           | 1:30   |
+| 7       | Treasurer: Pay Members Back                        | 2:24   |
+| 8       | Treasurer: Change the Budget Mid-Year              | 1:52   |
+| 9       | Treasurer: Collect Dues Without the Spreadsheet    | 1:52   |
+| 10      | Treasurer: Grants and Restricted Money             | 1:52   |
+| 11      | Treasurer: The Reports Your Board Will Ask For     | 1:21   |
+| 12      | Treasurer: Send It All to QuickBooks               | 1:35   |
+| 13      | Treasurer: Close the Year                          | 1:51   |
+| 14      | Treasurer: Your Weekly, Monthly and Yearly Routine | 1:56   |
 
 ---
 
-## EPISODE 1: Treasurer: Your Job in Finance (0:00 – 1:55)
+## EPISODE 1: Treasurer: Your Job in Finance (0:00 – 1:58)
 
-### HOOK (0:00 – 0:20)
+### HOOK (0:00 – 0:11)
 
 **[SCREEN: The Finance dashboard on a tablet, budget health bars filled in.]**
 
 > "You're the treasurer. Maybe you ran for it, maybe you missed the meeting where they voted. Either way, the department's money is now your job. Here's where all of it lives in The Logbook, and which parts are yours."
 
-### THE DASHBOARD (0:20 – 1:05)
+### THE DASHBOARD (0:11 – 0:48)
 
 **[SCREEN: Finance → Dashboard. Highlight the four tiles, left to right.]**
 
 > "Open Finance and you land on the dashboard. Four numbers run across the top: what's budgeted, what's been spent, how many approvals are pending, and how dues collection is going. The two budget numbers are for the fiscal year that's active right now. Approvals and dues count everything on the books, older years included."
 
-**[SCREEN: Scroll to Budget Health. Highlight one bar's three parts.]**
+**[SCREEN: Scroll to Budget Health. Highlight the three bars in turn.]**
 
-> "Under that is Budget Health. Each bar has three parts. Spent is money that's gone. Encumbered is money you've promised but not paid yet, like an approved purchase that hasn't arrived. Remaining is what you can still say yes to. When somebody asks if there's room in the budget, Remaining is the answer."
+> "Under that is Budget Health, with three bars. Spent is money that's gone. Encumbered is money you've promised but not paid yet, like an approved purchase that hasn't arrived. Remaining is what you can still say yes to. When somebody asks if there's room in the budget, Remaining is the answer."
 
 **[CALLOUT: "Encumbered = approved, not paid yet"]**
 
-### FINDING THE REST (1:05 – 1:25)
+### FINDING THE REST (0:48 – 1:12)
 
 **[SCREEN: The Finance menu open. Then the dashboard's Quick Links.]**
 
 > "The Finance menu holds the everyday work: purchase requests, expense reports, check requests, reimbursements and approvals. The setup screens and the paperwork are down here, in Quick Links on the dashboard. That's budgets, dues, reports, approval chains, settings and the QuickBooks export."
 
-### NOBODY PAYS THEMSELVES (1:25 – 1:55)
+### NOBODY PAYS THEMSELVES (1:12 – 1:58)
 
-**[SCREEN: The Treasurer's own expense report, open, with no approve button. Then the same report seen by another officer, with one.]**
+**[SCREEN: The Treasurer's own expense report, open, with no approve button. Then the same report on the chief's screen, with one.]**
 
-> "One rule runs through everything, so learn it first. Nobody approves, pays, or issues their own request. Not even you. When you buy the coffee, another officer signs off on it. It can feel slow, but it protects you more than anybody. When the auditor asks who approved the treasurer's expenses, the answer is never the treasurer."
+> "One rule runs through everything, so learn it first. Nobody approves, pays, or issues their own request. Not even you. This is the treasurer's own expense report, and there's no approve button on it. When you buy the coffee, another officer signs off on it. Here's the same report on the chief's screen, and there's the button. It can feel slow, but it protects you more than anybody. When the auditor asks who approved the treasurer's expenses, the answer is never the treasurer."
 
 **[CALLOUT: "Your own request always needs somebody else"]**
 
@@ -92,15 +91,15 @@ Finance is optional: a department that has not enabled it sees none of this.]**
 
 ---
 
-## EPISODE 2: Treasurer: Set Up the Fiscal Year (0:00 – 2:00)
+## EPISODE 2: Treasurer: Set Up the Fiscal Year (0:00 – 1:48)
 
-### WHAT THE YEAR NEEDS (0:00 – 0:20)
+### WHAT THE YEAR NEEDS (0:00 – 0:13)
 
 **[SCREEN: Quick Links → Settings. The page title reads "Finance Settings".]**
 
 > "Before The Logbook can track a dollar, it needs three things from you: a fiscal year, the categories you spend in, and an amount for each one. All of it can be done in an evening, with last year's budget open next to you."
 
-### CREATE THE YEAR (0:20 – 0:45)
+### CREATE THE YEAR (0:13 – 0:32)
 
 **[SCREEN: New Fiscal Year. Fill in the name, start date and end date. Tap Create.]**
 
@@ -110,7 +109,7 @@ Finance is optional: a department that has not enabled it sees none of this.]**
 
 > "It starts as a draft. That's your planning stage, when you can still set and change the numbers."
 
-### CREATE THE CATEGORIES (0:45 – 1:25)
+### CREATE THE CATEGORIES (0:32 – 1:13)
 
 **[SCREEN: New Category. Fill in Name, Owner position, Expense classification and Who can charge these lines.]**
 
@@ -124,7 +123,7 @@ Finance is optional: a department that has not enabled it sees none of this.]**
 
 **[CALLOUT: "Owner = the position, not the person"]**
 
-### ADD THE AMOUNTS (1:25 – 2:00)
+### ADD THE AMOUNTS (1:13 – 1:48)
 
 **[SCREEN: Quick Links → Budgets → Add budget line. Pick the year, a category, Department-wide, an amount. Save. Then the table.]**
 
@@ -143,15 +142,15 @@ used is turned off rather than deleted.]**
 
 ---
 
-## EPISODE 3: Treasurer: Plan and Adopt Next Year's Budget (0:00 – 2:05)
+## EPISODE 3: Treasurer: Plan and Adopt Next Year's Budget (0:00 – 2:09)
 
-### THE HOOK (0:00 – 0:15)
+### THE HOOK (0:00 – 0:10)
 
-**[SCREEN: A long email thread titled "RE: RE: RE: budget numbers??".]**
+**[SCREEN: Finance Settings, with this year active and nothing yet for next year.]**
 
 > "Budget season usually means chasing nine officers for nine numbers, then finding out which spreadsheet was the real one. Here's how to do it with everybody in one place."
 
-### ASK THE OFFICERS (0:15 – 0:45)
+### ASK THE OFFICERS (0:10 – 0:48)
 
 **[SCREEN: Finance Settings, a draft year. Start from last year → Copy lines. Then Request deadline → Save deadline.]**
 
@@ -161,7 +160,7 @@ used is turned off rather than deleted.]**
 
 > "While requests are open, anyone whose position owns one of those lines sees Next year's budget in their Finance menu. They ask for what they need and say why."
 
-### REVIEW THE REQUESTS (0:45 – 1:15)
+### REVIEW THE REQUESTS (0:48 – 1:13)
 
 **[SCREEN: Budget requests, filter on Submitted. Tap Review. Choose "Approve a different amount", type a note, Record decision.]**
 
@@ -169,7 +168,7 @@ used is turned off rather than deleted.]**
 
 > "You can't decide your own request, or one for a line your own position owns. Another officer does those."
 
-### LEADERSHIP, THEN THE BOARD (1:15 – 2:05)
+### LEADERSHIP, THEN THE BOARD (1:13 – 2:09)
 
 **[SCREEN: Finance Settings, the draft year. Start leadership review. Then Send to the board.]**
 
@@ -191,15 +190,15 @@ changes, so keep that figure out of the shot.]**
 
 ---
 
-## EPISODE 4: Treasurer: Decide Who Approves What (0:00 – 1:55)
+## EPISODE 4: Treasurer: Decide Who Approves What (0:00 – 1:50)
 
-### WHY BOTHER (0:00 – 0:20)
+### WHY BOTHER (0:00 – 0:18)
 
 **[SCREEN: A purchase request with its approval steps listed down the page.]**
 
 > "Your department already has rules for spending money. The captain can okay fifty dollars. The board has to see five thousand. The trouble is that those rules live in somebody's head. An approval chain writes them down, and then follows them every time."
 
-### BUILD A CHAIN (0:20 – 1:00)
+### BUILD A CHAIN (0:18 – 1:01)
 
 **[SCREEN: Quick Links → Approval Chains → New Chain. Fill in Name, Applies To, Min and Max Amount. Create Chain.]**
 
@@ -209,9 +208,9 @@ changes, so keep that figure out of the shot.]**
 
 > "Then add the steps, in order. Each step names who decides: a position, a permission, one specific member, or an email address. Choose a position whenever you can. People leave. Positions don't."
 
-> "Auto-approve is for the small stuff. Set it to fifty dollars, and anything under that passes this step on its own."
+> "Auto-approve is for the small stuff. Set it to fifty dollars, and anything under that passes this step on its own. Add the next step the same way. This one goes to the president."
 
-### WHICH CHAIN WINS (1:00 – 1:20)
+### WHICH CHAIN WINS (1:01 – 1:17)
 
 **[SCREEN: The chain list, two chains for purchase requests, one of them limited to a category.]**
 
@@ -219,11 +218,11 @@ changes, so keep that figure out of the shot.]**
 
 **[CALLOUT: "The most specific chain wins"]**
 
-### THE SAFETY SETTINGS (1:20 – 1:55)
+### THE SAFETY SETTINGS (1:17 – 1:50)
 
-**[SCREEN: Scroll to the cards: Second approver for large requests, Deadline for claiming expenses, Mileage rate, Overspending a restricted fund, Cash advance deadline.]**
+**[SCREEN: Back to the top of the Approval Chains page, to the cards: Second approver for large requests, Deadline for claiming expenses, Mileage rate, Overspending a restricted fund, Cash advance deadline.]**
 
-> "Further down the page are the guard rails. The department can require a second approver on large requests. It can give people a deadline for turning in expenses, and either warn them or block them when it's late. And it can set the mileage rate it pays. You can read all of these, but only your settings administrator can change them. That's on purpose. The person holding the checkbook shouldn't be the one who can turn off the second signature."
+> "At the top of the same page are the guard rails. The department can require a second approver on large requests. It can give people a deadline for turning in expenses, and either warn them or block them when it's late. And it can set the mileage rate it pays. You can read all of these, but only your settings administrator can change them. That's on purpose. The person holding the checkbook shouldn't be the one who can turn off the second signature."
 
 **[CALLOUT: "The second signature isn't yours to switch off"]**
 
@@ -234,17 +233,17 @@ Person" in Script 4 covers the second approver from the chief's side.]**
 
 ---
 
-## EPISODE 5: Treasurer: Work the Approvals List (0:00 – 2:10)
+## EPISODE 5: Treasurer: Work the Approvals List (0:00 – 2:00)
 
-### YOUR LIST (0:00 – 0:20)
+### YOUR LIST (0:00 – 0:16)
 
 **[SCREEN: Finance → Approvals. The heading line reads "Requests waiting on you."]**
 
-> "This is the page to open with your coffee. Finance, then Approvals. Everything on it is waiting for a decision from you."
+> "This is the page to open with your coffee. Finance, then Approvals. Everything on it is waiting for a decision."
 
 > "Each row says who's asking, how much, which step it's on, and who it's waiting on. Tap one to read the whole request before you decide."
 
-### DECIDE (0:20 – 0:50)
+### DECIDE (0:16 – 0:54)
 
 **[SCREEN: Open a request. Show the line items and the budget line it charges. Tap Approve. Then another: Deny, with a reason.]**
 
@@ -252,7 +251,7 @@ Person" in Script 4 covers the second approver from the chief's side.]**
 
 > "When you approve a purchase, the estimated cost is set aside on that budget line right away. So two people can't both be promised the same last thousand dollars."
 
-### WHEN IT'S STUCK (0:50 – 1:30)
+### WHEN IT'S STUCK (0:54 – 1:25)
 
 **[SCREEN: The Waiting on column. Then a request with an email step and its Re-send link button.]**
 
@@ -262,13 +261,13 @@ Person" in Script 4 covers the second approver from the chief's side.]**
 
 **[CALLOUT: "Stuck? Look at Waiting on, then text them"]**
 
-### THE OVERRIDE (1:30 – 1:50)
+### THE OVERRIDE (1:25 – 1:39)
 
 **[SCREEN: Approve as admin, with the Override reason box.]**
 
 > "There's also Approve as admin, for when an approver is truly unreachable. It asks for a reason, and it goes in the audit log with your name on it. Use it like the glass on a fire alarm. And it still won't let you approve your own request."
 
-### THE SECOND TABLE (1:50 – 2:10)
+### THE SECOND TABLE (1:39 – 2:00)
 
 **[SCREEN: The table headed "Waiting for a decision on their own page".]**
 
@@ -276,15 +275,15 @@ Person" in Script 4 covers the second approver from the chief's side.]**
 
 ---
 
-## EPISODE 6: Treasurer: Pay for a Purchase or a Check (0:00 – 1:50)
+## EPISODE 6: Treasurer: Pay for a Purchase or a Check (0:00 – 1:30)
 
-### THE PATH OF A PURCHASE (0:00 – 0:25)
+### THE PATH OF A PURCHASE (0:00 – 0:16)
 
 **[SCREEN: A purchase request marked Approved. Tap Mark Ordered, then Mark Received.]**
 
 > "Somebody asked for new hose nozzles, and the answer was yes. Now it has to get ordered, delivered and paid for. The request keeps track of all three. Mark it ordered when the order goes in. Mark it received when the box shows up and somebody has counted what's inside."
 
-### PAY WHAT THE INVOICE SAYS (0:25 – 0:55)
+### PAY WHAT THE INVOICE SAYS (0:16 – 0:42)
 
 **[SCREEN: Mark Paid is disabled. Attach the invoice. Now tap Mark Paid. The Amount paid box shows the estimate; change it from $1,200.00 to $1,264.50.]**
 
@@ -294,7 +293,7 @@ Person" in Script 4 covers the second approver from the chief's side.]**
 
 **[CALLOUT: "Type the invoice amount, not the estimate"]**
 
-### CHECK REQUESTS (0:55 – 1:25)
+### CHECK REQUESTS (0:42 – 1:04)
 
 **[SCREEN: Check Requests → an approved request with its invoice attached. Issue Check, type the check number.]**
 
@@ -302,7 +301,7 @@ Person" in Script 4 covers the second approver from the chief's side.]**
 
 > "The Logbook doesn't print the check or move any money. You still write it. And it won't warn you if you type a check number twice, so read it back before you save."
 
-### WHEN A CHECK GOES WRONG (1:25 – 1:50)
+### WHEN A CHECK GOES WRONG (1:04 – 1:30)
 
 **[SCREEN: Void Request on an issued check, then Void check in the dialog. Cut to the Payments register showing both rows.]**
 
@@ -316,15 +315,15 @@ uses **Request Reimbursement** on the same request, which Episode 7 picks up.]**
 
 ---
 
-## EPISODE 7: Treasurer: Pay Members Back (0:00 – 2:15)
+## EPISODE 7: Treasurer: Pay Members Back (0:00 – 2:24)
 
-### THREE WAYS IT HAPPENS (0:00 – 0:20)
+### THREE WAYS IT HAPPENS (0:00 – 0:16)
 
 **[SCREEN: Three cards in turn: an expense report, a reimbursement request, a cash advance.]**
 
 > "Members spend their own money on the department all the time, and how fast they get it back says a lot about how the place is run. There are three ways it happens, and you'll use all of them."
 
-### EXPENSE REPORTS (0:20 – 0:55)
+### EXPENSE REPORTS (0:16 – 0:47)
 
 **[SCREEN: Expense Reports → a submitted report with three lines, each with its receipt.]**
 
@@ -332,9 +331,9 @@ uses **Request Reimbursement** on the same request, which Episode 7 picks up.]**
 
 **[SCREEN: The approved report. Pay by Check, with the mailing address and memo, Request check. Then point at Mark Paid.]**
 
-> "Once it's approved, you have two choices. Pay by Check starts a check request, with its own approval, and when you issue that check the report marks itself paid. If you already paid them another way, use Mark Paid."
+> "Once it's approved, you have two choices. Pay by Check starts a check request, with its own approval, and when you issue that check the report marks itself paid. If you already paid them another way, choose Mark Paid."
 
-### REIMBURSEMENT TYPES (0:55 – 1:30)
+### REIMBURSEMENT TYPES (0:47 – 1:35)
 
 **[SCREEN: Quick Links → Reimbursement Types → Add type. Show the cost lines, documents and payout plan. Then a request with Verify claim and Send back.]**
 
@@ -344,7 +343,7 @@ uses **Request Reimbursement** on the same request, which Episode 7 picks up.]**
 
 **[CALLOUT: "Set the rule once, and it's the same for everybody"]**
 
-### CASH ADVANCES (1:30 – 2:15)
+### CASH ADVANCES (1:35 – 2:24)
 
 **[SCREEN: New Check Request with "This is a cash advance" ticked and Advance for filled in.]**
 
@@ -362,15 +361,15 @@ reimbursement is "Get Your Money Back" in Script 6 and Short 8BY.]**
 
 ---
 
-## EPISODE 8: Treasurer: Change the Budget Mid-Year (0:00 – 1:40)
+## EPISODE 8: Treasurer: Change the Budget Mid-Year (0:00 – 1:52)
 
-### THE HOOK (0:00 – 0:15)
+### THE HOOK (0:00 – 0:13)
 
 **[SCREEN: A request refused with "Insufficient available budget".]**
 
 > "It's October. The engine needs a pump repair, and the apparatus line has four hundred dollars left. The Logbook won't let the request through. Here's how to fix that the right way."
 
-### ADD AN AMENDMENT (0:15 – 0:40)
+### ADD AN AMENDMENT (0:13 – 0:35)
 
 **[SCREEN: Budgets → the apparatus line → Add amendment. Amount added 6,000. Reason. Approved by "Board vote 10/7". Approval date. Record amendment.]**
 
@@ -378,7 +377,7 @@ reimbursement is "Get Your Money Back" in Script 6 and Short 8BY.]**
 
 > "You're writing for somebody who wasn't at the meeting. A year from now, that might be you."
 
-### A SECOND PERSON CONFIRMS (0:40 – 1:05)
+### A SECOND PERSON CONFIRMS (0:35 – 1:07)
 
 **[SCREEN: The amendment marked Pending confirmation. Switch to the President: the Budget amendments page, Confirm.]**
 
@@ -388,13 +387,13 @@ reimbursement is "Get Your Money Back" in Script 6 and Short 8BY.]**
 
 **[CALLOUT: "One officer records it. A different one confirms it."]**
 
-### UNDOING ONE (1:05 – 1:25)
+### UNDOING ONE (1:07 – 1:32)
 
 **[SCREEN: A confirmed amendment → Reverse. Change Amount to reverse to 2,000. Record reversal.]**
 
 > "What if the repair costs less than you thought? Reverse the amendment. You can take back all of it, or part of it. You only get one reversal per amendment, so wait for the final bill. A reversal needs a second officer too."
 
-### THE PAPER TRAIL (1:25 – 1:40)
+### THE PAPER TRAIL (1:32 – 1:52)
 
 **[SCREEN: Reports → Amendment log.]**
 
@@ -406,9 +405,9 @@ amendment.]**
 
 ---
 
-## EPISODE 9: Treasurer: Collect Dues Without the Spreadsheet (0:00 – 2:10)
+## EPISODE 9: Treasurer: Collect Dues Without the Spreadsheet (0:00 – 1:52)
 
-### SET THE SCHEDULE (0:00 – 0:25)
+### SET THE SCHEDULE (0:00 – 0:22)
 
 **[SCREEN: Quick Links → Dues. The four tiles. New schedule: name, amount, frequency, due date, grace period, late fee, who it applies to. Create schedule.]**
 
@@ -416,7 +415,7 @@ amendment.]**
 
 > "From the dashboard, open Dues, and choose New schedule. Set the amount, the due date, the grace period, and a late fee if you charge one. You can also choose which members it applies to."
 
-### GENERATE THE DUES (0:25 – 0:55)
+### GENERATE THE DUES (0:22 – 0:44)
 
 **[SCREEN: Select the schedule. Generate dues. The member list appears.]**
 
@@ -426,7 +425,7 @@ amendment.]**
 
 **[CALLOUT: "Create it, then Generate dues"]**
 
-### RECORD A PAYMENT (0:55 – 1:25)
+### RECORD A PAYMENT (0:44 – 1:05)
 
 **[SCREEN: Record payment on one row. Amount received, Method, Reference with a check number. Save. Then an overpayment, showing "Record with donation" and "Change the amount".]**
 
@@ -434,7 +433,7 @@ amendment.]**
 
 > "If they paid too much, you'll be asked about the extra. Record it as a donation, or go back and fix the amount."
 
-### WAIVE WITH CARE (1:25 – 1:50)
+### WAIVE WITH CARE (1:05 – 1:29)
 
 **[SCREEN: Waive on a row, with the reason. Then Reverse waiver on the same row.]**
 
@@ -442,7 +441,7 @@ amendment.]**
 
 > "You can't record or waive your own dues. Have another officer do yours."
 
-### ZEFFY (1:50 – 2:10)
+### ZEFFY (1:29 – 1:52)
 
 **[SCREEN: Grants & Fundraising → Zeffy. A payment marked Awaiting confirmation. Confirm member, then Credit dues.]**
 
@@ -456,15 +455,15 @@ department has connected it.]**
 
 ---
 
-## EPISODE 10: Treasurer: Grants and Restricted Money (0:00 – 1:40)
+## EPISODE 10: Treasurer: Grants and Restricted Money (0:00 – 1:52)
 
-### SOMEBODY ELSE'S RULES (0:00 – 0:20)
+### SOMEBODY ELSE'S RULES (0:00 – 0:16)
 
 **[SCREEN: Grants & Fundraising, a grant's page with its Budget tab.]**
 
 > "Some of the money in your account came with instructions. The grant is for air packs, and only air packs. The donation was for the memorial, and only the memorial. Your job is to be able to prove that's where it went."
 
-### CHARGE THE GRANT (0:20 – 0:50)
+### CHARGE THE GRANT (0:16 – 0:52)
 
 **[SCREEN: A new purchase request. Choose Paid from grant, then the Grant budget line. Submit.]**
 
@@ -476,7 +475,7 @@ department has connected it.]**
 
 **[CALLOUT: "Pick the grant on the request. Enter it once."]**
 
-### WHEN IT COSTS MORE THAN THE GRANT (0:50 – 1:20)
+### WHEN IT COSTS MORE THAN THE GRANT (0:52 – 1:23)
 
 **[SCREEN: The over-budget warning on the request, then Cover the difference from, with a department budget line chosen.]**
 
@@ -484,7 +483,7 @@ department has connected it.]**
 
 > "If the department's going to make up the rest, choose a line under Cover the difference from. Whoever owns that line has to agree before the request moves on."
 
-### RESTRICTED DONATIONS (1:20 – 1:40)
+### RESTRICTED DONATIONS (1:23 – 1:52)
 
 **[SCREEN: A campaign with Restricted fund ticked. Then Reports → Restricted funds.]**
 
@@ -497,15 +496,15 @@ Money Goes Through Finance" in Script 4 is the chief's view of the same flow.]**
 
 ---
 
-## EPISODE 11: Treasurer: The Reports Your Board Will Ask For (0:00 – 1:40)
+## EPISODE 11: Treasurer: The Reports Your Board Will Ask For (0:00 – 1:21)
 
-### TEN MINUTES BEFORE THE MEETING (0:00 – 0:15)
+### TEN MINUTES BEFORE THE MEETING (0:00 – 0:07)
 
 **[SCREEN: Quick Links → Reports, the tabs across the top.]**
 
 > "The meeting starts in ten minutes, and you owe them a treasurer's report. From the dashboard, open Reports. Here are the three to print."
 
-### BUDGET VS ACTUAL (0:15 – 0:40)
+### BUDGET VS ACTUAL (0:07 – 0:24)
 
 **[SCREEN: Budget vs actual. Set the Fiscal year, then the Through date to the last day of last month.]**
 
@@ -513,13 +512,13 @@ Money Goes Through Finance" in Script 4 is the chief's view of the same flow.]**
 
 **[CALLOUT: "Set the Through date to month end"]**
 
-### PAYMENTS REGISTER (0:40 – 1:00)
+### PAYMENTS REGISTER (0:24 – 0:40)
 
 **[SCREEN: Payments register, From and To set to last month. A voided check appearing twice is highlighted.]**
 
 > "Second, the Payments register. It's every payment, one line at a time, between two dates. Hold it next to your bank statement. A voided check shows up twice, once going out and once coming back. That's not a mistake. That's how it balances."
 
-### DUES AND THE REST (1:00 – 1:25)
+### DUES AND THE REST (0:40 – 1:03)
 
 **[SCREEN: Dues delinquency. Then pan across the other tabs: Amendment log, Functional expenses, Restricted funds, Cash advances, Purchases by vendor.]**
 
@@ -527,7 +526,7 @@ Money Goes Through Finance" in Script 4 is the chief's view of the same flow.]**
 
 > "The others earn their keep once or twice a year. Functional expenses is the one your accountant wants for the nine-ninety. Purchases by vendor shows who you're buying from. The amendment log explains every change to the budget."
 
-### GET IT OUT (1:25 – 1:40)
+### GET IT OUT (1:03 – 1:21)
 
 **[SCREEN: Print, then Download CSV on the same report.]**
 
@@ -535,19 +534,19 @@ Money Goes Through Finance" in Script 4 is the chief's view of the same flow.]**
 
 ---
 
-## EPISODE 12: Treasurer: Send It All to QuickBooks (0:00 – 1:50)
+## EPISODE 12: Treasurer: Send It All to QuickBooks (0:00 – 1:35)
 
-### WHY (0:00 – 0:15)
+### WHY (0:00 – 0:08)
 
 **[SCREEN: The QuickBooks Export page, top.]**
 
 > "If your accountant lives in QuickBooks, you don't have to type everything twice. Set this up once, and after that it's a few minutes a month."
 
-### MATCH YOUR ACCOUNTS (0:15 – 1:10)
+### MATCH YOUR ACCOUNTS (0:08 – 1:00)
 
 **[SCREEN: Upload chart of accounts. Then the Budget categories table, a row marked No account. Add mapping: QuickBooks account, Paid from account.]**
 
-> "From the dashboard, open QuickBooks Export. Start by uploading your chart of accounts from QuickBooks, so you're picking names from a list and not typing them from memory."
+> "From the dashboard, open QuickBooks Export. Start by uploading your chart of accounts from QuickBooks. After that, The Logbook checks every account you name against that list, so a typo gets caught here."
 
 > "Then go down the budget categories. Each one needs two answers: which QuickBooks account it goes to, and which account it's paid from. When a row says Ready, it's done. A subcategory uses its parent's answer unless you give it one of its own."
 
@@ -559,13 +558,13 @@ Money Goes Through Finance" in Script 4 is the chief's view of the same flow.]**
 
 **[CALLOUT: "Not sure which account? Ask your accountant once."]**
 
-### RUN THE EXPORT (1:10 – 1:35)
+### RUN THE EXPORT (1:00 – 1:16)
 
 **[SCREEN: Run an export. Last month is already filled in. Download QuickBooks file.]**
 
 > "Now run it. Last month is already filled in. Choose Download QuickBooks file. Every payment goes out one time. If you run it again tomorrow, yesterday's payments won't be in it. And if you voided a check that was already sent, the next file carries the entry that reverses it."
 
-### IMPORT AND CHECK (1:35 – 1:50)
+### IMPORT AND CHECK (1:16 – 1:35)
 
 **[SCREEN: The export history row. Tap Mark as imported.]**
 
@@ -583,21 +582,21 @@ whole export today and is due to be renamed, so do not film it.]**
 
 ---
 
-## EPISODE 13: Treasurer: Close the Year (0:00 – 1:45)
+## EPISODE 13: Treasurer: Close the Year (0:00 – 1:51)
 
-### NOT ON THE LAST NIGHT (0:00 – 0:15)
+### NOT ON THE LAST NIGHT (0:00 – 0:09)
 
 **[SCREEN: Finance Settings, the active year.]**
 
 > "The last day of your fiscal year isn't the day you close the books. Bills are still coming. Somebody still has receipts in their truck. So closing happens in two steps."
 
-### STEP ONE: BEGIN THE CLOSE (0:15 – 0:35)
+### STEP ONE: BEGIN THE CLOSE (0:09 – 0:29)
 
 **[SCREEN: Begin year-end close → Begin close. The badge changes to Closing.]**
 
 > "First, choose Begin year-end close. That marks the year as closing. Late bills and expense reports for the old year can still come in and be paid. You're telling everyone that the door is closing, so they should bring you what they've got."
 
-### CLEAR THE LIST (0:35 – 1:10)
+### CLEAR THE LIST (0:29 – 1:11)
 
 **[SCREEN: Lock. The dialog lists the open items. Go back and finish one.]**
 
@@ -607,7 +606,7 @@ whole export today and is due to be renamed, so do not film it.]**
 
 **[CALLOUT: "Pay or cancel approved reimbursements before you lock"]**
 
-### RECONCILE, THEN LOCK (1:10 – 1:45)
+### RECONCILE, THEN LOCK (1:11 – 1:51)
 
 **[SCREEN: Payments register for the whole year. Back to the Lock dialog. Type the Reconciliation notes. Lock the year.]**
 
@@ -619,9 +618,9 @@ whole export today and is due to be renamed, so do not film it.]**
 
 ---
 
-## EPISODE 14: Treasurer: Your Weekly, Monthly and Yearly Routine (0:00 – 1:35)
+## EPISODE 14: Treasurer: Your Weekly, Monthly and Yearly Routine (0:00 – 1:56)
 
-### EVERY WEEK (0:00 – 0:20)
+### EVERY WEEK (0:00 – 0:28)
 
 **[SCREEN: Approvals, then Check Requests, then Dues.]**
 
@@ -631,7 +630,7 @@ whole export today and is due to be renamed, so do not film it.]**
 
 **[CALLOUT: "Weekly: approve, pay, record"]**
 
-### EVERY MONTH (0:20 – 0:50)
+### EVERY MONTH (0:28 – 1:06)
 
 **[SCREEN: Payments register, Cash advances, QuickBooks Export, Budget vs actual, in turn.]**
 
@@ -641,7 +640,7 @@ whole export today and is due to be renamed, so do not film it.]**
 
 **[CALLOUT: "Monthly: reconcile, chase, export, report"]**
 
-### EVERY YEAR (0:50 – 1:15)
+### EVERY YEAR (1:06 – 1:25)
 
 **[SCREEN: Finance Settings, the current year and next year's draft side by side in the list.]**
 
@@ -649,7 +648,7 @@ whole export today and is due to be renamed, so do not film it.]**
 
 **[CALLOUT: "Yearly: plan, adopt, start, close"]**
 
-### HANDING IT OVER (1:15 – 1:35)
+### HANDING IT OVER (1:25 – 1:56)
 
 **[SCREEN: The Amendment log, then the Payments register, then the dashboard.]**
 
