@@ -134,6 +134,8 @@ const CoverageWarning: React.FC<{ row: ApproverCoverageRow | undefined }> = ({ r
 
 interface ChainCardProps {
   chain: ApprovalChain;
+  /** The budget category the chain is limited to, by name, or null. */
+  categoryName: string | null;
   busy: boolean;
   approverOptions: ApproverOptions;
   /** Coverage rows with a problem, by step id. */
@@ -148,6 +150,7 @@ interface ChainCardProps {
 
 const ChainCard: React.FC<ChainCardProps> = ({
   chain,
+  categoryName,
   busy,
   approverOptions,
   coverageProblems,
@@ -186,6 +189,12 @@ const ChainCard: React.FC<ChainCardProps> = ({
             <h3 className="text-theme-text-primary font-semibold">{chain.name}</h3>
             <div className="text-theme-text-secondary mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
               <span>{ENTITY_TYPE_LABELS[chain.appliesTo] ?? chain.appliesTo}</span>
+              {categoryName && (
+                <>
+                  <span className="text-theme-text-secondary/50">|</span>
+                  <span>Category: {categoryName}</span>
+                </>
+              )}
               {chain.minAmount != null && (
                 <>
                   <span className="text-theme-text-secondary/50">|</span>
@@ -692,7 +701,16 @@ const ApprovalChainsSettingsPage: React.FC = () => {
                 className={selectClass}
                 value={formData.appliesTo}
                 aria-describedby="new-chain-applies-to-help"
-                onChange={(e) => setFormData({ ...formData, appliesTo: e.target.value as ApprovalEntityType })}
+                onChange={(e) => {
+                  const appliesTo = e.target.value as ApprovalEntityType;
+                  // An expense report is routed on its total alone (its lines can charge
+                  // different categories), so the server refuses a category on its chain.
+                  setFormData({
+                    ...formData,
+                    appliesTo,
+                    budgetCategoryId: appliesTo === ApprovalEntityType.EXPENSE_REPORT ? '' : formData.budgetCategoryId,
+                  });
+                }}
               >
                 <option value={ApprovalEntityType.PURCHASE_REQUEST}>Purchase Requests</option>
                 <option value={ApprovalEntityType.EXPENSE_REPORT}>Expense Reports</option>
@@ -704,27 +722,29 @@ const ApprovalChainsSettingsPage: React.FC = () => {
                 finance approver.
               </p>
             </div>
-            <div>
-              <label htmlFor="new-chain-category" className={labelClass}>
-                Budget Category (optional)
-              </label>
-              <select
-                id="new-chain-category"
-                className={selectClass}
-                value={formData.budgetCategoryId}
-                onChange={(e) => setFormData({ ...formData, budgetCategoryId: e.target.value })}
-              >
-                <option value="">Any category</option>
-                {/* A deactivated category is kept for the records that use it, not offered for new chains. */}
-                {budgetCategories
-                  .filter((cat) => cat.isActive)
-                  .map((cat) => (
-                    <option key={cat.id} value={cat.id}>
-                      {cat.name}
-                    </option>
-                  ))}
-              </select>
-            </div>
+            {formData.appliesTo !== ApprovalEntityType.EXPENSE_REPORT && (
+              <div>
+                <label htmlFor="new-chain-category" className={labelClass}>
+                  Budget Category (optional)
+                </label>
+                <select
+                  id="new-chain-category"
+                  className={selectClass}
+                  value={formData.budgetCategoryId}
+                  onChange={(e) => setFormData({ ...formData, budgetCategoryId: e.target.value })}
+                >
+                  <option value="">Any category</option>
+                  {/* A deactivated category is kept for the records that use it, not offered for new chains. */}
+                  {budgetCategories
+                    .filter((cat) => cat.isActive)
+                    .map((cat) => (
+                      <option key={cat.id} value={cat.id}>
+                        {cat.name}
+                      </option>
+                    ))}
+                </select>
+              </div>
+            )}
             <div>
               <label htmlFor="new-chain-min" className={labelClass}>
                 Min Amount ($)
@@ -821,6 +841,11 @@ const ApprovalChainsSettingsPage: React.FC = () => {
             <ChainCard
               key={chain.id}
               chain={chain}
+              categoryName={
+                chain.budgetCategoryId
+                  ? (budgetCategories.find((cat) => cat.id === chain.budgetCategoryId)?.name ?? null)
+                  : null
+              }
               busy={busy}
               approverOptions={approverOptions}
               coverageProblems={coverageProblems}

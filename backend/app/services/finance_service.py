@@ -1096,6 +1096,21 @@ def _short_label(name: str, limit: int = 40) -> str:
     return name if len(name) <= limit else name[: limit - 3] + "..."
 
 
+def _refuse_expense_report_category(applies_to, budget_category_id) -> None:
+    """An expense report is routed on its total alone, because its lines can
+    each charge a different budget line (``_request_chain`` passes it no
+    category), so a category on an expense-report chain would make
+    ``pick_approval_chain`` skip every report: a chain that is saved, listed
+    and never used."""
+    kind = getattr(applies_to, "value", applies_to)
+    if kind == ApprovalEntityType.EXPENSE_REPORT.value and budget_category_id:
+        raise ValueError(
+            "An expense report chain cannot be limited to a budget category: "
+            "an expense report's lines can charge different categories, so it "
+            "is routed on its total alone"
+        )
+
+
 def pick_approval_chain(
     chains: Sequence[ApprovalChain],
     amount: Decimal,
@@ -3683,6 +3698,9 @@ class FinanceService:
         self, org_id: str, created_by: str, steps: Optional[list] = None, **kwargs
     ) -> ApprovalChain:
         await self._validate_approval_chain_fks(org_id, kwargs)
+        _refuse_expense_report_category(
+            kwargs.get("applies_to"), kwargs.get("budget_category_id")
+        )
         # Every nested step is validated before the chain row exists, so one
         # bad approver cannot leave a half-built chain behind in the session.
         for index, step_data in enumerate(steps or [], start=1):
@@ -3719,6 +3737,14 @@ class FinanceService:
         new_max = kwargs["max_amount"] if "max_amount" in kwargs else chain.max_amount
         if new_min is not None and new_max is not None and new_min > new_max:
             raise ValueError("The minimum amount cannot be above the maximum amount")
+        _refuse_expense_report_category(
+            kwargs["applies_to"] if "applies_to" in kwargs else chain.applies_to,
+            (
+                kwargs["budget_category_id"]
+                if "budget_category_id" in kwargs
+                else chain.budget_category_id
+            ),
+        )
         apply_updates(chain, kwargs)
         await self.db.flush()
         await self.db.refresh(chain, ["updated_at"])

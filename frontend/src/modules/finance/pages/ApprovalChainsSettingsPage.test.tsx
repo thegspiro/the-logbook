@@ -588,6 +588,35 @@ describe('ApprovalChainsSettingsPage', () => {
     ).toBeInTheDocument();
   });
 
+  it('names the budget category a chain is limited to on its card', async () => {
+    mockList.mockResolvedValue([{ ...structuredClone(chain), budgetCategoryId: 'cat-1' }]);
+    mockCategoryList.mockResolvedValue([{ id: 'cat-1', name: 'Training', isActive: true }]);
+    renderWithRouter(<ApprovalChainsSettingsPage />);
+
+    const card = await screen.findByRole('button', { name: /^Large purchases/ });
+    expect(await within(card).findByText('Category: Training')).toBeInTheDocument();
+  });
+
+  it('offers no budget category for an expense report chain, and sends none', async () => {
+    mockCategoryList.mockResolvedValue([{ id: 'cat-1', name: 'Training', isActive: true }]);
+    const user = userEvent.setup();
+    renderWithRouter(<ApprovalChainsSettingsPage />);
+    await screen.findByRole('button', { name: /^Large purchases/ });
+
+    await user.click(screen.getByRole('button', { name: 'New Chain' }));
+    await user.type(screen.getByPlaceholderText('e.g., Large Purchase Approval'), 'Expenses');
+    await user.selectOptions(await screen.findByLabelText(/Budget Category/), 'cat-1');
+    await user.selectOptions(screen.getByLabelText(/Applies To/), 'expense_report');
+
+    expect(screen.queryByLabelText(/Budget Category/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Create Chain' }));
+    await waitFor(() =>
+      expect(mockCreate).toHaveBeenCalledWith(
+        expect.objectContaining({ applies_to: 'expense_report', budget_category_id: undefined })
+      )
+    );
+  });
+
   it('says a new chain routes only the request type it applies to', async () => {
     const user = userEvent.setup();
     renderWithRouter(<ApprovalChainsSettingsPage />);

@@ -860,6 +860,19 @@ Only chains whose **Applies To** is the request's own type are considered. A pur
 
 The chain with the highest score wins. If no chain matches at all (or the matching chain has no steps), the request goes straight to **Pending Approval** with no approval steps, and is decided by hand from its detail page — see [When No Approval Chain Applies](#when-no-approval-chain-applies).
 
+_(2026-12-22)_ Points add up: a chain with both a category and an amount
+range that fit scores 6. Only active chains count. A purchase request or a
+check request takes the category of its **Budget** line; one with no line
+linked has no category, so every chain with a category is skipped. An expense
+report is matched on its total alone and never has a category, because its
+lines can charge different categories: the **New Chain** form offers no
+**Budget Category** for an expense report chain, and one is refused. When two
+chains score the same, the one with the higher minimum wins (no minimum
+counts as $0). Each chain in the list shows its category, if it has one,
+beside its type and amounts. To see which chain a request will get, read
+**Who will approve this** on the request form (see
+[Previewing Chain Resolution](#previewing-chain-resolution)).
+
 ### Chain Fields
 
 | Field               | Description                                                                                                         |
@@ -1073,16 +1086,17 @@ A typical fire department might configure these chains:
 
 ### Approval Step Statuses
 
-As a request moves through its approval chain, each step has a status:
+As a request moves through its approval chain, each step on its **Approval
+Timeline** shows a status:
 
-| Status            | Meaning                                                                                                   |
-| ----------------- | --------------------------------------------------------------------------------------------------------- |
-| **Pending**       | The step is active and awaiting action from its named approver (or an approvals administrator's override) |
-| **Approved**      | The approver has approved the request at this step                                                        |
-| **Denied**        | The approver has denied the request at this step (stops the entire chain)                                 |
-| **Skipped**       | The step was skipped (not required or conditions not met)                                                 |
-| **Auto-Approved** | The request amount was below the step's **Auto-approve under ($)** amount                                 |
-| **Sent**          | For notification steps, the notification has been sent and the step auto-advanced                         |
+| Status            | Meaning                                                                                                                                                       |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Pending**       | Not decided yet. The request waits on the first Pending step, whose approver the panel above the timeline names; later steps stay Pending until it is decided |
+| **Approved**      | The approver has approved the request at this step; the timeline shows when, and any note left                                                                |
+| **Denied**        | The approver has denied the request at this step (stops the entire chain)                                                                                     |
+| **Skipped**       | The step was never reached: an earlier step denied the request, or the request was cancelled, and every step still Pending was closed                         |
+| **Auto-Approved** | The request amount was under the step's **Auto-approve under ($)** amount when it was submitted                                                               |
+| **Sent**          | A notification step the request has reached. It is only marked: no email is sent, and it does not hold the request up                                         |
 
 ### Edge Cases
 
