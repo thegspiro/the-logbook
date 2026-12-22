@@ -1,7 +1,7 @@
 /**
- * Where the applicant's Interview Requirement stage stands: interviews
- * recorded against it, and which required interviewer positions have
- * interviewed.
+ * Where the applicant's Interview Requirement stage stands: how many
+ * different members have interviewed, how many of them recommended the
+ * applicant, and which required interviewer positions have interviewed.
  *
  * Reported by the server, which grades the stage the same way when it is
  * completed (CLAUDE.md #29): a position reads as done here exactly when the
@@ -56,7 +56,7 @@ export const InterviewRequirementPanel: React.FC<InterviewRequirementPanelProps>
       <ul className="space-y-2 text-xs">
         <li className="flex items-center justify-between gap-2">
           <span className="text-theme-text-secondary">
-            {progress.recorded_count} of {progress.required_count} interview
+            {progress.recorded_count} of {progress.required_count} interviewer
             {progress.required_count === 1 ? '' : 's'} recorded
           </span>
           <Status met={countMet} />
@@ -69,7 +69,9 @@ export const InterviewRequirementPanel: React.FC<InterviewRequirementPanelProps>
         ))}
         {progress.recommendation_met !== null && (
           <li className="flex items-center justify-between gap-2">
-            <span className="text-theme-text-secondary">A required recommendation</span>
+            <span className="text-theme-text-secondary">
+              {progress.recommended_count ?? 0} of {progress.required_count} with the required recommendation
+            </span>
             <Status met={progress.recommendation_met} />
           </li>
         )}

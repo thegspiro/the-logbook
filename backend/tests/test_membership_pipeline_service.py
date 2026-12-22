@@ -529,6 +529,7 @@ class TestCompleteStepActionResult:
             pipeline=SimpleNamespace(steps=[step], auto_transfer_on_approval=False),
             step_progress=progress_rows,
             current_step_id="s1",
+            recruitment_hold=None,
         )
 
     def _service(self, prospect):
@@ -646,6 +647,7 @@ class TestSkipNeverTransfers:
             pipeline=self._pipeline_with_misplaced_final_flag(),
             step_progress=[],
             current_step_id="s1",
+            recruitment_hold=None,
         )
 
     async def test_skip_advances_instead_of_transferring(self):
@@ -776,6 +778,7 @@ class TestStatusStopsProgression:
             pipeline=SimpleNamespace(steps=[step], auto_transfer_on_approval=True),
             step_progress=[],
             current_step_id="s1",
+            recruitment_hold=None,
         )
 
     @pytest.mark.parametrize(
@@ -869,6 +872,9 @@ class TestElectionVoteGate:
         db = AsyncMock()
         result = MagicMock()
         result.scalars.return_value.first.return_value = package_status
+        result.scalars.return_value.all.return_value = (
+            [package_status] if package_status else []
+        )
         db.execute = AsyncMock(return_value=result)
         return MembershipPipelineService(db)
 
@@ -935,11 +941,13 @@ class TestElectionVoteGate:
             step_progress=[],
             interviews=[],
             current_step_id="s1",
+            recruitment_hold=None,
         )
         db = AsyncMock()
         db.add = MagicMock()
         result = MagicMock()
         result.scalars.return_value.first.return_value = "not_elected"
+        result.scalars.return_value.all.return_value = ["not_elected"]
         db.execute = AsyncMock(return_value=result)
         svc = MembershipPipelineService(db)
 
