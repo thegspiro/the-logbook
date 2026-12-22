@@ -949,6 +949,9 @@ step takes exactly one address.
 
 ### Previewing Chain Resolution
 
+<!-- video: 8ia-who-will-approve-vertical.mp4 -->
+<!-- /video -->
+
 Members see it for themselves: the purchase request, expense report and check
 request forms show **Who will approve this** once an amount is entered, and it
 changes as the amount and the budget line change (an expense report is routed
