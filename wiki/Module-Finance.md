@@ -745,8 +745,8 @@ screening costs**. No member's name or result reaches Finance.
 **Journal Entries** import file. Paid purchase requests, issued checks, paid
 expense reports, and — once their accounts are set — dues payments, cash
 advances and returned advance cash are exported as balanced entries numbered by
-request number (returned advance cash by `ADVR-` and the start of the return's
-id).
+request number (dues payments by `DUES-` and returned advance cash by `ADVR-`,
+each followed by the start of the payment's or return's id).
 
 1. Give every budget category a QuickBooks account and a **paid-from** account,
    on the category or with **Add mapping**. Subcategories inherit what they lack.

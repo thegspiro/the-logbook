@@ -4580,6 +4580,26 @@
       "heading": "## Reimbursement requests"
     }
   ],
+  "8kl-dues-statuses": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Member Dues Statuses"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Dues"
+    }
+  ],
+  "8km-dues-accounts": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Dues Payments"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## QuickBooks export"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

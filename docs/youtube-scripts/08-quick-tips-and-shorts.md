@@ -22094,3 +22094,203 @@ attached or removed. Fixed the same day: the server now reports
 `completionPastDue`, the section says the last day has passed and the
 approval will lapse unless the finance office extends it, and proof is
 refused in that window.]**
+
+## SHORT 8KL: What a Dues Status Means
+
+**Length:** 45 seconds
+**Extracted From:** Standalone (the handbook's "Member Dues Statuses", Finance)
+**Audience:** Treasurers, Finance managers
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, **Finance → Dues** in the evening, **All
+Schedules** and the **All** status tab selected; down to the status tabs:
+**All**, **Pending**, **Paid**, **Partial**, **Overdue**, **Waived**,
+**Exempt**.]**
+
+> "Every dues record on the Dues page has a status. Here's what each one
+> tells you."
+
+**[0:05 — SCREEN: Jordan Lee's Apparatus Fund Assessment: **Amount Paid**
+$0.00, **Due Date** today, **Status** **Pending**, **Record payment**.]**
+
+> "Pending means payment is expected but hasn't come in. This bill is due
+> today, so it reads Pending right up to midnight."
+
+**[0:12 — SCREEN: Sam Okafor's Annual Membership Dues: **Amount Paid**
+$0.00, **Due Date** yesterday, **Status** **Overdue**.]**
+
+> "Once the department's midnight passes, unpaid dues turn Overdue. Sam's
+> bill was due yesterday, so it's Overdue now."
+
+**[0:20 — SCREEN: Morgan Diaz's annual dues: **Amount Paid** $60.00 of
+$120.00, due yesterday, **Status** **Partial**, **Record payment** still
+offered.]**
+
+> "Partial means some has been paid, and the rest is still tracked. A partial
+> bill stays Partial, even after its due date."
+
+**[0:28 — SCREEN: Riya Patel's annual dues: **Status** **Waived**; no
+**Record payment**, only **Reverse waiver** and the payment history
+button.]**
+
+> "Waived means an officer forgave what was left, so there's no payment to
+> record against it."
+
+**[0:33 — SCREEN: Back up; tap the **Overdue** tab: one row, Sam Okafor's,
+**Overdue**; Jordan Lee is not listed.]**
+
+> "Tap Overdue to see who's behind. Jordan's bill, due today, isn't on the
+> list yet."
+
+**Production:** new footage, on a phone, as a Treasurer (**finance.view** and
+**finance.manage**), in a Central-time department. The status badges are
+`DuesManagementPage`'s, from the status the list returns:
+`FinanceService.list_member_dues` reports each record through
+`effective_dues_status`, which turns a stored-Pending record with less paid
+than due into Overdue once its due date falls before `dues_overdue_from` —
+the start of today on the department's calendar (owner decision FIN2-6). The
+**Overdue** tab is the same list filtered by `dues_overdue_clause`. Record
+payment and Waive are offered only on Pending, Partial and Overdue records.
+Read-only; no dollar figure or month is spoken.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8kl-dues-statuses`). The
+browser's clock is fixed at 9:30 PM in the department's zone, already the
+next day in UTC, so Jordan's record still reading Pending is the department's
+midnight at work, not UTC's; Sam's record is still stored Pending (the daily
+task that persists Overdue has not run) and reads Overdue all the same.
+**Exempt** is not filmed: the page has an **Exempt** tab and the backend
+has the status, but no code path ever sets a dues record to Exempt —
+generating dues bills only the members a schedule applies to and skips the
+rest — so the tab is always empty. The handbook's "Member Dues Statuses" is
+corrected: Overdue no longer waits for the daily check (the screen reads it
+at the department's midnight after the due date, and a record due today is
+still Pending), and Exempt is described as nothing setting it. Asserted: the
+stand-in's status for each record (Jordan Pending, Sam Overdue, Morgan
+Partial, Riya Waived, Dana Paid twice), that the rule's cut-off is the
+department's midnight today while the UTC date is tomorrow, each row's status
+badge, due date, amount paid and buttons on screen, the Overdue tab's single
+row with Jordan absent, that the list was read unfiltered and then with
+`status=overdue`, no write of any kind and no GET left unmocked. The stand-in
+server applies `dues_overdue_from`, `effective_dues_status`, the list's
+Overdue and Pending filters and its ordering. Names and amounts are invented.
+Narration scored 1.00 on five lines and 0.94 on the Waived line (heard
+"Waved"); the short runs 45 seconds with the end card.]**
+
+## SHORT 8KM: Sending Dues Payments to QuickBooks
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (the handbook's "Dues Payments", under
+QuickBooks Export, Finance guide)
+**Audience:** Treasurers and Finance managers
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, **Finance › QuickBooks Export**, down to **Dues**:
+"Dues are not exported yet. They will be once you set an account here or on a
+schedule."; **Default income account** and **Default deposited to** empty; the
+table below reads **No income account** for both schedules.]**
+
+> "Collecting dues? Until you set them up, dues payments are left out of the
+> QuickBooks export."
+
+**[0:06 — SCREEN: **Finance › Dues**: tap **Fines (Monthly)**, then **Edit
+schedule**. In **Edit dues schedule**, down to **QuickBooks**: "Where this
+schedule's payments go when exported. Leave blank to use the department's
+defaults on Finance › QuickBooks Export." Type Fines Income into **Income
+account**.]**
+
+> "A schedule can post to its own accounts. On Finance, Dues, edit Fines, and
+> fill in its QuickBooks part."
+
+**[0:15 — SCREEN: **Deposited to** left blank; tap **Save schedule**: the
+toast "Dues schedule saved".]**
+
+> "Leave a box blank, and that account comes from the department's default."
+
+**[0:21 — SCREEN: Back on **QuickBooks Export**, the **Dues** table: 2027
+Annual Dues, **Income account** None, **No income account**; Fines, **Income
+account** Fines Income, "Set on the schedule", **Deposited to** None, **No
+deposit account**. The "not exported yet" notice is gone.]**
+
+> "Back on QuickBooks Export, the Dues table shows each schedule's accounts,
+> its own or the default."
+
+**[0:27 — SCREEN: **Run an export**, last month: tap **Download QuickBooks
+file**. Under the button: "Set QuickBooks accounts before exporting: dues
+'2027 Annual Dues' has no income account; dues 'Fines' has no deposit
+account". No file.]**
+
+> "An export with payments from a schedule that is not ready is refused, and
+> the message names it."
+
+**[0:33 — SCREEN: Back at **Dues**: type Dues Income into **Default income
+account** and Operating Checking into **Default deposited to**.]**
+
+> "So set the Default income account, and Default deposited to."
+
+**[0:38 — SCREEN: Tap **Save**: the toast "Dues accounts saved". Both rows
+read **Ready**; 2027 Annual Dues shows Dues Income and Operating Checking,
+each "Department default"; Fines keeps Fines Income, "Set on the schedule",
+with Operating Checking, "Department default".]**
+
+> "Save, and both schedules read Ready."
+
+**[0:41 — SCREEN: Tap **Download QuickBooks file** again: the toast
+"QuickBooks file downloaded"; the refusal is gone.]**
+
+> "Now the file downloads. In it, journal numbers for dues start with dues."
+
+**Production:** new footage, on a phone, as the Treasurer (`finance.view`,
+`finance.manage`). The pages are `QuickBooksExportSettingsPage`
+(`/finance/settings/quickbooks`) with `DuesExportSection` and
+`RunExportSection`, and `DuesManagementPage` (`/finance/dues`) with
+`DuesScheduleDialog`. The section shows `readiness.dues` from
+`_dues_accounts`: each schedule's own account or the department default
+("Set on the schedule" / "Department default"), and its status (`no_income`
+No income account, `no_deposit` No deposit account, `ready` Ready, plus the
+payable/receivable, leading-character and chart refusals); `enabled` is false
+until an account is named anywhere, a default or one on a schedule, and until
+then `generate_export` leaves dues payments out. **Save schedule** sends `PUT
+/finance/dues-schedules/{id}` with every field the form owns (a blank account
+as null; `update_dues_schedule` refuses Accounts Payable/Receivable and a name
+starting with =, +, - or @). **Save** under Dues sends `PUT
+/finance/export/dues-accounts` with both keys (`DuesDefaultAccountsUpdate`;
+blank or null clears one; `set_dues_default_accounts`), and the toast is "Dues
+accounts saved". `generate_export` refuses, before any export log, a period
+holding payments from a schedule that is not Ready, adding "dues '<name>' has
+no income account" (or "… no deposit account", …) for each to
+`_resolve_export_accounts`' "Set QuickBooks accounts before exporting: "
+message. In the file each dues payment is one entry, Journal No
+`DUES-<first eight characters of the payment's id>`, memo "Dues: <schedule>",
+debiting the deposit account and crediting the income account, described as
+the member and how they paid. 8JT covers running an export, 8KF the cash
+advance accounts, 8KH the grant line accounts, 8KE the export history, and
+8IL, 8JH and 8KG the dues schedule itself; none is repeated.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8km-dues-accounts`). Filmed in
+a different order from the handbook's: Fines names its own income account
+first, which is what sets dues up, so the export is refused for both
+schedules before the defaults are set, and then goes through. The file is
+downloaded but never opened on camera; the `DUES-` prefix is narrated over the
+download. Mocked: two Ready budget categories, no cash advances, no chart, no
+QuickBooks Online connection; two schedules, 2027 Annual Dues and Fines
+(Monthly); last month holds three annual-dues payments (check 1042, card, bank
+transfer) and one cash fine. Asserted: exactly four writes, in order — the
+schedule, the refused run, the defaults and the second run — each with exactly
+its body (the schedule's every field, `qbIncomeAccount: "Fines Income"`,
+`qbDepositAccount: null`; both runs `{dateRangeStart: <local midnight on the
+1st of last month>, dateRangeEnd: <a millisecond before local midnight after
+its last day>, includeExported: false}`; the defaults `{incomeAccount: "Dues
+Income", depositAccount: "Operating Checking"}`); the refusal's exact text and
+no export log for it; each schedule's accounts, sources and status before and
+after; the downloaded file's name and exact bytes (the header and a `DUES-`
+pair per payment, in received order, the fine credited to Fines Income and
+the annual dues to Dues Income, all deposited to Operating Checking); all four
+payments stamped; no GET left unmocked. The stand-in server applies
+`DuesScheduleUpdate`, `update_dues_schedule`'s account refusals,
+`DuesDefaultAccountsUpdate` and `set_dues_default_accounts`,
+`_dues_accounts`, `ExportRequest`'s checks and `generate_export`'s selection,
+refusal and journal lines. Names, accounts and amounts are invented. The
+handbook's first bullet now says that an account on a single schedule also
+sets dues up, after which every schedule with payments in the period needs
+both accounts. Narration scored 1.00 on all eight lines; the short runs 50
+seconds with the end card.]**

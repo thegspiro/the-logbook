@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8KL",
+  "title": "What a Dues Status Means",
+  "callout": "Finance → Dues",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Every dues record on the Dues page has a status. Here's what each one tells you.",
+      "caption": "What a dues status means"
+    },
+    {
+      "id": "pending",
+      "say": "Pending means payment is expected but hasn't come in. This bill is due today, so it reads Pending right up to midnight.",
+      "caption": "Due today: still Pending"
+    },
+    {
+      "id": "overdue",
+      "say": "Once the department's midnight passes, unpaid dues turn Overdue. Sam's bill was due yesterday, so it's Overdue now.",
+      "caption": "Due yesterday: Overdue"
+    },
+    {
+      "id": "partial",
+      "say": "Partial means some has been paid, and the rest is still tracked. A partial bill stays Partial, even after its due date.",
+      "caption": "Partial stays Partial"
+    },
+    {
+      "id": "waived",
+      "say": "Waived means an officer forgave what was left, so there's no payment to record against it.",
+      "caption": "Waived: nothing owed"
+    },
+    {
+      "id": "tab",
+      "say": "Tap Overdue to see who's behind. Jordan's bill, due today, isn't on the list yet.",
+      "caption": "Overdue: past the due day"
+    }
+  ]
+}

@@ -2543,14 +2543,29 @@ After creating a schedule, you need to generate individual dues records for each
 
 ### Member Dues Statuses
 
-| Status      | Description                                                                                             |
-| ----------- | ------------------------------------------------------------------------------------------------------- |
-| **Pending** | Payment is expected but not yet received                                                                |
-| **Paid**    | The full amount has been received                                                                       |
-| **Partial** | Some, but not all, of the amount has been received. The rest is tracked                                 |
-| **Overdue** | The due day has ended with nothing paid (a daily check moves Pending to Overdue; Partial stays Partial) |
-| **Waived**  | The dues have been waived by an officer (e.g., financial hardship, service credit)                      |
-| **Exempt**  | The member is exempt from this dues schedule (e.g., Life members exempt from annual dues)               |
+| Status      | Description                                                                        |
+| ----------- | ---------------------------------------------------------------------------------- |
+| **Pending** | Payment is expected but not yet received                                           |
+| **Paid**    | The full amount has been received                                                  |
+| **Partial** | Some, but not all, of the amount has been received. The rest is tracked            |
+| **Overdue** | The due day has ended with nothing paid. Partial stays Partial (see below)         |
+| **Waived**  | The dues have been waived by an officer (e.g., financial hardship, service credit) |
+| **Exempt**  | Has a filter tab, but nothing in the app sets a record to Exempt yet (see below)   |
+
+_(2026-12-22)_ Dues turn **Overdue** at the department's midnight after the
+due date, so a member may still pay on the due date itself: a record due today
+reads **Pending** until midnight, and one due yesterday reads **Overdue**. The
+page reads the status as of now, so it does not wait for the daily check that
+stores it. A part-paid record stays **Partial** after its due date, with the
+rest still owed. _(Corrected 2026-12-22: this guide said a daily check moves
+Pending to Overdue.)_
+
+No screen, import or task marks dues **Exempt**: **Generate dues** skips the
+members a schedule does not apply to rather than creating Exempt records, so
+the **Exempt** filter is always empty. To excuse a member from a schedule,
+leave their membership type off it, or waive their dues. _(Corrected
+2026-12-22: this guide described Exempt as applying to members such as Life
+members.)_
 
 _(2026-10-19)_ The **overdue dues** number on the dashboard's finance tile uses
 the same rule as this page: Overdue records, plus Pending records past their due
@@ -3094,6 +3109,9 @@ _(2026-12-10)_ **If the chart cannot be loaded**, the section shows _"Could not 
 Dues payments go to QuickBooks too: each one is an entry that puts the money in the account it was deposited to and credits an income account.
 
 - Dues are **not exported until you set them up** — until then the export leaves them out. Set the department's **Default income account** and **Default deposited to** under **Dues** on **Finance › QuickBooks Export**.
+  _(2026-12-22)_ Naming any dues account, a default or one on a single
+  schedule, sets them up: from then on every schedule with payments in the
+  period needs both accounts, its own or the default, or the export is refused.
 - A schedule that should post elsewhere — a **Fines** schedule credited to its own income account, say — names its own in the **QuickBooks** part of its dialog on **Finance › Dues**. Whatever it leaves blank uses the default.
 - The **Dues** table shows each schedule's accounts, whether they are its own or the default, and **Ready** when its payments can be exported. An export with payments from a schedule that is not ready is refused, naming the schedule.
 
