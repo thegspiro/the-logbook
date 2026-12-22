@@ -89,6 +89,7 @@ APPLICATION_SORT_COLUMNS: Dict[str, Any] = {
 # Days after the period of performance ends by which the closeout report is due
 # when the award names no date of its own (2 CFR 200.344).
 CLOSEOUT_DAYS = 120
+PERFORMANCE_TASK_TYPE = "performance_report"
 CLOSEOUT_TASK_TYPE = "closeout_report"
 CLOSEOUT_TASK_TITLE = "Grant Closeout Report"
 
@@ -508,9 +509,11 @@ class GrantService:
         )
         self.db.add(note)
 
-        # A grant already won is entered as Awarded, and nothing later moves it
-        # into that status again, so this is its only chance to get its tasks.
-        if application.application_status == ApplicationStatus.AWARDED:
+        # A grant already won is entered as Awarded, Active or Reporting, and
+        # nothing later moves it into Awarded, so this is its only chance to
+        # get its tasks. Without dates it gets none yet, and an edit that adds
+        # them finds the flag set and fills them in.
+        if application.application_status in _TASK_BEARING_STATUSES:
             await self._generate_compliance_tasks(application, user_id)
 
         await self._audit(
@@ -561,20 +564,22 @@ class GrantService:
             bool(application.compliance_tasks_generated)
             and old_status in _TASK_BEARING_STATUSES
         )
-        called_for: set[tuple[str, str]] = set()
+        called_for: List[GrantComplianceTask] = []
+        old_frequency = application.reporting_frequency
         old_closeout_due: Optional[date] = None
         if adds_tasks:
-            called_for = {
-                (task.task_type, task.title)
-                for task in await self._standard_compliance_tasks(application, user_id)
-            }
+            called_for = await self._standard_compliance_tasks(application, user_id)
             old_closeout_due = self._closeout_due(application)
 
         apply_updates(application, data, skip={"organization_id", "id"})
 
         if adds_tasks and application.application_status in _TASK_BEARING_STATUSES:
             await self._add_missing_compliance_tasks(
-                application, called_for, old_closeout_due, user_id
+                application,
+                called_for,
+                old_closeout_due,
+                user_id,
+                cadence_changed=application.reporting_frequency != old_frequency,
             )
 
         # Log status change
@@ -650,7 +655,7 @@ class GrantService:
                 tasks.append(
                     GrantComplianceTask(
                         application_id=application.id,
-                        task_type="performance_report",
+                        task_type=PERFORMANCE_TASK_TYPE,
                         title=f"Performance Report #{report_num}",
                         description=(
                             f"Submit {_status_value(application.reporting_frequency)} "
@@ -784,9 +789,11 @@ class GrantService:
     async def _add_missing_compliance_tasks(
         self,
         application: GrantApplication,
-        already_called_for: set[tuple[str, str]],
+        already_called_for: List[GrantComplianceTask],
         old_closeout_due: Optional[date],
         user_id: str,
+        *,
+        cadence_changed: bool,
     ) -> None:
         """Add the tasks a grant's newly entered dates or frequency call for.
 
@@ -795,6 +802,14 @@ class GrantService:
         generated closeout task follows its due date while it is still open
         and still on the date the Logbook gave it; one an officer moved by
         hand stays where they put it.
+
+        A performance report the old dates called for is known by its number
+        while the frequency stays the same: moving the start date moves every
+        report, and each is still the same report. Once the frequency changes,
+        report #2 means another period, so the due date is compared instead.
+        A saved report is always compared by due date, since one left from an
+        earlier frequency holds a number that now means another period, and an
+        added report whose number is taken gets the next free one.
         """
         existing = list(
             (
@@ -810,14 +825,35 @@ class GrantService:
             .scalars()
             .all()
         )
-        have = {(task.task_type, task.title) for task in existing}
+
+        def called_for(task: GrantComplianceTask) -> Any:
+            if cadence_changed and task.task_type == PERFORMANCE_TASK_TYPE:
+                return task.task_type, task.due_date
+            return task.task_type, task.title
+
+        def saved(task: GrantComplianceTask) -> Any:
+            if task.task_type == PERFORMANCE_TASK_TYPE:
+                return task.task_type, task.due_date
+            return task.task_type, task.title
+
+        before = {called_for(task) for task in already_called_for}
+        have = {saved(task) for task in existing}
+        added = [
+            task
+            for task in await self._standard_compliance_tasks(application, user_id)
+            if called_for(task) not in before and saved(task) not in have
+        ]
+        used = {task.title for task in existing}
+        number = 1
+        for task in added:
+            if task.task_type == PERFORMANCE_TASK_TYPE and task.title in used:
+                while (title := f"Performance Report #{number}") in used:
+                    number += 1
+                task.title = title
+            used.add(task.title)
         self._save_generated_tasks(
             application,
-            [
-                task
-                for task in await self._standard_compliance_tasks(application, user_id)
-                if (task.task_type, task.title) not in already_called_for | have
-            ],
+            added,
             user_id,
             "after the grant's dates or reporting frequency changed",
         )

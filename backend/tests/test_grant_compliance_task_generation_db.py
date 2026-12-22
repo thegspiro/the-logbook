@@ -111,6 +111,52 @@ async def test_dates_entered_after_the_award_add_the_missing_tasks(db_session, d
     }
 
 
+@pytest.mark.parametrize("status", ["active", "reporting"])
+async def test_a_grant_entered_past_awarded_gets_its_tasks(db_session, dept, status):
+    dated = await _create(dept, application_status=status, **DATES)
+    assert "Performance Report #1" in await _tasks(db_session, dated.id)
+
+    undated = await _create(dept, application_status=status)
+    assert await _tasks(db_session, undated.id) == {}
+    await _update(dept, undated, final_report_due=END)
+    assert set(await _tasks(db_session, undated.id)) == {"Grant Closeout Report"}
+
+
+async def _report_dates(db, application_id) -> list[date]:
+    return sorted(
+        task.due_date
+        for task in (await _tasks(db, application_id)).values()
+        if task.task_type == "performance_report"
+    )
+
+
+async def test_a_new_frequency_adds_the_periods_the_old_one_did_not_have(
+    db_session, dept
+):
+    application = await _create(dept, **{**DATES, "reporting_frequency": "quarterly"})
+    deleted = (await _tasks(db_session, application.id))["Performance Report #2"]
+    assert deleted.due_date == date(2027, 7, 1)
+    await db_session.delete(deleted)
+    await db_session.flush()
+
+    await _update(dept, application, reporting_frequency="monthly")
+    assert await _report_dates(db_session, application.id) == [
+        date(2027, month, 1) for month in range(2, 13) if month != 7
+    ]
+
+    # Back to quarterly, then a longer grant: the numbers monthly reports hold
+    # do not hide the quarter that was added.
+    await _update(dept, application, reporting_frequency="quarterly")
+    await _update(dept, application, grant_end_date=date(2028, 1, 31))
+    assert (await _report_dates(db_session, application.id))[-1] == date(2028, 1, 1)
+
+
+async def test_moving_the_start_date_does_not_add_the_reports_again(db_session, dept):
+    application = await _create(dept, **DATES)
+    await _update(dept, application, grant_start_date=date(2027, 1, 15))
+    assert await _report_dates(db_session, application.id) == [date(2027, 7, 1)]
+
+
 async def test_a_task_an_officer_deleted_stays_deleted(db_session, dept):
     application = await _create(dept, **DATES)
     task = (await _tasks(db_session, application.id))["Performance Report #1"]

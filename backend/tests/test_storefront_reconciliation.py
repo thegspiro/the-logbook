@@ -353,6 +353,22 @@ class TestRecordExternalPayment:
         assert settled is not None
         assert settled.amount_paid == Decimal("45.00")
 
+    async def test_a_payment_on_a_waived_order_is_left_for_a_person(self, db_session):
+        org = await _make_org(db_session)
+        service = StorefrontService(db_session)
+        order = await _placed_order(db_session, org, service)
+        first = _capture(order.order_number, Decimal("45.00"))
+        await service.record_external_payment(org.id, "paypal", first, auto_apply=False)
+        await service.waive_order_payment(order.id, org.id, None)
+
+        redelivered = await service.record_external_payment(org.id, "paypal", first)
+        assert redelivered.status == StorePaymentEventStatus.AMBIGUOUS
+
+        second = _capture(order.order_number, Decimal("45.00"), "CAP-WAIVED")
+        event = await service.record_external_payment(org.id, "paypal", second)
+        assert event.status == StorePaymentEventStatus.AMBIGUOUS
+        assert "waived" in (event.note or "")
+
     async def test_a_redelivery_waits_while_automatic_application_is_off(
         self, db_session
     ):

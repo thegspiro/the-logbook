@@ -19,6 +19,7 @@ from app.models.storefront import (
     StoreOrder,
     StoreOrderStatus,
     StoreOrderWindow,
+    StorePaymentEventStatus,
     StorePaymentMethod,
     StoreProduct,
     StoreProductStatus,
@@ -333,22 +334,135 @@ async def test_two_orders_for_the_last_unit_from_different_windows():
         )
         assert len(orders.all()) == 1
     finally:
-        await check.rollback()
-        for table in (
-            "notification_logs",
-            "store_order_events",
-            "store_order_items",
-            "store_orders",
-            "store_order_windows",
-            "store_product_variants",
-            "store_products",
-            "store_settings",
-            "users",
-        ):
-            await check.execute(
-                text(f"DELETE FROM {table} WHERE organization_id = :org"),
-                {"org": store.org_id},
+        await _remove_store(check, store.org_id)
+
+
+async def _remove_store(check, org_id) -> None:
+    await check.rollback()
+    for table in (
+        "notification_logs",
+        "store_payment_events",
+        "store_order_events",
+        "store_order_items",
+        "store_orders",
+        "store_order_windows",
+        "store_product_variants",
+        "store_products",
+        "store_settings",
+        "users",
+    ):
+        await check.execute(
+            text(f"DELETE FROM {table} WHERE organization_id = :org"),
+            {"org": org_id},
+        )
+    await check.delete(await check.get(Organization, org_id))
+    await check.commit()
+    await check.close()
+
+
+async def _committed_store() -> SimpleNamespace:
+    setup = database_manager.session_factory()
+    try:
+        store = await _store(setup)
+        await setup.commit()
+        return store
+    finally:
+        await setup.close()
+
+
+def _on(store, session) -> SimpleNamespace:
+    return SimpleNamespace(**{**vars(store), "service": StorefrontService(session)})
+
+
+@pytest.mark.usefixtures("_initialize_database")
+async def test_a_window_cancelled_behind_a_checkout_restores_its_stock():
+    """The cancelling request's snapshot is older than the order it cancels."""
+    store = await _committed_store()
+    cancelling = database_manager.session_factory()
+    buying = database_manager.session_factory()
+    check = database_manager.session_factory()
+    try:
+        await cancelling.execute(select(User).where(User.id == store.member.id))
+        order = await _buy(_on(store, buying), store.medium, 2)
+
+        await _on(store, cancelling).service.cancel_window(
+            store.window.id, store.org_id, None
+        )
+
+        status = await check.scalar(
+            select(StoreOrder.status).where(StoreOrder.id == order.id)
+        )
+        assert status == StoreOrderStatus.CANCELLED
+        assert await _on_hand(check, store) == (5, 2, None)
+    finally:
+        await cancelling.close()
+        await buying.close()
+        await _remove_store(check, store.org_id)
+
+
+@pytest.mark.usefixtures("_initialize_database")
+@pytest.mark.parametrize("being_settled", [False, True])
+async def test_a_member_cancel_sees_a_payment_newer_than_its_snapshot(being_settled):
+    """A capture matched after the request began, or being settled right now."""
+    store = await _committed_store()
+    cancelling = database_manager.session_factory()
+    paying = database_manager.session_factory()
+    check = database_manager.session_factory()
+    try:
+        order = await _buy(_on(store, paying), store.large)
+        await cancelling.execute(select(User).where(User.id == store.member.id))
+        service = _on(store, paying).service
+        event = await service.record_external_payment(
+            store.org_id,
+            "paypal",
+            _capture(order.order_number, Decimal("40.00")),
+            auto_apply=False,
+        )
+        if being_settled:
+            await service.get_payment_event(event.id, store.org_id, for_update=True)
+
+        with pytest.raises(ValueError, match="cannot be cancelled here"):
+            await _on(store, cancelling).service.cancel_order(
+                order.id,
+                store.org_id,
+                str(store.member.id),
+                notify_member=False,
+                user_id=str(store.member.id),
             )
-        await check.delete(await check.get(Organization, store.org_id))
-        await check.commit()
-        await check.close()
+    finally:
+        await cancelling.close()
+        await paying.close()
+        await _remove_store(check, store.org_id)
+
+
+@pytest.mark.usefixtures("_initialize_database")
+async def test_a_payment_that_waits_for_a_cancel_is_not_matched_to_it():
+    """The webhook read the order as open; by the time it writes, it is not."""
+    store = await _committed_store()
+    cancelling = database_manager.session_factory()
+    paying = database_manager.session_factory()
+    check = database_manager.session_factory()
+    try:
+        order = await _buy(_on(store, cancelling), store.large)
+        # The cancel holds the order's lock and has not committed yet.
+        held = await _on(store, cancelling).service.get_order(
+            order.id, store.org_id, for_update=True
+        )
+        webhook = asyncio.create_task(
+            _on(store, paying).service.record_external_payment(
+                store.org_id,
+                "paypal",
+                _capture(order.order_number, Decimal("40.00")),
+                auto_apply=False,
+            )
+        )
+        await asyncio.sleep(0.5)
+        held.status = StoreOrderStatus.CANCELLED
+        await cancelling.commit()
+
+        event = await webhook
+        assert event.status == StorePaymentEventStatus.AMBIGUOUS
+    finally:
+        await cancelling.close()
+        await paying.close()
+        await _remove_store(check, store.org_id)
