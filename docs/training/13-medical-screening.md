@@ -191,7 +191,7 @@ such as **NFPA 1582**.
 | **Description**                                                      | Instructions or notes                                                                                                                           |
 | **One-time requirement (not recurring)**                             | Tick for a screening needed only once. A new requirement starts unticked, repeating every 12 months _(2026-11-10)_                              |
 | **Frequency (months)**                                               | How often it repeats. Shown only for repeating requirements; must be at least 1                                                                 |
-| **Applies to Positions (comma-separated)**                           | Members are graded on this only if they hold one of these positions — see [Role-Based Requirements](#role-based-requirements)                   |
+| **Applies to Positions**                                             | Members are graded on this only if they hold one of these positions — see [Role-Based Requirements](#role-based-requirements)                   |
 | **Grace Period (days past expiration)**                              | How many days a member stays compliant after a screening falls due — see [Grace Period](#grace-period)                                          |
 | **Standard**                                                         | Where the requirement comes from, such as NFPA 1582 or your state's code section (up to 120 characters). Shown as a badge _(2026-12-14)_        |
 | **Required for duty**                                                | Tick when this requirement decides whether a member is cleared for duty — see [Required for Duty](#required-for-duty-2026-12-14) _(2026-12-14)_ |
@@ -256,20 +256,22 @@ such as **NFPA 1582**.
 **Applies to Positions** limits a requirement to the members who hold one of
 the positions you list.
 
-- **Leave it blank** and the requirement applies to every member, as it always
+- **Leave it empty** and the requirement applies to every member, as it always
   has.
-- **List positions**, such as `Firefighter, Apparatus Manager`, and only members
-  who hold at least one of them are graded on it. Type a position's name or its
-  slug; capital letters, spaces, hyphens and underscores do not matter, so
-  `Safety Officer` and `safety_officer` are the same position.
+- **Choose positions** from the list, one at a time, and only members who hold
+  at least one of them are graded on it. The list is your department's own
+  positions, so there is nothing to spell _(2026-12-22)_. Each one you choose
+  appears under the box; its X takes it off again.
 - A member the list leaves with **no** requirement that applies reads **Not
   applicable** on the roster, not **Compliant**: nothing is being graded.
 - **Prospects** hold no positions, so they are always graded on every active
   requirement.
-- **Check the spelling.** A position the department does not have matches
-  nobody, and saving gives no warning. A requirement listing only a misspelled
-  position is graded for no member, only for prospects. After saving, open a
-  member who should be graded on the **Compliance** tab and check it is listed.
+- **Renaming a position changes nothing here.** The requirement keeps applying
+  to the members who hold it, under its new name.
+- **A deleted position** stays on the requirement, marked _"no longer a
+  position"_. Nobody can hold it, so it counts nobody. Take it off, or choose
+  the position that replaced it; until you do, the form keeps the stored list
+  and saves your other changes.
 
 Example: a respirator fit test listed for `Firefighter` is graded for members
 who hold the Firefighter position. An administrative member who holds only the
@@ -409,20 +411,19 @@ can forecast the year's screening costs (see
 the requirement form says _"Finance uses these prices to forecast screening
 costs. Nothing is charged from them yet."_
 
-| Field                               | What it means                                                                                                                                   |
-| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Cost per visit**                  | What one visit costs, for any member no position price applies to. Leave it blank if you don't track this requirement's cost                    |
-| **Prices for particular positions** | **Add a position price** for a position whose physical costs more or less, such as Interior Firefighter. Type the position's name and its price |
-| **Billing**                         | How often the clinic bills: **Per visit**, **Monthly** or **Quarterly**. New requirements start on **Per visit**                                |
+| Field                               | What it means                                                                                                                                    |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Cost per visit**                  | What one visit costs, for any member no position price applies to. Leave it blank if you don't track this requirement's cost                     |
+| **Prices for particular positions** | **Add a position price** for a position whose physical costs more or less, such as Interior Firefighter. Choose the position and enter its price |
+| **Billing**                         | How often the clinic bills: **Per visit**, **Monthly** or **Quarterly**. New requirements start on **Per visit**                                 |
 
 - A member holding several priced positions is priced at the **highest** of
   them; everyone else at the cost per visit.
 - Enter amounts in dollars and cents, such as 125 or 125.50.
-- A position price must name a position the department has, once. A
-  misspelled one is refused on save, for example _"No position named 'Interior
-  FF'; price a position the department has."_ Renaming a position keeps its
-  price; if a position is removed, its row says it _"is no longer a position"_
-  and must be removed or retyped before the requirement can be saved.
+- Each position can be priced once: one that already has a price is left out of
+  the other rows' lists. Renaming a position keeps its price; if a position is
+  removed, its row says it _"is no longer a position"_, and the prices are not
+  saved until you remove the row or choose another position.
 - Prices belong to the requirement, never to a member's record. When a
   visit takes place, its price is copied onto that visit's **Visit cost**, so
   a later price change does not rewrite what a past visit cost. See

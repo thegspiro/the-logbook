@@ -10,6 +10,7 @@ import { useDiscardGuard } from '../../../hooks/useDiscardGuard';
 import { Plus, X } from 'lucide-react';
 import { BILLING_CADENCE_LABELS, ScreeningBillingCadence, ScreeningType, SCREENING_TYPE_LABELS } from '../types';
 import type {
+  ScreeningAppliesTo,
   ScreeningPositionCost,
   ScreeningRequirement,
   ScreeningRequirementCreate,
@@ -20,6 +21,7 @@ import { blankToNull } from '../../../utils/formValues';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { FormField } from '../../../components/ux/FormField';
 import { mapServerFieldErrors, type ServerFieldSpec } from '../../../utils/serverFieldErrors';
+import { useScreeningPositions } from '../hooks/useScreeningPositions';
 import { MAX_POSITION_COSTS, parseCost } from '../utils/screeningCost';
 
 interface ScreeningRequirementFormProps {
@@ -48,14 +50,13 @@ type RequirementField =
   | 'position_costs'
   | 'is_active';
 
-/** A position-price row as typed; the cost is parsed on save. */
+/** A position-price row; the cost is as typed and parsed on save. */
 interface PositionCostRow {
   key: number;
+  /** The chosen position's id; '' until one is chosen. */
+  positionId: string;
   position: string;
   cost: string;
-  /** The saved position's id and name, for a row loaded from the requirement. */
-  positionId?: string | undefined;
-  savedPosition?: string | undefined;
   /** The saved position no longer exists; see `position_removed`. */
   removed?: boolean | undefined;
 }
@@ -106,10 +107,9 @@ let nextRowKey = 0;
 const toRows = (costs: ScreeningPositionCost[] | undefined): PositionCostRow[] =>
   (costs ?? []).map((c) => ({
     key: nextRowKey++,
+    positionId: c.position_id || '',
     position: c.position,
     cost: c.cost,
-    positionId: c.position_id || undefined,
-    savedPosition: c.position,
     removed: c.position_removed === true,
   }));
 
@@ -125,7 +125,8 @@ export const ScreeningRequirementForm: React.FC<ScreeningRequirementFormProps> =
   // an annual physical added in a hurry never fall due. An existing
   // requirement opens as it was saved.
   const [isOneTime, setIsOneTime] = useState(requirement ? !requirement.frequency_months : false);
-  const [appliesTo, setAppliesTo] = useState(requirement?.applies_to_roles?.join(', ') ?? '');
+  const [appliesTo, setAppliesTo] = useState<ScreeningAppliesTo[]>(requirement?.applies_to_positions ?? []);
+  const { positions, loading: positionsLoading, error: positionsError } = useScreeningPositions();
   const [isActive, setIsActive] = useState(requirement?.is_active ?? true);
   const [requiredForDuty, setRequiredForDuty] = useState(requirement?.required_for_duty ?? false);
   const [standardReference, setStandardReference] = useState(requirement?.standard_reference ?? '');
@@ -149,14 +150,14 @@ export const ScreeningRequirementForm: React.FC<ScreeningRequirementFormProps> =
     description,
     frequencyMonths,
     isOneTime,
-    appliesTo,
+    appliesTo.map((p) => p.slug),
     isActive,
     gracePeriodDays,
     requiredForDuty,
     standardReference,
     standardCost,
     billingCadence,
-    positionCosts.map((row) => [row.position, row.cost]),
+    positionCosts.map((row) => [row.positionId, row.cost]),
   ]);
   const [initialSnapshot] = useState(snapshot);
   const requestClose = useDiscardGuard({ isDirty: snapshot !== initialSnapshot, onClose });
@@ -183,20 +184,21 @@ export const ScreeningRequirementForm: React.FC<ScreeningRequirementFormProps> =
     }
     const cost = parseCost(standardCost, 'Cost per visit');
     if ('error' in cost) newErrors.standard_cost = cost.error;
-    const priced = new Set<string>();
+    const gone = appliesTo.filter((p) => p.removed).map((p) => p.name);
+    if (gone.length > 0) {
+      newErrors.applies_to_roles = `No longer a position: ${gone.join(', ')}. Remove it, or choose the position that replaced it.`;
+    }
     for (const row of positionCosts) {
-      const position = row.position.trim();
-      const rowCost = parseCost(row.cost, position ? `The price for ${position}` : 'A position price');
-      if (!position) {
-        newErrors.position_costs = 'Name the position each price is for, or remove the row.';
+      const rowCost = parseCost(row.cost, row.position ? `The price for ${row.position}` : 'A position price');
+      if (!row.position) {
+        newErrors.position_costs = 'Choose the position each price is for, or remove the row.';
+      } else if (row.removed) {
+        newErrors.position_costs = `${row.position} is no longer a position. Remove its price, or choose the position it is for.`;
       } else if ('error' in rowCost) {
         newErrors.position_costs = rowCost.error;
       } else if (rowCost.value === null) {
-        newErrors.position_costs = `Enter the price for ${position}, or remove the row.`;
-      } else if (priced.has(position.toLowerCase())) {
-        newErrors.position_costs = `${position} is priced more than once.`;
+        newErrors.position_costs = `Enter the price for ${row.position}, or remove the row.`;
       }
-      priced.add(position.toLowerCase());
       if (newErrors.position_costs) break;
     }
     return newErrors;
@@ -206,13 +208,8 @@ export const ScreeningRequirementForm: React.FC<ScreeningRequirementFormProps> =
   const positionCostPayload = (): ScreeningPositionCost[] =>
     positionCosts.map((row) => {
       const parsed = parseCost(row.cost);
-      const position = row.position.trim();
       const cost = 'value' in parsed ? (parsed.value ?? '') : '';
-      // The id holds the price to its position across a rename; a retyped
-      // name is a different position, found by name.
-      return row.positionId && position === row.savedPosition
-        ? { position_id: row.positionId, position, cost }
-        : { position, cost };
+      return { position_id: row.positionId, position: row.position, cost };
     });
 
   const standardCostValue = (): string | null => {
@@ -277,10 +274,7 @@ export const ScreeningRequirementForm: React.FC<ScreeningRequirementFormProps> =
     }
     setErrors({});
     setIsSaving(true);
-    const roles = appliesTo
-      .split(',')
-      .map((r) => r.trim())
-      .filter(Boolean);
+    const roles = appliesTo.map((p) => p.slug);
 
     if (requirement) {
       // Edit path sends an explicit null for a blanked/cleared field. The
@@ -456,32 +450,75 @@ export const ScreeningRequirementForm: React.FC<ScreeningRequirementFormProps> =
             )}
           </div>
 
-          {/* Positions, by name or slug: the backend grades a member on this
-              requirement only if they hold one (medical_screening_service,
-              _applicable_requirements). The field is still stored as
-              `applies_to_roles`; renaming the column would be a breaking API
+          {/* Chosen from the department's positions, never typed: a misspelled
+              one matched nobody, and the members who owed the screening were
+              never asked for it (owner request, 2026-12-22). Saved as slugs in
+              `applies_to_roles`; renaming that column would be a breaking API
               and schema change for no gain. */}
           <FormField
-            label="Applies to Positions (comma-separated)"
+            label="Applies to Positions"
             error={errors.applies_to_roles}
             id="req-roles"
-            hint="Leave blank to apply to every member. Otherwise only members who hold one of these positions are screened for it. Applicants in the pipeline hold no positions and are always screened."
+            hint="Leave empty to apply to every member. Otherwise only members who hold one of these positions are screened for it. Applicants in the pipeline hold no positions and are always screened."
           >
             {(field) => (
-              <input
+              <select
                 {...field}
-                type="text"
-                autoComplete="off"
-                value={appliesTo}
+                value=""
+                disabled={positionsLoading || positionsError !== null}
                 onChange={(e) => {
-                  setAppliesTo(e.target.value);
+                  const chosen = positions.find((p) => p.slug === e.target.value);
+                  if (!chosen) return;
+                  setAppliesTo((prev) => [...prev, { slug: chosen.slug, name: chosen.name, removed: false }]);
                   clearError('applies_to_roles');
                 }}
-                placeholder="e.g., Firefighter, Apparatus Manager"
                 className={inputClass}
-              />
+              >
+                <option value="">
+                  {positionsLoading
+                    ? 'Loading positions…'
+                    : appliesTo.length > 0
+                      ? 'Add another position…'
+                      : 'Everyone. Choose a position to limit it…'}
+                </option>
+                {positions
+                  .filter((p) => !appliesTo.some((chosen) => chosen.slug === p.slug))
+                  .map((p) => (
+                    <option key={p.id} value={p.slug}>
+                      {p.name}
+                    </option>
+                  ))}
+              </select>
             )}
           </FormField>
+          {positionsError && (
+            <p role="alert" className="text-xs text-red-700 dark:text-red-400">
+              {positionsError} Positions can&apos;t be added until this form is reopened.
+            </p>
+          )}
+          {appliesTo.length > 0 && (
+            <ul className="flex flex-wrap gap-2" aria-label="Applies to Positions">
+              {appliesTo.map((p) => (
+                <li
+                  key={p.slug}
+                  className="bg-theme-surface-secondary text-theme-text-primary inline-flex items-center gap-1 rounded-full py-1 pr-1 pl-3 text-sm"
+                >
+                  <span className="min-w-0 break-words">{p.removed ? `${p.name} (no longer a position)` : p.name}</span>
+                  <button
+                    type="button"
+                    className="btn-icon"
+                    aria-label={`Remove ${p.name}`}
+                    onClick={() => {
+                      setAppliesTo((prev) => prev.filter((chosen) => chosen.slug !== p.slug));
+                      clearError('applies_to_roles');
+                    }}
+                  >
+                    <X className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
 
           {/* Grace Period: read by grading since 2026-11-04 (MS-16, owner
               decision 2026-11-01) — a member stays compliant this many days
@@ -586,32 +623,46 @@ export const ScreeningRequirementForm: React.FC<ScreeningRequirementFormProps> =
               >
                 {positionCosts.map((row, index) => (
                   <div key={row.key} className="flex flex-wrap items-center gap-2">
-                    {row.removed && row.position.trim() === row.savedPosition && (
+                    {row.removed && (
                       <p
                         id={`req-position-removed-${row.key}`}
                         className="w-full text-xs text-amber-800 dark:text-amber-300"
                       >
-                        {row.savedPosition} is no longer a position. Remove this price, or type the position it is for.
+                        {row.position} is no longer a position. Remove this price, or choose the position it is for.
                       </p>
                     )}
-                    <input
-                      type="text"
-                      autoComplete="off"
+                    <select
                       aria-label={`Position ${index + 1}`}
-                      aria-describedby={
-                        row.removed && row.position.trim() === row.savedPosition
-                          ? `req-position-removed-${row.key}`
-                          : undefined
-                      }
-                      value={row.position}
+                      aria-describedby={row.removed ? `req-position-removed-${row.key}` : undefined}
+                      value={row.removed ? '' : row.positionId}
+                      disabled={positionsLoading || positionsError !== null}
                       onChange={(e) => {
-                        const position = e.target.value;
-                        setPositionCosts((rows) => rows.map((r) => (r.key === row.key ? { ...r, position } : r)));
+                        const chosen = positions.find((p) => p.id === e.target.value);
+                        if (!chosen) return;
+                        setPositionCosts((rows) =>
+                          rows.map((r) =>
+                            r.key === row.key
+                              ? { ...r, positionId: chosen.id, position: chosen.name, removed: false }
+                              : r
+                          )
+                        );
                         clearError('position_costs');
                       }}
-                      placeholder="Position"
-                      className={inputClass + ' min-w-0 flex-1'}
-                    />
+                      className={inputClass + ' min-w-0 basis-full sm:flex-1 sm:basis-0'}
+                    >
+                      <option value="">{row.removed ? `${row.position} (removed)` : 'Choose a position…'}</option>
+                      {/* The saved one, until the list has loaded. */}
+                      {!row.removed && row.positionId && !positions.some((p) => p.id === row.positionId) && (
+                        <option value={row.positionId}>{row.position}</option>
+                      )}
+                      {positions
+                        .filter((p) => !positionCosts.some((r) => r.key !== row.key && r.positionId === p.id))
+                        .map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {p.name}
+                          </option>
+                        ))}
+                    </select>
                     <input
                       type="text"
                       inputMode="decimal"
@@ -648,7 +699,9 @@ export const ScreeningRequirementForm: React.FC<ScreeningRequirementFormProps> =
               {positionCosts.length < MAX_POSITION_COSTS && (
                 <button
                   type="button"
-                  onClick={() => setPositionCosts((rows) => [...rows, { key: nextRowKey++, position: '', cost: '' }])}
+                  onClick={() =>
+                    setPositionCosts((rows) => [...rows, { key: nextRowKey++, positionId: '', position: '', cost: '' }])
+                  }
                   className="text-theme-text-secondary hover:text-theme-text-primary touch:min-h-11 mt-2 inline-flex items-center gap-1 text-sm"
                 >
                   <Plus className="h-4 w-4" aria-hidden="true" />

@@ -10,6 +10,7 @@ import type {
   ScreeningRequirement,
   ScreeningRequirementCreate,
   ScreeningRequirementUpdate,
+  ScreeningPosition,
   ScreeningRecord,
   ScreeningRecordCreate,
   ScreeningRecordUpdate,
@@ -57,6 +58,13 @@ export const medicalScreeningService = {
 
   async deleteRequirement(id: string): Promise<void> {
     await api.delete(`${BASE}/requirements/${id}`);
+  },
+
+  async listPositions(): Promise<ScreeningPosition[]> {
+    const { data } = await api.get<ScreeningPosition[]>(`${BASE}/positions`);
+    // expectArray, as for the subjects: an empty picker would read as "this
+    // department has no positions".
+    return expectArray(data, 'positions');
   },
 
   // --- Records ---

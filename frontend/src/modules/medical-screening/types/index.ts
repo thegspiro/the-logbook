@@ -72,7 +72,7 @@ export const BILLING_CADENCE_LABELS: Record<ScreeningBillingCadence, string> = {
 export interface ScreeningPositionCost {
   /**
    * The position the price belongs to. Sent back on an edit so the price
-   * keeps its position after a rename; left out when the officer retypes it.
+   * keeps its position after a rename.
    */
   position_id?: string | null | undefined;
   position: string;
@@ -85,6 +85,21 @@ export interface ScreeningPositionCost {
   position_removed?: boolean | undefined;
 }
 
+/** A position a requirement can be limited to, or priced for. */
+export interface ScreeningPosition {
+  id: string;
+  name: string;
+  slug: string;
+}
+
+/** A position a requirement is limited to, named as it is named now. */
+export interface ScreeningAppliesTo {
+  slug: string;
+  name: string;
+  /** No position answers to it any more; saving with it listed is refused. */
+  removed: boolean;
+}
+
 export interface ScreeningRequirement {
   id: string;
   organization_id: string;
@@ -92,7 +107,8 @@ export interface ScreeningRequirement {
   screening_type: ScreeningType;
   description?: string | undefined;
   frequency_months?: number | undefined;
-  applies_to_roles?: string[] | undefined;
+  /** The positions it is limited to; empty or absent means everyone. */
+  applies_to_positions?: ScreeningAppliesTo[] | undefined;
   is_active: boolean;
   grace_period_days: number;
   /** Decides whether a member is cleared for duty (owner, 2026-12-14). */
@@ -115,6 +131,7 @@ export interface ScreeningRequirementCreate {
   screening_type: ScreeningType;
   description?: string | undefined;
   frequency_months?: number | undefined;
+  /** Position slugs; omitted means everyone. */
   applies_to_roles?: string[] | undefined;
   is_active?: boolean | undefined;
   grace_period_days?: number | undefined;

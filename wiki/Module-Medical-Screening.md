@@ -134,19 +134,19 @@ could not be checked." with **Check again**, instead of showing no banner.
 
 **Requirements → Add Requirement.**
 
-| Field                                  | What it does                                                                                                                                                                                         |
-| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Name, Screening Type, Description      | Type is one of Physical Exam, Medical Clearance, Drug Screening, Vision & Hearing, Fitness Assessment, Psychological Evaluation                                                                      |
-| One-time requirement (not recurring)   | Ticked: a screening on file satisfies it indefinitely                                                                                                                                                |
-| Frequency (months)                     | For a recurring requirement. A record saved without an expiration date falls due this many calendar months after it was completed                                                                    |
-| Applies to Positions (comma-separated) | Position names or slugs, case and spacing ignored. Blank: every member. Listed: only members holding one of them. **Applicants are always graded on every requirement** — they hold no positions yet |
-| Grace Period (days past expiration)    | Days past the due date that still count as compliant, read by the one deadline rule every screen uses (`screening_deadline`). Required; 0 means none. Default 30                                     |
-| Standard                               | _(2026-12-14)_ Where the requirement comes from ("NFPA 1582", a state code section), up to 120 characters. Shown as a badge on the list                                                              |
-| Required for duty                      | _(2026-12-14)_ Only requirements ticked here decide whether a member is cleared for duty. Shown as a red badge on the list. See [1a](#1a-duty-clearance-and-standards-2026-12-14)                    |
-| Cost per visit                         | What one visit costs the department, for a member no position price applies to. Optional; dollars and cents                                                                                          |
-| Prices for particular positions        | **Add a position price**: a position the department has, and its price. A member holding several is priced at the highest. A name that matches no position is refused ("No position named …")        |
-| Billing                                | **Per visit** (default), **Monthly** or **Quarterly** — how the clinic bills                                                                                                                         |
-| Active                                 | Only active requirements are graded                                                                                                                                                                  |
+| Field                                | What it does                                                                                                                                                                                            |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Name, Screening Type, Description    | Type is one of Physical Exam, Medical Clearance, Drug Screening, Vision & Hearing, Fitness Assessment, Psychological Evaluation                                                                         |
+| One-time requirement (not recurring) | Ticked: a screening on file satisfies it indefinitely                                                                                                                                                   |
+| Frequency (months)                   | For a recurring requirement. A record saved without an expiration date falls due this many calendar months after it was completed                                                                       |
+| Applies to Positions                 | Chosen from the department's positions _(2026-12-22)_. None: every member. Listed: only members holding one of them. **Applicants are always graded on every requirement** — they hold no positions yet |
+| Grace Period (days past expiration)  | Days past the due date that still count as compliant, read by the one deadline rule every screen uses (`screening_deadline`). Required; 0 means none. Default 30                                        |
+| Standard                             | _(2026-12-14)_ Where the requirement comes from ("NFPA 1582", a state code section), up to 120 characters. Shown as a badge on the list                                                                 |
+| Required for duty                    | _(2026-12-14)_ Only requirements ticked here decide whether a member is cleared for duty. Shown as a red badge on the list. See [1a](#1a-duty-clearance-and-standards-2026-12-14)                       |
+| Cost per visit                       | What one visit costs the department, for a member no position price applies to. Optional; dollars and cents                                                                                             |
+| Prices for particular positions      | **Add a position price**: a position chosen from the department's list, and its price. A member holding several is priced at the highest                                                                |
+| Billing                              | **Per visit** (default), **Monthly** or **Quarterly** — how the clinic bills                                                                                                                            |
+| Active                               | Only active requirements are graded                                                                                                                                                                     |
 
 **Deleting a requirement keeps its records.** They are unlinked from it and stay
 in each person's history.

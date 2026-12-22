@@ -33,7 +33,9 @@ from app.schemas.medical_screening import (
     DutyClearanceState,
     ExpiringScreening,
     MyComplianceSummary,
+    ScreeningAppliesTo,
     ScreeningChargeUpdate,
+    ScreeningPosition,
     ScreeningPositionCost,
     ScreeningRecordCreate,
     ScreeningRecordUpdate,
@@ -55,6 +57,54 @@ from app.utils.org_scoping import assert_in_org
 from app.utils.org_timezone import resolve_org_today
 
 _RECORD_SCAN_BATCH_SIZE = 256
+
+
+class PositionScopeError(ValueError):
+    """A position a requirement cannot be limited to.
+
+    A ``ValueError`` so any caller that handles those still does; the
+    requirement endpoints answer it as a 422 on ``applies_to_roles``.
+    """
+
+
+class _PositionLookup(NamedTuple):
+    """One department's positions, and the ways text can name them.
+
+    ``names`` and ``slugs`` go from id to value; the rest go from a spelling
+    to the ids answering to it: the exact name (case-folded), the name key and
+    the slug key (:func:`_role_key`).
+    """
+
+    names: Dict[str, str]
+    slugs: Dict[str, str]
+    by_exact: Dict[str, Set[str]]
+    by_name: Dict[str, Set[str]]
+    by_slug: Dict[str, Set[str]]
+
+    def named(self, text: str) -> Set[str]:
+        """The ids ``text`` could mean; more than one when it is ambiguous.
+
+        The name as typed beats the name with separators folded ("EMT-B" and
+        "EMT B" can both exist), and a name beats a slug: a renamed position
+        keeps its old slug, and a new position may since have taken its old
+        name.
+        """
+        key = _role_key(text)
+        return (
+            self.by_exact.get(text.strip().casefold())
+            or self.by_name.get(key)
+            or self.by_slug.get(key)
+            or set()
+        )
+
+    def scoped_to(self, stored: str) -> Set[str]:
+        """The ids one ``applies_to_roles`` entry means.
+
+        An exact slug is what the form saves and is unique in a department, so
+        it settles the question before any name is compared.
+        """
+        exact = {row_id for row_id, slug in self.slugs.items() if slug == stored}
+        return exact or self.named(stored)
 
 
 class PositionCostError(ValueError):
@@ -120,6 +170,34 @@ def _requirement_roles(requirement: ScreeningRequirement) -> Set[str]:
     if not isinstance(roles, (list, tuple)):
         return set()
     return {key for role in roles if isinstance(role, str) and (key := _role_key(role))}
+
+
+def _named_scope(
+    requirement: ScreeningRequirement, positions: _PositionLookup
+) -> List[ScreeningAppliesTo]:
+    """The positions a requirement is limited to, as they are named now.
+
+    An entry that answers to no position is kept and flagged: it is why the
+    requirement reaches fewer members than its list suggests.
+    """
+    stored = requirement.applies_to_roles
+    if not isinstance(stored, (list, tuple)):
+        return []
+    scope: Dict[str, ScreeningAppliesTo] = {}
+    for entry in stored:
+        if not isinstance(entry, str) or not _role_key(entry):
+            continue
+        matches = positions.scoped_to(entry)
+        for row_id in sorted(matches, key=lambda i: positions.names[i]):
+            slug = positions.slugs[row_id]
+            scope.setdefault(
+                slug, ScreeningAppliesTo(slug=slug, name=positions.names[row_id])
+            )
+        if not matches:
+            scope.setdefault(
+                entry, ScreeningAppliesTo(slug=entry, name=entry, removed=True)
+            )
+    return list(scope.values())
 
 
 def _applicable_requirements(
@@ -586,7 +664,8 @@ class MedicalScreeningService:
         """
         if not entries:
             return None
-        names, by_exact, by_name, by_slug = await self._position_lookup(organization_id)
+        positions = await self._position_lookup(organization_id)
+        names = positions.names
         seen: Set[str] = set()
         prices: List[PositionCost] = []
         for index, entry in enumerate(entries):
@@ -603,16 +682,8 @@ class MedicalScreeningService:
                         "this price or choose a current position.",
                     )
             else:
-                key = _role_key(entry.position)
-                # The name as typed beats the name with separators folded
-                # ("EMT-B" and "EMT B" can both exist), and a name beats a
-                # slug: a renamed position keeps its old slug,
-                # and a new position may since have taken its old name. Two
-                # positions on the same tier are a guess this refuses to make.
-                exact = entry.position.strip().casefold()
-                matches = (
-                    by_exact.get(exact) or by_name.get(key) or by_slug.get(key) or set()
-                )
+                # Two positions answering alike are a guess this refuses to make.
+                matches = positions.named(entry.position)
                 if len(matches) > 1:
                     raise PositionCostError(
                         index,
@@ -638,14 +709,52 @@ class MedicalScreeningService:
             )
         return position_costs_for_storage(prices)
 
-    async def _position_lookup(
-        self, organization_id: str
-    ) -> Tuple[
-        Dict[str, str], Dict[str, Set[str]], Dict[str, Set[str]], Dict[str, Set[str]]
-    ]:
-        """This department's positions: id to name, then the exact name
-        (case-folded), the name key and the slug key to the ids answering to
-        each."""
+    async def _settle_applies_to(
+        self, organization_id: str, entries: Optional[Sequence[str]]
+    ) -> Optional[List[str]]:
+        """The stored form of the positions a requirement is limited to.
+
+        Slugs, because a position's slug never changes: a requirement stored
+        under a name would stop applying to anyone once the position was
+        renamed, and members who owe the screening would read as compliant.
+        For the same reason an entry matching no position is refused rather
+        than stored. Raises :class:`PositionScopeError`.
+        """
+        wanted = [entry.strip() for entry in entries or [] if entry.strip()]
+        if not wanted:
+            return None
+        positions = await self._position_lookup(organization_id)
+        slugs: List[str] = []
+        for entry in wanted:
+            matches = positions.scoped_to(entry)
+            if not matches:
+                raise PositionScopeError(
+                    f"No position named {entry!r}; choose a position the "
+                    "department has."
+                )
+            if len(matches) > 1:
+                raise PositionScopeError(
+                    f"More than one position answers to {entry!r}; use the "
+                    "position's full name."
+                )
+            slug = positions.slugs[next(iter(matches))]
+            if slug not in slugs:
+                slugs.append(slug)
+        return slugs
+
+    async def list_positions(self, organization_id: str) -> List[ScreeningPosition]:
+        """The department's positions, by name, for the requirement form."""
+        rows = await self.db.execute(
+            select(Position.id, Position.name, Position.slug)
+            .where(Position.organization_id == organization_id)
+            .order_by(Position.name, Position.id)
+        )
+        return [
+            ScreeningPosition(id=str(row_id), name=name, slug=slug)
+            for row_id, name, slug in rows.all()
+        ]
+
+    async def _position_lookup(self, organization_id: str) -> _PositionLookup:
         rows = await self.db.execute(
             select(Position.id, Position.name, Position.slug).where(
                 Position.organization_id == organization_id
@@ -654,11 +763,13 @@ class MedicalScreeningService:
         # Name and slug both lead to the position, so "Interior Firefighter"
         # and "interior_ff" are one position priced twice, not two.
         names: Dict[str, str] = {}
+        slugs: Dict[str, str] = {}
         by_exact: Dict[str, Set[str]] = {}
         by_name: Dict[str, Set[str]] = {}
         by_slug: Dict[str, Set[str]] = {}
         for row_id, name, slug in rows.all():
             names[str(row_id)] = name or slug or ""
+            slugs[str(row_id)] = slug or ""
             if (name or "").strip():
                 by_exact.setdefault((name or "").strip().casefold(), set()).add(
                     str(row_id)
@@ -667,21 +778,23 @@ class MedicalScreeningService:
                 by_name.setdefault(_role_key(name or ""), set()).add(str(row_id))
             if _role_key(slug or ""):
                 by_slug.setdefault(_role_key(slug or ""), set()).add(str(row_id))
-        return names, by_exact, by_name, by_slug
+        return _PositionLookup(names, slugs, by_exact, by_name, by_slug)
 
     async def present_requirements(
         self,
         organization_id: str,
         requirements: Sequence[ScreeningRequirement],
     ) -> List[ScreeningRequirementResponse]:
-        """Requirements as the API returns them, position prices named now.
+        """Requirements as the API returns them, positions named as they are now.
 
         A stored price carries the position's name from when it was saved; a
         rename since would otherwise show the old name beside the position's
         id, and a form editing that row would be editing a different position
         from the one it shows. A price whose position is gone is flagged.
+        The positions a requirement applies to are named and flagged likewise.
         """
-        names, _, _, _ = await self._position_lookup(organization_id)
+        positions = await self._position_lookup(organization_id)
+        names = positions.names
         presented: List[ScreeningRequirementResponse] = []
         for requirement in requirements:
             response = ScreeningRequirementResponse.model_validate(requirement)
@@ -691,6 +804,7 @@ class MedicalScreeningService:
                     price.position = current
                 else:
                     price.position_removed = True
+            response.applies_to_positions = _named_scope(requirement, positions)
             presented.append(response)
         return presented
 
@@ -701,8 +815,12 @@ class MedicalScreeningService:
     ) -> ScreeningRequirement:
         """Create a new screening requirement.
 
-        Raises ``ValueError`` for a position price the department cannot use.
+        Raises ``ValueError`` for a position, or a position price, the
+        department cannot use.
         """
+        applies_to = await self._settle_applies_to(
+            organization_id, data.applies_to_roles
+        )
         position_costs = await self._settle_position_costs(
             organization_id, data.position_costs
         )
@@ -713,7 +831,7 @@ class MedicalScreeningService:
             screening_type=data.screening_type,
             description=data.description,
             frequency_months=data.frequency_months,
-            applies_to_roles=data.applies_to_roles,
+            applies_to_roles=applies_to,
             is_active=data.is_active,
             grace_period_days=data.grace_period_days,
             required_for_duty=data.required_for_duty,
@@ -746,6 +864,10 @@ class MedicalScreeningService:
             # Replaced whole, through the same check a create gets.
             updates["position_costs"] = await self._settle_position_costs(
                 organization_id, data.position_costs
+            )
+        if "applies_to_roles" in updates:
+            updates["applies_to_roles"] = await self._settle_applies_to(
+                organization_id, data.applies_to_roles
             )
         # name and screening_type are NOT NULL columns; an explicit null on
         # either used to reach db.flush() unguarded and 500 as a raw

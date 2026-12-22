@@ -101,6 +101,27 @@ class ScreeningPositionCostResponse(ScreeningPositionCost):
     position_removed: bool = False
 
 
+class ScreeningPosition(BaseModel):
+    """A position a requirement can be limited to, or priced for."""
+
+    id: str
+    name: str
+    slug: str
+
+
+class ScreeningAppliesTo(BaseModel):
+    """A position a requirement is limited to, named as it is named now.
+
+    ``removed`` marks an entry no position answers to. Nobody can hold it, so
+    it makes the requirement apply to no one; saving with it still listed is
+    refused.
+    """
+
+    slug: str
+    name: str
+    removed: bool = False
+
+
 def _cadence(value: Optional[str]) -> Optional[str]:
     return _validate_enum(value, _BILLING_CADENCES, "billing_cadence")
 
@@ -122,7 +143,9 @@ class ScreeningRequirementBase(BaseModel):
         le=INT32_MAX,
     )
     applies_to_roles: Optional[List[str]] = Field(
-        None, description="Role names this requirement applies to."
+        None,
+        description="Positions this requirement applies to, by slug or name; "
+        "stored as slugs. Null: everyone.",
     )
     is_active: bool = True
     grace_period_days: int = Field(
@@ -232,6 +255,7 @@ class ScreeningRequirementResponse(ScreeningRequirementBase, UTCResponseBase):
     created_at: datetime
     updated_at: datetime
 
+    applies_to_positions: List[ScreeningAppliesTo] = Field(default_factory=list)
     position_costs: Sequence[ScreeningPositionCostResponse] = Field(
         default_factory=list
     )

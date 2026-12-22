@@ -74,25 +74,34 @@ frontend/src/modules/medical-screening/
 
 ### `screening_requirements` Table
 
-| Column                   | Type            | Description                                                                                                                                   |
-| ------------------------ | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`                     | `String(36)`    | UUID primary key                                                                                                                              |
-| `organization_id`        | `String(36)`    | FK to organizations                                                                                                                           |
-| `name`                   | `String(200)`   | Requirement name (e.g., "Annual Physical Exam")                                                                                               |
-| `screening_type`         | `ScreeningType` | Type of screening                                                                                                                             |
-| `description`            | `Text`          | Detailed description                                                                                                                          |
-| `frequency_months`       | `Integer`       | Months between required screenings (NULL = one-time)                                                                                          |
-| `applies_to_roles`       | `JSON`          | Array of position names or slugs. A member is graded on the requirement only if they hold one; blank = everyone; prospects are always graded  |
-| `is_active`              | `Boolean`       | Whether requirement is currently enforced                                                                                                     |
-| `grace_period_days`      | `Integer`       | Days after expiration before marking non-compliant (default: 30)                                                                              |
-| `required_for_duty`      | `Boolean`       | _(2026-12-14)_ Decides duty clearance. NOT NULL, server default false, so existing rows are unmarked                                          |
-| `standard_reference`     | `String(120)`   | _(2026-12-14)_ Where the requirement comes from ("NFPA 1582", a state code section). Nullable                                                 |
-| `standard_component_key` | `String(64)`    | _(2026-12-14)_ The library component it was adopted from. Unique per organization (`uq_screening_req_org_component`); NULL for hand-made rows |
-| `standard_cost`          | `Numeric(10,2)` | _(2026-12-17)_ Price of one visit for a member no position price applies to; 0 to 99,999,999.99. Nullable (unpriced)                          |
-| `position_costs`         | `JSON`          | _(2026-12-17)_ `[{"position_id", "position", "cost": "125.00"}]`, at most 50; written by `app/services/screening_costs.py`, read defensively  |
-| `billing_cadence`        | enum            | _(2026-12-17)_ `per_visit`, `monthly` or `quarterly`. NOT NULL, server default `per_visit`                                                    |
-| `created_at`             | `DateTime`      | Creation timestamp                                                                                                                            |
-| `updated_at`             | `DateTime`      | Last update timestamp                                                                                                                         |
+| Column                   | Type            | Description                                                                                                                                     |
+| ------------------------ | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                     | `String(36)`    | UUID primary key                                                                                                                                |
+| `organization_id`        | `String(36)`    | FK to organizations                                                                                                                             |
+| `name`                   | `String(200)`   | Requirement name (e.g., "Annual Physical Exam")                                                                                                 |
+| `screening_type`         | `ScreeningType` | Type of screening                                                                                                                               |
+| `description`            | `Text`          | Detailed description                                                                                                                            |
+| `frequency_months`       | `Integer`       | Months between required screenings (NULL = one-time)                                                                                            |
+| `applies_to_roles`       | `JSON`          | Array of position slugs (see below). A member is graded on the requirement only if they hold one; blank = everyone; prospects are always graded |
+| `is_active`              | `Boolean`       | Whether requirement is currently enforced                                                                                                       |
+| `grace_period_days`      | `Integer`       | Days after expiration before marking non-compliant (default: 30)                                                                                |
+| `required_for_duty`      | `Boolean`       | _(2026-12-14)_ Decides duty clearance. NOT NULL, server default false, so existing rows are unmarked                                            |
+| `standard_reference`     | `String(120)`   | _(2026-12-14)_ Where the requirement comes from ("NFPA 1582", a state code section). Nullable                                                   |
+| `standard_component_key` | `String(64)`    | _(2026-12-14)_ The library component it was adopted from. Unique per organization (`uq_screening_req_org_component`); NULL for hand-made rows   |
+| `standard_cost`          | `Numeric(10,2)` | _(2026-12-17)_ Price of one visit for a member no position price applies to; 0 to 99,999,999.99. Nullable (unpriced)                            |
+| `position_costs`         | `JSON`          | _(2026-12-17)_ `[{"position_id", "position", "cost": "125.00"}]`, at most 50; written by `app/services/screening_costs.py`, read defensively    |
+| `billing_cadence`        | enum            | _(2026-12-17)_ `per_visit`, `monthly` or `quarterly`. NOT NULL, server default `per_visit`                                                      |
+| `created_at`             | `DateTime`      | Creation timestamp                                                                                                                              |
+| `updated_at`             | `DateTime`      | Last update timestamp                                                                                                                           |
+
+**`applies_to_roles`** _(2026-12-22)_ is written by
+`MedicalScreeningService._settle_applies_to`. A create or update may name a
+position by slug or by name; the slug is what is stored, because it never
+changes, so renaming a position does not drop its members from the requirement.
+An entry no position of the caller's organization answers to, or that two
+answer to, is a 422 on `applies_to_roles`. Grading also still matches a stored
+name. Responses add `applies_to_positions`, `[{"slug", "name", "removed"}]`:
+the current names, with `removed` true for an entry no position answers to.
 
 ### Screening costs _(2026-12-17)_
 
@@ -304,6 +313,7 @@ requirement is ciphertext (MS-18), and a plaintext copy here would undo it.
 | `GET`    | `/api/v1/medical-screening/records/{id}`        | `medical_screening.view`   | Get single record                                                                                                                  |
 | `POST`   | `/api/v1/medical-screening/records`             | `medical_screening.manage` | Create record — exactly one of `user_id` / `prospect_id` (422 otherwise)                                                           |
 | `GET`    | `/api/v1/medical-screening/subjects`            | `medical_screening.manage` | Members and open prospects a record can be filed against (Add Record picker)                                                       |
+| `GET`    | `/api/v1/medical-screening/positions`           | `medical_screening.manage` | The department's positions (id, name, slug) for the requirement form                                                               |
 | `PUT`    | `/api/v1/medical-screening/records/{id}`        | `medical_screening.manage` | Update record (sets `reviewed_by`, `reviewed_at`)                                                                                  |
 | `DELETE` | `/api/v1/medical-screening/records/{id}`        | `medical_screening.manage` | Delete record                                                                                                                      |
 | `GET`    | `/api/v1/medical-screening/records/{id}/charge` | `medical_screening.manage` | _(2026-12-18)_ The visit's charge, or null. Audited (`medical_screening.charge_viewed`)                                            |
@@ -423,7 +433,7 @@ Create/edit form with:
 - Frequency (months) — a new requirement starts recurring every 12 months
   with **One-time requirement (not recurring)** unticked _(2026-11-10,
   W71b-5)_; an existing one opens as saved
-- Role applicability selector
+- **Applies to Positions** and each position price are chosen from the department's positions (`useScreeningPositions`, _2026-12-22_)
 - Grace period configuration
 - **Standard** (`standard_reference`, cleared with `blankToNull` on update) and **Required for duty** _(2026-12-14)_
 - **Cost** _(2026-12-17)_: **Cost per visit**, **Prices for particular positions** (**Add a position price**) and **Billing**. A blank cost is omitted on create and sent as `null` on edit; costs are sent as decimal strings (`utils/screeningCost.ts` `parseCost`). The note reads "Finance uses these prices to forecast screening costs. Nothing is charged from them yet." The list shows `costSummary`, e.g. "Cost: $150.00 per visit, Interior Firefighter $425.50. Billed quarterly."

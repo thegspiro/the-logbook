@@ -166,9 +166,9 @@ this episode names them and moves on.]**
 
 ### WHO IT APPLIES TO (0:55 – 1:20)
 
-**[SCREEN: Applies to Positions (comma-separated). Type "Firefighter, Apparatus Manager".]**
+**[SCREEN: Applies to Positions. Choose Firefighter from the list, then EMT.]**
 
-> "Applies to Positions decides who's on the hook. Leave it blank, and it's everybody, including the member who only does the books. List the positions, and only people who hold one of them are counted. Check your spelling. If you type a position you don't have, it matches nobody, and nothing warns you."
+> "Applies to Positions decides who's on the hook. Leave it empty, and it's everybody, including the member who only does the books. Choose positions from the list, and only people who hold one of them are counted. The list is your own department's positions. If you rename one later, the requirement still follows the people who hold it."
 
 ### THE GRACE PERIOD (1:20 – 1:40)
 
@@ -503,7 +503,7 @@ applicant holds no position. Shorts 8DY and 8EM show the applicant's side.]**
 
 > "Your treasurer has to plan for physicals, and you're the one who knows what they cost. On the requirement, scroll to Cost, and enter what one visit runs."
 
-**[SCREEN: Add a position price: Interior Firefighter, 425.50. Billing: Quarterly.]**
+**[SCREEN: Add a position price: choose Firefighter from the list, 425.50. Billing: Quarterly.]**
 
 > "If some positions need a bigger exam, add a price for each of those. Someone who holds two of them is counted at the higher one. Then say how the clinic bills you: every visit, every month, or every quarter."
 

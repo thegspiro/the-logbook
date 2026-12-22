@@ -40,6 +40,7 @@ from app.schemas.medical_screening import (
     ScreeningChargeUpdate,
     ScreeningInfoPageResponse,
     ScreeningInfoPageUpdate,
+    ScreeningPosition,
     ScreeningRecordCreate,
     ScreeningRecordResponse,
     ScreeningRecordUpdate,
@@ -56,6 +57,7 @@ from app.schemas.medical_screening import (
 from app.services.medical_screening_service import (
     MedicalScreeningService,
     PositionCostError,
+    PositionScopeError,
 )
 from app.services.screening_info_page_service import ScreeningInfoPageService
 from app.services.screening_member_view import get_member_view, set_member_view
@@ -83,6 +85,18 @@ def _position_cost_refusal(exc: PositionCostError) -> RequestValidationError:
         [
             {
                 "loc": ("body", "position_costs", exc.index, "position"),
+                "msg": str(exc),
+                "type": "value_error",
+            }
+        ]
+    )
+
+
+def _position_scope_refusal(exc: PositionScopeError) -> RequestValidationError:
+    return RequestValidationError(
+        [
+            {
+                "loc": ("body", "applies_to_roles"),
                 "msg": str(exc),
                 "type": "value_error",
             }
@@ -221,6 +235,8 @@ async def create_requirement(
         )
     except PositionCostError as exc:
         raise _position_cost_refusal(exc) from exc
+    except PositionScopeError as exc:
+        raise _position_scope_refusal(exc) from exc
     except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -260,6 +276,8 @@ async def update_requirement(
         )
     except PositionCostError as exc:
         raise _position_cost_refusal(exc) from exc
+    except PositionScopeError as exc:
+        raise _position_scope_refusal(exc) from exc
     except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -375,6 +393,25 @@ async def list_records(
         },
     )
     return [_record_response(record, narrative) for record in records]
+
+
+@router.get(
+    "/positions",
+    response_model=List[ScreeningPosition],
+)
+async def list_positions(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("medical_screening.manage")),
+):
+    """The department's positions, for limiting or pricing a requirement.
+
+    Names only. Served here rather than through ``/roles`` because that list
+    needs positions.view, which whoever runs physicals need not hold.
+
+    **Requires permission: medical_screening.manage**
+    """
+    service = MedicalScreeningService(db)
+    return await service.list_positions(current_user.organization_id)
 
 
 @router.get(

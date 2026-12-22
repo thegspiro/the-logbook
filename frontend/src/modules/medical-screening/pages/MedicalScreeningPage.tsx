@@ -365,8 +365,10 @@ export const MedicalScreeningPage: React.FC = () => {
                       {req.frequency_months
                         ? ` — Every ${req.frequency_months} month${req.frequency_months === 1 ? '' : 's'}`
                         : ' — One-time'}
-                      {req.applies_to_roles && req.applies_to_roles.length > 0
-                        ? ` — ${req.applies_to_roles.join(', ')}`
+                      {req.applies_to_positions?.length
+                        ? ` — ${req.applies_to_positions
+                            .map((p) => (p.removed ? `${p.name} (no longer a position)` : p.name))
+                            .join(', ')}`
                         : ''}
                     </p>
                     {req.description && <p className="text-theme-text-muted mt-1 text-xs">{req.description}</p>}
