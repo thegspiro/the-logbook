@@ -74,14 +74,16 @@ _SEAL_REQUESTED = "audit_seal_requested"
 #: leave them out for everyone else.
 AUDIT_EVENT_SEAT_CLEARANCE_OVERRIDE = "shift_seat_clearance_override"
 #: Screening-invoice entries that name the members whose visits a response
-#: showed: who had a screening, by date. ``audit.view`` holders such as board
-#: members may hold neither permission the invoice screens need.
+#: showed (who had a screening, by date), or carry a clinic bill's details.
+#: ``audit.view`` holders such as board members may hold neither permission
+#: the invoice screens need.
 SCREENING_INVOICE_SUBJECT_EVENT_TYPES = frozenset(
     {
         "finance.screening_invoice_visits_viewed",
         "finance.screening_invoice_viewed",
         "finance.screening_invoice_updated",
         "finance.screening_invoice_visits_set",
+        "finance.screening_invoice_deleted",
     }
 )
 MEDICAL_AUDIT_EVENT_TYPES = frozenset(

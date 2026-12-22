@@ -654,6 +654,7 @@ class TestTheEndpoints:
             "paid_on": None,
         }
         assert "Corrected" not in str(logged)
+        assert "finance.screening_invoice_deleted" in MEDICAL_AUDIT_EVENT_TYPES
 
     async def test_another_departments_invoice_is_a_404(self, db_session):
         org, other = await _org(db_session), await _org(db_session)
