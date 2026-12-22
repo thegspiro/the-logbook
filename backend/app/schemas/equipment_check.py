@@ -245,6 +245,9 @@ class CheckTemplateItemResponse(UTCResponseBase):
     # for a position that may hold three, and there is no way to tell whether
     # what is in the bag is what the record says.
     lots_aboard: List["DeployedLot"] = []
+    # On a checklist trucks share: some truck has its own date recorded here,
+    # so the line needs none of its own to be published.
+    dated_per_truck: bool = False
     has_expiration: bool
     expiration_date: Optional[date] = None
     expiration_warning_days: int

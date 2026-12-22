@@ -41,7 +41,7 @@ SCHEMA = (
     "CREATE TABLE apparatus (id TEXT PRIMARY KEY, organization_id TEXT, "
     "has_deficiency INTEGER DEFAULT 0, deficiency_since TEXT)",
     "CREATE TABLE shift_equipment_checks (id TEXT PRIMARY KEY, organization_id TEXT, "
-    "apparatus_id TEXT, checked_at TEXT, overall_status TEXT, "
+    "apparatus_id TEXT, checked_at TEXT, updated_at TEXT, overall_status TEXT, "
     "total_items INTEGER, completed_items INTEGER, failed_items INTEGER)",
     "CREATE TABLE votes (id TEXT PRIMARY KEY, candidate_id TEXT)",
     "CREATE TABLE shift_equipment_check_items (id TEXT PRIMARY KEY, check_id TEXT, "
@@ -244,9 +244,11 @@ class TestCheckResults:
         [
             # The passing completion wrote the summary last.
             (("pass", 2, 2, 0), ("fail", "pass"), ("fail", 2, 2, 1)),
-            (("fail", 2, 2, 2), ("fail", "fail"), ("fail", 2, 2, 1)),
-            # A line nobody answered still leaves the check unfinished.
-            (("incomplete", 3, 2, 0), ("fail", "pass"), ("incomplete", 3, 2, 1)),
+            # Not a pass, so nothing hides the fault, and the count stays as
+            # the crew's completion stored it.
+            (("fail", 2, 2, 2), ("fail", "fail"), ("fail", 2, 2, 2)),
+            (("fail", 3, 3, 1), ("pass", "pass"), ("fail", 3, 3, 1)),
+            (("incomplete", 3, 2, 0), ("fail", "pass"), ("incomplete", 3, 2, 0)),
             # A total counted while both answers were there does not make a
             # finished check unfinished.
             (("pass", 3, 3, 0), ("pass", "pass"), ("pass", 3, 3, 0)),
@@ -318,9 +320,13 @@ class TestCheckResults:
     @pytest.mark.parametrize(
         ("later", "flagged"),
         [
-            (None, (1, "2026-01-02 08:00")),
-            ("incomplete", (1, "2026-01-02 08:00")),
-            ("pass", (0, None)),
+            (None, (1, "2026-01-05 08:00")),
+            (("incomplete", "2026-01-06 08:00"), (1, "2026-01-05 08:00")),
+            (("pass", "2026-01-06 08:00"), (0, None)),
+            # Started later, but finished first.
+            (("pass", "2026-01-03 09:00"), (1, "2026-01-05 08:00")),
+            # Never edited, so it was finished when it was filed.
+            (("pass", None), (1, "2026-01-05 08:00")),
         ],
     )
     def test_a_fault_kept_on_the_latest_check_flags_the_apparatus(
@@ -328,10 +334,12 @@ class TestCheckResults:
     ):
         """The passing completion cleared the flag. A newer verdict stands."""
         _add(db, "apparatus", id="e1", organization_id="o1")
-        checks = [("c1", "2026-01-02 08:00", "pass")]
+        # A draft begun on the 2nd and finished on the 5th.
+        checks = [("c1", "2026-01-02 08:00", "2026-01-05 08:00", "pass")]
         if later:
-            checks.append(("c2", "2026-01-03 08:00", later))
-        for check_id, checked_at, status in checks:
+            status, finished = later
+            checks.append(("c2", "2026-01-03 08:00", finished, status))
+        for check_id, checked_at, updated_at, status in checks:
             _add(
                 db,
                 "shift_equipment_checks",
@@ -339,6 +347,7 @@ class TestCheckResults:
                 organization_id="o1",
                 apparatus_id="e1",
                 checked_at=checked_at,
+                updated_at=updated_at,
                 overall_status=status,
                 total_items=1,
                 completed_items=1,

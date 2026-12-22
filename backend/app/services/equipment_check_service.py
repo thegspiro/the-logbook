@@ -318,11 +318,13 @@ class EquipmentCheckService:
                 # A linked line is exempt: its dates come from the lots the
                 # inventory swap puts aboard, not from this column. So is a
                 # line with a dated lot aboard, because that is the date the
-                # form reads first.
+                # form reads first, and a shared checklist's line that a truck
+                # has dated, because no one date is right for all of them.
                 if (
                     check_type in ("expiry", "date_lot")
                     and value(item, "expiration_date") is None
                     and not value(item, "inventory_item_id")
+                    and not value(item, "dated_per_truck", False)
                     and not any(
                         value(lot, "expiration_date")
                         for lot in (value(item, "deployed_lots", []) or [])
@@ -391,8 +393,14 @@ class EquipmentCheckService:
             # response read the raw relationship: the crew needs them in the
             # order they should be drawn from, and a schema field bound to the
             # ORM collection could not carry the expired flag.
+            dated: Set[str] = set()
+            if not template.apparatus_id and items:
+                dated = await TruckStockService(self.db).dated_items(
+                    organization_id, [str(item.id) for item in items]
+                )
             for item in items:
                 item.lots_aboard = self._deployed_lot_payload(item, today)
+                item.dated_per_truck = str(item.id) in dated
             if not template.apparatus_id:
                 await self._show_one_truck(items, organization_id, apparatus_id, today)
         return template
@@ -609,12 +617,22 @@ class EquipmentCheckService:
         await self._record_occasions(organization_id)
         before = template.apparatus_id
         after = data.get("apparatus_id", before) or None
-        if bool(before) != bool(after):
-            await TruckStockService(self.db).move_with_checklist(
+        # From one truck to another is both moves: the stock on the checklist
+        # is what the first truck carries, and it stays with that truck.
+        stock = TruckStockService(self.db)
+        if before and before != after:
+            await stock.move_with_checklist(
                 organization_id,
                 str(template.id),
-                shared=after is None,
-                apparatus_id=str(before or after),
+                shared=True,
+                apparatus_id=str(before),
+            )
+        if after and before != after:
+            await stock.move_with_checklist(
+                organization_id,
+                str(template.id),
+                shared=False,
+                apparatus_id=str(after),
             )
         apply_updates(template, data, skip=self.PROTECTED_FIELDS)
         await self.db.flush()
@@ -2180,6 +2198,14 @@ class EquipmentCheckService:
             )
             if expiration is not None:
                 observation_passes = expiration >= today
+            elif (
+                status == "pass"
+                and EquipmentCheckService._takes_crew_replacement_date(template_item)
+            ):
+                raise ValueError(
+                    f'"{template_item.name}" has no expiration date on record for '
+                    "this apparatus. Enter the date printed on the unit."
+                )
 
         # One direction only. A measurement can refute a "pass" — a cylinder
         # reading below the minimum is not a serviceable cylinder, whatever
