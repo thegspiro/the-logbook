@@ -91,7 +91,7 @@ from app.models.attendance_waiver import (
     AttendanceWaiverRequest,
     AttendanceWaiverRequestAction,
 )
-from app.models.election import Election
+from app.models.election import Election, SavedBallotTemplate
 from app.models.event import EventRSVP
 from app.models.forms import FormSubmission
 from app.models.inventory import MemberSizePreferences
@@ -567,12 +567,17 @@ class MemberAnonymizationService:
         record of the vote. A statement an officer has since reworded cannot be
         told apart from their own text, so then the whole description goes.
 
-        Every election in the organization is read, not only the one that was
-        voted on: cloning an election or running it off copies the text and
-        leaves the package link behind.
+        Cloning an election and saving a ballot as a template both copy the
+        question without its package link, and a ballot loaded from a template
+        gives it a new id too. So a copy is known by the question's id, or by
+        its title, which names the applicant, together with the statement. The
+        statement alone is not enough: two applicants can be recommended in
+        the same words.
         """
-        config = package.package_config
-        statement = config.get("ballot_statement") if isinstance(config, dict) else None
+        config = (
+            package.package_config if isinstance(package.package_config, dict) else {}
+        )
+        statement = config.get("ballot_statement")
         if not statement:
             return
         elections = await self.db.execute(
@@ -583,16 +588,39 @@ class MemberAnonymizationService:
             )
             .with_for_update()
         )
-        for election in elections.scalars().all():
-            items = copy.deepcopy(election.ballot_items or [])
+        templates = await self.db.execute(
+            select(SavedBallotTemplate)
+            .where(SavedBallotTemplate.organization_id == organization_id)
+            .with_for_update()
+        )
+        ballots: list[Election | SavedBallotTemplate] = [
+            *elections.scalars().all(),
+            *templates.scalars().all(),
+        ]
+
+        def is_original(item: dict[str, Any]) -> bool:
+            return item.get("prospect_package_id") == package.id or item.get(
+                "id"
+            ) == config.get("ballot_item_id")
+
+        titles = {
+            item.get("title")
+            for ballot in ballots
+            for item in ballot.ballot_items or []
+            if is_original(item)
+        }
+        for ballot in ballots:
+            items = copy.deepcopy(ballot.ballot_items or [])
             for item in items:
                 text = item.get("description") or ""
-                if statement in text:
+                if statement in text and (
+                    is_original(item) or item.get("title") in titles
+                ):
                     item["description"] = text.replace(statement, "").strip() or None
-                elif item.get("prospect_package_id") == package.id:
+                elif is_original(item):
                     item["description"] = None
-            if items != election.ballot_items:
-                election.ballot_items = items
+            if items != ballot.ballot_items:
+                ballot.ballot_items = items
 
     async def _scrub_prospect(self, user: User, token: str) -> dict[str, int]:
         """Scrub the applicant-era copy of the member's PII."""

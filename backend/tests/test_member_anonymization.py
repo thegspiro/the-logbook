@@ -11,7 +11,7 @@ from fastapi import HTTPException
 from sqlalchemy import insert, select
 
 from app.api.v1.endpoints import users as users_endpoint
-from app.models.election import Election, ElectionStatus
+from app.models.election import Election, ElectionStatus, SavedBallotTemplate
 from app.models.forms import Form, FormSubmission
 from app.models.inventory import MemberSizePreferences
 from app.models.medical_screening import ScreeningRecord, ScreeningType
@@ -375,7 +375,8 @@ class TestAnonymizeMember:
         assert "ballot_statement" not in package.package_config
 
     async def test_clears_the_statement_from_copies_of_the_election(self, db_session):
-        """Cloning an election copies its questions without the package link."""
+        """A clone or a saved template copies the question without its package
+        link, and a ballot loaded from a template gives it a new id as well."""
         org = await _make_org(db_session)
         other_org = await _make_org(db_session, name="Other FD")
         user = await _make_departed_member(db_session, org)
@@ -400,30 +401,57 @@ class TestAnonymizeMember:
                 ballot_items=items,
             )
 
+        question = {
+            "id": "pkg_pat",
+            "title": "Approve Pat Firefighter for Regular Membership",
+            "description": statement,
+        }
+        cleared = {**question, "description": None}
+        # Another applicant recommended in the same words.
+        someone_else = {
+            "id": "pkg_kim",
+            "title": "Approve Kim Ortiz for Regular Membership",
+            "description": statement,
+        }
+        reloaded = {**question, "id": "from_template"}
         voted = election(org, [])
-        budget = {"id": "budget", "title": "Budget", "description": "For 2027"}
-        copied = {"id": "copy", "title": "Approve Pat", "description": statement}
-        clone = election(org, [budget, copied])
-        elsewhere = election(other_org, [copied])
-        db_session.add_all([prospect, voted, clone, elsewhere])
-        await db_session.flush()
-        db_session.add(
-            ProspectElectionPackage(
-                prospect_id=prospect.id,
-                status="elected",
-                election_id=voted.id,
-                package_config={"ballot_statement": statement},
-            )
+        clone = election(org, [someone_else, question, reloaded])
+        elsewhere = election(other_org, [question])
+        template = SavedBallotTemplate(
+            organization_id=org.id,
+            name="Membership night",
+            name_key=uuid.uuid4().hex,
+            ballot_items=[someone_else, question],
         )
+        db_session.add_all([prospect, voted, clone, elsewhere, template])
+        await db_session.flush()
+        package = ProspectElectionPackage(
+            prospect_id=prospect.id,
+            status="elected",
+            election_id=voted.id,
+            package_config={
+                "ballot_statement": statement,
+                "ballot_item_id": "pkg_pat",
+            },
+        )
+        db_session.add(package)
+        await db_session.flush()
+        voted.ballot_items = [{**question, "prospect_package_id": package.id}]
         await db_session.flush()
 
         await MemberAnonymizationService(db_session).anonymize_member(user)
         await db_session.flush()
-        await db_session.refresh(clone)
-        await db_session.refresh(elsewhere)
+        for row in (voted, clone, elsewhere, template):
+            await db_session.refresh(row)
 
-        assert clone.ballot_items == [budget, {**copied, "description": None}]
-        assert elsewhere.ballot_items == [copied]
+        assert voted.ballot_items == [{**cleared, "prospect_package_id": package.id}]
+        assert clone.ballot_items == [
+            someone_else,
+            cleared,
+            {**reloaded, "description": None},
+        ]
+        assert elsewhere.ballot_items == [question]
+        assert template.ballot_items == [someone_else, cleared]
 
     async def test_scrubs_applicant_screening_and_source_form(self, db_session):
         org = await _make_org(db_session)
