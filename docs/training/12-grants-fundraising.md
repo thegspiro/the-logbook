@@ -159,20 +159,22 @@ Retiring one keeps it under **Show retired**; it is not added back.
 
 **Required Permission:** Manage fundraising
 
-1. Select **Add Opportunity**.
+1. Select **Add Opportunity**. The form is titled **Add Grant Opportunity**.
 2. Enter the **Program name** — the only required field. As you know them, add
-   the agency or funder, category, federal program code, description, eligible
-   uses and who is eligible.
-3. Enter the typical award range (smallest and largest). Tick **The department
-   must contribute a local match** to give the match percentage and a note about
-   it.
+   the agency or funder, category (it starts on **Other**), federal program
+   code, description, eligible uses and who is eligible.
+3. Enter the typical award range (smallest and largest). The largest cannot be
+   below the smallest: the form marks it and adds nothing until it is fixed.
+   Tick **The department must contribute a local match** to give the match
+   percentage and a note about it.
 4. Choose the **Deadline**: **Fixed date** (the date is then required),
    **Recurring (each cycle)** (enter the next deadline if known), **Rolling —
    no deadline** (no date), or leave it on **Not known**.
 5. Add the application and program-information links (they must start with http
    or https) and any notes.
-6. Select **Add opportunity**. You return to the library, where the new program
-   is listed.
+6. Select **Add opportunity**. "Opportunity added" shows and you return to the
+   library, where the new program is listed. The library is sorted by
+   deadline, earliest date first; programs with no date come last.
 
 The form has no place for a required-documents list, tags or a recurring
 schedule.

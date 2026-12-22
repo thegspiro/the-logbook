@@ -4032,6 +4032,16 @@
       "heading": "## Raising and approving a request"
     }
   ],
+  "8ij-grant-opportunity": [
+    {
+      "file": "docs/training/12-grants-fundraising.md",
+      "heading": "### Adding an Opportunity"
+    },
+    {
+      "file": "wiki/Module-Grants-Fundraising.md",
+      "heading": "## Key Features"
+    }
+  ],
   "8ik-void-check": [
     {
       "file": "docs/training/11-finance.md",

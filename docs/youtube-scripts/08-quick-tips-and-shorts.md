@@ -16845,6 +16845,109 @@ length rule and `issue_check`'s requester, status and budget checks. Names
 and amounts are invented. Narration scored 1.00 on every line; the short
 runs 48 seconds with the end card.]**
 
+---
+
+## SHORT 8IJ: Adding a Grant Opportunity
+
+**Length:** 52 seconds
+**Extracted From:** Standalone (the handbook's "Adding an Opportunity", Grants &
+Fundraising)
+**Audience:** Fundraising managers, officers who chase grants
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, Grants & Fundraising → **Grant Opportunities**
+("Browse grant programs and start an application"), the four programs every
+department starts with. Tap **Add Opportunity**.]**
+
+> "A state grant missing from your library? On Grant Opportunities, tap Add
+> Opportunity."
+
+**[0:05 — SCREEN: **Add Grant Opportunity**. **Program name** "Northvale Fire
+Equipment Grant", **Agency or funder** "Northvale State Fire Marshal";
+**Category** changed from **Other** to **Equipment**.]**
+
+> "Type the program name, the only required field, and the funder. Then set
+> the category to Equipment."
+
+**[0:11 — SCREEN: **Who is eligible**: "Volunteer departments serving under
+25,000 residents."]**
+
+> "Under Who is eligible, note which departments can apply."
+
+**[0:15 — SCREEN: **Smallest typical award** 5000, **Largest typical award**
+500; **Add opportunity**; the notice "Fix the fields marked below." and, under
+the largest, "The largest award cannot be below the smallest."]**
+
+> "Enter the award range, with the largest typed as $500 by mistake. Tap Add
+> opportunity, and the form refuses a largest award below the smallest."
+
+**[0:25 — SCREEN: The notice closed; the largest corrected to 50000.
+**Deadline** changed from **Not known** to **Fixed date**, **Deadline date**
+about seven weeks out, **Application link**
+`https://firegrants.example.org/apply`; **Add opportunity**.]**
+
+> "Correct it to $50,000, choose a fixed deadline, paste the application link,
+> and tap Add opportunity."
+
+**[0:37 — SCREEN: The toast "Opportunity added"; back on the library, the new
+program is the first card: **Equipment**, "$5,000 - $50,000" and its
+deadline date.]**
+
+> "Opportunity added. It's listed first, by deadline, with its award range and
+> due date."
+
+**[0:43 — SCREEN: Tap **Details** on the card: **Eligibility Criteria** and
+**Application Website**.]**
+
+> "Tap Details to see who is eligible and the link to apply."
+
+**Production:** new footage, on a phone, as an officer holding
+**fundraising.view** and **fundraising.manage**. The list is
+`GrantOpportunitiesPage.tsx`, whose **Add Opportunity** is shown only with
+**fundraising.manage**; the form is `GrantOpportunityFormPage.tsx` at
+`/grants/opportunities/new`, which needs the same permission, as does `POST
+/grants`. Program name is the only required field; Category starts on Other
+and Deadline on Not known. `validateOpportunity` refuses a largest award below
+the smallest, an amount below zero, a match outside 0–100 and a fixed deadline
+with no date, in the browser, before anything is sent; blank optional fields
+are left out of the body. `GrantOpportunityCreate` checks the lengths, the
+amount bounds, the category and deadline lists and that both links are
+absolute http or https addresses. `GrantService.list_opportunities` sorts by
+deadline date, earliest first with undated programs last, then by id, so a
+dated program goes above the four seeded ones (recurring, no date).
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8ij-grant-opportunity`). The
+library opens on the four seeded programs (AFG, SAFER, FP&S, Firehouse Subs),
+each "Varies" and "Recurring deadline". The error notice stays until it is
+closed (error toasts have no time limit), so it is closed with its × before
+the fix; the fix retypes the largest as 50000. Federal program code,
+description, eligible uses, the local match, the program-information link and
+notes are left alone; the planned note was dropped to keep the short under a
+minute. The deadline is 52 days after the capture day, so the card shows the
+date itself rather than a days-left count. Asserted: the nine category
+options and the Other default, the four deadline options and the Not known
+default, the required marks on Program name and (once Fixed date is chosen)
+Deadline date; the refusal text and no write after the refused tap; exactly
+one write, `POST /grants` with the body `{name: "Northvale Fire Equipment
+Grant", agency: "Northvale State Fire Marshal", category: "equipment",
+eligibilityCriteria: "Volunteer departments serving under 25,000 residents.",
+typicalAwardMin: "5000", typicalAwardMax: "50000", matchRequired: false,
+deadlineType: "fixed", deadlineDate: <the date>, applicationUrl:
+"https://firegrants.example.org/apply"}`; the new card first, with its
+agency, Equipment, $5,000 - $50,000 and the date; Details' eligibility text
+and the link's address; no GET is left unmocked. The stand-in server applies
+`GrantOpportunityCreate`'s limits and link check, the model's defaults, the
+list's order and its active, category and search filters. The award-range
+and fixed-date checks are the form's alone: `POST /grants` accepts a largest
+award below the smallest, and a fixed deadline with no date. The handbook's
+"Adding an Opportunity" did not give the form's title, the Other default, the
+award-range check or the list's order; it was corrected with this short. The
+program, funder and state are invented. Narration scored 1.00 on six lines
+and 0.92 on the last (the line check heard "Tap" as "Attack"; the full-render
+transcript heard it right); the short runs 52 seconds with the end card.]**
+
+---
+
 ## SHORT 8IK: Voiding an Issued Check
 
 **Length:** 49 seconds

@@ -381,6 +381,7 @@ services.
 | 8ig | Creating a Budget Line                                                                 | Standalone    |
 | 8ih | Creating a Budget Category                                                             | Standalone    |
 | 8ii | Issuing a Check                                                                        | Standalone    |
+| 8ij | Adding a Grant Opportunity                                                             | Standalone    |
 | 8ik | Voiding an Issued Check                                                                | Standalone    |
 | 15a | Your Skills Test Results Are on My Training Now                                        | Script 15     |
 | 15b | Void, Cancel, Delete — Which One?                                                      | Script 15     |
