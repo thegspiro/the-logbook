@@ -3982,6 +3982,16 @@
       "heading": "## Pages"
     }
   ],
+  "8ie-create-campaign": [
+    {
+      "file": "docs/training/12-grants-fundraising.md",
+      "heading": "### Creating a Campaign"
+    },
+    {
+      "file": "wiki/Module-Grants-Fundraising.md",
+      "heading": "### Enums"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

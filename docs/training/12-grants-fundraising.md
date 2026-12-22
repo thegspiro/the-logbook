@@ -622,16 +622,23 @@ each goal. Filter by status or type.
 1. Select **Grants & Fundraising → Campaigns**, then **New Campaign**.
 2. Fill in:
    - **Name** (required) — for example, "2026 Annual Fund Drive"
-   - **Description** — the campaign's purpose and story
-   - **Campaign Type** — General, Equipment, Training, Community, Memorial,
-     Event or Other
+   - **Campaign Type** — General (the default), Equipment, Training,
+     Community, Memorial, Event or Other
    - **Goal Amount** (required, more than zero)
    - **Start Date** (required)
-   - **Status** — Draft, Active, Paused, Completed or Cancelled
+   - **End Date** — optional, and not before the start date. A campaign
+     without one reads "Ongoing"
+   - **Status** — Draft (the default), Active, Paused, Completed or Cancelled
+   - **Description** — the campaign's purpose and story
    - **Restricted fund — donors are giving for a stated purpose** — tick it when
      donors are giving for something specific, then say what under **What the
      donors are giving for** (required when ticked)
 3. Select **Create Campaign**.
+
+The new campaign's card shows its type and status, **$0 of** the goal **(0%)**
+and its dates. Only a **Completed** donation filed under the campaign moves
+the bar; a pledge counts as its gifts are recorded, and a fundraising event's
+money raised stays on the event.
 
 **Restricted funds.** A restricted campaign appears in the Finance module's
 **Restricted funds** report, and payments can be charged to it. See

@@ -16433,3 +16433,88 @@ left unmocked. The stand-in server applies the create and update schemas'
 limits, the campaign check, the server defaults and `apply_updates`. Names,
 place and figures are invented. Narration scored 1.00 on every line; the
 short runs 51 seconds with the end card.]**
+
+---
+
+## SHORT 8IE: Creating a Fundraising Campaign
+
+**Length:** 54 seconds
+**Extracted From:** Standalone (the handbook's "Creating a Campaign", Grants &
+Fundraising)
+**Audience:** Fundraising managers, officers who run fund drives
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, Grants & Fundraising → **Fundraising Campaigns**
+("Track each campaign's progress toward its goal"), one campaign listed. Tap
+**New Campaign**.]**
+
+> "Raising money for one goal? Open Campaigns and tap New Campaign."
+
+**[0:04 — SCREEN: The inline **New Campaign** form. **Name** "Rescue Tools
+Fund"; **Campaign Type** changed from **General** to **Equipment**.]**
+
+> "Give it a name, and set the campaign type to Equipment."
+
+**[0:09 — SCREEN: **Goal Amount** 24000, **Start Date** today, **End Date**
+the last day of the sixth month after this one.]**
+
+> "Enter a goal of $24,000, a start date, and an end date if it has one."
+
+**[0:16 — SCREEN: **Status** changed from **Draft** to **Active**; **Create
+Campaign**; the toast "Campaign created".]**
+
+> "A new campaign starts as a Draft. Set the status to Active, then tap Create
+> Campaign."
+
+**[0:22 — SCREEN: The new card at the top of the list: **Equipment** ·
+**Active**, "$0 — of $24,000 (0%)", its dates.]**
+
+> "Its card shows nothing raised yet: $0 of $24,000, at zero percent."
+
+**[0:29 — SCREEN: More → Grants & Fundraising → **Donations**, **Record
+Donation**: **Amount** 1200, **Payment method** Check and **Payment status**
+Completed left as they are, **Campaign (optional)** Rescue Tools Fund,
+**Donor (optional)** a directory donor; **Record donation**, the toast
+"Donation recorded".]**
+
+> "When a gift comes in, open Donations and tap Record Donation. Enter the
+> amount, leave it Completed, and choose this campaign and the donor."
+
+**[0:42 — SCREEN: More → **Campaigns**; the card reads "$1,200 — of $24,000
+(5%)" and the bar has begun to fill.]**
+
+> "Back on Campaigns, $1,200 has moved the bar to five percent. Only completed
+> donations count toward it."
+
+**Production:** new footage, on a phone. The page is `CampaignsPage.tsx` (an
+inline form, not a dialog) and the gift form `DonationFormPage.tsx`; **New
+Campaign** and **Record Donation** are shown only to a holder of
+**fundraising.manage**, which `POST /grants/campaigns` and `POST
+/grants/donations` require (the lists need **fundraising.view**). Name, Goal
+Amount (more than zero) and Start Date are required; Campaign Type defaults to
+General and Status to Draft; End Date is optional and may not be before the
+start. A new campaign is stored with nothing raised (the model's server
+default). `FundraisingService._update_campaign_total` sets a campaign's raised
+total to the sum of its completed donations, so a pending gift, a pledge not
+yet paid and a fundraising event's money raised do not move the bar.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8ie-create-campaign`). The list
+starts with Station Roof Repair; the new campaign lands above it, newest
+first. Description and the restricted-fund box are left alone. The gift is
+recorded straight after the campaign is made; "When a gift comes in" stands
+for the time between. Asserted: the seven type options and the General
+default, the five status options and the Draft default; one `POST
+/grants/campaigns` body, exactly `{name: "Rescue Tools Fund", description:
+null, campaignType: "equipment", goalAmount: 24000, startDate: <today>,
+endDate: <the end date>, status: "active"}`; one `POST /grants/donations`
+body, exactly `{amount: "1200.00", donationDate: <midnight today, Central, as
+UTC>, paymentMethod: "check", paymentStatus: "completed", donorId: <the
+donor>, campaignId: <Rescue Tools Fund>, isAnonymous: false, taxDeductible:
+true}`; no other write; the card's $0 of $24,000 (0%) and $1,200 of $24,000
+(5%); no GET is left unmocked. The stand-in server applies `CampaignCreate`
+and `DonationCreate`'s limits, the campaign and donor checks, the server
+defaults and the completed-donations total. The handbook's "Creating a
+Campaign" omitted End Date, the two defaults and what moves the bar, and
+listed Description out of its place on the form; it was corrected with this
+short. Names and figures are invented. Narration scored 1.00 on six lines and
+0.96 on the fifth; the short runs 54 seconds with the end card.]**
