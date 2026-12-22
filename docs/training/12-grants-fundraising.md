@@ -219,16 +219,20 @@ program and leave the applications started from it without one (#5178).
 1. Select **Grants & Fundraising → Applications**, then **New Application**
    (shown only to officers who can manage fundraising _(2026-11-27)_). As
    the form says: _"Only the program name and agency are required. You can add
-   the rest later."_
+   the rest later."_ Or select **Start Application** on a program's card under
+   **Opportunities**: the form, titled **New Grant Application**, opens with
+   that program chosen under **Grant Opportunity**. Only the link carries
+   over; the program name, agency and deadline are still typed.
 2. Fill in:
-   - **Grant Program Name** — or choose a program under **Grant Opportunity**
-   - **Grant Agency** — the funding organization
+   - **Grant Program Name** — required, even when a program is chosen under
+     **Grant Opportunity**
+   - **Grant Agency** — the funding organization; required
    - **Amount Requested** — what you are asking for
    - **Amount Awarded** — what the funder granted, once you know it
    - **Match Amount** / **Match Source** — the local match
    - **Application Deadline** — when it must be submitted
    - **Project Description** — what the grant will pay for
-   - **Priority** — Low, Medium, High or Critical
+   - **Priority** — Low, Medium (the default), High or Critical
    - **Assigned To** — the member managing the application, chosen from the
      member list (the list needs permission to view members; without it the
      field keeps whoever is already assigned). Only current members (active

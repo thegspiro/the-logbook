@@ -4072,6 +4072,16 @@
       "heading": "## Key Features"
     }
   ],
+  "8in-grant-application": [
+    {
+      "file": "docs/training/12-grants-fundraising.md",
+      "heading": "### Creating an Application"
+    },
+    {
+      "file": "wiki/Module-Grants-Fundraising.md",
+      "heading": "## Application lifecycle"
+    }
+  ],
   "8io-grant-budget-items": [
     {
       "file": "docs/training/12-grants-fundraising.md",

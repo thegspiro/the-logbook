@@ -17229,6 +17229,96 @@ last; the short runs 47 seconds with the end card.]**
 
 ---
 
+## SHORT 8IN: Creating a Grant Application
+
+**Length:** 49 seconds
+**Extracted From:** Standalone (the handbook's "Creating an Application",
+Grants & Fundraising)
+**Audience:** Grant writers, Fundraising Chairs and officers who manage
+fundraising
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, Grants & Fundraising → **Opportunities**: the
+Northvale Fire Equipment Grant card listed first (Northvale State Fire
+Marshal, $5,000 - $50,000, its deadline). Tap **Start Application**.]**
+
+> "Found a grant worth applying for? On its card under Grant Opportunities,
+> tap Start Application."
+
+**[0:07 — SCREEN: **New Grant Application**, "Only the program name and agency
+are required. You can add the rest later." **Grant Opportunity** already
+reads Northvale Fire Equipment Grant (Northvale State Fire Marshal); **Grant
+Program Name** and **Grant Agency**, both marked required, are blank and are
+typed.]**
+
+> "The form opens already linked to that program. Type the program name and
+> the agency, the only required fields."
+
+**[0:15 — SCREEN: **Priority** changed from Medium to High; **Assigned To**
+changed from Unassigned to a member.]**
+
+> "Change Priority from Medium to High, and choose who will run it under
+> Assigned To."
+
+**[0:21 — SCREEN: **Funding Details → Amount Requested** 42000; **Dates →
+Application Deadline** set to the program's deadline.]**
+
+> "Enter the amount requested, $42,000. The deadline doesn't carry over, so
+> enter it under Dates."
+
+**[0:29 — SCREEN: **Project Description** typed; **Application Status** left
+on Researching; tap **Create Application**.]**
+
+> "Describe the project, leave the status at Researching, and tap Create
+> Application."
+
+**[0:38 — SCREEN: The toast "Application created."; the new application's
+page: its name, the **Researching** and **High** badges, the agency,
+**Amount Requested** $42,000; scroll to **Key Dates**, **Application
+Deadline** filled.]**
+
+> "Application created. It opens at Researching, the first stage, and Key
+> Dates shows the deadline."
+
+**Production:** new footage, on a phone, as an officer with
+`fundraising.view` and `fundraising.manage` (Start Application is offered
+to manage on an active program, and `POST /grants/applications` needs
+manage). Start Application opens
+`/grants/applications/new?opportunity_id=…`; `GrantApplicationFormPage`
+reads only that id into the **Grant Opportunity** picker. Grant Program Name
+and Grant Agency are required by the form; Application Status starts at
+Researching and Priority at Medium; Assigned To lists current members only.
+**Create Application** sends one `POST /grants/applications`;
+`GrantService.create_application` refuses an opportunity or assignee outside
+the department (and a former member as assignee) and writes the "Application
+created with status: researching" note. Stage moves are left to 8HS.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8in-grant-application`). The
+plan hoped the program and agency would carry over from the opportunity;
+they do not. Only the **Grant Opportunity** link is filled in, so the
+short types the program name ("Northvale Equipment Grant: Hose
+Replacement"), the agency and the deadline, and says so. The handbook's
+"Grant Program Name — or choose a program under Grant Opportunity" read as
+if choosing one replaced the name; it was corrected with this short, which
+also adds the Start Application route and Priority's Medium default. The
+plan's separate Project Description and Key Dates shots were folded into
+the create and landing shots to keep the short under 50 seconds. The roster
+holds Marcus Ellery (active), Victor Hale (retired), Joan Pryor
+(probationary, chosen) and the signed-in officer; the picker offers all but
+the retired member. Asserted: the opportunity card, the link's href, the
+picker preselected and the name and agency blank and required, the priority
+and assignee options and defaults, Researching as the starting status,
+exactly one write, `POST /grants/applications` with every field the form
+sends (`opportunityId`, `amountRequested` 42000, `applicationDeadline`, the
+assignee, `priority` high, the rest null), the Researching and High badges,
+$42,000 requested and the deadline under Key Dates; no GET is left
+unmocked. The stand-in server applies `GrantApplicationCreate`'s limits and
+lists and `create_application`'s opportunity and assignee checks. Names and
+amounts are invented. Narration scored 1.00 on all six lines; the short runs
+49 seconds with the end card.]**
+
+---
+
 ## SHORT 8IO: Grant Budget Items
 
 **Length:** 40 seconds
