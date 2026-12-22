@@ -5,6 +5,7 @@ split 50/50 credited 22 and 22 and the member lost a minute on every such
 event.
 """
 
+import math
 import random
 
 import pytest
@@ -58,6 +59,24 @@ class TestSplitMinutes:
             assert sorted(zip(percentages, shares)) == sorted(
                 zip([percentages[i] for i in order], shuffled)
             )
+
+    def test_an_exact_share_is_not_given_an_extra_minute(self):
+        # 22, 13.2, 4.4 and 4.4: the 50% share is owed exactly 22.
+        shares = split_minutes_by_percentage(44, [50, 30, 10, 10])
+        assert shares[0] == 22
+        assert sum(shares) == 44
+
+    def test_no_share_passes_its_exact_figure_rounded_up(self):
+        rng = random.Random(11)
+        for _ in range(3000):
+            percentages = [rng.randint(1, 60) for _ in range(rng.randint(2, 4))]
+            minutes = rng.randint(len(percentages), 600)
+            shares = split_minutes_by_percentage(minutes, percentages)
+            assert sum(shares) == minutes * sum(percentages) // 100 or (
+                minutes * sum(percentages) // 100 < len(percentages)
+            )
+            for share, pct in zip(shares, percentages):
+                assert share == 1 or share <= math.ceil(minutes * pct / 100 - 1e-9)
 
     def test_a_longer_session_never_lowers_a_share(self):
         # 74 to 75 minutes at 45/45/10 took the 10% share from 8 to 7 when

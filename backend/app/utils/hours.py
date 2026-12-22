@@ -137,8 +137,8 @@ def split_minutes_by_percentage(
 
     Cutting each share down to a whole minute on its own loses the odd
     minute: 45 minutes split 50/50 credited 22 and 22. The session's minutes
-    are handed out one at a time instead, each to the category furthest
-    behind its percentage, so the shares add up to the session (45 gives 23
+    are handed out one at a time instead, each to a category still short of
+    its percentage, so the shares add up to the session (45 gives 23
     and 22). The percentages need not total 100; the shares then add up to
     that percentage of the session, cut to a whole minute.
 
@@ -152,6 +152,8 @@ def split_minutes_by_percentage(
       correcting an attendance from 74 to 75 minutes cannot take a minute
       off one category to round another. Handing the left-over minutes to
       the largest remainders does not have this property.
+    * No share passes its exact figure rounded up, the one-minute minimum
+      aside: a category owed exactly 22 minutes gets 22.
     * The result does not depend on the order the categories arrive in,
       beyond which of two equal percentages gets an odd minute. A tie goes
       to the larger percentage, so the event card's preview, which sees the
@@ -170,15 +172,24 @@ def split_minutes_by_percentage(
     scale = math.lcm(*(value.denominator for value in exact))
     weights = [int(value * scale) for value in exact]
     shares = [1] * len(weights)
-    # Next minute to the category with the largest weight / (2 * share + 1):
-    # the divisor rule (Webster's) that tracks each exact share most closely
-    # while only ever adding.
-    for _ in range(target - len(weights)):
-        best = 0
-        for index in range(1, len(weights)):
-            ahead = weights[index] * (2 * shares[best] + 1)
-            behind = weights[best] * (2 * shares[index] + 1)
-            if ahead > behind or (ahead == behind and weights[index] > weights[best]):
+    total_weight = sum(weights)
+    # The next minute goes to the category with the largest
+    # weight / (share + 1), among those still short of their exact share of
+    # the minutes handed out so far (the Balinski-Young quota method). The
+    # second condition is what a plain divisor rule lacks: without it 44
+    # minutes at 50/30/10/10 gave the 50% share 23 minutes, one more than
+    # the 22 it is exactly owed.
+    for handed_out in range(len(weights) + 1, target + 1):
+        best = -1
+        for index, weight in enumerate(weights):
+            if shares[index] * total_weight >= handed_out * weight:
+                continue
+            if best < 0:
+                best = index
+                continue
+            ahead = weight * (shares[best] + 1)
+            behind = weights[best] * (shares[index] + 1)
+            if ahead > behind or (ahead == behind and weight > weights[best]):
                 best = index
         shares[best] += 1
     return shares
