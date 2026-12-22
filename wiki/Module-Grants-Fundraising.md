@@ -205,6 +205,9 @@ Routes are defined in `frontend/src/modules/grants-fundraising/routes.tsx`.
 
 ## API Endpoints
 
+<!-- video: 8iq-retire-opportunity-vertical.mp4 -->
+<!-- /video -->
+
 All endpoints are under `/api/v1/grants`, gated on the `grants` module. Reads
 require `fundraising.view`; every create, update and delete requires
 `fundraising.manage`. Updates use `PUT`. Request and response bodies are

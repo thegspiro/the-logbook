@@ -184,6 +184,9 @@ schedule.
 
 ### Editing or Retiring an Opportunity
 
+<!-- video: 8iq-retire-opportunity-vertical.mp4 -->
+<!-- /video -->
+
 **Required Permission:** Manage fundraising
 
 To correct a program, such as a mistyped deadline, select the pencil (**Edit**)

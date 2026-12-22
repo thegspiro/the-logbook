@@ -57,6 +57,9 @@ may still deny (withdraw) it.
 
 ## Pages
 
+<!-- video: 8ir-create-fiscal-year-vertical.mp4 -->
+<!-- /video -->
+
 | Page                     | Route                                   | Who                                                   |
 | ------------------------ | --------------------------------------- | ----------------------------------------------------- |
 | Finance dashboard        | `/finance`                              | `finance.view`                                        |

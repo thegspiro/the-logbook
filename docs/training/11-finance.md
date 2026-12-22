@@ -198,6 +198,9 @@ A fiscal year defines the accounting period for your department. All budgets, pu
 
 ### Creating a Fiscal Year
 
+<!-- video: 8ir-create-fiscal-year-vertical.mp4 -->
+<!-- /video -->
+
 1. Open **Finance > Settings**.
 2. Select **New Fiscal Year**.
 3. Enter a **name** (for example, "FY 2026-2027").
