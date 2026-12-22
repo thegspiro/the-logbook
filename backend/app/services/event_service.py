@@ -87,7 +87,7 @@ from app.models.training import (
     TrainingStatus,
     TrainingWaiver,
 )
-from app.models.user import MemberLeaveOfAbsence, Organization, User
+from app.models.user import MemberLeaveOfAbsence, Organization, Position, User
 from app.schemas.event import (
     MAX_RECURRING_OCCURRENCES,
     EventCreate,
@@ -8126,9 +8126,7 @@ class EventService:
                 {AudienceEntryKind.POSITION: positions}, organization_id
             )
             data["audience_position_ids"] = positions or None
-        if not restricted and (
-            current is None or "is_restricted" in data or current.audience_position_ids
-        ):
+        if not restricted:
             data["audience_position_ids"] = None
         refuse_planned_signups(restricted, resulting("staffing_roles"))
         mode = resulting("attendance_mode", AttendanceMode.IN_PERSON.value)
@@ -8177,7 +8175,36 @@ class EventService:
             query = query.where(EventTemplate.is_active.is_(True))
         query = query.order_by(EventTemplate.name).offset(skip).limit(limit)
         result = await self.db.execute(query)
-        return list(result.scalars().all())
+        templates = list(result.scalars().all())
+        await self._drop_removed_template_positions(templates, organization_id)
+        return templates
+
+    async def _drop_removed_template_positions(
+        self, templates: List[EventTemplate], organization_id: UUID | str
+    ) -> None:
+        """Leave out of each template's positions one the department removed.
+
+        The ids sit in JSON, so deleting a position does not cascade to them.
+        Settled here, on the read, so no screen has to tell a removed position
+        from one its own (possibly cached) list has not caught up with; the
+        stored row keeps the id until a save sends the list again. Committed
+        state, so reading a template does not make it dirty.
+        """
+        named = {str(p) for t in templates for p in (t.audience_position_ids or [])}
+        if not named:
+            return
+        result = await self.db.execute(
+            select(Position.id).where(
+                Position.id.in_(named),
+                Position.organization_id == str(organization_id),
+            )
+        )
+        live = {str(row[0]) for row in result.all()}
+        for template in templates:
+            ids = template.audience_position_ids or []
+            kept = [p for p in ids if str(p) in live]
+            if len(kept) != len(ids):
+                set_committed_value(template, "audience_position_ids", kept or None)
 
     async def get_template(
         self, template_id: UUID, organization_id: UUID | str
@@ -8189,6 +8216,10 @@ class EventService:
             .where(EventTemplate.organization_id == str(organization_id))
         )
         event_template: Optional[EventTemplate] = result.scalar_one_or_none()
+        if event_template is not None:
+            await self._drop_removed_template_positions(
+                [event_template], organization_id
+            )
         return event_template
 
     async def update_template(
@@ -8223,6 +8254,7 @@ class EventService:
         template.updated_at = datetime.now(dt_timezone.utc)
         await self.db.commit()
         await self.db.refresh(template)
+        await self._drop_removed_template_positions([template], organization_id)
         return template
 
     async def delete_template(
