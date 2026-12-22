@@ -297,6 +297,9 @@ const MyProgramProgressPage: React.FC = () => {
   const noActiveRequirements =
     data.no_active_requirements === true &&
     (data.enrollment.status === 'active' || data.enrollment.status === 'on_hold');
+  // The target date stops mattering once the program is finished, failed or left;
+  // counting on would call a graduate overdue the day it passed.
+  const clockRunning = !['completed', 'withdrawn', 'failed'].includes(data.enrollment.status);
   const phasesWithoutActive = new Set(data.phases_without_active_requirements ?? []);
   // ``milestones`` carries every milestone with the member's standing. A
   // response without it (a backend from before it existed) still lists the
@@ -370,7 +373,7 @@ const MyProgramProgressPage: React.FC = () => {
               {data.enrollment.target_completion_date && (
                 <span>Target: {formatDate(data.enrollment.target_completion_date, tz)}</span>
               )}
-              {typeof data.time_remaining_days === 'number' && (
+              {clockRunning && typeof data.time_remaining_days === 'number' && (
                 <span className="flex items-center gap-1">
                   <Clock className="h-3.5 w-3.5" />
                   {data.time_remaining_days >= 0
@@ -378,7 +381,7 @@ const MyProgramProgressPage: React.FC = () => {
                     : `${Math.abs(data.time_remaining_days)} days overdue`}
                 </span>
               )}
-              {data.is_behind_schedule && !noActiveRequirements && (
+              {clockRunning && data.is_behind_schedule && !noActiveRequirements && (
                 <span className="flex items-center gap-1 text-yellow-700 dark:text-yellow-400">
                   <AlertTriangle className="h-3.5 w-3.5" /> Behind schedule
                 </span>

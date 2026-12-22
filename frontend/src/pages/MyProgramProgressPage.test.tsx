@@ -200,6 +200,25 @@ describe('MyProgramProgressPage', () => {
     await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/training'));
   });
 
+  it('counts down to the target only while the program is unfinished', async () => {
+    const progress = (await mockGetEnrollmentProgress()) as { enrollment: Record<string, unknown> };
+    const late = { ...progress, time_remaining_days: -12, is_behind_schedule: true };
+    mockGetEnrollmentProgress.mockResolvedValue(late);
+    const { unmount } = renderWithRouter(<MyProgramProgressPage />);
+    expect(await screen.findByText('12 days overdue')).toBeInTheDocument();
+    expect(screen.getByText('Behind schedule')).toBeInTheDocument();
+    unmount();
+
+    mockGetEnrollmentProgress.mockResolvedValue({
+      ...late,
+      enrollment: { ...progress.enrollment, status: 'completed' },
+    });
+    renderWithRouter(<MyProgramProgressPage />);
+    expect(await screen.findByText('Hose Ops')).toBeInTheDocument();
+    expect(screen.queryByText('12 days overdue')).not.toBeInTheDocument();
+    expect(screen.queryByText('Behind schedule')).not.toBeInTheDocument();
+  });
+
   it('hides the Leave button when the enrollment is not active', async () => {
     mockGetEnrollmentProgress.mockResolvedValue({
       enrollment: {

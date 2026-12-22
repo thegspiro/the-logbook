@@ -1,6 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { requirementTarget, requirementAction } from './pipelineProgress';
-import type { RequirementProgressRecord, TrainingRequirementEnhanced } from '../types/training';
+import { groupRecordsByPhase, requirementTarget, requirementAction } from './pipelineProgress';
+import type {
+  ProgramPhase,
+  ProgramRequirement,
+  RequirementProgressRecord,
+  TrainingRequirementEnhanced,
+} from '../types/training';
 
 function record(
   requirement: Partial<TrainingRequirementEnhanced> | undefined,
@@ -77,5 +82,28 @@ describe('requirementAction', () => {
 
   it('returns null when the requirement is not loaded', () => {
     expect(requirementAction(record(undefined))).toBeNull();
+  });
+});
+
+describe('groupRecordsByPhase', () => {
+  it("lists each group in the program's own order, not the order the records arrive in", () => {
+    const link = (requirement_id: string, phase_id?: string) =>
+      ({ requirement_id, ...(phase_id ? { phase_id } : {}) }) as ProgramRequirement;
+    const phase = { id: 'ph-1', phase_number: 1 } as ProgramPhase;
+    const arrived = ['exam', 'extra-b', 'classes', 'extra-a'].map((requirement_id) => ({
+      ...record(undefined),
+      requirement_id,
+    }));
+
+    const groups = groupRecordsByPhase(
+      arrived,
+      [phase],
+      [link('classes', 'ph-1'), link('exam', 'ph-1'), link('extra-a'), link('extra-b')]
+    );
+
+    expect(groups.map((g) => g.records.map((r) => r.requirement_id))).toEqual([
+      ['classes', 'exam'],
+      ['extra-a', 'extra-b'],
+    ]);
   });
 });
