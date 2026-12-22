@@ -4480,6 +4480,26 @@
       "heading": "## Covering a grant overrun"
     }
   ],
+  "8kb-reimbursement-payouts": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Getting Paid (members and finance managers)"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Reimbursement requests"
+    }
+  ],
+  "8kc-chart-of-accounts": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Checking Account Names Against QuickBooks"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## QuickBooks export"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

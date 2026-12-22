@@ -21083,3 +21083,221 @@ target, a cover only beside a grant line, `_hold_for_cover`),
 actor checks and the figure redaction. Names, amounts and the grant are
 invented. Narration scored 0.91, 1.00, 0.92, 1.00, 1.00 and 1.00; the short
 runs 50 seconds with the end card.]**
+
+## SHORT 8KB: Getting Paid on a Reimbursement Request
+
+**Length:** 54 seconds
+**Extracted From:** Standalone (the handbook's "Getting Paid (members and
+finance managers)", Finance)
+**Audience:** Every member; finance managers
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, the member's approved reimbursement request
+"Paramedic program, spring cohort", RR-… · Paramedic program, **Approved**,
+"$4,320.00 is held on this line." under **Budget line**. Scroll to
+**Payouts**: "Each stage is paid through an expense report to the member or a
+check request to the vendor."]**
+
+> "Approved for a course? Your request's Payouts section lists each stage:
+> its amount, when it is paid, and who it pays."
+
+**[0:08 — SCREEN: Four stages. **Deposit**, "Once approved, to the vendor",
+**Paid** with the date; **Books**, "Once approved, to the member", **Being
+paid** · ER-… (the member's own report, a link); **Tuition**, "Once approved,
+to the vendor", **Ready to pay**, no button for the member; **Certification**,
+"Once completion is verified, to the member", **Waits for the verified
+completion claim**.]**
+
+> "Deposit is Paid, with the date. Books is Being paid. Tuition is Ready to
+> pay. Certification waits for the verified completion claim."
+
+**[0:17 — SCREEN: Another of the member's requests, approved against next
+year's budget: "Planned for FY …: held on this line when that year starts."
+Its one stage, **Payment**, "Once completion is verified, to member or
+vendor", **Waits for its fiscal year to start**.]**
+
+> "A request planned against next year's budget waits for its fiscal year to
+> start."
+
+**[0:23 — SCREEN: A **Lapsed** request: "This approval lapsed." with its
+explanation; under **Payouts**, **Enrollment** **Paid** with the date, and
+**Certification** **Not payable**.]**
+
+> "If the approval lapses, the rest is Not payable. A stage already paid stays
+> Paid."
+
+**[0:31 — SCREEN: The first request as a finance manager: Deposit's check
+number now shown. Tap **Pay the vendor by check** on **Tuition**. The toast
+"Check request CK-… started: attach the invoice and submit it"; the draft
+check request to the academy opens, **Draft**, the stage's amount, **Receipt or
+invoice**, the purpose and memo naming the request and the stage.]**
+
+> "As a finance manager, tap Pay the vendor by check on a ready stage. A draft
+> check request opens. Attach the invoice and submit it."
+
+**[0:40 — SCREEN: Back on the request, **Tuition** reads **Being paid** · CK-…,
+with no button.]**
+
+> "Back on the request, Tuition is Being paid, with the check request's
+> number."
+
+**[0:46 — SCREEN: After the check is issued, **Tuition** reads **Paid** with
+the date · CK-….]**
+
+> "Once the check is issued, the stage reads Paid, with the date."
+
+**Production:** new footage, on a phone, as a member holding only
+**finance.request**, then as a finance manager. The page is
+`ReimbursementRequestDetailPage.tsx` with `ReimbursementPayoutsPanel`. Each
+stage's state and who may pay it are the server's (`stage_state` in
+`reimbursement_request_payouts.py`, `_payout_views` and `_may_open` in
+`endpoints/reimbursement_requests.py`): only the member is offered **Claim this
+payment**, only a finance manager **Pay the vendor by check**, and only on a
+ready stage paid to the vendor of a request naming one. **Pay the vendor by
+check** is `POST .../payouts/{position}/check-request` with no body
+(`pay_stage_to_vendor`); it raises a draft check request and the app opens it.
+No dollar figure is spoken. 8IX already shows a member's **Claim this
+payment**; this short does not press it.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8kb-reimbursement-payouts`). The
+member is the E2E fixture's Alex Tester; the finance manager is the invented
+Dana Whitfield. The three requests are invented: a $4,800 paramedic program at
+the invented Lakeshore Paramedic Academy whose type pays Deposit 10% and Books
+10% once approved, to the vendor and to the member, Tuition 60% once approved,
+to the vendor, and Certification 20% once completion is verified, to the
+member; a $1,150 Fire Officer I course approved against next year's draft
+fiscal year, whose type sets no plan, so its one default stage is **Payment**,
+once completion is verified, to member or vendor; and a $1,600 hazmat
+technician course that lapsed after its Enrollment stage was paid. No single
+request can show all six states — **Waits for its fiscal year to start**
+applies to every unpaid stage of a request in a draft year, and **Not payable**
+only to a request no longer approved — so the plan's one request became three.
+A paid date reads as the app's numeric date (11/18/2026), not spelled out.
+Moving between the member's requests, and back from the check request, is the
+app's own navigation done off camera; the finance manager's sign-in is a
+reload off camera, after the lapsed shot's hold. Paid is not reached on
+camera: the check still has to be submitted, approved and issued by a finance
+manager other than whoever raised it, so off camera the stand-in server marks
+the check issued and the stage paid (as `issue_check` does), and the page is
+opened again. Asserted: exactly one write — `POST
+.../payouts/3/check-request` by the finance manager, with no query and no
+body — and nothing else; the toast; the check request's payee, **Draft**,
+amount, purpose ("Payout 'Tuition' of reimbursement request RR-…") and memo
+("RR-… Tuition"); each stage's amount, timing, payee and state for each
+viewer; no button on a stage for the wrong person; the report's number shown
+to the member and the checks' only to the finance manager; the line's hold
+($4,320.00, then $1,440.00 once Tuition is paid); no **Cancel Request** (a
+stage is paid); no GET left unmocked. The stand-in server applies
+`stage_amounts`, `stage_state`, `_payout_views`, `_may_open`,
+`outstanding_hold`, `any_paid_or_paying`, and `_stage` with `assert_payable`,
+`live_payment_for` and `pay_stage_to_vendor`'s refusals. The handbook said a
+cancelled request's stages read **Not payable** (a cancelled request shows no
+**Payouts** at all) and that a stage being paid stops a cancel (a draft report
+or check does not); both are corrected. Narration scored 1.00 on every line;
+the short runs 54 seconds with the end card.]**
+
+## SHORT 8KC: Checking Account Names Against QuickBooks
+
+**Length:** 49 seconds
+**Extracted From:** Standalone (the handbook's "Checking Account Names Against
+QuickBooks", under QuickBooks Export, Finance guide)
+**Audience:** Treasurers and Finance managers
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, **Finance › QuickBooks Export**: the page title,
+then **Budget categories** under "Every budget category has both accounts.
+Exports can post all of them." Station Supplies posts to Supplies:station and
+reads **Ready**.]**
+
+> "A misspelled account only fails once QuickBooks imports the file. Catch it
+> first, on Finance, QuickBooks Export."
+
+**[0:08 — SCREEN: **QuickBooks chart of accounts**: "In QuickBooks Online,
+open Reports › Account List and export it to Excel or CSV, then upload the
+file here…", and "No chart of accounts uploaded. Account names are not checked
+against QuickBooks."]**
+
+> "In QuickBooks Online, open Reports, then Account List, and export it to
+> Excel or CSV."
+
+**[0:15 — SCREEN: Tap **Upload chart of accounts** and choose the exported
+file. The toast "Chart of accounts uploaded: 8 accounts"; the section reads "8
+accounts, uploaded <today, 10:00 AM> by Avery Quinn.", with **Upload a new
+chart** and **Remove chart**.]**
+
+> "Under QuickBooks chart of accounts, tap Upload chart of accounts and choose
+> that file."
+
+**[0:20 — SCREEN: Up in **Budget categories**, Station Supplies now reads
+**Not in chart of accounts**: "Not in the uploaded chart of accounts:
+Supplies:station. Check the spelling against QuickBooks, or upload the chart
+again if the account was added there since." The other two stay **Ready**.]**
+
+> "Every category is checked against it. One whose account isn't on the list
+> reads Not in chart of accounts, naming the account."
+
+**[0:28 — SCREEN: **Show the accounts** opens the uploaded list; it holds
+Supplies:Station · Expenses.]**
+
+> "Names must match exactly, capitals included. The chart spells Station with
+> a capital."
+
+**[0:33 — SCREEN: **Run an export**, **Download QuickBooks file**. Under the
+button: "Set QuickBooks accounts before exporting: 'Station Supplies' posts to
+'Supplies:station', not in the uploaded chart of accounts". No file.]**
+
+> "An export that would post to it is refused until the name is fixed."
+
+**[0:39 — SCREEN: **Remove chart**; the dialog "Remove the chart of
+accounts?" ("Exports stop checking account names against QuickBooks…"), **Keep
+it** / **Remove chart**; **Remove chart**. The toast "Chart of accounts
+removed", the section back to "No chart of accounts uploaded…", and Station
+Supplies **Ready** again.]**
+
+> "Upload the chart again whenever you add or rename an account. Remove chart
+> turns the check off."
+
+**Production:** new footage, on a phone, as the Treasurer (`finance.view`,
+`finance.manage`). QuickBooks itself is not opened: the narration says where
+the list comes from. The section is `ChartOfAccountsSection` on
+`QuickBooksExportSettingsPage` (`/finance/settings/quickbooks`); **Upload chart
+of accounts** sends `POST /finance/export/chart-of-accounts` (multipart field
+`file`, .xlsx or .csv, at most 5 MB), which `parse_chart_of_accounts` reads —
+the header row found by its **Full name** or **Account** column below the
+report's title block, a row with no **Type** skipped — and
+`replace_chart_of_accounts` stores in place of any earlier chart. The readiness
+report then runs `_resolve_category_accounts` with the chart, and `_Chart.missing`
+matches names exactly, case included, so a category reads `not_in_chart`; the
+export's `_resolve_export_accounts` refuses on the same rule before any export
+log is written. **Remove chart** asks first, then sends `DELETE
+/finance/export/chart-of-accounts`. 8JT covers mapping a category and a
+successful export; neither is repeated.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8kc-chart-of-accounts`). Filmed
+as planned; the misspelling is not fixed on camera (the narration says the
+export is refused until it is). The uploaded file is
+`video-production/shorts/8kc-chart-of-accounts/account-list.csv`, an invented
+Account List report for an invented "Example Volunteer Fire Company": a title
+block, then **Full name**, **Type**, **Detail type**, **Description**, **Total
+balance**, and eight accounts. Mocked: three categories mapped to
+Equipment:Hose & Appliances, Supplies:station and Equipment:Turnout Gear, all
+paid from Operating Checking; cash advances on Member Advances and Operating
+Checking; dues not set up; three payments last month, one on each category;
+no QuickBooks Online connection and no export history. The stand-in server
+reads the upload with the backend's own `parse_chart_of_accounts` (loaded by
+path, standard library only for a CSV) and applies `get_chart_of_accounts`'s
+ordering, `_resolve_category_accounts` with `_account_issue`, the advance
+check, and `_resolve_export_accounts`' refusal text. Asserted: exactly three
+writes, in order — the upload, the refused run and the removal; the upload's
+single multipart part exactly (field `file`, file name `account-list.csv`,
+type `text/csv`, the file's bytes); the run's body exactly
+(`{dateRangeStart: <local midnight on the 1st of last month>, dateRangeEnd:
+<a millisecond before local midnight after its last day>, includeExported:
+false}`); the toasts, the summary line with the upload's date and time, the
+row's status and hint, the eight listed accounts, the refusal's text, no
+export log, the confirmation's text, Ready again after removal, and no GET
+left unmocked. The file is handed to the browser as bytes, not by path:
+Chromium's request interception leaves a file chosen by path out of the
+multipart body it reports, so the upload's content could not otherwise be
+checked. Names, accounts and amounts are invented. Narration scored 1.00 on
+all seven lines; the short runs 49 seconds with the end card.]**

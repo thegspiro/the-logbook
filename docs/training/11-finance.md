@@ -2155,14 +2155,14 @@ An approved request's page has a **Payouts** section listing each stage of
 the type's payout plan, its amount, when it is paid, who it pays and where it
 stands:
 
-| Shows                                       | Means                                                                                                                     |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| **Ready to pay**                            | It can be paid now                                                                                                        |
-| **Waits for the verified completion claim** | The stage is paid once completion is verified, and that has not happened yet                                              |
-| **Waits for its fiscal year to start**      | The request is planned against next year's budget; nothing is held to pay it from until that year starts                  |
-| **Being paid**                              | An expense report or check request for it is under way, with its number                                                   |
-| **Paid**                                    | Paid, with the date                                                                                                       |
-| **Not payable**                             | The request is no longer approved (it lapsed, or was cancelled before anything was paid); a stage already paid reads Paid |
+| Shows                                       | Means                                                                                                                |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| **Ready to pay**                            | It can be paid now                                                                                                   |
+| **Waits for the verified completion claim** | The stage is paid once completion is verified, and that has not happened yet                                         |
+| **Waits for its fiscal year to start**      | The request is planned against next year's budget; nothing is held to pay it from until that year starts             |
+| **Being paid**                              | An expense report or check request for it is under way, with its number                                              |
+| **Paid**                                    | Paid, with the date                                                                                                  |
+| **Not payable**                             | The request lapsed before this stage was paid; a stage paid earlier reads Paid. A cancelled request lists no Payouts |
 
 The report's or check's number is a link for anyone who may open that
 record: the member and finance managers for an expense report, finance
@@ -2180,9 +2180,9 @@ that the stage is being paid.
 Each stage can have one report or check at a time. When every stage is paid
 and the completion claim is verified, the request shows **Paid**. If the type
 pays a stage only to the vendor, name the vendor or school before you submit
-the request. Once any stage is paid or being paid, the
-request can no longer be cancelled. Every stage is paid from the request's own
-budget year for now.
+the request. Once any stage is paid, or a submitted report or check is paying
+one, the request can no longer be cancelled (a draft one does not stop it).
+Every stage is paid from the request's own budget year for now.
 
 > **Pay or cancel approved requests before you lock their year.** An approved
 > reimbursement request does not stop the lock, but once its year is locked
@@ -3051,7 +3051,7 @@ QuickBooks matches the file's accounts by name, so a misspelled or renamed accou
 1. In QuickBooks Online, open **Reports › Account List** and export it to Excel (or CSV).
 2. On **Finance › QuickBooks Export**, under **QuickBooks chart of accounts**, select **Upload chart of accounts** and choose that file.
 
-Every category, dues schedule and cash-advance account is then checked against it, and any account the chart doesn't list shows **Not in chart of accounts**, naming the account. An export that would post to one is refused until it is fixed. Names must match exactly, capitals included. Upload the chart again whenever you add or rename an account in QuickBooks; **Remove chart** turns the check off.
+Every category, dues schedule and cash-advance account is then checked against it, and any account the chart doesn't list shows **Not in chart of accounts**, naming the account. An export that would post to one is refused until it is fixed. _(2026-12-22)_ A grant line's accounts are checked too, but only when an export carries a payment from that line: the **Grant accounts** table does not mark them, and the refusal names the grant and the line. Names must match exactly, capitals included. Upload the chart again whenever you add or rename an account in QuickBooks; **Remove chart** turns the check off.
 
 _(2026-12-10)_ **If the chart cannot be loaded**, the section shows _"Could not load the chart of accounts."_ with **Try again**. If an upload or a removal is refused, the message names the problem without **Try again**: choose the file again, or select **Remove chart** again.
 

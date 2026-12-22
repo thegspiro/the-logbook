@@ -459,6 +459,8 @@ services.
 | 8jy | A Member's Dues Payment History                                                        | Standalone    |
 | 8jz | Charging a Request to a Grant                                                          | Standalone    |
 | 8ka | Covering a Grant Overrun                                                               | Standalone    |
+| 8kb | Getting Paid on a Reimbursement Request                                                | Standalone    |
+| 8kc | Checking Account Names Against QuickBooks                                              | Standalone    |
 | 15a | Your Skills Test Results Are on My Training Now                                        | Script 15     |
 | 15b | Void, Cancel, Delete — Which One?                                                      | Script 15     |
 | 15c | Deliver a Failure in Person                                                            | Script 15     |

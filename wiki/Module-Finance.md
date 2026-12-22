@@ -500,10 +500,12 @@ school tuition, say. Numbered `RR-2026-0001`.
   request). Each is approved and paid as usual, from the request's own budget
   hold; once every stage is paid and completion is verified the request is
   **Paid**, and a request with a
-  stage paid or being paid can no longer be cancelled. Each stage reads **Ready
+  stage paid, or being paid by a submitted report or check, can no longer be
+  cancelled (a draft does not stop it). Each stage reads **Ready
   to pay**, **Waits for the verified completion claim**, **Waits for its fiscal
   year to start** (planned against a draft year), **Being paid**, **Paid** or
-  **Not payable** (the request lapsed or was cancelled). The request's
+  **Not payable** (the request lapsed); a cancelled request shows no
+  payouts. The request's
   **Budget line** says what is still held on it (the total less the stages
   paid), or that it is planned for a year not yet started.
 - **Completion deadline:** a type can set days after the course end date to
