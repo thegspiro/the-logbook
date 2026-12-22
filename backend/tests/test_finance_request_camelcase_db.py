@@ -162,6 +162,54 @@ class TestFinanceEndpointsAcceptCamelCase:
         assert pr.notes == "Needed for Engine 2"
         assert str(pr.fiscal_year_id) == fy_id
 
+    async def test_an_edit_moves_a_draft_to_another_fiscal_year(
+        self, db_session: AsyncSession, treasurer: User
+    ):
+        # The edit form sends fiscalYearId and clears the line when the year
+        # changes. The update schema had no such field, so the year change
+        # was dropped while the cleared line was kept: the draft stayed on
+        # its old year and lost its budget line.
+        async with _client(db_session, treasurer) as client:
+            year_ids = []
+            for name, start, end in (
+                ("FY2026", "2026-01-01", "2026-12-31"),
+                ("FY2027", "2027-01-01", "2027-12-31"),
+            ):
+                resp = await client.post(
+                    "/finance/fiscal-years",
+                    json={
+                        "name": name,
+                        "startDate": f"{start}T00:00:00Z",
+                        "endDate": f"{end}T00:00:00Z",
+                    },
+                )
+                assert resp.status_code == 201, resp.text
+                year_ids.append(resp.json()["id"])
+            first, second = year_ids
+
+            resp = await client.post(
+                "/finance/purchase-requests",
+                json={
+                    "title": "Nozzles",
+                    "estimatedAmount": "180.00",
+                    "priority": "medium",
+                    "fiscalYearId": first,
+                },
+            )
+            assert resp.status_code == 201, resp.text
+            pr_id = resp.json()["id"]
+
+            resp = await client.put(
+                f"/finance/purchase-requests/{pr_id}",
+                json={"fiscalYearId": second, "budgetId": None},
+            )
+            assert resp.status_code == 200, resp.text
+            assert resp.json()["fiscalYearId"] == second
+
+        pr = await db_session.get(PurchaseRequest, pr_id)
+        await db_session.refresh(pr)
+        assert str(pr.fiscal_year_id) == second
+
     async def test_snake_case_body_still_works(
         self, db_session: AsyncSession, treasurer: User
     ):

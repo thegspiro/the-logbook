@@ -1883,6 +1883,9 @@ class PurchaseRequestUpdate(BaseModel):
 
     _check_priority = field_validator("priority")(_enum_check(_PRIORITIES, "priority"))
 
+    # The edit form sends the year it shows; update_purchase_request checks
+    # it is this department's and open, and that a cover line still fits.
+    fiscal_year_id: Optional[str] = None
     budget_id: Optional[str] = None
     # A restricted fund (a fundraising campaign marked restricted) this
     # payment spends; app/services/restricted_funds.py.
