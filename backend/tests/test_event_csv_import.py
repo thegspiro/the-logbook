@@ -14,7 +14,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from app.schemas.event import EVENT_TOO_LONG
+from app.schemas.base import EVENT_TOO_LONG
 from app.services.event_service import EventService
 
 

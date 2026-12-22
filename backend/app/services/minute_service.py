@@ -109,6 +109,20 @@ def member_visible_conditions() -> tuple:
     )
 
 
+def member_facing_title(minutes: MeetingMinutes) -> Optional[str]:
+    """What an assignee who does not manage minutes is told their action item
+    came from: the title, or ``None`` for minutes ``member_visible_conditions``
+    keeps from them. A carried item reaches its assignee while the minutes it
+    was carried to are a draft, and an executive session's at any stage.
+    """
+    executive = minutes.meeting_type == MinutesMeetingType.EXECUTIVE.value
+    circulated = minutes.status in (
+        MinutesStatus.SUBMITTED.value,
+        MinutesStatus.APPROVED.value,
+    )
+    return minutes.title if circulated and not executive else None
+
+
 # The newest minutes read by one archive search. Section text is JSON and is
 # matched in the application, so the read is bounded; a department's archive of
 # several hundred sets of minutes is searched whole, and the screen says when an

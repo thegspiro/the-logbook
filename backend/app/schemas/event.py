@@ -4,7 +4,7 @@ Event Pydantic Schemas
 Request and response schemas for event-related endpoints.
 """
 
-from datetime import datetime, timedelta
+from datetime import datetime
 from enum import Enum
 from typing import Annotated, Any, Dict, List, Literal, Optional
 from urllib.parse import urlparse
@@ -27,7 +27,13 @@ from app.models.event import (
     RecurrencePattern,
     RSVPStatus,
 )
-from app.schemas.base import UTCDateTime, UTCResponseBase, as_utc
+from app.schemas.base import (
+    MAX_EVENT_DURATION_MINUTES,
+    UTCDateTime,
+    UTCResponseBase,
+    as_utc,
+    check_event_length,
+)
 from app.schemas.column_bounds import INT32_MAX
 from app.schemas.event_request import StaffingRoleNeed
 from app.schemas.recurrence_fields import SkippedDate, WeekOrdinal
@@ -173,27 +179,6 @@ class RequestPipelineUpdate(BaseModel):
     feedback_rating_field_id: Optional[str] = Field(None, max_length=36)
     tasks: Optional[List[RequestPipelineTask]] = None
     email_triggers: Optional[Dict[str, EmailTriggerConfig]] = None
-
-
-# An event's default length, bounded at 30 days. The upper bound is not
-# cosmetic: `event_duration_minutes` feeds this straight into
-# `timedelta(minutes=...)` in `resolve_confirmed_end`, and a large enough value
-# raises OverflowError there — a 500 on every attempt to schedule or postpone a
-# request without an explicit end time. 30 days clears any real event (a
-# multi-day fair included) by a wide margin, so nothing legitimate is refused.
-MAX_EVENT_DURATION_MINUTES = 30 * 24 * 60
-
-EVENT_TOO_LONG = "An event cannot be longer than 30 days. Check the end date."
-
-
-def check_event_length(start: datetime, end: datetime) -> None:
-    """Refuse an event longer than 30 days (EV2-96).
-
-    An end typed with the wrong year kept check-in open for the whole span,
-    and attendance did not finalize itself until it passed.
-    """
-    if end - start > timedelta(minutes=MAX_EVENT_DURATION_MINUTES):
-        raise ValueError(EVENT_TOO_LONG)
 
 
 # The most occurrences one recurring series may have; create_recurring_events

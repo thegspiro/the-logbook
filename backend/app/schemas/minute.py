@@ -499,8 +499,9 @@ class OpenActionItem(ActionItemResponse):
 class MyActionItem(ActionItemResponse):
     """An item assigned to the caller, with where it came from"""
 
-    minutes_title: str
-    meeting_date: datetime
+    # Both None for minutes the caller may not read.
+    minutes_title: Optional[str] = None
+    meeting_date: Optional[datetime] = None
     minutes_status: str
 
 

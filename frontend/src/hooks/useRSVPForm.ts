@@ -280,7 +280,9 @@ export const useRSVPForm = ({ eventId, event, onSuccess, excuse, declineNoteDefa
       // submitting would be rejected as a disallowed status. A waitlisted
       // member is queued *for* going, so that is what their form opens on.
       setRsvpStatus(existing.status === RSVPStatusEnum.WAITLISTED ? RSVPStatusEnum.GOING : existing.status);
-      setGuestCount(existing.guest_count ?? 0);
+      // An event that stopped taking guests refuses Going with any, so the
+      // response reopens without them; the form says so.
+      setGuestCount(event?.allow_guests ? (existing.guest_count ?? 0) : 0);
       setRsvpNotes(existing.notes ?? '');
       // Accommodation fields are not echoed back by the API — they are PHI and
       // event detail is cacheable — so they start empty, as they always did.

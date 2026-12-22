@@ -53,6 +53,7 @@ from app.services.email_policy import (
 )
 from app.services.email_service import EmailService
 from app.services.event_audience_service import AudienceCheck
+from app.services.minute_service import member_facing_title
 from app.services.minutes_record_service import is_commitment
 from app.utils.minutes_settings import (
     LAST_DIGEST_KEY,
@@ -236,9 +237,9 @@ class MinutesReminderService:
         soon = sorted((r for r in reminders if r.kind == DUE_SOON), key=lambda r: r.due)
 
         def line(r: _Reminder) -> str:
-            return (
-                f"{r.item.description} — due {r.due.strftime('%b %d, %Y')} "
-                f"({r.item.minutes.title})"
+            title = member_facing_title(r.item.minutes)
+            return f"{r.item.description} — due {r.due.strftime('%b %d, %Y')}" + (
+                f" ({title})" if title else ""
             )
 
         body = ""
