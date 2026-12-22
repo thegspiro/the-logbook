@@ -59,6 +59,16 @@ describe('DualApprovalSettingsCard', () => {
     expect(await screen.findByText('Requests of $1,000.00 or more need two different approvers.')).toBeInTheDocument();
   });
 
+  it('names every request type the server holds for a second approval', async () => {
+    renderWithRouter(<DualApprovalSettingsCard />);
+    // DUAL_APPROVAL_TYPES in backend/app/utils/finance_settings.py.
+    expect(
+      await screen.findByText(
+        /Applies to purchase requests, check requests, expense reports and reimbursement requests,/
+      )
+    ).toBeInTheDocument();
+  });
+
   it('says when it is off', async () => {
     mockGetSettings.mockResolvedValue({ dualApprovalThreshold: null });
     renderWithRouter(<DualApprovalSettingsCard />);

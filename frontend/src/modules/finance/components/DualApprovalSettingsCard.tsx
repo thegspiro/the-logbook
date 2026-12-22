@@ -310,9 +310,9 @@ export const DualApprovalSettingsCard: React.FC<DualApprovalSettingsCardProps> =
         </p>
       )}
       <p className="text-theme-text-secondary mt-1 text-sm">
-        Applies to purchase requests, check requests and expense reports, whether or not an approval chain covers them.
-        The request waits after its first approval until someone else approves it, and the members who could give the
-        second approval are emailed. Many departments use $1,000.
+        Applies to purchase requests, check requests, expense reports and reimbursement requests, whether or not an
+        approval chain covers them. The request waits after its first approval until someone else approves it, and the
+        members who could give the second approval are emailed. Many departments use $1,000.
       </p>
 
       {canEdit ? (

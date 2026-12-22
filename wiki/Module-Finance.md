@@ -231,8 +231,9 @@ officers they bind cannot lift them:
 
 The second-approver card also sets, since 2026-11-06:
 
-- **By request type** — purchase requests, check requests and expense reports
-  can each have their own threshold, or be turned off. A type left on _Same as
+- **By request type** — purchase requests, check requests, expense reports
+  and reimbursement requests can each have their own threshold, or be turned
+  off. A type left on _Same as
   above_ uses the card's main threshold, which is how every department starts.
 - **Who gives the second approval** — name a position (the Treasurer, say).
   A large request then completes only once one of its two approvers holds that
