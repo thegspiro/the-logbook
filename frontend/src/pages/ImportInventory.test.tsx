@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import toast from 'react-hot-toast';
 import { renderWithRouter } from '../test/utils';
 import ImportInventory from './ImportInventory';
 
@@ -177,6 +178,25 @@ describe('ImportInventory — checking the rows before import', () => {
     expect(screen.getByText("Row 3: Missing required 'Name' column value")).toBeInTheDocument();
     expect(screen.getByText("Row 4: Quantity cannot be negative: '-3'")).toBeInTheDocument();
     expect(screen.getByText(/Category 'Headgear' not found/)).toBeInTheDocument();
+  });
+
+  it('counts only the rows that will import on the Import button', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<ImportInventory />);
+
+    await user.upload(screen.getByTestId<HTMLInputElement>('csv-file-input'), file());
+
+    expect(await screen.findByText('1 of 3 rows will import. 2 will be skipped:')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Import 1 Item' })).toBeInTheDocument();
+  });
+
+  it('does not announce rows as importable before they are checked', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<ImportInventory />);
+
+    await user.upload(screen.getByTestId<HTMLInputElement>('csv-file-input'), file());
+
+    await vi.waitFor(() => expect(toast.success).toHaveBeenCalledWith('Found 3 items in the file'));
   });
 
   it('says so when every row passes', async () => {

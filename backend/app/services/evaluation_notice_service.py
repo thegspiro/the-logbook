@@ -1,7 +1,7 @@
 """
 Email notices for member performance evaluations (owner decision 2026-11-02).
 
-Four notices, each an editable template (``email_templates_evaluations``):
+Seven notices, each an editable template (``email_templates_evaluations``):
 
 - **Waiting on you** when a step opens, to the people who act on it, and to the
   evaluator when calibration is done and their part can go on.
@@ -10,6 +10,9 @@ Four notices, each an editable template (``email_templates_evaluations``):
 - **Overdue**, once per step, after its due date: to the people who act on it
   and to the department's evaluation managers.
 - **Finalized**, to the member and the evaluator.
+- **Amended**, to the member and everyone who signed the previous revision.
+- **Response**, to the evaluator and the managers, when the member submits one.
+- **Deleted**, to the member.
 
 Who acts on a step is the same rule the evaluation screens apply: the member
 for the self-evaluation and acknowledgement, the assigned evaluator for theirs,
@@ -205,8 +208,8 @@ def reminder_due(
 class EvaluationNoticeService:
     def __init__(self, db: AsyncSession):
         self.db = db
-        # Sends that raised, since the last reset. The scan reads it to leave
-        # a step unstamped when the mail system was down for every recipient.
+        # Recipients a send did not reach, since the last reset. A step is
+        # stamped as notified only when its notice reached someone.
         self.send_errors = 0
 
     # ------------------------------------------------------------- loading
@@ -369,6 +372,12 @@ class EvaluationNoticeService:
                     organization_id=organization.id,
                 ):
                     sent += 1
+                else:
+                    # The sender reports a provider's refusal, mail that is
+                    # not set up and a switched-off template by returning
+                    # False; it raises only for a fault of its own. Either
+                    # way this recipient was told nothing.
+                    self.send_errors += 1
             except Exception as e:
                 self.send_errors += 1
                 logger.error(
@@ -493,9 +502,17 @@ class EvaluationNoticeService:
             today = today_in(scheduling_timezone(organization))
             sent = 0
             for step in await self._open_steps(evaluation, step_keys):
-                sent += await self._step_notice(organization, evaluation, step, _OPENED)
-                if step.reminder_sent_at is None and reminder_due(
-                    step.due_date, workflow.reminder_days_before, today
+                self.send_errors = 0
+                told = await self._step_notice(organization, evaluation, step, _OPENED)
+                sent += told
+                # The stamp stands in for a reminder only if this notice
+                # reached someone; otherwise tomorrow's scan sends the reminder.
+                if (
+                    (told or not self.send_errors)
+                    and step.reminder_sent_at is None
+                    and reminder_due(
+                        step.due_date, workflow.reminder_days_before, today
+                    )
                 ):
                     step.reminder_sent_at = datetime.now(timezone.utc)
             await self.db.commit()
@@ -519,19 +536,16 @@ class EvaluationNoticeService:
             organization = await self.db.get(Organization, organization_id)
             if evaluation is None or organization is None:
                 return 0
-            steps = [
-                s
-                for s in await self._open_steps(
-                    evaluation,
-                    [
-                        ws.key
-                        for ws in TemplateWorkflow.model_validate(
-                            evaluation.template_version.workflow
-                        ).steps
-                        if ws.type == EvaluationStepType.EVALUATOR
-                    ],
-                )
-            ]
+            steps = await self._open_steps(
+                evaluation,
+                [
+                    ws.key
+                    for ws in TemplateWorkflow.model_validate(
+                        evaluation.template_version.workflow
+                    ).steps
+                    if ws.type == EvaluationStepType.EVALUATOR
+                ],
+            )
             sent = 0
             for step in steps:
                 sent += await self._step_notice(
@@ -843,9 +857,7 @@ class EvaluationNoticeService:
     ) -> Optional[str]:
         """Send what one step is due, if anything: ``"overdue"``,
         ``"reminders"`` or None. Each step ends in its own commit, which
-        releases its row lock; nothing is written unless a notice went out.
-        Only a failed statement rolls back, since a rollback also expires
-        every object the session holds."""
+        releases its row lock; nothing is written unless a notice went out."""
         try:
             step = (
                 await self.db.execute(
@@ -895,8 +907,8 @@ class EvaluationNoticeService:
                 )
                 outcome = "reminders"
             if outcome is None or (self.send_errors and not sent):
-                # Nothing due, or the mail system failed for every recipient:
-                # leave the step unstamped so tomorrow's run tries again.
+                # Nothing due, or no recipient was reached: leave the step
+                # unstamped so tomorrow's run tries again.
                 await self.db.commit()
                 return None
             if outcome == "overdue":

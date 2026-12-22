@@ -74,7 +74,7 @@ import { formatCalendarDate, formatDate } from '@/utils/dateFormatting';
 import { useConfirm } from '@/contexts/ConfirmContext';
 import { useTimezone } from '@/hooks/useTimezone';
 import { DialogPanel } from '@/components/ux/DialogPanel';
-import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
+import { FinancePageHeader } from '../hub/FinancePageHeader';
 
 // =============================================================================
 // Status Badge
@@ -1249,7 +1249,7 @@ const FiscalYearSettingsPage: React.FC = () => {
 
   return (
     <div className={firstLoad ? 'space-y-6' : 'space-y-8'}>
-      <AdminPageHeader title="Finance Settings" description="Manage fiscal years and budget categories" />
+      <FinancePageHeader title="Finance Settings" description="Manage fiscal years and budget categories" />
       {firstLoad ? (
         <SkeletonPage rows={4} showStats={false} />
       ) : (
