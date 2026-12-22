@@ -12098,7 +12098,7 @@ still open. Both need a stored stamp, which is a migration.
 **The decision:** whether a repeat is acceptable, or the stamp is worth a
 column.
 
-✅ **Owner decision 2026-12-16: add a sent-stamp column so reminders and re-approval emails are not repeated.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: add a sent-stamp column so reminders and re-approval emails are not repeated.** Built in #5563. A re-approval still emails an item handed to a different member since.
 
 ## Equipment Checks — Decisions From App Review B7 Pass 6 (2026-11-26)
 
@@ -12144,7 +12144,7 @@ migration that must first settle any duplicates already stored.
 
 **The decision:** approve the migration, or accept the race as rare.
 
-✅ **Owner decision 2026-12-15: approved: the unique-key migration on (check, template item), settling stored duplicates first.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: approved: the unique-key migration on (check, template item), settling stored duplicates first.** Built in #5563, with the check and its results locked while a completion is filed.
 
 ### EC2-22 — Which checklists does history judge against?
 
@@ -12590,7 +12590,7 @@ Adding one needs a migration that settles any duplicates already stored (pitfall
 
 **The decision:** whether to add the key, and how to merge existing duplicates.
 
-✅ **Owner decision 2026-12-16: add a unique key on `member_dues` (schedule, member);** nothing is stored, so nothing needs merging. Recorded, not yet built.
+✅ **Owner decision 2026-12-16: add a unique key on `member_dues` (schedule, member);** nothing is stored, so nothing needs merging. Built in #5563. An upgrade that finds two paid or waived records for one member and schedule stops and names them (see `docs/UPGRADING.md`).
 
 ### FIN2-5 — Waiving paid dues, and what the collection rate measures
 
@@ -13880,7 +13880,7 @@ with a new key, which duplicates its missing and unexpected lines.
 **The decision:** add a `client_submission_id` to the online create, which is
 an API change.
 
-✅ **Owner decision 2026-12-16: add a `client_submission_id` to the online create, reused by the offline replay.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: add a `client_submission_id` to the online create, reused by the offline replay.** Built in #5563.
 
 ## Apparatus — Decisions From App Review B2 Pass 7 (2026-11-30)
 
@@ -14135,7 +14135,7 @@ no system folder to upload them to. New organizations do get it.
 organization, as `20260215_0200_add_apparatus_system_folder.py` did for
 Apparatus, or have the information page create it on first use.
 
-✅ **Owner decision 2026-12-16: a data migration creates the folder for every organization that lacks it.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: a data migration creates the folder for every organization that lacks it.** Built in #5563.
 
 ## Notifications — Decisions From App Review B11 Pass 8 (2026-12-05)
 
@@ -15676,7 +15676,7 @@ a unique rule on member, date, unit and start time, or a client request id.
 **The decision:** which key, given that two genuine shifts on one unit on one
 day are possible.
 
-✅ **Owner decision 2026-12-15: a client request id is the idempotency key,** so a retry returns the first entry and two genuine shifts on one unit and day still log. Recorded, not yet built.
+✅ **Owner decision 2026-12-15: a client request id is the idempotency key,** so a retry returns the first entry and two genuine shifts on one unit and day still log. Built in #5563 (`client_request_id`).
 
 ### SCH2-42 (LOW/MED) — A submitted shift evaluation can be rewritten without history
 
@@ -16503,7 +16503,7 @@ and Void Batch limit the damage but do not prevent it.
 **The decision:** whether to add a client-supplied batch key, which is an API
 change.
 
-✅ **Owner decision 2026-12-16: add a client-supplied batch key,** so a resubmitted batch is recorded once. Recorded, not yet built.
+✅ **Owner decision 2026-12-16: add a client-supplied batch key,** so a resubmitted batch is recorded once. Built in #5563 (`client_batch_key`); the same key with different counts, or for a batch voided since, is refused.
 
 ### ELEC2-32 — An older election's quorum count ignores tier attendance
 
@@ -16585,7 +16585,7 @@ person at once can therefore both succeed, and the nominee appears twice.
 duplicates already stored, pitfall #35), or accept the rare duplicate, which a
 manager can remove before Close Nominations.
 
-✅ **Owner decision 2026-12-16: add the unique key on election, member and position, settling stored duplicates first.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: add the unique key on election, member and position, settling stored duplicates first.** Built in #5563.
 
 ### ELEC2-49 (LOW) — A manager can add a candidate after the slate is frozen
 
@@ -16696,7 +16696,7 @@ needs no backfill), with the sweep writing `None` and the response schema
 `Optional[str]`. Recommended; it is flagged rather than done because it is a
 schema change.
 
-✅ **Owner decision 2026-12-15: approved: the migration making `performed_by` nullable,** with the sweep writing `None` and the response schema `Optional[str]`. Recorded, not yet built.
+✅ **Owner decision 2026-12-15: approved: the migration making `performed_by` nullable,** with the sweep writing `None` and the response schema `Optional[str]`. Built in #5563.
 
 ### SEC7-7 (LOW) — An approved exception outlives the member it was granted for
 
@@ -16962,7 +16962,7 @@ appears only on create. If records should be movable (a work order filed under
 the wrong station), the update schemas need `facility_id`, validated in-org and
 with the record's system re-checked against the new facility.
 
-✅ **Owner decision 2026-12-16: records are movable;** the update schemas take `facility_id`, checked in-org, with the record's system re-checked against the new facility. Recorded, not yet built.
+✅ **Owner decision 2026-12-16: records are movable;** the update schemas take `facility_id`, checked in-org, with the record's system re-checked against the new facility. Built in #5563: the picker is back on the edit dialogs of the two cross-facility pages, and moving a maintenance record there removes its system link.
 
 ### FAC2-11 — Which inspection is current, and what does a missed one look like?
 
