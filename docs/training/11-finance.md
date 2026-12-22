@@ -1278,6 +1278,9 @@ Open a purchase request to see its detail page. It shows:
 
 ### Progressing a Purchase Request After Approval
 
+<!-- video: 8je-purchase-fulfilment-vertical.mp4 -->
+<!-- /video -->
+
 **Required Permission:** finance manager. The member who raised the request
 cannot mark it paid, even with that permission; someone else must.
 
@@ -1491,6 +1494,9 @@ Each line's amount is recorded as spent against the budget that line names.
 > **Hint:** Receipts are required on every line, which is what an IRS accountable plan expects of a reimbursement.
 
 ### Paying a Report by Check
+
+<!-- video: 8jf-pay-report-by-check-vertical.mp4 -->
+<!-- /video -->
 
 **Required Permission:** finance manager
 
