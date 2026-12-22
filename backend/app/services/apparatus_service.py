@@ -776,6 +776,13 @@ class ApparatusService:
         )
         if not apparatus:
             return None
+        # Read again under a lock held to the commit: a fuel log saved since
+        # may have raised a meter, and a lower reading is judged against that
+        # one (AP2-13). Taken first because the history rows below lock this
+        # row through their foreign key.
+        await self.db.refresh(
+            apparatus, ["current_mileage", "current_hours"], with_for_update=True
+        )
 
         # XC-1: validate every client-supplied FK is in-org before it is written
         # anywhere. create_apparatus / change_apparatus_status already do this;

@@ -1326,6 +1326,29 @@ class ApparatusEventService:
             return None
         return PRIVATE_MEETING_TITLE if row.is_restricted else row.title
 
+    async def crewing_at_the_same_time(
+        self, event: Event, user_ids: Sequence[str], organization_id: str
+    ) -> set[str]:
+        """Which of these members crew another night during this one.
+
+        Reads without locking, for telling people about a seat. Taking one is
+        decided by ``_overlapping_night``, under the member's lock.
+        """
+        rows = await self.db.execute(
+            select(EventApparatusSeat.user_id)
+            .join(Event, Event.id == EventApparatusSeat.event_id)
+            .where(
+                EventApparatusSeat.organization_id == str(organization_id),
+                EventApparatusSeat.user_id.in_([str(u) for u in user_ids]),
+                EventApparatusSeat.event_id != str(event.id),
+                Event.is_cancelled.is_(False),
+                Event.start_datetime < event.end_datetime,
+                Event.end_datetime > event.start_datetime,
+            )
+            .execution_options(**{INCLUDE_RESTRICTED: True})
+        )
+        return {str(user_id) for user_id in rows.scalars()}
+
     async def _assert_no_overlap(
         self, event: Event, user_id: str, organization_id: str, override: bool
     ) -> None:

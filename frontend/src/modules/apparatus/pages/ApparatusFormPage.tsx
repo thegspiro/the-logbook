@@ -613,7 +613,11 @@ export const ApparatusFormPage: React.FC = () => {
             }
             return next;
           });
-          clearedNumbers.current = new Set([...clearedNumbers.current].filter((key) => key in refused));
+          // A clear held back with a refused reason is still to be sent.
+          const unsaved = new Set<string>(
+            (Object.keys(refused) as ApparatusFormField[]).flatMap((field) => HELD_WITH[field] ?? [field])
+          );
+          clearedNumbers.current = new Set([...clearedNumbers.current].filter((key) => unsaved.has(key)));
           setSavedExcept(`Apparatus saved, except ${FIELD_LABELS[first].toLowerCase()}. Fix it and save again.`);
           setSummaryFocus((n) => n + 1);
           return;

@@ -10,9 +10,16 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 
 import pytest
+from sqlalchemy import select
 
-from app.models.apparatus import EquipmentCheckTemplate
-from app.models.training import ShiftEquipmentCheck, ShiftEquipmentCheckItem
+from app.models.apparatus import ApparatusType, EquipmentCheckTemplate
+from app.models.training import (
+    Shift,
+    ShiftEquipmentCheck,
+    ShiftEquipmentCheckItem,
+    ShiftTemplate,
+    ShiftTemplateEquipmentCheck,
+)
 from app.services.equipment_check_service import EquipmentCheckService
 from app.services.equipment_readiness_service import EquipmentReadinessService
 from tests.clock_support import reread_each_test
@@ -46,13 +53,21 @@ async def _checklist(db_session, org, name, **overrides):
 
 
 async def _check(
-    db_session, org, truck, template, item_status, hours_ago, overall=None
+    db_session,
+    org,
+    truck,
+    template,
+    item_status,
+    hours_ago,
+    overall=None,
+    shift=None,
 ):
     check = ShiftEquipmentCheck(
         id=str(uuid.uuid4()),
         organization_id=org.id,
         template_id=template.id,
         apparatus_id=truck.id,
+        shift_id=shift.id if shift else None,
         check_timing="start_of_shift",
         checked_at=NOW - timedelta(hours=hours_ago),
         overall_status=overall or ("fail" if item_status == "fail" else "pass"),
@@ -69,6 +84,21 @@ async def _check(
         )
     )
     await db_session.flush()
+
+
+async def _shift(db_session, org, truck, days_ago=0, **overrides):
+    day = NOW.date() - timedelta(days=days_ago)
+    shift = Shift(
+        id=str(uuid.uuid4()),
+        organization_id=org.id,
+        apparatus_id=truck.id,
+        shift_date=day,
+        start_time=datetime(day.year, day.month, day.day, 12, tzinfo=timezone.utc),
+        **overrides,
+    )
+    db_session.add(shift)
+    await db_session.flush()
+    return shift
 
 
 class TestTheFlag:
@@ -136,5 +166,71 @@ class TestWhatCountsAsOpen:
         )
         shared = await _checklist(db_session, org, "Shared")
         await _check(db_session, org, other, shared, "fail", hours_ago=30)
+
+        assert await self._open(db_session, org, truck) is False
+
+    async def _type_default(self, db_session, org, truck):
+        code = await db_session.scalar(
+            select(ApparatusType.code).where(
+                ApparatusType.id == truck.apparatus_type_id
+            )
+        )
+        return await _checklist(db_session, org, "Type default", apparatus_type=code)
+
+    async def test_a_default_this_truck_has_replaced_holds_nothing_open(
+        self, db_session
+    ):
+        org = await _org(db_session)
+        truck = await _apparatus(db_session, org)
+        default = await self._type_default(db_session, org, truck)
+        before = await _shift(db_session, org, truck, days_ago=2)
+        await _check(db_session, org, truck, default, "fail", 48, shift=before)
+        assert await self._open(db_session, org, truck) is True
+
+        own = await _checklist(db_session, org, "Its own", apparatus_id=truck.id)
+        now = await _shift(db_session, org, truck)
+        await _check(db_session, org, truck, own, "pass", 1, shift=now)
+
+        assert await self._open(db_session, org, truck) is False
+
+    async def test_a_checklist_its_shift_names_still_counts(self, db_session):
+        org = await _org(db_session)
+        truck = await _apparatus(db_session, org)
+        default = await self._type_default(db_session, org, truck)
+        await _checklist(db_session, org, "Its own", apparatus_id=truck.id)
+        template = ShiftTemplate(
+            id=str(uuid.uuid4()),
+            organization_id=org.id,
+            name="Day",
+            start_time_of_day="07:00",
+            end_time_of_day="19:00",
+            duration_hours=12,
+        )
+        db_session.add(template)
+        await db_session.flush()
+        db_session.add(
+            ShiftTemplateEquipmentCheck(
+                id=str(uuid.uuid4()),
+                organization_id=org.id,
+                shift_template_id=template.id,
+                equipment_check_template_id=default.id,
+            )
+        )
+        shift = await _shift(db_session, org, truck, template_id=template.id)
+        await _check(db_session, org, truck, default, "fail", 1, shift=shift)
+
+        assert await self._open(db_session, org, truck) is True
+
+    async def test_the_later_of_a_shift_check_and_one_on_demand_decides(
+        self, db_session
+    ):
+        """A duty date is the department's day and a check on demand has only a
+        UTC time, which in the evening is already tomorrow's date."""
+        org = await _org(db_session)
+        truck = await _apparatus(db_session, org)
+        default = await self._type_default(db_session, org, truck)
+        yesterday = await _shift(db_session, org, truck, days_ago=1)
+        await _check(db_session, org, truck, default, "fail", hours_ago=2)
+        await _check(db_session, org, truck, default, "pass", 1, shift=yesterday)
 
         assert await self._open(db_session, org, truck) is False

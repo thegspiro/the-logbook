@@ -151,6 +151,26 @@ class TestTheFreedSeatIsOffered:
             assert await offer_released_seats(w.service, w.org.id) == 0
         send.assert_not_awaited()
 
+    @pytest.mark.parametrize(("overlapping", "sent"), [(True, 0), (False, 1)])
+    async def test_a_member_crewing_another_night_then_is_not_told(
+        self, db_session, overlapping, sent
+    ):
+        w = await _world(db_session)
+        await _grant_manage(db_session, w, w.elf)
+        event_id = await _full_event(w, db_session, seat_holder=w.coordinator)
+        _t, _s, (other,) = await _scheduled(w, db_session, nights=[_night(1)])
+        if overlapping:
+            open_night = await _event(db_session, event_id)
+            crewed = await _event(db_session, other)
+            crewed.start_datetime = open_night.start_datetime - timedelta(hours=1)
+            crewed.end_datetime = open_night.start_datetime + timedelta(minutes=30)
+        (await _seat(w, other, "Santa")).user_id = w.elf.id
+        await db_session.flush()
+
+        with patch(SEND, AsyncMock(return_value=(1, 0))):
+            await self._release(w, db_session, event_id)
+            assert await offer_released_seats(w.service, w.org.id) == sent
+
 
 class TestTwoNightsAtOnce:
     async def _both(self, w, db, second=None):
