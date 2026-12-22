@@ -987,9 +987,10 @@ totals.
 
 ### Donation Acknowledgments
 
-The Donations list has a **Receipt** column, which reads **Sent** when a tax
-receipt is on record as sent. There is no button for marking receipts or
-thank-you letters as sent, so keep track of those in your own records.
+The Donations list has a **Receipt** column, but nothing in the app records a
+receipt as sent yet, so it reads **—** for every gift. There is no button for
+marking receipts or thank-you letters as sent, and no thank-you email goes to
+the donor, so keep track of those in your own records.
 
 ### Edge Cases
 

@@ -101,10 +101,11 @@ organization as well as on the permissions below.
   donated, donation count, first and last donation date, kept current as
   donations are recorded), tags and communication preferences.
 - **Donations and pledges** — donations with payment method and status,
-  recurring flag, dedications (in honor / in memory), receipt and thank-you
-  tracking; pledges with fulfilled amount, due date and status. A donation
-  can pay toward an open pledge of the same donor (`pledgeId`); a completed
-  one moves the pledge's fulfilled amount and status, and editing or
+  recurring flag, dedications (in honor / in memory); pledges with fulfilled
+  amount, due date and status. Receipts and thank-you letters are not tracked
+  (the Receipt column is never filled; see `docs/KNOWN_LIMITATIONS.md`). A
+  donation can pay toward an open pledge of the same donor (`pledgeId`); a
+  completed one moves the pledge's fulfilled amount and status, and editing or
   refunding it moves them back by the difference.
 - **Fundraising events** — dinners, galas, auctions, raffles, golf outings and
   walkathons, with ticketing, attendance, revenue goal, actual revenue and
