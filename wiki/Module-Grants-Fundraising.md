@@ -47,8 +47,9 @@ organization as well as on the permissions below.
   (see [Application lifecycle](#application-lifecycle)); the applications page
   has a pipeline (one column per status) and a server-paged, server-sorted
   table view with search.
-- **Budget and expenditures** — budget line items per application with
-  federal share / local match split; expenditures are recorded against the
+- **Budget and expenditures** — budget line items per application (the API
+  also stores a federal share / local match split, which the screens neither
+  set nor show), listed in the order they were added; expenditures are recorded against the
   application and optionally a budget line, which keeps the line's spent and
   remaining amounts current.
 - **Spending through Finance** — a Finance purchase request, check request or
