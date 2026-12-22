@@ -6,6 +6,7 @@ cost, and nothing about the screening itself. Once an invoice is paid, the
 visits it covers are settled and the screening side cannot change them.
 """
 
+import inspect
 import re
 import uuid
 from datetime import date, datetime, timedelta, timezone
@@ -481,7 +482,6 @@ class TestTheEndpoints:
         monkeypatch.setattr(finance_ep, "log_audit_event", _log)
 
         rows = await finance_ep.list_screening_visits(
-            unbilled=True,
             start=None,
             end=None,
             db=db_session,
@@ -493,7 +493,6 @@ class TestTheEndpoints:
             (
                 "finance.screening_invoice_visits_viewed",
                 {
-                    "unbilled": True,
                     "start": None,
                     "end": None,
                     "count": 1,
@@ -521,7 +520,7 @@ class TestTheEndpoints:
         monkeypatch.setattr(finance_ep, "log_audit_event", _log)
         caller = _caller(org)
         await finance_ep.list_screening_visits(
-            unbilled=False, start=None, end=None, db=db_session, current_user=caller
+            start=None, end=None, db=db_session, current_user=caller
         )
         await finance_ep.set_screening_invoice_visits(
             invoice["id"],
@@ -572,6 +571,34 @@ class TestTheEndpoints:
                 "subject_prospect_ids": [],
             }
         ]
+
+    async def test_the_visit_list_holds_only_what_an_invoice_can_cover(
+        self, db_session, monkeypatch
+    ):
+        # A treasurer with finance.manage alone gets no wider view than the
+        # invoice screen needs: no member-paid or already-invoiced visit.
+        org = await _org(db_session)
+        _, billable = await _visit(db_session, org)
+        _, member_paid = await _visit(db_session, org)
+        member_paid.paid_by = ScreeningChargePayer.MEMBER
+        _, invoiced = await _visit(db_session, org)
+        invoice = await _open_invoice(db_session, org)
+        await ScreeningInvoiceService(db_session).set_charges(
+            invoice["id"], org, [invoiced.id]
+        )
+
+        async def _log(**kwargs):
+            return None
+
+        monkeypatch.setattr(finance_ep, "log_audit_event", _log)
+        rows = await finance_ep.list_screening_visits(
+            start=None, end=None, db=db_session, current_user=_caller(org)
+        )
+
+        assert [r["id"] for r in rows] == [billable.id]
+        # No query parameter widens it: the route used to take ?unbilled=.
+        params = inspect.signature(finance_ep.list_screening_visits).parameters
+        assert set(params) == {"start", "end", "db", "current_user"}
 
     async def test_another_departments_invoice_is_a_404(self, db_session):
         org, other = await _org(db_session), await _org(db_session)
@@ -719,7 +746,6 @@ class TestAVisitWhoseDayHasCome:
 
         monkeypatch.setattr(finance_ep, "log_audit_event", _log)
         rows = await finance_ep.list_screening_visits(
-            unbilled=True,
             start=None,
             end=None,
             db=db_session,

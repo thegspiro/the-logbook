@@ -74,7 +74,6 @@ export const screeningInvoiceService = {
   ): Promise<ScreeningVisitCharge[]> {
     const response = await api.get<ScreeningVisitCharge[]>('/finance/screening-visits', {
       params: {
-        unbilled: true,
         ...(range.start ? { start: range.start } : {}),
         ...(range.end ? { end: range.end } : {}),
       },

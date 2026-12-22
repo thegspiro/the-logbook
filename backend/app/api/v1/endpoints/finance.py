@@ -3594,7 +3594,6 @@ def _invoice_error(e: Exception) -> HTTPException:
 
 @router.get("/screening-visits", response_model=list[ScreeningVisitChargeResponse])
 async def list_screening_visits(
-    unbilled: bool = Query(False),
     start: Optional[date] = Query(None),
     end: Optional[date] = Query(None),
     db: AsyncSession = Depends(get_db),
@@ -3606,24 +3605,26 @@ async def list_screening_visits(
 
     **Requires permission: finance.manage or medical_screening.manage**
 
-    ``unbilled=true`` lists the visits a clinic invoice could still cover:
-    on no invoice, and paid by the department. At most 1,000 rows; narrow
-    with ``start`` and ``end`` (visit dates, inclusive). The read is audited,
-    since it names who had a screening and when.
+    Only the visits a clinic invoice could still cover: on no invoice, and
+    paid by the department. A treasurer may hold finance.manage alone, so
+    the route lists nothing an invoice cannot use: no member-paid visit and
+    none already invoiced (an invoice's own visits come with the invoice).
+    At most 1,000 rows; narrow with ``start`` and ``end`` (visit dates,
+    inclusive). The read is audited, since it names who had a screening and
+    when.
     """
     org_id = str(current_user.organization_id)
     try:
         # A visit saved ahead of its date is charged once the day comes.
         await MedicalScreeningService(db).charge_held_visits(org_id)
         rows = await ScreeningInvoiceService(db).list_visits(
-            org_id, unbilled_only=unbilled, start=start, end=end
+            org_id, unbilled_only=True, start=start, end=end
         )
         await _audit_invoice(
             db,
             current_user,
             "visits_viewed",
             {
-                "unbilled": unbilled,
                 "start": start.isoformat() if start else None,
                 "end": end.isoformat() if end else None,
                 "count": len(rows),
