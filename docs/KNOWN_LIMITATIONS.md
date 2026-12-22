@@ -12458,7 +12458,7 @@ expenditure with no budget line counts in the total and in no bar.
 
 **The decision:** add an "Unassigned" category, or require a budget line.
 
-✅ **Owner decision 2026-12-16: add an "Unassigned" spending category so the categories add up to Total Spent.** Built 2026-12-22 (#PRNUM).
+✅ **Owner decision 2026-12-16: add an "Unassigned" spending category so the categories add up to Total Spent.** Built 2026-12-22 (#5581).
 
 ### GF2-7 — Changing a pledge's donor locks the gifts already paid toward it
 
@@ -12481,7 +12481,7 @@ the tab shows nothing spent and money remaining.
 **The decision:** show the server's total on the tab, with an "Uncharged" row so
 the lines still reconcile, or another wording.
 
-✅ **Owner decision 2026-12-16: the Budget tab shows the server's Total Spent, with an "Uncharged" row.** Built 2026-12-22 (#PRNUM).
+✅ **Owner decision 2026-12-16: the Budget tab shows the server's Total Spent, with an "Uncharged" row.** Built 2026-12-22 (#5581).
 
 ## Members — Decisions From App Review B21 Pass 6 (2026-11-26)
 
@@ -13030,7 +13030,7 @@ flagged reports.
 
 **The decision:** whether calls count before the report is approved.
 
-✅ **Owner decision 2026-12-16: count calls from approved reports only.** Built 2026-12-22 (#PRNUM).
+✅ **Owner decision 2026-12-16: count calls from approved reports only.** Built 2026-12-22 (#5581).
 
 ### RPT2-33 — Any member can post check-in metrics
 
@@ -13073,7 +13073,7 @@ This pass hides Compare on a saved report's run.
 **The decision:** whether to offer it there, computed from the period the
 server reports for the run.
 
-✅ **Owner decision 2026-12-16: offer Compare on a saved run, computed from the period the server reports.** Built 2026-12-22 (#PRNUM).
+✅ **Owner decision 2026-12-16: offer Compare on a saved run, computed from the period the server reports.** Built 2026-12-22 (#5581).
 
 ## Documents — Decisions From App Review B8 Pass 6 (2026-11-26)
 
@@ -13421,7 +13421,7 @@ three figures are offered as independent choices.
 **The decision:** hide the percentage whenever the goal is hidden, or warn about
 it beside the campaign's website controls.
 
-✅ **Owner decision 2026-12-16: when the goal is hidden, the progress bar and percentage are hidden too, on both pages, through `goal_view`.** Built 2026-12-22 (#PRNUM).
+✅ **Owner decision 2026-12-16: when the goal is hidden, the progress bar and percentage are hidden too, on both pages, through `goal_view`.** Built 2026-12-22 (#5581).
 
 ### PP8-5 (LOW) — An ended campaign stays on the public Support page
 
@@ -13431,7 +13431,7 @@ campaign whose `end_date` is over stays listed until an officer closes it.
 **The decision:** filter on `end_date` (in the department's timezone), or leave
 it to officers.
 
-✅ **Owner decision 2026-12-16: settled by GF2-32: the public Support page hides campaigns outside their dates.** Built 2026-12-22 (#PRNUM).
+✅ **Owner decision 2026-12-16: settled by GF2-32: the public Support page hides campaigns outside their dates.** Built 2026-12-22 (#5581).
 
 ### PP8-6 (LOW) — Over-long History paths still answer the JSON 422
 
@@ -13510,7 +13510,7 @@ documentation and the field catalogue promise a URL.
 **The decision:** return the logo's URL (this changes the shape for existing
 consumers), or document the data URI.
 
-✅ **Owner decision 2026-12-16: return the logo's URL, as the documentation promises.** Built 2026-12-22 (#PRNUM).
+✅ **Owner decision 2026-12-16: return the logo's URL, as the documentation promises.** Built 2026-12-22 (#5581).
 
 ### PP2-11 — Public counts and listings
 
@@ -13524,7 +13524,7 @@ consumers), or document the data URI.
 event stays listed until it ends. Both change what a department's website
 shows.
 
-✅ **Owner decision 2026-12-16: archived apparatus is left out of the public count, and a public event stays listed until it ends.** Built 2026-12-22 (#PRNUM).
+✅ **Owner decision 2026-12-16: archived apparatus is left out of the public count, and a public event stays listed until it ends.** Built 2026-12-22 (#5581).
 
 ## Frontend Shared — Decisions From App Review B27 Pass 6 (2026-11-30)
 
@@ -15213,7 +15213,7 @@ column has no total, so the Approved total is not what the draft lines hold.
 **The decision:** which figure the total shows: both, or leadership's amount
 where there is one. No stored amount changes either way.
 
-✅ **Owner decision 2026-12-16: the Approved total uses leadership's amount where one is set, otherwise the Treasurer's.** Built 2026-12-22 (#PRNUM).
+✅ **Owner decision 2026-12-16: the Approved total uses leadership's amount where one is set, otherwise the Treasurer's.** Built 2026-12-22 (#5581).
 
 ### FIN2-36 (LOW) — Renumbering chain steps is not atomic
 
@@ -15235,7 +15235,7 @@ downloads nothing and says nothing.
 **The decision:** relabel it as a plain cancel, or make it export without
 those payments, which changes what reaches the books.
 
-✅ **Owner decision 2026-12-16: "Leave them out" is relabelled Cancel.** Built 2026-12-22 (#PRNUM).
+✅ **Owner decision 2026-12-16: "Leave them out" is relabelled Cancel.** Built 2026-12-22 (#5581).
 
 ## Admin Hours — Decisions From App Review B15 Pass 7 (2026-12-01)
 
@@ -15295,7 +15295,7 @@ review, although whatever prompted the anonymity may still apply.
 anonymity, on both, or keep the approval as an approval of the text alone.
 Resetting means some names drop off a live page until approved again.
 
-✅ **Owner decision 2026-12-16: an approved public donor name needs review again on both triggers.** Built 2026-12-22 (#PRNUM).
+✅ **Owner decision 2026-12-16: an approved public donor name needs review again on both triggers.** Built 2026-12-22 (#5581).
 
 ### GF2-49 (LOW) — A campaign's public address keeps the name it was created under
 
@@ -15329,7 +15329,7 @@ _Pass 9 (2026-12-10):_ each listed campaign now also has a page of its own
 (`/support/<public_slug>`) and a sitemap entry, under the same rule, so an
 ended campaign keeps those too.
 
-✅ **Owner decision 2026-12-16: the public Support page hides a campaign outside its dates, in the department's timezone.** Built 2026-12-22 (#PRNUM).
+✅ **Owner decision 2026-12-16: the public Support page hides a campaign outside its dates, in the department's timezone.** Built 2026-12-22 (#5581).
 
 ### GF2-33 — A pledge's donor can change under linked gifts
 
@@ -16275,7 +16275,7 @@ gives the goal away (goal ≈ raised × 100 / percent).
 both pages, because both read `goal_view` in
 `backend/app/services/public_site_fundraising.py`.
 
-✅ **Owner decision 2026-12-16: follows PP8-4: with the goal hidden, the bar and percentage are hidden too.** Built 2026-12-22 (#PRNUM).
+✅ **Owner decision 2026-12-16: follows PP8-4: with the goal hidden, the bar and percentage are hidden too.** Built 2026-12-22 (#5581).
 
 ### PP9-4 (LOW) — Each view of a campaign page reads up to 2,000 gifts
 
@@ -16291,7 +16291,7 @@ example until the next review or the next completed gift).
 
 PP8-4, PP8-5, PP8-6, PP8-F3, PP8-F4, PP7-6 and PP2-8 to PP2-11 are unchanged.
 
-✅ **Owner decision 2026-12-16: cache approved donor names per campaign, refreshed on the next name review or completed gift.** Built 2026-12-22 (#PRNUM).
+✅ **Owner decision 2026-12-16: cache approved donor names per campaign, refreshed on the next name review or completed gift.** Built 2026-12-22 (#5581).
 
 ## Onboarding — Decisions From App Review B25 Pass 9 (2026-12-11)
 
@@ -16657,7 +16657,7 @@ totals read low for those phones.
 crawler that writes its name differently would then be counted, or to leave the
 heuristic erring towards leaving clicks out.
 
-✅ **Owner decision 2026-12-16: narrow the bot term to the way crawlers write it.** Built 2026-12-22 (#PRNUM).
+✅ **Owner decision 2026-12-16: narrow the bot term to the way crawlers write it.** Built 2026-12-22 (#5581).
 
 ## Security, Audit & IP — Decisions From App Review B23 Pass 8 (2026-12-05)
 
@@ -16839,7 +16839,7 @@ not before the **Templates & periods** back link or the sidebar does. The app us
 **The decision:** move to a data router so `useBlocker` can be used, or guard
 the builder's own links with `useConfirm`.
 
-✅ **Owner decision 2026-12-16: guard the builder's own links with `useConfirm`.** Built 2026-12-22 (#PRNUM).
+✅ **Owner decision 2026-12-16: guard the builder's own links with `useConfirm`.** Built 2026-12-22 (#5581).
 
 ### RPT2-62 (LOW) — A scheduled report's partial send failure is not retried
 
