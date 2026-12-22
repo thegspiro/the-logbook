@@ -38,6 +38,7 @@ from app.models.event import (
 )
 from app.models.event_request import EventRequest, EventRequestStatus
 from app.models.finance import (
+    ApprovalEntityType,
     BudgetAmendment,
     BudgetAmendmentStatus,
     BudgetPlanningStage,
@@ -2399,7 +2400,13 @@ async def _finance_approvals_for(
                     _as_utc(row.get("submitted_at")),
                 )
             )
-    for cover in await service.pending_cover_approvals(ctx.organization_id, ctx.user):
+    covers = await service.pending_cover_approvals(ctx.organization_id, ctx.user)
+    own = await _finance_own_requests(ctx, covers)
+    for cover in covers:
+        # The requester may never decide their own cover, override or not, so
+        # a treasurer's own request is not a reminder they can act on.
+        if (_enum_text(cover.entity_type), str(cover.entity_id)) in own:
+            continue
         stamped.append(
             (
                 _enum_text(cover.entity_type),
@@ -2414,6 +2421,27 @@ async def _finance_approvals_for(
         if submitted is not None and (oldest is None or submitted < oldest):
             oldest = submitted
     return len(seen), oldest
+
+
+async def _finance_own_requests(ctx: MetricContext, covers) -> set[tuple[str, str]]:
+    """Which of ``covers`` belong to a request this officer made."""
+    own: set[tuple[str, str]] = set()
+    for model, kind in (
+        (PurchaseRequest, ApprovalEntityType.PURCHASE_REQUEST.value),
+        (CheckRequest, ApprovalEntityType.CHECK_REQUEST.value),
+    ):
+        ids = [str(c.entity_id) for c in covers if _enum_text(c.entity_type) == kind]
+        if not ids:
+            continue
+        rows = await ctx.db.execute(
+            select(model.id).where(
+                model.organization_id == ctx.organization_id,
+                model.id.in_(ids),
+                model.requested_by == str(ctx.user.id),
+            )
+        )
+        own.update((kind, str(row_id)) for row_id in rows.scalars())
+    return own
 
 
 def _enum_text(value: Any) -> str:

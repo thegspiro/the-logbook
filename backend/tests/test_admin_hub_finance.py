@@ -256,6 +256,17 @@ class TestGrantCoverReminders:
         item = (await _queue(db_session, people["admin"]))["finance_pending_approvals"]
         assert item.count == 1
 
+    async def test_an_officer_is_not_asked_to_decide_their_own_cover(
+        self, db_session, env, people
+    ):
+        row = await cover_approval._submit(db_session, env)
+        row.requested_by = people["admin"].id
+        await db_session.flush()
+
+        assert "finance_pending_approvals" not in await _queue(
+            db_session, people["admin"]
+        )
+
 
 class TestQueue:
     async def test_pending_amendments_wait_for_a_second_officer(self, db_session):
