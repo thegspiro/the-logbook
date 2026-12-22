@@ -326,6 +326,55 @@ class TestManualCloseOutHours:
         assert minutes == 600
 
 
+class TestWizardSaveOfARecordedRow:
+    async def test_an_untouched_row_is_saved_as_the_wizard_showed_it(self, attended):
+        """The wizard's fields hold whole minutes and it works the hours it
+        shows out from them. A check-in and check-out with seconds can sit a
+        minute apart from that, so the row is saved as shown: left alone, the
+        confirmation step could show a quarter hour the member was not given.
+        """
+        svc, org_id, att_id, start = attended
+        shift_id, user_id = (
+            await svc.db.execute(
+                text("SELECT shift_id, user_id FROM shift_attendance WHERE id = :id"),
+                {"id": att_id},
+            )
+        ).one()
+        await svc.db.execute(
+            text(
+                "UPDATE shift_attendance SET checked_in_at = :i, "
+                "checked_out_at = :o, duration_minutes = 742 WHERE id = :id"
+            ),
+            {
+                "i": start + timedelta(seconds=45),
+                "o": start + timedelta(hours=12, minutes=23, seconds=15),
+                "id": att_id,
+            },
+        )
+        await svc.db.commit()
+
+        _, err = await svc.save_closeout_attendance(
+            uuid.UUID(shift_id),
+            uuid.UUID(org_id),
+            [
+                {
+                    "user_id": user_id,
+                    "checked_in_at": start,
+                    "checked_out_at": start + timedelta(hours=12, minutes=23),
+                }
+            ],
+        )
+
+        assert err is None, err
+        minutes = (
+            await svc.db.execute(
+                text("SELECT duration_minutes FROM shift_attendance WHERE id = :id"),
+                {"id": att_id},
+            )
+        ).scalar_one()
+        assert minutes == 743
+
+
 class TestTheShiftIsLocked:
     async def test_the_finalized_check_reads_a_locked_shift(self, attended):
         svc, org_id, att_id, start = attended
