@@ -15828,3 +15828,82 @@ and members are invented. Every narration line scored 1.00; the short runs
 48 seconds with the end card. Re-rendered 2026-12-22 after the task card was
 fixed: a completed task's title had been squeezed to a word a line on a
 phone.]**
+
+---
+
+## SHORT 8HX: Spotting an Approval Step Nobody Can Act On
+
+**Length:** 39 seconds
+**Extracted From:** Standalone (the handbook's "Steps nobody can act on",
+Finance guide)
+**Audience:** Treasurers and anyone who sets up approval chains
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, **Finance > Settings > Approval Chains**: "Set who
+approves purchase requests, expense reports, check requests and reimbursement
+requests".]**
+
+> "When nobody can act on an approval step, its requests just wait. The
+> Approval Chains page in the finance settings warns you."
+
+**[0:08 — SCREEN: Below the settings cards, the amber banner: "1 approval step
+has no one who can act on it. Requests waiting on it need an approvals admin
+to override, or fix the step."]**
+
+> "This amber banner counts the approval steps that have no one who can act on
+> them."
+
+**[0:12 — SCREEN: The chain _Purchase Request Approval_ (Purchase Requests,
+Default, "1 step needs an approver"); tap it open. Step 1, _Company officer
+review_, Position: Captain, "No active member can act on this step", "3
+requests waiting"; step 2, _Treasurer review_, no warning.]**
+
+> "Open the chain. The company officer review step names the Captain position,
+> but no active member can act on it, and three requests are waiting."
+
+**[0:21 — SCREEN: Tap the step's edit button; the **Edit step** dialog,
+**Approver type** Position; **Position** changed from Captain to
+Lieutenant.]**
+
+> "The Treasurer taps Edit, and chooses the Lieutenant position instead."
+
+**[0:26 — SCREEN: **Save step**; the toast "Step saved". The step reads
+Position: Lieutenant with no warning, the chain's badge is gone, and so is the
+banner above it.]**
+
+> "Save the step. The page checks again, and the warning and the banner are
+> gone. A lieutenant can now act on the three waiting requests."
+
+**Production:** new footage, on a phone. The page is
+`ApprovalChainsSettingsPage.tsx` (`finance.configure_approvals`). Its warnings
+come from `GET /finance/approval-chains/approver-coverage`
+(`FinanceService.get_approver_coverage`), which runs every active member
+through `user_matches_step`, the rule approve and deny enforce, and gives each
+approval step a `problem` (`no_value`, `not_found`, `invalid_email`,
+`no_active_members`) and the number of requests whose current step it is.
+The page re-reads it after every chain or step change. Saving the step sends
+`PUT /finance/approval-chains/{chain}/steps/{step}`;
+`_validate_step_approver` refuses a position that does not exist. The
+waiting requests keep their step, whose approver is read when someone acts,
+so a lieutenant can approve or deny them at once.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8hx-stuck-approval-step`).
+Filmed as planned. The Treasurer holds `finance.view`, `finance.approve`,
+`finance.configure_approvals` and `finance.request`. The banner sits below
+the five settings cards, above the chains, not at the top of the page, and
+the chain opens collapsed with the badge "1 step needs an approver" on its
+header; the step's own warning shows once it is opened. The handbook put the
+banner "at the top" and did not mention the badge; corrected. The step dialog is
+**Edit step**, its approver picker is labelled **Position**, and its button
+**Save step**. Asserted: the page description, the banner, the badge, the
+step's warning and "3 requests waiting" word for word, the Treasurer step
+carrying no warning; exactly one write, `PUT …/steps/{step}` with exactly
+`{name: "Company officer review", step_type: "approval", approver_type:
+"position", approver_value: "lieutenant", allow_self_approval: false,
+auto_approve_under: null}`; the coverage report read again after it; the
+warning, the badge and the banner gone; no GET is left unmocked. The stand-in
+server applies `_validate_step_approver`'s position check and
+`_coverage_problem`. Positions, members and the chain are invented. Narration
+scored 0.95 on the first line and 1.00 on the other four; the short runs 39
+seconds with the end card. Re-rendered 2026-12-22 after the chain header was
+fixed: its name had been squeezed to a word a line on a phone.]**

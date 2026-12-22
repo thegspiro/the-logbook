@@ -927,7 +927,9 @@ its requests stuck. The Approval Chains page checks every approval step and
 puts an amber warning on any that nobody can act on, with how many requests are
 waiting on it (_"3 requests waiting"_). The reason reads, for example, _"No
 active member can act on this step"_, _"Not a valid email address"_ or that the
-chosen position, member or permission does not exist. A banner at the top
+chosen position, member or permission does not exist. A chain holding such a
+step says so on its header (_"1 step needs an approver"_); open it to see the
+step's own warning. A banner above the chains, below the settings cards,
 counts the affected steps (_"1 approval step has no one who can act on it.
 Requests waiting on it need an approvals admin to override, or fix the step."_).
 The warnings refresh after every chain or step change. Fix the step, or have an

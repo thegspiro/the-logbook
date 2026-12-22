@@ -3912,6 +3912,16 @@
       "heading": "### Reminders"
     }
   ],
+  "8hx-stuck-approval-step": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Steps nobody can act on"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "### Approval chains"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",
