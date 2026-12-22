@@ -1672,7 +1672,13 @@ Officers with **scheduling.manage**, with the Scheduling module on, see a
 tiles: Today's Staffing, Future Coverage Gaps, Open Slots, Pending Changes,
 Incomplete Closeouts, Workload Balance and Special Operations.
 
-Each tile opens the schedule **already filtered to what it counted**. Each keeps
+Each tile opens its scheduling tab **already filtered to what it counted**: the
+tile's station, platoon and number of days, and special operations alone for
+that tile. _(2026-12-22; before, the tab opened unfiltered.)_ A label reads, for
+example, **Filtered to Station 2, Platoon A, next 14 days**. **Clear** shows
+everything again. The filter stays as you move between the scheduling tabs. See
+[On the dashboard](./03-scheduling.md#on-the-dashboard) for what each tab
+filters. Each tile keeps
 its own time range and filters, saved per person: pick the tile under
 **Widget**, set its filters, and select **Save defaults**. _(2026-11-04)_ The
 **Station** and **Platoon** filters are lists of the values your shifts

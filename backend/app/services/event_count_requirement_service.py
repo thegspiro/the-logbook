@@ -44,14 +44,10 @@ from app.models.user import ACTIVE_ACCOUNT_STATUSES, User
 from app.schemas.event_count_requirement import (
     CountedEvent,
     EventCountProgress,
-    EventCountRequirementOption,
-    EventCountRoster,
-    EventCountRosterRow,
     EventCountStatus,
 )
 from app.services.training_compliance import matching_profiles, member_join_date
 from app.utils.event_count_requirements import (
-    period_bounds,
     periods_overlapping,
     prorated_target,
 )
@@ -88,10 +84,6 @@ class MemberStanding:
     member: User
     profile: ComplianceProfile
     progress: EventCountProgress
-
-
-class EventCountRequirementNotFound(Exception):
-    """No active profile of the department carries the requirement id."""
 
 
 def event_count_profile(
@@ -406,86 +398,4 @@ class EventCountRequirementService:
             status=_status(len(events), target, end, today),
             profile_name=profile.name,
             events=events,
-        )
-
-    async def requirement_options(
-        self, organization_id: str
-    ) -> List[EventCountRequirementOption]:
-        """Every requirement on an active profile, for the roster picker."""
-        options: List[EventCountRequirementOption] = []
-        for profile in await self._profiles(organization_id):
-            if not profile.is_active:
-                continue
-            for requirement in profile.event_count_requirements or []:
-                options.append(
-                    EventCountRequirementOption(
-                        requirement_id=str(requirement.get("id")),
-                        name=str(requirement.get("name") or ""),
-                        profile_name=profile.name,
-                        required_count=int(requirement.get("required_count") or 0),
-                        period=str(requirement.get("period") or "year"),
-                    )
-                )
-        return options
-
-    async def roster(
-        self,
-        organization_id: str,
-        requirement_id: str,
-        as_of: Optional[date] = None,
-    ) -> EventCountRoster:
-        """Every current member a requirement applies to, with their count.
-
-        Raises ``EventCountRequirementNotFound`` when no active profile
-        carries the id.
-        """
-        profiles = await self._profiles(organization_id)
-        owner: Optional[ComplianceProfile] = None
-        requirement: Optional[Dict[str, Any]] = None
-        for profile in profiles:
-            if not profile.is_active:
-                continue
-            for item in profile.event_count_requirements or []:
-                if str(item.get("id")) == requirement_id:
-                    owner, requirement = profile, item
-                    break
-            if owner is not None:
-                break
-        if owner is None or requirement is None:
-            raise EventCountRequirementNotFound(requirement_id)
-
-        day = as_of or today_in(
-            await resolve_scheduling_timezone(self.db, organization_id)
-        )
-        start, end = period_bounds(requirement, day)
-        # A member is on the roster only when this requirement's profile is
-        # the one their event counts come from, which standings decides.
-        standings = await self.standings(
-            organization_id, day, day, requirement_id=requirement_id
-        )
-        rows = [
-            EventCountRosterRow(
-                user_id=str(s.member.id),
-                name=s.member.full_name,
-                target=s.progress.target,
-                prorated=s.progress.prorated,
-                attended_count=s.progress.attended_count,
-                status=s.progress.status,
-                events=s.progress.events,
-            )
-            for s in standings
-            if s.profile.id == owner.id
-        ]
-        return EventCountRoster(
-            requirement_id=requirement_id,
-            name=str(requirement.get("name") or ""),
-            profile_name=owner.name,
-            event_types=list(requirement.get("event_types") or []),
-            custom_categories=list(requirement.get("custom_categories") or []),
-            period=str(requirement.get("period") or "year"),
-            period_start=start,
-            period_end=end,
-            required_count=int(requirement.get("required_count") or 0),
-            met_count=sum(1 for r in rows if r.status == "met"),
-            rows=rows,
         )
