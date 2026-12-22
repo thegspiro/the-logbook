@@ -23,6 +23,7 @@ from app.models.grant import (
 )
 from app.models.user import Organization, User
 from app.services.grant_service import GrantService
+from tests.audit_cleanup import discard_committed_audit_rows
 
 pytestmark = pytest.mark.integration
 
@@ -209,6 +210,7 @@ async def test_two_awards_at_once_make_one_set():
             "Grant Closeout Report",
         }
     finally:
+        await discard_committed_audit_rows("user_id = :user", {"user": dept.user_id})
         for model in (GrantComplianceTask, GrantNote):
             await check.execute(
                 delete(model).where(model.application_id == application_id)
