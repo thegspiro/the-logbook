@@ -750,6 +750,9 @@ It does not appear if you own no category.
 
 ### Viewing Budget Details
 
+<!-- video: 8ki-budget-detail-vertical.mp4 -->
+<!-- /video -->
+
 Select any budget in the list (or, as an owner, on **My Budgets**) to open its detail page. It shows:
 
 - Budget amount and category
@@ -3101,6 +3104,9 @@ A cash advance is money the member owes the department until they account for it
 The balance of the advances account in QuickBooks is then what members still owe, and should match the total on **Finance › Reports › Cash advances** once every period up to today has been exported. _(2026-12-22)_ The report counts an expense report against an advance from the day it is submitted, but the export carries it only once it is paid, so a report still waiting on approval or payment is the difference between the two. An export with an advance in it is refused until both accounts are set; a department that never uses advances does not need them.
 
 ### Grant Accounts
+
+<!-- video: 8kh-grant-accounts-vertical.mp4 -->
+<!-- /video -->
 
 A payment charged to a grant line (see [Paying From a Grant](#paying-from-a-grant))
 posts to that line's own accounts, not a budget category's. Under **Grant

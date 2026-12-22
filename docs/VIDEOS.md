@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-478 videos, 10 with a link.
+480 videos, 10 with a link.
 
 ## Generated so far
 
@@ -389,6 +389,8 @@ YouTube link; an empty one is still to upload.
 - [ ] `8ke-export-history-vertical.mp4`: Marking a QuickBooks File as Imported
 - [ ] `8kf-advance-accounts-vertical.mp4`: Posting Cash Advances to QuickBooks
 - [ ] `8kg-dues-summary-vertical.mp4`: Reading the Dues Summary
+- [ ] `8kh-grant-accounts-vertical.mp4`: Setting a Grant Line's QuickBooks Accounts
+- [ ] `8ki-budget-detail-vertical.mp4`: Reading a Budget Line's Transactions
 - [ ] `8l-texts-vertical.mp4`: Not Getting Department Texts?
 - [ ] `8m-unwaive-vertical.mp4`: You Waived Dues by Mistake? Undo It
 - [ ] `8n-duplicate-payment-vertical.mp4`: Recording a Dues Payment Twice Won't Charge Twice
@@ -1593,6 +1595,12 @@ YouTube link; an empty one is still to upload.
 - `8kg-dues-summary-vertical.mp4`: Reading the Dues Summary
   - Placed in [11-finance.md](../docs/training/11-finance.md) › Dues Summary
   - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Dues
+- `8kh-grant-accounts-vertical.mp4`: Setting a Grant Line's QuickBooks Accounts
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Grant Accounts
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Paying from a grant
+- `8ki-budget-detail-vertical.mp4`: Reading a Budget Line's Transactions
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Viewing Budget Details
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Pages
 - `8l-texts-vertical.mp4`: Not Getting Department Texts?
   - Placed in [Security-Privacy.md](../wiki/Security-Privacy.md) › Consent
   - Placed in [17-privacy-data-rights.md](../docs/training/17-privacy-data-rights.md) › Your Privacy Choices

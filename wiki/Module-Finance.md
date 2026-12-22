@@ -68,6 +68,9 @@ may still deny (withdraw) it.
 <!-- video: 8ir-create-fiscal-year-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 8ki-budget-detail-vertical.mp4 -->
+<!-- /video -->
+
 | Page                     | Route                                   | Who                                                   |
 | ------------------------ | --------------------------------------- | ----------------------------------------------------- |
 | Finance dashboard        | `/finance`                              | `finance.view`                                        |
@@ -359,6 +362,9 @@ cannot give the second approval as well.
 ## Paying from a grant
 
 <!-- video: 8jz-charge-to-grant-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8kh-grant-accounts-vertical.mp4 -->
 <!-- /video -->
 
 <!-- video: 04-chief-23-grant-finance.mp4 -->
