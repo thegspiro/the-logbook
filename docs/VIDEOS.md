@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-414 videos, 10 with a link.
+415 videos, 10 with a link.
 
 ## Generated so far
 
@@ -322,6 +322,7 @@ YouTube link; an empty one is still to upload.
 - [ ] `8hs-application-stages-vertical.mp4`: Moving a Grant Application Along
 - [ ] `8ht-two-approvers-vertical.mp4`: Large Requests Need Two Approvers
 - [ ] `8hu-reverse-amendment-vertical.mp4`: Correcting a Mistaken Amendment
+- [ ] `8hv-record-a-pledge-vertical.mp4`: Recording a Pledge
 - [ ] `8i-calendar-feed-vertical.mp4`: Shifts in Your Phone Calendar
 - [ ] `8j-end-of-shift-checks-vertical.mp4`: Require End-of-Shift Checks
 - [ ] `8k-data-export-vertical.mp4`: Download Your Whole Record
@@ -1326,6 +1327,9 @@ YouTube link; an empty one is still to upload.
 - `8hu-reverse-amendment-vertical.mp4`: Correcting a Mistaken Amendment
   - Placed in [11-finance.md](../docs/training/11-finance.md) › Correcting a Mistaken Amendment
   - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Changing a line's amount: amendments
+- `8hv-record-a-pledge-vertical.mp4`: Recording a Pledge
+  - Placed in [12-grants-fundraising.md](../docs/training/12-grants-fundraising.md) › Recording a Pledge
+  - Placed in [Module-Grants-Fundraising.md](../wiki/Module-Grants-Fundraising.md) › Reminders
 - `8i-calendar-feed-vertical.mp4`: Shifts in Your Phone Calendar
   - Placed in [Module-Scheduling.md](../wiki/Module-Scheduling.md) › Member Conveniences and Automation
   - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › Subscribe to your shifts in your calendar

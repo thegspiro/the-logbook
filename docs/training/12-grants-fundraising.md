@@ -1017,6 +1017,9 @@ status.
 
 ### Recording a Pledge
 
+<!-- video: 8hv-record-a-pledge-vertical.mp4 -->
+<!-- /video -->
+
 **Required Permission:** Manage fundraising
 
 1. Select **Record Pledge**.
