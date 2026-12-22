@@ -17573,6 +17573,11 @@ buttons by name; on screen they are icons, and it was corrected with this
 short. Programs, agencies and amounts are invented. Narration scored 1.00 on
 all six lines; the short runs 43 seconds with the end card.]**
 
+**[PRODUCTION NOTE — 2026-12-22: the Lakeshore card was filmed showing
+only its past date. The page now also marks a passed deadline "Expired"
+beside the date, so a re-film would show that badge; nothing said in the
+narration changes.]**
+
 ---
 
 ## SHORT 8IR: Creating a Fiscal Year
