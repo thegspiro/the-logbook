@@ -2214,6 +2214,9 @@ bounced.
 
 ### Waiving Dues
 
+<!-- video: 8ic-waive-dues-vertical.mp4 -->
+<!-- /video -->
+
 **Required Permission:** finance manager
 
 To waive a member's dues:

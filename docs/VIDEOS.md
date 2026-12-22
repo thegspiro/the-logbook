@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-422 videos, 10 with a link.
+423 videos, 10 with a link.
 
 ## Generated so far
 
@@ -330,6 +330,7 @@ YouTube link; an empty one is still to upload.
 - [ ] `8i-calendar-feed-vertical.mp4`: Shifts in Your Phone Calendar
 - [ ] `8ia-who-will-approve-vertical.mp4`: Who Will Approve This
 - [ ] `8ib-grant-expenditure-vertical.mp4`: Recording Outside Spending on a Grant
+- [ ] `8ic-waive-dues-vertical.mp4`: Waiving a Member's Dues
 - [ ] `8id-fundraising-event-vertical.mp4`: Adding a Fundraising Event
 - [ ] `8j-end-of-shift-checks-vertical.mp4`: Require End-of-Shift Checks
 - [ ] `8k-data-export-vertical.mp4`: Download Your Whole Record
@@ -1358,6 +1359,9 @@ YouTube link; an empty one is still to upload.
 - `8ib-grant-expenditure-vertical.mp4`: Recording Outside Spending on a Grant
   - Placed in [12-grants-fundraising.md](../docs/training/12-grants-fundraising.md) › Expenditures
   - Placed in [Module-Grants-Fundraising.md](../wiki/Module-Grants-Fundraising.md) › Permissions
+- `8ic-waive-dues-vertical.mp4`: Waiving a Member's Dues
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Waiving Dues
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Dues
 - `8id-fundraising-event-vertical.mp4`: Adding a Fundraising Event
   - Placed in [12-grants-fundraising.md](../docs/training/12-grants-fundraising.md) › Adding a Fundraising Event
   - Placed in [Module-Grants-Fundraising.md](../wiki/Module-Grants-Fundraising.md) › Pages
