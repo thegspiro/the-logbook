@@ -2548,10 +2548,14 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
               </div>
             )}
             {/* A line nothing else tracks has no swap, so the crew dates the
-                unit they put in instead. Offered once the date matters, and
-                kept open after, when the line already reads the new date. */}
+                unit they put in instead. Offered once the date matters or
+                when there is none on record, and kept open after, when the
+                line already reads the new date. */}
             {canRecordReplacementDate(item) &&
-              (expirationStatus === 'expired' || expirationStatus === 'expiring_soon' || result?.expirationFound) && (
+              (expirationStatus === null ||
+                expirationStatus === 'expired' ||
+                expirationStatus === 'expiring_soon' ||
+                result?.expirationFound) && (
                 <ReplacementDateFields
                   item={item}
                   answer={result}

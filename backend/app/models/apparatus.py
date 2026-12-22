@@ -2660,6 +2660,7 @@ class CheckTemplateItem(Base):
         # canonicalisation). Declared only for the type checker: an annotation
         # SQLAlchemy sees would have to be mapped.
         lots_aboard: Any
+        dated_per_truck: bool
         unit_of_measure: Optional[str]
         _check_compartment_name: Optional[str]
 

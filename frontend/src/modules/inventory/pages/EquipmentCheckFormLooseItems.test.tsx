@@ -215,6 +215,20 @@ describe('EquipmentCheckForm: loose items, Present lines, replacement dates', ()
     expect(pads?.expiration_found).toBeUndefined();
   });
 
+  it('lets the crew date a line with no date on record', async () => {
+    // A shared checklist has no date for a truck until its crew records one.
+    const user = userEvent.setup();
+    renderWithRouter(
+      <EquipmentCheckForm shiftId="shift-1" template={template({ expirationDate: undefined }) as never} />
+    );
+    await user.click(await screen.findByRole('button', { name: 'No date on record. Add the date on the unit aboard' }));
+    fireEvent.change(screen.getByLabelText('Unit expires'), { target: { value: FAR_FUTURE } });
+    await answerTheRest(user);
+    await user.click(screen.getByRole('button', { name: 'Submit Report' }));
+    await waitFor(() => expect(mockSubmitCheck).toHaveBeenCalledOnce());
+    expect(submitted('pads')).toMatchObject({ status: 'pass', expiration_found: FAR_FUTURE });
+  });
+
   it('offers no replacement date on a line linked to inventory', async () => {
     renderWithRouter(
       <EquipmentCheckForm shiftId="shift-1" template={template({ inventoryItemId: 'inv-1' }) as never} />

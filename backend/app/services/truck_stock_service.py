@@ -11,9 +11,9 @@ rule about a position (how many are aboard, whether it is short, which lot
 goes first) is written once in ``EquipmentCheckService`` and holds for both.
 """
 
-from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple, Union
+from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple, Union
 
-from sqlalchemy import delete, or_, select, update
+from sqlalchemy import and_, delete, or_, select, update
 from sqlalchemy.dialects.mysql import insert as mysql_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.attributes import set_committed_value
@@ -251,6 +251,10 @@ class TruckStockService:
             if stock is None:
                 continue
             source, target = (item, stock) if shared else (stock, item)
+            # Asked before its lots leave it: on the shared checklist a dated
+            # lot made this truck's position track expiry, whatever the
+            # checklist's own flag said.
+            tracks_expiry = TruckPosition(item, stock, apparatus_id).has_expiration
             for name in _COUNT_FIELDS:
                 setattr(target, name, getattr(source, name))
             for name in _STOCK_OR_ITEM_FIELDS:
@@ -278,6 +282,8 @@ class TruckStockService:
             if shared:
                 for name in (*_COUNT_FIELDS, *_STOCK_OR_ITEM_FIELDS):
                     setattr(item, name, False if name == "restock_needed" else None)
+            elif tracks_expiry:
+                item.has_expiration = True
         await self.db.flush()
         if not shared:
             await self.db.execute(
@@ -289,6 +295,26 @@ class TruckStockService:
             self.db.expunge(row)
         for item in items:
             self.db.expire(item)
+
+    async def dated_items(
+        self, organization_id: str, item_ids: Iterable[str]
+    ) -> Set[str]:
+        """Which of these items some truck has a date of its own recorded on."""
+        rows = await self.db.scalars(
+            select(CheckItemTruckStock.template_item_id)
+            .where(
+                CheckItemTruckStock.organization_id == organization_id,
+                CheckItemTruckStock.template_item_id.in_(item_ids),
+                or_(
+                    CheckItemTruckStock.expiration_date.is_not(None),
+                    CheckItemTruckStock.deployed_lots.any(
+                        CheckItemDeployedLot.expiration_date.is_not(None)
+                    ),
+                ),
+            )
+            .distinct()
+        )
+        return {str(item_id) for item_id in rows.all()}
 
     async def for_trucks(
         self,
@@ -435,6 +461,14 @@ class TruckStockService:
                     EquipmentCheckTemplate.apparatus_type == "",
                     CheckItemTruckStock.quantity_on_truck > 0,
                     CheckItemTruckStock.deployed_lots.any(),
+                    # A line that is dated and never counted, as AED pads are.
+                    and_(
+                        CheckItemTruckStock.quantity_on_truck.is_(None),
+                        or_(
+                            CheckItemTruckStock.expiration_date.is_not(None),
+                            CheckItemTruckStock.lot_number.is_not(None),
+                        ),
+                    ),
                     named_for_truck,
                 ),
             )

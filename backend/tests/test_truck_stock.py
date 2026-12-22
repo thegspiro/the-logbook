@@ -607,6 +607,105 @@ class TestChangingWhichTrucksAChecklistCovers:
         )
         assert item.expiration_date == date(2099, 1, 1)
 
+    async def _swap(self, rig, apparatus_id, number, expires=None):
+        lot = await _lot(rig, 5, expires, number)
+        await rig.checks.swap_item_lot(
+            rig.item.id,
+            lot.id,
+            rig.org.id,
+            user=rig.officer,
+            quantity=1,
+            apparatus_id=apparatus_id,
+        )
+
+    async def _date_line(self, rig, **values):
+        line = CheckTemplateItem(
+            compartment_id=rig.bag.id,
+            name="AED pads",
+            check_type="date_lot",
+            has_expiration=True,
+            **values,
+        )
+        rig.db.add(line)
+        await rig.db.flush()
+        return line
+
+    async def test_moving_it_to_another_truck_keeps_each_trucks_lots(self, rig):
+        """The first truck's lots stayed on the checklist and became the
+        second's, whose own were then deleted when it was shared again."""
+        await _count(rig, rig.e1, 0)
+        await _count(rig, rig.e2, 0)
+        await self._swap(rig, rig.e1, "LOT-A")
+        await self._swap(rig, rig.e2, "LOT-B")
+
+        await self._assign(rig, rig.e1)
+        assert await self._lots(rig, None) == [("LOT-A", 1)]
+        await self._assign(rig, rig.e2)
+        assert await self._lots(rig, None) == [("LOT-B", 1)]
+        await self._assign(rig, None)
+        assert await self._lots(rig, rig.e1) == [("LOT-A", 1)]
+        assert await self._lots(rig, rig.e2) == [("LOT-B", 1)]
+
+    async def test_a_dated_lot_is_still_judged_on_its_own_truck(self, rig):
+        """The line did not track expiry; the truck's dated lot made it."""
+        await _count(rig, rig.e1, 0)
+        await self._swap(rig, rig.e1, "LOT-A", date.today() + timedelta(days=5))
+        await self._assign(rig, rig.e1)
+        item = await rig.db.get(CheckTemplateItem, rig.item.id)
+        await rig.db.refresh(item)
+        assert item.has_expiration is True
+
+    async def test_a_date_alone_keeps_the_truck_in_the_stock_views(self, rig):
+        """E1 has a checklist of its own, so only what is recorded on the
+        shared one says it carries the pads."""
+        rig.checklist.apparatus_id = rig.e1
+        rig.checklist.apparatus_type = None
+        rig.db.add(
+            EquipmentCheckTemplate(
+                organization_id=rig.org.id,
+                name="E1 daily",
+                check_timing="start_of_shift",
+                apparatus_id=rig.e1,
+                is_active=True,
+            )
+        )
+        await self._date_line(rig, expiration_date=date.today() + timedelta(days=9))
+        await rig.checks.update_template(
+            rig.checklist.id,
+            rig.org.id,
+            {"apparatus_id": None, "apparatus_type": "engine"},
+        )
+        carried = await TruckStockService(rig.db).trucks_by_checklist(rig.org.id)
+        assert rig.e1 in carried[str(rig.checklist.id)]
+
+    async def test_a_date_line_dated_on_a_truck_can_be_published(self, rig):
+        """Its date left the checklist with the truck, and no date is right
+        for every truck, so publishing does not ask for one."""
+        rig.checklist.apparatus_id = rig.e1
+        line = await self._date_line(
+            rig, expiration_date=date.today() + timedelta(days=9)
+        )
+        await rig.checks.update_template(
+            rig.checklist.id, rig.org.id, {"apparatus_id": None, "is_active": False}
+        )
+        published = await rig.checks.update_template(
+            rig.checklist.id, rig.org.id, {"is_active": True}
+        )
+        assert published.is_active is True
+        shown = {i.id: i for c in published.compartments for i in c.items}
+        assert shown[line.id].expiration_date is None
+        assert shown[line.id].dated_per_truck is True
+        assert shown[rig.item.id].dated_per_truck is False
+
+    async def test_a_date_line_dated_nowhere_still_cannot_be_published(self, rig):
+        await self._date_line(rig)
+        rig.checklist.is_active = False
+        await rig.db.flush()
+        with pytest.raises(ValueError, match="AED pads"):
+            await rig.checks.update_template(
+                rig.checklist.id, rig.org.id, {"is_active": True}
+            )
+
 
 async def test_using_the_last_unit_of_the_last_lot_leaves_none(rig):
     """The stored count was read back as the total once no lot was left."""

@@ -3766,6 +3766,13 @@ item picker and **Catalog Links** allow for this:
   - When you start an **Unscheduled checklist** that trucks share, you are asked
     **Which apparatus?** Choose the truck. **Not on an apparatus** files the
     check without changing any truck's numbers.
+  - Counts, lots and dates stay with the truck they were recorded on when you
+    change a checklist's **Specific Apparatus**. If you move a checklist from
+    Engine 1 to Engine 2, Engine 1's dates do not go with it, and Engine 2's
+    own come back if it has any.
+  - A **Date** line with no date for the truck in front of you shows **No date
+    on record. Add the date on the unit aboard**. Enter the date printed on the
+    unit.
 
 - **A dated item is judged on the earliest expiry date aboard**
   _(2026-11-26)_. After a
