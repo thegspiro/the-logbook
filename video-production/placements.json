@@ -4600,6 +4600,26 @@
       "heading": "## QuickBooks export"
     }
   ],
+  "8kn-mileage-rate": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "#### Claiming mileage with a trip log"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "### Rules set by a settings administrator"
+    }
+  ],
+  "8ko-mileage-trips": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "#### Claiming mileage with a trip log"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Raising and approving a request"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

@@ -471,6 +471,8 @@ services.
 | 8kk | Meeting a Reimbursement Request's Completion Deadline                                  | Standalone    |
 | 8kl | What a Dues Status Means                                                               | Standalone    |
 | 8km | Sending Dues Payments to QuickBooks                                                    | Standalone    |
+| 8kn | Setting the Mileage Rate                                                               | Standalone    |
+| 8ko | Claiming Mileage with a Trip Log                                                       | Standalone    |
 | 15a | Your Skills Test Results Are on My Training Now                                        | Script 15     |
 | 15b | Void, Cancel, Delete — Which One?                                                      | Script 15     |
 | 15c | Deliver a Failure in Person                                                            | Script 15     |

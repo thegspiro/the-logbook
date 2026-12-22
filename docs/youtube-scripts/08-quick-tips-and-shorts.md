@@ -22294,3 +22294,188 @@ handbook's first bullet now says that an account on a single schedule also
 sets dues up, after which every schedule with payments in the period needs
 both accounts. Narration scored 1.00 on all eight lines; the short runs 50
 seconds with the end card.]**
+
+---
+
+## SHORT 8KN: Setting the Mileage Rate
+
+**Length:** 41 seconds
+**Extracted From:** Standalone (the handbook's "Claiming mileage with a trip
+log" and its "Setting the rate" paragraph, Finance)
+**Audience:** Treasurers and settings administrators
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, **Finance › Settings › Approval Chains**. Scroll
+past the second-approver and expense-deadline cards to **Mileage rate**, with
+**Dollars a mile** (placeholder 0.700) and **Save rate**.]**
+
+> "To set the mileage rate, open the Approval Chains page in the finance
+> settings. You need the organization settings permission to change it."
+
+**[0:08 — SCREEN: The card reads "Not set: members claim mileage with an
+amount and an uploaded log." and "Members can record each trip on a mileage
+expense instead of uploading a log; the expense is the miles at this rate. A
+line already claimed keeps the rate it was priced at."]**
+
+> "Until there is a rate, members claim mileage with an amount and an uploaded
+> log."
+
+**[0:13 — SCREEN: **Dollars a mile** typed as 0.700; tap **Save rate**. The
+toast "Mileage rate saved"; the card reads "$0.70 a mile (0.700)." and
+**Clear rate** appears.]**
+
+> "Enter the dollars a mile, up to three decimal places, and tap the Save rate
+> button."
+
+**[0:18 — SCREEN: Hold on the card's explanation.]**
+
+> "Now a Mileage expense line can record each trip instead, and the server
+> works out the amount: the miles at this rate."
+
+**[0:25 — SCREEN: The rate retyped as 0.670; **Save rate**. "Mileage rate
+saved"; the card reads "$0.67 a mile (0.670)."]**
+
+> "When the rate changes, save the new one. A line already claimed keeps the
+> rate it was priced at."
+
+**[0:31 — SCREEN: Tap **Clear rate**. The toast "Mileage rate cleared"; the
+card reads "Not set" again and **Clear rate** is gone.]**
+
+> "Clear rate turns trip logs off again, and members go back to an amount and
+> a log."
+
+**Production:** new footage, on a phone. The card is
+`MileageRateSettingsCard.tsx` on `ApprovalChainsSettingsPage.tsx`; the route
+needs **finance.configure_approvals**, and the form and the write need
+**settings.manage** or **organization.update_settings**, which the default
+Treasurer position does not hold (it sees "Changing it needs the organization
+settings permission."). Save rate and Clear rate send `PATCH
+/organization/settings` with only `{finance: {mileage_rate}}`; the service
+deep-merges the section, so the other finance rules stay.
+`FinanceSettingsUpdate._check_mileage_rate` takes a blank or null as no rate
+and otherwise `parse_mileage_rate` (`app/utils/mileage_rate.py`): at most three
+places, 0.001 to 5, stored as a three-place string. The card checks the same
+before sending. `GET /finance/settings` reports `mileageRate`, which the card
+re-reads after each save. `expense_mileage.settle_mileage_fields` prices a
+trip log at the rate and stores the rate on the line, and refuses a log while
+no rate is set; `_settle_edited_trip_log` keeps a line's stored rate unless
+its trips are sent again. No dollar figure is said aloud. 8IT and 8KO cover
+the member's side.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8kn-mileage-rate`). Filmed as a
+Treasurer the department has also given **settings.manage**, as the plan's
+"as a Treasurer" alone would show no form; the narration names the
+organization settings permission instead of the office. The rate is changed
+to 0.670 rather than a figure such as 0.725, whose cents the card would round.
+The page's other cards read their defaults and the one chain, Everyday
+Purchase Approval, sits below, unseen. Asserted: exactly three writes, each
+`PATCH /organization/settings` with exactly `{finance: {mileage_rate:
+"0.700"}}`, `{finance: {mileage_rate: "0.670"}}` and `{finance:
+{mileage_rate: null}}`; the toasts "Mileage rate saved" (twice) and "Mileage
+rate cleared"; the card's reading after each; the stored finance section's
+other keys untouched; no GET left unmocked. The stand-in server applies the
+permission check, the validator, `max_length` and the deep merge, and answers
+`GET /finance/settings` with the parsed rate. The first line first read "open
+Approval Chains in the finance settings. Changing it needs…", heard as
+"approval, change"; it was reworded and scored 1.00, as did the other five
+lines. The short runs 41 seconds with the end card. The handbook said the
+Treasurer could set the rate; it now says the organization settings
+permission is needed, which the default Treasurer position does not hold, and
+gives the card's bounds.]**
+
+---
+
+## SHORT 8KO: Claiming Mileage with a Trip Log
+
+**Length:** 43 seconds
+**Extracted From:** Standalone (the handbook's "Claiming mileage with a trip
+log", under Creating an Expense Report, Finance)
+**Audience:** Every member
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, **New Expense Report**, its title "Pump operator
+class" typed and **Fiscal Year** on the active year. Tap **Add Item**;
+**Description** "Mileage to the class"; **Type** changed from General to
+**Mileage**.]**
+
+> "Drove your own car on department business? On a new expense report, tap
+> Add Item and choose Mileage as the type."
+
+**[0:07 — SCREEN: The **Trips** list under the line, with the department's
+rate and "a line with trips needs no receipt". Tap **Add a trip**: **Date**,
+**Miles** 23.4, **From** Station 1, **To** County Training Center,
+**Purpose** "Pump operator class, day 1". "23.4 miles: $15.68" under the
+list.]**
+
+> "A Trips list appears. Tap Add a trip, and enter its date, the miles, where
+> you started and ended, and why."
+
+**[0:14 — SCREEN: **Add a trip** again: the next day, 31.7 miles from
+Station 3 to County Training Center, "Pump operator class, day 2".]**
+
+> "Add a trip for each drive. The second day of the class goes on the same
+> line."
+
+**[0:20 — SCREEN: The line's top: **Description**, then **Type** Mileage —
+no **Amount** or **Date** box. Down to "55.1 miles: $36.92".]**
+
+> "The line has no amount or date of its own. Under the list are the total
+> miles, priced at the department's rate."
+
+**[0:25 — SCREEN: Tap **Save draft**. The toast "Expense report created";
+the report's page, **Draft**, lists both trips under the line and reads
+"Trip log: 55.1 mi at $0.67/mi" where the receipt would be.]**
+
+> "Then tap the Save draft button. The server works out the amount, and
+> dates the line by its earliest trip."
+
+**[0:33 — SCREEN: **Submit for Approval** is ready, with no receipt hint
+beside it. Tap it: the toast "Expense report submitted for approval",
+**Pending Approval**, and **Treasurer Approval**, **Pending**, under
+**Approval Timeline**.]**
+
+> "The trip log stands in for a receipt, so you can tap Submit for Approval
+> without an upload."
+
+**Production:** new footage, on a phone, as a member holding only
+**finance.request**. The pages are `ExpenseReportFormPage.tsx` with
+`MileageTripLog` (and `utils/mileage.ts`, which previews the server's
+figure) and `ExpenseReportDetailPage.tsx`. The department needs a mileage
+rate (`finance.mileage_rate`, set by whoever holds the organization settings
+permission: 8KN); without one the
+form says so and a mileage line is claimed with an amount and a receipt. The
+server prices a logged line in `settle_mileage_fields`
+(`app/services/expense_mileage.py`): the summed miles times the rate, to the
+cent, half up, dated at noon UTC on the earliest trip, no trip after today,
+at most 100 trips of 0.1 to 1,000 miles each; `submit_expense_report`
+accepts the trip log in place of a receipt. Do not say dollar figures aloud.
+8IT already logs a single trip as part of a whole report; this short is the
+trip log alone, with more than one trip.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8ko-mileage-trips`). The title
+is typed and the active year checked off camera, so the short opens on Add
+Item. The trips are nine and eight days before the capture day, in that
+order; the department's rate is 0.670 a mile, so 55.1 miles is 36.917,
+rounded half up to $36.92, and its claim deadline warns at 60 days, so no
+late warning shows. The line names no budget line or merchant. The line's
+date is not shown anywhere on the form or the report's page, so "dates the
+line by its earliest trip" is asserted on the stand-in server's stored line
+rather than on screen. Asserted: the Amount box still present before the
+first trip and both Amount and Date gone after it; "23.4 miles" then "55.1
+miles: $36.92" and the Trips text word for word; no late warning; exactly
+two writes, in order — `POST /finance/expense-reports` with exactly
+`{title, fiscalYearId, lineItems: [{description, expenseType: "mileage",
+mileageTrips: [{tripDate, fromLocation, toLocation, purpose, miles: "23.4"},
+{…, miles: "31.7"}]}]}` (no amount or date on the line) and `POST .../submit`
+with no body; the stored line's amount 36.92, date the first trip at noon
+UTC and rate 0.670; both trips listed on the report and "Trip log: 55.1 mi at
+$0.67/mi"; **Submit for Approval** enabled with no receipt hint and no
+**Attach receipt**; the toasts and the Draft and Pending Approval badges; no
+GET left unmocked. The stand-in server applies the create schemas' fields
+and limits, the trip-log pricing and dating, and the receipt rule. The
+handbook's step 3 said the line "is dated by its first trip"; it now says the
+line has no Amount or Date of its own, that the server works the amount out
+rounded to the cent, and that it is dated by its earliest trip whatever the
+order. Narration scored 1.00 on all six lines (the Save line, first written
+"Tap the Save draft button", was once heard as "Attack the Save draft" and
+now begins "Then"); the short runs 43 seconds with the end card.]**
