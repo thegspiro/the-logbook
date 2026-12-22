@@ -640,11 +640,21 @@ class GrantService:
                 )
             )
 
-        # Equipment inventory if it's an equipment grant
-        if application.opportunity and application.opportunity.category in (
-            "equipment",
-            "vehicles",
-        ):
+        # Equipment inventory if it's an equipment grant. The opportunity is
+        # read by id: ``application.opportunity`` was loaded before this save,
+        # so an opportunity linked in the same save as the award would be
+        # missed through the relationship.
+        opportunity_category = None
+        if application.opportunity_id:
+            opportunity_category = (
+                await self.db.execute(
+                    select(GrantOpportunity.category).where(
+                        GrantOpportunity.id == application.opportunity_id,
+                        GrantOpportunity.organization_id == application.organization_id,
+                    )
+                )
+            ).scalar_one_or_none()
+        if opportunity_category in ("equipment", "vehicles"):
             tasks_to_create.append(
                 GrantComplianceTask(
                     application_id=application.id,

@@ -22,7 +22,12 @@ from datetime import date
 
 import pytest
 
-from app.models.grant import ApplicationStatus, GrantApplication, ReportingFrequency
+from app.models.grant import (
+    ApplicationStatus,
+    GrantApplication,
+    GrantOpportunity,
+    ReportingFrequency,
+)
 from app.models.user import Organization, User
 from app.services.grant_service import GrantService
 
@@ -107,3 +112,68 @@ async def test_reloading_after_award_sees_the_generated_compliance_tasks(db_sess
         "the very next get_application() call"
     )
     assert reloaded.compliance_tasks_generated is True
+
+
+async def test_an_equipment_opportunity_linked_in_the_award_save_adds_the_inventory(
+    db_session,
+):
+    """The generator read ``application.opportunity``, loaded before the save
+    changed ``opportunity_id``, so linking an Equipment opportunity in the
+    same save as the award left out the equipment inventory task."""
+    org = await _make_org(db_session)
+    opportunity = GrantOpportunity(
+        organization_id=org.id, name="Firefighter Equipment Fund", category="equipment"
+    )
+    application = GrantApplication(
+        organization_id=org.id,
+        grant_program_name="Thermal Imaging Camera Grant",
+        application_status=ApplicationStatus.SUBMITTED,
+        grant_start_date=date(2026, 1, 1),
+        grant_end_date=date(2026, 12, 31),
+    )
+    db_session.add_all([opportunity, application])
+    await db_session.flush()
+
+    user = await _make_user(db_session, org)
+    service = GrantService(db_session)
+    await service.update_application(
+        application.id,
+        org.id,
+        {"application_status": "awarded", "opportunity_id": opportunity.id},
+        user.id,
+    )
+
+    reloaded = await service.get_application(application.id, org.id)
+    assert reloaded is not None
+    assert [str(t.task_type.value) for t in reloaded.compliance_tasks] == [
+        "equipment_inventory",
+        "closeout_report",
+    ]
+
+
+async def test_compliance_tasks_come_back_in_due_date_order(db_session):
+    org = await _make_org(db_session)
+    application = GrantApplication(
+        organization_id=org.id,
+        grant_program_name="AFG Equipment Grant",
+        application_status=ApplicationStatus.SUBMITTED,
+        grant_start_date=date(2026, 1, 1),
+        grant_end_date=date(2026, 12, 31),
+        reporting_frequency=ReportingFrequency.QUARTERLY,
+    )
+    db_session.add(application)
+    await db_session.flush()
+
+    user = await _make_user(db_session, org)
+    service = GrantService(db_session)
+    await service.update_application(
+        application.id, org.id, {"application_status": "awarded"}, user.id
+    )
+    db_session.expunge_all()
+
+    reloaded = await service.get_application(application.id, org.id)
+    assert reloaded is not None
+    due = [t.due_date for t in reloaded.compliance_tasks]
+    # Three quarterly reports (April, July, October) and the closeout.
+    assert len(due) == 4
+    assert due == sorted(due)

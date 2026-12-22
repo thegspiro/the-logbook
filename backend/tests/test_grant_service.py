@@ -47,7 +47,11 @@ def _application(
         reporting_frequency=SimpleNamespace(value=freq) if freq else None,
         grant_start_date=start,
         grant_end_date=end,
-        opportunity=SimpleNamespace(category=category) if category else None,
+        organization_id="org-1",
+        opportunity_id="opp-1" if category else None,
+        # The generator looks the category up by opportunity_id; this is what
+        # that lookup answers.
+        opportunity_category=category,
         compliance_tasks_generated=already_generated,
     )
 
@@ -56,6 +60,7 @@ async def _generate(application):
     """Run the generator and return the objects added to the session."""
     db = MagicMock()
     db.add = MagicMock()
+    db.execute = AsyncMock(return_value=_one(application.opportunity_category))
     await GrantService(db)._generate_compliance_tasks(application, "user-1")
     return [c.args[0] for c in db.add.call_args_list]
 

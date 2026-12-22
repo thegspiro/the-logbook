@@ -642,6 +642,9 @@ class GrantApplication(Base):
         "GrantComplianceTask",
         back_populates="application",
         cascade="all, delete-orphan",
+        # Soonest first. The Compliance & Follow-Up tab renders this collection
+        # as it comes, and with UUID keys an unordered one came back shuffled.
+        order_by="(GrantComplianceTask.due_date, GrantComplianceTask.created_at)",
     )
     grant_notes: Mapped[list["GrantNote"]] = relationship(
         "GrantNote",
