@@ -6503,12 +6503,13 @@ class EventService:
 
         Two values were written against the start known at the time. A
         check-out stored its minutes at the tap. An officer's check-in is
-        stored at the start itself, so a start recorded earlier has to move it
-        back; a later one needs nothing, because crediting clamps it. Only a
-        check-in that is exactly the start it was stored against, the one
-        recorded before or the scheduled one, was written that way: any other
-        time is when somebody really checked in, and stays. A volunteer's
-        times come from their signup sheet and are never moved.
+        stored at the start itself, so it moves with the start, later as well
+        as earlier: left behind by a later one, it would match no start the
+        next time an officer corrects it. Only a check-in that is exactly the
+        start it was stored against, the one recorded before or the scheduled
+        one, was written that way: any other time is when somebody really
+        checked in, and stays. A volunteer's times come from their signup sheet
+        and are never moved.
 
         The caller holds the event's row lock and commits.
         """
@@ -6536,7 +6537,6 @@ class EventService:
                 and not rsvp.is_volunteer
                 and rsvp.early_check_in_minutes is None
                 and tapped_in in stored_against
-                and started < tapped_in
             ):
                 rsvp.checked_in_at = started
             minutes = self.tapped_minutes(event, rsvp, self.effective_end(event))
