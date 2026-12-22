@@ -6048,7 +6048,10 @@ class SchedulingService:
                 str(value)
                 for value in (
                     await self.db.execute(
-                        select(Shift.id).where(Shift.id.in_(sorted(held)))
+                        select(Shift.id).where(
+                            Shift.id.in_(sorted(held)),
+                            Shift.organization_id == str(organization_id),
+                        )
                     )
                 ).scalars()
             }
@@ -8015,6 +8018,7 @@ class SchedulingService:
         # endpoint still has to read that (a seat or clearance override is
         # audited from it), so it is put back whatever the promotion did.
         overrode_seat = self.last_assignment_overrode_seat
+        deadlocked = self.last_assignment_deadlocked
         overrode_clearance = self.last_assignment_overrode_clearance
         warnings = self.last_assignment_warnings
         try:
@@ -8029,6 +8033,7 @@ class SchedulingService:
         finally:
             self._promoting_sheet_waitlist = False
             self.last_assignment_overrode_seat = overrode_seat
+            self.last_assignment_deadlocked = deadlocked
             self.last_assignment_overrode_clearance = overrode_clearance
             self.last_assignment_warnings = warnings
 

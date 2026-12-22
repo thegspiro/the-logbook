@@ -2021,7 +2021,10 @@ async def lifespan(app: FastAPI):
         from app.core.background_claim import claim_kept_alive
         from app.core.database import async_session_factory
         from app.services.scheduled_task_timetable import department_timezone
-        from app.services.scheduled_tasks import result_activity_total
+        from app.services.scheduled_tasks import (
+            result_activity_total,
+            result_reports_error,
+        )
 
         while True:
             # Read each pass, so a timezone changed in settings moves the set
@@ -2040,6 +2043,7 @@ async def lifespan(app: FastAPI):
                 if not runner:
                     continue
 
+                finished = False
                 try:
                     async with (
                         claim_kept_alive(
@@ -2057,12 +2061,15 @@ async def lifespan(app: FastAPI):
                         # Only log if something happened
                         if result_activity_total(result) > 0:
                             logger.info(log_msg)
+                    finished = not result_reports_error(result)
                 except Exception as e:
                     logger.error(f"Scheduled task '{task_name}' failed: {e}")
 
                 entry.mark_run(now, now_local)
-                # After the run, so one cut short by a shutdown is caught up.
-                if entry.last_slot_day is not None:
+                # After the run, so one cut short by a shutdown is caught up,
+                # and only a clean one: a restart after a failed run gives the
+                # task its other chance that day.
+                if finished and entry.last_slot_day is not None:
                     await _record_task_day(task_name, entry.last_slot_day)
 
                 # Many tasks can be due on one pass (the first after startup,

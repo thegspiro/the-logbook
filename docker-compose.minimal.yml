@@ -44,14 +44,15 @@ services:
         reservations:
           memory: 128M
 
-  # Redis with memory limits
+  # Redis with memory limits. The snapshot keeps the day each scheduled task
+  # last ran across a restart; without it that day's alerts are sent again.
   redis:
     command: >
       redis-server
       --requirepass ${REDIS_PASSWORD:?REDIS_PASSWORD must be set in .env}
       --maxmemory 64mb
       --maxmemory-policy allkeys-lru
-      --save ""
+      --save 900 1
       --appendonly no
     deploy:
       resources:
