@@ -46,6 +46,18 @@ class TestApparatusBuilder:
         assert preview[0]["barcode_value"] == "A-100"  # asset_tag preferred
         assert preview[0]["subtitle"] == "A-100"
 
+    async def test_each_preview_names_its_own_record(self):
+        """The database's order is not the caller's, and a missing id has no
+        row, so the page cannot pair the two by position (AP2-51)."""
+        first, second = self._apparatus(name="First"), self._apparatus(name="Second")
+        preview = await _service_returning(second, first).preview(
+            uuid4(), "apparatus", [first.id, str(uuid4()), second.id]
+        )
+        assert [(p["id"], p["name"]) for p in preview] == [
+            (second.id, "Second"),
+            (first.id, "First"),
+        ]
+
     async def test_falls_back_to_unit_number(self):
         a = self._apparatus(asset_tag=None)
         preview = await _service_returning(a).preview(uuid4(), "apparatus", [a.id])

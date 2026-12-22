@@ -1774,10 +1774,22 @@ Administration → Community Outreach → Apparatus Events**
   waiting once a night starts or is cancelled. A request made after the night starts is
   refused (400, 2026-11-30). Editing or removing a night's crew re-reads its
   seats under the event lock, so a seat claimed meanwhile is not deleted.
-  A night whose apparatus was archived later can still be edited. Not
-  enforced yet: overlapping nights for one member, crew seats against the
-  RSVP count, and leaving a seat after the night (AP2-22 to AP2-25 in
-  `KNOWN_LIMITATIONS.md`).
+  A night whose apparatus was archived later can still be edited.
+  Since 2026-12-22 (AP2-22 to AP2-25):
+  - A seated member's RSVP is a volunteer RSVP (`is_volunteer`), so crew take
+    no attendee place. An attendee who joins the crew frees theirs, and the
+    waitlist moves up.
+  - A seat given up or cleared before the night is offered by email to the
+    event's waitlisted members who may sign up (Event waitlist emails). They
+    keep their place in line.
+  - A member cannot take a seat on two nights at the same time. A coordinator
+    assigning or approving gets 409 `seat_overlap` and can send it again with
+    `override_overlap`.
+  - The event page shows **You're on the crew: _seat_ on _unit_** in place of
+    the RSVP button, and an answer other than Going is refused while the
+    member holds the seat.
+  - Members take and give up seats until the night starts. After that only a
+    coordinator changes the crew.
 - **Message crew** on the crew card (`POST /apparatus-events/events/{id}/crew-message`,
   `apparatus_events.manage`) emails and bells the members seated on that
   night only, as a required Department messages email, never a text. Each send

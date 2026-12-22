@@ -53,6 +53,7 @@ from app.models.training import (
 from app.models.user import Organization, User
 from app.schemas.organization import EquipmentCheckAlertSettings
 from app.services.auto_reorder_service import AutoReorderService
+from app.services.equipment_readiness_service import EquipmentReadinessService
 from app.services.inventory_service import InventoryService
 from app.services.position_recipients import current_holder_ids
 from app.utils.apparatus_ref import resolve_apparatus_labels, resolve_apparatus_ref
@@ -1008,11 +1009,11 @@ class EquipmentCheckService:
                     count_unit=item.count_unit,
                     min_level=item.min_level,
                     level_unit=item.level_unit,
-                    serial_number=item.serial_number,
-                    lot_number=item.lot_number,
+                    # Which unit is in the bracket is the source's, not
+                    # configuration: a copied serial, lot or date reports
+                    # another truck's equipment (EC2-37).
                     image_url=item.image_url,
                     has_expiration=item.has_expiration,
-                    expiration_date=item.expiration_date,
                     expiration_warning_days=item.expiration_warning_days,
                 )
             )
@@ -1914,7 +1915,12 @@ class EquipmentCheckService:
         organization_id: str,
         overall_status: str,
     ) -> None:
-        """Update the deficiency flag on an apparatus after a check."""
+        """Update the deficiency flag on an apparatus after a check.
+
+        A failed check raises it. A pass clears it only when no checklist's
+        latest check on the truck has an open finding, the fleet board's rule
+        (EC2-20): the EMS check passing says nothing about the driver's.
+        """
         if not apparatus_id:
             return
         # Scope to the caller's org: apparatus_id can be client-supplied
@@ -1933,9 +1939,14 @@ class EquipmentCheckService:
             if not apparatus.has_deficiency:
                 apparatus.has_deficiency = True
                 apparatus.deficiency_since = datetime.now(timezone.utc)
-        elif overall_status == "pass":
-            apparatus.has_deficiency = False
-            apparatus.deficiency_since = None
+        elif overall_status == "pass" and apparatus.has_deficiency:
+            # The check just filed is one of those latest checks.
+            await self.db.flush()
+            if not await EquipmentReadinessService(self.db).has_open_findings(
+                organization_id, str(apparatus_id)
+            ):
+                apparatus.has_deficiency = False
+                apparatus.deficiency_since = None
 
     async def _load_checkable_template_items(
         self, organization_id: str, template_id: str
@@ -6247,11 +6258,11 @@ class EquipmentCheckService:
                 count_unit=item.count_unit,
                 min_level=item.min_level,
                 level_unit=item.level_unit,
-                serial_number=item.serial_number,
-                lot_number=item.lot_number,
+                # Which unit is in the bracket is the source's, not
+                # configuration: a copied serial, lot or date reports
+                # another truck's equipment (EC2-37).
                 image_url=item.image_url,
                 has_expiration=item.has_expiration,
-                expiration_date=item.expiration_date,
                 expiration_warning_days=(item.expiration_warning_days),
             )
             self.db.add(new_item)

@@ -1500,7 +1500,11 @@ class TestCloneCompartment:
     async def test_clone_keeps_the_inventory_link(self, service, mock_db):
         source = MagicMock()
         source.name = "Compartment 1"
-        source.items = [_template_item(inventory_item_id="inv-1")]
+        source.items = [
+            _template_item(
+                inventory_item_id="inv-1", serial_number="SN-1", lot_number="LOT-1"
+            )
+        ]
         source.children = []
         mock_db.flush = AsyncMock()
 
@@ -1515,4 +1519,8 @@ class TestCloneCompartment:
         # Without the link the clone loses ready-stock tracking and lot swaps,
         # which is exactly how a second engine gets stood up.
         assert cloned_items[0].inventory_item_id == "inv-1"
-        assert cloned_items[0].expiration_date == YESTERDAY
+        # A serial, lot and expiry belong to the unit aboard the first engine
+        # (EC2-37); the second engine's own are filled in when it is stocked.
+        assert cloned_items[0].serial_number is None
+        assert cloned_items[0].lot_number is None
+        assert cloned_items[0].expiration_date is None

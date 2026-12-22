@@ -176,6 +176,8 @@ export interface Event {
    * queue (1-based). Position is null unless the caller is waitlisted. */
   waitlist_count?: number | null;
   user_waitlist_position?: number | null;
+  /** The viewer's seat on this apparatus night, as "Officer on E-1", or null. */
+  user_crew_seat?: string | null;
   /** True when the caller is waitlisted with a party larger than the event
    * holds. Promotion passes such a party over, so they have no position and
    * must not be told a spot will open for them. */
