@@ -697,10 +697,16 @@ SCHEDULE = {
         "cron": "35 * * * *",
     },
     "attendance_waiver_closing_reminders": {
-        "description": "Warn the people who decide attendance waiver requests (training sessions and business meetings) about pending requests that will close undecided: a list two days before a request's last open day and another on that day (owner decision 2026-12-15), from 08:00 on the department's clock. One email and one in-app notice per decider for each list, under Training duties or Event duties. A request waiting on the member to confirm a moved session, or made inside the window, is left out. On the last day the Chief (and, for a meeting, the President) is told of any request still undecided (one made that day is told at filing instead), unless it is their own or they were already sent it. The member whose request waits on them (an officer's question, or a moved session to confirm) gets the same two reminders, in-app and by email. Once per request per warning.",
+        "description": "Warn the people who decide attendance waiver requests (training sessions and business meetings) about pending requests that will close undecided: a list two days before a request's last open day and another on that day (owner decision 2026-12-15), from 08:00 on the department's clock. One email and one in-app notice per decider for each list, under Training duties or Event duties. A request waiting on the member to confirm a moved session, or made inside the window, is left out. On the last day the Chief (and, for a meeting, the President) is told of any request still undecided (one made that day is told by attendance_waiver_escalations five minutes after it is filed), unless it is their own or they were already sent it. The member whose request waits on them (an officer's question, or a moved session to confirm) gets the same two reminders, in-app and by email. Once per request per warning.",
         "frequency": "hourly",
         "recommended_time": "every hour",
         "cron": "40 * * * *",
+    },
+    "attendance_waiver_escalations": {
+        "description": "Tell the Chief (and, for a business meeting, the President) about an attendance waiver request made on or after its warning day once it has stayed pending for five minutes, at any hour (owner decision 2026-12-20). A member who withdraws and asks again inside the five minutes restarts the wait, so the officers are told once, about the request that stands; one withdrawn inside it is never mentioned. A request that closes sooner is told at filing. Not when the request is their own or they already decide it. Once per request.",
+        "frequency": "every minute",
+        "recommended_time": "* * * * *",
+        "cron": "* * * * *",
     },
     "attendance_waiver_decline_reminders": {
         "description": "Remind members who answered Not going to a training session or business meeting that counts against them, and have not asked to be excused, 24 hours before the request deadline, or at once for a later decline (owner decisions 2026-11-29 and 2026-11-30). Once per member per session, in-app and by email under Training reminders or Event reminders. Nothing for a department whose waiver policy is off.",
@@ -5711,6 +5717,21 @@ async def run_attendance_waiver_closing_reminders(db: AsyncSession) -> Dict[str,
     return result
 
 
+async def run_attendance_waiver_escalations(db: AsyncSession) -> Dict[str, Any]:
+    """Escalate settled last-day waiver requests to the Chief (and President).
+
+    See ``AttendanceWaiverClosingReminders.escalate_settled``. Commits each
+    claim itself; a second run sends nothing again.
+    """
+    from app.services.attendance_waiver_closing_reminders import (
+        AttendanceWaiverClosingReminders,
+    )
+
+    result = await AttendanceWaiverClosingReminders(db).escalate_settled()
+    result["task"] = "attendance_waiver_escalations"
+    return result
+
+
 async def run_attendance_waiver_decline_reminders(db: AsyncSession) -> Dict[str, Any]:
     """Remind members who declined a session that counts to ask to be excused.
 
@@ -9881,6 +9902,7 @@ TASK_RUNNERS = {
     ),
     "attendance_waiver_expiry": run_attendance_waiver_expiry,
     "attendance_waiver_closing_reminders": run_attendance_waiver_closing_reminders,
+    "attendance_waiver_escalations": run_attendance_waiver_escalations,
     "attendance_waiver_decline_reminders": run_attendance_waiver_decline_reminders,
     "stored_file_malware_scan": run_stored_file_malware_scan,
     "pending_file_deletions": run_pending_file_deletions,
@@ -10121,6 +10143,10 @@ TASK_INTERVALS_SECONDS: Dict[str, int] = {
     # (request, stage) row before anything is sent
     # (attendance_waiver_closing_reminders.sweep).
     "attendance_waiver_closing_reminders": 3600,
+    # Every minute, so a request is escalated within a minute of settling.
+    # Idempotent: each escalation claims the sweep's unique (request, stage)
+    # row before it sends (attendance_waiver_closing_reminders.escalate_settled).
+    "attendance_waiver_escalations": 60,
     # Every 15 minutes, so a decline inside the last 24 hours before the
     # deadline is reminded within 15 minutes. Idempotent: each reminder claims
     # its unique (event, member, workflow) row before it sends

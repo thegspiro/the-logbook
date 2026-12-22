@@ -343,7 +343,7 @@ function LookupDialog({
                 />
               )}
             </FormField>
-            <label className="mobile-touch-target flex items-center gap-2 text-sm">
+            <label className="mobile-touch-target flex items-center justify-start gap-2 text-sm">
               <input
                 type="checkbox"
                 className="form-checkbox"

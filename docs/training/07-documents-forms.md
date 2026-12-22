@@ -728,6 +728,14 @@ member until you change it**.
 5. Share the link or QR code, then select **Done**. Answers sent through the
    public link show a **globe icon** in your submissions list.
 
+**A signed-in member's answers are never anonymous.** Their name is saved with
+the response, even on a form that accepts submissions without signing in, so do
+not promise anonymity on a survey. For feedback without names, use a
+[suggestion box](#suggestion-boxes) set to **Always anonymous**. _(2026-12-22)_
+The **Member Feedback Survey** starter no longer calls itself anonymous. A form
+already made from it keeps the old description, so make a new one from the
+starter.
+
 **A response sent twice is kept once** _(2026-12-13)_. If a visitor taps
 **Submit** twice, or their connection drops and they send the same answers
 again, the second copy gets the same thank-you page and is not stored: no

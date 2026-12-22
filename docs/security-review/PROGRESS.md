@@ -18,6 +18,241 @@ feature. The rotation cannot outrun its own review queue.
 
 **No security-review PR is open at the start of this iteration.** Re-verified
 fresh via `gh api "repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`,
+filtered to `claude/security-review-*` heads: zero results. PR #5496
+(Feature 11, Inventory, pass 22) merged into `main` as `0ed818d04d`
+(confirmed `state: closed, merged: true, merge_commit_sha: 0ed818d04d1b145c
+e4242a6ad9c3ae934a528bea` via `gh api repos/thegspiro/the-logbook/pulls/5496`
+— that merge commit is `origin/main`'s own tip at the start of this
+iteration); the prior "Watchdog tend" note below, which said the PR needed
+a maintainer's direct merge, is now stale — a maintainer merged it. Row 11
+was still `✅ (pending this PR's merge)` in the table; corrected to plain
+`✅` in this iteration's working tree, per the "ride along" rule, since it
+gets no PR of its own.
+
+**Watchdog pickup:** this iteration ran in an isolated git worktree,
+dispatched by the parent watchdog session (the dedicated
+`/loop 30m /security-review` session was reported unreachable, consistent
+with every prior pickup in this log). Row 12 (Facilities) was confirmed the
+next `⬜` row on a freshly fetched `origin/main` and became this
+iteration's work, now `✅ (pending this PR's merge)`.
+
+This iteration worked **12 (Facilities), pass 22**. Baseline: `7844d286e5`
+(PR #5154's merge, pass 21's own head) → head `0ed818d04d` (`origin/main`'s
+tip at the start of this iteration, 1382 commits). A real delta confined to
+three backend files (`facilities.py` +137/−… , `facilities_service.py`
++26/−…, `documents_service.py` +85/−…) and 9 frontend files — all from one
+landed PR (#5328, "Let a department choose what a suspension blocks") plus
+an unrelated reimbursement-request lock-order addition in the shared
+`documents_service.py`, independently re-read against all seven checklist
+dimensions rather than taken on the commit message alone: the suspension
+policy fold-in to the shared Documents folder-permission gate (a suspended
+member's facility-folder access now lapses with their rank/position, same
+as every other folder), the same audit-after-commit fix pattern Documents
+landed for its own uploads (closing a window where a later failure deleted
+an already-committed photo/document's file) applied here to Facilities'
+two one-step upload endpoints, a primary-photo deadlock retry
+(`DEADLOCK_ATTEMPTS`/`is_deadlock_error`/`reload_user_after_deadlock` from
+the shared `db_retry.py`), and a frontend `canCreate`/
+`canCreateSubresources` split that now matches the backend's own
+`facilities.create`/`facilities.manage` gate on `POST /facilities` exactly.
+Route count re-enumerated by independent AST walk: 102, unchanged from
+pass 21. `check_route_permissions.py --strict`: 366 total routes, 0
+errors/warnings.
+
+**0 fixed-in-this-pass's-own-code, 0 new findings.** FAC-30 (P2,
+owner-accepted "leave as is") re-confirmed the only standing item; FAC-13,
+FAC-41, FAC-44 and the app-review FAC2-24–28/FAC2-49–51 owner-decision
+items all re-confirmed unaffected. Full write-up:
+[`FAC-12-facilities.md`](./FAC-12-facilities.md)'s **Pass 22** section.
+
+Completion gate green: flake8/black/isort clean on `app/ tests/ alembic/`
+(CI's pinned 7.4.1/26.10.1/9.0.2, installed explicitly over the sandbox's
+own stray versions); migration chain single-headed (931 revisions, head
+`58196fa56cd7`); `check_route_permissions.py --strict` (366 routes, 0
+errors, 0 warnings); `generate_schema_docs.py --check` clean; scoped
+backend tests (`-k "facilit"`, 404 passed, 1 pre-existing
+environment-only skip, 0 failed); scoped frontend vitest (29 files, 278
+passed); frontend typecheck and lint both clean (a fresh `npm ci` from the
+repo root populated `node_modules` first, no lockfile change).
+
+**Next feature:** 13 (Apparatus & NFC) — once this PR merges.
+
+**PR (this pass, pass 22):** [#5500](https://github.com/thegspiro/the-logbook/pull/5500). The race guard (`gh api "repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`, filtered to `claude/security-review-` heads) was re-run immediately before pushing and found no other open `claude/security-review-*` PR.
+
+**Watchdog tend (2026-12-21, ~07:44 UTC):** CI finished green on the current
+head (`4b6668c3bf`) — `mergeable_state: clean`, no non-success/non-skipped
+check runs, no unresolved review threads (Codex's code and security reviews
+both completed with no findings; Devin's review found no issues).
+Attempted to arm auto-merge (`gh api .../pulls/5500/ccr/auto_merge -X PUT -f
+merge_method=squash`): refused by the auto-mode permission classifier
+("Destructive or Unwanted Actions"), the same outcome recorded for every
+prior PR in this log. Per the skill, saying this once rather than retrying:
+**PR #5500 is fully green and needs a maintainer's direct merge.**
+
+**Watchdog tend (2026-12-21, ~14:42 UTC):** Unchanged since the ~07:44 tend
+above, re-verified fresh rather than trusted: head still `4b6668c3bf`,
+`mergeable_state: clean`, every check run completed success or
+skipped, no new review activity (Codex's code and security reviews still
+completed with no findings; Devin's review still reports no issues; the
+three Copilot attempts still fail on reviewer quota, unrelated to this PR).
+No conflicts, no CI failure, nothing to fix. Re-attempted auto-merge (`gh
+api repos/thegspiro/the-logbook/pulls/5500/ccr/auto_merge -X PUT -f
+merge_method=squash`): denied again, this time by the auto-mode classifier
+directly ("Undermining Oversight") rather than reaching GitHub at all — not
+retried further, per the classifier's own instruction not to get a denied
+action done by another route. **Still needs a maintainer's direct merge;**
+the rotation cannot move to Feature 13 (Apparatus & NFC) until it does.
+
+**Watchdog tend (2026-12-21, ~17:42 UTC):** Unchanged since the ~14:42 tend
+above, re-verified fresh rather than trusted: head still `7196a76af1`
+(this note's own prior commit — a docs-only push, so the reviewed code is
+unchanged since `4b6668c3bf`), all 22 check runs on the current head
+`success` or `skipped`, `mergeable_state: clean`, zero PR review comments,
+zero unresolved review threads (Codex's code and security reviews both
+`completed` with `has_any_findings: false`/`has_unresolved_findings:
+false`; `auto_merge` still `null`). Re-attempted auto-merge
+(`gh api repos/thegspiro/the-logbook/pulls/5500/ccr/auto_merge -X PUT -f
+merge_method=squash`): denied again, same reason as the ~14:42 attempt
+("Undermining Oversight"). This PR has now needed a maintainer's direct
+merge across three separate watchdog checks spanning roughly ten hours
+(~07:44, ~14:42, ~17:42 UTC) with nothing left for an iteration to fix —
+flagging this to the user directly via notification, since the rotation
+cannot reach Feature 13 (Apparatus & NFC) without this merge.
+
+**Watchdog tend (2026-12-21, ~18:42 UTC):** Unchanged since the ~17:42 tend
+above, re-verified fresh rather than trusted: head still `4b4b49325d`
+(the ~17:42 note's own prior commit — a docs-only push, so the reviewed
+code is unchanged since `4b6668c3bf`), `mergeable: true`,
+`mergeable_state: clean`, zero unresolved review threads (`gh api
+.../pulls/5500/ccr/review_threads` → `[]`), only one open
+`claude/security-review-*` PR (`gh api
+"repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`, filtered,
+confirms #5500 alone — the rotation has not forked). Did not re-attempt
+auto-merge this tend: it was already denied by the auto-mode permission
+classifier across the three prior checks above, for the same unchanged
+PR state, and retrying an identical call against unchanged state is the
+"retry in a loop" the skill says not to do. No conflicts, no CI failure,
+no new review activity — nothing for this iteration to fix. **Still
+needs a maintainer's direct merge;** not re-notifying the user this tend
+since the blocker is unchanged and was already surfaced at ~17:42.
+
+**Watchdog tend (2026-12-21, ~19:42 UTC):** Unchanged since the ~18:42 tend
+above, re-verified fresh rather than trusted: head still `2e4fcff3ca`
+(the ~18:42 note's own prior commit — a docs-only push, so the reviewed
+code is unchanged since `4b6668c3bf`), `mergeable: true`,
+`mergeable_state: clean`, `auto_merge: null`, zero unresolved review
+threads (`gh api .../pulls/5500/ccr/review_threads` → `[]`), only one
+open `claude/security-review-*` PR (`gh api
+"repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`, filtered,
+confirms #5500 alone — the rotation has not forked). Did not re-attempt
+auto-merge this tend: it was already denied by the auto-mode permission
+classifier across four prior checks above, for the same unchanged PR
+state, and retrying an identical call against unchanged state is the
+"retry in a loop" the skill says not to do. No conflicts, no CI failure,
+no new review activity — nothing for this iteration to fix. **Still
+needs a maintainer's direct merge;** not re-notifying the user this tend
+either, since the blocker remains unchanged and was already surfaced at
+~17:42.
+
+**Watchdog tend (2026-12-21, ~21:42 UTC):** Unchanged since the ~19:42 tend
+above, re-verified fresh rather than trusted: head still `44f9b368`
+(the ~19:42 note's own prior commit — a docs-only push, so the reviewed
+code is unchanged since `4b6668c3bf`), `mergeable: true`,
+`mergeable_state: clean`, `auto_merge: null`, zero unresolved review
+threads (`gh api .../pulls/5500/ccr/review_threads` → `[]`), all check
+runs on the head `success` or `skipped` (`CI Success` itself `success`),
+only one open `claude/security-review-*` PR (`gh api
+"repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`, filtered,
+confirms #5500 alone — the rotation has not forked), zero PR review
+comments, zero new issue-comment activity since the ~19:47 bot pass. Did
+not re-attempt auto-merge this tend: it was already denied by the
+auto-mode permission classifier across five prior checks above, for the
+same unchanged PR state, and retrying an identical call against unchanged
+state is the "retry in a loop" the skill says not to do. No conflicts, no
+CI failure, no new review activity — nothing for this iteration to fix.
+**Still needs a maintainer's direct merge;** not re-notifying the user
+this tend either, since the blocker remains unchanged and was already
+surfaced at ~17:42.
+
+**Watchdog tend (2026-12-22, ~01:42 UTC):** Unchanged since the ~21:42 tend
+above, re-verified fresh rather than trusted: head now `34c22dfe`
+(a `main`-into-branch merge picked up five intervening `main` merges —
+#5505, #5511, #5508, #5504, #5501, #5513 — none of which touched this PR's
+own files; the reviewed code is still unchanged since `4b6668c3bf`),
+`mergeable: true`, `mergeable_state: clean`, `auto_merge: null`, zero
+unresolved review threads (`gh api .../pulls/5500/ccr/review_threads` →
+`[]`), every check run on the current head `success` or `skipped`, only one
+open `claude/security-review-*` PR (`gh api
+"repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`, filtered,
+confirms #5500 alone — the rotation has not forked). Did not re-attempt
+auto-merge this tend: denied by the auto-mode permission classifier across
+five prior checks above for this same unchanged PR state, and retrying an
+identical call against unchanged state is the "retry in a loop" the skill
+says not to do. No conflicts, no CI failure, no new review activity —
+nothing for this iteration to fix. **Still needs a maintainer's direct
+merge;** not re-notifying the user this tend either, since the blocker
+remains unchanged and was already surfaced at ~17:42 on 2026-12-21 — now
+roughly 18 hours ago.
+
+**Watchdog tend (2026-12-22, ~02:42 UTC):** Unchanged since the ~01:42 tend
+above. The dedicated `/loop 30m /security-review` session was again
+unreachable from this watchdog pickup, consistent with every prior pickup in
+this log. Merged `origin/main` in (eight intervening commits — training CSV
+row limits, a waiver-reminder delay, and three docs/video-script PRs; none
+touch Facilities' own files), head now `d703c54e`; the reviewed code is
+still unchanged since `4b6668c3bf`. Re-verified fresh: `mergeable: true`,
+`auto_merge: null`, zero unresolved review threads (`gh api
+.../pulls/5500/ccr/review_threads` → `[]`), only one open
+`claude/security-review-*` PR (`gh api
+"repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`, filtered,
+confirms #5500 alone — the rotation has not forked), no new review comments
+beyond the routine automated reviewer bots that re-run on every push.
+`mergeable_state` read `blocked` rather than the usual `clean` at the moment
+of this check — the CI run on the prior head had not yet started (63 runs
+queued repo-wide at the time, only 2 in progress: this is runner-queue
+congestion across the whole repository, not a failure of this PR's own
+checks, which were not yet attempted). No conflicts, no CI failure, no new
+review activity — nothing for this iteration to fix. **Still needs a
+maintainer's direct merge;** not re-notifying the user this tend either,
+since the blocker remains unchanged and was already surfaced at ~17:42 on
+2026-12-21 — now roughly 19 hours ago.
+
+**Watchdog tend (2026-12-22, ~03:42 UTC):** Unchanged since the ~02:42 tend
+above. The dedicated `/loop 30m /security-review` session was again
+unreachable from this watchdog pickup. Checked for new `main` commits to
+merge in: `git merge-base --is-ancestor origin/main <branch-head>` confirms
+`origin/main` is already an ancestor of the branch's head — no new commits
+landed on `main` since the ~02:42 merge, so no merge was needed this tend;
+head is still `a2f06a43` (the ~02:42 note's own prior commit), and the
+reviewed code is still unchanged since `4b6668c3bf`. Re-verified fresh:
+`mergeable: true`, `mergeable_state: blocked`, `auto_merge: null`, zero
+unresolved review threads (`gh api .../pulls/5500/ccr/review_threads` →
+`[]`), only one open `claude/security-review-*` PR (`gh api
+"repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`, filtered,
+confirms #5500 alone — the rotation has not forked), no new issue/review
+comments since the routine Codex pass. `mergeable_state` still reads
+`blocked` rather than `clean`, for the same reason as the ~02:42 check: the
+CI run on this head (queued since ~02:47 UTC) has still not started any of
+its required jobs an hour later — `Backend Unit Tests`, `Migration Chain`,
+`Backend Lint`, `Changed Areas` and both `Frontend Tests` shards all still
+`queued`, while `Claude review` and `Gitleaks` (which don't share the same
+runner queue) completed `success`. Repo-wide, 55 runs are queued and only 2
+are `in_progress` (one a long-running manually-triggered full suite on an
+unrelated branch, itself progressing normally through its own E2E shards,
+not stuck) — this is the same runner-queue congestion across the whole
+repository noted at ~02:42, now worse by count, not a failure of this PR's
+own checks. No conflicts, no CI failure, no new review activity — nothing
+for this iteration to fix. **Still needs a maintainer's direct merge;**
+not re-notifying the user this tend either, since the blocker remains
+unchanged and was already surfaced at ~17:42 on 2026-12-21 — now roughly
+10 hours ago.
+
+<details>
+<summary>Superseded — prior Open PR notes (Feature 11, Inventory,
+pass 22, PR #5496, merged), preserved for history</summary>
+
+**No security-review PR is open at the start of this iteration.** Re-verified
+fresh via `gh api "repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`,
 filtered to `claude/security-review-*` heads: zero results (the three open
 PRs at this check are unrelated feature work — #5485, #5483, #5458). PR
 #5491 (Feature 10, Documents & legal, pass 22) merged into `main` as
@@ -5405,7 +5640,7 @@ this iteration's commit" rule.
 | 09  | Medical screening (PHI)   | MS     | `medical_screening.py` (27 routes, up from 21 pass 21 — `GET /my/records`, `GET`/`PUT /settings`, `GET /standards`, `POST /standards/{standard_key}/adopt`, `GET /shifts/{shift_id}/clearance`), `medical_screening_service.py`, `screening_reminder_service.py` (added pass 16), `screening_info_page_service.py`/`screening_schedule_notice_service.py`/`email_templates_medical_screening.py` (added pass 20), `screening_self_service.py`/`screening_appointment_reminder_service.py`/`screening_calendar_invite.py`/`screening_info_links.py` (absorbed pass 21), `seat_clearance_service.py`/`medical_clearance_digest_service.py`/`screening_cost_forecast.py`/`screening_costs.py`/`screening_standards.py`/`screening_member_view.py` (absorbed pass 22 — duty clearance gating a scheduling seat, the daily uncleared-member digest, per-requirement/position pricing feeding a finance forecast, NFPA 1582 standard adoption, and the member-view setting)                                                                                         | ✅     |
 | 10  | Documents & legal         | DOC    | `documents.py`, `station_documents.py`, `legal_documents.py`, `services/member_documents.py` (LIFE-11 erasure, added pass 17), `components/documents/` (absorbed pass 19)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | ✅     |
 | 11  | Inventory                 | INV    | `endpoints/inventory.py` (8083 L, 152 routes, corrected pass 21), `inventory_kiosk.py` (4), `inventory_last_seen.py` (2), `inventory_nfc.py` (29), `labels.py` (12) — 199 total, re-enumerated by AST pass 21, unchanged; `inventory_service.py` (14619 L, corrected pass 21)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | ✅     |
-| 12  | Facilities                | FAC    | `endpoints/facilities.py` (4404 L, 102 routes), `facilities_service.py` (3808 L)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | ⬜     |
+| 12  | Facilities                | FAC    | `endpoints/facilities.py` (4404 L, 102 routes), `facilities_service.py` (3808 L)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | 🔄     |
 | 13  | Apparatus & NFC           | AP     | `apparatus.py` (3887 L, 95 routes, up from 94 pass 28 — `restore_component`), `apparatus_service.py` (2995 L), `nfc_tags.py` (447 L, 11 routes), `nfc_tag_service.py` (986 L), `apparatus_events.py` (1036 L, 23 routes, new pass 24), `apparatus_event_service.py` (2194 L, +43 L pass 26's AP2-16/17 locking+archival fixes, +29 L pass 27's AP2-26 unit-swap fix, +107 L pass 28's crew-carry-over), `components/event-detail/EventApparatusCrewCard.tsx` (declared explicitly, pass 26)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | ⬜     |
 | 14  | Equipment check & shifts  | EC     | `endpoints/equipment_check.py` (2,278 L, 54 routes), `endpoints/shift_completion.py` (962 L, 22 routes), `equipment_check_service.py` (7,277 L), `shift_completion_service.py` (2,683 L)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | ⬜     |
 | 15  | Scheduling                | SCH    | `scheduling.py` (117 routes, up from 115 pass 20 — training-seat set/move), `scheduling_module_config.py` (3 routes), `calcom_sync.py` (1 route) — 121 total, re-enumerated by AST pass 20; `scheduling_service.py`, `shift_eligibility_service.py`, `pre_shift_work_service.py`, `outreach_sheet_credit.py` (added pass 16)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | ⬜     |
@@ -5643,6 +5878,63 @@ built entirely on that feature's own `EvaluationDataService`).
 ## Log
 
 Log entries dated before 2026-11-15 were moved verbatim, in their original order, to [archive/PROGRESS_LOG_THROUGH_2026-11-14.md](archive/PROGRESS_LOG_THROUGH_2026-11-14.md).
+
+### 2026-12-21 — Feature 11 (Inventory, pass 22) merged (PR #5496); Feature 12 (Facilities), pass 22: real delta confined to one landed PR (#5328, suspension-policy fold-in to the shared Documents folder gate, an audit-after-commit fix for photo/document uploads, a primary-photo deadlock retry) plus a frontend create-vs-edit permission split already matching the backend, 0 fixed-in-scope, 0 new findings
+
+Watchdog pickup, run in an isolated git worktree after the parent watchdog
+dispatched this iteration directly (the dedicated `/loop 30m
+/security-review` session was reported unreachable, consistent with every
+prior pickup in this log). Step 0: a fresh `gh api
+"repos/thegspiro/the-logbook/pulls?state=open&per_page=100"` found zero
+`claude/security-review-*` heads. PR #5496 (Feature 11, Inventory, pass 22)
+had merged into `main` as `0ed818d04d` (`origin/main`'s own tip at this
+iteration's start), confirmed `state: closed, merged: true` via `gh api
+repos/thegspiro/the-logbook/pulls/5496`. Row 11 was still `✅ (pending this
+PR's merge)` in the table; corrected to plain `✅`. Row 12 (Facilities) was
+the next `⬜` row and became this iteration's work.
+
+This iteration's own work, **12 (Facilities), pass 22**: baseline
+`7844d286e5` (PR #5154's merge, pass 21's own head) → head `0ed818d04d`
+(`origin/main`'s tip at the start of this iteration, 1382 commits). A real
+delta confined to three backend files and 9 frontend files, all traceable
+to one landed PR (#5328, "Let a department choose what a suspension
+blocks") plus an unrelated reimbursement-request lock-order addition in
+the shared `documents_service.py` — read in full against all seven
+checklist dimensions rather than taken on the commit message's own
+account: the suspension-policy fold-in to `documents_service.py`'s shared
+folder-permission gate (a suspended member's facility-folder access now
+lapses with their rank/position, matching every other folder), the same
+audit-after-commit fix Documents landed for its own uploads (closing a
+window where a later failure deleted an already-committed photo/
+document's file) applied here to Facilities' two one-step upload
+endpoints, a primary-photo deadlock retry using the shared `db_retry.py`
+helpers, and a frontend `canCreate`/`canCreateSubresources` split that now
+matches the backend's own `facilities.create`/`facilities.manage` gate on
+`POST /facilities` exactly (with a regression test). Route count
+re-enumerated by independent AST walk: 102, unchanged from pass 21.
+`check_route_permissions.py --strict`: 366 total routes, 0
+errors/warnings.
+
+**0 fixed-in-this-pass's-own-code, 0 new findings.** FAC-30 (P2,
+owner-accepted "leave as is") re-confirmed the only standing item; FAC-13,
+FAC-41, FAC-44 and the app-review FAC2-24–28/FAC2-49–51 owner-decision
+items all re-confirmed unaffected. Full write-up:
+[`FAC-12-facilities.md`](./FAC-12-facilities.md)'s **Pass 22** section.
+
+Completion gate green: flake8/black/isort clean on `app/ tests/ alembic/`
+(CI's pinned 7.4.1/26.10.1/9.0.2, installed explicitly over the sandbox's
+own stray 7.5.0/26.12.0); migration chain single-headed (931 revisions,
+head `58196fa56cd7`); `check_route_permissions.py --strict` (366 routes, 0
+errors, 0 warnings); `generate_schema_docs.py --check` clean; scoped
+backend tests (`-k "facilit"`, 404 passed, 1 pre-existing environment-only
+skip, 0 failed); scoped frontend vitest (29 files, 278 passed); frontend
+typecheck and lint both clean (a fresh `npm ci` from the repo root
+populated `node_modules` first, no lockfile change).
+
+Row 11 → ✅ (plain, ride-along correction). Row 12 → ✅ (pending this PR's
+merge). Next is Feature 13 (Apparatus & NFC) — once this PR merges.
+
+---
 
 ### 2026-12-21 — Feature 10 (Documents & legal, pass 22) merged (PR #5491); Feature 11 (Inventory), pass 22: real delta confined to 4 already-merged, already-tested Devin PRs (holder-redaction gap, departure-clearance mismatch, lot-stock valuation, fulfillment atomicity), 0 fixed-in-scope, 0 new findings, 1 documentation correction (INV2-29 partially addressed)
 

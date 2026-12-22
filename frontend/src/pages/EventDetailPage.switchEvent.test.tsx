@@ -43,7 +43,7 @@ vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() 
 const mockAuthState = { checkPermission: () => false, user: null };
 vi.mock('../stores/authStore', () => ({
   useAuthStore: vi.fn((selector?: (state: Record<string, unknown>) => unknown) =>
-    selector ? selector(mockAuthState as unknown as Record<string, unknown>) : mockAuthState
+    selector ? selector(mockAuthState) : mockAuthState
   ),
 }));
 

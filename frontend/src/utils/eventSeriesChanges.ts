@@ -19,6 +19,20 @@ import type { Event, EventUpdate } from '../types/event';
 const TIMING_FIELDS = ['start_datetime', 'end_datetime', 'rsvp_deadline'] as const;
 const TIMING: ReadonlySet<string> = new Set(TIMING_FIELDS);
 
+/**
+ * Sent whenever a series is opened up. Each later occurrence can hold lists
+ * of its own (a member added to one date), and the server replaces only the
+ * lists it is sent: opening a series without them left each date's old
+ * invitations stored, back again the day it was restricted once more.
+ */
+const AUDIENCE_LISTS = ['audience_position_ids', 'audience_added_member_ids', 'audience_removed_member_ids'] as const;
+
+/**
+ * Sent whenever a series goes virtual. A later occurrence can have a room
+ * this one does not, and the server refuses a virtual meeting that keeps one.
+ */
+const ROOM_FIELDS = ['location_id', 'location', 'location_details'] as const;
+
 /** Null, undefined, an empty string and an empty list all mean "none" here. */
 function isBlank(value: unknown): boolean {
   return value === null || value === undefined || value === '' || (Array.isArray(value) && value.length === 0);
@@ -45,5 +59,12 @@ export function onlyChangedSeriesFields(payload: EventUpdate, loaded: Event): Ev
     const keep = TIMING.has(key) ? timingChanged : !isSame(key, changed[key], stored.get(key));
     if (!keep) delete changed[key];
   }
+  const carry = (keys: readonly (keyof EventUpdate)[]) => {
+    for (const key of keys) if (key in payload) Object.assign(changed, { [key]: payload[key] });
+  };
+  // Only on opening up: restricting keeps the usual comparison, so a later
+  // date's own invitations survive a list left unchanged here.
+  if (changed.is_restricted === false) carry(AUDIENCE_LISTS);
+  if (changed.attendance_mode === 'virtual') carry(ROOM_FIELDS);
   return changed;
 }
