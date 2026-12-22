@@ -916,6 +916,9 @@ turn the old one off.
 
 ### Adding Steps to a Chain
 
+<!-- video: 8kj-chain-steps-vertical.mp4 -->
+<!-- /video -->
+
 Expand a chain and select **Add step**. The **Add step** dialog asks for:
 
 | Field                            | Shown when           | What it does                                                                                                                                                                                             |
@@ -2212,6 +2215,9 @@ Every stage is paid from the request's own budget year for now.
 > to pay** with the **Claim this payment** button.
 
 ### The Completion Deadline
+
+<!-- video: 8kk-completion-deadline-vertical.mp4 -->
+<!-- /video -->
 
 If the request type sets a **Completion deadline**, an approved request's
 **Completion** section says _"Send the completion claim by …, or the approval
