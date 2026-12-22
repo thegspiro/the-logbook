@@ -28,6 +28,7 @@ import { Pagination } from '../../../components/ux/Pagination';
 import { InventoryNfcTagKind, InventoryNfcTagStatus } from '../../../constants/enums';
 import { formatDateTime, getTodayLocalDate } from '../../../utils/dateFormatting';
 import { getErrorMessage } from '../../../utils/errorHandling';
+import { updateInBatches } from '../../../utils/bulkUpdate';
 import { useInventoryNfcEnabled } from '../hooks/useInventoryNfcEnabled';
 import { MoveNfcTagDialog } from '../components/MoveNfcTagDialog';
 import type { InventoryNfcRegisterFilters, InventoryNfcRegisterTag } from '../types/nfc';
@@ -133,7 +134,7 @@ export const InventoryNfcRegisterPage: React.FC = () => {
     if (ids.length === 0) return;
     setBusy(true);
     try {
-      const result = await inventoryService.bulkUpdateNfcTagStatus(ids, next);
+      const result = await updateInBatches(ids, (batch) => inventoryService.bulkUpdateNfcTagStatus(batch, next));
       const verb = next === InventoryNfcTagStatus.LOST ? 'marked lost' : 'back in service';
       if (result.updated.length > 0) {
         toast.success(result.updated.length === 1 ? `1 tag ${verb}` : `${result.updated.length} tags ${verb}`);
@@ -145,10 +146,14 @@ export const InventoryNfcRegisterPage: React.FC = () => {
             : `${result.failed.length} tags were not changed; they may have been unlinked.`
         );
       }
+      if (result.error) {
+        // The selection stays, so the tags that were not reached can be retried.
+        toast.error(getErrorMessage(result.error, 'Could not update these tags.'));
+        if (result.updated.length > 0) await load();
+        return;
+      }
       setSelected(new Set());
       await load();
-    } catch (err: unknown) {
-      toast.error(getErrorMessage(err, 'Could not update these tags.'));
     } finally {
       setBusy(false);
     }
@@ -273,7 +278,7 @@ export const InventoryNfcRegisterPage: React.FC = () => {
               </select>
             </div>
             <form
-              className="flex gap-2 lg:col-span-2"
+              className="flex gap-2 sm:col-span-2"
               onSubmit={(e) => {
                 e.preventDefault();
                 setSearch(searchInput);
@@ -368,11 +373,21 @@ export const InventoryNfcRegisterPage: React.FC = () => {
           )}
 
           {tags.length > 0 && (
-            <div className="card overflow-hidden">
-              <table className="rwd-table w-full text-sm">
+            <div className="card rwd-table-container overflow-hidden">
+              {/* Card mode hides the header row, and the select-all box in it with it. */}
+              <label className="rwd-card-sort rwd-card-sort-narrow text-theme-text-primary touch:min-h-11 items-center gap-2 px-2.5 pt-2.5 text-sm">
+                <input
+                  type="checkbox"
+                  className="form-checkbox"
+                  checked={allVisibleSelected}
+                  onChange={toggleAllVisible}
+                />
+                Select all shown
+              </label>
+              <table className="rwd-table rwd-table-narrow w-full text-sm">
                 <thead>
                   <tr className="text-theme-text-secondary text-left">
-                    <th className="w-10 p-3">
+                    <th className="w-10 px-2 py-3">
                       <input
                         type="checkbox"
                         className="form-checkbox"
@@ -381,11 +396,11 @@ export const InventoryNfcRegisterPage: React.FC = () => {
                         onChange={toggleAllVisible}
                       />
                     </th>
-                    <th className="p-3">Tagged</th>
-                    <th className="p-3">Tag</th>
-                    <th className="p-3">Status</th>
-                    <th className="p-3">Last tapped</th>
-                    <th className="p-3">
+                    <th className="px-2 py-3">Tagged</th>
+                    <th className="px-2 py-3">Tag</th>
+                    <th className="px-2 py-3">Status</th>
+                    <th className="px-2 py-3">Last tapped</th>
+                    <th className="px-2 py-3">
                       <span className="sr-only">Actions</span>
                     </th>
                   </tr>
@@ -395,7 +410,7 @@ export const InventoryNfcRegisterPage: React.FC = () => {
                     const lost = tag.status === InventoryNfcTagStatus.LOST;
                     return (
                       <tr key={tag.id}>
-                        <td className="p-3" data-label="Select">
+                        <td className="rwd-table-corner px-2 py-3" data-label="Select">
                           <input
                             type="checkbox"
                             className="form-checkbox"
@@ -404,39 +419,43 @@ export const InventoryNfcRegisterPage: React.FC = () => {
                             onChange={() => toggle(tag.id)}
                           />
                         </td>
-                        <td className="p-3" data-label="Tagged">
-                          <TargetName tag={tag} />
-                          <div className="text-theme-text-secondary text-xs">
-                            {[KIND_LABELS[tag.kind], tag.template_name].filter(Boolean).join(' · ')}
-                          </div>
-                        </td>
-                        <td className="p-3" data-label="Tag">
+                        <td className="rwd-table-lead px-2 py-3" data-label="Tagged">
                           <div className="min-w-0">
-                            <span className="text-theme-text-primary">{tag.label || 'Unlabelled tag'}</span>{' '}
-                            <span className="text-theme-text-secondary font-mono whitespace-nowrap">
-                              …{tag.uid_preview}
-                            </span>
-                          </div>
-                          <div className="text-theme-text-secondary text-xs">
-                            Linked {formatDateTime(tag.linked_at, tz)}
-                            {tag.linked_by_name ? ` by ${tag.linked_by_name}` : ''}
+                            <TargetName tag={tag} />
+                            <div className="text-theme-text-secondary text-xs">
+                              {[KIND_LABELS[tag.kind], tag.template_name].filter(Boolean).join(' · ')}
+                            </div>
                           </div>
                         </td>
-                        <td className="p-3" data-label="Status">
+                        <td className="px-2 py-3" data-label="Tag">
+                          <div className="min-w-0">
+                            <div>
+                              <span className="text-theme-text-primary">{tag.label || 'Unlabelled tag'}</span>{' '}
+                              <span className="text-theme-text-secondary font-mono whitespace-nowrap">
+                                …{tag.uid_preview}
+                              </span>
+                            </div>
+                            <div className="text-theme-text-secondary text-xs">
+                              Linked {formatDateTime(tag.linked_at, tz)}
+                              {tag.linked_by_name ? ` by ${tag.linked_by_name}` : ''}
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-2 py-3" data-label="Status">
                           {lost ? (
                             <span className={LOST_BADGE}>Lost</span>
                           ) : (
                             <span className="text-theme-text-primary">Active</span>
                           )}
                         </td>
-                        <td className="text-theme-text-primary p-3" data-label="Last tapped">
+                        <td className="text-theme-text-primary px-2 py-3" data-label="Last tapped">
                           {tag.last_scanned_at
                             ? formatDateTime(tag.last_scanned_at, tz)
                             : tag.kind === InventoryNfcTagKind.ITEM
                               ? 'Never'
                               : 'Not recorded'}
                         </td>
-                        <td className="p-3" data-label="Actions">
+                        <td className="px-2 py-3" data-label="Actions">
                           <div className="flex flex-wrap justify-end gap-2">
                             <button
                               type="button"
