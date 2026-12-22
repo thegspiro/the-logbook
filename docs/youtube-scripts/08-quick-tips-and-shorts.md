@@ -20017,3 +20017,103 @@ no GET left unmocked. Every name and amount is invented. The handbook's
 now adds that the page itself needs "Manage approval chains and routing
 configuration" as well. Narration scored 1.00, 0.94, 1.00, 1.00, 1.00 and
 0.92.]**
+
+---
+
+## SHORT 8JQ: Withdrawing or Cancelling a Check Request
+
+**Length:** 51 seconds
+**Extracted From:** Standalone (the handbook's "Withdrawing or Cancelling a
+Check Request", Finance)
+**Audience:** Members who raise check requests, Treasurers and Finance
+managers
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, the member's own check request: **Example Tire &
+Wheel Co.**, badge **Draft**, CK-2026-0012, **Amount** $212.40, with
+**Submit for Approval** and **Withdraw Request**.]**
+
+> "No longer need a check request you started? While it is still a draft, you
+> can withdraw it yourself."
+
+**[0:06 — SCREEN: Tap **Withdraw Request**. The confirmation **Withdraw this
+request?**: "CK-2026-0012 is closed and nobody is asked to approve it. It
+cannot be reopened.", with **Keep it** and **Withdraw request**.]**
+
+> "Now tap Withdraw Request. Nobody will be asked to approve it, and it cannot
+> be reopened."
+
+**[0:12 — SCREEN: Tap **Withdraw request**; the toast "Request withdrawn";
+the badge reads **Cancelled** and both buttons are gone.]**
+
+> "Confirm it, and the request now reads Cancelled."
+
+**[0:19 — SCREEN: The Treasurer's phone: **Example Radio Repair LLC**, badge
+**Pending Approval**, CK-2026-0015, $640.00, with **Cancel Request**; the
+**Approval Timeline** reads "Waiting on Fire Chief position." and **Chief
+Review**, Pending.]**
+
+> "Once a request is submitted, only the finance office can cancel it, at any
+> point before the check is issued."
+
+**[0:27 — SCREEN: Tap **Cancel Request**. The confirmation **Cancel this check
+request?**: "CK-2026-0015 is closed for good: any approval still outstanding
+is withdrawn and emailed approval links stop working. No check has been
+issued, so nothing is reversed.", with **Keep it** and **Cancel
+request**.]**
+
+> "Tap Cancel Request. Any approval still waiting is withdrawn, and emailed
+> approval links stop working."
+
+**[0:34 — SCREEN: Tap **Cancel request**; the toast "Check request
+cancelled"; the badge reads **Cancelled**, and in the **Approval Timeline**
+**Chief Review** reads **Skipped**.]**
+
+> "Tap Cancel request. No check went out, so nothing is reversed, and the
+> waiting step reads Skipped."
+
+**[0:40 — SCREEN: Back at the top of the cancelled request, no buttons left.
+Caption: "Issued? Void Request instead".]**
+
+> "Once a check is issued, it cannot be cancelled. The finance office voids it
+> instead, with Void Request."
+
+**Production:** new footage, on a phone, as two people: a member holding
+`finance.request` alone, then the Treasurer (`finance.view`,
+`finance.manage`). The page is `CheckRequestDetailPage`
+(`/finance/check-requests/:id`). A member sees **Withdraw Request** on their
+own **Draft** only; a `finance.manage` holder sees the same button, labelled
+**Cancel Request** past Draft, on any request from Draft to **Approved**. Both
+send `POST /finance/check-requests/{id}/cancel` with no body. The endpoint
+admits `finance.request` or `finance.manage` and writes a
+`finance.check_request_cancelled` audit entry; without `finance.manage` it
+acts only on the caller's own requests (another member's answers 404).
+`FinanceService.cancel_check_request` refuses a locked fiscal year, an issued
+check ("An issued check is voided, not cancelled"), a denied, voided or
+cancelled one ("This check request is already closed") and a requester's
+request past Draft ("You can withdraw your own request only while it is a
+draft; ask the finance office to cancel a submitted request"); it then sets
+Cancelled, releases an approved request's grant hold and marks every pending
+approval step Skipped with its email token revoked. Voiding is SHORT 8IK. Not
+filmed: a reimbursement check's dialog, which adds that the expense report
+stays approved, to be paid another way.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8jq-cancel-check-request`). As
+planned. The member (Morgan Hale) withdraws a $212.40 draft to Example Tire &
+Wheel Co.; off camera, after the third shot's hold, the Treasurer (Avery
+Quinn) is signed in and opens a $640.00 request to Example Radio Repair LLC
+that another member submitted three days earlier, waiting at a Chief Review
+step on the Fire Chief position (not the Treasurer, so no Approve or Deny
+shows). The last shot points to voiding over the cancelled request rather
+than filming it. "Tap Withdraw request to confirm" was heard as "with draw",
+so the third line says "Confirm it". Asserted: exactly two writes, in order —
+`POST /finance/check-requests/{draft}/cancel` by the member and `POST
+/finance/check-requests/{submitted}/cancel` by the Treasurer, each with no
+query and no body (none before its dialog's confirm button); both dialogs'
+whole message and **Keep it**; the toasts; **Cancelled** and the buttons gone
+on each refetched page; **Skipped** on the Chief Review step; no **Void
+Request** on either; no GET left unmocked. The stand-in server applies the
+endpoint's requester scope and `cancel_check_request`'s rules. Names and
+amounts are invented. The handbook section now names both confirmations, the
+member's limit and the Skipped step. Narration scored 1.00, 1.00, 1.00, 1.00,
+1.00, 1.00 and 0.97; the short runs 51 seconds with the end card.]**

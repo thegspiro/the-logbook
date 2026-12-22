@@ -1661,10 +1661,14 @@ budget"_) and nothing is issued.
 
 ### Withdrawing or Cancelling a Check Request
 
-A member can **Withdraw Request** while their check request is a draft. After it
-is submitted, the finance office can **Cancel Request** at any point before the
-check is issued; nothing has been paid, so nothing is reversed. An issued check
-is **voided** instead (below).
+A member can **Withdraw Request** while their check request is a draft; the
+confirmation, **Withdraw this request?**, warns that it cannot be reopened.
+After it is submitted the member's button is gone, and only the finance office
+can **Cancel Request**, at any point before the check is issued. Its
+confirmation, **Cancel this check request?**, explains that any approval still
+waiting is withdrawn: the step reads **Skipped** and emailed approval links
+stop working. Nothing has been paid, so nothing is reversed. Either way the
+request reads **Cancelled**. An issued check is **voided** instead (below).
 
 ### Voiding an Issued Check
 
