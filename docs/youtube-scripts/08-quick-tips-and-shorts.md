@@ -15656,3 +15656,82 @@ corrected. Names and amounts are invented. Narration scored 1.00 on all seven
 lines; the short runs 50 seconds with the end card. Re-rendered 2026-12-22
 after the card and the Approval Chains page were corrected to name
 reimbursement requests, which the rule and the chains already covered.]**
+
+---
+
+## SHORT 8HV: Recording a Pledge
+
+**Length:** 43 seconds
+**Extracted From:** Standalone (the handbook's "Recording a Pledge" and
+"Pledge Reminders", Grants & Fundraising)
+**Audience:** Fundraising officers, treasurers and anyone who takes a donor's
+promise of a gift
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, **Grants & Fundraising → Pledges**, no pledges yet
+("No pledges found"); tap **Record Pledge**.]**
+
+> "When a donor promises a gift that hasn't come in yet, record it as a
+> pledge. On Pledges, tap Record Pledge."
+
+**[0:07 — SCREEN: The **Record pledge** dialog: **Donor (optional)** set to
+Tobias Wren, **Campaign (optional)** set to Rescue Tools Fund.]**
+
+> "Choose the donor and the campaign the gift is for. Both are optional."
+
+**[0:11 — SCREEN: **Amount pledged** 1200 typed; **Pledge date** already
+today; **Due date (optional)** set about eleven weeks out.]**
+
+> "Enter the amount pledged, $1,200. The pledge date starts at today. Add a
+> due date for when the money is expected."
+
+**[0:19 — SCREEN: **Send reminders**, ticked, and its note: "Emails the
+department's fundraising managers 14 days and 1 day before the due date while
+money is still owed. The donor is never emailed."]**
+
+> "Leave the Send reminders box ticked. While money is still owed, the
+> department's fundraising managers are emailed fourteen days and one day
+> before the due date."
+
+**[0:28 — SCREEN: Hold on the same note.]**
+
+> "The donor is never emailed. Following up with them is up to your
+> officers."
+
+**[0:32 — SCREEN: **Record pledge**; "Pledge recorded"; the list's new row:
+Tobias Wren, Rescue Tools Fund, **Pledged** $1,200.00, **Received** $0.00,
+**Remaining** $1,200.00, the due date, **Status** Pending.]**
+
+> "Tap the Record pledge button. The pledge starts as Pending, with all $1,200
+> still remaining."
+
+**Production:** new footage. The dialog is `PledgeDialog.tsx`, opened by
+**Record Pledge** on `PledgesPage.tsx` (shown only with **fundraising.manage**,
+the gate on `POST /grants/pledges`). A create sends `donorId`, `campaignId`,
+`pledgedAmount` (two decimals), `pledgeDate` (defaulting to today in the
+department's zone), `dueDate` and `reminderEnabled` (ticked by default),
+omitting blank optional fields. `PledgeCreate` requires an amount above zero
+and at most $1,000,000; `FundraisingService._validate_pledge_fks` refuses a
+donor or campaign outside the department; the row's `status` and
+`fulfilled_amount` take the model's server defaults, `pending` and 0.00. The
+reminders are `_pledge_reminders` in `grant_reminder_notifications.py`:
+`PLEDGE_OFFSETS_DAYS = (14, 1)`, only pledges with `reminder_enabled`, a due
+date, a Pending, Partly received or Overdue status and money outstanding, sent
+by email to the active `fundraising.manage` holders and never to the donor.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8hv-record-a-pledge`). Filmed as
+planned. The page's button is **Record Pledge** and the dialog's title and
+submit button are **Record pledge**; "Donor", "Campaign" and "Due date" carry
+"(optional)" in their labels, and the donor picker's blank choice reads "Not
+in the donor directory". The Notes field is passed over. The reminder line
+says "Leave the Send reminders box ticked", because "Leave Send reminders
+ticked" was heard as "leaves and reminders" and scored no better than 0.92
+in six takes. Asserted: one write
+only, `POST /grants/pledges` with exactly `{donorId, campaignId,
+pledgedAmount: "1200.00", pledgeDate: <capture day>, dueDate: <75 days on>,
+reminderEnabled: true}`; the stand-in server applies the create schema's
+amount limits and the donor and campaign check, and stores the row Pending
+with $0.00 received; the list reads $1,200.00 / $0.00 / $1,200.00 / Pending;
+no GET is left unmocked. The donors, campaigns and figures are invented.
+Every narration line scored 1.00; the short runs 43 seconds with the end
+card.]**

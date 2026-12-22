@@ -1,0 +1,44 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8HV",
+  "title": "Recording a Pledge",
+  "callout": "Pledges → Record Pledge",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "When a donor promises a gift that hasn't come in yet, record it as a pledge. On Pledges, tap Record Pledge.",
+      "caption": "Pledges → Record Pledge"
+    },
+    {
+      "id": "who",
+      "say": "Choose the donor and the campaign the gift is for. Both are optional.",
+      "caption": "Donor · Campaign (optional)"
+    },
+    {
+      "id": "amount",
+      "say": "Enter the amount pledged, $1,200. The pledge date starts at today. Add a due date for when the money is expected.",
+      "speak": "Enter the amount pledged, twelve hundred dollars. The pledge date starts at today. Add a due date for when the money is expected.",
+      "caption": "Amount pledged · Pledge date · Due date"
+    },
+    {
+      "id": "reminders",
+      "say": "Leave the Send reminders box ticked. While money is still owed, the department's fundraising managers are emailed fourteen days and one day before the due date.",
+      "caption": "Send reminders: 14 days and 1 day before"
+    },
+    {
+      "id": "donor",
+      "say": "The donor is never emailed. Following up with them is up to your officers.",
+      "caption": "The donor is never emailed"
+    },
+    {
+      "id": "saved",
+      "say": "Tap the Record pledge button. The pledge starts as Pending, with all $1,200 still remaining.",
+      "speak": "Tap the Record pledge button. The pledge starts as Pending, with all twelve hundred dollars still remaining.",
+      "caption": "Pledge recorded · Pending"
+    }
+  ]
+}
