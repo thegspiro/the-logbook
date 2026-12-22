@@ -14,6 +14,7 @@ import pytest
 from fastapi import HTTPException
 
 from app.api.v1.endpoints.training import _read_csv_rows
+from app.schemas.training import MAX_TRAINING_CSV_ROWS
 
 pytestmark = pytest.mark.unit
 
@@ -27,7 +28,9 @@ def _export(rows: int) -> str:
 
 
 def test_checking_a_large_export_does_not_hold_its_rows():
-    text = _export(30_000)
+    # The largest export an upload accepts; a longer one is refused before
+    # its rows are read (test_training_import_row_limit.py).
+    text = _export(MAX_TRAINING_CSV_ROWS)
 
     tracemalloc.start()
     try:
@@ -38,7 +41,7 @@ def test_checking_a_large_export_does_not_hold_its_rows():
         tracemalloc.stop()
 
     assert len(fieldnames) == COLUMNS
-    assert seen == 30_000
+    assert seen == MAX_TRAINING_CSV_ROWS
     assert peak < len(text)
 
 
