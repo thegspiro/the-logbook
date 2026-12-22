@@ -136,8 +136,8 @@ budget**, **Current budget** and the amendments.
 ## Raising and approving a request
 
 A member opens **Purchase Requests**, **Expense Reports** or **Check
-Requests → New …**, picks a budget line (the picker shows how much is left), and
-submits. The form's **Who will approve this** panel shows the route the request
+Requests → New …**, picks a budget line (the picker shows how much is left only
+to a finance viewer or manager, or the line's owner), and submits. The form's **Who will approve this** panel shows the route the request
 will actually take before it is sent.
 
 - **Purchase request** — approved → ordered → received → paid. Approval
