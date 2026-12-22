@@ -78,6 +78,8 @@ interface ReportsState {
   activeReportType: string | null;
   /** Set when the active report is a saved report's run: its name. */
   activeReportLabel: string | null;
+  /** The saved report's own filters, so its comparison is narrowed as it was. */
+  activeReportFilters: Record<string, unknown> | null;
   /**
    * What produced the active report, so a download re-runs that rather than
    * the date range the page shows now, which may have moved since.
@@ -153,6 +155,7 @@ export const useReportsStore = create<ReportsState>((set, get) => ({
   activeReportData: null,
   activeReportType: null,
   activeReportLabel: null,
+  activeReportFilters: null,
   activeReportExport: null,
   datePreset: 'this-year',
   startDate: initialDates.start,
@@ -192,6 +195,7 @@ export const useReportsStore = create<ReportsState>((set, get) => ({
         activeReportData: data,
         activeReportType: request.report_type,
         activeReportLabel: null,
+        activeReportFilters: null,
         activeReportExport: {
           report_type: request.report_type,
           start_date: request.start_date,
@@ -213,6 +217,7 @@ export const useReportsStore = create<ReportsState>((set, get) => ({
       activeReportData: null,
       activeReportType: null,
       activeReportLabel: null,
+      activeReportFilters: null,
       activeReportExport: null,
       error: null,
     });
@@ -294,6 +299,7 @@ export const useReportsStore = create<ReportsState>((set, get) => ({
         activeReportData: data,
         activeReportType: report.report_type,
         activeReportLabel: report.name,
+        activeReportFilters: report.filters ?? null,
         // The server resolves a saved report's dates as Run did.
         activeReportExport: { saved_report_id: report.id },
         generatingReportType: null,

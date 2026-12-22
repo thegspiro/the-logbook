@@ -4,10 +4,11 @@
  *
  * Shown on each campaign card. A `fundraising.manage` holder marks a campaign
  * for the website and chooses, separately, its goal, the amount raised and a
- * progress bar; none is shown until it is chosen. What is said about donors
+ * progress bar; none is shown until it is chosen, and the bar only while the
+ * goal is. What is said about donors
  * is a fourth choice: nothing, the number of gifts, or names approved one by
  * one (CampaignPublicNamesReview). The website lists a marked
- * campaign only while it is Active and the website's own fundraising switch
+ * campaign only while it is Active and within its dates, and the website's own fundraising switch
  * is on (Public website settings), which this control does not change.
  */
 
@@ -41,7 +42,11 @@ interface Choices {
 type Figure = 'publicShowGoal' | 'publicShowRaised' | 'publicShowProgress';
 
 const FIGURES: readonly { name: Figure; label: string; hint: string }[] = [
-  { name: 'publicShowGoal', label: 'Show the goal', hint: 'The amount the campaign is trying to raise.' },
+  {
+    name: 'publicShowGoal',
+    label: 'Show the goal',
+    hint: 'The amount the campaign is trying to raise. The progress bar needs it.',
+  },
   {
     name: 'publicShowRaised',
     label: 'Show the amount raised',
@@ -50,7 +55,7 @@ const FIGURES: readonly { name: Figure; label: string; hint: string }[] = [
   {
     name: 'publicShowProgress',
     label: 'Show a progress bar',
-    hint: 'How far along the campaign is, as a percentage of its goal. Shows no dollar amount on its own.',
+    hint: 'How far along the campaign is, as a percentage of its goal. Shown only while the goal is: beside the amount raised it would give a hidden goal away.',
   },
 ];
 
@@ -97,7 +102,10 @@ export const CampaignPublicWebsiteControl: React.FC<CampaignPublicWebsiteControl
     try {
       // Every choice goes on every save: an omitted one would be left as it
       // was stored, and a figure unticked here would stay public.
-      await fundraisingService.updateCampaign(campaign.id, { ...choices });
+      await fundraisingService.updateCampaign(campaign.id, {
+        ...choices,
+        publicShowProgress: choices.publicShowProgress && choices.publicShowGoal,
+      });
       toast.success(
         choices.publicPageEnabled
           ? 'Campaign is marked for the public website'
@@ -124,7 +132,9 @@ export const CampaignPublicWebsiteControl: React.FC<CampaignPublicWebsiteControl
             Marked for the public website
           </span>
           {campaign.status !== 'active' && (
-            <p className="text-theme-text-secondary mt-1 text-sm">Listed there only while the campaign is Active.</p>
+            <p className="text-theme-text-secondary mt-1 text-sm">
+              Listed there only while the campaign is Active and within its dates.
+            </p>
           )}
           {campaign.publicSlug && (
             <p className="text-theme-text-secondary mt-1 text-sm">
@@ -174,9 +184,9 @@ export const CampaignPublicWebsiteControl: React.FC<CampaignPublicWebsiteControl
         <div className="space-y-4">
           <p className="text-theme-text-secondary text-sm">
             A marked campaign is listed on the website&rsquo;s Support page with its name and description, and has a
-            page of its own there, while it is Active and the website lists fundraising goals. Each figure below is a
-            separate choice, and so is what is said about donors. Approved names are printed on the campaign&rsquo;s own
-            page.
+            page of its own there, while it is Active, today is within its start and end dates, and the website lists
+            fundraising goals. Each figure below is a separate choice, and so is what is said about donors. Approved
+            names are printed on the campaign&rsquo;s own page.
           </p>
           <label className="text-theme-text-primary touch:min-h-11 flex items-center gap-2 text-sm font-medium">
             <input
@@ -196,7 +206,8 @@ export const CampaignPublicWebsiteControl: React.FC<CampaignPublicWebsiteControl
                   <input
                     type="checkbox"
                     className="form-checkbox"
-                    checked={choices[name]}
+                    checked={choices[name] && !(name === 'publicShowProgress' && !choices.publicShowGoal)}
+                    disabled={name === 'publicShowProgress' && !choices.publicShowGoal}
                     aria-describedby={`campaign-${campaign.id}-${name}-hint`}
                     onChange={(event) => setChoices((prev) => ({ ...prev, [name]: event.target.checked }))}
                   />

@@ -427,12 +427,36 @@ class FundraisingService:
         donor = await self.get_donor(donor_id, organization_id)
         if not donor:
             return None
+        was_anonymous = donor.is_anonymous
         apply_updates(donor, data, skip={"organization_id", "id"})
         # Raises before the flush; the request's rollback discards the change.
         self.check_donor_name(donor)
+        if donor.is_anonymous != was_anonymous:
+            await self._review_names_again(donor)
         await self.db.flush()
         await reload_updated_at(self.db, donor)
         return donor
+
+    async def _review_names_again(self, donor: Donor) -> None:
+        """Send every reviewed name on this donor's gifts back to review.
+
+        A donor marked anonymous and later un-marked had a reason to ask for
+        it, and that reason may still stand, so an approval given before does
+        not put the name back on the website by itself.
+        """
+        gifts = await self.db.execute(
+            select(Donation)
+            .where(
+                Donation.donor_id == donor.id,
+                Donation.organization_id == donor.organization_id,
+                Donation.public_name_decision.is_not(None),
+            )
+            .order_by(Donation.id)
+            .with_for_update()
+        )
+        for donation in gifts.scalars().all():
+            donation.public_name = None
+            donation.public_name_decision = None
 
     # ------------------------------------------------------------------
     # Donations
@@ -668,14 +692,22 @@ class FundraisingService:
             if "pledge_id" in data:
                 data = {**data, "pledge_id": new_pledge_id}
 
+        was_anonymous = donation.is_anonymous
         apply_updates(donation, data, skip={"organization_id", "id"})
         # A name approved for the public website was approved for the donor
         # the gift had then. Moved to another donor, the gift goes back to
         # review even where the text it offers has not changed, or the page
         # would go on thanking the first donor for the second one's gift.
+        # Moved to another campaign, nobody has reviewed the name for that
+        # campaign's page; and a change to its anonymity may have had a reason
+        # that still stands.
         # Compared as text: the id arrives from the request as a UUID and is
         # read back from the row as a string.
-        if str(donation.donor_id or "") != str(old_donor_id or ""):
+        if (
+            str(donation.donor_id or "") != str(old_donor_id or "")
+            or str(donation.campaign_id or "") != str(old_campaign_id or "")
+            or donation.is_anonymous != was_anonymous
+        ):
             donation.public_name = None
             donation.public_name_decision = None
         await self.db.flush()

@@ -5,7 +5,8 @@ The website decides nothing about a campaign. Fundraising marks a campaign
 for the public website and chooses, figure by figure, what may be said about
 its money; this module reads those choices and builds what the Support page
 prints. A campaign is listed only while its module is on, it is marked for
-the website, and it is Active.
+the website, it is Active, and today is within its dates in the department's
+own timezone.
 
 The amount raised is the campaign's own ``current_amount``, the total of
 completed donations that Fundraising keeps (``FundraisingService``), so the
@@ -26,7 +27,7 @@ people gave.
 from decimal import ROUND_DOWN, Decimal
 from typing import Any, Iterable, Optional
 
-from sqlalchemy import Select, func, select
+from sqlalchemy import Select, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.grant import (
@@ -36,14 +37,10 @@ from app.models.grant import (
     FundraisingCampaign,
     PaymentStatus,
 )
-from app.services.campaign_public_names import (
-    APPROVED,
-    DISPLAY_NAMES,
-    offered_donations,
-    review_status,
-)
+from app.services.campaign_public_names import DISPLAY_NAMES, approved_names
 from app.services.public_site_news_service import SLUG_PATTERN, slugify
 from app.services.public_site_service import paragraphs
+from app.utils.org_timezone import resolve_org_today
 
 FUNDRAISING_MODULE = "grants"
 
@@ -132,23 +129,34 @@ def goal_view(
         "donor_names": _in_reading_order(donor_names),
     }
     # A campaign with no goal has nothing to be a share of: no bar, rather
-    # than one that reads empty or full.
-    if campaign.public_show_progress and goal > 0:
+    # than one that reads empty or full. A hidden goal hides the share too:
+    # beside the amount raised, the share gives the goal away.
+    if view["goal"] is not None and campaign.public_show_progress:
         percent = _percent(raised, goal)
         view["percent"] = percent
         view["bar"] = min(percent, 100)
     return view
 
 
-def _listed(organization_id: str) -> Select[FundraisingCampaign]:
+async def _listed(
+    db: AsyncSession, organization_id: str
+) -> Select[FundraisingCampaign]:
     # The one rule for what the website may show of Fundraising. The Support
     # page's list and each campaign's own page both read it, so a campaign
-    # cannot be on one and off the other.
+    # cannot be on one and off the other. Nothing moves a campaign to
+    # Completed when its end date passes, so its dates are read here; both
+    # days are the department's, and the last one counts in full.
+    today = await resolve_org_today(db, organization_id)
     return select(FundraisingCampaign).where(
         FundraisingCampaign.organization_id == organization_id,
         FundraisingCampaign.public_page_enabled.is_(True),
         FundraisingCampaign.active.is_(True),
         FundraisingCampaign.status == CampaignStatus.ACTIVE.value,
+        FundraisingCampaign.start_date <= today,
+        or_(
+            FundraisingCampaign.end_date.is_(None),
+            FundraisingCampaign.end_date >= today,
+        ),
     )
 
 
@@ -161,7 +169,7 @@ async def website_goals(
     if FUNDRAISING_MODULE not in enabled_modules:
         return []
     result = await db.execute(
-        _listed(organization_id)
+        (await _listed(db, organization_id))
         .order_by(
             FundraisingCampaign.end_date.is_(None),
             FundraisingCampaign.end_date,
@@ -189,7 +197,9 @@ async def website_goal(
     if FUNDRAISING_MODULE not in enabled_modules or not is_campaign_slug(slug):
         return None
     campaign = await db.scalar(
-        _listed(organization_id).where(FundraisingCampaign.public_slug == slug)
+        (await _listed(db, organization_id)).where(
+            FundraisingCampaign.public_slug == slug
+        )
     )
     if campaign is None:
         return None
@@ -199,7 +209,7 @@ async def website_goal(
         else 0
     )
     names = (
-        await _approved_names(db, organization_id, campaign.id)
+        await approved_names(db, organization_id, campaign.id)
         if campaign.public_donor_display == DISPLAY_NAMES
         else []
     )
@@ -218,7 +228,7 @@ async def website_goal_paths(
     if FUNDRAISING_MODULE not in enabled_modules:
         return []
     result = await db.execute(
-        _listed(organization_id)
+        (await _listed(db, organization_id))
         .with_only_columns(FundraisingCampaign.public_slug)
         .where(FundraisingCampaign.public_slug.is_not(None))
         .order_by(FundraisingCampaign.public_slug)
@@ -244,13 +254,3 @@ async def _gift_counts(
         .group_by(Donation.campaign_id)
     )
     return {str(campaign_id): count for campaign_id, count in result.all()}
-
-
-async def _approved_names(
-    db: AsyncSession, organization_id: str, campaign_id: str
-) -> list[str]:
-    return [
-        name
-        for donation, name in await offered_donations(db, organization_id, campaign_id)
-        if review_status(donation, name) == APPROVED
-    ]

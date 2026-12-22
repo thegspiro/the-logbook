@@ -106,6 +106,19 @@ beforeEach(() => {
 });
 
 describe('Budget request review — the list', () => {
+  it("totals leadership's amount where there is one, and the Treasurer's where there is not", async () => {
+    list.mockResolvedValue([
+      request('a', 'submitted'),
+      request('f', 'submitted', { approvedAmount: '500.00', reviewAmount: '450.00' }),
+      request('g', 'submitted', { approvedAmount: '300.00' }),
+      request('h', 'submitted', { approvedAmount: '90.00', reviewAmount: '0.00' }),
+    ]);
+    renderPage();
+    await row('Line f');
+    const approved = screen.getByRole('row', { name: 'Totals' }).querySelector('[data-label="Approved"]');
+    expect(approved).toHaveTextContent('$750.00');
+  });
+
   it('opens on the submitted requests of the draft year, with counts and the deadline', async () => {
     renderPage();
     await row('Line a');

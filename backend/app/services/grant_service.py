@@ -1433,6 +1433,11 @@ class GrantService:
                 spending_by_category[cat] = spending_by_category.get(
                     cat, Decimal(0)
                 ) + Decimal(item.amount_spent or 0)
+        # An expenditure charged to no budget line is in the total and in no
+        # category, so it is named, or the bars would not add up to it.
+        unassigned = total_spent - sum(spending_by_category.values(), Decimal(0))
+        if unassigned:
+            spending_by_category["unassigned"] = unassigned
 
         return {
             "total_applications": len(applications),

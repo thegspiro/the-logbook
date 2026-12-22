@@ -90,7 +90,7 @@ The Events page lists upcoming events of four types: public education,
 fundraiser, ceremony and social. That is the same rule the anonymous
 `GET /api/v1/events/public-calendar` endpoint uses, and both read it from
 `app/services/public_events.py`. An event is public by its type; there is no
-per-event switch. Drafts, cancelled events, events that have started, and
+per-event switch. Drafts, cancelled events, events that have ended, and
 every other type (training, business meetings and so on) are never shown.
 The page lists at most the next 50.
 
@@ -324,14 +324,15 @@ link it says "Ways to support the department will be posted here soon."
 
 _(2026-12-05)_ The Support page can list the department's fundraising
 campaigns under **What we are raising for**, above the buttons. A campaign is
-listed only while all four of these are true:
+listed only while all five of these are true:
 
-| Where it is decided                       | What must be true                                  |
-| ----------------------------------------- | -------------------------------------------------- |
-| Organization settings                     | the Grants & Fundraising module is on              |
-| Public website settings, **Support page** | **List fundraising goals** is on                   |
-| The campaign's card, **Public website**   | **Show this campaign on the public website** is on |
-| The campaign's card, **Status**           | the campaign is **Active**                         |
+| Where it is decided                        | What must be true                                  |
+| ------------------------------------------ | -------------------------------------------------- |
+| Organization settings                      | the Grants & Fundraising module is on              |
+| Public website settings, **Support page**  | **List fundraising goals** is on                   |
+| The campaign's card, **Public website**    | **Show this campaign on the public website** is on |
+| The campaign's card, **Status**            | the campaign is **Active**                         |
+| The campaign's **start** and **end dates** | today is within them, on the department's calendar |
 
 A marked campaign shows its name and description. Its money is three separate
 choices on the same dialog, all off until somebody with `fundraising.manage`
@@ -341,7 +342,12 @@ ticks them:
 | -------------------------- | --------------------------------------------------------------------- |
 | **Show the goal**          | "Goal: $25,000"                                                       |
 | **Show the amount raised** | "$18,400 raised so far", or "$18,400 raised of $25,000" with the goal |
-| **Show a progress bar**    | a bar and "73% of the goal", with no dollar amount of its own         |
+| **Show a progress bar**    | a bar and "73% of the goal", only while **Show the goal** is on       |
+
+The bar needs the goal because it would give a hidden one away: the goal
+follows from the amount raised and the percentage. A campaign's end date counts
+in full, and the campaign leaves the website the day after without anybody
+closing it.
 
 The amount raised is the campaign's own total of completed donations, the
 figure the Campaigns screen shows. The percentage is rounded down, so a bar
@@ -355,8 +361,8 @@ _(2026-12-09)_ **Each listed campaign also has a page of its own**, at
 same name, description and chosen figures, the donation buttons, and the
 approved donor names. The rule is the Support page's, with nothing added: the
 page is there while the campaign is listed and answers "Page not found" the
-moment it is not (completed, paused, unmarked, deleted, or either switch
-off), and the sitemap names it only while it is there.
+moment it is not (completed, paused, outside its dates, unmarked, deleted, or
+either switch off), and the sitemap names it only while it is there.
 
 The address is cut from the campaign's name when the campaign is made
 ("A New Engine" becomes `/support/a-new-engine`) and **never changes**, so a
@@ -387,8 +393,9 @@ name: the name typed on the gift, or the linked donor's where the gift has
 none. Where the donor asked to be named differently ("The Smith Family"), type
 that under **Name to show publicly** on the gift; it is then the name offered
 instead, and it waits for approval like any other. Changing or clearing it
-after approval sends the gift back to review, and so does moving the gift to
-a different donor, whatever name it then offers. Each can be approved or declined, and an approved one can be taken down
+after approval sends the gift back to review. So does moving the gift to a
+different donor or campaign, or marking the gift or its donor anonymous and
+later un-marking it, whatever name it then offers. Each can be approved or declined, and an approved one can be taken down
 again with **Stop showing**. A decision is saved as it is made.
 
 Several names can be decided together: tick them, or tick **Select all

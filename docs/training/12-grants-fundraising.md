@@ -725,9 +725,10 @@ were on the Support page.
 
 ![The public Rescue equipment fund page shows the amount raised, progress, giving links and approved donor names](./images/12-25-campaign-public-page.png)
 
-- **It is listed only while it is Active.** A draft, paused, completed or
-  cancelled campaign is not listed, and its card says "Listed there only while
-  the campaign is Active."
+- **It is listed only while it is Active and within its dates.** A draft,
+  paused, completed or cancelled campaign is not listed, and neither is one
+  before its start date or after its end date. Its card says "Listed there
+  only while the campaign is Active and within its dates."
 - **The website must list goals too.** An officer with settings access turns
   on **List fundraising goals** in the Public Website settings. See
   [Administration → Fundraising goals on the Support page](./08-admin-reports.md#fundraising-goals-on-the-support-page-2026-12-05).

@@ -778,3 +778,31 @@ class TestGrantReportIsExact:
         assert out["total_awarded"] == 0.3
         assert out["total_spent"] == 0.3
         assert out["spending_by_category"] == {"equipment": 0.3}
+
+    async def test_spending_on_no_line_is_its_own_category(self):
+        from decimal import Decimal
+
+        from app.models.grant import ApplicationStatus
+
+        application = SimpleNamespace(
+            amount_requested=Decimal("100"),
+            amount_awarded=Decimal("100"),
+            application_status=ApplicationStatus.AWARDED,
+            expenditures=[
+                SimpleNamespace(amount=Decimal("30.25")),
+                SimpleNamespace(amount=Decimal("12.50")),
+            ],
+            budget_items=[
+                SimpleNamespace(category="equipment", amount_spent=Decimal("30.25"))
+            ],
+            compliance_tasks=[],
+        )
+        result = MagicMock()
+        result.scalars.return_value.unique.return_value.all.return_value = [application]
+        db = MagicMock()
+        db.execute = AsyncMock(return_value=result)
+
+        out = await GrantService(db).get_grant_report("org-1")
+
+        assert out["spending_by_category"] == {"equipment": 30.25, "unassigned": 12.5}
+        assert sum(out["spending_by_category"].values()) == out["total_spent"]

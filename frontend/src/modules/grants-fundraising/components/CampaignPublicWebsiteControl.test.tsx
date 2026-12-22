@@ -129,6 +129,28 @@ describe('CampaignPublicWebsiteControl', () => {
     );
   });
 
+  it('offers the progress bar only with the goal, and turns it off with it', async () => {
+    const user = userEvent.setup();
+    const marked = campaign({ publicPageEnabled: true, publicShowGoal: true, publicShowProgress: true });
+    renderWithRouter(<CampaignPublicWebsiteControl campaign={marked} canManage onChanged={onChanged} />);
+
+    await user.click(screen.getByRole('button', { name: 'Public website for Engine drive' }));
+    const dialog = await screen.findByRole('dialog');
+    const bar = within(dialog).getByLabelText('Show a progress bar');
+    expect(bar).toBeChecked();
+    await user.click(within(dialog).getByLabelText('Show the goal'));
+    expect(bar).toBeDisabled();
+    expect(bar).not.toBeChecked();
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+
+    await waitFor(() =>
+      expect(mockUpdate).toHaveBeenCalledWith(
+        'c-1',
+        expect.objectContaining({ publicShowGoal: false, publicShowProgress: false })
+      )
+    );
+  });
+
   it('takes a campaign off the website', async () => {
     const user = userEvent.setup();
     const marked = campaign({ publicPageEnabled: true, publicShowGoal: true });
@@ -150,7 +172,9 @@ describe('CampaignPublicWebsiteControl', () => {
     const paused = campaign({ publicPageEnabled: true, status: 'paused' });
     renderWithRouter(<CampaignPublicWebsiteControl campaign={paused} canManage onChanged={onChanged} />);
 
-    expect(screen.getByText('Listed there only while the campaign is Active.')).toBeInTheDocument();
+    expect(
+      screen.getByText('Listed there only while the campaign is Active and within its dates.')
+    ).toBeInTheDocument();
   });
 
   it('names the page a marked campaign has on the website', () => {
