@@ -236,7 +236,12 @@ confirm with `node --version` and `npm --version`.
 
 #### AWS Deployment
 
-Follow the [AWS Deployment Guide](deployment/aws.md) for an EC2 installation,
+The recommended AWS deployment is **ECS on EC2**, built by the CDK app in
+`infrastructure/aws/`: follow
+[The Logbook on AWS: ECS on EC2](deployment/aws-ecs.md) _(2026-12-21)_.
+
+To run the Docker Compose stack on one EC2 instance instead, follow the
+[AWS Deployment Guide](deployment/aws.md) for an EC2 installation,
 including DNS and HTTPS. It covers both the bundled database and Redis and
 [Amazon RDS with ElastiCache](deployment/aws.md#method-2-ec2--rds--elasticache-production).
 

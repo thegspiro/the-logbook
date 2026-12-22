@@ -31,7 +31,7 @@ import { useFinanceStore } from '../store/financeStore';
 import { formatCurrency } from '@/utils/currencyFormatting';
 import { SkeletonPage } from '@/components/ux/Skeleton';
 import { EmptyState } from '@/components/ux/EmptyState';
-import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
+import { FinancePageHeader } from '../hub/FinancePageHeader';
 import { formatDate, formatDateCustom } from '@/utils/dateFormatting';
 import { useTimezone } from '@/hooks/useTimezone';
 import { useConfirm } from '@/contexts/ConfirmContext';
@@ -52,8 +52,9 @@ const PageHeader: React.FC = () => {
   // override, come from the API.
   const isApprovalsAdmin = useAuthStore((s) => s.checkPermission('finance.configure_approvals'));
   return (
-    <AdminPageHeader
+    <FinancePageHeader
       title="Approvals"
+      keepDescription
       description={
         <>
           <span className="block">Requests waiting on you.</span>

@@ -1399,6 +1399,28 @@ class TestModuleAccess:
 
         assert _require_module_access("members", officer) is None
 
+    # The module's own router refuses a switched-off module whatever the
+    # caller holds; its frame must too, or the totals stay readable here.
+    @pytest.mark.parametrize(
+        "module_key",
+        [key for key, spec in MODULE_REGISTRY.items() if spec.requires_module],
+    )
+    async def test_a_switched_off_module_is_refused(self, db_session, module_key):
+        from fastapi import HTTPException
+
+        from app.api.v1.endpoints.admin_hub import _require_module_access
+
+        org = await _org(db_session)
+        officer = await _member(db_session, org, permissions=["*"])
+        spec = MODULE_REGISTRY[module_key]
+
+        with pytest.raises(HTTPException) as caught:
+            _require_module_access(module_key, officer, frozenset())
+        assert caught.value.status_code == 403
+
+        enabled = frozenset({spec.requires_module})
+        assert _require_module_access(module_key, officer, enabled) is None
+
     async def test_an_unknown_module_has_no_spec(self, db_session):
         with pytest.raises(ValueError, match="Unknown administration module"):
             AdminHubService.get_module("there_is_no_such_module")
