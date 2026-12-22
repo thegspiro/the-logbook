@@ -44,7 +44,7 @@
 | 11      | Treasurer: The Reports Your Board Will Ask For     | 1:21   |
 | 12      | Treasurer: Send It All to QuickBooks               | 1:35   |
 | 13      | Treasurer: Close the Year                          | 1:51   |
-| 14      | Treasurer: Your Weekly, Monthly and Yearly Routine | 1:56   |
+| 14      | Treasurer: Your Weekly, Monthly and Yearly Routine | 1:49   |
 
 ---
 
@@ -618,9 +618,9 @@ whole export today and is due to be renamed, so do not film it.]**
 
 ---
 
-## EPISODE 14: Treasurer: Your Weekly, Monthly and Yearly Routine (0:00 – 1:56)
+## EPISODE 14: Treasurer: Your Weekly, Monthly and Yearly Routine (0:00 – 1:49)
 
-### EVERY WEEK (0:00 – 0:28)
+### EVERY WEEK (0:00 – 0:26)
 
 **[SCREEN: Approvals, then Check Requests, then Dues.]**
 
@@ -630,7 +630,7 @@ whole export today and is due to be renamed, so do not film it.]**
 
 **[CALLOUT: "Weekly: approve, pay, record"]**
 
-### EVERY MONTH (0:28 – 1:06)
+### EVERY MONTH (0:26 – 1:00)
 
 **[SCREEN: Payments register, Cash advances, QuickBooks Export, Budget vs actual, in turn.]**
 
@@ -640,7 +640,7 @@ whole export today and is due to be renamed, so do not film it.]**
 
 **[CALLOUT: "Monthly: reconcile, chase, export, report"]**
 
-### EVERY YEAR (1:06 – 1:25)
+### EVERY YEAR (1:00 – 1:19)
 
 **[SCREEN: Finance Settings, the current year and next year's draft side by side in the list.]**
 
@@ -648,7 +648,7 @@ whole export today and is due to be renamed, so do not film it.]**
 
 **[CALLOUT: "Yearly: plan, adopt, start, close"]**
 
-### HANDING IT OVER (1:25 – 1:56)
+### HANDING IT OVER (1:19 – 1:49)
 
 **[SCREEN: The Amendment log, then the Payments register, then the dashboard.]**
 

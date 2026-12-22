@@ -639,9 +639,15 @@ const reads = (dept: Department): Handlers => ({
   'GET quickbooks/postings': () => [],
   'GET my-dues': () => [],
   'GET dashboard': () => {
-    const open = (rows: { status: string }[]) =>
-      rows.filter((r) => r.status === 'submitted' || r.status === 'pending_approval').length;
-    const [purchases, expenses, checks] = [open(dept.purchases), open(dept.expenses), open(dept.checks)];
+    // A request on the approvals list counts even where a guide never opens its own page.
+    const open = (entityType: PendingApproval['entityType'], rows: { id: string; status: string }[]) =>
+      new Set([
+        ...rows.filter((r) => r.status === 'submitted' || r.status === 'pending_approval').map((r) => r.id),
+        ...dept.pending.filter((p) => p.entityType === entityType).map((p) => p.entityId),
+      ]).size;
+    const purchases = open('purchase_request', dept.purchases);
+    const expenses = open('expense_report', dept.expenses);
+    const checks = open('check_request', dept.checks);
     return {
       budgetHealth: budgetSummary(dept.budgets.filter((b) => b.fiscalYearStatus === 'active')),
       pendingApprovalsCount: purchases + expenses + checks,
