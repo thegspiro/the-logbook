@@ -131,7 +131,8 @@ async def list_my_action_items(
     current_user: User = Depends(get_current_active_user),
 ):
     """
-    Action items assigned to the caller across all approved minutes
+    Action items assigned to the caller across all approved minutes, and those
+    carried forward from them into minutes not yet approved
 
     Any member may read their own list; it never includes someone else's
     items. Items carried forward appear on the newer minutes.

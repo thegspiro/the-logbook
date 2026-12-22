@@ -130,8 +130,11 @@ export const useRSVPForm = ({ eventId, event, onSuccess, excuse, declineNoteDefa
   // request, so the decline is not written twice.
   const [rsvpSavedAwaitingRequest, setRsvpSavedAwaitingRequest] = useState(false);
   const [rsvpChangedSinceSave, setRsvpChangedSinceSave] = useState(false);
+  // Going withdraws it, and so does the waitlist, which is what the server
+  // makes of Going on a full event. A Maybe leaves it waiting.
   const withdrawsPendingRequest =
-    rsvpStatus !== RSVPStatusEnum.NOT_GOING && excuseEligibility?.existing_request_status === 'pending';
+    (rsvpStatus === RSVPStatusEnum.GOING || rsvpStatus === RSVPStatusEnum.WAITLISTED) &&
+    excuseEligibility?.existing_request_status === 'pending';
 
   // A decline applied to the series asks about each of its occurrences.
   const isSeries = Boolean(event && (event.is_recurring || event.recurrence_parent_id));

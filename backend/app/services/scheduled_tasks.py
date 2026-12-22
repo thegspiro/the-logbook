@@ -1801,12 +1801,13 @@ async def run_action_item_reminders(db: AsyncSession) -> Dict[str, Any]:
 
     from app.models.meeting import ActionItemStatus, MeetingActionItem
     from app.models.minute import ActionItem as MinutesActionItem
-    from app.models.minute import MeetingMinutes, MinutesActionItemStatus, MinutesStatus
+    from app.models.minute import MeetingMinutes, MinutesActionItemStatus
     from app.services.event_audience_service import AudienceCheck
     from app.services.meeting_action_item_reminder_service import (
         OwedReminder,
         send_meeting_action_item_emails,
     )
+    from app.services.minutes_record_service import is_commitment
 
     todays = await _org_todays(db)
     fallback_today = org_today(None)
@@ -1889,10 +1890,9 @@ async def run_action_item_reminders(db: AsyncSession) -> Dict[str, Any]:
         .join(Organization, Organization.id == MeetingMinutes.organization_id)
         .where(
             Organization.active.isnot(False),
-            # Approved minutes only: until then an item is not a commitment,
-            # and /action-items and the email reminders leave it out too.
+            # The items the email reminders and "Assigned to me" show too.
             # Overdue is still open, as the email reminders count it (MM6-14).
-            MeetingMinutes.status == MinutesStatus.APPROVED.value,
+            is_commitment(),
             MinutesActionItem.status.in_(
                 [
                     MinutesActionItemStatus.PENDING.value,
@@ -8277,6 +8277,10 @@ async def run_rolling_recurrence_extend(db: AsyncSession) -> Dict[str, Any]:
             new_occurrences = service._generate_recurrence_dates(
                 timezone_=org_zones[org_key],
                 anchor_day=parent_local.day,
+                # Stepped from an occurrence the series already has. One moved
+                # a day early by an edit would otherwise be answered with that
+                # same month's date again.
+                align_start=False,
                 start_datetime=latest_start,
                 end_datetime=latest_end,
                 pattern=pattern,

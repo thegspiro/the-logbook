@@ -82,8 +82,10 @@ requests, templates, analytics, and the public outreach request pipeline.
   check; the audit row records who reopened it. See
   [Training managers on Training events](#training-managers-on-training-events)
   See [Attendance Finalization and the Lock](#attendance-finalization-and-the-lock)
-- **Past events** — every member can switch the Events list to past events;
-  managers also get a **Past Events** tab in the Events admin hub
+- **Past events** — every member can switch the Events list to past events,
+  newest first and 100 at a time with **Load older events** (`newest_first`,
+  `skip` and `limit` on `GET /events`) _(2026-12-22)_; managers also get a
+  **Past Events** tab in the Events admin hub, paged the same way
 - **Attendee management** — add/remove attendees, bulk add, edit times and
   check members in directly from the event detail page
 - **Training integration** — events can generate training sessions for
@@ -291,10 +293,13 @@ controls are labeled **Series end date**, **Date to skip**, **Start time** and
   and `RecurringTrainingSessionCreate`). Before, an ordinal of 0 or 6 made a
   single event and a mis-formatted skip date skipped nothing. The forms only
   ever sent valid values.
-- **The start date is always the first occurrence**, even when the pattern
-  does not fall on it; the pattern applies from the second. "Monthly, 2nd
-  Tuesday" started on a Wednesday creates that Wednesday first. Owner decision
-  pending (EV2-74 in `docs/KNOWN_LIMITATIONS.md`).
+- **The first occurrence is the first date that fits the pattern**, on or after
+  the chosen start _(2026-12-22, EV2-74)_. "Monthly, 2nd Tuesday" started on a
+  Wednesday creates the next 2nd Tuesday first; the Wednesday is not created.
+  A rolling extension keeps the pattern it already has.
+- **An event is at most 30 days long** _(2026-12-22, EV2-96)_:
+  `check_event_length` refuses a longer one on create, edit, series, postpone
+  and CSV import.
 - **Rolling series** (`rolling_recurrence`) keep a 12-month horizon: a daily
   scheduled task (`rolling_recurrence_extend`) generates further occurrences
   as the horizon approaches. Each new occurrence copies the **latest**
@@ -587,7 +592,7 @@ all read `getEventUrgency`, so they agree.
   member's pending request for that event as their own withdrawal
   (`EventService._withdraw_excuse_requests`, after the RSVP commits; a
   failure is logged and never undoes the RSVP); an approved request is left
-  alone. The form warns first: "Your request to be excused from this session
+  alone. A Maybe leaves the request pending too. On Going the form warns first: "Your request to be excused from this session
   will be withdrawn when you save." The list card's **Not Going** and the
   dashboard's **Can't** route through the same form (`useDeclineWithWaiver` →
   lazily loaded `DeclineWithWaiverFlow`); on any other event, or when
@@ -685,7 +690,11 @@ nobody new.
 - When seats open, waitlisted members are promoted in queue order; releasing
   several seats promotes several members. Removing an attendee does the same
   _(2026-11-27)_: removing a party of four used to promote one member.
-  Managers can promote manually (`POST /events/{id}/promote-waitlist`).
+  Managers can promote manually (`POST /events/{id}/promote-waitlist`); a
+  draft refuses it _(2026-12-22)_.
+- **A party with guests is passed over once the event stops taking guests**
+  _(2026-12-22, EV2-80)_. Promotion used to admit it. The member keeps their
+  place, and the event page tells them to remove their guests to move up.
 - A quick **Going** from a list card sends no `guest_count`, so the stored
   count is kept _(2026-11-27)_; it used to send 0 and release the member's
   guests' seats.
@@ -714,9 +723,9 @@ nobody new.
   #5317, EV2-90)_. `manager_add_attendee` (add-attendee and bulk add) now
   puts a member moved to the waitlist at the back of the queue, drops guests
   from a Not going or Maybe answer, and fills seats a Going member gave up,
-  passing over anyone the same request moved to the waitlist; bulk add fills
-  once after every row and ignores a member listed twice. The app sends only
-  `going` on both routes, so this is reachable by API only.
+  passing over anyone the same request moved to the waitlist. Since
+  2026-12-22 bulk add changes no existing answer, so only **Add attendee** can
+  do this, and the app sends only `going` there: it is reachable by API only.
 - **Being checked in makes the answer Going** _(2026-12-15, #5302, EV2-83)_.
   `check_in_attendee`, `self_check_in`, `manager_add_attendee` with
   `checked_in` and an override that sets a check-in time call
@@ -791,8 +800,9 @@ carries what the event's phase calls for, and **More** holds the rest:
   attendance is finalized). The old **Send Reminders** dropdown is gone.
 - A member, and an organizer or training manager without `events.manage`, has
   no More menu: **Add to Calendar**, and for the organizer pair **View QR
-  Code** and **Check In**, stay beside the title. A cancelled event has no
-  header actions.
+  Code** and **Check In**, stay beside the title. A cancelled event offers a
+  manager **Duplicate Event** and **Delete Event** only (no delete once
+  attendance is finalized) _(2026-12-22, EV2-14)_.
 
 **The summary strip and the tabs** _(2026-11-27)_. The sidebar's
 **Statistics** and **Event Information** cards are replaced by one summary
@@ -833,7 +843,9 @@ event, ignoring withdrawn and voided ones); the reason is never sent to the
 roster. The roster supports:
 
 - **Add attendee** (`POST /events/{id}/add-attendee`) and **bulk add**
-  (`POST /events/{id}/bulk-add-attendees`). When an add overwrites an existing
+  (`POST /events/{id}/bulk-add-attendees`). Bulk add leaves a member who has
+  already answered as they are and counts them in `skipped_count`
+  _(2026-12-22, EV2-11)_. When **Add attendee** overwrites an existing
   RSVP, the audit log records `event_attendee_overwritten` (severity
   `warning`); a normal add logs `event_attendee_added` (`info`).
   _(2026-12-01, #4845)_ After check-in closes, **Add a member** adds the
@@ -932,7 +944,9 @@ calculates durations for members who never checked out.
   `organizationTimezone` for local display of the window.
 - `POST /events/{id}/self-check-in` performs the member's own check-in (and
   check-out when required). The success screen reads "You're Checked In" (or
-  "You're Checked Out"), and shows a **Training Record** notice only when
+  "You're Checked Out"). After the event's end the page drops the check-out
+  button (`QRCheckInData.has_ended`) and the API refuses a check-out: the
+  attendance counts to the end _(2026-12-22, EV2-9)_. It shows a **Training Record** notice only when
   `QRCheckInData.records_training` is true — computed with the same test the
   training-record writer uses.
 
@@ -989,10 +1003,8 @@ scheduled start it was.
   attendance.
 - **Record Times** (`POST /events/{id}/record-times`) records actual start and
   end times; recording the actual end triggers duration finalization. The
-  dialog pre-fills the scheduled end even on an event still running, so an
-  officer correcting only the start must clear it (EV2-13 in
-  `docs/KNOWN_LIMITATIONS.md`; the owner decided on 2026-12-16 to pre-fill
-  the end only once the event is over or has a recorded end, not yet built).
+  dialog pre-fills the end only once the event is over or has a recorded end
+  _(2026-12-22, EV2-13)_, so correcting a late start does not close check-in.
   _(2026-12-15, #5303)_ An actual start or end in the future is refused
   ("Actual times cannot be in the future"), and so is an actual end at or
   before the scheduled start when no actual start is recorded or sent
@@ -1858,6 +1870,9 @@ opt-out applies. `GET /member-audience/options` and `POST
   cards (total events, RSVPs, check-ins, attendance rate, average check-in
   time), event type distribution chart, monthly trends chart and a top events
   table, with date range filtering (`GET /events/analytics/summary`).
+  _(2026-12-22, EV2-86)_ The check-in rate pools every check-in over every Going
+  answer across events that have ended (`pooled_check_in_rate`), and the average
+  check-in time leaves out times an officer entered.
   _(2026-12-18, #5423)_ `start_date` / `end_date` are calendar dates, read as
   whole days in the department's reporting time zone with an exclusive
   next-midnight end, as the reports do; the page used to send UTC instants,

@@ -139,6 +139,7 @@ from app.services.event_organizer_service import (
 )
 from app.services.event_request_service import get_pipeline_settings
 from app.services.event_service import (
+    ALREADY_ANSWERED,
     BULK_ADD_MAX_SIZE,
     DEFAULT_ALLOWED_RSVP_STATUSES,
     PHASE_GATE_PREFIX,
@@ -149,6 +150,7 @@ from app.services.event_service import (
     attendance_lock_reason,
     crew_seat_label,
     members_to_tell_of_a_change,
+    promotable_party,
     resolve_attendee_visibility,
     rsvp_seats,
 )
@@ -890,6 +892,7 @@ async def list_events(
     include_drafts: bool = False,
     mandatory_only: bool = False,
     recurrence_series_id: UUID | None = None,
+    newest_first: bool = False,
     skip: int = Query(0, ge=0),
     limit: int = Query(100, ge=1, le=500),
     db: AsyncSession = Depends(get_db),
@@ -910,6 +913,9 @@ async def list_events(
 
     Use `recurrence_series_id` (a series' first event) to list that series
     alone: the first event and every occurrence created from it.
+
+    Events come soonest first. `newest_first` reverses that, for paging back
+    through past events from the most recent.
 
     **Authentication required**
     """
@@ -939,6 +945,7 @@ async def list_events(
         include_draft_types=draft_types if include_drafts else None,
         mandatory_only=mandatory_only,
         recurrence_series_id=recurrence_series_id,
+        newest_first=newest_first,
         skip=skip,
         limit=limit,
     )
@@ -1907,9 +1914,10 @@ async def get_event(
     # whenever two RSVPs land in the same second — MySQL's DATETIME column is
     # only second-precision, so that tie is routine, not an edge case.
     #
-    # Filtered to the parties promotion can actually reach, using the same
-    # rule promote_from_waitlist applies: a party needing more seats than the
-    # event holds is passed over there, so counting it here would put a
+    # Filtered to the parties promotion can actually reach, by the rule
+    # promote_from_waitlist applies: a party needing more seats than the event
+    # holds, or bringing guests to an event that no longer takes them, is
+    # passed over there, so counting it here would put a
     # position on somebody who will never be promoted and shift everybody
     # behind them by one. The two have to agree or the number is a guess.
     # (New RSVPs of that size are refused outright; these rows exist only where
@@ -1918,12 +1926,7 @@ async def get_event(
         (r for r in (event.rsvps or []) if r.status == RSVPStatus.WAITLISTED),
         key=lambda r: (r.responded_at, r.id),
     )
-    if event.max_attendees:
-        waitlisted = [
-            r for r in all_waitlisted if 1 + (r.guest_count or 0) <= event.max_attendees
-        ]
-    else:
-        waitlisted = all_waitlisted
+    waitlisted = [r for r in all_waitlisted if promotable_party(event, r)]
     waitlist_count = len(waitlisted)
     # Seats, not members: the cap counts 1 + guest_count per going RSVP, so the
     # capacity bar has to as well or it reports room the RSVP path will refuse.
@@ -1947,9 +1950,19 @@ async def get_event(
     # that cannot happen". Without it a member whose party outgrew the event
     # would be told they will be moved up automatically, which is not true for
     # them — they need to hear that their party is too large, not a reassurance.
-    user_waitlist_exceeds_capacity = any(
-        str(r.user_id) == str(current_user.id) for r in all_waitlisted
-    ) and not any(str(r.user_id) == str(current_user.id) for r in waitlisted)
+    # A party held back only by its guests has something to do about it, so it
+    # is told that instead.
+    own_waiting = next(
+        (r for r in all_waitlisted if str(r.user_id) == str(current_user.id)), None
+    )
+    user_waitlist_exceeds_capacity = bool(
+        own_waiting
+        and event.max_attendees
+        and 1 + (own_waiting.guest_count or 0) > event.max_attendees
+    )
+    user_waitlist_held_for_guests = bool(
+        own_waiting and own_waiting.guest_count and not event.allow_guests
+    )
 
     # Both names are resolved only on the detail view, which is the one screen
     # that shows who closed the event and who organized it. Rows backfilled from
@@ -2053,6 +2066,7 @@ async def get_event(
         waitlist_count=waitlist_count,
         user_waitlist_position=user_waitlist_position,
         user_waitlist_exceeds_capacity=user_waitlist_exceeds_capacity,
+        user_waitlist_held_for_guests=user_waitlist_held_for_guests,
         occupied_seats=occupied_seats,
         user_rsvp=(
             UserRSVPSummary(
@@ -3315,8 +3329,9 @@ async def bulk_add_attendees(
     """
     Bulk-add multiple attendees to an event (manager action)
 
-    Adds RSVPs for each user_id with the given status.
-    Skips users who already have an RSVP. Returns the count of created RSVPs.
+    Adds RSVPs for each user_id with the given status. A member who already
+    has an RSVP, whatever the answer, is left as they are and counted in
+    `skipped_count`.
 
     **Authentication required**
     **Allowed: events.manage; training.manage on a Training event; or the
@@ -3335,10 +3350,8 @@ async def bulk_add_attendees(
 
     service = EventService(db)
     created_count = 0
+    skipped_count = 0
     errors = []
-    # Every answer is set before the waitlist moves: promoting between rows
-    # confirmed, and notified, a member this same request went on to change.
-    changed: list[Any] = []
 
     # Pre-fetch all users in a single query to avoid N+1
     user_results = await db.execute(
@@ -3366,7 +3379,7 @@ async def bulk_add_attendees(
             )
             continue
 
-        rsvp, error = await service.manager_add_attendee(
+        _rsvp, error = await service.manager_add_attendee(
             event_id=event_id,
             user_id=user_id,
             organization_id=current_user.organization_id,
@@ -3374,9 +3387,11 @@ async def bulk_add_attendees(
             status=data.status,
             checked_in=False,
             notes=None,
-            fill_freed_seats=False,
+            skip_existing=True,
         )
-        if error:
+        if error == ALREADY_ANSWERED:
+            skipped_count += 1
+        elif error:
             # A finalize can land between the up-front lock check and this
             # row; the row reports the sentence, never the internal marker.
             errors.append(
@@ -3387,12 +3402,6 @@ async def bulk_add_attendees(
             )
         else:
             created_count += 1
-            changed.append(rsvp)
-
-    if any(getattr(rsvp, "freed_seats", False) for rsvp in changed):
-        await service.fill_freed_seats(
-            event_id, current_user.organization_id, moved=changed
-        )
 
     await log_audit_event(
         db=db,
@@ -3403,6 +3412,7 @@ async def bulk_add_attendees(
             "event_id": str(event_id),
             "user_count": len(data.user_ids),
             "created_count": created_count,
+            "skipped_count": skipped_count,
             "acting_as": access,
         },
         user_id=str(current_user.id),
@@ -3411,6 +3421,7 @@ async def bulk_add_attendees(
 
     return BulkAddAttendeesResponse(
         created_count=created_count,
+        skipped_count=skipped_count,
         errors=errors,
     )
 
@@ -3525,12 +3536,26 @@ async def promote_from_waitlist(
     """
     Promote the next waitlisted user to 'going' status (manager action)
 
-    Finds the earliest waitlisted RSVP (by responded_at) and promotes it.
+    Finds the earliest waitlisted RSVP (by responded_at) that can be seated and
+    promotes it. Refused on a draft: the member would be told about an event
+    they cannot open. A party with guests is passed over while the event does
+    not allow guests.
 
     **Authentication required**
     **Requires permission: events.manage**
     """
     service = EventService(db)
+    is_draft = await db.scalar(
+        select(Event.is_draft).where(
+            Event.id == str(event_id),
+            Event.organization_id == str(current_user.organization_id),
+        )
+    )
+    if is_draft:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Publish the event before promoting anyone from its waitlist.",
+        )
     rsvp = await service.promote_from_waitlist(
         event_id=event_id,
         organization_id=current_user.organization_id,
@@ -3888,7 +3913,9 @@ async def open_event_staffing_sheet(
     an outreach event with no request behind it. Members claim a role from
     Scheduling → Open Shifts. Refused for an event that came from a request
     (its sheet is opened from the request), a cancelled event, an event that is
-    not an outreach event, and an event that already has one.
+    not an outreach event, and an event that already has one. On a draft the
+    roles are saved as `planned_roles` and the sheet opens when the event is
+    published, so members see nothing before then.
 
     **Authentication required**
     **Requires permission: events.manage**

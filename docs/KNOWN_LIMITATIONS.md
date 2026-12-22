@@ -1315,7 +1315,7 @@ correction to wording. The guides describe what the server does.
   allowed answers include Maybe. **Decision needed:** whether Maybe should
   withdraw the request (change the server) or leave it (narrow the warning to
   Going and the waitlist). Guides 02 and 04 follow the server.
-  ✅ **Owner decision 2026-12-22: Maybe leaves the request pending; the warning is narrowed to Going and the waitlist.** Recorded, not yet built.
+  ✅ **Owner decision 2026-12-22: Maybe leaves the request pending; the warning is narrowed to Going and the waitlist.** Built 2026-12-22 (#5586).
 - **Scheduled reminder delivery is not atomic with its database stamp.**
   Event reminders, post-shift validation, and end-of-shift summaries commit
   their delivery stamps per event or shift, so a later item cannot roll back
@@ -12086,7 +12086,7 @@ manager's open count includes it.
 **The decision:** show the carried copy to its assignee from the moment it is
 carried, or keep reminding about the original until the copy is approved.
 
-✅ **Owner decision 2026-12-16: a carried-forward copy is shown and reminded to its assignee from the moment it is carried.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: a carried-forward copy is shown and reminded to its assignee from the moment it is carried.** Built 2026-12-22 (#5586).
 
 ### MM6-22 — Reminders that can repeat
 
@@ -12875,7 +12875,7 @@ same check-out is refused.
 **The decision:** whether check-out is allowed after the window closes, and
 capping the measured time at the event's end either way.
 
-✅ **Owner decision 2026-12-16: no self check-out after a window event ends, and measured time is capped at the event's end.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: no self check-out after a window event ends, and measured time is capped at the event's end.** Built 2026-12-22 (#5586).
 
 ### EV2-10 — Self check-in needs no presence
 
@@ -12897,7 +12897,7 @@ promotes the waitlist when it moves someone off "going".
 **The decision:** skip existing responses as documented, or document the
 overwrite (and promote after it).
 
-✅ **Owner decision 2026-12-16: bulk add skips members who already responded, as documented.** Recorded, not yet built. #5317 (EV2-90, merged the same day) took the other option meanwhile: bulk add still overwrites an existing response and now moves the waitlist after it, so building this decision will reverse part of that change.
+✅ **Owner decision 2026-12-16: bulk add skips members who already responded, as documented.** Built 2026-12-22 (#5586). #5317 (EV2-90, merged the same day) took the other option meanwhile: bulk add still overwrites an existing response and now moves the waitlist after it, so building this decision will reverse part of that change.
 
 ### EV2-12 — The Past view shows the oldest past events
 
@@ -12908,7 +12908,7 @@ in that mode shows recent months empty.
 **The decision:** a newest-first sort on `/events` (or paging) for the Past
 view; there is no frontend-only fix.
 
-✅ **Owner decision 2026-12-16: the Past view sorts newest first on the server, with paging.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: the Past view sorts newest first on the server, with paging.** Built 2026-12-22 (#5586).
 
 ### EV2-13 — Record Times fills in the scheduled end
 
@@ -12919,7 +12919,7 @@ start closes check-in and locks attendance.
 **The decision:** pre-fill the end only once the event is over (or has a
 recorded end), if that matches how officers use it.
 
-✅ **Owner decision 2026-12-16: Record Times pre-fills the end only once the event is over or has a recorded end.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: Record Times pre-fills the end only once the event is over or has a recorded end.** Built 2026-12-22 (#5586).
 
 ### EV2-14 — A cancelled event has no header actions
 
@@ -12929,7 +12929,7 @@ hidden from the list by default.
 **The decision:** whether Delete and Duplicate should stay available on a
 cancelled event.
 
-✅ **Owner decision 2026-12-16: a cancelled event offers Delete and Duplicate;** editing stays off. Recorded, not yet built.
+✅ **Owner decision 2026-12-16: a cancelled event offers Delete and Duplicate;** editing stays off. Built 2026-12-22 (#5586).
 
 ## Admin Hours — Decisions From App Review B15 Pass 6 (2026-11-26)
 
@@ -14483,7 +14483,7 @@ the start date is "no earlier than". (b) A start date that does not fit the
 pattern is refused, and the form says which day would. Daily, weekly,
 every-two-weeks and same-date patterns are unaffected either way.
 
-✅ **Owner decision 2026-12-16: a series start means "no earlier than" (the first fitting date), and the yearly step is fixed.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: a series start means "no earlier than" (the first fitting date), and the yearly step is fixed.** Built 2026-12-22 (#5586).
 
 ### EV2-83 (MED) — A member who checks in without a Going answer is counted three different ways
 
@@ -14578,7 +14578,7 @@ time. An officer's check-in after the start is stored as the scheduled start,
 so every such row counts as zero minutes and pulls the average toward the
 start.
 
-✅ **Owner decision 2026-12-16: Check-in Rate is check-ins over Going for ended events, pooled; the officer check-in time is fixed for the minutes-before average.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: Check-in Rate is check-ins over Going for ended events, pooled; the officer check-in time is fixed for the minutes-before average.** Built 2026-12-22 (#5586).
 
 ### EV2-90 (LOW) — Add a member could free or queue a seat without the waitlist following
 
@@ -14656,7 +14656,7 @@ passes. The default event length in settings is already limited to 30 days.
 **The decision:** whether an event's own length should have the same limit,
 or another.
 
-✅ **Owner decision 2026-12-16: an event's own length is capped at 30 days, the same limit as the default-length setting.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: an event's own length is capped at 30 days, the same limit as the default-length setting.** Built 2026-12-22 (#5586).
 
 ### EV2-98 (LOW) — An attendance correction is not held to the event it is for
 
@@ -14763,7 +14763,7 @@ them, (a) hold it on the waitlist until the member changes their response, or
 (b) admit the member alone and drop the guests. And whether Promote should be
 refused on a draft.
 
-✅ **Owner decision 2026-12-16: a party with guests stays on the waitlist after guests are turned off; Promote is refused on a draft.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: a party with guests stays on the waitlist after guests are turned off; Promote is refused on a draft.** Built 2026-12-22 (#5586).
 
 ### EV2-81 (LOW) — Two first RSVPs to different capped events can deadlock
 
@@ -14999,7 +14999,7 @@ and the reverse. The only effect is on that member's own reminder.
 **The decision:** refuse an event of the other type on each route, or leave
 both routes accepting either.
 
-✅ **Owner decision 2026-12-16: each declined-without-asking route refuses the other event type.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: each declined-without-asking route refuses the other event type.** Built 2026-12-22 (#5586).
 
 ### EV2-59 (LOW) — A series decline asks to be excused from one session only
 
@@ -15040,7 +15040,7 @@ because setting one up before publishing may be intended.
 **The decision:** refuse to open a sheet for a draft, or keep the shift hidden
 until the event is published.
 
-✅ **Owner decision 2026-12-16: signups may be opened on a draft event, and stay hidden from members until it is published.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: signups may be opened on a draft event, and stay hidden from members until it is published.** Built 2026-12-22 (#5586).
 
 ### EV2-39 (LOW) — Event-change notices reach members who have left
 
@@ -15068,7 +15068,7 @@ the officer has started typing by then, the input is lost.
 **The decision:** skip the template once the form has changed, or show the
 form only after the template has loaded.
 
-✅ **Owner decision 2026-12-16: a template link shows the form only once the template has loaded.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: a template link shows the form only once the template has loaded.** Built 2026-12-22 (#5586).
 
 ### EV2-41 (LOW) — The edit form sends back the event's custom fields as loaded
 
@@ -15081,7 +15081,7 @@ fields was not traced, so leaving them out is a decision.
 **The decision:** send `custom_fields` only when the form changes them, or
 keep them as part of the save.
 
-✅ **Owner decision 2026-12-16: saving sends custom fields only when the form changed them,** as EV2-34 did for attachments. Recorded, not yet built.
+✅ **Owner decision 2026-12-16: saving sends custom fields only when the form changed them,** as EV2-34 did for attachments. Built 2026-12-22 (#5586).
 
 ## Compliance & Skills — Decisions From App Review B22 Pass 8 (2026-12-05)
 
@@ -16449,7 +16449,7 @@ the retyped minutes themselves are a choice someone made.
 **The decision:** whether the type may change once a version has been approved,
 and if so whether moving away from executive needs a stated reason.
 
-✅ **Owner decision 2026-12-16: the meeting type is locked once any version of the minutes is approved.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: the meeting type is locked once any version of the minutes is approved.** Built 2026-12-22 (#5586).
 
 ### MM7-9 — A meeting's waiver list shows waivers that no longer count
 
@@ -16461,7 +16461,7 @@ therefore says "waived" for a member the dashboard counts as present.
 **The decision:** whether the list should mark such a waiver as superseded, by
 the same rule the tally uses.
 
-✅ **Owner decision 2026-12-16: the waiver list marks a waiver superseded by the tally's rule.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: the waiver list marks a waiver superseded by the tally's rule.** Built 2026-12-22 (#5586).
 
 ### MM7-10 — A decline reminder is not resent after the session moves
 

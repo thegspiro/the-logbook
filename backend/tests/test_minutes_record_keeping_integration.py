@@ -940,6 +940,12 @@ class TestMyActionItems:
                 f"/minutes/{current['id']}/carry-forward",
                 json={"item_ids": [earlier["action_items"][0]["id"]]},
             )
+        async with _client(world.db, world.assignee) as c:
+            before_approval = (await c.get("/minutes/action-items/mine")).json()
+        # From the moment it is carried (MM6-21), not a month later.
+        assert [(i["minutes_title"], i["minutes_status"]) for i in before_approval] == [
+            ("October", "draft")
+        ]
         await _approve(world, current["id"])
         async with _client(world.db, world.assignee) as c:
             mine = (await c.get("/minutes/action-items/mine")).json()

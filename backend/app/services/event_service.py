@@ -31,7 +31,7 @@ from uuid import UUID
 from zoneinfo import ZoneInfo
 
 from loguru import logger
-from sqlalchemy import and_, case, func, or_, select, update
+from sqlalchemy import and_, case, func, or_, select, true, update
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, selectinload
@@ -97,6 +97,7 @@ from app.schemas.event import (
     EventUpdate,
     RSVPCreate,
     RSVPOverride,
+    check_event_length,
 )
 from app.schemas.training_session import (
     TrainingSessionAttach,
@@ -344,6 +345,32 @@ def rsvp_seats_sql() -> Any:
     return EventRSVP.guest_count + case((EventRSVP.is_volunteer.is_(True), 0), else_=1)
 
 
+def promotable_party_sql(event: Event) -> Any:
+    """The waitlisted responses that could ever be given seats, as a filter.
+
+    A party bigger than the whole event never fits. One with guests waits
+    while the event takes no guests (EV2-80): admitting it seated people a new
+    response would be refused for, and dropping the guests would answer for
+    the member. It keeps its place, and moves once the member changes the
+    response or guests are allowed again. ``promotable_party`` is the same
+    rule for a loaded row.
+    """
+    clauses = []
+    if event.max_attendees:
+        clauses.append(1 + EventRSVP.guest_count <= event.max_attendees)
+    if not event.allow_guests:
+        clauses.append(EventRSVP.guest_count == 0)
+    return and_(true(), *clauses)
+
+
+def promotable_party(event: Any, rsvp: Any) -> bool:
+    """``promotable_party_sql`` for one loaded response."""
+    guests = rsvp.guest_count or 0
+    if guests and not event.allow_guests:
+        return False
+    return not event.max_attendees or 1 + guests <= event.max_attendees
+
+
 def resolve_attendee_visibility(
     event: Any, org_settings: Optional[Dict[str, Any]]
 ) -> AttendeeVisibility:
@@ -417,6 +444,14 @@ class SeriesPhaseGateWarning(Exception):
 # The start every "check-in window closed" refusal shares, so a caller can
 # tell that refusal apart without matching the whole sentence.
 CHECK_IN_CLOSED_PREFIX = "Check-in has closed for this event."
+
+CHECK_OUT_CLOSED = (
+    "This event has ended, so there is no need to check out. Your attendance "
+    "counts to the end of the event."
+)
+
+# manager_add_attendee's answer for a member skip_existing left alone.
+ALREADY_ANSWERED = "This member has already responded."
 DEFAULT_WINDOW_CHECK_IN_MINUTES_AFTER = 15
 
 ATTENDANCE_LOCKED_PREFIX = "ATTENDANCE_LOCKED::"
@@ -966,8 +1001,12 @@ class EventService:
         skip: int = 0,
         limit: int = 100,
         include_draft_types: Optional[Collection[EventType]] = None,
+        newest_first: bool = False,
     ) -> List[Dict[str, Any]]:
-        """List events with filtering.
+        """List events with filtering, soonest first.
+
+        ``newest_first`` is the Past view's order: a page of a long history
+        starts at the events just gone, not the department's oldest.
 
         ``include_drafts`` lists every draft; without it,
         ``include_draft_types`` lists the drafts of those types only.
@@ -1029,23 +1068,29 @@ class EventService:
 
         # The id breaks ties between simultaneous events, so an offset page
         # never repeats or skips one.
+        order = (
+            (Event.start_datetime.desc(), Event.id.desc())
+            if newest_first
+            else (Event.start_datetime, Event.id)
+        )
         page = (
-            query.with_only_columns(Event.id, Event.max_attendees)
-            .order_by(Event.start_datetime, Event.id)
+            query.with_only_columns(Event.id, Event.max_attendees, Event.allow_guests)
+            .order_by(*order)
             .offset(skip)
             .limit(limit)
             .cte("event_page")
         )
 
         going = EventRSVP.status == RSVPStatus.GOING
-        # Promotion skips parties that wouldn't fit even if the whole event
-        # were empty. A missing or zero cap is unlimited.
+        # promotable_party_sql's rule, over the page's columns: a missing or
+        # zero cap is unlimited, and guests wait while none are allowed.
         waitlisted = and_(
             EventRSVP.status == RSVPStatus.WAITLISTED,
             or_(
                 func.coalesce(page.c.max_attendees, 0) == 0,
                 1 + EventRSVP.guest_count <= page.c.max_attendees,
             ),
+            or_(page.c.allow_guests.is_(True), EventRSVP.guest_count == 0),
         )
         totals = (
             select(
@@ -1079,7 +1124,7 @@ class EventService:
             .join(page, Event.id == page.c.id)
             .outerjoin(totals, totals.c.event_id == Event.id)
             .options(selectinload(Event.location_obj))
-            .order_by(Event.start_datetime, Event.id)
+            .order_by(*order)
         )
 
         if user_id:
@@ -1574,6 +1619,8 @@ class EventService:
 
         if end_dt <= start_dt:
             raise ValueError("End date must be after start date")
+        if "start_datetime" in update_data or "end_datetime" in update_data:
+            check_event_length(start_dt, end_dt)
 
         await self._refuse_orphaning_check_ins(event, update_data)
 
@@ -2175,6 +2222,8 @@ class EventService:
                 new_end <= new_start
             ):
                 raise ValueError("End date/time must be after start date/time")
+            if "start_datetime" in timing or "end_datetime" in timing:
+                check_event_length(new_start, new_end)
             shift = new_start - _wall_time(anchor.start_datetime, tz)
             length = new_end - new_start
             times_change = shift != timedelta(0) or length != (
@@ -2544,6 +2593,7 @@ class EventService:
         new_end = self._as_utc(new_end) or new_end
         if new_end <= new_start:
             raise ValueError("The new end must be after the new start")
+        check_event_length(new_start, new_end)
 
         # Room bookings before the event row, the order update_event uses
         # (EV-26), so a postponement and an edit of an event in the same room
@@ -4270,7 +4320,7 @@ class EventService:
                                 ),
                             )
                         )
-                        .where(1 + EventRSVP.guest_count <= event.max_attendees)
+                        .where(promotable_party_sql(event))
                         .limit(1)
                         .with_for_update()
                     )
@@ -4838,8 +4888,9 @@ class EventService:
         event = event_result.scalar_one_or_none()
         if not event:
             return None
-        # Nobody is confirmed for a meeting that will not take place.
-        if event.is_cancelled:
+        # Nobody is confirmed for a meeting that will not take place, or told
+        # about one that is not announced yet.
+        if event.is_cancelled or event.is_draft:
             return None
         if upcoming_only and not self._not_yet_ended(event):
             return None
@@ -4895,10 +4946,7 @@ class EventService:
                 )
             )
         )
-        if cap is not None:
-            head_of_queue = head_of_queue.where(
-                1 + EventRSVP.guest_count <= event.max_attendees
-            )
+        head_of_queue = head_of_queue.where(promotable_party_sql(event))
         # Read under the event lock with locking reads: a plain read answers
         # from the transaction's first snapshot, which can predate the member
         # leaving the audience, and the promotion mail names the meeting.
@@ -5274,7 +5322,7 @@ class EventService:
         checked_in: bool = False,
         notes: Optional[str] = None,
         *,
-        fill_freed_seats: bool = True,
+        skip_existing: bool = False,
     ) -> Tuple[Optional[EventRSVP], Optional[str]]:
         """
         Manager adds an attendee to an event and optionally marks them checked in.
@@ -5282,11 +5330,10 @@ class EventService:
         This allows managers to add someone who had trouble logging in, or
         to retroactively give credit for attendance.
 
-        ``fill_freed_seats=False`` leaves the waitlist alone for a caller
-        setting many answers at once, who reads ``freed_seats`` on each row
-        returned and calls ``fill_freed_seats`` once at the end. Promoting
-        between rows confirmed, and notified, a member the same batch was
-        about to change.
+        ``skip_existing`` is for a caller adding many members at once: one who
+        has already answered is left exactly as they are, and the call returns
+        ``(None, ALREADY_ANSWERED)`` (EV2-11). Decided here, under the event
+        lock, so an answer sent while the batch runs is not overwritten.
         """
         # Verify event exists and belongs to organization
         event_result = await self.db.execute(
@@ -5328,6 +5375,8 @@ class EventService:
             .where(EventRSVP.user_id == str(user_id))
         )
         existing_rsvp = existing_result.scalar_one_or_none()
+        if skip_existing and existing_rsvp is not None:
+            return None, ALREADY_ANSWERED
 
         now = datetime.now(dt_timezone.utc)
 
@@ -5405,36 +5454,29 @@ class EventService:
         rsvp.was_update = was_update
 
         # The seats a Going member gave up go to the waitlist, as they do when
-        # the member changes their own answer or is removed. Also transient.
-        rsvp.freed_seats = bool(
-            was_going and rsvp.status != RSVPStatus.GOING and event.max_attendees
-        )
-        if fill_freed_seats and rsvp.freed_seats:
-            await self.fill_freed_seats(event_id, organization_id, moved=[rsvp])
+        # the member changes their own answer or is removed.
+        if was_going and rsvp.status != RSVPStatus.GOING and event.max_attendees:
+            await self._fill_freed_seats(event_id, organization_id, moved=rsvp)
 
         return rsvp, None
 
-    async def fill_freed_seats(
+    async def _fill_freed_seats(
         self,
         event_id: UUID | str,
         organization_id: UUID | str,
         *,
-        moved: Collection[EventRSVP] = (),
+        moved: EventRSVP,
     ) -> None:
         """Promote from the waitlist into seats ``manager_add_attendee`` freed.
 
-        ``moved`` are the responses that call changed. Any of them now on the
-        waitlist is passed over: an officer who moves a Going member to the
+        ``moved`` is the response that call changed. If it is now on the
+        waitlist it is passed over: an officer who moves a Going member to the
         waitlist was otherwise answered with that member promoted straight
         back into the seat they had just given up, and told a spot had opened.
         They keep their place in the queue for the next seat that opens.
         """
-        passing_over = [
-            str(rsvp.id) for rsvp in moved if rsvp.status == RSVPStatus.WAITLISTED
-        ]
-        # Bounded by the waitlist, as admit_from_waitlist is, and not by
-        # MAX_WAITLIST_PROMOTIONS_PER_RELEASE: one request can set 200
-        # members to Not going and free more than fifty seats.
+        passing_over = [str(moved.id)] if moved.status == RSVPStatus.WAITLISTED else []
+        # Bounded by the waitlist, as admit_from_waitlist is.
         for _ in range(await self._waitlist_size(event_id, organization_id)):
             if not await self.promote_from_waitlist(
                 event_id, organization_id, passing_over=passing_over
@@ -7004,6 +7046,7 @@ class EventService:
             "check_in_end": check_in_end.replace(tzinfo=None).isoformat() + "Z",
             "is_valid": is_valid,
             "can_check_in": can_check_in,
+            "has_ended": now > (self.effective_end(event) or now),
             "location": event.location,
             "location_id": str(event.location_id) if event.location_id else None,
             "location_name": location_name,
@@ -7653,6 +7696,14 @@ class EventService:
 
         now = datetime.now(dt_timezone.utc)
 
+        # A window event keeps check-in open for a while after the end, for a
+        # late arrival to be recorded. Leaving is over when the event is
+        # (EV2-9), as on the other two window types; a member who never tapped
+        # out is credited to the end when attendance is finalized.
+        ends_at = self.effective_end(event)
+        if is_checkout and ends_at is not None and now > ends_at:
+            return None, CHECK_OUT_CLOSED, None
+
         # Validate check-in window (may allow an early check-in with a notice)
         is_valid, error_msg, notice = self._validate_check_in_window(
             event, now, tz_name
@@ -7952,10 +8003,11 @@ class EventService:
             check_in_times = []
             for rsvp in checked_in_rsvps:
                 if rsvp.checked_in_at:
-                    time_diff = (
-                        event.start_datetime - rsvp.checked_in_at
-                    ).total_seconds() / 60
-                    check_in_times.append(time_diff)
+                    if attendance_rule.is_members_own_tap(event, rsvp):
+                        time_diff = (
+                            event.start_datetime - rsvp.checked_in_at
+                        ).total_seconds() / 60
+                        check_in_times.append(time_diff)
                     if not last_check_in_at or rsvp.checked_in_at > last_check_in_at:
                         last_check_in_at = rsvp.checked_in_at
 
@@ -7981,8 +8033,7 @@ class EventService:
             "early_check_in_count": len(early_check_ins),
             "early_check_in_threshold_minutes": self.EARLY_CHECK_IN_WARNING_MINUTES,
             "avg_check_in_time_minutes": (
-                # ``is not None``: an officer's check-ins are recorded at the
-                # start, so an average of exactly zero is an ordinary answer.
+                # ``is not None``: an average of exactly zero is an answer.
                 round(avg_check_in_time, 2)
                 if avg_check_in_time is not None
                 else None
@@ -8271,6 +8322,42 @@ class EventService:
                     return candidate
         return None
 
+    @classmethod
+    def _first_fitting_start(
+        cls,
+        start: datetime,
+        pattern: str,
+        until: datetime,
+        custom_days: Optional[List[int]],
+        weekday: Optional[int],
+        week_ordinal: Optional[int],
+        month: Optional[int],
+    ) -> Optional[datetime]:
+        """The first date from ``start`` on that the pattern names, or None when
+        there is none by ``until``. The start itself for a pattern that names
+        no weekday."""
+        if pattern == RecurrencePattern.CUSTOM.value and custom_days:
+            week = (start + timedelta(days=i) for i in range(7))
+            return next((day for day in week if day.weekday() in custom_days), None)
+        if weekday is None or week_ordinal is None:
+            return start
+        if pattern == RecurrencePattern.MONTHLY_WEEKDAY.value:
+            months = [
+                (year, m)
+                for year in range(start.year, until.year + 1)
+                for m in range(1, 13)
+                if (start.year, start.month) <= (year, m) <= (until.year, until.month)
+            ]
+        elif pattern == RecurrencePattern.ANNUALLY_WEEKDAY.value and month is not None:
+            months = [(year, month) for year in range(start.year, until.year + 1)]
+        else:
+            return start
+        for year, m in months:
+            candidate = cls._nth_weekday_of_month(year, m, weekday, week_ordinal, start)
+            if candidate is not None and candidate >= start:
+                return candidate
+        return None
+
     def _generate_recurrence_dates(
         self,
         start_datetime: datetime,
@@ -8284,11 +8371,16 @@ class EventService:
         exceptions: Optional[List[str]] = None,
         timezone_: Optional[ZoneInfo] = None,
         anchor_day: Optional[int] = None,
+        align_start: bool = True,
     ) -> List[Tuple[datetime, datetime]]:
         """
         Generate all occurrence dates for a recurring event.
 
         Returns list of (start, end) datetime tuples.
+
+        The start is "no earlier than": a pattern that names weekdays begins
+        on the first date that fits it (EV2-74). A caller extending a series
+        passes ``align_start=False`` to step from the occurrence it gives.
 
         With ``timezone_`` (the department's zone) the series is stepped in
         wall-clock time there and each occurrence converted back to UTC, in
@@ -8322,12 +8414,26 @@ class EventService:
                 month=month,
                 exceptions=exceptions,
                 anchor_day=anchor_day,
+                align_start=align_start,
             )
             return [(_utc(s), _utc(e)) for s, e in local_occurrences]
 
         duration = end_datetime - start_datetime
-        occurrences = []
+        occurrences: List[Tuple[datetime, datetime]] = []
         current = start_datetime
+        if align_start:
+            first = self._first_fitting_start(
+                start_datetime,
+                pattern,
+                recurrence_end_date,
+                custom_days,
+                weekday,
+                week_ordinal,
+                month,
+            )
+            if first is None:
+                return []
+            current = first
         # Anchor day-of-month for monthly/annual patterns: each step clamps to
         # the target month's length using this original day, so a series never
         # drifts down permanently after a short month (e.g. the 31st must not
@@ -8787,6 +8893,11 @@ class EventService:
                     {"row": idx, "error": "end_datetime must be after start_datetime"}
                 )
                 continue
+            try:
+                check_event_length(start_dt, end_dt)
+            except ValueError as exc:
+                errors.append({"row": idx, "error": str(exc)})
+                continue
 
             location = row.get("location", "").strip() or None
             description = row.get("description", "").strip() or None
@@ -9034,14 +9145,16 @@ class EventService:
             .group_by(Event.id)
             .having(going_expr > 0)
         )
-        avg_attendance_rate = attendance_rule.average_attendance_rate(
-            attendance_rule.checked_in_share(
-                int(r.going_count), int(r.checked_in_count or 0)
-            )
+        graded = [
+            (int(r.going_count), int(r.checked_in_count or 0))
             for r in (await self.db.execute(per_event_q)).all()
             if r.going_count
+        ]
+        avg_attendance_rate = attendance_rule.average_attendance_rate(
+            attendance_rule.checked_in_share(going, present)
+            for going, present in graded
         )
-        check_in_rate = checked_in_count / total_rsvps if total_rsvps > 0 else 0.0
+        check_in_rate = attendance_rule.pooled_check_in_rate(graded)
 
         # 3) Average check-in time before event start (minutes)
         #    Uses raw SQL text for MySQL TIMESTAMPDIFF.
@@ -9057,11 +9170,7 @@ class EventService:
         checkin_time_q = (
             select(avg_seconds_expr)
             .join(Event, Event.id == EventRSVP.event_id)
-            .where(
-                *rsvp_filter,
-                EventRSVP.checked_in.is_(True),
-                EventRSVP.checked_in_at.isnot(None),
-            )
+            .where(*rsvp_filter, attendance_rule.members_own_tap_clause())
         )
         avg_seconds = (await self.db.execute(checkin_time_q)).scalar()
         avg_checkin_minutes_before: Optional[float] = None

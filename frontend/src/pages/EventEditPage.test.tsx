@@ -2032,7 +2032,8 @@ describe('EventEditPage', () => {
         await user.click(screen.getByRole('button', { name: 'Save Changes' }));
 
         await waitFor(() => expect(eventService.updateEvent).toHaveBeenCalledTimes(1));
-        expect(sent()?.custom_fields).toEqual(custom_fields);
+        // Left out, so the event keeps what is stored.
+        expect(sent()).not.toHaveProperty('custom_fields');
       });
 
       it('saves a class stored mandatory for every member as All members', async () => {

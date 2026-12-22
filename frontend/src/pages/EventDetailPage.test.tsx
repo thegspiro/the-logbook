@@ -738,7 +738,8 @@ describe('EventDetailPage', () => {
       expect(downloadCsv).not.toHaveBeenCalled();
     });
 
-    it('defaults official event times to the scheduled times', async () => {
+    // Saving an end closes attendance, so one is offered only once it is over.
+    it('leaves the official end blank while the event has not ended', async () => {
       vi.mocked(eventService.getEvent).mockResolvedValue(mockEvent);
       vi.mocked(eventService.getEventRSVPs).mockResolvedValue([]);
       vi.mocked(eventService.getEventStats).mockResolvedValue(mockStats);
@@ -749,7 +750,25 @@ describe('EventDetailPage', () => {
       await user.click(screen.getByRole('button', { name: /record times/i }));
 
       expect(screen.getByLabelText('Actual Start Time')).toHaveValue('2030-04-15');
-      expect(screen.getByLabelText('Actual End Time')).toHaveValue('2030-04-15');
+      expect(screen.getByLabelText('Actual End Time')).toHaveValue('');
+    });
+
+    it('defaults the official times of an event that has ended to the scheduled times', async () => {
+      vi.mocked(eventService.getEvent).mockResolvedValue({
+        ...mockEvent,
+        start_datetime: '2024-04-15T18:00:00Z',
+        end_datetime: '2024-04-15T20:00:00Z',
+      });
+      vi.mocked(eventService.getEventRSVPs).mockResolvedValue([]);
+      vi.mocked(eventService.getEventStats).mockResolvedValue(mockStats);
+
+      const user = userEvent.setup();
+      renderWithRouter(<EventDetailPage />);
+      await user.click(await screen.findByRole('button', { name: /more/i }));
+      await user.click(screen.getByRole('button', { name: /record times/i }));
+
+      expect(screen.getByLabelText('Actual Start Time')).toHaveValue('2024-04-15');
+      expect(screen.getByLabelText('Actual End Time')).toHaveValue('2024-04-15');
       expect(screen.getByText('120 minutes')).toBeInTheDocument();
     });
 
@@ -2615,6 +2634,19 @@ describe('EventDetailPage', () => {
       expect(screen.queryByText(/automatically moved/i)).not.toBeInTheDocument();
     });
 
+    it('tells a party waiting with guests the event no longer takes to drop them', async () => {
+      vi.mocked(eventService.getEvent).mockResolvedValue({
+        ...mockEvent,
+        user_rsvp_status: 'waitlisted',
+        user_waitlist_held_for_guests: true,
+      });
+
+      renderWithRouter(<EventDetailPage />);
+
+      expect(await screen.findByText(/Remove your guests from your response/)).toBeInTheDocument();
+      expect(screen.queryByText(/automatically moved/i)).not.toBeInTheDocument();
+    });
+
     it('falls back to the vaguer sentence when no position came back', async () => {
       vi.mocked(eventService.getEvent).mockResolvedValue({
         ...mockEvent,
@@ -3437,7 +3469,7 @@ describe('EventDetailPage', () => {
       vi.mocked(eventService.getEligibleMembers).mockResolvedValue(members(450));
       vi.mocked(eventService.bulkAddAttendees).mockReset();
       vi.mocked(eventService.bulkAddAttendees).mockImplementation((_eventId, userIds) =>
-        Promise.resolve({ created_count: userIds.length, errors: [] })
+        Promise.resolve({ created_count: userIds.length, skipped_count: 0, errors: [] })
       );
       vi.mocked(toast.success).mockReset();
       vi.mocked(toast.error).mockReset();
@@ -3468,6 +3500,7 @@ describe('EventDetailPage', () => {
       vi.mocked(eventService.getEligibleMembers).mockResolvedValue(members(3));
       vi.mocked(eventService.bulkAddAttendees).mockResolvedValue({
         created_count: 2,
+        skipped_count: 0,
         errors: [{ user_id: 'm-1', error: 'Event is at capacity' }],
       });
 
@@ -3477,9 +3510,22 @@ describe('EventDetailPage', () => {
       expect(toast.error).toHaveBeenCalledWith('1 member was not added. Member 1: Event is at capacity');
     });
 
+    it('says who had already answered and was left alone', async () => {
+      vi.mocked(eventService.getEligibleMembers).mockResolvedValue(members(3));
+      vi.mocked(eventService.bulkAddAttendees).mockResolvedValue({ created_count: 1, skipped_count: 2, errors: [] });
+
+      await addAll();
+
+      await waitFor(() =>
+        expect(toast.success).toHaveBeenCalledWith(
+          'Added 1 member to the event. 2 members had already responded and were left as they are.'
+        )
+      );
+    });
+
     it('reports a failed batch and how many members it left unadded', async () => {
       vi.mocked(eventService.bulkAddAttendees)
-        .mockResolvedValueOnce({ created_count: 200, errors: [] })
+        .mockResolvedValueOnce({ created_count: 200, skipped_count: 0, errors: [] })
         .mockRejectedValueOnce(makeApiError('Attendance has been finalized.', 409));
 
       await addAll();
@@ -3490,6 +3536,52 @@ describe('EventDetailPage', () => {
       expect(toast.success).toHaveBeenCalledWith('Added 200 members to the event');
       // The run stops at the refusal rather than repeating it for the last batch.
       expect(eventService.bulkAddAttendees).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe('a cancelled event', () => {
+    beforeEach(() => {
+      mockCheckPermission.mockReturnValue(true);
+      mockAuthState.checkPermission = mockCheckPermission;
+      mockAuthState.user = { id: 'admin-1', permissions: ['events.manage'] } as CurrentUser;
+      vi.mocked(eventService.getEventRSVPs).mockReset();
+      vi.mocked(eventService.getEventRSVPs).mockResolvedValue([]);
+      vi.mocked(eventService.getEventStats).mockReset();
+      vi.mocked(eventService.getEventStats).mockResolvedValue(mockStats);
+      vi.mocked(eventService.getEvent).mockReset();
+      vi.mocked(eventService.getEvent).mockResolvedValue({ ...mockEvent, is_cancelled: true });
+    });
+
+    it('can be duplicated or deleted by a manager, and not edited', async () => {
+      const user = userEvent.setup();
+      renderWithRouter(<EventDetailPage />);
+
+      expect(await screen.findByRole('button', { name: 'Duplicate Event' })).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: /^edit/i })).not.toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Delete Event' }));
+      expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    });
+
+    it('keeps the delete away once its attendance is finalized', async () => {
+      vi.mocked(eventService.getEvent).mockResolvedValue({
+        ...mockEvent,
+        is_cancelled: true,
+        attendance_finalized_at: '2026-04-16T00:00:00Z',
+      });
+      renderWithRouter(<EventDetailPage />);
+
+      expect(await screen.findByRole('button', { name: 'Duplicate Event' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Delete Event' })).not.toBeInTheDocument();
+    });
+
+    it('offers a member neither', async () => {
+      mockCheckPermission.mockReturnValue(false);
+      mockAuthState.user = { id: 'user-9', permissions: [] } as unknown as CurrentUser;
+      renderWithRouter(<EventDetailPage />);
+
+      expect(await screen.findByText('Cancelled')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Duplicate Event' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Delete Event' })).not.toBeInTheDocument();
     });
   });
 
