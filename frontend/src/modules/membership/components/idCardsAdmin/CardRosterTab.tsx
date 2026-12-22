@@ -20,9 +20,13 @@ import { getErrorMessage } from '../../../../utils/errorHandling';
 import { NfcCardStatus, NfcCredentialType, NFC_CARD_STATUS_COLORS } from '../../../../constants/enums';
 import { NFC_CARD_STATUS_LABELS } from '../../constants/idCards';
 import { nfcCardService } from '../../services/nfcCardService';
-import type { NfcCard } from '../../types/idCard';
+import type { NfcCard, NfcCardBulkStatusResult } from '../../types/idCard';
 
 const SELECTABLE: readonly NfcCardStatus[] = [NfcCardStatus.ACTIVE, NfcCardStatus.SUSPENDED];
+
+// The most cards one bulk request may name: MAX_BULK_CARDS on the server, which
+// refuses the whole request above it.
+const BULK_BATCH_SIZE = 200;
 
 interface CardRosterTabProps {
   /** Open the tap log filtered to one card. */
@@ -109,22 +113,40 @@ export const CardRosterTab: React.FC<CardRosterTabProps> = ({ onShowTaps, refres
       if (ids.length === 0) return;
       setBusy(true);
       try {
-        const result = await nfcCardService.bulkUpdateStatus({ tag_ids: ids, status, revoked_reason: reason });
-        if (result.updated.length > 0) {
-          toast.success(result.updated.length === 1 ? '1 card updated' : `${result.updated.length} cards updated`);
+        let updated = 0;
+        const failed: NfcCardBulkStatusResult['failed'] = [];
+        let requestError: unknown = null;
+        for (let start = 0; start < ids.length; start += BULK_BATCH_SIZE) {
+          try {
+            const result = await nfcCardService.bulkUpdateStatus({
+              tag_ids: ids.slice(start, start + BULK_BATCH_SIZE),
+              status,
+              revoked_reason: reason,
+            });
+            updated += result.updated.length;
+            failed.push(...result.failed);
+          } catch (err: unknown) {
+            // Earlier batches are already saved, so they are still reported.
+            requestError = err;
+            break;
+          }
         }
-        if (result.failed.length > 0) {
-          const first = result.failed[0]?.detail ?? '';
+        if (updated > 0) {
+          toast.success(updated === 1 ? '1 card updated' : `${updated} cards updated`);
+        }
+        if (failed.length > 0) {
+          const first = failed[0]?.detail ?? '';
           toast.error(
-            result.failed.length === 1
+            failed.length === 1
               ? `1 card was not changed: ${first}`
-              : `${result.failed.length} cards were not changed. ${first}`
+              : `${failed.length} cards were not changed. ${first}`
           );
         }
-        await load();
-        onChanged();
-      } catch (err: unknown) {
-        toast.error(getErrorMessage(err, 'Unable to update these cards'));
+        if (requestError) toast.error(getErrorMessage(requestError, 'Unable to update these cards'));
+        if (!requestError || updated > 0) {
+          await load();
+          onChanged();
+        }
       } finally {
         setBusy(false);
       }
