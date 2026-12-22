@@ -39,7 +39,7 @@ const STEP_NOTES: Record<EvaluationStepType, string> = {
   self_evaluation: 'Runs alongside the evaluator. The evaluator sees it only once the member submits it.',
   evaluator: 'Rates and writes. Can never be the member being evaluated.',
   calibration:
-    'Hidden from the member. Flags go back to the evaluator before their part locks; only the fact that calibration was completed is kept.',
+    'The member is not shown this step. Flags go back to the evaluator before their part locks. Only the ticks are kept, and the member sees which items were flagged once the evaluation is released to them.',
   approval: 'Reviews and signs.',
   member_acknowledgement:
     'The member acknowledges receipt — not agreement — or declines to sign with a reason. Either way the evaluation finalizes.',
@@ -103,7 +103,7 @@ export const WorkflowEditor: React.FC<WorkflowEditorProps> = ({ workflow, kind, 
               {step.type === EvaluationStepType.CALIBRATION && (
                 <span className="badge text-theme-text-secondary mt-2 bg-slate-500/15">
                   <EyeOff className="mr-1 h-3 w-3" aria-hidden="true" />
-                  Hidden from member
+                  Step not shown to member
                 </span>
               )}
             </div>

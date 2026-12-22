@@ -1735,6 +1735,18 @@ class EventTemplateCreate(BaseModel):
     # The signup sheet each event made from the template opens. Outreach
     # templates only; the service refuses it on any other type.
     staffing_roles: Optional[List[StaffingRoleNeed]] = Field(None, max_length=50)
+    # What a restricted meeting made from the template carries. Positions
+    # only: added and left-out members belong to one date.
+    is_restricted: bool = False
+    audience_position_ids: AudienceIds = Field(None, max_length=MAX_AUDIENCE_ENTRIES)
+    attendance_mode: str = Field(default=AttendanceMode.IN_PERSON.value)
+    virtual_meeting_url: Optional[str] = Field(None, max_length=500)
+
+    _check_attendance_mode = field_validator("attendance_mode")(
+        _enum_check(_ATTENDANCE_MODES, "attendance_mode")
+    )
+    _check_meeting_link = field_validator("virtual_meeting_url")(_meeting_link)
+    _distinct = field_validator("audience_position_ids")(_distinct_ids)
 
 
 class EventTemplateUpdate(BaseModel):
@@ -1781,7 +1793,18 @@ class EventTemplateUpdate(BaseModel):
     # Replaces the whole list; null or an empty list clears it. Outreach
     # templates only.
     staffing_roles: Optional[List[StaffingRoleNeed]] = Field(None, max_length=50)
+    is_restricted: Optional[bool] = None
+    # Replaces the whole list; null or an empty list clears it.
+    audience_position_ids: AudienceIds = Field(None, max_length=MAX_AUDIENCE_ENTRIES)
+    attendance_mode: Optional[str] = None
+    virtual_meeting_url: Optional[str] = Field(None, max_length=500)
     is_active: Optional[bool] = None
+
+    _check_attendance_mode = field_validator("attendance_mode")(
+        _enum_check(_ATTENDANCE_MODES, "attendance_mode")
+    )
+    _check_meeting_link = field_validator("virtual_meeting_url")(_meeting_link)
+    _distinct = field_validator("audience_position_ids")(_distinct_ids)
 
 
 class EventTemplateResponse(UTCResponseBase):
@@ -1817,9 +1840,19 @@ class EventTemplateResponse(UTCResponseBase):
     custom_fields_template: Optional[Dict[str, Any]] = None
     training_details: Optional[EventTemplateTrainingDetailsBase] = None
     staffing_roles: Optional[List[StaffingRoleNeed]] = None
+    is_restricted: bool = False
+    audience_position_ids: List[str] = Field(default_factory=list)
+    attendance_mode: str = AttendanceMode.IN_PERSON.value
+    virtual_meeting_url: Optional[str] = None
     is_active: bool
     created_at: datetime
     updated_at: datetime
+
+    @field_validator("audience_position_ids", mode="before")
+    @classmethod
+    def _stored_positions(cls, value: Any) -> List[str]:
+        # NULL on a template saved without positions.
+        return [str(v) for v in value or []]
 
 
 class EventTemplateStarter(BaseModel):

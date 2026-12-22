@@ -12,7 +12,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { GraduationCap, Pencil, Plus, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
+import { FinancePageHeader } from '../hub/FinancePageHeader';
 import { EmptyState } from '@/components/ux/EmptyState';
 import { SkeletonPage } from '@/components/ux/Skeleton';
 import { useConfirm } from '@/contexts/ConfirmContext';
@@ -137,7 +137,7 @@ const ReimbursementTypesSettingsPage: React.FC = () => {
   };
 
   const header = (
-    <AdminPageHeader
+    <FinancePageHeader
       title="Reimbursement Types"
       description="What members may ask to be paid back for, and the rules each request follows"
       actions={

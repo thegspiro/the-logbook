@@ -3,7 +3,7 @@ second.
 
 The decision log's times were whole seconds, so two entries on one request
 written in the same second tied, and the history broke the tie by the
-lifecycle's rank (``_ACTION_ORDER``). That rank is right for a submission and
+lifecycle's rank (``WAIVER_ACTION_ORDER``). That rank is right for a submission and
 its decision but wrong in general: a Chief's override ranks above a
 reschedule, so an override followed in the same second by a move read as the
 move coming first. The column now keeps microseconds (migration

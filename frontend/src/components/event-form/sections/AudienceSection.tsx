@@ -4,6 +4,7 @@ import { FIELD_ERROR_CLASS } from '../../ux/FormField';
 import { checkboxClass, labelClass, selectClass } from '../eventFormConstants';
 import type { EventFormModel } from '../useEventFormModel';
 import type { OrganizerOption } from '../../../hooks/useOrganizerOptions';
+import { useAudienceChoices } from '../../../hooks/useAudiencePositions';
 
 interface AudienceSectionProps {
   model: Pick<
@@ -92,6 +93,7 @@ const MemberList: React.FC<MemberListProps> = ({ id, label, hint, chosen, exclud
 export const AudienceSection: React.FC<AudienceSectionProps> = ({ model, rule = 'after' }) => {
   const { formData, update, fieldErrors, canChangeAudience, audiencePositions, audienceMembers } = model;
   const restricted = Boolean(formData.is_restricted);
+  const offeredPositions = useAudienceChoices(audiencePositions.positions, formData.audience_position_ids ?? []);
 
   if (!canChangeAudience) {
     if (!restricted) return null;
@@ -172,7 +174,7 @@ export const AudienceSection: React.FC<AudienceSectionProps> = ({ model, rule = 
                 </p>
               )}
               <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
-                {audiencePositions.positions.map((position, index) => (
+                {offeredPositions.map((position, index) => (
                   <label key={position.id} className="touch:min-h-11 flex items-center gap-2">
                     <input
                       type="checkbox"
