@@ -205,10 +205,15 @@ export const DonorsPage: React.FC = () => {
 
   const updateField = <K extends keyof NewDonorForm>(field: K, value: NewDonorForm[K]) => {
     setForm((prev) => ({ ...prev, [field]: value }));
+    // Which names are required depends on the donor type, so a refusal on a
+    // name or the organization was decided under the old type and no longer
+    // holds once it changes; the next save checks them again.
+    const cleared: DonorField[] =
+      field === 'donorType' ? ['donorType', 'firstName', 'lastName', 'companyName'] : [field];
     setErrors((prev) => {
-      if (!(field in prev)) return prev;
+      if (!cleared.some((f) => f in prev)) return prev;
       const next = { ...prev };
-      delete next[field];
+      for (const f of cleared) delete next[f];
       return next;
     });
   };
