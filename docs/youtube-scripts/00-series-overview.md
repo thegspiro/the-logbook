@@ -394,6 +394,8 @@ services.
 | 8it | Creating an Expense Report                                                             | Standalone    |
 | 8iu | Creating a Check Request                                                               | Standalone    |
 | 8iv | Asking for a Cash Advance                                                              | Standalone    |
+| 8iw | Accounting for a Cash Advance                                                          | Standalone    |
+| 8ix | Claiming a Course Is Done                                                              | Standalone    |
 | 15a | Your Skills Test Results Are on My Training Now                                        | Script 15     |
 | 15b | Void, Cancel, Delete — Which One?                                                      | Script 15     |
 | 15c | Deliver a Failure in Person                                                            | Script 15     |

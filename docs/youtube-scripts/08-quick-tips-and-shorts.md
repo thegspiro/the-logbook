@@ -17916,7 +17916,7 @@ takes only a draft and, through `_route_check_request`, leaves it **Pending
 Approval** with the chain's steps; the chain is chosen by the amount and the
 budget line.
 
-**[PRODUCTION NOTE — 2026-12-21, as filmed (`8iu-check-request`). The fiscal
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8iu-check-request`). The fiscal
 year is the capture day's calendar year. The department's one check-request
 chain, "Check Requests", has a single step, Treasurer Approval, waiting on
 the Treasurer position. No fund, grant line or cash advance is used, and no
@@ -18012,7 +18012,7 @@ no receipt to be issued (`check_request_needs_receipt`). The **Accounting for
 this advance** panel appears only once the check is issued; its deadline is
 `AdvanceBalance.due_at`, 120 days after the check on the fixed-date method.
 
-**[PRODUCTION NOTE — 2026-12-21, as filmed (`8iv-cash-advance`). The member
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8iv-cash-advance`). The member
 is the invented Jordan Ellery; the department uses the fixed-date method and
 one check-request chain, "Check Requests", whose single step, Treasurer
 Approval, waits on the Treasurer position. The fiscal year is the capture
@@ -18038,3 +18038,233 @@ once the check is issued; that was corrected with this short. Narration
 scored 1.00 on six lines and 0.95 on the tick-box line (the transcriber
 hears "this as a cash advance"); the short runs 51 seconds with the end
 card.]**
+
+---
+
+## SHORT 8IW: Accounting for a Cash Advance
+
+**Length:** 52 seconds
+**Extracted From:** Standalone (the handbook's "Accounting for an Advance
+(members)" and "Recording Returned Cash (Treasurer)", Finance)
+**Audience:** Every member; the Treasurer
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, **My Expense Reports**, empty. Tap **New Expense
+Report**.]**
+
+> "Got a cash advance to account for? In Expense Reports, tap New Expense
+> Report."
+
+**[0:05 — SCREEN: **New Expense Report**. **Title** "Regional fire
+instructors conference"; **Fiscal Year** already FY 2026 (Active). Under
+**Accounts for a cash advance**, pick "CK-2026-0044: $650.00 outstanding
+(Registration and two nights of lodging for the regional fire instructors
+conference)". The hint: "These expenses are taken off what you owe on the
+advance. Anything above it is reimbursed to you as usual; anything below,
+return to the Treasurer."]**
+
+> "Add a title, then under Accounts for a cash advance, pick your advance."
+
+**[0:10 — SCREEN: **Add Item** twice: "Conference registration", 395, its
+date, **Conference**; "Lodging, two nights", 198, its date, **Travel**.
+**Total:** $593.00.]**
+
+> "Add each expense: the registration and two nights of lodging, with the
+> amount, date and type."
+
+**[0:17 — SCREEN: Tap **Save draft**. The toast "Expense report created"; the
+report opens as a **Draft**, ER-2026-0019, with "Attach a receipt to 2 lines
+before submitting." Tap **Attach receipt** on each line; "Receipt attached"
+twice.]**
+
+> "Tap the Save draft button, and attach a receipt to each line."
+
+**[0:24 — SCREEN: Tap **Submit for Approval**. The toast "Expense report
+submitted for approval"; **Pending Approval**; under **Accounts for cash
+advance**: "$593.00 of this report is covered by the advance; the rest is
+reimbursed".]**
+
+> "Then tap Submit for Approval. The advance covers the whole report."
+
+**[0:29 — SCREEN: Tap **View the advance**. The check request, **Issued**;
+**Accounting for this advance**: Advanced $650.00, Accounted for by reports
+$593.00, Returned $0.00, Outstanding $57.00; "Due by 3/28/2027: submit
+expense reports against it, or return what was not spent."; under **Expense
+reports**, ER-2026-0019, **Pending approval**, "$593.00 of $593.00".]**
+
+> "Tap View the advance. The report is taken off what you owe, leaving
+> fifty-seven dollars outstanding."
+
+**[0:37 — SCREEN: The Treasurer's phone, the same advance. Tap **Record
+returned cash**: "Jordan Ellery has $57.00 of advance CK-2026-0044 not yet
+accounted for. Record the cash they handed back." **Amount returned** 57.00,
+**Returned on** today.]**
+
+> "Hand that back to the Treasurer, who taps Record returned cash. The amount
+> is filled in."
+
+**[0:41 — SCREEN: **Method** Cash; tap **Record return**. The toast "Return
+recorded"; the panel reads **Accounted for**, Returned $57.00, Outstanding
+$0.00.]**
+
+> "Pick the method, then Record return. The advance now reads Accounted for."
+
+**Production:** new footage, on a phone: a member holding only
+**finance.request**, then a Treasurer holding **finance.manage**. The pages
+are `ExpenseReportFormPage.tsx`, `ExpenseReportDetailPage.tsx` and
+`CheckRequestDetailPage.tsx` with `AdvancePanel` and `AdvanceReturnDialog`.
+**Accounts for a cash advance** is offered only while the member holds an
+issued advance with something outstanding (`useMyOpenAdvances`, `GET
+/finance/advances?mine=true&outstanding_only=true`); creating the report
+checks it is the member's own issued advance (`assert_settleable`). How much
+the advance covers is fixed on submit (`_apply_advance`: the report's total,
+up to what is outstanding), and a report counts against the advance from
+then on, while it waits on an approver as well as once approved or paid
+(`ACCOUNTING_STATUSES` in `app/services/cash_advances.py`); a denied or
+cancelled one is owed again. Anything above the advance is reimbursed
+(`amount_owed`). **Record returned cash** appears only to the finance office
+and only while something is outstanding; the return is refused for more than
+is outstanding, for a date in the future or before the check, and for the
+member who owes it (`record_advance_return`).
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8iw-account-advance`). It
+continues 8IV: the member is the invented Jordan Ellery, holding advance
+CK-2026-0044, $650.00, check 2214, issued 24 days before the capture day on
+the fixed-date method with nothing accounted for; the Treasurer is the
+invented Morgan Halloway. The expenses are dated 12 and 10 days back, inside
+the department's 60-day warning. The receipts are an 8x8 grey PNG made by
+the capture, never shown; no merchant is entered on either line. The switch
+to the Treasurer happens off camera, after the balance
+shot's hold: the same page is reloaded as them, so the Treasurer's view of
+it, with **Void Request**, flashes past before the panel is in view.
+The return is dated today, so the dialog sends no date. The due date is the
+check date plus 120 days (3/28/2027 on a 2026-12-22 capture; it moves with
+the capture day). Asserted: the advance offered with its outstanding figure
+and purpose and the hint word for word; exactly five writes, in order —
+`POST /finance/expense-reports` with exactly `{title, fiscalYearId,
+lineItems: [{description: "Conference registration", amount: "395.00",
+dateIncurred, expenseType: "conference"}, {description: "Lodging, two
+nights", amount: "198.00", dateIncurred, expenseType: "travel"}], advanceId}`,
+a receipt for each line as one multipart file field carrying the PNG, `POST
+.../submit` with no body, and `POST /finance/advances/<id>/returns` with
+exactly `{amount: "57.00", paymentMethod: "cash"}`; the toasts, the Draft,
+Pending Approval and Issued badges, "How much the advance covers is fixed
+when the report is submitted" before the submit and the covered line after
+it, the panel's four figures before and after the return, the due line word
+for word, the report listed as Pending approval with "$593.00 of $593.00",
+no **Record returned cash** for the member, and no due line once nothing is
+outstanding; no GET is left unmocked. The stand-in server applies the create
+schemas' limits, `assert_settleable`, the receipt and substantiation rules
+on submit, `_apply_advance`, `advance_balances` and `record_advance_return`'s
+refusals. The browser's clock runs from 10:00 on the capture day rather than
+standing still, so the toasts clear as they would. The covered line reads
+"the rest is reimbursed" even though nothing is left to reimburse here; that
+is the app's wording, kept. Narration scored 1.00 on six lines, 0.97 on the
+balance line and 0.94 on the items line (the transcriber hears "At each
+expense"); the short runs 52 seconds with the end card.]**
+
+---
+
+## SHORT 8IX: Claiming a Course Is Done
+
+**Length:** 52 seconds
+**Extracted From:** Standalone (the handbook's "Claiming the Course Is Done
+(members)", "The Completion Deadline" and "Getting Paid (members and finance
+managers)", Finance)
+**Audience:** Every member; finance managers
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, the member's approved reimbursement request
+"Swift water rescue technician course", RR-2026-0007 · Rescue course,
+**Approved**, $900.00, "$450.00 is held on this line." under **Budget line**.
+Scroll to **Completion**: "Send the completion claim by Feb 12, 2027, or the
+approval lapses."]**
+
+> "Finished a course the department approved? Open your reimbursement
+> request. Under Completion, it says the date to send your claim by."
+
+**[0:08 — SCREEN: **Passed the course \*** set to **Yes**; **Certificate
+date \*** filled in, with "Attach proof for this under Files." beneath it.
+The **Before you can send the claim:** box now lists only "Attach proof for
+Certificate date."; **Send completion claim** is disabled.]**
+
+> "Answer each question. For Passed the course, choose Yes. Then enter the
+> date on your certificate."
+
+**[0:14 — SCREEN: **Files**: **What it is** set to **Certificate date**, tap
+**Attach a file**, pick the certificate photo. The toast "File attached";
+the file is listed as "Certificate date · sample-certificate.png" with a
+**Completion proof** badge.]**
+
+> "That date needs proof. Under Files, pick it under What it is, then attach
+> a photo of the certificate."
+
+**[0:20 — SCREEN: Tap **Send completion claim**. The toast "Completion
+claim sent"; the section reads "Claimed …; waiting for the finance office to
+verify it." with both answers. Under **Payouts**, **Certification** reads
+"Waits for the verified completion claim".]**
+
+> "Now tap the Send completion claim button. It waits for the finance office
+> to verify it."
+
+**[0:31 — SCREEN: The same request, as a finance manager: the proof file,
+then **Verify claim** and **Send back**. Tap **Verify claim**; the toast
+"Completion verified"; the section reads "Verified …".]**
+
+> "A finance manager checks your answers and the proof, then taps Verify
+> claim."
+
+**[0:42 — SCREEN: Back as the member, **Payouts**: **Enrollment**, $450.00,
+"Once approved, to the vendor", **Paid**; **Certification**, $450.00, "Once
+completion is verified, to the member", **Ready to pay**, with **Claim this
+payment**.]**
+
+> "Back on your request, the last payout is ready to pay. Tap Claim this
+> payment to be paid back."
+
+**Production:** new footage, on a phone, as a member holding only
+**finance.request**, with one shot as a finance manager. The page is
+`ReimbursementRequestDetailPage.tsx` with `ReimbursementCompletionPanel` and
+`ReimbursementPayoutsPanel`. The questions, the proof still missing
+(`missingProof`), whether the member may claim (`canClaim`) and whether the
+viewer may verify (`canVerify`) are the server's
+(`reimbursement_request_completion.py`, `_detail` in
+`endpoints/reimbursement_requests.py`). A file attached after approval is
+completion proof, labelled with the question it proves, and can be removed
+until the claim is sent. The deadline is the course end date plus the type's
+completion window, and is shown only until the first claim is sent. Neither
+the member nor whoever sent the claim may verify it. A stage paid **Once
+completion is verified** reads **Ready to pay** only after verification, and
+only the member it pays is offered **Claim this payment**.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8ix-course-completion`). The
+member is the E2E fixture's Alex Tester; the finance manager is the invented
+Casey Marlowe, and the course, the invented Lakeshore Rescue Academy's swift
+water rescue technician course, $820 tuition and $80 books. Its type, Rescue
+course, asks **Passed the course** (yes or no, required) and **Certificate
+date** (a date, required, needing proof), gives 60 days after the course end
+date to claim, and pays in two stages: **Enrollment**, 50%, once approved,
+to the vendor (already paid by check), and **Certification**, 50%, once
+completion is verified, to the member. The course ended eight days before
+the capture day, so the deadline moves with it (Feb 12, 2027 on a 2026-12-22
+capture). The certificate is an 8x8 grey PNG made by the capture, never
+shown. The plan's order holds: the answers are typed before the proof is
+attached and survive the upload. The finance manager's sign-in and the
+member's sign-in back are reloads made off camera, after each shot's hold;
+**Claim this payment** is shown, not pressed. Asserted: exactly three writes,
+in order — the upload as a multipart form with exactly the fields `file`
+(`sample-certificate.png`, image/png, the PNG's bytes) and `label`
+(`Certificate date`), `POST .../completion` with exactly `{answers: [{label:
+"Passed the course", value: "yes"}, {label: "Certificate date", value:
+<course end date>}]}` and `POST .../completion/verify` with exactly
+`{claimNumber: 1}`; the **Before you can send the claim:** list before and
+after the answers, the toasts, the deadline line gone once the claim is
+sent, the answers shown, the proof no longer removable once sent, no
+**Cancel Request** (a stage is paid), no button on the Certification stage
+for the finance manager, the paid check's number shown to the finance
+manager and not to the member; no GET is left unmocked. The stand-in server
+applies `read_answers`, `missing_proof`, `open_to_claim`, `is_past_due`,
+`_takes_files`, `_file_removable`, the claim-number and reviewer checks on
+verify, and `stage_state`. Narration scored 1.00 on five lines and 0.94 on
+the answer line (the transcriber hears "past the course"); the short runs 52
+seconds with the end card.]**

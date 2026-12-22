@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8IX",
+  "title": "Claiming a Course Is Done",
+  "callout": "Reimbursement request → Completion → Send completion claim",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Finished a course the department approved? Open your reimbursement request. Under Completion, it says the date to send your claim by.",
+      "caption": "Completion: send the claim by the date shown"
+    },
+    {
+      "id": "answer",
+      "say": "Answer each question. For Passed the course, choose Yes. Then enter the date on your certificate.",
+      "caption": "Answer each question"
+    },
+    {
+      "id": "proof",
+      "say": "That date needs proof. Under Files, pick it under What it is, then attach a photo of the certificate.",
+      "caption": "Files → What it is → Attach a file"
+    },
+    {
+      "id": "send",
+      "say": "Now tap the Send completion claim button. It waits for the finance office to verify it.",
+      "caption": "Send completion claim"
+    },
+    {
+      "id": "verify",
+      "say": "A finance manager checks your answers and the proof, then taps Verify claim.",
+      "caption": "Finance manager → Verify claim"
+    },
+    {
+      "id": "paid",
+      "say": "Back on your request, the last payout is ready to pay. Tap Claim this payment to be paid back.",
+      "caption": "Payouts → Ready to pay → Claim this payment"
+    }
+  ]
+}

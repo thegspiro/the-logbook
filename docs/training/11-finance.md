@@ -2019,7 +2019,7 @@ The member **holds** the advance: it is paid to them, they account for it, its s
 
 When you have spent the money, create an expense report as usual and choose the advance under **Accounts for a cash advance** (it appears only when you have one open). Attach every receipt and submit.
 
-- The report is taken off what you owe on the advance. If you spent **more** than the advance, the rest is reimbursed to you as usual.
+- The report is taken off what you owe on the advance as soon as you submit it, while it still waits for approval. If it is denied or cancelled, that amount is owed again. If you spent **more** than the advance, the rest is reimbursed to you as usual.
 - If you spent **less**, hand the rest back to the Treasurer, who records it.
 - You can split an advance over several reports. Once it is fully accounted for, a further report against it is refused; submit it as an ordinary reimbursement.
 

@@ -4162,6 +4162,30 @@
       "heading": "## Cash advances and reimbursing a purchase"
     }
   ],
+  "8iw-account-advance": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Accounting for an Advance (members)"
+    },
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Recording Returned Cash (Treasurer)"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Cash advances and reimbursing a purchase"
+    }
+  ],
+  "8ix-course-completion": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Claiming the Course Is Done (members)"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Reimbursement requests"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",
