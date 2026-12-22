@@ -21,6 +21,7 @@ const saved: ScreeningRequirement = {
   organization_id: 'org-1',
   name: 'Annual Physical',
   screening_type: 'physical_exam',
+  due_basis: 'after_visit',
   frequency_months: 12,
   applies_to_positions: [{ slug: 'emt', name: 'EMT', removed: false }],
   is_active: true,

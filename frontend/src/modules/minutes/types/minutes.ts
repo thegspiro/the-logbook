@@ -228,8 +228,8 @@ export interface MeetingMinutes {
   attendance_listing?: AttendanceListing | null;
   /** What is in force: the choice above, else the department default. */
   attendance_listing_effective?: AttendanceListing;
-  quorum_met?: boolean;
-  quorum_count?: number;
+  quorum_met?: boolean | null;
+  quorum_count?: number | null;
   /** The head-count the result was measured against. */
   quorum_required?: number | null;
   /** Set only when an officer entered the result by hand, with who and when. */

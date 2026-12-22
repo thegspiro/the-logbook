@@ -54,6 +54,7 @@ const baseRequirement: ScreeningRequirement = {
   organization_id: 'org-1',
   name: 'Annual Physical',
   screening_type: 'physical_exam',
+  due_basis: 'after_visit',
   description: 'Yearly physical exam',
   frequency_months: 12,
   applies_to_positions: [{ slug: 'firefighter', name: 'Firefighter', removed: false }],

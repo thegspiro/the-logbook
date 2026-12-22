@@ -21,6 +21,7 @@ const oneTime: ScreeningRequirement = {
   organization_id: 'org-1',
   name: 'Pre-membership Drug Screen',
   screening_type: 'drug_screening',
+  due_basis: 'after_visit',
   frequency_months: undefined,
   is_active: true,
   grace_period_days: 30,

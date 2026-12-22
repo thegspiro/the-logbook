@@ -138,6 +138,8 @@ describe('ComplianceRoster', () => {
             compliant_count: 2,
             non_compliant_count: 0,
             expiring_soon_count: 0,
+            awaiting_result_count: 0,
+            missing_birthday: false,
             standing: 'compliant',
           },
           {
@@ -147,6 +149,8 @@ describe('ComplianceRoster', () => {
             compliant_count: 0,
             non_compliant_count: 0,
             expiring_soon_count: 0,
+            awaiting_result_count: 0,
+            missing_birthday: false,
             standing: 'not_applicable',
           },
         ],

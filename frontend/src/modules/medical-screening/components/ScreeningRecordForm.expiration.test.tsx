@@ -24,6 +24,7 @@ const requirement = (overrides: Partial<ScreeningRequirement>): ScreeningRequire
   organization_id: 'org-1',
   name: 'Annual Physical',
   screening_type: 'physical_exam',
+  due_basis: 'after_visit',
   frequency_months: 12,
   is_active: true,
   grace_period_days: 30,
