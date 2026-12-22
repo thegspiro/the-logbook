@@ -850,6 +850,9 @@ requests and reimbursement requests). Notes:
 
 ### Chain Resolution (Specificity)
 
+<!-- video: 8kp-which-chain-vertical.mp4 -->
+<!-- /video -->
+
 Only chains whose **Applies To** is the request's own type are considered. A purchase request chain is never used for an expense report or a check request _(2026-10-18)_; with no chain for that type, the request is decided by hand. When multiple chains could apply to a request, the system selects the most specific match using a point-based scoring system:
 
 | Criterion              | Points | Description                                                                                                                                                                         |
@@ -1085,6 +1088,9 @@ A typical fire department might configure these chains:
 - Default chain: 2 steps -- Treasurer Approval, then Chief Approval
 
 ### Approval Step Statuses
+
+<!-- video: 8kq-step-statuses-vertical.mp4 -->
+<!-- /video -->
 
 As a request moves through its approval chain, each step on its **Approval
 Timeline** shows a status:
