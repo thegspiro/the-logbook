@@ -10,6 +10,7 @@ and on a partial update judged against what is already stored.
 import uuid
 from datetime import date
 from decimal import Decimal
+from unittest.mock import patch
 
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -40,7 +41,12 @@ async def setup(db_session: AsyncSession):
     )
     db_session.add(user)
     await db_session.flush()
-    return {"service": GrantService(db_session), "org": org.id, "user": user.id}
+    return {
+        "db": db_session,
+        "service": GrantService(db_session),
+        "org": org.id,
+        "user": user.id,
+    }
 
 
 async def _create(setup, **fields):
@@ -111,3 +117,29 @@ class TestFixedDeadline:
         )
         assert updated is not None
         assert updated.deadline_date is None
+
+
+class TestUpdateLocksTheRow:
+    async def test_update_reads_the_opportunity_under_a_lock(self, setup):
+        # Two managers each moving one bound passed the check against the row
+        # as both had read it, and together stored a backwards range. The
+        # update reads the row under a lock, so the second waits for the
+        # first and checks the bounds the first saved.
+        opportunity = await _create(
+            setup,
+            typical_award_min=Decimal("5000"),
+            typical_award_max=Decimal("50000"),
+        )
+        db = setup["db"]
+        real_execute = db.execute
+        statements = []
+
+        async def recording_execute(statement, *args, **kwargs):
+            statements.append(statement)
+            return await real_execute(statement, *args, **kwargs)
+
+        with patch.object(db, "execute", recording_execute):
+            await setup["service"].update_opportunity(
+                opportunity.id, setup["org"], {"notes": "Opens in spring"}
+            )
+        assert statements[0]._for_update_arg is not None

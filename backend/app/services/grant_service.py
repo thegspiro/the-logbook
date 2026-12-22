@@ -155,14 +155,15 @@ class GrantService:
         return list(result.scalars().all())
 
     async def get_opportunity(
-        self, opportunity_id: str, organization_id: str
+        self, opportunity_id: str, organization_id: str, for_update: bool = False
     ) -> Optional[GrantOpportunity]:
-        result = await self.db.execute(
-            select(GrantOpportunity).where(
-                GrantOpportunity.id == opportunity_id,
-                GrantOpportunity.organization_id == organization_id,
-            )
+        query = select(GrantOpportunity).where(
+            GrantOpportunity.id == opportunity_id,
+            GrantOpportunity.organization_id == organization_id,
         )
+        if for_update:
+            query = query.with_for_update().execution_options(populate_existing=True)
+        result = await self.db.execute(query)
         grant_opportunity: Optional[GrantOpportunity] = result.scalar_one_or_none()
         return grant_opportunity
 
@@ -207,7 +208,12 @@ class GrantService:
         organization_id: str,
         data: Dict[str, Any],
     ) -> Optional[GrantOpportunity]:
-        opportunity = await self.get_opportunity(opportunity_id, organization_id)
+        # Locked so two partial saves cannot each pass _check_opportunity
+        # against the same stale row and together store a backwards range or
+        # an undated fixed deadline; the second waits and checks the first's.
+        opportunity = await self.get_opportunity(
+            opportunity_id, organization_id, for_update=True
+        )
         if not opportunity:
             return None
         apply_updates(opportunity, data, skip={"organization_id", "id"})
