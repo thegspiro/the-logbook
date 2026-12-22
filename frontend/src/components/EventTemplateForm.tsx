@@ -515,16 +515,17 @@ export const EventTemplateForm: React.FC<EventTemplateFormProps> = ({
     else if (isEdit) data.default_location = null;
     // A virtual meeting books no room, so a room saved with the template
     // (as save-as-template does) is cleared with it.
-    if (isVirtual && isEdit) data.default_location_id = null;
+    if (isVirtual && isEdit) {
+      data.default_location_id = null;
+      data.default_location_details = null;
+    }
     const trimmedLink = attendanceMode === 'in_person' ? '' : meetingLink.trim();
     if (trimmedLink) data.virtual_meeting_url = trimmedLink;
     else if (isEdit) data.virtual_meeting_url = null;
-    // Positions only while restricted. One removed since it was saved is not
-    // drawn and would be refused, so it is left out once the list is read.
+    // Positions only while restricted. The server leaves a removed position
+    // out of the template it sends, so the list is sent as it stands.
     if (isRestricted) {
-      data.audience_position_ids = audiencePositions.loaded
-        ? audiencePositionIds.filter((id) => audiencePositions.positions.some((p) => p.id === id))
-        : audiencePositionIds;
+      data.audience_position_ids = audiencePositionIds;
     } else if (isEdit) {
       data.audience_position_ids = [];
     }

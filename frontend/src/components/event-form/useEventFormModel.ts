@@ -765,12 +765,7 @@ export const useEventFormModel = ({
       submitData.audience_added_member_ids = none;
       submitData.audience_removed_member_ids = none;
     } else {
-      // A position removed since it was chosen, as on an old template, is
-      // not drawn and would be refused; it is left out once the list is read.
-      const positionIds = submitData.audience_position_ids ?? [];
-      submitData.audience_position_ids = audiencePositions.loaded
-        ? positionIds.filter((id) => audiencePositions.positions.some((p) => p.id === id))
-        : positionIds;
+      submitData.audience_position_ids = submitData.audience_position_ids ?? [];
       submitData.audience_added_member_ids = submitData.audience_added_member_ids ?? [];
       submitData.audience_removed_member_ids = submitData.audience_removed_member_ids ?? [];
     }

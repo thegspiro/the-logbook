@@ -825,6 +825,7 @@ describe('EventTemplateForm restricted meeting', () => {
     event_type: 'business_meeting',
     default_location: 'Board Room',
     default_location_id: 'loc-board',
+    default_location_details: 'Use the side entrance',
     requires_rsvp: false,
     is_mandatory: false,
     allow_guests: false,
@@ -836,8 +837,9 @@ describe('EventTemplateForm restricted meeting', () => {
     created_at: '',
     updated_at: '',
     is_restricted: true,
-    // pos-gone was removed from the department after the template was saved.
-    audience_position_ids: ['pos-trustee', 'pos-gone'],
+    // pos-new is one the positions list, perhaps cached, has not caught up
+    // with. The server leaves removed positions out of what it sends.
+    audience_position_ids: ['pos-trustee', 'pos-new'],
     attendance_mode: 'hybrid',
     virtual_meeting_url: 'https://meet.example.org/board',
   };
@@ -862,15 +864,14 @@ describe('EventTemplateForm restricted meeting', () => {
     expect(submitted(onSubmit)).not.toHaveProperty('virtual_meeting_url');
   });
 
-  it('drops a position the department no longer has, and says so', async () => {
+  it('keeps a saved position its positions list does not show', async () => {
     const onSubmit = vi.fn();
     const user = userEvent.setup();
     render(<EventTemplateForm initialData={board} onSubmit={onSubmit} onCancel={vi.fn()} />);
     expect(await screen.findByLabelText('Trustee')).toBeChecked();
-    expect(screen.getByText(/one position saved on this template no longer exists/i)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Save Template' }));
 
-    expect(submitted(onSubmit).audience_position_ids).toEqual(['pos-trustee']);
+    expect(submitted(onSubmit).audience_position_ids).toEqual(['pos-trustee', 'pos-new']);
     expect(submitted(onSubmit).virtual_meeting_url).toBe('https://meet.example.org/board');
   });
 
@@ -893,8 +894,26 @@ describe('EventTemplateForm restricted meeting', () => {
     await user.click(screen.getByRole('button', { name: 'Save Template' }));
 
     expect(submitted(onSubmit)).toEqual(
-      expect.objectContaining({ attendance_mode: 'virtual', default_location: null, default_location_id: null })
+      expect.objectContaining({
+        attendance_mode: 'virtual',
+        default_location: null,
+        default_location_id: null,
+        default_location_details: null,
+      })
     );
+  });
+
+  it('shows the https guidance for a link typed without one', async () => {
+    const onSubmit = vi.fn();
+    const user = userEvent.setup();
+    render(<EventTemplateForm initialData={board} onSubmit={onSubmit} onCancel={vi.fn()} />);
+    const link = screen.getByLabelText('Meeting Link');
+    await user.clear(link);
+    await user.type(link, 'meet.example.org/board');
+    await user.click(screen.getByRole('button', { name: 'Save Template' }));
+
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(link).toHaveAccessibleDescription(/full https:\/\/ address/i);
   });
 
   it('drops the link when the meeting goes in person', async () => {

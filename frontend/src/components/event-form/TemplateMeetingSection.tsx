@@ -58,8 +58,6 @@ export const TemplateMeetingSection: React.FC<TemplateMeetingSectionProps> = ({
     onPositionIdsChange(
       positionIds.includes(positionId) ? positionIds.filter((p) => p !== positionId) : [...positionIds, positionId]
     );
-  const known = new Set(positions.positions.map((p) => p.id));
-  const removedCount = positions.loaded ? positionIds.filter((id) => !known.has(id)).length : 0;
 
   return (
     <div className="space-y-4">
@@ -112,13 +110,6 @@ export const TemplateMeetingSection: React.FC<TemplateMeetingSectionProps> = ({
               </label>
             ))}
           </div>
-          {removedCount > 0 && (
-            <p className="text-theme-text-secondary mt-2 text-sm" role="status">
-              {removedCount === 1
-                ? 'One position saved on this template no longer exists and will be removed when you save.'
-                : `${removedCount} positions saved on this template no longer exist and will be removed when you save.`}
-            </p>
-          )}
           {positionError && <p className={`mt-1 text-sm ${FIELD_ERROR_CLASS}`}>{positionError}</p>}
         </fieldset>
       )}
@@ -150,7 +141,9 @@ export const TemplateMeetingSection: React.FC<TemplateMeetingSectionProps> = ({
           {(field) => (
             <input
               {...field}
-              type="url"
+              // Text rather than url: the template form validates natively, and
+              // a url field would stop the save before the https guidance shows.
+              type="text"
               inputMode="url"
               maxLength={500}
               value={link}
