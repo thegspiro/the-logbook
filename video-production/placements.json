@@ -4540,6 +4540,26 @@
       "heading": "## Dues"
     }
   ],
+  "8kh-grant-accounts": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Grant Accounts"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Paying from a grant"
+    }
+  ],
+  "8ki-budget-detail": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Viewing Budget Details"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Pages"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

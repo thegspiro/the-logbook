@@ -3116,9 +3116,11 @@ Active, Reporting or Closed grant is listed with its **Grant**, **Posts to**,
   QuickBooks settings"_. A payment split with a cover line needs accounts only
   on the lines it actually posts to: one the cover line paid in full does not
   need the grant line's accounts.
-- **Class** sets the line's functional class. A grant payment carries no
-  budget line, so without a class on the line (or on the payment) the
-  **Functional expenses** report lists it as unclassified.
+- **Class** sets the line's functional class (**Program services**,
+  **Management & general** or **Fundraising**), not a QuickBooks class: the
+  export file carries no class. A grant payment carries no budget line, so
+  without a class on the line (or on the payment) the **Functional expenses**
+  report lists it as unclassified.
 - **Record outside spending** records money spent from the line outside
   Finance, such as a purchase the county made or a funder paying a vendor
   directly: **Date**, **Amount** and **Description**, with **Vendor** and
