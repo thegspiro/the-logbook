@@ -185,6 +185,8 @@ test('capture 8d-qr-check-in', async ({ page }) => {
       await settle(page);
     });
     await shot('qr', async () => {
+      // An organizer holding events.manage finds the code under More.
+      await tap(page, page.getByRole('button', { name: 'More', exact: true }));
       await tap(page, page.getByRole('button', { name: 'View QR Code' }));
       await page.waitForURL(`**/events/${EVENT_ID}/qr-code`);
       await settle(page);

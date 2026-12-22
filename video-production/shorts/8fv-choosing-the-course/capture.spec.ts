@@ -457,6 +457,10 @@ test('capture 8fv-choosing-the-course', async ({ page }) => {
     });
 
     await shot('cert', async () => {
+      // The wizard pulls a still-focused field back into view whenever a scroll ends, until a touch,
+      // wheel or key says the officer is scrolling. The capture's scroll is none of those, so drop
+      // focus first, as a tap elsewhere would, or the page snaps back to the field above.
+      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
       // The middle of the three fields, so the ticked box above and the expiry below both show.
       await centre(page, main.locator('#training-cert-prefix'));
       await expect(certifies).toBeChecked();
