@@ -2984,7 +2984,8 @@ dropped. See
 > [SCREENSHOT_CURRENCY.md](./SCREENSHOT_CURRENCY.md).
 
 The reason is shown to the member, their approvers and officers who can manage
-member profiles only. No email, from
+member profiles. Once a leave that excuses training is recorded, officers who
+manage training can read it too, on the matching training waiver. No email, from
 any of these, carries a leave's reason or its type. The wording of each is a
 template under **Communications → Email Templates → Training &
 Certifications**.

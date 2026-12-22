@@ -275,6 +275,17 @@ describe('LeaveRequestsPage', () => {
     });
   });
 
+  // The server shows a request's reason to its approvers and to every holder of
+  // members.manage, and an approval copies it to the training waiver that
+  // training.manage reads. The form names all three.
+  it('says who can read the reason', async () => {
+    renderWithRouter(<LeaveRequestsPage />);
+
+    expect(await screen.findByLabelText('Reason (optional)')).toHaveAccessibleDescription(
+      'The people deciding your request and officers who manage members can read this. Once it is approved, officers who manage training can too. It is never emailed.'
+    );
+  });
+
   it('says the department takes no requests when it has them off', async () => {
     getConfig.mockResolvedValue({ requests_enabled: false });
     renderWithRouter(<LeaveRequestsPage />);

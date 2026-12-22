@@ -8,8 +8,9 @@
  * shows "To decide" only when the server returns something to decide, and
  * never decides who is an approver itself (CLAUDE.md pitfall #29).
  *
- * The member's reason is shown to them and to their approvers only, and is
- * never emailed.
+ * The member's reason is shown to them, their approvers and officers with
+ * `members.manage`. An approval copies it to the linked training waiver, which
+ * `training.manage` reads. It is never emailed.
  */
 
 import React, { useCallback, useEffect, useState } from 'react';
@@ -497,7 +498,8 @@ const LeaveRequestsPage: React.FC = () => {
                     onChange={(e) => setForm({ ...form, reason: e.target.value })}
                   />
                   <p id="leave-request-reason-help" className="text-theme-text-muted mt-1 text-xs">
-                    Only the approvers read this, after signing in. It is never emailed.
+                    The people deciding your request and officers who manage members can read this. Once it is approved,
+                    officers who manage training can too. It is never emailed.
                   </p>
                 </div>
                 <button type="submit" className="btn-primary" disabled={submitting || !form.start_date}>
