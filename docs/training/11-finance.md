@@ -2696,6 +2696,9 @@ and must stay removable for privacy, which the permanent audit log is not.
 
 ### Dues Summary
 
+<!-- video: 8kg-dues-summary-vertical.mp4 -->
+<!-- /video -->
+
 The dues summary provides an overview of collection status across all members:
 
 | Metric                | Description                                                               |
@@ -3079,6 +3082,9 @@ Dues payments go to QuickBooks too: each one is an entry that puts the money in 
 In the file, a dues entry's Journal No starts with `DUES-`, its memo names the schedule, and its description names the member and how they paid.
 
 ### Cash Advances
+
+<!-- video: 8kf-advance-accounts-vertical.mp4 -->
+<!-- /video -->
 
 A cash advance is money the member owes the department until they account for it, so QuickBooks keeps it on an asset account. Under **Cash advances** on **Finance › QuickBooks Export**, set the **Advances account** (create one in QuickBooks first, an _Other Current Asset_ such as **Employee Advances**) and **Paid from and returned to** (your bank account).
 
