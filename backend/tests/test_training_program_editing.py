@@ -108,6 +108,7 @@ class TestUpdateProgram:
             name="Old",
             description=None,
             structure_type=None,
+            target_position=None,
             prerequisite_program_ids=None,
         )
         db = RecordingSession([])
