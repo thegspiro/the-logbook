@@ -116,6 +116,26 @@ describe('AdminHubCardTabs', () => {
     expect(screen.queryByText(/Payments to match/, { selector: 'p' })).not.toBeInTheDocument();
   });
 
+  it('sizes six cards like the seven-card hubs, four to a row', () => {
+    const six = Array.from({ length: 6 }, (_, i) => ({
+      id: `area${i}`,
+      label: `Area ${i}`,
+      description: 'An area',
+      icon: Settings,
+    }));
+    render(
+      <AdminHubCardTabs<string>
+        tabs={six}
+        activeTab="area0"
+        onTabChange={onTabChange}
+        label="Six areas"
+        idPrefix="six"
+      />
+    );
+
+    expect(screen.getByRole('tablist', { name: 'Six areas' })).toHaveClass('@3xl:grid-cols-4', '@5xl:grid-cols-6');
+  });
+
   it('declares the row an intentional scroll region', () => {
     renderTabs();
 

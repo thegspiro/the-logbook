@@ -1127,4 +1127,25 @@ class TestPositionOptions:
         # The dept's events-manager position and the Secretary; never the
         # other department's.
         assert {o["id"] for o in options} == {own, manager.positions[0].id}
-        assert {"id", "name", "slug"} == set(options[0])
+        assert {"id", "name", "slug", "mirrors_rank"} == set(options[0])
+
+    async def test_marks_a_seeded_rank_mirror(self, db_session, dept):
+        """A restricted meeting's picker leaves the rank mirrors out: a member
+        carries the rank, not the mirrored position, so it invites nobody."""
+        from app.api.v1.endpoints.events import list_fallback_position_options
+
+        mirror = await _position(db_session, dept["org"], "firefighter")
+        await db_session.execute(
+            text("UPDATE positions SET is_system = 1 WHERE id = :id"), {"id": mirror}
+        )
+        # A department's own position under the same name is its own office.
+        own = await _position(db_session, dept["org"], "captain")
+        manager = await _load(db_session, dept["manager"])
+
+        options = await list_fallback_position_options(
+            db=db_session, current_user=manager
+        )
+
+        flags = {o["id"]: o["mirrors_rank"] for o in options}
+        assert flags[mirror] is True
+        assert flags[own] is False

@@ -78,10 +78,14 @@ PROSE_ROOT_FILES = {"LICENSE"}
 # its tests and builds its image whenever they change.
 DOCS_SITE_PREFIX = "docs-site/"
 
+# The AWS CDK app. No gated job reads it; the ungated `aws-cdk` job in ci.yml
+# type-checks, tests and synthesizes it on every run.
+AWS_CDK_PREFIX = "infrastructure/aws/"
+
 
 def area_of(path):
-    """Return "backend", "frontend", "prose", "docs-site", or None for an
-    unknown path."""
+    """Return "backend", "frontend", "prose", "docs-site", "aws-cdk", or None
+    for an unknown path."""
     if path.startswith("backend/"):
         return "backend"
     if path.startswith("frontend/") or path in FRONTEND_ROOT_FILES:
@@ -90,6 +94,8 @@ def area_of(path):
         return "prose"
     if path.startswith(DOCS_SITE_PREFIX):
         return "docs-site"
+    if path.startswith(AWS_CDK_PREFIX):
+        return "aws-cdk"
     if "/" not in path and path.endswith(".md"):
         return "prose"
     return None

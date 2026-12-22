@@ -199,7 +199,13 @@ def _layout(record: Dict[str, Any], total_pages: Optional[int]) -> Tuple[bytes, 
             ]
             for label, value in figures
         )
-        story.append(section("Figures", [ruled_table(rows, [0.55, 0.45], [])], styles))
+        story.append(
+            section(
+                "Figures",
+                [ruled_table(rows, [0.55, 0.45], [], split_rows=True)],
+                styles,
+            )
+        )
 
     for block in record.get("sections") or []:
         # One group per item, so a preview can break a page between two items
