@@ -2133,6 +2133,10 @@ def _keep_package_links(
     arrives without it: replacing the list as sent left an elected applicant
     waiting on a vote that had already closed. Matched on the item id and read
     only from the stored ballot, never from the request.
+
+    The question has to stay a Yes/No membership vote: the applicant's result
+    is its Approve answer, and a candidate contest has none, so even a winner
+    would be recorded as not elected.
     """
     links = {
         item.get("id"): item["prospect_package_id"]
@@ -2141,6 +2145,17 @@ def _keep_package_links(
     }
     for item in items or []:
         if item.get("id") in links:
+            if (
+                item.get("type") != "membership_approval"
+                or item.get("vote_type") != "approval"
+            ):
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=(
+                        f"'{item.get('title')}' decides a membership application, "
+                        "so it has to stay an Approve or Deny question"
+                    ),
+                )
             item["prospect_package_id"] = links[item["id"]]
 
 

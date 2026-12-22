@@ -313,7 +313,20 @@ class TestAnonymizeMember:
         assert "supporting_statement" not in package.package_config
         assert package.package_config["recommended_ballot_item"] == {"title": "Approve"}
 
-    async def test_clears_the_statement_copied_onto_the_ballot(self, db_session):
+    @pytest.mark.parametrize(
+        ("statement", "before", "after"),
+        [
+            (True, "Pat has been a great help", None),
+            (True, "Pat has been a great help\n\nFrom July 1.", "From July 1."),
+            # Reworded by an officer, so what is left of it cannot be told apart.
+            (True, "Pat is a great help", None),
+            # Nothing personal was copied: the officer's terms are the record.
+            (False, "From July 1, on probation.", "From July 1, on probation."),
+        ],
+    )
+    async def test_clears_the_statement_copied_onto_the_ballot(
+        self, db_session, statement, before, after
+    ):
         org = await _make_org(db_session)
         user = await _make_departed_member(db_session, org)
         prospect = ProspectiveMember(
@@ -335,7 +348,12 @@ class TestAnonymizeMember:
         db_session.add_all([prospect, election])
         await db_session.flush()
         package = ProspectElectionPackage(
-            prospect_id=prospect.id, status="elected", election_id=election.id
+            prospect_id=prospect.id,
+            status="elected",
+            election_id=election.id,
+            package_config=(
+                {"ballot_statement": "Pat has been a great help"} if statement else {}
+            ),
         )
         db_session.add(package)
         await db_session.flush()
@@ -343,7 +361,7 @@ class TestAnonymizeMember:
         question = {
             "id": "pkg_1",
             "title": "Approve Pat Firefighter for Regular Membership",
-            "description": "Pat has been a great help",
+            "description": before,
             "prospect_package_id": package.id,
         }
         election.ballot_items = [budget, question]
@@ -353,7 +371,8 @@ class TestAnonymizeMember:
         await db_session.flush()
         await db_session.refresh(election)
 
-        assert election.ballot_items == [budget, {**question, "description": None}]
+        assert election.ballot_items == [budget, {**question, "description": after}]
+        assert "ballot_statement" not in package.package_config
 
     async def test_scrubs_applicant_screening_and_source_form(self, db_session):
         org = await _make_org(db_session)

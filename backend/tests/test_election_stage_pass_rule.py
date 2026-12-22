@@ -16,11 +16,13 @@ from types import SimpleNamespace
 from uuid import UUID
 
 import pytest
+from fastapi import HTTPException
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.endpoints.elections import update_election
 from app.models.election import Election, ElectionStatus
+from app.models.membership_pipeline import ProspectElectionPackage
 from app.schemas.election import BallotItem, ElectionUpdate
 from app.services.membership_pipeline_service import MembershipPipelineService
 
@@ -238,6 +240,11 @@ class TestSupportingStatementReachesBallot:
             package_config={"supporting_statement": "  Recommended by the panel.  "},
         )
         assert item["description"] == "Recommended by the panel."
+        package = await db_session.get(
+            ProspectElectionPackage, item["prospect_package_id"]
+        )
+        # Anonymizing the member finds the ballot's copy through this.
+        assert package.package_config["ballot_statement"] == item["description"]
 
     async def test_a_recommended_description_still_wins(
         self, db_session, org_and_admin
@@ -346,6 +353,35 @@ class TestEditingTheBallotKeepsTheApplicant:
         assert [
             (i["id"], i.get("prospect_package_id")) for i in election.ballot_items
         ] == [("budget", None), (item["id"], item["prospect_package_id"])]
+
+    @pytest.mark.parametrize(
+        "change", [{"vote_type": "candidate_selection"}, {"type": "general_vote"}]
+    )
+    async def test_it_stays_a_yes_or_no_membership_question(
+        self, db_session, org_and_admin, change
+    ):
+        """The applicant's result is the question's Approve answer; any other
+        format has none, and would record a winner as not elected."""
+        org_id, admin_id = org_and_admin
+        item = await _assigned_item(
+            db_session, org_id, admin_id, {"victory_condition": "majority"}
+        )
+        election = (
+            await db_session.execute(
+                select(Election).where(Election.organization_id == org_id)
+            )
+        ).scalar_one()
+        shown = BallotItem.model_validate(item).model_dump()
+
+        with pytest.raises(HTTPException) as refused:
+            await update_election(
+                election_id=UUID(election.id),
+                election_update=ElectionUpdate(ballot_items=[{**shown, **change}]),
+                db=db_session,
+                current_user=SimpleNamespace(id=admin_id, organization_id=org_id),
+            )
+        assert refused.value.status_code == 400
+        assert item["title"] in refused.value.detail
 
 
 class TestStagePercentageMustBeWhole:

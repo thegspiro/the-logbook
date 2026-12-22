@@ -8879,6 +8879,10 @@ class MembershipPipelineService:
         pkg.status = "added_to_ballot"
         updated_config = copy.deepcopy(pkg.package_config or {})
         updated_config["ballot_item_id"] = ballot_item_id
+        if statement and ballot_item["description"] == statement:
+            # What anonymizing the member has to take off the ballot again. Kept
+            # apart from supporting_statement, which can still be edited.
+            updated_config["ballot_statement"] = statement
         updated_config["assigned_by"] = assigned_by
         updated_config["assigned_at"] = datetime.now(timezone.utc).isoformat()
         pkg.package_config = updated_config

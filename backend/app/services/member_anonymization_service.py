@@ -561,13 +561,15 @@ class MemberAnonymizationService:
     async def _clear_ballot_statement(
         self, package: ProspectElectionPackage, organization_id: str
     ) -> None:
-        """Drop what the ballot said about the applicant.
+        """Take the coordinator's statement about the applicant off the ballot.
 
-        Adding an applicant to a ballot copies the coordinator's statement
-        about them onto the question. The question and its result stay, as the
-        record of the vote; the statement is personal and does not.
+        The question, its result and any terms an officer added stay, as the
+        record of the vote. A statement an officer has since reworded cannot be
+        told apart from their own text, so then the whole description goes.
         """
-        if not package.election_id:
+        config = package.package_config
+        statement = config.get("ballot_statement") if isinstance(config, dict) else None
+        if not package.election_id or not statement:
             return
         election = (
             await self.db.execute(
@@ -584,7 +586,9 @@ class MemberAnonymizationService:
         items = copy.deepcopy(election.ballot_items or [])
         for item in items:
             if item.get("prospect_package_id") == package.id:
-                item["description"] = None
+                text = item.get("description") or ""
+                kept = text.replace(statement, "") if statement in text else ""
+                item["description"] = kept.strip() or None
         election.ballot_items = items
 
     async def _scrub_prospect(self, user: User, token: str) -> dict[str, int]:
@@ -771,7 +775,12 @@ class MemberAnonymizationService:
                     if isinstance(package.package_config, dict)
                     else {}
                 )
-                for key in ("supporting_statement", "custom_fields", "documents"):
+                for key in (
+                    "supporting_statement",
+                    "ballot_statement",
+                    "custom_fields",
+                    "documents",
+                ):
                     config.pop(key, None)
                 package.package_config = config
             # Uploaded applicant documents (ID photos, background checks)
