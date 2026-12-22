@@ -59,7 +59,8 @@ const HOST = new RegExp(`^(?:${HOST_LABEL}\\.)+(?=[a-z0-9-]*[a-z])${HOST_LABEL}$
 
 /**
  * Why the department's website cannot be saved, or `null` if it can. The server
- * adds https:// to an address typed without it (app/utils/website_address.py).
+ * adds https:// to an address typed without it, and checks an accented name in
+ * its ASCII form as URL does here (app/utils/website_address.py).
  */
 export function organizationWebsiteError(value: string): string | null {
   const trimmed = value.trim();

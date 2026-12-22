@@ -438,7 +438,7 @@ async def commit_admin_hours(
             org,
             str(import_id),
             str(current_user.id),
-            confirm_long_rows=bool(payload and payload.confirm_long_rows),
+            confirm_long_rows=payload.confirm_long_rows if payload else None,
         )
     except Exception as exc:
         raise _http_error(exc)

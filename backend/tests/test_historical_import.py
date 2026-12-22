@@ -16,6 +16,7 @@ show:
 * **Only the IT administrator holds the permission** by default.
 """
 
+import copy
 import json
 import uuid
 from typing import Tuple
@@ -673,9 +674,42 @@ class TestAdminHours:
         with pytest.raises(HistoricalImportNotReady, match="1,000 hours"):
             await service.commit_admin(org, record.id, admin)
         counts = await service.commit_admin(
-            org, record.id, admin, confirm_long_rows=True
+            org, record.id, admin, confirm_long_rows=preview["long_rows_key"]
         )
         assert counts["entries_created"] == 1
+
+    async def test_confirming_long_rows_covers_only_the_ones_shown(self, db_session):
+        """Marking another column as administrative after the preview brings in
+        long rows nobody was shown; the earlier confirmation is not for them."""
+        org, admin, record, service = await self._long_row(db_session, "1200")
+        shown = await service.admin_preview(await service.get(org, record.id))
+        row = (
+            await db_session.execute(
+                select(HistoricalImportRow).where(
+                    HistoricalImportRow.import_id == record.id
+                )
+            )
+        ).scalar_one()
+        spare = next(h for h, v in row.raw.items() if not (v or "").strip())
+        row.raw = {**row.raw, spare: "3000"}
+        record.hour_columns = {**record.hour_columns, spare: "admin"}
+        settings = copy.deepcopy(record.admin_settings)
+        settings["default_categories"][spare] = next(
+            iter(settings["default_categories"].values())
+        )
+        record.admin_settings = settings
+        await db_session.flush()
+
+        with pytest.raises(HistoricalImportNotReady, match="not the rows you checked"):
+            await service.commit_admin(
+                org, record.id, admin, confirm_long_rows=shown["long_rows_key"]
+            )
+        now = await service.admin_preview(await service.get(org, record.id))
+        assert now["long_row_count"] == 2
+        counts = await service.commit_admin(
+            org, record.id, admin, confirm_long_rows=now["long_rows_key"]
+        )
+        assert counts["entries_created"] == 2
 
     async def test_a_row_over_10000_hours_is_refused_even_confirmed(self, db_session):
         org, admin, record, service = await self._long_row(db_session, "1e7")
@@ -683,7 +717,7 @@ class TestAdminHours:
         assert preview["can_commit"] is False
         assert "10,000 hours" in preview["problems"][0]
         with pytest.raises(HistoricalImportNotReady, match="10,000 hours"):
-            await service.commit_admin(org, record.id, admin, confirm_long_rows=True)
+            await service.commit_admin(org, record.id, admin, confirm_long_rows="any")
 
     async def test_a_commit_writes_approved_imported_entries(self, db_session):
         from app.models.admin_hours import (

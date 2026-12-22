@@ -34,7 +34,10 @@ def validate_website(
         cleaned = f"https://{cleaned}"
     try:
         host = urlsplit(cleaned).hostname or ""
-    except ValueError:
+        # An accented name is checked in the ASCII form a browser looks up
+        # ("www.café.org" is "www.xn--caf-dma.org") and stored as it was typed.
+        host = host.encode("idna").decode("ascii")
+    except ValueError:  # UnicodeError, for a name with no such form, is one
         host = ""
     if re.search(r"\s", cleaned) or not _HOST.fullmatch(host):
         raise ValueError(INVALID_WEBSITE_MESSAGE)

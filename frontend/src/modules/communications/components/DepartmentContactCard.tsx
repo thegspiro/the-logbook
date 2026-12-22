@@ -153,19 +153,28 @@ const DepartmentContactCard: React.FC<DepartmentContactCardProps> = ({ onSaved }
   // A value still as it was loaded is accepted by the server whatever it says.
   const phoneError = form.phone === saved.phone ? null : organizationPhoneError(form.phone);
   const websiteError = form.website === saved.website ? null : organizationWebsiteError(form.website);
-  const hasError = !!(emailError || phoneError || websiteError);
+  const refusedNames = [phoneError && 'phone', emailError && 'email', websiteError && 'website'].filter(Boolean);
   const isDirty = JSON.stringify(form) !== JSON.stringify(saved);
+  // A refused value stays on screen, flagged, and does not hold back the rest
+  // (owner decision, "Forms — Save With an Error" in KNOWN_LIMITATIONS.md).
+  const withoutRefused: ContactForm = {
+    ...form,
+    ...(phoneError ? { phone: saved.phone } : {}),
+    ...(emailError ? { email: saved.email } : {}),
+    ...(websiteError ? { website: saved.website } : {}),
+  };
+  const canSave = JSON.stringify(withoutRefused) !== JSON.stringify(saved);
 
   const handleSave = async () => {
-    if (hasError) return;
     setIsSaving(true);
     try {
-      // Every field is sent, cleared ones as null: an omitted key would leave
-      // the old value in place behind a success toast (CLAUDE.md pitfall 1).
+      // Every accepted field is sent, cleared ones as null: an omitted key
+      // leaves the old value in place (CLAUDE.md pitfall 1), which is what a
+      // refused one needs.
       const updated = await organizationService.updateContactDetails({
-        phone: blankToNull(form.phone),
-        email: blankToNull(form.email),
-        website: blankToNull(form.website),
+        ...(phoneError ? {} : { phone: blankToNull(form.phone) }),
+        ...(emailError ? {} : { email: blankToNull(form.email) }),
+        ...(websiteError ? {} : { website: blankToNull(form.website) }),
         mailing_address: {
           line1: blankToNull(form.line1),
           line2: blankToNull(form.line2),
@@ -176,8 +185,17 @@ const DepartmentContactCard: React.FC<DepartmentContactCardProps> = ({ onSaved }
       });
       const next = formFromProfile(updated);
       setSaved(next);
-      setForm(next);
-      toast.success('Contact details saved');
+      setForm({
+        ...next,
+        ...(phoneError ? { phone: form.phone } : {}),
+        ...(emailError ? { email: form.email } : {}),
+        ...(websiteError ? { website: form.website } : {}),
+      });
+      if (refusedNames.length > 0) {
+        toast.error(`Contact details saved, except ${refusedNames.join(' and ')}. Fix it and save again.`);
+      } else {
+        toast.success('Contact details saved');
+      }
       await onSaved();
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Failed to save the contact details'));
@@ -222,7 +240,7 @@ const DepartmentContactCard: React.FC<DepartmentContactCardProps> = ({ onSaved }
               onClick={() => {
                 void handleSave();
               }}
-              disabled={!isDirty || isSaving || hasError}
+              disabled={!canSave || isSaving}
               className="btn-primary flex items-center gap-2 disabled:cursor-not-allowed"
             >
               {isSaving ? (
