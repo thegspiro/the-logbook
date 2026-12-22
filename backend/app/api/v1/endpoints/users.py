@@ -360,6 +360,8 @@ def _checked_contact_phones(
 ) -> dict[str, str]:
     """Clean each emergency contact's phone in place; the message for each one
     refused, keyed by the path a schema error on it would carry."""
+    if not contacts:
+        return {}
     on_file = [str(c.get("phone") or "") for c in user.emergency_contacts or []]
     refused: dict[str, str] = {}
     for index, contact in enumerate(contacts):
