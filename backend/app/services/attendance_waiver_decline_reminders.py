@@ -369,12 +369,17 @@ async def record_declined_without_asking(
     their mind records nothing. Safe to repeat: the unique key makes a
     second call a no-op (CLAUDE.md pitfall #36). Returns whether a row was
     written. Commits.
+
+    Each workflow answers only for its own kind of event (EV2-45): a claim
+    for a meeting recorded through the training route raises
+    ``ValueError`` rather than settling the wrong reminder.
     """
     org_id = str(organization_id)
+    spec = SPECS[workflow]
     declined = (
         await db.execute(
-            select(EventRSVP.id)
-            .join(Event, Event.id == EventRSVP.event_id)
+            select(Event.event_type)
+            .join(EventRSVP, Event.id == EventRSVP.event_id)
             .where(
                 EventRSVP.event_id == str(event_id),
                 EventRSVP.user_id == str(member.id),
@@ -386,6 +391,8 @@ async def record_declined_without_asking(
     ).scalar_one_or_none()
     if declined is None:
         return False
+    if declined != spec.event_type:
+        raise ValueError(f"This answer is only for a {spec.session_noun}.")
     db.add(
         AttendanceWaiverDeclineReminder(
             id=generate_uuid(),

@@ -648,6 +648,8 @@ export const EventDetailPage: React.FC = () => {
     const ids = notRsvpd.map((m) => m.id);
     const nameById = new Map(notRsvpd.map((m) => [m.id, `${m.first_name} ${m.last_name}`.trim()]));
     let createdCount = 0;
+    // Answered since the page loaded: left as they are.
+    let skippedCount = 0;
     const rowErrors: Array<{ user_id: string; error: string }> = [];
     let batchFailure: { message: string; notAttempted: number } | null = null;
 
@@ -661,6 +663,7 @@ export const EventDetailPage: React.FC = () => {
         try {
           const result = await eventService.bulkAddAttendees(eventId, batch, 'going');
           createdCount += result.created_count;
+          skippedCount += result.skipped_count;
           rowErrors.push(...result.errors);
         } catch (err) {
           batchFailure = {
@@ -672,7 +675,12 @@ export const EventDetailPage: React.FC = () => {
       }
 
       if (createdCount > 0 || (rowErrors.length === 0 && !batchFailure)) {
-        toast.success(`Added ${createdCount} members to the event`);
+        toast.success(
+          `Added ${pluralize(createdCount, 'member', 'members')} to the event` +
+            (skippedCount > 0
+              ? `. ${pluralize(skippedCount, 'member had', 'members had')} already responded and ${skippedCount === 1 ? 'was' : 'were'} left as they are.`
+              : '')
+        );
       }
       if (rowErrors.length > 0) {
         const shown = rowErrors
@@ -691,7 +699,7 @@ export const EventDetailPage: React.FC = () => {
         );
       }
 
-      if (createdCount > 0) {
+      if (createdCount > 0 || skippedCount > 0) {
         await fetchRSVPs();
         await fetchStats();
         await fetchEligibleMembers();
@@ -973,7 +981,12 @@ export const EventDetailPage: React.FC = () => {
     if (event) {
       // Prefer recorded official times, using the schedule until they are recorded.
       setActualStartTime(formatForDateTimeInput(event.actual_start_time ?? event.start_datetime, tz));
-      setActualEndTime(formatForDateTimeInput(event.actual_end_time ?? event.end_datetime, tz));
+      // Saving an end closes attendance, so an event still running opens with
+      // the end blank: an officer correcting a late start closed check-in on
+      // everybody (EV2-13).
+      const isOver = new Date(event.end_datetime) < new Date();
+      const end = event.actual_end_time ?? (isOver ? event.end_datetime : null);
+      setActualEndTime(end ? formatForDateTimeInput(end, tz) : '');
     }
     setShowRecordTimesModal(true);
     setSubmitError(null);
@@ -1351,7 +1364,33 @@ export const EventDetailPage: React.FC = () => {
             </>
           }
           actions={
-            event.is_cancelled ? undefined : (
+            event.is_cancelled ? (
+              // Nothing about it can change, but it can be scheduled afresh or
+              // cleared away (EV2-14). The API refuses to delete one whose
+              // attendance is finalized.
+              canManage && (
+                <div className="flex flex-wrap gap-2 sm:justify-end sm:gap-3">
+                  <button
+                    type="button"
+                    onClick={() => void handleDuplicateEvent()}
+                    disabled={submitting}
+                    className="btn-secondary text-sm font-medium"
+                  >
+                    Duplicate Event
+                  </button>
+                  {!isAttendanceFinalized && (
+                    <button
+                      type="button"
+                      onClick={() => setShowDeleteConfirm(true)}
+                      disabled={submitting}
+                      className="btn-secondary text-sm font-medium text-red-700 dark:text-red-300"
+                    >
+                      Delete Event
+                    </button>
+                  )}
+                </div>
+              )
+            ) : (
               // Capped so the actions wrap onto a second row rather than
               // squeezing the event's name into a narrow column beside them.
               <div className="relative flex flex-wrap gap-2 sm:max-w-xl sm:justify-end sm:gap-3">
@@ -2135,7 +2174,12 @@ export const EventDetailPage: React.FC = () => {
                         )}
                       </div>
                       {event.user_rsvp_status === RSVPStatusEnum.WAITLISTED &&
-                        (event.user_waitlist_exceeds_capacity ? (
+                        (event.user_waitlist_held_for_guests ? (
+                          <p className="mt-3 text-sm text-amber-700 dark:text-amber-400">
+                            This event no longer takes guests, so your party keeps its place on the waitlist but
+                            won&apos;t be moved up. Remove your guests from your response to be next in turn.
+                          </p>
+                        ) : event.user_waitlist_exceeds_capacity ? (
                           /* Promotion passes this party over, so promising them a
                              spot would be a promise the server will never keep.
                              Arises when an organizer lowers the cap below a party

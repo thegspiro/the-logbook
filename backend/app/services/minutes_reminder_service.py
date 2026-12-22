@@ -53,6 +53,7 @@ from app.services.email_policy import (
 )
 from app.services.email_service import EmailService
 from app.services.event_audience_service import AudienceCheck
+from app.services.minutes_record_service import is_commitment
 from app.utils.minutes_settings import (
     LAST_DIGEST_KEY,
     MINUTES_SETTINGS_KEY,
@@ -163,7 +164,7 @@ class MinutesReminderService:
                     .join(MeetingMinutes, MeetingMinutes.id == ActionItem.minutes_id)
                     .where(
                         MeetingMinutes.organization_id == org_id,
-                        MeetingMinutes.status == MinutesStatus.APPROVED.value,
+                        is_commitment(),
                         ActionItem.status.in_(OPEN_STATUSES),
                         ActionItem.assignee_id.isnot(None),
                         ActionItem.carried_forward_at.is_(None),

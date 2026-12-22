@@ -118,9 +118,8 @@ attention" if they differ. Signatures belong to the version they were given on:
 reopening keeps them on file and the corrected version starts unsigned.
 A version approved while the minutes were **executive** stays with members who
 manage minutes even if the minutes are later retyped and approved as another
-meeting type _(2026-11-30, MM7-7)_; whether the type may change at all after
-an approval was decided on 2026-12-16: the type is locked once any version is
-approved (MM7-8, not yet built).
+meeting type _(2026-11-30, MM7-7)_; since 2026-12-22 the
+type is locked once any version is approved (MM7-8).
 
 ## Roll call and quorum
 
@@ -236,7 +235,10 @@ copies are re-rendered to show the correction.
   - **Minutes items:** the assignee, or anyone with `minutes.manage`, can
     **Mark complete** or **Update status** (status and notes). Everything else
     is edited on the minutes. An item carried into later minutes shows
-    **Carried forward** and is worked there.
+    **Carried forward** and is worked there: it stays on the assignee's list,
+    and their reminders continue, while the later minutes are still a draft
+    _(2026-12-22, MM6-21)_. The draft is named but not linked, since members
+    cannot open it.
 - **Carry forward open items** copies open items from earlier adopted minutes of
   the same type into a draft, so each item is open in exactly one place.
 - **Reminders** (**Minutes → Settings → Reminders**): an email to the assignee
@@ -351,6 +353,8 @@ default**:
 **Minutes → Attendance** (`/minutes/attendance`, `meetings.manage`) is the
 **Meeting Attendance** dashboard: each current member's attendance over a chosen
 period, waived meetings and meetings during leave, and a **Voting** column.
+A meeting's own waiver list marks a waiver **Not used** when the member
+attended or was on leave, by the same rule _(2026-12-22, MM7-9)_.
 
 - **Voting** _(2026-11-13)_ reports whether the member could vote under the
   **Regular business meeting** rules on Election Settings, the same check a

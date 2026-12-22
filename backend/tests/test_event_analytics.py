@@ -52,8 +52,8 @@ def _db(side_effect):
 def _full_db():
     """A db whose seven executes return a representative analytics dataset."""
     agg_row = SimpleNamespace(total_rsvps=20, going_count=16, checked_in_count=12)
-    # Two past events: 9/10 and 1/2 -> per-event mean 0.7 (pooled would be
-    # 10/12). Upcoming events are excluded by the query itself.
+    # Two past events: 9/10 and 1/2 -> per-event mean 0.7, and the Check-in
+    # Rate pools them, 10/12. Upcoming events are excluded by the query itself.
     per_event_rows = [
         SimpleNamespace(going_count=10, checked_in_count=9),
         SimpleNamespace(going_count=2, checked_in_count=1),
@@ -99,9 +99,9 @@ class TestAnalyticsSummary:
         assert out["total_events"] == 10
         assert out["total_rsvps"] == 20
         assert out["total_checked_in"] == 12
-        # mean of per-past-event rates (0.9, 0.5); checked_in / rsvps = 12/20
+        # mean of per-past-event rates (0.9, 0.5), and the same two pooled
         assert out["avg_attendance_rate"] == 0.7
-        assert out["check_in_rate"] == 0.6
+        assert out["check_in_rate"] == round(10 / 12, 4)
         # 900 seconds / 60 = 15.0 minutes before start
         assert out["avg_checkin_minutes_before"] == 15.0
 

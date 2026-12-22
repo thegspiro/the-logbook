@@ -12,10 +12,14 @@ from datetime import timedelta
 from types import SimpleNamespace
 
 import pytest
+from fastapi import HTTPException
 from sqlalchemy import func, select, text
 
 from app.api.v1.endpoints.attendance_waiver_requests import (
     declined_training_session_without_asking,
+)
+from app.api.v1.endpoints.meeting_waiver_requests import (
+    declined_meeting_without_asking,
 )
 from app.core.utils import generate_uuid
 from app.models.attendance_waiver import (
@@ -492,6 +496,23 @@ class TestDeclinedWithoutAsking:
         )
 
         assert recorded is False
+        assert await _claims(db_session, dept.member) == 0
+
+    async def test_a_training_session_is_refused_by_the_meeting_route(
+        self, db_session, dept, clock, outbox
+    ):
+        """EV2-45: each route answers for its own kind of event."""
+        await _rsvp(db_session, dept.org, dept.drill, dept.member)
+
+        with pytest.raises(HTTPException) as refused:
+            await declined_meeting_without_asking(
+                AttendanceWaiverDeclinedWithoutAsking(event_id=dept.drill),
+                db=db_session,
+                current_user=await load(db_session, dept.member),
+            )
+
+        assert refused.value.status_code == 400
+        assert refused.value.detail == "This answer is only for a business meeting."
         assert await _claims(db_session, dept.member) == 0
 
     async def test_the_route_records_it_for_the_caller(

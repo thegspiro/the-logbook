@@ -4,7 +4,7 @@ Event Pydantic Schemas
 Request and response schemas for event-related endpoints.
 """
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from enum import Enum
 from typing import Annotated, Any, Dict, List, Literal, Optional
 from urllib.parse import urlparse
@@ -182,6 +182,19 @@ class RequestPipelineUpdate(BaseModel):
 # request without an explicit end time. 30 days clears any real event (a
 # multi-day fair included) by a wide margin, so nothing legitimate is refused.
 MAX_EVENT_DURATION_MINUTES = 30 * 24 * 60
+
+EVENT_TOO_LONG = "An event cannot be longer than 30 days. Check the end date."
+
+
+def check_event_length(start: datetime, end: datetime) -> None:
+    """Refuse an event longer than 30 days (EV2-96).
+
+    An end typed with the wrong year kept check-in open for the whole span,
+    and attendance did not finalize itself until it passed.
+    """
+    if end - start > timedelta(minutes=MAX_EVENT_DURATION_MINUTES):
+        raise ValueError(EVENT_TOO_LONG)
+
 
 # The most occurrences one recurring series may have; create_recurring_events
 # refuses more. The waiver series submission takes this many, as the form
@@ -562,6 +575,7 @@ class EventCreate(_AudienceRequest, EventBase):
     def validate_dates(self) -> "EventCreate":
         if self.end_datetime <= self.start_datetime:
             raise ValueError("end_datetime must be after start_datetime")
+        check_event_length(self.start_datetime, self.end_datetime)
         if self.requires_rsvp and self.rsvp_deadline is None:
             raise ValueError("rsvp_deadline is required when requires_rsvp is True")
         return self
@@ -657,6 +671,7 @@ class EventUpdate(_AudienceRequest):
         if self.start_datetime and self.end_datetime:
             if self.end_datetime <= self.start_datetime:
                 raise ValueError("end_datetime must be after start_datetime")
+            check_event_length(self.start_datetime, self.end_datetime)
         return self
 
 
@@ -695,6 +710,7 @@ class EventPostpone(BaseModel):
     def _ends_after_start(self) -> "EventPostpone":
         if self.new_end_datetime <= self.new_start_datetime:
             raise ValueError("The new end must be after the new start")
+        check_event_length(self.new_start_datetime, self.new_end_datetime)
         return self
 
 
@@ -935,6 +951,9 @@ class EventResponse(EventBase, UTCResponseBase):
     # holds, so promotion will never reach them. They get no position, and the
     # UI must say why rather than promising a spot that cannot open.
     user_waitlist_exceeds_capacity: bool = False
+    # Waiting with guests on an event that no longer takes them: the member is
+    # passed over until they change their response (EV2-80).
+    user_waitlist_held_for_guests: bool = False
     # Seats taken (sum of 1 + guest_count over going RSVPs). See EventListItem.
     occupied_seats: Optional[int] = None
 
@@ -1290,6 +1309,8 @@ class QRCheckInData(BaseModel):
     # way to tell the two apart and hid the Check In button for exactly the
     # case the backend was built to admit.
     can_check_in: bool
+    # Past the recorded or scheduled end: a check-out is refused (EV2-9).
+    has_ended: bool = False
     location: Optional[str] = None
     location_id: Optional[str] = None
     location_name: Optional[str] = None
@@ -2059,6 +2080,7 @@ class RecurringEventCreate(_AudienceRequest):
         # duration, so an end before the start was stored on the whole series.
         if self.end_datetime <= self.start_datetime:
             raise ValueError("end_datetime must be after start_datetime")
+        check_event_length(self.start_datetime, self.end_datetime)
         if not self.rolling_recurrence and not self.recurrence_end_date:
             raise ValueError(
                 "recurrence_end_date is required unless rolling_recurrence is true"
@@ -2158,6 +2180,8 @@ class BulkAddAttendeesResponse(BaseModel):
     """Response for bulk-adding attendees."""
 
     created_count: int
+    # Members left alone because they had already answered.
+    skipped_count: int = 0
     errors: List[BulkAddAttendeesError]
 
 
