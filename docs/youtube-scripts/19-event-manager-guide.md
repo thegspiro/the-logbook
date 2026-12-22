@@ -44,7 +44,7 @@
 | 12      | Event Manager: "But I Was There"                      | 1:05   |
 | 13      | Event Manager: Decide Where the Hours Go              | 1:40   |
 | 14      | Event Manager: Your Weekly Routine                    | 1:15   |
-| 15      | Event Manager: Can't Make It? How Waivers Work        | 1:35   |
+| 15      | Event Manager: Can't Make It? How Waivers Work        | 1:25   |
 
 ---
 
@@ -667,7 +667,7 @@ decided on newest first, which is not built yet.]**
 
 ---
 
-## EPISODE 15: Event Manager: Can't Make It? How Waivers Work (0:00 – 1:35)
+## EPISODE 15: Event Manager: Can't Make It? How Waivers Work (0:00 – 1:25)
 
 ### NOT GOING ISN'T EXCUSED (0:00 – 0:12)
 
@@ -685,13 +685,13 @@ decided on newest first, which is not built yet.]**
 
 > "Then set the rules. How late people can ask, how many waivers each member gets, and which positions decide. Business meetings have their own settings, under Meeting Attendance."
 
-### HOW A MEMBER ASKS (0:32 – 0:46)
+### HOW A MEMBER ASKS (0:32 – 0:47)
 
 **[SCREEN: Jordan's RSVP form. Choose Not Going, and the Ask to be excused section opens, already ticked. Pick Work, write a line, Submit RSVP.]**
 
 > "Now, when a member answers Not Going, the same form lets them ask to be excused. They pick a reason, write a line, and submit. Only they and the officers who decide can read it."
 
-### DECIDE A REQUEST (0:46 – 1:12)
+### DECIDE A REQUEST (0:47 – 1:13)
 
 **[SCREEN: Waiver Requests, as the officer. Open Jordan's request: the reason, Waivers used, and Ask for more information.]**
 
@@ -701,31 +701,23 @@ decided on newest first, which is not built yet.]**
 
 > "Then approve it or deny it. If you deny it, you have to say why. And don't let it sit. If nobody decides within seven days after the drill, the request closes, and the drill counts as missed."
 
-### WHAT APPROVAL DOES (1:12 – 1:19)
+### WHAT APPROVAL DOES (1:13 – 1:25)
 
 **[SCREEN: Jordan's event page: You are excused from this session.]**
 
-> "Once it's approved, the drill comes out of their attendance. It doesn't help them, and it doesn't hurt them."
-
-### OUT FOR LONGER? (1:19 – 1:35)
-
-**[SCREEN: Members → Admin → Waivers, Create Waiver. Pick Sam, leave both Applies To boxes ticked, set the dates, Create Waiver.]**
-
-> "That's for one drill. If somebody's going to be out for months, don't make them ask every week. An officer who manages members can create one waiver, with a start and an end date, and it covers their training, meetings and shifts."
+> "Once it's approved, the drill comes out of their attendance. It doesn't help them, and it doesn't hurt them. It covers that one drill, though. If they're going to miss another one, they ask again."
 
 **[CALLOUT: "Not Going isn't excused. Ask for a waiver"]**
 
 **[SCREEN: End card: TheLogbook.us/help]**
 
-**[PRODUCTION NOTE — 2026-12-21. Managing events is not enough for either half of
-this. Session Waivers needs **Manage training**, meeting waiver settings need
-**Manage meetings**, and the Waivers page needs **Manage members** (with **Manage
-training** for the training part), so the officer shots are signed in as the
-training officer. With no position chosen under **Who decides**, training requests
+**[PRODUCTION NOTE — 2026-12-21. Managing events is not enough to set
+this up. Session Waivers needs **Manage training** and meeting waiver settings need
+**Manage meetings**, so the officer shots are signed in as the training officer. With no position chosen under **Who decides**, training requests
 go to the Chief, and meeting requests to the Secretary. The request section appears
 on the RSVP form only for a training session or business meeting that counts toward
-that member's attendance. A leave of absence covers training unless somebody unticks
-it. Nobody can create a waiver for themselves. Each step has its own vertical short:
+that member's attendance. A **leave of absence** is a different thing with its own
+record and its own request, so this episode leaves it out (Gabriel, 2026-12-21). Each step has its own vertical short:
 8EN, 8EP, 8ER, 8CG and 8DA among them.]**
 
 ---

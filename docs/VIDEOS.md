@@ -1633,6 +1633,6 @@ YouTube link; an empty one is still to upload.
   - Placed in [Module-Events.md](../wiki/Module-Events.md) › Event Settings
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Managing Many Events at Once
 - `19-events-15-waivers.mp4`: Can't Make It? How Waivers Work
-  - Placed in [02-training.md](../docs/training/02-training.md) › Waivers
-  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Leave of Absence & Meeting Attendance
+  - Placed in [02-training.md](../docs/training/02-training.md) › Asking to be excused from a training session _(2026-11-11)_
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Business-meeting waiver requests: the screens _(2026-11-13)_
   - Placed in [Module-Training.md](../wiki/Module-Training.md) › Training, compliance and waivers, 2026-11-23

@@ -3951,9 +3951,6 @@ those two choices above.
 
 ## Waivers
 
-<!-- video: 19-events-15-waivers.mp4 -->
-<!-- /video -->
-
 **Who can do this:** officers who can manage member profiles open the page.
 Creating or changing a training waiver also needs the training-manage
 permission (`training.manage`), and nobody can create or change their own.
@@ -3968,6 +3965,9 @@ This one page covers:
 ### Asking to be excused from a training session _(2026-11-11)_
 
 <!-- video: 8en-asking-to-be-excused-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 19-events-15-waivers.mp4 -->
 <!-- /video -->
 
 A member can ask to be excused from one training session that counts toward

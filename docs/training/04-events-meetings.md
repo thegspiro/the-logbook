@@ -4015,6 +4015,9 @@ recorded in the audit log.
 <!-- video: 8fx-meeting-waiver-more-info-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 19-events-15-waivers.mp4 -->
+<!-- /video -->
+
 Members can ask to be excused from a **business meeting** the same way they ask
 to be excused from a training session. The screens are the training ones,
 working on the meeting policy.
@@ -4136,9 +4139,6 @@ The officer asks from the request's page, and the member answers on the
 meeting's event page, where their notice links.
 
 ### Leave of Absence & Meeting Attendance
-
-<!-- video: 19-events-15-waivers.mp4 -->
-<!-- /video -->
 
 When a member has an active **leave of absence**, meetings during the leave
 are left out of their count automatically. Leaves are created on the

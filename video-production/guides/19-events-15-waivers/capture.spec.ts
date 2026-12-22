@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { SCALE, ZONE, centre, choose, offCamera, recordShots, settle, tap } from '../../lib/recorder';
+import { SCALE, ZONE, centre, choose, recordShots, settle, tap } from '../../lib/recorder';
 import {
   BAY,
   CASEY,
@@ -35,9 +35,8 @@ import {
  * the training officer, turns session waivers on and sets the rules; Jordan
  * answers Not Going and asks to be excused in the same form; Casey opens the
  * request from Waiver Requests and approves it; Jordan's page says excused.
- * Last, one waiver for a member who is out for months, on Members' Waivers
- * page. Every write is asserted, and answered as attendance_waiver_service.py
- * and member_leave_service.py answer it.
+ * Every write is asserted, and answered as attendance_waiver_service.py answers
+ * it. A leave of absence is a separate record and is left out on purpose.
  *
  * The hook is filmed with waivers already on, so its card offers the request;
  * the settings are then shown as they were before that.
@@ -56,7 +55,7 @@ const drill = scene('evt-ladder', 'Hose and Ladder Drill', 'training', on(THURSD
 const dept = new Department(NOW, [drill]);
 dept.as('member', JORDAN);
 
-const OFFICER_GRANTS = [...MEMBER_GRANTS, 'training.manage', 'members.manage'];
+const OFFICER_GRANTS = [...MEMBER_GRANTS, 'training.manage'];
 const BASE = '/api/v1/training/waivers/requests';
 const REQUEST_ID = 'waiver-1';
 const CATEGORIES = ['Work', 'Illness', 'Family'];
@@ -91,7 +90,6 @@ interface Asked {
   status: 'pending' | 'approved';
 }
 let asked: Asked | null = null;
-const leaves: Record<string, unknown>[] = [];
 const sent: { call: string; body: unknown }[] = [];
 
 /** Jordan asks in the morning; Casey decides that afternoon. */
@@ -222,35 +220,9 @@ async function waiverRoutes(page: Page) {
       return json(route, { detail: 'Not found' }, 404);
     }
   );
-  await page.route(
-    (url) => url.pathname === '/api/v1/users/leaves-of-absence',
-    (route) => {
-      if (route.request().method() === 'GET') return json(route, leaves);
-      const body = route.request().postDataJSON() as Record<string, unknown>;
-      sent.push({ call: 'POST leaves-of-absence', body });
-      const made = {
-        id: 'leave-1',
-        organization_id: ORG,
-        granted_by: CASEY.id,
-        granted_at: iso(dept.now),
-        active: true,
-        linked_training_waiver_id: null,
-        created_at: iso(dept.now),
-        updated_at: iso(dept.now),
-        ...body,
-      };
-      leaves.push(made);
-      return json(route, made, 201);
-    }
-  );
-  await page.route(
-    (url) => url.pathname === '/api/v1/training/waivers',
-    (route) => json(route, [])
-  );
-  await page.route('**/api/v1/training/requirements**', (route) => json(route, []));
 }
 
-/** Casey, who runs training and manages members. */
+/** Casey, who runs training. */
 function asOfficer() {
   dept.as('member', CASEY);
   dept.grants = OFFICER_GRANTS;
@@ -393,47 +365,9 @@ test(`capture ${ID}`, async ({ page }) => {
       }
     );
 
-    await shot(
-      'excused',
-      async () => {
-        await page.waitForTimeout(500);
-        await centre(page, main.getByText(/^You are excused from this session/));
-      },
-      async () => {
-        asOfficer();
-        await page.goto('/members/admin/waivers?tab=create');
-        await main.getByRole('heading', { name: 'Create New Waiver' }).waitFor();
-        await settle(page);
-      }
-    );
-
-    await shot('leave', async () => {
-      await page.waitForTimeout(2600);
-      await choose(page, main.getByLabel('Member', { exact: true }), SAM.id);
-      await expect(main.getByRole('checkbox', { name: 'Training Requirements' })).toBeChecked();
-      await expect(main.getByRole('checkbox', { name: 'Meeting Attendance & Shift Requirements' })).toBeChecked();
-      const from = main.getByRole('textbox', { name: 'Start Date' });
-      await tap(page, from);
-      await from.fill(day(7));
-      const until = main.getByRole('textbox', { name: 'End Date' });
-      await tap(page, until);
-      await until.fill(day(100));
-      await page.waitForTimeout(600);
-      await tap(page, main.getByRole('button', { name: 'Create Waiver' }).last());
-      const done = main.getByText(`Waiver created for ${nameOf(SAM)}`);
-      await done.waitFor();
-      expect(sent.at(-1)).toEqual({
-        call: 'POST leaves-of-absence',
-        body: {
-          user_id: SAM.id,
-          leave_type: 'leave_of_absence',
-          start_date: day(7),
-          end_date: day(100),
-          exempt_from_training_waiver: false,
-        },
-      });
-      await offCamera(() => settle(page));
-      await centre(page, done);
+    await shot('excused', async () => {
+      await page.waitForTimeout(500);
+      await centre(page, main.getByText(/^You are excused from this session/));
     });
   });
 });

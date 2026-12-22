@@ -46,12 +46,7 @@
     {
       "id": "excused",
       "section": "What approval does",
-      "say": "Once it's approved, the drill comes out of their attendance. It doesn't help them, and it doesn't hurt them."
-    },
-    {
-      "id": "leave",
-      "section": "Out for longer?",
-      "say": "That's for one drill. If somebody's going to be out for months, don't make them ask every week. An officer who manages members can create one waiver, with a start and an end date, and it covers their training, meetings and shifts."
+      "say": "Once it's approved, the drill comes out of their attendance. It doesn't help them, and it doesn't hurt them. It covers that one drill, though. If they're going to miss another one, they ask again."
     }
   ]
 }
