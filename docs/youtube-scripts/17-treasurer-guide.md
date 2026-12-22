@@ -33,15 +33,15 @@
 | ------- | -------------------------------------------------- | ------ |
 | 1       | Treasurer: Your Job in Finance                     | 1:58   |
 | 2       | Treasurer: Set Up the Fiscal Year                  | 1:48   |
-| 3       | Treasurer: Plan and Adopt Next Year's Budget       | 2:09   |
+| 3       | Treasurer: Plan and Adopt Next Year's Budget       | 2:04   |
 | 4       | Treasurer: Decide Who Approves What                | 1:50   |
 | 5       | Treasurer: Work the Approvals List                 | 2:00   |
 | 6       | Treasurer: Pay for a Purchase or a Check           | 1:30   |
 | 7       | Treasurer: Pay Members Back                        | 2:24   |
-| 8       | Treasurer: Change the Budget Mid-Year              | 1:52   |
+| 8       | Treasurer: Change the Budget Mid-Year              | 1:44   |
 | 9       | Treasurer: Collect Dues Without the Spreadsheet    | 1:52   |
 | 10      | Treasurer: Grants and Restricted Money             | 1:52   |
-| 11      | Treasurer: The Reports Your Board Will Ask For     | 1:21   |
+| 11      | Treasurer: The Reports Your Board Will Ask For     | 1:20   |
 | 12      | Treasurer: Send It All to QuickBooks               | 1:35   |
 | 13      | Treasurer: Close the Year                          | 1:51   |
 | 14      | Treasurer: Your Weekly, Monthly and Yearly Routine | 1:49   |
@@ -142,7 +142,7 @@ used is turned off rather than deleted.]**
 
 ---
 
-## EPISODE 3: Treasurer: Plan and Adopt Next Year's Budget (0:00 – 2:09)
+## EPISODE 3: Treasurer: Plan and Adopt Next Year's Budget (0:00 – 2:04)
 
 ### THE HOOK (0:00 – 0:10)
 
@@ -150,7 +150,7 @@ used is turned off rather than deleted.]**
 
 > "Budget season usually means chasing nine officers for nine numbers, then finding out which spreadsheet was the real one. Here's how to do it with everybody in one place."
 
-### ASK THE OFFICERS (0:10 – 0:48)
+### ASK THE OFFICERS (0:10 – 0:40)
 
 **[SCREEN: Finance Settings, a draft year. Start from last year → Copy lines. Then Request deadline → Save deadline.]**
 
@@ -160,7 +160,7 @@ used is turned off rather than deleted.]**
 
 > "While requests are open, anyone whose position owns one of those lines sees Next year's budget in their Finance menu. They ask for what they need and say why."
 
-### REVIEW THE REQUESTS (0:48 – 1:13)
+### REVIEW THE REQUESTS (0:40 – 1:06)
 
 **[SCREEN: Budget requests, filter on Submitted. Tap Review. Choose "Approve a different amount", type a note, Record decision.]**
 
@@ -168,7 +168,7 @@ used is turned off rather than deleted.]**
 
 > "You can't decide your own request, or one for a line your own position owns. Another officer does those."
 
-### LEADERSHIP, THEN THE BOARD (1:13 – 2:09)
+### LEADERSHIP, THEN THE BOARD (1:06 – 2:04)
 
 **[SCREEN: Finance Settings, the draft year. Start leadership review. Then Send to the board.]**
 
@@ -361,7 +361,7 @@ reimbursement is "Get Your Money Back" in Script 6 and Short 8BY.]**
 
 ---
 
-## EPISODE 8: Treasurer: Change the Budget Mid-Year (0:00 – 1:52)
+## EPISODE 8: Treasurer: Change the Budget Mid-Year (0:00 – 1:44)
 
 ### THE HOOK (0:00 – 0:13)
 
@@ -369,7 +369,7 @@ reimbursement is "Get Your Money Back" in Script 6 and Short 8BY.]**
 
 > "It's October. The engine needs a pump repair, and the apparatus line has four hundred dollars left. The Logbook won't let the request through. Here's how to fix that the right way."
 
-### ADD AN AMENDMENT (0:13 – 0:35)
+### ADD AN AMENDMENT (0:13 – 0:34)
 
 **[SCREEN: Budgets → the apparatus line → Add amendment. Amount added 6,000. Reason. Approved by "Board vote 10/7". Approval date. Record amendment.]**
 
@@ -377,7 +377,7 @@ reimbursement is "Get Your Money Back" in Script 6 and Short 8BY.]**
 
 > "You're writing for somebody who wasn't at the meeting. A year from now, that might be you."
 
-### A SECOND PERSON CONFIRMS (0:35 – 1:07)
+### A SECOND PERSON CONFIRMS (0:34 – 1:03)
 
 **[SCREEN: The amendment marked Pending confirmation. Switch to the President: the Budget amendments page, Confirm.]**
 
@@ -387,13 +387,13 @@ reimbursement is "Get Your Money Back" in Script 6 and Short 8BY.]**
 
 **[CALLOUT: "One officer records it. A different one confirms it."]**
 
-### UNDOING ONE (1:07 – 1:32)
+### UNDOING ONE (1:03 – 1:24)
 
 **[SCREEN: A confirmed amendment → Reverse. Change Amount to reverse to 2,000. Record reversal.]**
 
 > "What if the repair costs less than you thought? Reverse the amendment. You can take back all of it, or part of it. You only get one reversal per amendment, so wait for the final bill. A reversal needs a second officer too."
 
-### THE PAPER TRAIL (1:32 – 1:52)
+### THE PAPER TRAIL (1:24 – 1:44)
 
 **[SCREEN: Reports → Amendment log.]**
 
@@ -496,7 +496,7 @@ Money Goes Through Finance" in Script 4 is the chief's view of the same flow.]**
 
 ---
 
-## EPISODE 11: Treasurer: The Reports Your Board Will Ask For (0:00 – 1:21)
+## EPISODE 11: Treasurer: The Reports Your Board Will Ask For (0:00 – 1:20)
 
 ### TEN MINUTES BEFORE THE MEETING (0:00 – 0:07)
 
@@ -518,7 +518,7 @@ Money Goes Through Finance" in Script 4 is the chief's view of the same flow.]**
 
 > "Second, the Payments register. It's every payment, one line at a time, between two dates. Hold it next to your bank statement. A voided check shows up twice, once going out and once coming back. That's not a mistake. That's how it balances."
 
-### DUES AND THE REST (0:40 – 1:03)
+### DUES AND THE REST (0:40 – 1:02)
 
 **[SCREEN: Dues delinquency. Then pan across the other tabs: Amendment log, Functional expenses, Restricted funds, Cash advances, Purchases by vendor.]**
 
@@ -526,7 +526,7 @@ Money Goes Through Finance" in Script 4 is the chief's view of the same flow.]**
 
 > "The others earn their keep once or twice a year. Functional expenses is the one your accountant wants for the nine-ninety. Purchases by vendor shows who you're buying from. The amendment log explains every change to the budget."
 
-### GET IT OUT (1:03 – 1:21)
+### GET IT OUT (1:02 – 1:20)
 
 **[SCREEN: Print, then Download CSV on the same report.]**
 
