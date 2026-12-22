@@ -473,8 +473,33 @@ describe('QuickBooksExportSettingsPage export history', () => {
     expect(within(history).getAllByText('Ann Lee')).toHaveLength(2);
     expect(within(history).getByText('42')).toBeInTheDocument();
     expect(within(history).getByText('Interrupted')).toBeInTheDocument();
-    expect(within(history).getByText('Export stream interrupted before completion')).toBeInTheDocument();
+    expect(
+      within(history).getByText(
+        'Some transactions reached the browser before it stopped. Run the period again rather than importing this file.'
+      )
+    ).toBeInTheDocument();
     expect(within(history).queryByRole('button', { name: 'Show older exports' })).not.toBeInTheDocument();
+  });
+
+  it("tells the officer what to do with an interrupted file, not the server's log text", async () => {
+    // Every interrupted or failed run carries the same server text, which
+    // hid the advice not to import the file.
+    listLogs.mockResolvedValue([
+      exportLog({
+        id: 'log-3',
+        status: 'partial',
+        recordCount: 7,
+        errorMessage: 'Export stream interrupted before completion',
+      }),
+    ]);
+    renderPage();
+
+    const history = await screen.findByRole('region', { name: 'Export history' });
+    expect(
+      await within(history).findByText(
+        'Some transactions reached the browser before it stopped. Run the period again rather than importing this file.'
+      )
+    ).toBeInTheDocument();
   });
 
   it('says when nothing has been exported', async () => {

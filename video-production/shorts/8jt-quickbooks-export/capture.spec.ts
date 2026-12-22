@@ -399,8 +399,12 @@ function runExport(f: Fixtures, body: Record<string, unknown>): Outcome {
       return {
         status: 409,
         body: {
-          detail: `${String(imported)} of these payments were in a file already imported into QuickBooks.`,
-          error_code: 'LB-FIN-001',
+          // ReimportConfirmationRequired's message and error body.
+          detail:
+            `${String(imported)} ${imported === 1 ? 'payment' : 'payments'} in this period went out in a file ` +
+            'already confirmed as imported into QuickBooks. Importing them again posts them twice unless you ' +
+            'delete those entries in QuickBooks first.',
+          code: 'LB-FIN-001',
         },
       };
     }
