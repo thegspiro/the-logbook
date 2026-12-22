@@ -9,11 +9,11 @@ Deploy The Logbook on Amazon Web Services using EC2, or with managed RDS and Ela
 | **EC2 + Docker Compose** (Simple)        | ~$15-40/mo  | Small teams, testing, self-contained             |
 | **EC2 + RDS + ElastiCache** (Production) | ~$50-100/mo | Production, automated backups, high availability |
 
-Both methods run the Docker Compose stack on an EC2 instance. The repository
-ships no ECS task definitions, Helm chart or Kubernetes manifests, so ECS,
-Fargate and EKS are **not** supported targets: they would need the persistent
-`uploads` and `audit_archives` volumes, the ClamAV sidecar and the startup
-migration lock re-created by hand.
+Both methods run the Docker Compose stack on an EC2 instance. **The
+recommended AWS deployment is now ECS on EC2**, built by the CDK app in
+`infrastructure/aws/` with RDS, ElastiCache, EFS and S3: see
+[The Logbook on AWS: ECS on EC2](aws-ecs.md) _(2026-12-21)_. Fargate and EKS
+are still not supported targets.
 
 ### New AWS Accounts: One Region per Project
 
