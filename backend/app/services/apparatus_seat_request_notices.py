@@ -428,6 +428,9 @@ async def _offer_seat(
     if event.is_restricted:
         kept = set(await EventAudienceService(db).keep_audience(event, waiting))
         waiting = [user_id for user_id in waiting if user_id in kept]
+    # A seat the member would be refused is not one to offer them.
+    busy = await service.crewing_at_the_same_time(event, waiting, organization_id)
+    waiting = [user_id for user_id in waiting if user_id not in busy]
     organization = (
         await db.execute(
             select(Organization).where(Organization.id == str(organization_id))
@@ -451,7 +454,6 @@ async def _offer_seat(
             )
         ):
             continue
-        # A seat the member would be refused is not one to offer them.
         if is_driver:
             outcome = await service.evaluate_driver(
                 event, plan, unit, user_id, organization_id

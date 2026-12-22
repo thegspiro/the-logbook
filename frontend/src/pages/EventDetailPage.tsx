@@ -1120,13 +1120,16 @@ export const EventDetailPage: React.FC = () => {
   // A crew seat answers the RSVP (AP2-24): the page shows the seat in place of
   // asking, and giving it up is done on the crew card.
   const crewSeat = event.user_crew_seat ?? null;
-  const canRSVP =
-    !crewSeat &&
+  const rsvpOpen =
     !event.is_cancelled &&
     !event.is_draft &&
     !isPastEvent &&
     !isAttendanceFinalized &&
     (!event.rsvp_deadline || new Date(event.rsvp_deadline) > new Date());
+  const canRSVP = !crewSeat && rsvpOpen;
+  // The seat settles that they are coming, not who comes with them.
+  const canChangeGuests =
+    Boolean(crewSeat) && rsvpOpen && event.allow_guests === true && event.user_rsvp_status === RSVPStatusEnum.GOING;
   const onLeaveUnanswered = Boolean(event.user_on_leave) && !event.user_rsvp_status;
   // The QR code exists to check in, so it goes when checking in stops being
   // possible. The close comes from the backend's window rather than the
@@ -2199,6 +2202,14 @@ export const EventDetailPage: React.FC = () => {
                             Change RSVP
                           </button>
                         )}
+                        {canChangeGuests && (
+                          <button
+                            onClick={rsvpForm.openModal}
+                            className="touch:min-h-11 text-sm text-red-700 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300"
+                          >
+                            Change guests
+                          </button>
+                        )}
                       </div>
                       {event.user_rsvp_status === RSVPStatusEnum.WAITLISTED &&
                         (event.user_waitlist_held_for_guests ? (
@@ -2439,6 +2450,7 @@ export const EventDetailPage: React.FC = () => {
         {rsvpForm.showRSVPModal && (
           <EventRSVPModal
             event={event}
+            crewSeat={crewSeat}
             rsvpStatus={rsvpForm.rsvpStatus}
             onRsvpStatusChange={rsvpForm.setRsvpStatus}
             guestCount={rsvpForm.guestCount}

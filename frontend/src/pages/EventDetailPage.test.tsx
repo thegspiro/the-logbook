@@ -521,6 +521,35 @@ describe('EventDetailPage', () => {
       expect(screen.getByText(/give up the seat under Apparatus & Crew/)).toBeInTheDocument();
     });
 
+    it('lets a crew member change their guests without giving up the seat', async () => {
+      vi.mocked(eventService.getEvent).mockResolvedValue({
+        ...mockEvent,
+        allow_guests: true,
+        rsvp_deadline: undefined,
+        user_rsvp_status: 'going',
+        user_rsvp: { status: 'going', guest_count: 2, notes: null },
+        user_crew_seat: 'Officer on E-1',
+      } as unknown as typeof mockEvent);
+      vi.mocked(eventService.createOrUpdateRSVP).mockResolvedValue({} as unknown as RSVP);
+      const user = userEvent.setup();
+      renderWithRouter(<EventDetailPage />);
+
+      await user.click(await screen.findByRole('button', { name: 'Change guests' }));
+      const guests = await screen.findByLabelText('Number of Guests');
+      expect(guests).toHaveValue(2);
+      expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+      await user.clear(guests);
+      await user.type(guests, '1');
+      await user.click(screen.getByRole('button', { name: 'Submit RSVP' }));
+
+      await waitFor(() =>
+        expect(eventService.createOrUpdateRSVP).toHaveBeenCalledWith(
+          mockEvent.id,
+          expect.objectContaining({ status: 'going', guest_count: 1 })
+        )
+      );
+    });
+
     it('should not show RSVP button for cancelled events', async () => {
       vi.mocked(eventService.getEvent).mockResolvedValue({
         ...mockEvent,

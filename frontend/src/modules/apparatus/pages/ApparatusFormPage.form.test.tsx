@@ -201,6 +201,24 @@ describe('ApparatusFormPage (batch 23)', () => {
       expect(sent).not.toHaveProperty('currentHours');
     });
 
+    it('still clears the reading once its reason is given', async () => {
+      store.currentApparatus = metered;
+      updateApparatus.mockResolvedValue({});
+      const user = userEvent.setup();
+      renderAt('/apparatus/app-1/edit');
+      await user.clear(await mileage());
+      await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+      await waitFor(() => expect(updateApparatus).toHaveBeenCalledTimes(1));
+
+      await user.type(screen.getByRole('textbox', { name: /Reason for Lowering/ }), 'Odometer removed');
+      await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+      await waitFor(() => expect(updateApparatus).toHaveBeenCalledTimes(2));
+      expect(updateApparatus.mock.calls[1]?.[1]).toMatchObject({
+        currentMileage: null,
+        readingCorrectionReason: 'Odometer removed',
+      });
+    });
+
     it('asks nothing for a higher reading, and leaves an untouched one out', async () => {
       store.currentApparatus = metered;
       updateApparatus.mockResolvedValue({});
