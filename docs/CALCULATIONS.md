@@ -296,8 +296,10 @@ attended over a period before a member may vote.
 
 ```
 eligible meetings = meetings held in the period,
-                    minus those the member missed and was waived from or on leave for
-                    (a meeting attended counts as attended even if also waived)
+                    minus those the member missed and was waived from,
+                    minus every meeting held during a leave of absence
+                    (a meeting attended counts as attended even if also waived;
+                    one attended during a leave counts on neither side)
 attendance %      = attended (within eligible) / eligible × 100, rounded to 1 decimal
 eligible to vote  = attendance % ≥ minimum %
 ```
@@ -580,6 +582,13 @@ by `frontend/src/utils/hoursFormatting.ts`.
   (owner decision, 2026-12-13). Until then the program shows the requirement
   in progress at the recorded percentage, while compliance screens show it
   met. An excused requirement stays complete.
+- **A preview promises what will be credited.** An event's "hours you'll
+  earn" figure is built from the same whole minutes the check-in will
+  record, rounded to the quarter the same way, so a 52-minute event reads
+  0.75 before and after. A shift's stored total (`shifts.total_hours`) keeps
+  two decimals so that it rounds to the same quarter as the attendance
+  minutes it summarizes; one decimal turned 8 minutes into 0.1 hours, which
+  shows as 0 where the minutes show 0.25.
 
 ---
 
