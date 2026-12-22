@@ -1309,6 +1309,9 @@ confirmation:
 
 ### Paying Yourself Back for a Purchase
 
+<!-- video: 8jm-claim-purchase-back-vertical.mp4 -->
+<!-- /video -->
+
 If you bought an approved item with your own money, claim it back from the request rather than starting an expense report from scratch:
 
 1. Open your purchase request. It must be **Approved**, **Ordered** or **Received**.
@@ -2597,6 +2600,9 @@ heading saying what it covers. To get a PDF, choose _Save as PDF_ in the print
 dialog.
 
 ### Screening Costs
+
+<!-- video: 8jn-screening-costs-vertical.mp4 -->
+<!-- /video -->
 
 **Finance > Reports > Screening costs** estimates what physicals and other
 medical screenings will cost the department from today to the end of the

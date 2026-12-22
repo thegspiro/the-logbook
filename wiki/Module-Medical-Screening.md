@@ -129,6 +129,9 @@ could not be checked." with **Check again**, instead of showing no banner.
 
 ### 1. Set up requirements
 
+<!-- video: 8jn-screening-costs-vertical.mp4 -->
+<!-- /video -->
+
 **Requirements → Add Requirement.**
 
 | Field                                  | What it does                                                                                                                                                                                         |

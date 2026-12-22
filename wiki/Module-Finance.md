@@ -305,6 +305,9 @@ cannot give the second approval as well.
 <!-- video: 8jf-pay-report-by-check-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 8jm-claim-purchase-back-vertical.mp4 -->
+<!-- /video -->
+
 - **Cash advance** — on a new check request, tick **This is a cash advance to
   me**. It charges no budget line. The member accounts for it with an expense
   report (**Accounts for a cash advance**) and the office records any unspent
@@ -607,6 +610,9 @@ a transaction reference cannot be recorded twice.
 <!-- /video -->
 
 <!-- video: 8jl-budget-vs-actual-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8jn-screening-costs-vertical.mp4 -->
 <!-- /video -->
 
 **Reports** (`finance.view`) has eleven tabs, each with a CSV download and a

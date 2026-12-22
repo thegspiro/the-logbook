@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-457 videos, 10 with a link.
+459 videos, 10 with a link.
 
 ## Generated so far
 
@@ -367,6 +367,8 @@ YouTube link; an empty one is still to upload.
 - [ ] `8jj-reconcile-register-vertical.mp4`: Reconciling the Check Register with the Bank
 - [ ] `8jk-restrict-category-lines-vertical.mp4`: Who Can Charge a Category's Lines
 - [ ] `8jl-budget-vs-actual-vertical.mp4`: Budget vs Actual for a Board Meeting
+- [ ] `8jm-claim-purchase-back-vertical.mp4`: Paying Yourself Back for a Purchase
+- [ ] `8jn-screening-costs-vertical.mp4`: Forecasting Screening Costs
 - [ ] `8k-data-export-vertical.mp4`: Download Your Whole Record
 - [ ] `8l-texts-vertical.mp4`: Not Getting Department Texts?
 - [ ] `8m-unwaive-vertical.mp4`: You Waived Dues by Mistake? Undo It
@@ -1505,6 +1507,13 @@ YouTube link; an empty one is still to upload.
 - `8jl-budget-vs-actual-vertical.mp4`: Budget vs Actual for a Board Meeting
   - Placed in [11-finance.md](../docs/training/11-finance.md) › Running budget vs actual for a meeting
   - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Reports
+- `8jm-claim-purchase-back-vertical.mp4`: Paying Yourself Back for a Purchase
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Paying Yourself Back for a Purchase
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Cash advances and reimbursing a purchase
+- `8jn-screening-costs-vertical.mp4`: Forecasting Screening Costs
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Screening Costs
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Reports
+  - Placed in [Module-Medical-Screening.md](../wiki/Module-Medical-Screening.md) › 1. Set up requirements
 - `8k-data-export-vertical.mp4`: Download Your Whole Record
   - Placed in [Security-Privacy.md](../wiki/Security-Privacy.md) › Personal Data Export
   - Placed in [17-privacy-data-rights.md](../docs/training/17-privacy-data-rights.md) › Downloading Your Data
