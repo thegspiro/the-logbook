@@ -1571,7 +1571,7 @@ class InventoryService:
             .group_by(InventoryItem.vendor_id)
         )
         for vendor_id, count, spend in item_rows.all():
-            entry = stats.get(vendor_id)
+            entry = stats.get(vendor_id) if vendor_id else None
             if entry is None:
                 continue
             # SUM() comes back as Decimal on MySQL even over an integer CASE.
