@@ -1378,7 +1378,10 @@ class FinanceReportService:
                         member.organization_id == org_id,
                     ),
                 )
-                .where(in_period, dues_overdue_clause(now))
+                .where(
+                    in_period,
+                    dues_overdue_clause(now, tz),
+                )
             )
         ).all()
         by_member: dict[str, dict[str, Any]] = {}

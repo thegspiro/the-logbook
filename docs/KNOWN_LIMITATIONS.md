@@ -12615,7 +12615,7 @@ guide said dues show as Overdue the day after the due date (reproduced) until
 late fees are charged by a day and means guide 11 goes back to "the day after",
 or keep the start of the due day, which the guide now describes.
 
-✅ **Owner decision 2026-12-16: dues become overdue from the end of the due day;** guide 11 goes back to "the day after". Recorded, not yet built.
+✅ **Owner decision 2026-12-16: dues become overdue from the end of the due day;** guide 11 goes back to "the day after". **Built 2026-12-22:** `dues_overdue_from` (`finance_service.py`) is the start of today on the department's calendar, and every reader of the overdue rule — the dues list and summary, My Dues, the dashboard, the delinquency report, the daily Overdue task (now per department) and the reminder emails — measures from it.
 
 ### FIN2-7 — Mark Paid has no ceiling over the approved estimate
 
@@ -17235,8 +17235,8 @@ it.
   department's midnight after the last day the screens name
   (`late_fee_last_day_start`), with the grace days counted on the
   department's calendar, so a daylight-saving change cannot move it. The
-  Overdue status on the due date is FIN2-6, decided 2026-12-16 and not yet
-  built.
+  Overdue status on the due date is FIN2-6, decided 2026-12-16 and built
+  2026-12-22.
 - **The screening costs report compares part of a year with all of it.**
   **Expected** covers today to the year's end, but **Budget** is the category's
   whole `amount_budgeted` (`screening_cost_forecast`), with nothing already

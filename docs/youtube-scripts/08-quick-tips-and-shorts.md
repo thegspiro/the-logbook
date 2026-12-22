@@ -21698,3 +21698,203 @@ no GET left unmocked. The stand-in server applies `effective_dues_status`,
 `waived_portion`, `dues_overdue_clause`, the list's ordering and the report's
 period, grouping and sorting. Names and amounts are invented. Narration scored
 1.00 on all six lines; the short runs 49 seconds with the end card.]**
+
+## SHORT 8KH: Setting a Grant Line's QuickBooks Accounts
+
+**Length:** 53 seconds
+**Extracted From:** Standalone (the handbook's "Grant Accounts", under
+QuickBooks Export, Finance guide)
+**Audience:** Treasurers and Finance managers
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, **Finance › QuickBooks Export**: the page title,
+then down to **Grant accounts**, its explanation and the notice "1 grant line
+is missing an account."]**
+
+> "Paying from a grant? Each grant line posts to its own QuickBooks
+> accounts."
+
+**[0:05 — SCREEN: The list as cards: Helmet lights, **Grant** Riverbend
+Foundation Gear Grant, **Posts to** Grant Expense:Equipment, **Paid from**
+Grant Checking, **Class** Program services.]**
+
+> "Scroll down to Grant accounts. Each grant line shows Posts to, Paid from,
+> and Class."
+
+**[0:11 — SCREEN: Turnout gear, Equipment, badge **Missing account**; Posts
+to None, Paid from None, Class Not classified.]**
+
+> "Turnout gear has neither account, so it's marked Missing account."
+
+**[0:16 — SCREEN: **Run an export**, last month: tap **Download QuickBooks
+file**. Under the button: "Set QuickBooks accounts before exporting: grant
+'Riverbend Foundation Gear Grant' line 'Turnout gear' has no account. Set
+grant line accounts under Grant accounts in Finance's QuickBooks settings".
+No file.]**
+
+> "Export a month that paid for turnout gear, and it's refused, naming the
+> grant and the line."
+
+**[0:22 — SCREEN: Back at Turnout gear, tap the pencil (**Edit accounts**):
+the dialog **Accounts for Turnout gear**; type Grant Expense:Equipment into
+**Posts to** and Grant Checking into **Paid from**.]**
+
+> "Tap the pencil. Posts to is the expense account. Paid from is the bank or
+> card account, spelled as in QuickBooks."
+
+**[0:29 — SCREEN: Tap **Save accounts**: the toast "Grant line accounts
+saved"; the badge and the notice are gone, the row shows both accounts.]**
+
+> "Save accounts, and the warning is gone."
+
+**[0:34 — SCREEN: The row's **Class**, Not classified: choose Program
+services; the toast "Classification saved".]**
+
+> "Class is the line's functional class, not a QuickBooks class. Without one,
+> its payments are unclassified in the Functional expenses report."
+
+**[0:43 — SCREEN: Down to **Download QuickBooks file**, tap it again: the
+refusal clears and the toast "QuickBooks file downloaded".]**
+
+> "Now the export goes through, with the gear posted to the grant line's own
+> accounts."
+
+**Production:** new footage, on a phone, as the Treasurer (`finance.view`,
+`finance.manage`). The page is `QuickBooksExportSettingsPage`
+(`/finance/settings/quickbooks`), with `GrantAccountsSection` and
+`RunExportSection`. The list is `GET /finance/grant-accounts`
+(`grant_charges.grant_accounts`): every Awarded, Active, Reporting or Closed
+grant by title, its lines in sort order, names and accounts only; a line
+lacking either account carries **Missing account** and counts toward the
+notice. The pencil opens `EditAccountsDialog`, whose **Save accounts** sends
+`PUT /finance/grant-lines/{id}/posting` with both accounts
+(`GrantBudgetItemPostingUpdate`: a blank as null, a name starting with =,
++, -, or @ refused; `update_grant_line_posting` refuses Accounts
+Payable/Receivable); the toast is "Grant line accounts saved". The **Class**
+select (`FunctionalClassControl`, empty option "Not classified") sends the
+class alone to the same endpoint; the toast is "Classification saved". The
+class is the functional class the **Functional expenses** report reads
+(`FunctionalClassifier`); the journal file has no class column.
+`_resolve_export_accounts` refuses, before any export log, a period with a
+payment charged to a line lacking an account ("grant '…' line '…' has no
+account", or "… no offset account"), and appends "Set grant line accounts
+under Grant accounts in Finance's QuickBooks settings". Once set, the
+payment's pair debits the line's account and credits its paid-from account.
+8JZ (charging to a grant), 8KC (chart of accounts) and 8KF (cash advance
+accounts) are not repeated.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8kh-grant-accounts`). As
+planned; the hook no longer names the page aloud (the caption does), to keep
+the short under 55 seconds, and **Record outside spending** is not shown.
+Mocked: two Ready budget categories, dues off, no chart, no QuickBooks
+Online connection; two grants — Riverbend Foundation Gear Grant (Turnout
+gear with no accounts or class, Helmet lights set) and State Training Grant
+(Instructor fees set); last month holds PR-…-0108, a $389.50 nozzle on Hose
+& Appliances, and PR-…-0112, $4,180.00 of turnout gear charged to the
+Turnout gear line; an earlier grant purchase went out in an earlier export.
+Asserted: exactly four writes, in order — the refused run, the accounts, the
+class and the second run — each with exactly its body (both runs
+`{dateRangeStart: <local midnight on the 1st of last month>, dateRangeEnd: <a
+millisecond before local midnight after its last day>, includeExported:
+false}`; the accounts `{qbAccountName: "Grant Expense:Equipment",
+qbOffsetAccountName: "Grant Checking"}`; the class `{functionalClass:
+"program"}`); the refusal's exact text and no export log for it; the badge
+and notice before and gone after; the downloaded file's name and exact bytes
+(the nozzle on its category's accounts, the gear debiting Grant
+Expense:Equipment and crediting Grant Checking); only last month's two
+purchases stamped; no GET left unmocked. The stand-in server applies
+`GrantBudgetItemPostingUpdate`, `update_grant_line_posting`,
+`line_posting`, `ExportRequest`'s checks, `generate_export`'s selection and
+`_resolve_export_accounts`' grant-line refusal. Names, grants, accounts and
+amounts are invented. The handbook's "Grant Accounts" now names the three
+classes and says Class is not a QuickBooks class. Narration scored 1.00 on
+all eight lines; the short runs 53 seconds with the end card.]**
+
+## SHORT 8KI: Reading a Budget Line's Transactions
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (the handbook's "Viewing Budget Details",
+Finance)
+**Audience:** Treasurers, board members and anyone with finance view access;
+budget-line owners reading their own lines
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, **Finance → Budgets**, this year's lines as cards.
+Tap **EMS Supplies**.]**
+
+> "Want to know what is behind a budget line's figures? In Finance, under
+> Budgets, tap the line to open it."
+
+**[0:06 — SCREEN: The line's page: **EMS Supplies** with its note, **Station**
+Department-wide, **Owner** EMS Coordinator (from category); **Budgeted**
+$9,000, **Spent** $2,918, **Committed** $1,426, **Remaining** $4,655; the bar,
+48.3% used.]**
+
+> "At the top are its category and amount, then what is spent, what is
+> committed, and what remains, with a bar for how much is used."
+
+**[0:13 — SCREEN: Down to **Transaction History**: **Purchase request
+PR-2026-0152**, **Committed** $1,240.00, AED pads, status Ordered; **Expense
+report ER-2026-0031**, **Committed** $186.40, trauma shears and tourniquets,
+status Approved.]**
+
+> "Below is the transaction history, newest first. An approved purchase
+> request is committed until it is paid, even once it is ordered. So are the
+> items of an approved expense report."
+
+**[0:25 — SCREEN: **Check request CK-2026-0034**, **Reversed**, $350.00
+struck through, status Voided.]**
+
+> "When a check is voided, it stays on the list, marked Reversed, with its
+> amount struck through. It counts toward neither total."
+
+**[0:32 — SCREEN: **Check request CK-2026-0029**, **Spent** $425.00, Issued;
+two rows of **Expense report ER-2026-0026**, **Spent** $118.75 and $64.20,
+Paid; **Purchase request PR-2026-0117**, **Spent** $2,310.50, Paid.]**
+
+> "An issued check is spent. So is each item of a paid expense report, and a
+> paid purchase request, at the amount actually paid."
+
+**[0:40 — SCREEN: Back up to the figures: **Spent** $2,918, **Committed**
+$1,426.]**
+
+> "Add up the spent rows and you get the spent figure. The committed rows add
+> up to the committed figure."
+
+**Production:** new footage, on a phone, as a member with **finance.view**
+(no **finance.manage**, so no Edit or Add amendment). The page is
+`BudgetDetailPage.tsx`; the list is `BudgetTransactionList.tsx`, reading
+`GET /finance/budgets/{id}/transactions` (`FinanceService.list_budget_transactions`):
+a purchase request approved, ordered or received is encumbered (shown
+**Committed**) at its estimate, a paid one spent at its actual amount; an
+issued check is spent and a voided one listed with effect `none` (shown
+**Reversed**, struck through); an expense report's line items charged to the
+line are committed once the report is approved and spent once it is paid.
+Drafts, submitted, pending, denied and cancelled records are not listed. No
+dollar figure is spoken.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8ki-budget-detail`). Filmed as
+planned. The angle is the transaction list itself; 8HZ only passes over it as
+an owner, and 8IK and 8JE show it in passing. The viewer holds
+**finance.view**, so purchase and check request numbers are links and expense
+report numbers are not (`seesAllExpenseReports` is finance.manage only); the
+narration does not mention the links. The page's four figures are whole
+dollars; the rows carry cents. Records the line never counted are in the
+stand-in's data and asserted absent: a draft and a denied purchase request, a
+pending check request, a submitted expense report, and an item of ER-2026-0031
+charged to another line. Asserted: the line's figures ($9,000, $2,918, $1,426,
+$4,655, 48.3% used, from spent $2,918.45 and committed $1,426.40), the seven
+rows in order with their badges, amounts and statuses, the paid purchase
+request at its $2,310.50 actual amount rather than its $2,400.00 estimate, the
+links, that the Spent and Committed rows as shown add up to $2,918.45 and
+$1,426.40, no write of any kind (the page only reads) and no GET left
+unmocked. The stand-in server applies `list_budget_transactions`' selection,
+amounts, effects, dates and ordering, and derives the line's totals from the
+same records, as `_mutate_budget` accumulated them. Names and amounts are
+invented. Narration scored 1.00 on five lines and 0.97 on "Below is the
+transaction history…" (heard "and approved"); "A voided check…" was reworded
+to "When a check is voided…" after scoring 0.92 (heard "Avoided"). The short
+runs 50 seconds with the end card. The handbook's list of what the history
+holds left out ordered and received purchase requests, approved expense
+reports and approved reimbursement requests, all shown Committed; it is
+corrected.]**

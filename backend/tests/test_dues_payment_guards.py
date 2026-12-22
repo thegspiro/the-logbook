@@ -23,6 +23,7 @@ from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -416,7 +417,7 @@ class TestTotalsAreDerived:
             amount_paid=Decimal("999.00"),  # a corrupted aggregate...
         )
 
-        _apply_payment_totals(dues)
+        _apply_payment_totals(dues, ZoneInfo("UTC"))
 
         assert dues.amount_paid == Decimal("100.00")  # ...is corrected, not added to
         assert dues.status == DuesStatus.PAID
@@ -429,7 +430,7 @@ class TestTotalsAreDerived:
             ]
         )
 
-        _apply_payment_totals(dues)
+        _apply_payment_totals(dues, ZoneInfo("UTC"))
 
         # The newest payment by receipt time is the cash one, despite the
         # check having been appended second.
@@ -439,7 +440,7 @@ class TestTotalsAreDerived:
     def test_an_empty_ledger_returns_the_record_to_pending(self):
         dues = _dues(amount_paid=Decimal("50.00"), status=DuesStatus.PARTIAL)
 
-        _apply_payment_totals(dues)
+        _apply_payment_totals(dues, ZoneInfo("UTC"))
 
         assert dues.amount_paid == Decimal("0.00")
         assert dues.status == DuesStatus.PENDING
@@ -448,7 +449,7 @@ class TestTotalsAreDerived:
     def test_partial_when_the_ledger_falls_short(self):
         dues = _dues([_payment("60.00")], amount_due=Decimal("100.00"))
 
-        _apply_payment_totals(dues)
+        _apply_payment_totals(dues, ZoneInfo("UTC"))
 
         assert dues.status == DuesStatus.PARTIAL
 

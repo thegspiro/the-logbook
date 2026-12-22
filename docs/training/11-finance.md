@@ -754,12 +754,17 @@ Select any budget in the list (or, as an owner, on **My Budgets**) to open its d
 
 - Budget amount and category
 - Visual breakdown of spent, committed (encumbered), and remaining amounts (progress bar)
-- **Transaction History** — newest first, 25 to a page: approved and paid
-  purchase requests, issued checks (a voided check stays listed as
-  "Reversed"), and paid expense-report items charged to this line, each with
-  its date, number, vendor or payee, requester, status, amount and whether it
-  is **Spent** or **Committed**. The Spent rows add up to the Spent figure
-  above, and the Committed rows to the Committed figure
+- **Transaction History** — newest first, 25 to a page: purchase requests
+  once approved (**Committed** at the estimate while approved, ordered or
+  received; **Spent** at the amount paid once paid), issued checks
+  (**Spent**; a voided check stays listed as "Reversed", its amount struck
+  through, and counts in neither figure), expense-report items charged to
+  this line (**Committed** once the report is approved, **Spent** once it is
+  paid), and approved reimbursement requests still holding money
+  (**Committed**). Each row shows its date, number, vendor or payee,
+  requester, status and amount. The Spent rows add up to the Spent figure
+  above, and the Committed rows to the Committed figure. Drafts and
+  submitted, denied or cancelled requests are not listed
 - Budget utilization percentage
 
 > **The bar reads 0% until something is approved**, because spending and
@@ -2440,12 +2445,11 @@ _(2026-11-06)_ Four more fields decide who is billed and what lateness costs:
 | **Fiscal year**         | Optional. The due date must fall inside it, and dues cannot be generated once the year is closing or locked                 |
 | **Applies to**          | The membership types (the department's membership tiers) billed by **Generate dues**. Tick none to bill every active member |
 
-Dues with nothing paid show as Overdue **on the due date itself**, from the
-start of that day (the department's time zone), not the day after; part-paid
-dues stay Partial. The overdue email can go out that day. If members may pay
-through a given day without being shown as overdue, set the due date to the
-day after it. _(Corrected 2026-11-27: this guide used to say "the day after
-the due date".)_
+Dues with nothing paid show as Overdue **the day after the due date**, from
+midnight at the end of the due day (the department's time zone); members may
+still pay on the due date itself. Part-paid dues stay Partial. The overdue
+email goes out from that day too. _(2026-12-22: from 2026-11-27 until this
+date dues read Overdue on the due date itself.)_
 
 The late fee is different _(2026-12-22)_: it is added only once the last day
 members are shown has ended. With a 30-day grace period on dues due 1 March,
@@ -2455,12 +2459,6 @@ unpaid after" 31 March, and it is added from midnight at the start of 1 April
 and the fee is added from the next midnight. The days are counted on your
 department's calendar, so a change to or from daylight saving time does not
 move the day.
-
-> **Decided, not yet built (FIN2-6):** the owner decided on 2026-12-16 that
-> dues will become overdue from the **end** of the due day, so members may pay
-> on the due date itself. Until that is built, dues read Overdue on the due
-> date as described above. (The late fee already waits for the end of its
-> day, as above.)
 
 The late fee is added by a daily check: the member's amount due grows by the
 fee, the dues record notes it, and it is never added twice. Changing the fee
@@ -2524,7 +2522,7 @@ After creating a schedule, you need to generate individual dues records for each
    _Active_ means an account status of Active or Probationary: members on
    leave, inactive or suspended are not billed.
 4. Each new record is **Pending**, for the schedule's full amount and due date.
-   If the due date has already passed, the records are **Overdue** from the
+   If the due day has already ended, the records are **Overdue** from the
    start. _(Corrected 2026-12-22: this guide used to say every new record is
    Pending.)_
 5. A message reports how many members were billed — or that every active member already had dues for this schedule.
@@ -2533,14 +2531,14 @@ After creating a schedule, you need to generate individual dues records for each
 
 ### Member Dues Statuses
 
-| Status      | Description                                                                                                |
-| ----------- | ---------------------------------------------------------------------------------------------------------- |
-| **Pending** | Payment is expected but not yet received                                                                   |
-| **Paid**    | The full amount has been received                                                                          |
-| **Partial** | Some, but not all, of the amount has been received. The rest is tracked                                    |
-| **Overdue** | The due date has arrived with nothing paid (a daily check moves Pending to Overdue; Partial stays Partial) |
-| **Waived**  | The dues have been waived by an officer (e.g., financial hardship, service credit)                         |
-| **Exempt**  | The member is exempt from this dues schedule (e.g., Life members exempt from annual dues)                  |
+| Status      | Description                                                                                             |
+| ----------- | ------------------------------------------------------------------------------------------------------- |
+| **Pending** | Payment is expected but not yet received                                                                |
+| **Paid**    | The full amount has been received                                                                       |
+| **Partial** | Some, but not all, of the amount has been received. The rest is tracked                                 |
+| **Overdue** | The due day has ended with nothing paid (a daily check moves Pending to Overdue; Partial stays Partial) |
+| **Waived**  | The dues have been waived by an officer (e.g., financial hardship, service credit)                      |
+| **Exempt**  | The member is exempt from this dues schedule (e.g., Life members exempt from annual dues)               |
 
 _(2026-10-19)_ The **overdue dues** number on the dashboard's finance tile uses
 the same rule as this page: Overdue records, plus Pending records past their due
@@ -3316,7 +3314,7 @@ At the June board meeting the board adopts FY 2027, and the Treasurer clicks **R
 
 1. The Treasurer monitors the dues collection on **Finance > Dues**, filtering by the annual dues schedule.
 2. As members pay, the Treasurer records each payment with the amount, payment method (cash, check, online), and transaction reference.
-3. On August 1, the due date, unpaid dues turn **Overdue**. The Treasurer contacts those members.
+3. On August 2, the day after the due date, unpaid dues turn **Overdue**. The Treasurer contacts those members.
 4. For a member experiencing financial hardship, the Treasurer clicks **Waive** and enters "Financial hardship - board approved" as the reason.
 
 ### Phase 4: Monitoring (Throughout the Year)
@@ -3349,7 +3347,7 @@ The Treasurer regularly:
 | "I submitted a request but no one received the approval notification" | Only **Email** approver steps send anything. Position, Permission and Specific member steps notify nobody — the request appears on **Finance > Approvals** for the approvers the step names. If the department expects an email, use an Email step, and check that email sending is set up.                                                                     |
 | "Insufficient available budget"                                       | The approval, payment or check would take the budget's spent plus encumbered past its amount budgeted, and the cap has no override. Raise the budget amount, or cancel or deny other requests against it.                                                                                                                                                       |
 | "Cannot edit my purchase request"                                     | Purchase requests can only be edited in **Draft** or **Submitted** status. Once in Pending Approval or later, they cannot be modified. Cancel and re-create if changes are needed.                                                                                                                                                                              |
-| "Dues show as Overdue immediately"                                    | Check the schedule's **due date**. Dues with nothing paid turn Overdue on the due date itself; the **Grace period (days)** only delays the late fee. If the due date had passed when you generated them, edit the schedule's due date before generating.                                                                                                        |
+| "Dues show as Overdue immediately"                                    | Check the schedule's **due date**. Dues with nothing paid turn Overdue the day after the due date; the **Grace period (days)** only delays the late fee. If the due date had passed when you generated them, edit the schedule's due date before generating.                                                                                                    |
 | "QuickBooks export is missing some transactions"                      | The export only includes Purchase Requests with Paid status, Check Requests with Issued status, and Expense Reports with Paid status within the selected date range. Verify the transactions have reached the correct terminal status. Also check that account mappings are configured for all categories.                                                      |
 | "Approval chain not matching the expected chain"                      | The most specific match wins -- see [Chain Resolution](#chain-resolution-specificity) for the scoring rules. Start a request with that amount and budget line and read **Who will approve this** on its form; nothing is sent until it is submitted.                                                                                                            |
 | "Cannot void an issued check"                                         | Voiding is only permitted for checks with **Issued** status. If the check has already been voided, it cannot be voided again. A cash advance with an expense report or a returned-cash entry recorded against it cannot be voided either.                                                                                                                       |

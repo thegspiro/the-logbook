@@ -20,6 +20,12 @@ async def test_marks_overdue_and_returns_count():
 
     async def cap(statement, *a, **k):
         captured.append(statement)
+        if len(captured) == 1:
+            # The task first reads each department's zone: a due day ends at
+            # that department's midnight (FIN2-6).
+            departments = MagicMock()
+            departments.all.return_value = [("org-1", "America/New_York")]
+            return departments
         return MagicMock(spec=CursorResult, rowcount=3)
 
     db = MagicMock()
@@ -32,7 +38,7 @@ async def test_marks_overdue_and_returns_count():
     db.commit.assert_awaited_once()
 
     sql = str(
-        captured[0].compile(
+        captured[1].compile(
             dialect=mysql.dialect(), compile_kwargs={"literal_binds": True}
         )
     ).lower()
@@ -40,11 +46,14 @@ async def test_marks_overdue_and_returns_count():
     assert "overdue" in sql  # the value being set
     assert "pending" in sql  # only fully-unpaid records transition
     assert "amount_paid < member_dues.amount_due" in sql  # unpaid balance
+    assert "member_dues.organization_id = 'org-1'" in sql
 
 
 async def test_zero_when_nothing_overdue():
+    departments = MagicMock()
+    departments.all.return_value = []
     db = MagicMock()
-    db.execute = AsyncMock(return_value=MagicMock(spec=CursorResult, rowcount=0))
+    db.execute = AsyncMock(return_value=departments)
     db.commit = AsyncMock()
 
     out = await run_mark_overdue_dues(db)

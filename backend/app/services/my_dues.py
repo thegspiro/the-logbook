@@ -83,7 +83,7 @@ async def list_my_dues(db: AsyncSession, org_id: str, user_id: str) -> list[dict
     rows = []
     for dues, schedule in result.all():
         status = effective_dues_status(
-            dues.status, dues.due_date, dues.amount_paid, dues.amount_due, now
+            dues.status, dues.due_date, dues.amount_paid, dues.amount_due, now, tz
         )
         owing = status in OWING_STATUSES
         balance = (

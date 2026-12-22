@@ -167,21 +167,34 @@ class TestWhichReminder:
         return SimpleNamespace(**values)
 
     def test_due_within_a_week_is_coming_due(self):
-        assert reminder_kind(self._dues(5), NOW) == DUE_SOON
-        assert reminder_kind(self._dues(10), NOW) is None
+        assert reminder_kind(self._dues(5), NOW, ZoneInfo("UTC")) == DUE_SOON
+        assert reminder_kind(self._dues(10), NOW, ZoneInfo("UTC")) is None
 
     def test_recently_overdue_is_overdue_and_long_overdue_is_not_announced(self):
-        assert reminder_kind(self._dues(-3), NOW) == OVERDUE
-        assert reminder_kind(self._dues(-90), NOW) is None
+        assert reminder_kind(self._dues(-3), NOW, ZoneInfo("UTC")) == OVERDUE
+        assert reminder_kind(self._dues(-90), NOW, ZoneInfo("UTC")) is None
 
     def test_a_sent_reminder_is_not_sent_again(self):
-        assert reminder_kind(self._dues(5, due_reminder_sent_at=NOW), NOW) is None
-        assert reminder_kind(self._dues(-3, overdue_reminder_sent_at=NOW), NOW) is None
+        assert (
+            reminder_kind(self._dues(5, due_reminder_sent_at=NOW), NOW, ZoneInfo("UTC"))
+            is None
+        )
+        assert (
+            reminder_kind(
+                self._dues(-3, overdue_reminder_sent_at=NOW), NOW, ZoneInfo("UTC")
+            )
+            is None
+        )
 
     def test_settled_dues_are_not_chased(self):
-        assert reminder_kind(self._dues(-3, status=DuesStatus.WAIVED), NOW) is None
+        assert (
+            reminder_kind(
+                self._dues(-3, status=DuesStatus.WAIVED), NOW, ZoneInfo("UTC")
+            )
+            is None
+        )
         paid = self._dues(-3, status=DuesStatus.PARTIAL, amount_paid=Decimal("100"))
-        assert reminder_kind(paid, NOW) is None
+        assert reminder_kind(paid, NOW, ZoneInfo("UTC")) is None
 
     def test_the_kind_is_optional_and_on_by_default(self):
         policy = EMAIL_POLICIES[EmailKind.DUES_REMINDERS]

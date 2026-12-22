@@ -41,6 +41,7 @@ import html
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from typing import Optional
+from zoneinfo import ZoneInfo
 
 from loguru import logger
 from sqlalchemy import or_, select
@@ -83,21 +84,26 @@ def _subject_safe(text: str) -> str:
     return " ".join((text or "").split())
 
 
-def reminder_kind(dues: MemberDues, now: datetime) -> Optional[str]:
+def reminder_kind(dues: MemberDues, now: datetime, tz: ZoneInfo) -> Optional[str]:
     """Which reminder ``dues`` is due, if any, at ``now``.
 
     The rule the query below narrows to, stated once in Python so a test can
-    pin it and the loop can re-check a row it already loaded.
+    pin it and the loop can re-check a row it already loaded. Dues are overdue
+    once their due day has ended (``dues_overdue_from``), so the overdue email
+    goes out the day after the due date, never on it.
     """
+    from app.services.finance_service import dues_overdue_from
+
     if dues.status not in OWING_STATUSES or dues.amount_paid >= dues.amount_due:
         return None
     due = _aware(dues.due_date)
-    if due >= now:
+    overdue_from = dues_overdue_from(now, tz)
+    if due >= overdue_from:
         if due <= now + timedelta(days=DUE_SOON_DAYS) and not dues.due_reminder_sent_at:
             return DUE_SOON
         return None
     if (
-        due >= now - timedelta(days=OVERDUE_WINDOW_DAYS)
+        due >= overdue_from - timedelta(days=OVERDUE_WINDOW_DAYS)
         and not dues.overdue_reminder_sent_at
     ):
         return OVERDUE
@@ -181,8 +187,12 @@ async def send_dues_reminders(
     db: AsyncSession, org: Organization, now: Optional[datetime] = None
 ) -> int:
     """Send this department's due dues reminders. Returns how many went out."""
+    from app.services.finance_service import dues_overdue_from
+
     now = now or datetime.now(timezone.utc)
     org_id = str(org.id)
+    tz = scheduling_timezone(org)
+    overdue_from = dues_overdue_from(now, tz)
     result = await db.execute(
         select(MemberDues, DuesSchedule, User)
         .join(DuesSchedule, DuesSchedule.id == MemberDues.dues_schedule_id)
@@ -196,12 +206,15 @@ async def send_dues_reminders(
             MemberDues.amount_paid < MemberDues.amount_due,
             or_(
                 # Coming due within the window, not yet reminded.
-                (MemberDues.due_date >= now)
+                (MemberDues.due_date >= overdue_from)
                 & (MemberDues.due_date <= now + timedelta(days=DUE_SOON_DAYS))
                 & MemberDues.due_reminder_sent_at.is_(None),
                 # Overdue within the window, not yet reminded.
-                (MemberDues.due_date < now)
-                & (MemberDues.due_date >= now - timedelta(days=OVERDUE_WINDOW_DAYS))
+                (MemberDues.due_date < overdue_from)
+                & (
+                    MemberDues.due_date
+                    >= overdue_from - timedelta(days=OVERDUE_WINDOW_DAYS)
+                )
                 & MemberDues.overdue_reminder_sent_at.is_(None),
             ),
         )
@@ -215,7 +228,7 @@ async def send_dues_reminders(
     required = department_required_kinds(org)
     sent_count = 0
     for dues, schedule, member in rows:
-        kind = reminder_kind(dues, now)
+        kind = reminder_kind(dues, now, tz)
         if kind is None:
             continue
         receives = bool(member.email) and member_receives_email(

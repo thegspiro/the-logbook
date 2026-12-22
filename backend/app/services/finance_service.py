@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from typing import Any, NoReturn, Optional, Union
+from zoneinfo import ZoneInfo
 
 from loguru import logger
 from sqlalchemy import (
@@ -220,6 +221,7 @@ from app.utils.org_locks import QUICKBOOKS_EXPORT, lock_organization_scope
 from app.utils.org_scoping import assert_in_org
 from app.utils.org_timezone import (
     local_date,
+    local_day_start_utc,
     resolve_org_today,
     resolve_scheduling_timezone,
 )
@@ -492,20 +494,31 @@ class ApprovalTokenNotValidError(ValueError):
 # status goes through these instead of the bare column, so the dues screen,
 # its summary and the task cannot disagree about the same record. A partially
 # paid record stays PARTIAL by design: its payment information is not lost.
-def dues_past_due_unpaid_clause(now: datetime) -> ColumnElement[bool]:
+def dues_overdue_from(now: datetime, tz: ZoneInfo) -> datetime:
+    """Dues due before this instant are past due at ``now``.
+
+    Owner decision 2026-12-16 (FIN2-6): dues become overdue once their due
+    day has ended, so a member may still pay on the due date. The due date is
+    stored as the start of the due day on the department's calendar, so a
+    record is past due when it falls before the start of today there.
+    """
+    return local_day_start_utc(local_date(now, tz), tz)
+
+
+def dues_past_due_unpaid_clause(now: datetime, tz: ZoneInfo) -> ColumnElement[bool]:
     """SQL form: a stored-PENDING record that is in fact overdue at ``now``."""
     return and_(
         MemberDues.status == DuesStatus.PENDING,
-        MemberDues.due_date < now,
+        MemberDues.due_date < dues_overdue_from(now, tz),
         MemberDues.amount_paid < MemberDues.amount_due,
     )
 
 
-def dues_overdue_clause(now: datetime) -> ColumnElement[bool]:
+def dues_overdue_clause(now: datetime, tz: ZoneInfo) -> ColumnElement[bool]:
     """SQL form: every record whose effective status is OVERDUE at ``now``."""
     return or_(
         MemberDues.status == DuesStatus.OVERDUE,
-        dues_past_due_unpaid_clause(now),
+        dues_past_due_unpaid_clause(now, tz),
     )
 
 
@@ -544,6 +557,7 @@ def effective_dues_status(
     amount_paid: Decimal,
     amount_due: Decimal,
     now: datetime,
+    tz: ZoneInfo,
 ) -> DuesStatus:
     """Python form of the same rule, for a row already loaded."""
     stored = DuesStatus(status)
@@ -552,14 +566,14 @@ def effective_dues_status(
         and due_date is not None
         # MySQL DATETIME comes back naive; the column is written as UTC.
         and (due_date if due_date.tzinfo else due_date.replace(tzinfo=timezone.utc))
-        < now
+        < dues_overdue_from(now, tz)
         and amount_paid < amount_due
     ):
         return DuesStatus.OVERDUE
     return stored
 
 
-def _apply_payment_totals(dues: MemberDues) -> None:
+def _apply_payment_totals(dues: MemberDues, tz: ZoneInfo) -> None:
     """Re-derive the aggregate columns on ``dues`` from its payment ledger.
 
     The columns on ``MemberDues`` are a cache of the ledger, not an independent
@@ -601,6 +615,7 @@ def _apply_payment_totals(dues: MemberDues) -> None:
             dues.amount_paid,
             dues.amount_due,
             datetime.now(timezone.utc),
+            tz,
         )
 
 
@@ -9863,12 +9878,13 @@ class FinanceService:
         if user_id:
             query = query.where(MemberDues.user_id == user_id)
         now = datetime.now(timezone.utc)
+        tz = await resolve_scheduling_timezone(self.db, org_id)
         if status == DuesStatus.OVERDUE:
-            query = query.where(dues_overdue_clause(now))
+            query = query.where(dues_overdue_clause(now, tz))
         elif status == DuesStatus.PENDING:
             query = query.where(
                 MemberDues.status == DuesStatus.PENDING,
-                ~dues_past_due_unpaid_clause(now),
+                ~dues_past_due_unpaid_clause(now, tz),
             )
         elif status:
             query = query.where(MemberDues.status == status)
@@ -9885,7 +9901,12 @@ class FinanceService:
                 for column in MemberDues.__table__.columns
             }
             data["status"] = effective_dues_status(
-                dues.status, dues.due_date, dues.amount_paid, dues.amount_due, now
+                dues.status,
+                dues.due_date,
+                dues.amount_paid,
+                dues.amount_due,
+                now,
+                tz,
             )
             name = format_display_name(first_name, last_name, preferred_name)
             data["member_name"] = name or username or None
@@ -10007,7 +10028,9 @@ class FinanceService:
             )
             dues.payments.append(payment)
 
-            _apply_payment_totals(dues)
+            _apply_payment_totals(
+                dues, await resolve_scheduling_timezone(self.db, org_id)
+            )
 
         if excess:
             await self._record_dues_excess_as_donation(
@@ -10211,7 +10234,7 @@ class FinanceService:
 
         # The ledger decides what the record becomes — PENDING when nothing was
         # ever paid, PARTIAL or PAID when something was. Nothing to guess.
-        _apply_payment_totals(dues)
+        _apply_payment_totals(dues, await resolve_scheduling_timezone(self.db, org_id))
 
         await self.db.flush()
         await self.db.refresh(dues, ["updated_at"])
@@ -10227,6 +10250,7 @@ class FinanceService:
         all_dues = list(result.scalars().all())
 
         now = datetime.now(timezone.utc)
+        tz = await resolve_scheduling_timezone(self.db, org_id)
         total_expected = sum((d.amount_due for d in all_dues), Decimal("0.00"))
         total_collected = sum((d.amount_paid for d in all_dues), Decimal("0.00"))
         total_waived = sum(
@@ -10250,7 +10274,7 @@ class FinanceService:
                     d.user_id
                     for d in all_dues
                     if effective_dues_status(
-                        d.status, d.due_date, d.amount_paid, d.amount_due, now
+                        d.status, d.due_date, d.amount_paid, d.amount_due, now, tz
                     )
                     == DuesStatus.OVERDUE
                 }

@@ -188,7 +188,9 @@ class DashboardWidgetService:
         overdue = await self.db.scalar(
             select(func.count(MemberDues.id)).where(
                 MemberDues.organization_id == organization_id,
-                dues_overdue_clause(now),
+                dues_overdue_clause(
+                    now, await resolve_scheduling_timezone(self.db, organization_id)
+                ),
             )
         )
         budget = (

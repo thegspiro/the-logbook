@@ -8788,18 +8788,34 @@ async def run_mark_overdue_dues(db: AsyncSession) -> Dict[str, Any]:
     from sqlalchemy import update as sa_update
 
     from app.models.finance import DuesStatus, MemberDues
+    from app.models.user import Organization
     from app.services.finance_service import dues_past_due_unpaid_clause
+    from app.utils.org_timezone import timezone_named
 
     now = datetime.now(dt_timezone.utc)
-    # The same predicate the dues list and summary report through, so what
-    # this persists is exactly what those screens already showed.
-    result = await db.execute(
-        sa_update(MemberDues)
-        .where(dues_past_due_unpaid_clause(now))
-        .values(status=DuesStatus.OVERDUE)
-    )
+    # A due day ends at each department's own midnight, so the update runs
+    # once per department with that department's zone.
+    orgs = (
+        await db.execute(
+            select(Organization.id, Organization.timezone).where(
+                Organization.id.in_(select(MemberDues.organization_id).distinct())
+            )
+        )
+    ).all()
+    count = 0
+    for org_id, tz_name in orgs:
+        # The same predicate the dues list and summary report through, so what
+        # this persists is exactly what those screens already showed.
+        result = await db.execute(
+            sa_update(MemberDues)
+            .where(
+                MemberDues.organization_id == org_id,
+                dues_past_due_unpaid_clause(now, timezone_named(tz_name)),
+            )
+            .values(status=DuesStatus.OVERDUE)
+        )
+        count += rows_affected(result) or 0
     await db.commit()
-    count = rows_affected(result) or 0
     if count:
         logger.info("Marked {} dues record(s) overdue", count)
     return {"task": "mark_overdue_dues", "marked_overdue": count}
