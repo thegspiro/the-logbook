@@ -37,6 +37,18 @@ from app.models.event import (
     RSVPStatus,
 )
 from app.models.event_request import EventRequest, EventRequestStatus
+from app.models.finance import (
+    BudgetAmendment,
+    BudgetAmendmentStatus,
+    BudgetRequest,
+    BudgetRequestStatus,
+    CheckRequest,
+    CheckRequestStatus,
+    ExpenseReport,
+    ExpenseReportStatus,
+    PurchaseRequest,
+    PurchaseRequestStatus,
+)
 from app.models.inventory import (
     MEDICAL_ITEM_TYPES,
     EquipmentRequest,
@@ -47,6 +59,10 @@ from app.models.inventory import (
 )
 from app.models.medical_screening import ScreeningRecord, ScreeningStatus
 from app.models.membership_pipeline import ProspectiveMember, ProspectStatus
+from app.models.reimbursement_request import (
+    ReimbursementRequest,
+    ReimbursementRequestStatus,
+)
 from app.models.skills_testing import (
     SkillTemplate,
     SkillTest,
@@ -96,6 +112,7 @@ from app.schemas.medical_screening import ComplianceRosterRow
 from app.services.event_attendance_petition_service import (
     pending_petition_criteria,
 )
+from app.services.finance_service import FinanceService
 from app.services.inventory_service import InventoryService
 from app.services.medical_screening_service import MedicalScreeningService
 from app.services.organization_service import OrganizationService
@@ -2211,6 +2228,246 @@ async def _storefront_attention(ctx: MetricContext) -> list[AdminAttentionItem]:
     return items
 
 
+# ── Finance ─────────────────────────────────────────────────────────────────
+
+
+async def _finance_budget_summary(ctx: MetricContext) -> Optional[tuple[str, dict]]:
+    """The active fiscal year's name and totals, or None when no year is active.
+
+    The same figures the finance dashboard's Budget Health card reads, so the
+    header and the card beneath it cannot disagree.
+    """
+    service = FinanceService(ctx.db)
+    fiscal_year = await service.get_active_fiscal_year(ctx.organization_id)
+    if fiscal_year is None:
+        return None
+    totals = await service.get_budget_summary(ctx.organization_id, fiscal_year.id)
+    return fiscal_year.name, totals
+
+
+async def _finance_budget_metric(
+    ctx: MetricContext, field_name: str, describe: Callable[[dict], str]
+) -> tuple[str, str]:
+    summary = await _finance_budget_summary(ctx)
+    if summary is None:
+        return _fmt_money(0), "no active fiscal year"
+    name, totals = summary
+    return _fmt_money(totals.get(field_name)), f"{name} · {describe(totals)}"
+
+
+async def _finance_total_budgeted(ctx: MetricContext) -> tuple[str, str]:
+    return await _finance_budget_metric(ctx, "total_budgeted", lambda _t: "all lines")
+
+
+async def _finance_total_spent(ctx: MetricContext) -> tuple[str, str]:
+    # Spent alone, not the summary's `percent_used`, which counts what is
+    # encumbered too and would put a higher share beside this figure than it
+    # is of the budget.
+    def share(totals: dict) -> str:
+        budgeted = Decimal(totals.get("total_budgeted") or 0)
+        spent = Decimal(totals.get("total_spent") or 0)
+        pct = spent / budgeted * 100 if budgeted > 0 else Decimal(0)
+        return f"{pct:.0f}% of budgeted"
+
+    return await _finance_budget_metric(ctx, "total_spent", share)
+
+
+async def _finance_total_encumbered(ctx: MetricContext) -> tuple[str, str]:
+    return await _finance_budget_metric(
+        ctx, "total_encumbered", lambda _t: "committed, not yet spent"
+    )
+
+
+async def _finance_total_remaining(ctx: MetricContext) -> tuple[str, str]:
+    return await _finance_budget_metric(
+        ctx, "total_remaining", lambda _t: "after spending and commitments"
+    )
+
+
+#: Every request kind that waits on an approver, with the column its wait is
+#: measured from. Purchase and check requests have no submission stamp, so
+#: theirs is the day they were raised.
+_FINANCE_PENDING_KINDS = (
+    (
+        PurchaseRequest,
+        PurchaseRequest.status == PurchaseRequestStatus.PENDING_APPROVAL,
+        PurchaseRequest.created_at,
+    ),
+    (
+        ExpenseReport,
+        ExpenseReport.status == ExpenseReportStatus.PENDING_APPROVAL,
+        ExpenseReport.submitted_at,
+    ),
+    (
+        CheckRequest,
+        CheckRequest.status == CheckRequestStatus.PENDING_APPROVAL,
+        CheckRequest.created_at,
+    ),
+    (
+        ReimbursementRequest,
+        ReimbursementRequest.status == ReimbursementRequestStatus.PENDING_APPROVAL,
+        ReimbursementRequest.submitted_at,
+    ),
+)
+
+
+async def _finance_pending_requests(
+    ctx: MetricContext,
+) -> tuple[int, Optional[datetime]]:
+    """Requests awaiting approval across every kind, and the oldest one's stamp.
+
+    The same four statuses the finance dashboard counted, so the header's
+    figure is the one the treasurer already knows.
+    """
+    total = 0
+    oldest: Optional[datetime] = None
+    for model, criterion, date_column in _FINANCE_PENDING_KINDS:
+        count, first = await _count_and_oldest(
+            ctx.db,
+            model,
+            model.organization_id == ctx.organization_id,
+            criterion,
+            date_column=date_column,
+        )
+        total += count
+        first = _as_utc(first)
+        if first is not None and (oldest is None or first < oldest):
+            oldest = first
+    return total, oldest
+
+
+async def _finance_pending_approvals(ctx: MetricContext) -> tuple[str, str]:
+    total, oldest = await _finance_pending_requests(ctx)
+    age = _age_days(oldest, ctx.today, ctx.timezone_name)
+    return _fmt_int(total), _waiting_phrase(age) if total else "nothing waiting"
+
+
+async def _finance_dues_collection(ctx: MetricContext) -> tuple[str, str]:
+    dues = await FinanceService(ctx.db).get_dues_summary(ctx.organization_id)
+    overdue = int(dues.get("members_overdue") or 0)
+    return (
+        f"{float(dues.get('collection_rate') or 0):.0f}%",
+        f"{overdue} {_plural(overdue, 'member')} overdue",
+    )
+
+
+async def _finance_attention(ctx: MetricContext) -> list[AdminAttentionItem]:
+    items: list[AdminAttentionItem] = []
+
+    # Each item links to a page with its own gate, and the hub's
+    # `finance.manage` implies none of them, so an item is offered only to an
+    # officer who can open the page it sends them to.
+    if user_has_permission(ctx.user, "finance.approve"):
+        pending, oldest = await _finance_pending_requests(ctx)
+        if pending:
+            age = _age_days(oldest, ctx.today, ctx.timezone_name)
+            items.append(
+                AdminAttentionItem(
+                    key="finance_pending_approvals",
+                    title=f"{pending} {_plural(pending, 'request')} awaiting approval",
+                    detail=" · ".join(
+                        part
+                        for part in (
+                            _waiting_phrase(age),
+                            "purchases, expenses, checks and reimbursements",
+                        )
+                        if part
+                    ),
+                    action_label="Review approvals",
+                    href="/finance/approvals",
+                    severity="warning",
+                    count=pending,
+                    oldest_age_days=age,
+                )
+            )
+
+    # An amendment does not move the line's budget until a second officer
+    # confirms it, so until then the budget the department reads is wrong.
+    amendments, oldest_amendment = await _count_and_oldest(
+        ctx.db,
+        BudgetAmendment,
+        BudgetAmendment.organization_id == ctx.organization_id,
+        BudgetAmendment.status == BudgetAmendmentStatus.PENDING,
+        date_column=BudgetAmendment.created_at,
+    )
+    if amendments:
+        age = _age_days(oldest_amendment, ctx.today, ctx.timezone_name)
+        items.append(
+            AdminAttentionItem(
+                key="finance_amendments_pending",
+                title=(
+                    f"{amendments} budget {_plural(amendments, 'amendment')} "
+                    "awaiting confirmation"
+                ),
+                detail=" · ".join(
+                    part
+                    for part in (
+                        _waiting_phrase(age),
+                        "the line's budget does not change until confirmed",
+                    )
+                    if part
+                ),
+                action_label="Confirm amendments",
+                href="/finance/budget-amendments",
+                severity="warning",
+                count=amendments,
+                oldest_age_days=age,
+            )
+        )
+
+    # A submitted request for next year's money is the treasurer's decision.
+    requests, oldest_request = await _count_and_oldest(
+        ctx.db,
+        BudgetRequest,
+        BudgetRequest.organization_id == ctx.organization_id,
+        BudgetRequest.status == BudgetRequestStatus.SUBMITTED,
+        date_column=BudgetRequest.submitted_at,
+    )
+    if requests:
+        age = _age_days(oldest_request, ctx.today, ctx.timezone_name)
+        items.append(
+            AdminAttentionItem(
+                key="finance_budget_requests_submitted",
+                title=(
+                    f"{requests} budget {_plural(requests, 'request')} "
+                    "awaiting a decision"
+                ),
+                detail=" · ".join(
+                    part
+                    for part in (
+                        _waiting_phrase(age),
+                        "line owners asking for next year",
+                    )
+                    if part
+                ),
+                action_label="Review requests",
+                href="/finance/budget-requests/review",
+                severity="warning",
+                count=requests,
+                oldest_age_days=age,
+            )
+        )
+
+    # Dues past their due date with money still owed. Counted by member, as
+    # the dues page counts them, because a member is who the officer chases.
+    dues = await FinanceService(ctx.db).get_dues_summary(ctx.organization_id)
+    overdue = int(dues.get("members_overdue") or 0)
+    if overdue:
+        items.append(
+            AdminAttentionItem(
+                key="finance_dues_overdue",
+                title=f"{overdue} {_plural(overdue, 'member')} overdue on dues",
+                detail=f"{_fmt_money(dues.get('total_outstanding'))} outstanding",
+                action_label="Open dues",
+                href="/finance/dues",
+                severity="warning",
+                count=overdue,
+            )
+        )
+
+    return items
+
+
 # ── Registry ────────────────────────────────────────────────────────────────
 
 MODULE_REGISTRY: dict[str, ModuleSpec] = {
@@ -2503,6 +2760,51 @@ MODULE_REGISTRY: dict[str, ModuleSpec] = {
                 label="Active items",
                 description="Catalog products members can currently order",
                 resolve=_store_active_products,
+            ),
+        ),
+    ),
+    "finance": ModuleSpec(
+        key="finance",
+        permission="finance.manage",
+        requires_module="finance",
+        default_metrics=("total_budgeted", "total_spent", "pending_approvals"),
+        attention=_finance_attention,
+        metrics=(
+            MetricSpec(
+                key="total_budgeted",
+                label="Total budgeted",
+                description="Every budget line in the active fiscal year",
+                resolve=_finance_total_budgeted,
+            ),
+            MetricSpec(
+                key="total_spent",
+                label="Total spent",
+                description="What the active fiscal year's lines have spent",
+                resolve=_finance_total_spent,
+            ),
+            MetricSpec(
+                key="pending_approvals",
+                label="Pending approvals",
+                description="Purchase, expense, check and reimbursement requests awaiting approval",
+                resolve=_finance_pending_approvals,
+            ),
+            MetricSpec(
+                key="dues_collection",
+                label="Dues collection",
+                description="Share of dues billed that has been collected",
+                resolve=_finance_dues_collection,
+            ),
+            MetricSpec(
+                key="total_encumbered",
+                label="Encumbered",
+                description="Money committed by approved requests but not yet spent",
+                resolve=_finance_total_encumbered,
+            ),
+            MetricSpec(
+                key="total_remaining",
+                label="Remaining",
+                description="What the active fiscal year has left to spend",
+                resolve=_finance_total_remaining,
             ),
         ),
     ),
