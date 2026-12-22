@@ -838,6 +838,11 @@ The chain with the highest score wins. If no chain matches at all (or the matchi
 7. Tick **Default chain (preferred when no more specific chain matches)** if this should be the fallback for its request type.
 8. Select **Create Chain**.
 
+A chain with no name is not sent (_"Chain name is required"_). Otherwise the
+page says _"Approval chain created"_ and adds the chain to the list. The list
+is in name order; a chain just created sits at the end until the list is next
+read — when the page loads, or after any chain edit or step change.
+
 ![The New Chain form filled in with Min Amount 5000 and Max Amount 500, the note that both ends are included, and the message The minimum amount cannot be above the maximum amount; nothing is created](./images/11-29-approval-chain-range-refused.png)
 
 _(2026-12-01)_ **When the chains cannot be loaded**, the page says _"The approval chains could not be loaded, so any configured are not shown."_ with **Try again**, and **New Chain** is hidden. Before, a failed load read _"No approval chains configured"_ with **New Chain** — the same as a department with none — which invited a second default chain beside the real ones. If you set up a chain because the page looked empty, check you do not now have two defaults for one request type.
@@ -873,9 +878,11 @@ Expand a chain and select **Add step**. The **Add step** dialog asks for:
 | **Allow self-approval by email** | Email approvers only | Lets that address approve through the emailed link even when it is the requester's own email                                                                                                             |
 | **Auto-approve under ($)**       | Approval steps       | _"A request for less than this amount is approved at this step automatically when it is submitted."_ Leave blank to always require approval                                                              |
 
-Select **Add step**. A new step goes to the end of the chain; use the arrow
-buttons beside it to **Move up** or **Move down**, the pencil to **Edit step**
-(then **Save step**), and the trash icon to **Delete step**.
+Select **Add step** (_"Step added"_). A new step goes to the end of the chain;
+use the arrow buttons beside it to **Move up** or **Move down**, the pencil to
+**Edit step** (then **Save step**), and the trash icon to **Delete step**. A
+step added applies only to requests submitted after it; editing, moving or
+deleting one also affects requests already waiting on the chain.
 
 > **Check it yourself (FIN2-34, FIN2-36):** deleting or moving a step renumbers
 > the others one at a time. If that fails part-way, two steps can end up with
@@ -1331,19 +1338,26 @@ Expense report numbers are made automatically in the form **ER-YYYY-0001**, wher
 | **Title**       | Yes      | Brief description of the expenses (e.g., "March Training Conference") (max 300 characters) |
 | **Fiscal Year** | Yes      | The fiscal year these expenses fall within                                                 |
 | **Description** | No       | Detailed explanation of the expenses                                                       |
-| **Notes**       | No       | Additional notes for approvers                                                             |
+
+The **Fiscal Year** starts on the active year. While you hold a cash advance
+not yet accounted for, **Accounts for a cash advance** appears as well; see
+[Accounting for an Advance](#accounting-for-an-advance-members).
 
 4. Add **line items** for each expense (can be added during creation or separately while in Draft status):
 
-| Field               | Required | Description                                                                                          |
-| ------------------- | -------- | ---------------------------------------------------------------------------------------------------- |
-| **Description**     | Yes      | What the expense was for (max 500 characters)                                                        |
-| **Amount**          | Yes      | Dollar amount of the expense (must be greater than zero)                                             |
-| **Date Incurred**   | Yes      | When the expense occurred                                                                            |
-| **Expense Type**    | Yes      | Category of expense (default: General; see table below)                                              |
-| **Budget**          | No       | Which budget to charge this line item against                                                        |
-| **Paid from grant** | No       | An open grant and its line, in place of **Budget** — see [Paying From a Grant](#paying-from-a-grant) |
-| **Merchant**        | No       | Where the purchase was made                                                                          |
+| Field               | Required | Description                                                                                               |
+| ------------------- | -------- | --------------------------------------------------------------------------------------------------------- |
+| **Description**     | Yes      | What the expense was for (max 500 characters)                                                             |
+| **Amount**          | Yes      | Dollar amount of the expense (must be greater than zero)                                                  |
+| **Date**            | Yes      | When the expense occurred                                                                                 |
+| **Type**            | Yes      | The expense type (default: General; see [Expense Types](#expense-types))                                  |
+| **Merchant**        | No       | Where the purchase was made                                                                               |
+| **Paid from grant** | No       | An open grant and its line, in place of **Budget line** — see [Paying From a Grant](#paying-from-a-grant) |
+| **Budget line**     | No       | Which budget line to charge; approving the report commits the amount there                                |
+
+A department with restricted funds also shows **Restricted fund** on each line.
+A **Mileage** line with trips has no **Amount** or **Date** of its own; see
+[Claiming mileage with a trip log](#claiming-mileage-with-a-trip-log).
 
 5. Select **Save draft**. The report is saved as a **Draft** and opens on its detail page. The total amount is automatically calculated as the sum of all line items.
 6. **Attach a receipt to every line.** In the **Receipt** column, select **Attach receipt** on each line and choose the file — a PDF or a photo (JPEG, PNG, GIF, WebP or an iPhone's HEIC, up to 20 MB). A HEIC is kept as a JPEG named `.jpg`, and every photo is kept without its hidden location details _(2026-12-09)_; see [Location in the Photos You Upload](./17-privacy-data-rights.md#location-in-the-photos-you-upload). **Replace** attaches a different file; the earlier one stays on record. One receipt can cover several lines: upload it once, then on each other line pick it from **Use the receipt from…** (a hotel folio for the room and the parking, say). On a draft, **Remove from this line** takes it off one line and leaves the others.
@@ -1403,7 +1417,7 @@ that check.
 
 ### Submitting an Expense Report
 
-Only **Draft** reports can be submitted. The total must be more than zero (at least one line with an amount), and **every line must have a receipt** — otherwise it is refused, naming the lines missing one. A member can still replace a receipt while the report is only submitted; once it is in approval, only the finance office can, and a replaced receipt stays on record. The approval chain is chosen by the request type, the total and the budget category of its lines.
+Only **Draft** reports can be submitted. The total must be more than zero (at least one line with an amount), and **every line must have a receipt** (a mileage line's trip log stands in for one) — otherwise it is refused, naming the lines missing one. Submitting moves the report straight to **Pending Approval** (or to **Approved**, when every step of its chain approves it automatically at that amount), so from then on only the finance office can replace a receipt, and a replaced receipt stays on record. The approval chain is chosen by the request type and the report's total; unlike a purchase request, the budget lines its lines charge do not choose it, since one report can charge several.
 
 ### Tracking and Payment
 

@@ -17649,3 +17649,200 @@ are not checked, and its Edge Cases said deleting a year with requests is
 refused when no year can be deleted at all; both were corrected with this
 short. Narration scored 1.00 on all five lines; the short runs 35 seconds
 with the end card.]**
+
+---
+
+## SHORT 8IS: Creating an Approval Chain
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (the handbook's "Creating an Approval Chain",
+"Chain Fields" and "Adding Steps to a Chain", Finance)
+**Audience:** Treasurers and approvals administrators
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, **Finance › Settings › Approval Chains**. The
+department's default purchase chain, **Everyday Purchase Approval**, is
+listed. Tap **New Chain**; the **New Approval Chain** form opens.]**
+
+> "Large purchases can go to the Chief. On the Approval Chains page in the
+> finance settings, the Treasurer taps New Chain."
+
+**[0:07 — SCREEN: **Name \*** typed as Large Purchase Approval;
+**Description** "Purchases of $2,500 or more go to the Chief."; **Applies To
+\*** stays **Purchase Requests**, **Budget Category (optional)** stays **Any
+category**.]**
+
+> "Give the chain a name and a description. It applies to purchase requests,
+> from any budget category."
+
+**[0:16 — SCREEN: **Min Amount ($)** 2500; **Max Amount ($)** left blank
+("No limit"); the note "Both ends are included. An amount that fits two
+chains goes to the one with the higher minimum." **Default chain** left
+unticked.]**
+
+> "Set a minimum of $2,500, and leave the maximum blank for no limit. Both
+> ends of the range are included."
+
+**[0:24 — SCREEN: Tap **Create Chain**. The toast "Approval chain created";
+the new card reads **Large Purchase Approval**, Purchase Requests | Min:
+$2,500, 0 steps.]**
+
+> "Tap Create Chain. The new chain is listed, with its minimum, and no steps
+> yet."
+
+**[0:30 — SCREEN: Tap the card: the description and "No steps yet. Requests
+routed to this chain get no approval steps." Tap **Add step**: **Step name**
+Chief approval, **Step type** Approval, **Approver type** Position,
+**Position** Fire Chief.]**
+
+> "Open it and tap Add step. Name the step, keep it an approval step, and
+> choose the Fire Chief position."
+
+**[0:39 — SCREEN: Tap **Add step**. The toast "Step added"; step 1, **Chief
+approval**, Approval, Position: Fire Chief; the card reads 1 step.]**
+
+> "Tap Add step. From the next one submitted, purchase requests of $2,500 or
+> more wait for the Chief."
+
+**Production:** new footage, on a phone. The page is
+`ApprovalChainsSettingsPage.tsx` and the step dialog `ApprovalStepDialog`;
+the route and every chain write need **finance.configure_approvals** (the
+Treasurer's by default), not **finance.manage**. The form refuses a blank
+name ("Chain name is required") and a bad range (`chainRangeError`) with a
+toast before anything is sent; the server applies `ApprovalChainCreate`
+(minimum not above maximum) and `_validate_step_approver` (a position step
+names an existing position). `pick_approval_chain` scores a chain with an
+amount range above the department's default chain with none, so a $2,500
+purchase goes to the new chain. Dual approval is off in this department, so
+the Chief's step is the whole route; a step added applies only to requests
+submitted after it, as the chain card says.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8is-approval-chain`). The
+department already has **Everyday Purchase Approval** (default, Lieutenant
+review then Treasurer review); the new chain's name sorts after it, so the
+list keeps its order when it is re-read by name after the step is added.
+Only one step is added, on the same screen. Asserted: exactly two writes —
+`POST /finance/approval-chains` with exactly `{name, description,
+applies_to: "purchase_request", min_amount: "2500", is_default: false}` (the
+blank maximum and category are left out) and `POST
+/finance/approval-chains/{id}/steps` with exactly `{step_order: 1, name,
+step_type: "approval", approver_type: "position", approver_value:
+"fire_chief", allow_self_approval: false}`; both toasts; the card's summary
+before and after; no coverage warning on the new step; no GET is left
+unmocked. The stand-in server applies the create schemas' fields and limits,
+the range and position checks, lists chains by name and reports approver
+coverage. The handbook's "Creating an Approval Chain" did not give the
+blank-name refusal, the "Approval chain created" message or that a new chain
+sits at the end of the list until it is re-read, and "Adding Steps to a
+Chain" did not say a new step applies only to requests submitted after it;
+both were corrected with this short. Narration scored 0.95 on the first line
+and 1.00 on the other five; the short runs 50 seconds with the end card.]**
+
+---
+
+## SHORT 8IT: Creating an Expense Report
+
+**Length:** 49 seconds
+**Extracted From:** Standalone (the handbook's "Creating an Expense Report",
+"Expense Types" and "Submitting an Expense Report", Finance)
+**Audience:** Every member
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, **My Expense Reports**, empty. Tap **New Expense
+Report**.]**
+
+> "Paid for something yourself on department business? In Expense Reports,
+> tap New Expense Report."
+
+**[0:06 — SCREEN: **New Expense Report**: **Title** typed as "Fire Officer I
+course"; **Fiscal Year** already reads FY 2026 (Active).]**
+
+> "Give it a title. The fiscal year is already set to the active one."
+
+**[0:10 — SCREEN: **Add Item**; **Description** "Mileage to the course";
+**Type** set to **Mileage**; **Add a trip**: **Date**, **Miles** 46.5,
+**From** Station 1, **To** County Training Center, **Purpose** Fire Officer I
+course. The line's **Amount** and **Date** boxes give way to the trip.]**
+
+> "Tap Add Item and pick Mileage. Add a trip with its date, the miles, where
+> you drove, and why."
+
+**[0:19 — SCREEN: Under the trip, "46.5 miles: $32.55"; above it, the rate
+of $0.70 a mile and "a line with trips needs no receipt".]**
+
+> "The amount is the miles at the department's rate, and a line with trips
+> needs no receipt."
+
+**[0:24 — SCREEN: **Add Item** again: "Lunch at the course", **Amount**
+14.85, the same **Date**, **Type** changed from General to **Meals**.]**
+
+> "Add lunch as a second item, with its amount, the date, and Meals as the
+> type."
+
+**[0:30 — SCREEN: Tap **Save draft**. The toast "Expense report created";
+the report's page: **Draft**, ER-2026-0012, **Submit for Approval** greyed
+out beside "Attach a receipt to the remaining line before submitting."]**
+
+> "Then tap the Save draft button. The report opens as a Draft, with its
+> number."
+
+**[0:35 — SCREEN: The mileage line's receipt reads "Trip log: 46.5 mi at
+$0.70/mi"; on the lunch line, tap **Attach receipt** and pick the photo. The
+toast "Receipt attached".]**
+
+> "The lunch still needs its receipt. Tap Attach receipt and pick the photo."
+
+**[0:40 — SCREEN: Tap **Submit for Approval**. The toast "Expense report
+submitted for approval"; the badge reads **Pending Approval**; under
+**Approval Timeline**, "Waiting on Treasurer position." and **Treasurer
+Approval**, **Pending**.]**
+
+> "Now tap the Submit for Approval button. The report waits on the
+> Treasurer."
+
+**Production:** new footage, on a phone, as a member holding only
+**finance.request** (a baseline member grant). The pages are
+`ExpenseReportsPage.tsx`, `ExpenseReportFormPage.tsx` with its
+`MileageTripLog`, and `ExpenseReportDetailPage.tsx` with `ReceiptControl`.
+The department needs a mileage rate for the trip log
+(`finance.mileage_rate`; without one the form says so and a mileage line is
+claimed with an amount and a receipt). `FinanceService.create_expense_report`
+prices a logged line in `_price_trip_logs` (miles times the rate, half up,
+dated by its first trip, no trip after today; an unlogged line needs an amount
+and a date), and `submit_expense_report` refuses a report with a line that has
+neither a receipt nor a trip log, naming the lines. Submitting moves the
+report straight to **Pending Approval**; the chain is chosen by the total
+alone. The claim deadline is the department's (`substantiation_mode`): with
+it on, the form warns under a typed **Date** older than it, and the server
+grades the lines on the day the report is submitted.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8it-expense-report`). The
+course day is six days before the capture day and the fiscal year is the
+capture day's calendar year. The department's rate is 0.700 a mile and its
+claim deadline is set to warn at 60 days, so neither line is late and no
+warning shows; its one expense-report chain, "Expense Reports", has a single
+step, Treasurer Approval, waiting on the Treasurer position. Neither line
+names a budget line or a merchant, both optional, to keep the short under 50
+seconds. The receipt is an 8x8 grey PNG made by the capture, chosen through
+the browser's file chooser and never shown. Asserted: the active year
+preselected; the trip's **Amount** and **Date** boxes gone once a trip is
+added; "46.5 miles: $32.55" and the rate text word for word; no late warning;
+the $47.40 total; exactly three writes, in order — `POST
+/finance/expense-reports` with exactly `{title, fiscalYearId, lineItems:
+[{description, expenseType: "mileage", mileageTrips: [{tripDate,
+fromLocation, toLocation, purpose, miles: "46.5"}]}, {description, amount:
+"14.85", dateIncurred, expenseType: "meals"}]}`, the lunch line's `POST
+.../items/{id}/receipt` as one multipart `file` field carrying the PNG, and
+`POST .../submit` with no body; the toasts, the Draft and Pending Approval
+badges, the disabled-then-enabled **Submit for Approval** and the receipt
+hint word for word; no GET is left unmocked. The stand-in server applies the
+create schemas' fields and limits, the trip-log pricing, the receipt rule and
+the deadline grading. The handbook's "Creating an Expense Report" listed a
+**Notes** box the form does not have and named the line fields **Date
+Incurred**, **Expense Type** and **Budget** where the form says **Date**,
+**Type** and **Budget line**; "Submitting an Expense Report" said a member
+can replace a receipt while a report is "only submitted" (submitting goes
+straight to Pending Approval) and that the lines' budget categories choose
+the chain (the total alone does). All were corrected with this short.
+Narration scored 1.00 on all eight lines; the short runs 49 seconds with the
+end card.]**

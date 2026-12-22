@@ -4122,6 +4122,26 @@
       "heading": "## Pages"
     }
   ],
+  "8is-approval-chain": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Creating an Approval Chain"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Edge cases"
+    }
+  ],
+  "8it-expense-report": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Creating an Expense Report"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Cash advances and reimbursing a purchase"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

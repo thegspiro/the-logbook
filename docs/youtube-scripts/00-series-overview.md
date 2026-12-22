@@ -390,6 +390,8 @@ services.
 | 8ip | Tracking Fundraising Event Results                                                     | Standalone    |
 | 8iq | Editing or Retiring a Grant Opportunity                                                | Standalone    |
 | 8ir | Creating a Fiscal Year                                                                 | Standalone    |
+| 8is | Creating an Approval Chain                                                             | Standalone    |
+| 8it | Creating an Expense Report                                                             | Standalone    |
 | 15a | Your Skills Test Results Are on My Training Now                                        | Script 15     |
 | 15b | Void, Cancel, Delete — Which One?                                                      | Script 15     |
 | 15c | Deliver a Failure in Person                                                            | Script 15     |
