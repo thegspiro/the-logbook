@@ -38,6 +38,7 @@ services.
 | 17  | The Treasurer's Guide — The Department's Money, Start to Finish         | Treasurers, spending approvers         | 26–31 min   |
 | 18  | The Historian's Guide — Keeping the Department's Story                  | Historians, clearance reviewers        | 24–29 min   |
 | 23  | The Inventory Manager's Guide — Know What You Own, and Where It Is      | Inventory managers, supply officers    | 19–23 min   |
+| 24  | The Membership Coordinator's Guide — From Application to Voted In       | Membership coordinators, officers      | 4.5 min     |
 
 > **Scripts 5 and 16 are one guide in two parts.** They were a single 26-minute
 > video; it was the longest thing in the series aimed at somebody with a job to do
@@ -67,6 +68,10 @@ services.
 > (13–15). Issuing gear to members is the Quartermaster's guide, Script 22. No
 > Inventory Manager position comes with the application, so the demo department
 > needs one created first.
+
+> **Script 24 is one video, not a series.** It follows one applicant from the
+> public interest form through every stage of a pipeline to the membership vote
+> and her new member record, so a coordinator sees how the stages connect.
 
 ### Feature Deep Dives (Medium/Short-Form, focused on one subsystem)
 

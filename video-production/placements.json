@@ -3655,5 +3655,19 @@
       "file": "wiki/Module-Skills-Testing.md",
       "heading": "## Where to find it"
     }
+  ],
+  "24-membership-01-journey": [
+    {
+      "file": "docs/training/15-prospective-members.md",
+      "heading": "## Pipeline Overview"
+    },
+    {
+      "file": "docs/training/15-prospective-members.md",
+      "heading": "## Realistic Example: New Firefighter Application"
+    },
+    {
+      "file": "wiki/Module-Prospective-Members.md",
+      "heading": "## Working the pipeline"
+    }
   ]
 }

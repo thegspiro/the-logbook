@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-378 videos, 10 with a link.
+379 videos, 10 with a link.
 
 ## Generated so far
 
@@ -408,6 +408,7 @@ YouTube link; an empty one is still to upload.
 - [ ] `16-training-06-wrap-up.mp4`: What to Watch Next
 - [ ] `16-training-07-knowledge-tests.mp4`: Online Knowledge Tests
 - [ ] `16-training-08-test-records.mp4`: Test Records
+- [ ] `24-membership-01-journey.mp4`: From Application to Voted In
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
@@ -1570,3 +1571,10 @@ YouTube link; an empty one is still to upload.
 - `16-training-08-test-records.mp4`: Test Records
   - Placed in [Module-Skills-Testing.md](../wiki/Module-Skills-Testing.md) › Where to find it
   - Placed in [09-skills-testing.md](../docs/training/09-skills-testing.md) › Test History
+
+## Membership Coordinator Guide (`24-membership-coordinator-guide.md`)
+
+- `24-membership-01-journey.mp4`: From Application to Voted In
+  - Placed in [15-prospective-members.md](../docs/training/15-prospective-members.md) › Pipeline Overview
+  - Placed in [15-prospective-members.md](../docs/training/15-prospective-members.md) › Realistic Example: New Firefighter Application
+  - Placed in [Module-Prospective-Members.md](../wiki/Module-Prospective-Members.md) › Working the pipeline

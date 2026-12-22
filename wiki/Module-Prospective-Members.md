@@ -306,6 +306,9 @@ way is purged after that setting's grace period like any other.
 <!-- video: 04-chief-14-pipeline.mp4 -->
 <!-- /video -->
 
+<!-- video: 24-membership-01-journey.mp4 -->
+<!-- /video -->
+
 ### Bringing applicants in
 
 - **Add Applicant** on `/prospective-members`.
