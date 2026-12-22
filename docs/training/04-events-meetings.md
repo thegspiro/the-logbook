@@ -1056,10 +1056,9 @@ _(2026-12-22)_ Times that are not on the event's day, or that run longer than th
 event did, are asked about before they save. This covers **Edit Times**, **Add a
 member** and approving an attendance request. **Save these times** keeps them;
 **Change the times** goes back to what you typed.
-_(2026-12-01)_ If the member is added but their times are refused, the form
-shows why and the attendance list now shows the member as **Going**, so try
-the times again against what is there. Before, the list was not refreshed and
-the member seemed to be missing.
+_(2026-12-22)_ The member and their times are saved together. If the times are
+refused, or you choose **Change the times**, nothing is recorded and the member
+is not added.
 
 **Reminders after a reschedule.** Changing an event's start time, on one event or
 a whole series, lets its reminders go out again for the new time. Any other edit

@@ -4,10 +4,9 @@
  * Workflow review W80-8 (owner decision 2026-11-08): once the window closed,
  * an officer's only ways to put a named member on a past drill were adding the
  * whole roster as Going and trimming it, or waiting for the member's own "I
- * was there" request. This adds the member and records when they were there,
- * the same two writes the Edit Times dialog makes for someone never checked in
- * (add as Going, then the time correction), so the result appears on the
- * attendance list and the approval page like any other correction.
+ * was there" request. This adds the member and records when they were there in
+ * one write, so the result appears on the attendance list and the approval page
+ * like any other correction, and nothing is saved until the times are.
  */
 import React, { useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
@@ -79,20 +78,17 @@ const EventLateAttendeeForm: React.FC<EventLateAttendeeFormProps> = ({
     }
     setBusy(true);
     setError(null);
-    let added = false;
     try {
-      await eventService.addAttendee(eventId, { user_id: userId, status: 'going', checked_in: false });
-      added = true;
       const outcome = await saveCorrection((confirmed) =>
         eventService.overrideAttendance(eventId, userId, {
           override_check_in_at: arrivedAt,
           override_check_out_at: leftAt,
+          add_member: true,
           ...(confirmed ? { confirm_outside_event: true } : {}),
         })
       );
       if (outcome === null) {
-        setError('No times were recorded. The member is on the list as Going; change the times and record them again.');
-        onRecorded();
+        setError('Nothing was recorded. Change the times and record them again.');
         return;
       }
       const name = members.find((m) => m.id === userId);
@@ -101,9 +97,6 @@ const EventLateAttendeeForm: React.FC<EventLateAttendeeFormProps> = ({
       onRecorded();
     } catch (err) {
       setError(getErrorDetail(err) || 'Failed to record the member');
-      // The member is already on the list as Going; show them, so the times
-      // can be retried against what is really there.
-      if (added) onRecorded();
     } finally {
       setBusy(false);
     }

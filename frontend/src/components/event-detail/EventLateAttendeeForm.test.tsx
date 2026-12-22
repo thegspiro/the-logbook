@@ -1,19 +1,16 @@
 /**
  * Recording one member on an event whose check-in has closed (workflow review
- * W80-8). The form adds the member and records their times, the two writes the
- * Edit Times dialog makes for someone never checked in.
+ * W80-8). The form adds the member and records their times in one write.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../test/utils';
 
-const mockAdd = vi.fn();
 const mockOverride = vi.fn();
 
 vi.mock('../../services/api', () => ({
   eventService: {
-    addAttendee: (...args: unknown[]) => mockAdd(...args) as unknown,
     overrideAttendance: (...args: unknown[]) => mockOverride(...args) as unknown,
   },
 }));
@@ -47,13 +44,11 @@ const openForm = () => {
 
 describe('EventLateAttendeeForm', () => {
   beforeEach(() => {
-    mockAdd.mockReset();
     mockOverride.mockReset();
-    mockAdd.mockResolvedValue({});
     mockOverride.mockResolvedValue({});
   });
 
-  it('adds the member, then records the event’s times for them', async () => {
+  it('adds the member with the event’s times in one write', async () => {
     const user = userEvent.setup();
     const onRecorded = openForm();
 
@@ -61,12 +56,11 @@ describe('EventLateAttendeeForm', () => {
     await user.click(screen.getByRole('button', { name: 'Record attendance' }));
 
     await waitFor(() => expect(onRecorded).toHaveBeenCalledTimes(1));
-    expect(mockAdd).toHaveBeenCalledWith('evt-1', { user_id: 'u-blair', status: 'going', checked_in: false });
     expect(mockOverride).toHaveBeenCalledWith('evt-1', 'u-blair', {
       override_check_in_at: '2026-11-08T01:00:00.000Z',
       override_check_out_at: '2026-11-08T03:00:00.000Z',
+      add_member: true,
     });
-    expect(mockAdd.mock.invocationCallOrder[0]).toBeLessThan(mockOverride.mock.invocationCallOrder[0] ?? 0);
   });
 
   it('asks for the member before writing anything', async () => {
@@ -76,7 +70,7 @@ describe('EventLateAttendeeForm', () => {
     await user.click(screen.getByRole('button', { name: 'Record attendance' }));
 
     expect(screen.getByRole('alert')).toHaveTextContent('Choose the member who was there.');
-    expect(mockAdd).not.toHaveBeenCalled();
+    expect(mockOverride).not.toHaveBeenCalled();
   });
 
   it('warns when the times run outside the event, without refusing them', async () => {
@@ -90,7 +84,7 @@ describe('EventLateAttendeeForm', () => {
   });
 
   it('shows the server’s refusal and keeps the choice', async () => {
-    mockAdd.mockRejectedValue({
+    mockOverride.mockRejectedValue({
       response: { status: 403, data: { detail: 'You cannot record your own attendance.' } },
     });
     const user = userEvent.setup();
@@ -101,22 +95,7 @@ describe('EventLateAttendeeForm', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('You cannot record your own attendance.');
     expect(screen.getByLabelText('Member')).toHaveValue('u-alex');
-    expect(mockOverride).not.toHaveBeenCalled();
     expect(onRecorded).not.toHaveBeenCalled();
-  });
-
-  // App review B17 pass 7: with the member added and only their times
-  // refused, the list was not refreshed, so it did not show them as Going.
-  it('refreshes the list when the member was added but their times were not', async () => {
-    mockOverride.mockRejectedValue({ response: { status: 400, data: { detail: 'Times out of range' } } });
-    const user = userEvent.setup();
-    const onRecorded = openForm();
-
-    await user.selectOptions(screen.getByLabelText('Member'), 'u-blair');
-    await user.click(screen.getByRole('button', { name: 'Record attendance' }));
-
-    expect(await screen.findByRole('alert')).toHaveTextContent('Times out of range');
-    expect(onRecorded).toHaveBeenCalledTimes(1);
   });
 
   describe('when the server says the times do not match the event', () => {
@@ -145,21 +124,21 @@ describe('EventLateAttendeeForm', () => {
       await user.click(screen.getByRole('button', { name: 'Save these times' }));
 
       await waitFor(() => expect(onRecorded).toHaveBeenCalledTimes(1));
-      expect(mockAdd).toHaveBeenCalledTimes(1);
+      expect(mockOverride).toHaveBeenCalledTimes(2);
       expect(mockOverride).toHaveBeenLastCalledWith(
         'evt-1',
         'u-blair',
-        expect.objectContaining({ confirm_outside_event: true })
+        expect.objectContaining({ add_member: true, confirm_outside_event: true })
       );
     });
 
-    it('says the member is listed without times when the officer goes back', async () => {
+    it('records nothing when the officer goes back', async () => {
       const { user, onRecorded } = await recordOddTimes();
       await user.click(screen.getByRole('button', { name: 'Change the times' }));
 
-      expect(await screen.findByRole('alert')).toHaveTextContent('No times were recorded');
+      expect(await screen.findByRole('alert')).toHaveTextContent('Nothing was recorded');
       expect(mockOverride).toHaveBeenCalledTimes(1);
-      expect(onRecorded).toHaveBeenCalledTimes(1);
+      expect(onRecorded).not.toHaveBeenCalled();
     });
   });
 });

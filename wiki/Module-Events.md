@@ -843,9 +843,9 @@ roster. The roster supports:
   (`POST /events/{id}/bulk-add-attendees`). When an add overwrites an existing
   RSVP, the audit log records `event_attendee_overwritten` (severity
   `warning`); a normal add logs `event_attendee_added` (`info`).
-  _(2026-12-01, #4845)_ After check-in closes, **Add a member** adds the
-  member and then sets their times; when only the times are refused, the
-  error is shown and the list is refreshed so the member appears as Going.
+  _(2026-12-22, EV2-83)_ After check-in closes, **Add a member** adds the
+  member and sets their times in one write (`add_member` on the override), so
+  refused times add nobody and the member's earlier answer is kept.
 - **Check In**, **Edit Times** (manager override,
   `PATCH /events/{id}/rsvps/{user_id}/override`) and **Remove**
   (`DELETE /events/{id}/rsvps/{user_id}`).

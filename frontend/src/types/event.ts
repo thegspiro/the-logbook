@@ -611,6 +611,8 @@ export interface RSVPOverride {
   override_duration_minutes?: number;
   /** The officer confirmed times off the event's day or longer than it ran. */
   confirm_outside_event?: boolean;
+  /** Add the member in the same write if they had no answer on the event. */
+  add_member?: boolean;
 }
 
 export interface RSVP {
