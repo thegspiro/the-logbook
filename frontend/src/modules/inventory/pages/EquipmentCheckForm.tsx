@@ -397,6 +397,32 @@ const CHECK_TYPE_ICONS: Partial<Record<CheckType, React.ElementType>> = {
 // Component
 // ============================================================================
 
+/**
+ * Ask again for the lines a saved seal cleared whose stock has moved since.
+ *
+ * A lot put aboard while the draft waited means the container was opened, and
+ * filing the count the seal carried would take that lot off the truck again.
+ */
+function reopenRestockedLines(
+  compartment: CheckTemplateCompartment,
+  seals: Record<string, SealState>,
+  results: Record<string, ItemResult>
+): void {
+  const seal = seals[compartment.id];
+  if (!seal?.cleared || !seal.clearedItemIds) return;
+  const moved = new Set<string>();
+  for (const item of compartment.items) {
+    const saved = results[item.id];
+    if (!saved || !seal.clearedItemIds.includes(item.id)) continue;
+    const aboard = item.checkType === 'count' ? item.quantityOnTruck : null;
+    if (!item.hasExpiration && (aboard == null || aboard === saved.quantityFound)) continue;
+    moved.add(item.id);
+    results[item.id] = { ...saved, status: 'not_checked', ...(aboard != null ? { quantityFound: aboard } : {}) };
+  }
+  if (moved.size === 0) return;
+  seals[compartment.id] = { ...seal, clearedItemIds: seal.clearedItemIds.filter((id) => !moved.has(id)) };
+}
+
 const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
   shiftId,
   template,
@@ -1043,6 +1069,9 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
           }
           setRevisionNotice({ restored: Object.keys(restoredResults).length, changed });
         }
+        for (const compartment of compartments) {
+          reopenRestockedLines(compartment, restoredSeals, restoredResults);
+        }
         setResults(restoredResults);
         if (Object.keys(restoredSeals).length > 0) setSeals(restoredSeals);
         if (parsed.overallNotes) setOverallNotes(parsed.overallNotes);
@@ -1065,7 +1094,15 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [activeItemDefinitions, activeSealDefinitions, draftIdentity, previewMode, template.contentRevision, totalItems]);
+  }, [
+    activeItemDefinitions,
+    activeSealDefinitions,
+    compartments,
+    draftIdentity,
+    previewMode,
+    template.contentRevision,
+    totalItems,
+  ]);
 
   const buildDraftContents = useCallback(
     () => ({
@@ -1526,7 +1563,8 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
       const seal = seals[compartment.id];
       const clearedIds = seal?.cleared ? seal.clearedItemIds : undefined;
       if (!clearedIds) return sealCanClear(compartment);
-      return checkableIn(compartment).filter((item) => clearedIds.includes(item.id));
+      // A lot swapped in since then brings a date, which no seal answers for.
+      return checkableIn(compartment).filter((item) => clearedIds.includes(item.id) && !item.hasExpiration);
     },
     [checkableIn, sealCanClear, seals]
   );

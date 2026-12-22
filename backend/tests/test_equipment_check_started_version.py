@@ -25,6 +25,7 @@ from app.models.training import (
     ShiftEquipmentCheckItem,
     ShiftEquipmentCheckSeal,
 )
+from app.services import equipment_check_service
 from app.services.equipment_check_service import EquipmentCheckService
 from tests.test_equipment_check_shift_attribution import TODAY, _department, _shift
 
@@ -258,6 +259,25 @@ class TestAShiftCheck:
                 },
                 allow_manage=manager,
             )
+
+        # Moved to another rig, the answers are not about the one it now runs.
+        shift = await db_session.get(Shift, shift_id)
+        shift.apparatus_id = None
+        with pytest.raises(ValueError, match="not applicable"):
+            await finish(shift_id)
+        shift.apparatus_id = dept.engine.id
+
+        # On the full apparatus list the check names its own rig, so another
+        # engine is told apart too.
+        async def another_engine(*_args):
+            return SimpleNamespace(full=object(), full_id="e-2", type_slug="engine")
+
+        with monkeypatch.context() as patched:
+            patched.setattr(
+                equipment_check_service, "resolve_apparatus_ref", another_engine
+            )
+            with pytest.raises(ValueError, match="not applicable"):
+                await finish(shift_id)
 
         done = await finish(shift_id)
         assert (done.id, done.overall_status) == (saved_id, "pass")

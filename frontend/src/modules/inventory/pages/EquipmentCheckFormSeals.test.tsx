@@ -186,6 +186,40 @@ describe('EquipmentCheckForm tamper seals', () => {
     expect(screen.getByText('Flashlight')).toBeInTheDocument();
   });
 
+  // The old count would be filed as a fresh one, and take the restock off.
+  it.each([
+    ['a dated lot', { quantityOnTruck: 6, hasExpiration: true, expirationDate: '2099-01-01' }],
+    ['an undated lot', { quantityOnTruck: 6 }],
+  ])('asks again for a cleared line that gained %s while the draft waited', async (_name, restocked) => {
+    const user = userEvent.setup();
+    const view = render();
+    await user.click(await screen.findByRole('button', { name: /Seal intact — clear 1 check/ }));
+    await waitFor(async () => {
+      const draft = await loadEquipmentCheckDraft<{ seals: Record<string, { cleared: boolean }> }>({
+        organizationId: 'org-1',
+        userId: 'user-1',
+        shiftId: 'shift-1',
+        templateId: 'tmpl-1',
+        templateRevision: '1',
+      });
+      expect(draft?.contents.seals['bag-1']?.cleared).toBe(true);
+    });
+    view.unmount();
+
+    const template = sealedTemplate();
+    const later = {
+      ...template,
+      compartments: template.compartments.map((bag) => ({
+        ...bag,
+        items: bag.items.map((line) => ({ ...line, ...restocked })),
+      })),
+    };
+    renderWithRouter(<EquipmentCheckForm shiftId="shift-1" template={later as never} />);
+
+    expect(await screen.findByDisplayValue('6')).toBeInTheDocument();
+    expect(screen.getByText('0/1')).toBeInTheDocument();
+  });
+
   // Status still comes from the number, so a carried shortfall files as a
   // failure rather than being quietly passed by the seal.
   it('files a carried shortfall as a failure, not a pass', async () => {

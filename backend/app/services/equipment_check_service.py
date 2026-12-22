@@ -62,7 +62,11 @@ from app.schemas.organization import EquipmentCheckAlertSettings
 from app.services.auto_reorder_service import AutoReorderService
 from app.services.inventory_service import InventoryService
 from app.services.position_recipients import current_holder_ids
-from app.utils.apparatus_ref import resolve_apparatus_labels, resolve_apparatus_ref
+from app.utils.apparatus_ref import (
+    ApparatusRef,
+    resolve_apparatus_labels,
+    resolve_apparatus_ref,
+)
 from app.utils.check_types import (
     COUNT,
     EXPIRY,
@@ -387,6 +391,12 @@ class EquipmentCheckService:
         if not shift.apparatus_id:
             return False
         ref = await resolve_apparatus_ref(self.db, shift.apparatus_id, organization_id)
+        return self._is_for_rig(checklist, ref)
+
+    @staticmethod
+    def _is_for_rig(
+        checklist: EquipmentCheckTemplateResponse, ref: ApparatusRef
+    ) -> bool:
         if checklist.apparatus_id:
             return ref.full is not None and checklist.apparatus_id == ref.full_id
         return bool(
@@ -396,18 +406,31 @@ class EquipmentCheckService:
     async def _part_filed_on(
         self,
         started: _StartedChecklist,
-        shift_id: str,
+        shift: Shift,
         organization_id: str,
         checked_by: Optional[str],
     ) -> bool:
         """Whether this shift holds an incomplete check on this version.
 
-        ``checked_by`` limits it to that member's own; None is a manager, who
+        Of the apparatus it runs now: answers given about one rig are not
+        finished on a shift since moved to another. ``checked_by`` limits it to that member's own; None is a manager, who
         may finish anybody's.
         """
+        checklist = started.checklist
+        ref = await resolve_apparatus_ref(self.db, shift.apparatus_id, organization_id)
+        # A check on a vehicle from the onboarding list stores no apparatus, so
+        # there only the one the checklist was written for can tell them apart.
+        written_for_a_rig = checklist.apparatus_id or checklist.apparatus_type
+        if (
+            ref.full_id is None
+            and written_for_a_rig
+            and not self._is_for_rig(checklist, ref)
+        ):
+            return False
         query = select(ShiftEquipmentCheck.id).where(
             ShiftEquipmentCheck.organization_id == organization_id,
-            ShiftEquipmentCheck.shift_id == shift_id,
+            ShiftEquipmentCheck.shift_id == shift.id,
+            ShiftEquipmentCheck.apparatus_id.is_not_distinct_from(ref.full_id),
             ShiftEquipmentCheck.template_id == started.checklist.id,
             ShiftEquipmentCheck.template_revision == started.revision,
             ShiftEquipmentCheck.overall_status == "incomplete",
@@ -2823,7 +2846,7 @@ class EquipmentCheckService:
                 # stays so if the officer has since listed other checklists.
                 if not await self._part_filed_on(
                     started,
-                    shift_id,
+                    shift,
                     organization_id,
                     None if allow_manage else checked_by,
                 ) and not await self._started_checklist_applies(
