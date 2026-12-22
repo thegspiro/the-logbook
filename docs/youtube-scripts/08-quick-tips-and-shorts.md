@@ -4938,8 +4938,7 @@ then **Add 10 requirements**; "Added 10 requirements from NFPA 1582".]**
 
 **[0:31 — SCREEN: The list now carries the new requirements, each badged
 **NFPA 1582**; **Physical examination** also **Required for duty**. Edit it:
-**Grace Period (days past expiration)** reads 0 and **Standard** reads NFPA
-1582. Type 30, **Save Changes**, "Requirement updated".]**
+**Grace Period (days past expiration)** reads 0 and **Standard** reads NFPA 1582. Type 30, **Save Changes**, "Requirement updated".]**
 
 > "Each one starts with no grace period. Edit one to allow thirty days, and
 > save."
@@ -10971,8 +10970,7 @@ attended, and the member needs the percentage of the sessions charged,
 rounded up (`_sessions_needed`). Every name is invented.
 
 **[PRODUCTION NOTE — 2026-12-19, as filmed (`8ft-attend-a-share-of-drills`).
-Filmed as planned, as a training officer, with the date fixed at September 15,
-2026. The capture asserts the whole create body `RequirementModal` sends
+Filmed as planned, as a training officer, with the date fixed at September 15, 2026. The capture asserts the whole create body `RequirementModal` sends
 (`requirement_type: "session_attendance"`, `required_attendance_pct: 60`,
 `allows_chief_override: false`, every other type's target null) and that the
 form drops **Training Type** and never shows **Required Hours**. The card is
@@ -18158,8 +18156,9 @@ schemas' limits, `assert_settleable`, the receipt and substantiation rules
 on submit, `_apply_advance`, `advance_balances` and `record_advance_return`'s
 refusals. The browser's clock runs from 10:00 on the capture day rather than
 standing still, so the toasts clear as they would. The covered line reads
-"the rest is reimbursed" even though nothing is left to reimburse here; that
-is the app's wording, kept. Narration scored 1.00 on six lines, 0.97 on the
+"the rest is reimbursed" even though nothing is left to reimburse here. The
+app has since been corrected to say the advance covers all of the report, so
+nothing is reimbursed; re-film shot 4 before publishing to match. Narration scored 1.00 on six lines, 0.97 on the
 balance line and 0.94 on the items line (the transcriber hears "At each
 expense"); the short runs 52 seconds with the end card.]**
 
