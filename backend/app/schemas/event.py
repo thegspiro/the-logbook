@@ -2422,6 +2422,15 @@ class MyAttendancePetitionResponse(BaseModel):
     can_withdraw: bool = False
 
 
+class EventBusyBlock(UTCResponseBase):
+    """A room a restricted meeting holds, as a member outside its audience
+    sees it: the time and the room, nothing that names the meeting."""
+
+    start_datetime: datetime
+    end_datetime: datetime
+    location_name: str
+
+
 class OutreachCalendarItem(UTCResponseBase):
     """One outreach event on the Outreach Overview's calendar.
 

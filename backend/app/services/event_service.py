@@ -31,7 +31,7 @@ from uuid import UUID
 from zoneinfo import ZoneInfo
 
 from loguru import logger
-from sqlalchemy import and_, case, func, or_, select, update
+from sqlalchemy import and_, case, exists, func, or_, select, update
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, selectinload
@@ -45,6 +45,7 @@ from app.core.event_audience import (
     SEATS_FREED_BEFORE,
     SEATS_RETURNING_BEFORE,
     answers_reached,
+    audience_clause,
     conflict_titles,
     limited_viewer_id,
     rsvp_holds_seat,
@@ -74,6 +75,7 @@ from app.models.event import (
     RSVPStatus,
     default_reminder_target,
 )
+from app.models.location import Location
 from app.models.notification import NotificationCategory, NotificationChannel
 from app.models.training import (
     ProgramPhase,
@@ -922,6 +924,64 @@ class EventService:
             user_rsvp = rsvp_result.scalar_one_or_none()
 
         return event, user_rsvp
+
+    #: The widest window one busy-block read covers: a calendar month's grid
+    #: is six weeks, and a quarter leaves room for a longer view.
+    BUSY_BLOCK_MAX_DAYS = 93
+    BUSY_BLOCK_LIMIT = 500
+
+    async def list_busy_blocks(
+        self, organization_id: UUID | str, start: datetime, end: datetime
+    ) -> List[Dict[str, Any]]:
+        """The rooms restricted meetings hold that the viewer may not see.
+
+        An outsider sees only that the room is taken (owner decision,
+        2026-12-19): start, end and room, never a title, organizer or id. Only
+        a booked room counts: a virtual meeting books none, and a typed-in
+        place reserves nothing anyone could clash with, so both show nothing.
+        A viewer who sees every event (an event manager) has no blocks; the
+        meetings are on their calendar already.
+        """
+        if end <= start:
+            raise ValueError("The end must be after the start.")
+        if end - start > timedelta(days=self.BUSY_BLOCK_MAX_DAYS):
+            raise ValueError(
+                f"Ask for at most {self.BUSY_BLOCK_MAX_DAYS} days of busy blocks."
+            )
+        viewer_id = limited_viewer_id()
+        if viewer_id is None:
+            return []
+        org = str(organization_id)
+        visible = aliased(Event)
+        result = await self.db.execute(
+            select(Event.start_datetime, Event.end_datetime, Location.name)
+            .join(Location, Location.id == Event.location_id)
+            .where(
+                Event.organization_id == org,
+                Location.organization_id == org,
+                Event.is_restricted.is_(True),
+                Event.is_cancelled.is_(False),
+                or_(Event.is_draft.is_(False), Event.is_draft.is_(None)),
+                Event.attendance_mode != AttendanceMode.VIRTUAL.value,
+                Event.start_datetime < end,
+                Event.end_datetime > start,
+                # The ones the viewer would not get in their own list. As a
+                # NOT EXISTS rather than a negated clause: an empty alternate
+                # organizer makes the clause NULL, and NOT NULL keeps no row.
+                ~exists().where(
+                    visible.id == Event.id, audience_clause(visible, viewer_id)
+                ),
+            )
+            .order_by(Event.start_datetime)
+            .limit(self.BUSY_BLOCK_LIMIT)
+            # Read past the audience rule on purpose, for the room's time
+            # and name alone; nothing else of the event is selected.
+            .execution_options(**{INCLUDE_RESTRICTED: True})
+        )
+        return [
+            {"start_datetime": s, "end_datetime": e, "location_name": name}
+            for s, e, name in result.all()
+        ]
 
     async def list_events(
         self,

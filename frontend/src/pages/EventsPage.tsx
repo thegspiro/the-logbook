@@ -426,6 +426,8 @@ export const EventsPage: React.FC = () => {
   );
 
   /** Upcoming, Past and the chip's clear all leave the dashboard's window. */
+  const loadBusyBlocks = useCallback((start: string, end: string) => eventService.getBusyBlocks(start, end), []);
+
   const clearNextThirtyDays = useCallback(() => {
     setNextThirtyDays(false);
     if (searchParams.has('range')) {
@@ -1298,7 +1300,7 @@ export const EventsPage: React.FC = () => {
 
         {/* Events: Calendar or List View */}
         {viewMode === 'calendar' ? (
-          <CalendarView events={sortedEvents} timezone={tz} />
+          <CalendarView events={sortedEvents} timezone={tz} loadBusyBlocks={loadBusyBlocks} />
         ) : paginatedEvents.length === 0 ? (
           showEmptyState ? (
             <EmptyState

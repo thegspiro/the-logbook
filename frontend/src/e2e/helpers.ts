@@ -6395,6 +6395,9 @@ const routes = ({
   // The Outreach Overview's calendar and attention cards: one event short of
   // volunteers, one with a full crew, one waiting to be closed out.
   ['**/api/v1/events/outreach-calendar**', () => (empty ? [] : outreachCalendar())],
+  // The rooms private meetings hold: none, so the events calendar is the same
+  // for every viewer the specs sign in as.
+  ['**/api/v1/events/busy-blocks**', () => []],
   // Events Settings -> CRR Catalogue: one built-in type, one the department
   // added, and a tag of each kind, so every control the section draws renders.
   ['**/api/v1/crr/catalogue', () => (empty ? { activity_types: [], tags: [] } : CRR_CATALOGUE)],
