@@ -6,6 +6,7 @@ budget management, expenditure logging, compliance task tracking,
 and grant reporting.
 """
 
+import re
 from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any, Dict, List, Optional
@@ -90,6 +91,11 @@ APPLICATION_SORT_COLUMNS: Dict[str, Any] = {
 # when the award names no date of its own (2 CFR 200.344).
 CLOSEOUT_DAYS = 120
 PERFORMANCE_TASK_TYPE = "performance_report"
+_PERFORMANCE_TITLE = "Performance Report #{}"
+_PERFORMANCE_TEMPLATE = (
+    "Include: progress toward objectives, expenditure summary, challenges "
+    "encountered, equipment/services acquired, community impact."
+)
 CLOSEOUT_TASK_TYPE = "closeout_report"
 CLOSEOUT_TASK_TITLE = "Grant Closeout Report"
 
@@ -113,6 +119,14 @@ _OPEN_TASK_STATUSES = (
     ComplianceTaskStatus.IN_PROGRESS,
     ComplianceTaskStatus.OVERDUE,
 )
+
+
+def _is_scheduled_performance_report(task: GrantComplianceTask) -> bool:
+    """Whether the Logbook added this report, even if an officer retitled it."""
+    return (
+        re.fullmatch(_PERFORMANCE_TITLE.format(r"\d+"), task.title or "") is not None
+        or task.report_template == _PERFORMANCE_TEMPLATE
+    )
 
 
 class GrantService:
@@ -656,7 +670,7 @@ class GrantService:
                     GrantComplianceTask(
                         application_id=application.id,
                         task_type=PERFORMANCE_TASK_TYPE,
-                        title=f"Performance Report #{report_num}",
+                        title=_PERFORMANCE_TITLE.format(report_num),
                         description=(
                             f"Submit {_status_value(application.reporting_frequency)} "
                             f"performance report to grantor."
@@ -665,11 +679,7 @@ class GrantService:
                         status=ComplianceTaskStatus.PENDING,
                         priority="medium",
                         reminder_days_before=14,
-                        report_template=(
-                            "Include: progress toward objectives, "
-                            "expenditure summary, challenges encountered, "
-                            "equipment/services acquired, community impact."
-                        ),
+                        report_template=_PERFORMANCE_TEMPLATE,
                         created_by=user_id,
                     )
                 )
@@ -809,7 +819,9 @@ class GrantService:
         report #2 means another period, so the due date is compared instead.
         A saved report is always compared by due date, since one left from an
         earlier frequency holds a number that now means another period, and an
-        added report whose number is taken gets the next free one.
+        added report whose number is taken gets the next free one. A
+        performance report an officer added themselves is another obligation
+        that may share the date, so it does not stand in for the grantor's.
         """
         existing = list(
             (
@@ -837,7 +849,12 @@ class GrantService:
             return task.task_type, task.title
 
         before = {called_for(task) for task in already_called_for}
-        have = {saved(task) for task in existing}
+        have = {
+            saved(task)
+            for task in existing
+            if task.task_type != PERFORMANCE_TASK_TYPE
+            or _is_scheduled_performance_report(task)
+        }
         added = [
             task
             for task in await self._standard_compliance_tasks(application, user_id)
@@ -847,7 +864,7 @@ class GrantService:
         number = 1
         for task in added:
             if task.task_type == PERFORMANCE_TASK_TYPE and task.title in used:
-                while (title := f"Performance Report #{number}") in used:
+                while (title := _PERFORMANCE_TITLE.format(number)) in used:
                     number += 1
                 task.title = title
             used.add(task.title)

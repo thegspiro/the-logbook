@@ -10261,16 +10261,21 @@ def result_reports_error(result: object) -> bool:
     """Whether a task that returned says part of its run did not happen.
 
     Tasks catch a department's failure and return it, as ``error``, as
-    ``errors``, or as an ``error`` on that department's entry in a list. A
-    ``failed`` count is not one: it counts recipients whose email bounced or
-    was refused, and running the task again would repeat it to everybody else.
+    ``errors``, or as an ``error`` on that department's entry in a list. Others
+    return only how many departments, integrations or messages failed, and the
+    compliance report task marks a stored report whose email did not go out;
+    each of those runs again only for what is unfinished. The one task whose
+    ``failed`` counts recipients, ``scheduled_emails``, is not on the timetable.
     """
     if not isinstance(result, dict):
         return False
-    if result.get("error") or result.get("errors"):
+    if any(
+        result.get(key) for key in ("error", "errors", "failed", "organizations_failed")
+    ):
         return True
     return any(
-        isinstance(entry, dict) and bool(entry.get("error"))
+        isinstance(entry, dict)
+        and (bool(entry.get("error")) or entry.get("email") == "failed")
         for value in result.values()
         if isinstance(value, list)
         for entry in value

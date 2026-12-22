@@ -407,6 +407,9 @@ class TestWhetherARunFailed:
             {"task": "a", "total": 0, "errors": [{"org_id": "o", "error": "x"}]},
             {"task": "a", "organizations": [{"org_id": "o", "error": "x"}]},
             {"task": "a", "details": [{"org_id": "o"}, {"org_id": "p", "error": "x"}]},
+            {"task": "paypal_capture_backfill", "recorded": 2, "failed": 1},
+            {"task": "crr_resident_details_retention", "organizations_failed": 1},
+            {"task": "a", "details": [{"org_id": "o", "email": "failed"}]},
         ],
     )
     def test_a_reported_error_is_a_failure(self, result):
@@ -420,10 +423,11 @@ class TestWhetherARunFailed:
             None,
             {"task": "a", "total": 3, "errors": []},
             {"task": "a", "organizations": [{"org_id": "o", "sent": 2}]},
-            {"task": "a", "sent": 40, "failed": 1},
+            {"task": "a", "synced": 2, "failed": 0, "organizations_failed": 0},
+            {"task": "a", "details": [{"org_id": "o", "type": "monthly"}]},
         ],
     )
-    def test_a_clean_run_or_a_bounced_email_is_not(self, result):
+    def test_a_clean_run_is_not(self, result):
         from app.services.scheduled_tasks import result_reports_error
 
         assert result_reports_error(result) is False
