@@ -202,8 +202,9 @@ export interface OpenActionItem extends ActionItem {
 
 /** An item assigned to the caller, with the minutes it came from. */
 export interface MyActionItem extends ActionItem {
-  minutes_title: string;
-  meeting_date: string;
+  /** Null for minutes the member may not read. */
+  minutes_title: string | null;
+  meeting_date: string | null;
   minutes_status: MinutesStatus;
 }
 

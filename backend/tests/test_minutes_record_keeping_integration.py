@@ -942,16 +942,42 @@ class TestMyActionItems:
             )
         async with _client(world.db, world.assignee) as c:
             before_approval = (await c.get("/minutes/action-items/mine")).json()
-        # From the moment it is carried (MM6-21), not a month later.
-        assert [(i["minutes_title"], i["minutes_status"]) for i in before_approval] == [
-            ("October", "draft")
-        ]
+        # From the moment it is carried (MM6-21), not a month later; but a
+        # draft the assignee may not open is not named to them.
+        assert [
+            (
+                i["description"],
+                i["minutes_title"],
+                i["meeting_date"],
+                i["minutes_status"],
+            )
+            for i in before_approval
+        ] == [("Long job", None, None, "draft")]
         await _approve(world, current["id"])
         async with _client(world.db, world.assignee) as c:
             mine = (await c.get("/minutes/action-items/mine")).json()
         assert [(i["minutes_title"], i["description"]) for i in mine] == [
             ("October", "Long job")
         ]
+
+    async def test_an_executive_sessions_item_does_not_name_it(self, world: _World):
+        minutes = await _create(
+            world,
+            title="Discipline hearing: J. Doe",
+            meeting_type="executive",
+            items=[
+                {
+                    "description": "Return the radio",
+                    "assignee_id": str(world.assignee.id),
+                }
+            ],
+        )
+        await _approve(world, minutes["id"])
+        async with _client(world.db, world.assignee) as c:
+            mine = (await c.get("/minutes/action-items/mine")).json()
+        assert [
+            (i["description"], i["minutes_title"], i["meeting_date"]) for i in mine
+        ] == [("Return the radio", None, None)]
 
     async def test_another_departments_member_sees_none_of_it(self, world: _World):
         minutes = await _create(

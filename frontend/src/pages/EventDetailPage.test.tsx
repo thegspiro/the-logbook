@@ -2676,6 +2676,29 @@ describe('EventDetailPage', () => {
       expect(screen.queryByText(/automatically moved/i)).not.toBeInTheDocument();
     });
 
+    it('lets that party drop its guests by saving Going again', async () => {
+      const user = userEvent.setup();
+      vi.mocked(eventService.getEvent).mockResolvedValue({
+        ...mockEvent,
+        allow_guests: false,
+        user_rsvp_status: 'waitlisted',
+        user_waitlist_held_for_guests: true,
+        user_rsvp: { status: 'waitlisted', guest_count: 2, notes: null },
+      });
+
+      renderWithRouter(<EventDetailPage />);
+      await user.click(await screen.findByRole('button', { name: /update rsvp/i }));
+
+      expect(await screen.findByText(/Saving this response removes your 2 guests/)).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: /submit rsvp/i }));
+      await waitFor(() => {
+        expect(eventService.createOrUpdateRSVP).toHaveBeenCalledWith(
+          mockEvent.id,
+          expect.objectContaining({ status: 'going', guest_count: 0 })
+        );
+      });
+    });
+
     it('falls back to the vaguer sentence when no position came back', async () => {
       vi.mocked(eventService.getEvent).mockResolvedValue({
         ...mockEvent,

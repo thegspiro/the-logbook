@@ -12,18 +12,20 @@ from uuid import uuid4
 import pytest
 from fastapi import HTTPException
 from pydantic import ValidationError
+from sqlalchemy import select
 
 from app.api.v1.endpoints.events import promote_from_waitlist
 from app.core.utils import generate_uuid
 from app.models.event import Event, EventRSVP, RSVPStatus
 from app.models.user import Organization, User, UserStatus
+from app.schemas.base import EVENT_TOO_LONG
 from app.schemas.event import (
-    EVENT_TOO_LONG,
     EventCreate,
     EventPostpone,
     EventUpdate,
     RecurringEventCreate,
 )
+from app.schemas.event_request import EventRequestPostpone, EventRequestSchedule
 from app.services.event_service import EventService
 
 pytestmark = pytest.mark.integration
@@ -103,6 +105,8 @@ class TestEventLength:
                 recurrence_end_date=end + timedelta(days=60),
                 **times,
             ),
+            lambda: EventRequestSchedule(event_date=start, event_end_date=end),
+            lambda: EventRequestPostpone(new_event_date=start, new_event_end_date=end),
         ]
         for attempt in attempts:
             with pytest.raises(ValidationError, match=EVENT_TOO_LONG[:30]):
@@ -170,6 +174,24 @@ class TestAPartyWithGuests:
         admitted = await service.promote_from_waitlist(event.id, org)
         assert (admitted.user_id, admitted.guest_count) == (family.id, 2)
 
+    async def test_allowing_guests_again_admits_them_to_an_open_seat(self, db_session):
+        org = await _org(db_session)
+        event = await _event(
+            db_session, org, _soon(), max_attendees=5, allow_guests=False
+        )
+        family = await _member(db_session, org, "family")
+        await _waiting(db_session, event, family, 0, guests=2)
+
+        await EventService(db_session).update_event(
+            event.id, org, EventUpdate(allow_guests=True), family.id
+        )
+
+        answer = await db_session.scalar(
+            select(EventRSVP).where(EventRSVP.user_id == family.id)
+        )
+        await db_session.refresh(answer)
+        assert (answer.status, answer.guest_count) == (RSVPStatus.GOING, 2)
+
     async def test_nobody_is_promoted_on_a_draft(self, db_session):
         org = await _org(db_session)
         officer = await _member(db_session, org, "officer")
@@ -181,3 +203,30 @@ class TestAPartyWithGuests:
 
         assert refused.value.status_code == 400
         assert "Publish the event" in refused.value.detail
+
+
+async def test_a_rolling_yearly_series_reaches_its_first_date(db_session):
+    """4th Monday of July, entered on the day after one: the next is more than
+    a year on, past the 12 months a rolling series is first filled for."""
+    org = await _org(db_session)
+    officer = await _member(db_session, org, "officer")
+    start = datetime(2024, 7, 23, 16, 0, tzinfo=timezone.utc)
+
+    events, error = await EventService(db_session).create_recurring_event(
+        {
+            "title": "Awards picnic",
+            "event_type": "social",
+            "start_datetime": start,
+            "end_datetime": start + timedelta(hours=2),
+            "recurrence_pattern": "annually_weekday",
+            "recurrence_weekday": 0,
+            "recurrence_week_ordinal": 4,
+            "recurrence_month": 7,
+            "rolling_recurrence": True,
+        },
+        org,
+        officer.id,
+    )
+
+    assert error is None
+    assert [e.start_datetime.date().isoformat() for e in events] == ["2025-07-28"]

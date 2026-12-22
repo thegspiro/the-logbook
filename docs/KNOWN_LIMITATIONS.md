@@ -12876,6 +12876,11 @@ capping the measured time at the event's end either way.
 
 ✅ **Owner decision 2026-12-16: no self check-out after a window event ends, and measured time is capped at the event's end.** Built 2026-12-22 (#5586).
 
+Until an officer records the actual end, "ended" is the scheduled end. When a
+window event runs late and its later end is recorded afterwards, a member who
+left between the two is credited to the later one, because their tap was
+refused. Correct those members' times on the event page.
+
 ### EV2-10 — Self check-in needs no presence
 
 The event QR code carries only the event id, so any member can check in from

@@ -135,6 +135,7 @@ const EventRSVPModal: React.FC<EventRSVPModalProps> = ({
   const declining = !attending;
   const sessionWord = event.event_type === EventType.BUSINESS_MEETING ? 'meeting' : 'session';
   const tz = useTimezone();
+  const storedGuests = event.user_rsvp?.guest_count ?? 0;
   const series = excuse?.series ?? null;
   return (
     <Modal
@@ -212,6 +213,12 @@ const EventRSVPModal: React.FC<EventRSVPModalProps> = ({
               className="form-input mt-1 shadow-xs sm:text-sm"
             />
           </div>
+        )}
+
+        {!event.allow_guests && storedGuests > 0 && rsvpStatus === RSVPStatusEnum.GOING && (
+          <p className="alert-warning rounded-md p-3 text-sm" role="status">
+            This event no longer takes guests. Saving this response removes your {plural(storedGuests, 'guest')}.
+          </p>
         )}
 
         <FormField
