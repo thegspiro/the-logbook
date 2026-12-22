@@ -676,8 +676,9 @@ Only lines you own open for you; a link to any other line answers "Budget not
 found".
 
 If your position owns a **category**, a **Who can charge your lines** card sits
-below your lines. It lets you open a line to everyone who submits requests or
-keep it for you and the positions you choose; see
+above your lines, under the page's description. It lets you open a line to
+everyone who submits requests or keep it for you and the positions you choose;
+see
 [Who Can Charge a Category's Lines](#who-can-charge-a-categorys-lines).
 It does not appear if you own no category.
 

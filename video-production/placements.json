@@ -3932,6 +3932,16 @@
       "heading": "## Key Features"
     }
   ],
+  "8hz-my-budgets": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### My Budgets (for budget-line owners)"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Permissions"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

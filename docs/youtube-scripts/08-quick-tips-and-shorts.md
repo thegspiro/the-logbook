@@ -15987,3 +15987,96 @@ Lumber & Supply, Wren; no GET is left unmocked. The stand-in server applies
 donors, addresses and figures are invented. Narration scored 0.95 on the first
 line and 1.00 on the other five; the short runs 48 seconds with the end
 card.]**
+
+---
+
+## SHORT 8HZ: My Budgets for Line Owners
+
+**Length:** 47 seconds
+**Extracted From:** Standalone (the handbook's "My Budgets (for budget-line
+owners)", Finance guide)
+**Audience:** Members whose position owns a budget line — a Training Officer,
+a Quartermaster — but who are not finance viewers
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, the Training Officer's **My Dues** page ("You have
+no dues"). Tap **More**; the menu opens and **Finance** expands: My Budgets,
+My Dues, My Purchase Requests and the member's other request lists.]**
+
+> "If your position owns a budget line, you can follow its spending yourself,
+> without access to the rest of finance. Open the menu."
+
+**[0:07 — SCREEN: Tap **My Budgets**. The page: "The budget lines your
+position owns, in every fiscal year. Committed is money approved for purchases
+that have not been paid yet."]**
+
+> "Under Finance, My Budgets appears only for a member who owns at least one
+> line."
+
+**[0:13 — SCREEN: The heading _FY 2026_ with the badge **Current year** over
+two lines, _Training · Department-wide_ and _Training · Station 2_; scroll to
+_FY 2025_, badge **Closed**, with last year's _Training · Department-wide_
+line ($479.25 remaining).]**
+
+> "Your lines are grouped by fiscal year. This year comes first, then closed
+> years, which you keep seeing."
+
+**[0:20 — SCREEN: The _Training · Station 2_ card: Owner: Training Officer;
+Budget $4,500.00 (Original $4,000.00); Spent $3,120.00; Committed $600.00;
+Remaining $780.00; the bar, 82.7% used.]**
+
+> "Each line shows its owner position, the current budget, what is spent, what
+> is committed, meaning approved but not yet paid, and what remains."
+
+**[0:29 — SCREEN: Tap the card. The line's page: Back to My Budgets, the
+Training header with Station and Owner, Original budget, Current budget and
+Amendments +$500.00 (1), the four figures and the bar; no Add amendment or
+Edit button. Scroll to **Amendments** (the +$500.00 amendment, confirmed, with
+no buttons) and **Transaction History** (a committed purchase request, an
+issued check and a paid purchase request, none of them links).]**
+
+> "Tap a line to read it, with its amendments and its transaction history.
+> Nothing here can be changed. That stays with the Treasurer."
+
+**[0:38 — SCREEN: A link to the Quartermaster's line opens on "Budget not
+found": "The budget you are looking for does not exist, has been removed, or
+is not one of yours."]**
+
+> "And a link to a line you don't own just says, Budget not found."
+
+**Production:** new footage, on a phone. The member holds `finance.request`
+only (every member has it); no `finance.view`. The menu entry is
+`financeNavigation.ts`'s, offered on `useOwnsBudgets` — the answer of
+`GET /finance/my-budgets/summary` (`ownsAny`), since ownership is a position
+on the line or its category, not a permission. The page is
+`MyBudgetsPage.tsx`, reading `GET /finance/my-budgets`
+(`FinanceService.list_my_budgets`, confined by `owned_budgets_query`, which
+reports `amount_remaining` and `percent_used`) and grouping by fiscal year
+with `groupByFiscalYear` (active, then draft, then closed). A card opens
+`BudgetDetailPage.tsx`, whose reads (`GET /finance/budgets/{id}`, its
+`/amendments` and `/transactions`) pass `_authorize_budget_view`: the line's
+owner or `finance.view`, and a 404 "Budget not found" for anyone else. The
+page draws Add amendment and Edit only for `finance.manage`, and Confirm,
+Reject and Reverse only for a second officer or the Treasurer; every write
+endpoint stays behind those permissions.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8hz-my-budgets`). Filmed as
+planned. The Training Officer position owns the three Training lines itself
+(Owner: Training Officer, not "(from category)"), so the **Who can charge your
+lines** card, which appears only to a category's owner, is not on the page.
+The short opens on My Dues because a member without `finance.view` has no
+Finance dashboard. The line's page keeps the breadcrumb "Finance > Budgets"
+(plain text, not a link, for an owner) above **Back to My Budgets**. The other
+line is opened by following a link in the app, not by a reload. Asserted: the
+page description, the two year headings and their badges, the card figures
+word for word ($4,500.00 with Original $4,000.00, $3,120.00, $600.00,
+$780.00, 82.7% used), no Add amendment, Edit, Confirm, Reject, Reverse or
+Withdraw button on the line's page, no link in its transaction history, the
+"Budget not found" answer to the 404, no write of any kind (the feature only
+reads) and no GET left unmocked. The stand-in server applies
+`list_my_budgets`' remaining and percent-used figures and
+`_authorize_budget_view`'s 404. Names, stations and amounts are invented.
+Narration scored 0.93 on the second line ("My Budgets" heard as "my budget")
+and 1.00 on the other five; the short runs 47 seconds with the end card. The
+handbook said the Who can charge your lines card sits below the lines; it sits
+above them, and the handbook is corrected.]**
