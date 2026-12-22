@@ -186,6 +186,9 @@ const SchedulingPage: React.FC = () => {
     members: membersList,
     templates: backendTemplates,
     templatesLoaded,
+    templatesError,
+    loadTemplates,
+    invalidateTemplates,
     shiftApparatus: apparatusList,
     summary,
     summaryError,
@@ -375,7 +378,12 @@ const SchedulingPage: React.FC = () => {
     return FALLBACK_TEMPLATES.map((t) => ({ ...t, min_staffing: staffing > 0 ? staffing : t.min_staffing }));
   }, [backendTemplates]);
 
-  const usingFallbackTemplates = backendTemplates.filter((t) => t.is_active).length === 0 && templatesLoaded;
+  const usingFallbackTemplates =
+    backendTemplates.filter((t) => t.is_active).length === 0 && templatesLoaded && !templatesError;
+  // Until the department's templates have loaded, the built-in ones stand in for
+  // them on screen only: a shift made from one has no seats and no checklists,
+  // so none is created (SCH2-8, owner decision 2026-12-15).
+  const templatesReady = templatesLoaded && !templatesError;
 
   const defaultTemplate = useMemo(() => {
     return effectiveTemplates.find((t) => t.is_default) || effectiveTemplates[0];
@@ -457,6 +465,8 @@ const SchedulingPage: React.FC = () => {
       focusCreateError(merged);
       return;
     }
+
+    if (!templatesReady) return;
 
     setCreating(true);
 
@@ -766,7 +776,28 @@ const SchedulingPage: React.FC = () => {
                         <label htmlFor="create-shift-template" className="form-label">
                           Shift Template
                         </label>
-                        {effectiveTemplates.length > 5 && (
+                        {templatesError && (
+                          <div
+                            role="alert"
+                            className="alert-danger mb-2 flex flex-wrap items-center justify-between gap-2 text-sm"
+                          >
+                            <span>
+                              Your shift templates could not be loaded, so a shift cannot be created yet.{' '}
+                              {templatesError}
+                            </span>
+                            <button
+                              type="button"
+                              className="btn-secondary text-sm"
+                              onClick={() => {
+                                invalidateTemplates();
+                                void loadTemplates();
+                              }}
+                            >
+                              Try again
+                            </button>
+                          </div>
+                        )}
+                        {templatesReady && effectiveTemplates.length > 5 && (
                           <input
                             autoCapitalize="none"
                             autoCorrect="off"
@@ -781,7 +812,8 @@ const SchedulingPage: React.FC = () => {
                         )}
                         <select
                           id="create-shift-template"
-                          value={shiftForm.shiftTemplate}
+                          disabled={!templatesReady}
+                          value={templatesReady ? shiftForm.shiftTemplate : ''}
                           onChange={(e) => {
                             const tmpl = effectiveTemplates.find((t) => t.id === e.target.value);
                             setShiftForm((prev) => ({
@@ -795,9 +827,20 @@ const SchedulingPage: React.FC = () => {
                             }));
                           }}
                           className="form-input focus:ring-violet-500"
-                          size={effectiveTemplates.length > 5 ? Math.min(8, effectiveTemplates.length) : undefined}
+                          size={
+                            templatesReady && effectiveTemplates.length > 5
+                              ? Math.min(8, effectiveTemplates.length)
+                              : undefined
+                          }
                         >
                           {(() => {
+                            if (!templatesReady) {
+                              return (
+                                <option value="">
+                                  {templatesError ? 'Templates not loaded' : 'Loading templates…'}
+                                </option>
+                              );
+                            }
                             const q = templateSearch.toLowerCase();
                             const filtered = q
                               ? effectiveTemplates.filter(
@@ -865,6 +908,7 @@ const SchedulingPage: React.FC = () => {
                         </select>
                         {/* Template info preview */}
                         {(() => {
+                          if (!templatesReady) return null;
                           const tmpl =
                             effectiveTemplates.find((t) => t.id === shiftForm.shiftTemplate) || defaultTemplate;
                           if (!tmpl) return null;
@@ -1261,9 +1305,9 @@ const SchedulingPage: React.FC = () => {
                     </button>
                     <button
                       type="submit"
-                      disabled={creating}
+                      disabled={creating || !templatesReady}
                       className={`inline-flex items-center space-x-2 rounded-lg px-4 py-2 transition-colors ${
-                        creating
+                        creating || !templatesReady
                           ? 'cursor-not-allowed bg-violet-700 text-white opacity-50'
                           : 'bg-violet-700 text-white hover:bg-violet-800'
                       }`}

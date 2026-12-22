@@ -23,11 +23,11 @@ import toast from 'react-hot-toast';
 import { useMedicalScreeningStore } from '../store/medicalScreeningStore';
 import { ScreeningRequirementForm } from '../components/ScreeningRequirementForm';
 import { ScreeningRecordForm } from '../components/ScreeningRecordForm';
+import { ScreeningRecordsPanel } from '../components/ScreeningRecordsPanel';
 import { ComplianceDashboard } from '../components/ComplianceDashboard';
 import { ScreeningInfoPageForm } from '../components/ScreeningInfoPageForm';
 import { AdoptStandardDialog } from '../components/AdoptStandardDialog';
 import { MemberViewSetting } from '../components/MemberViewSetting';
-import { SelfRecordedBadge } from '../components/SelfRecordedBadge';
 import { useCanViewNarrative } from '../hooks/useCanViewNarrative';
 import { costSummary } from '../utils/screeningCost';
 import { useAuthStore } from '../../../stores/authStore';
@@ -35,8 +35,7 @@ import AdminPageHeader from '../../../components/admin/AdminPageHeader';
 import { ConfirmDialog } from '../../../components/ux/ConfirmDialog';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { mapServerFieldErrors } from '../../../utils/serverFieldErrors';
-import { formatCalendarDate, formatTimeOfDay } from '../../../utils/dateFormatting';
-import { SCREENING_TYPE_LABELS, SCREENING_STATUS_LABELS, SCREENING_STATUS_COLORS, SCREENING_INFO_PATH } from '../types';
+import { SCREENING_TYPE_LABELS, SCREENING_INFO_PATH } from '../types';
 import type {
   ScreeningRequirement,
   ScreeningRecord,
@@ -87,18 +86,14 @@ export const MedicalScreeningPage: React.FC = () => {
 
   const {
     requirements,
-    records,
     expiringScreenings,
     requirementsLoading,
-    recordsLoading,
     requirementsError,
-    recordsError,
     expiringError,
     fetchRequirements,
     createRequirement,
     updateRequirement,
     deleteRequirement,
-    fetchRecords,
     createRecord,
     updateRecord,
     deleteRecord,
@@ -107,9 +102,8 @@ export const MedicalScreeningPage: React.FC = () => {
 
   useEffect(() => {
     void fetchRequirements();
-    void fetchRecords();
     void fetchExpiringScreenings(30);
-  }, [fetchRequirements, fetchRecords, fetchExpiringScreenings]);
+  }, [fetchRequirements, fetchExpiringScreenings]);
 
   // Counted from the rows, not taken from `length`. The banner and the
   // Compliance tab read one store slice but fill it with different windows —
@@ -118,11 +112,10 @@ export const MedicalScreeningPage: React.FC = () => {
   // on claiming "the next 30 days". It read 3 against a list of 6, 31 and 56
   // days. Filtering here makes the sentence true whatever window was fetched
   // last.
-  const tabLoading =
-    activeTab === 'requirements' ? requirementsLoading : activeTab === 'records' ? recordsLoading : false;
+  const tabLoading = activeTab === 'requirements' && requirementsLoading;
   // A failed load is shown in place of the list, never beside an empty one
   // that would read as "nothing recorded".
-  const tabError = activeTab === 'requirements' ? requirementsError : activeTab === 'records' ? recordsError : null;
+  const tabError = activeTab === 'requirements' ? requirementsError : null;
 
   const expiringWithin30 = expiringScreenings.filter(
     (screening) => (screening.days_until_expiration ?? Infinity) <= 30
@@ -390,86 +383,23 @@ export const MedicalScreeningPage: React.FC = () => {
         </div>
       )}
 
-      {/* Records Tab */}
-      {activeTab === 'records' && !recordsLoading && !recordsError && (
-        <div className="space-y-3">
-          {records.length === 0 ? (
-            <div className="border-theme-surface-border rounded-lg border border-dashed py-12 text-center">
-              <Stethoscope className="text-theme-text-muted mx-auto mb-2 h-8 w-8" />
-              <p className="text-theme-text-muted mb-1">No screening records yet.</p>
-              <p className="text-theme-text-muted text-sm">Add a record when a screening is scheduled or completed.</p>
-            </div>
-          ) : (
-            records.map((record) => (
-              <div key={record.id} className="card flex items-center justify-between p-4">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h3 className="text-theme-text-primary text-sm font-medium">
-                      {SCREENING_TYPE_LABELS[record.screening_type] ?? record.screening_type}
-                    </h3>
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-xs ${SCREENING_STATUS_COLORS[record.status] ?? ''}`}
-                    >
-                      {SCREENING_STATUS_LABELS[record.status] ?? record.status}
-                    </span>
-                    {record.self_recorded && <SelfRecordedBadge />}
-                    {!record.requirement_id && (
-                      <span
-                        className="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-800 dark:bg-amber-900/30 dark:text-amber-300"
-                        title="A record counts only toward the requirement it is linked to. Edit it to link one."
-                      >
-                        Not linked to a requirement
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-theme-text-muted mt-1 text-xs">
-                    {record.user_name ??
-                      record.prospect_name ??
-                      (record.user_id || record.prospect_id ? 'Unknown' : 'Not linked to a member or prospect')}
-                    {record.requirement_name ? ` — ${record.requirement_name}` : ''}
-                    {canViewNarrative && record.provider_name ? ` — ${record.provider_name}` : ''}
-                    {/* Calendar dates, spelled out (W71: these printed as "2026-11-01"). */}
-                    {record.scheduled_date
-                      ? ` — Scheduled: ${formatCalendarDate(record.scheduled_date)}${
-                          record.scheduled_time ? ` at ${formatTimeOfDay(record.scheduled_time)}` : ''
-                        }`
-                      : ''}
-                    {record.completed_date ? ` — Completed: ${formatCalendarDate(record.completed_date)}` : ''}
-                    {record.expiration_date ? ` — Expires: ${formatCalendarDate(record.expiration_date)}` : ''}
-                  </p>
-                </div>
-                {canManage && (
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => {
-                        setEditingRecord(record);
-                        setShowRecordForm(true);
-                      }}
-                      className="text-theme-text-muted hover:text-theme-text-primary touch-target-phone transition-colors"
-                      aria-label={`Edit ${record.user_name ?? record.prospect_name ?? 'unlinked'} ${SCREENING_TYPE_LABELS[record.screening_type] ?? record.screening_type} record`}
-                    >
-                      <Edit2 className="h-4 w-4" />
-                    </button>
-                    <button
-                      onClick={() =>
-                        setDeleteTarget({
-                          type: 'record',
-                          id: record.id,
-                          name: SCREENING_TYPE_LABELS[record.screening_type] ?? record.screening_type,
-                          subject: record.user_name || record.prospect_name || undefined,
-                        })
-                      }
-                      className="text-theme-text-muted touch-target-phone transition-colors hover:text-red-700 dark:hover:text-red-400"
-                      aria-label={`Delete ${record.user_name ?? record.prospect_name ?? 'unlinked'} ${SCREENING_TYPE_LABELS[record.screening_type] ?? record.screening_type} record`}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </div>
-                )}
-              </div>
-            ))
-          )}
-        </div>
+      {activeTab === 'records' && (
+        <ScreeningRecordsPanel
+          canManage={canManage}
+          canViewNarrative={canViewNarrative}
+          onEdit={(record) => {
+            setEditingRecord(record);
+            setShowRecordForm(true);
+          }}
+          onDelete={(record) =>
+            setDeleteTarget({
+              type: 'record',
+              id: record.id,
+              name: SCREENING_TYPE_LABELS[record.screening_type] ?? record.screening_type,
+              subject: record.user_name || record.prospect_name || undefined,
+            })
+          }
+        />
       )}
 
       {/* Compliance Tab */}

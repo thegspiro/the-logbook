@@ -243,14 +243,15 @@ The builder offers thirteen types in all. The other five — Enable Status Page,
 Reference Check, Checklist, Interview Requirement and Medical Screening — are
 described in [Membership → Pipeline Stage Types](./01-membership.md#pipeline-stage-types).
 
-> **Two of these do not work as their screens suggest** _(found 2026-11-28)_.
-> A **Reference Check** stage cannot be completed, because nothing records a
+> **Reference Check does not work as its screen suggests** _(found
+> 2026-11-28)_. The stage cannot be completed, because nothing records a
 > reference; the way round it is in
 > [Membership → Pipeline Stage Types](./01-membership.md#pipeline-stage-types).
-> On a **Medical Screening** stage the drawer's **Medical Screenings** panel
-> always reads "No screening data recorded yet." Ignore it: **Advance** checks
-> the applicant's real records in the Medical Screening module, and tells you
-> what is missing if it refuses.
+
+> **On a Medical Screening stage** the drawer's **Medical Screenings** panel
+> lists each screening the stage asks for as **Passed** or **Not passed yet**
+> _(2026-12-22)_. **Advance** checks the same list. The panel never says why a screening
+> is not passed: ask the medical coordinator.
 
 > **What a form submission does to a Form Submission stage.** Submitting the
 > stage's linked form completes the stage and advances the applicant. Untick
@@ -360,11 +361,11 @@ Required, and the button is disabled with an explanation. To bypass one, untick
 that everyone can see, not a quiet exception for one applicant. Stages are
 Required by default.
 
-> **Check it yourself: a new Required stage applies to applicants already past
-> it** (MP2-32, open). Add a stage ahead of where applicants already are and
-> leave it Required, and their **Convert** is refused, naming a stage they were
-> never offered. Untick **Required** on the new stage if it should apply only
-> to new applicants.
+**A new stage does not reach back.** _(2026-12-22)_ Add a stage ahead of where
+applicants already are and it is waived for them: they were never offered it,
+so it does not hold up their **Convert**, even if it is Required. It applies to
+everyone who has not passed that point yet. Moving an applicant back onto the
+new stage makes it theirs to complete.
 
 **A refused save keeps the stage dialog open** _(2026-11-30)_. If **Add Stage**
 or **Update Stage** is refused, the reason shows in a message and the dialog
@@ -582,11 +583,9 @@ the last. But if you delete a pipeline's _only remaining_ stage, there is
 nowhere to move them. Inactive, withdrawn and rejected applicants on a deleted
 stage are not moved: they are left on no stage.
 
-> **Check it yourself: the delete warning counts active applicants only**
-> (MP2-31, open). **Delete the "…" stage?** reads, for example, "2 active
-> applicants are on this stage now", but on-hold applicants are moved too, and
-> inactive ones lose their stage. Check the **On Hold** filter and the
-> **Inactive Applications** tab before deleting a stage.
+**The delete warning counts everyone who will be moved** _(2026-12-22)_: active and
+on-hold applicants. Inactive ones are not in the count and lose their stage, so
+check the **Inactive Applications** tab before deleting a stage.
 
 The board shows these applicants in an **Unassigned** column rather than hiding
 them. The column holds only this pipeline's applicants with no stage. Open one
@@ -1094,12 +1093,9 @@ already been transferred_.
   in its name), the new member is enrolled in it, and the result says
   "Auto-enrolled in training program: …".
 
-> **Check it yourself: the automatic training enrollment is incomplete**
-> (MP2-30, open). The enrollment made at conversion has no requirements
-> listed, no starting phase and no target dates, so it never completes a
-> phase. After converting, ask a training officer to open the member's
-> enrollment in **Training** and check it. A program chosen for automatic
-> enrollment is used even if it has been switched off.
+The enrollment is a complete one _(2026-12-22)_, the same as enrolling the member by
+hand: every requirement listed, the first phase started and target dates set.
+A program that has been switched off is never used.
 
 ![Step 2 of the Convert to Member modal — member class and starting status, rank, station, target role, hire date and how they get their password](./images/15-09-convert-modal.png)
 
@@ -1357,11 +1353,9 @@ Applicants get a private link to check their application without signing in.
   it reads **Status Unavailable** with **Try again**. Only a link that really
   matches no application reads **Application Not Found**.
 
-> **Check it yourself: opening the page counts as activity** (MP2-33, open).
-> Each visit also restarts the applicant's inactivity clock, so an applicant
-> who only checks their status page is never warned about, or marked,
-> **Inactive**, and the table's days since activity reads low. Look at their
-> stage history for when they last did something.
+**Opening the page does not count as activity** _(2026-12-22)_. An applicant who only
+checks their status page still becomes due for the inactivity warning, and is
+marked **Inactive**, on the usual schedule.
 
 ### The next meeting to attend
 

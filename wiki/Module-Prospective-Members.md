@@ -161,18 +161,15 @@ Four more rules, as of 2026-11-28 (app-review B9 pass 6):
   untick Required and Skip it. MP2-18 in `docs/KNOWN_LIMITATIONS.md`: owner
   decision 2026-12-16, build reference recording (who, contacted when,
   outcome); not yet built.
-- **The Medical Screenings panel in the drawer reads nothing.** It always says
-  "No screening data recorded yet"; the gate grades the applicant's real
-  screening records regardless (MP2-21; owner decision 2026-12-16: the
-  applicant endpoint reports the gate's own grading and the panel shows it,
-  not yet built).
+- **The Medical Screenings panel in the drawer shows the gate's own grading**
+  _(2026-12-22)_: each required screening as **Passed** or **Not passed yet**, from
+  `GET /prospective-members/prospects/{id}/medical-requirement` (MP2-21). It
+  never says why a screening is not passed.
 
-**A stage's arrival effects run only on a forward advance.** The automated
-email, the status-page link email and the meeting auto-link do not run when an
-applicant is created onto the stage, placed on it, or moved back to it, so an
-automated email as a pipeline's first stage sends nothing (MP2-22; owner
-decision 2026-12-16: creation and assign-stage will run a stage's entry
-effects, moving back will not; not yet built).
+**A stage's arrival effects run whenever an applicant arrives on it** _(2026-12-22)_:
+a forward advance, being created onto it, or being placed on it. That covers
+the automated email, the status-page link email and the meeting auto-link.
+Moving an applicant back does not send the stage's email again (MP2-22).
 
 Two more, as of 2026-11-30 (pass 7):
 
@@ -400,19 +397,15 @@ A coordinator can reactivate it like any other withdrawal.
   address (see the [upgrade notes](https://github.com/thegspiro/the-logbook/blob/main/docs/UPGRADING.md)).
 - **Advancing an applicant with nowhere to go returns an error** rather than a
   false "Advanced".
-- **Open from app review B9 pass 7 (2026-11-30)**, each decided by the owner
-  on 2026-12-16 and not yet built (MP2-30: a shared enrollment helper; MP2-31:
-  count on-hold applicants; MP2-32: waive a new stage for applicants already
-  past it; MP2-33: a page view is not activity). Decisions in
-  [Known Limitations](https://github.com/thegspiro/the-logbook/blob/main/docs/KNOWN_LIMITATIONS.md):
-  - MP2-30: the automatic probationary enrollment at conversion has no
-    requirement rows, starting phase or dates, so it never completes a phase.
-  - MP2-31: the delete-stage warning counts active applicants only; on-hold
-    ones are moved too, and inactive, withdrawn and rejected ones are left on
-    no stage.
-  - MP2-32: a Required stage added ahead of existing applicants refuses their
-    conversion.
-  - MP2-33: a status-page view resets the inactivity clock.
+- **Built from app review B9 pass 7** _(2026-12-22)_:
+  - MP2-30: the automatic probationary enrollment at conversion writes the same
+    requirement rows, starting phase and dates as a manual one, and never uses
+    a program that has been switched off.
+  - MP2-31: the delete-stage warning counts active and on-hold applicants, the
+    ones that are moved. Inactive, withdrawn and rejected ones are left on no
+    stage.
+  - MP2-32: a stage added behind an applicant is waived for them.
+  - MP2-33: a status-page view leaves the inactivity clock alone.
 - **Open from app review B9 pass 8 (2026-12-05)**, also in Known Limitations
   (owner decisions of 2026-12-16, not yet built: MP2-46, keep a "starting"
   marker until the start commits; MP2-47, refuse signed-in applications while

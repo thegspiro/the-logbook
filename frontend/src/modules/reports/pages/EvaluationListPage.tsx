@@ -138,13 +138,14 @@ const EvaluationListPage: React.FC = () => {
     }
   };
 
-  // The signed copies only, as signed; the server asks for a re-verified
+  // The signed copies of what Show leaves on the list, which is also what
+  // `finalizedCount` enables the button on. The server asks for a re-verified
   // session first, which the API client handles.
   const exportPdfs = async () => {
     if (!periodId) return;
     setBundling(true);
     try {
-      saveBlob(await evaluationsService.exportPeriodPdfs(periodId), 'evaluation-pdfs.zip');
+      saveBlob(await evaluationsService.exportPeriodPdfs(periodId, status), 'evaluation-pdfs.zip');
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Could not download the signed PDFs.'));
     } finally {

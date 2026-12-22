@@ -42,6 +42,8 @@ interface SchedulingState {
   templates: ShiftTemplateRecord[];
   templatesLoaded: boolean;
   templatesLoading: boolean;
+  /** Why the last load failed: `templates` is then empty for want of an answer. */
+  templatesError: string | null;
 
   apparatus: BasicApparatusRecord[];
   apparatusLoaded: boolean;
@@ -205,6 +207,7 @@ export const useSchedulingStore = create<SchedulingState>((set, get) => ({
   templates: [],
   templatesLoaded: false,
   templatesLoading: false,
+  templatesError: null,
 
   apparatus: [],
   apparatusLoaded: false,
@@ -287,7 +290,7 @@ export const useSchedulingStore = create<SchedulingState>((set, get) => ({
 
   invalidateTemplates: () => {
     templatesGeneration += 1;
-    set({ templatesLoaded: false, templatesLoading: false });
+    set({ templatesLoaded: false, templatesLoading: false, templatesError: null });
   },
 
   resetSettings: () => {
@@ -304,6 +307,7 @@ export const useSchedulingStore = create<SchedulingState>((set, get) => ({
       templates: [],
       templatesLoaded: false,
       templatesLoading: false,
+      templatesError: null,
       apparatus: [],
       apparatusLoaded: false,
       shiftApparatus: [],
@@ -355,7 +359,7 @@ export const useSchedulingStore = create<SchedulingState>((set, get) => ({
     const generation = accountGeneration;
     const listGeneration = templatesGeneration;
     const current = () => generation === accountGeneration && listGeneration === templatesGeneration;
-    set({ templatesLoading: true });
+    set({ templatesLoading: true, templatesError: null });
     try {
       const templates = await schedulingService.getTemplates({
         active_only: true,
@@ -364,10 +368,12 @@ export const useSchedulingStore = create<SchedulingState>((set, get) => ({
       // No array guard needed here: schedulingService normalizes every
       // array-returning method at the boundary (see asArray there).
       set({ templates, templatesLoaded: true });
-    } catch {
+    } catch (err: unknown) {
       // Mark loaded even on error to prevent a retry loop — but not against
-      // an account that has since changed.
-      if (current()) set({ templatesLoaded: true });
+      // an account that has since changed. The error says it is no answer.
+      if (current()) {
+        set({ templatesLoaded: true, templatesError: getErrorMessage(err, 'Shift templates could not be loaded') });
+      }
     } finally {
       if (current()) set({ templatesLoading: false });
     }

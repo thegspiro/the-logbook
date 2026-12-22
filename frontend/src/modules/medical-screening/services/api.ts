@@ -12,6 +12,7 @@ import type {
   ScreeningRequirementUpdate,
   ScreeningRecord,
   ScreeningRecordCreate,
+  ScreeningRecordPage,
   ScreeningRecordUpdate,
   ScreeningCharge,
   ScreeningChargeUpdate,
@@ -66,11 +67,21 @@ export const medicalScreeningService = {
     prospect_id?: string;
     screening_type?: string;
     status?: string;
-  }): Promise<ScreeningRecord[]> {
-    const { data } = await api.get<ScreeningRecord[]>(`${BASE}/records`, {
+    skip?: number;
+    limit?: number;
+  }): Promise<ScreeningRecordPage> {
+    const response = await api.get<ScreeningRecord[]>(`${BASE}/records`, {
       params,
     });
-    return asArray(data);
+    const records = asArray(response.data);
+    const total = Number.parseInt(String(response.headers['x-total-count'] ?? ''), 10);
+    // Without the header, count what is known to exist up to this page.
+    return { records, total: Number.isNaN(total) ? (params?.skip ?? 0) + records.length : total };
+  },
+
+  /** Emails the appointment and its link again; the record does not change. */
+  async resendScheduleNotice(id: string): Promise<void> {
+    await api.post(`${BASE}/records/${id}/resend-notice`);
   },
 
   async listSubjects(): Promise<ScreeningSubjects> {

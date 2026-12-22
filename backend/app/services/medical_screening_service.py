@@ -11,7 +11,7 @@ from decimal import Decimal
 from typing import Dict, Iterable, List, NamedTuple, Optional, Sequence, Set, Tuple
 
 from dateutil.relativedelta import relativedelta
-from sqlalchemy import Select, and_, or_, select
+from sqlalchemy import Select, and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.utils import generate_uuid
@@ -886,6 +886,38 @@ class MedicalScreeningService:
             return []
         result = await self.db.execute(query.where(ScreeningRecord.id.in_(page_ids)))
         return list(result.scalars().all())
+
+    async def count_records(
+        self,
+        organization_id: str,
+        user_id: Optional[str] = None,
+        prospect_id: Optional[str] = None,
+        screening_type: Optional[str] = None,
+        status: Optional[str] = None,
+    ) -> int:
+        """How many records ``list_records`` finds with the same filters."""
+        filters = [ScreeningRecord.organization_id == organization_id]
+        if user_id:
+            filters.append(ScreeningRecord.user_id == user_id)
+        if prospect_id:
+            filters.append(ScreeningRecord.prospect_id == prospect_id)
+        if not status and not screening_type:
+            total = await self.db.scalar(
+                select(func.count()).select_from(ScreeningRecord).where(*filters)
+            )
+            return int(total or 0)
+        # Both columns are ciphertext (MS-18), so SQL cannot count a match.
+        rows = await self.db.execute(
+            select(ScreeningRecord.screening_type, ScreeningRecord.status).where(
+                *filters
+            )
+        )
+        return sum(
+            1
+            for record_type, record_status in rows
+            if (not screening_type or record_type == screening_type)
+            and (not status or record_status == status)
+        )
 
     async def get_record(
         self, record_id: str, organization_id: str

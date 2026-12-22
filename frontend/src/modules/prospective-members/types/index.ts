@@ -1627,3 +1627,15 @@ export interface InterviewRequirementProgress {
   positions: InterviewPositionProgress[];
   complete: boolean;
 }
+
+/**
+ * Where the applicant's current Medical Screening stage stands, by the grading
+ * that decides whether it may complete. `enforced` is false on a stage that
+ * lists screenings without insisting on them.
+ */
+export interface MedicalRequirementProgress {
+  step_id: string;
+  enforced: boolean;
+  screenings: { screening_type: string; passed: boolean }[];
+  complete: boolean;
+}

@@ -228,12 +228,10 @@ To work the queue: **Skills Test Records**, status filter **Needs Validation**
 - **Send back to examiner** — reopens an unvalidated submission with every mark
   intact (reason of at least 10 characters). The candidate is not told. Since
   2026-12-01 it also withdraws any earlier release, so the corrected result
-  waits for a release under "on release" (CS7-4, for the owner to confirm).
-- **Void result** — the rejection path (see below). The candidate is not told
-  either: an unvalidated submission that is voided keeps reading **Awaiting
-  validation** to them, in the list rows as well as on the result page
-  _(2026-11-30, SKT17-1)_. Since 2026-12-13 the void dialogs and the officer
-  panel say so, rather than warning that the member can read the reason.
+  waits for a release under "on release".
+- **Void result** — the rejection path (see below). The candidate's list and
+  result page read **Voided** and they get an in-app notice _(2026-12-22)_, without
+  the reason, the officer's name or the outcome. The void dialogs say so.
 
 ## Practice mode
 

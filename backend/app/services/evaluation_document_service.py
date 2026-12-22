@@ -498,11 +498,16 @@ class EvaluationDocumentService:
         return document
 
     async def period_bundle(
-        self, organization_id: str, viewer: User, period_id: str
+        self,
+        organization_id: str,
+        viewer: User,
+        period_id: str,
+        *,
+        status: Optional[str] = None,
     ) -> Optional[Tuple[bytes, int]]:
         """A zip of the signed PDF of every finalized evaluation in a period,
         and how many PDFs it holds, or None when the period is not this
-        department's.
+        department's. ``status`` is the list's own filter.
 
         The evaluations are the finalized rows ``list_evaluations`` gives a
         holder of ``evaluations.view_all``, the same the period export and
@@ -521,7 +526,7 @@ class EvaluationDocumentService:
         if period is None:
             return None
         rows = await self.evaluations.list_evaluations(
-            organization_id, viewer, period_id=period
+            organization_id, viewer, period_id=period, status=status
         )
         finalized = sorted(
             (r for r in rows if r["status"] == EvaluationStatus.FINALIZED.value),

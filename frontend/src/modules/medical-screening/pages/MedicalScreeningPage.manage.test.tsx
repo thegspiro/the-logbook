@@ -11,6 +11,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import type { ScreeningRecord, ScreeningRequirement } from '../types';
+import { ConfirmProvider } from '../../../contexts/ConfirmContext';
 import { useAuthStore } from '../../../stores/authStore';
 
 const listRequirements = vi.fn();
@@ -23,6 +24,7 @@ vi.mock('../services/api', () => ({
   medicalScreeningService: {
     listRequirements: (...a: unknown[]) => listRequirements(...a) as unknown,
     listRecords: (...a: unknown[]) => listRecords(...a) as unknown,
+    listSubjects: () => Promise.resolve({ members: [], prospects: [] }),
     getExpiringScreenings: (...a: unknown[]) => getExpiringScreenings(...a) as unknown,
     getInfoPage: (...a: unknown[]) => getInfoPage(...a) as unknown,
     getSettings: (...a: unknown[]) => getSettings(...a) as unknown,
@@ -86,7 +88,9 @@ const signInWith = (permissions: string[]): void =>
 const renderTab = (tab: 'requirements' | 'records' | 'info') =>
   render(
     <MemoryRouter initialEntries={[`/medical-screening?tab=${tab}`]}>
-      <MedicalScreeningPage />
+      <ConfirmProvider>
+        <MedicalScreeningPage />
+      </ConfirmProvider>
     </MemoryRouter>
   );
 
@@ -101,7 +105,7 @@ describe('MedicalScreeningPage — write controls', () => {
     getSettings.mockResolvedValue({ member_view: 'standing' });
     getInfoPage.mockResolvedValue({ is_configured: false, faq_entries: [], documents: [] });
     listRequirements.mockResolvedValue([requirement]);
-    listRecords.mockResolvedValue([record]);
+    listRecords.mockResolvedValue({ records: [record], total: 1 });
     getExpiringScreenings.mockResolvedValue([]);
   });
 

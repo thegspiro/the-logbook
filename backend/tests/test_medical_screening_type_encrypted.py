@@ -169,6 +169,9 @@ class TestTheTypeFilter:
             await _create(db_session, scene, kind=kind, linked=False)
 
         psych = await service.list_records(scene.org_id, screening_type="psychological")
+        assert await service.count_records(
+            scene.org_id, screening_type="psychological"
+        ) == len(psych)
         page = await service.list_records(
             scene.org_id, screening_type="psychological", skip=1, limit=1
         )

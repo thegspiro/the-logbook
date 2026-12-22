@@ -14,6 +14,7 @@ import { renderWithRouter } from '../../../test/utils';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import type { ScreeningRecord } from '../types';
+import { ConfirmProvider } from '../../../contexts/ConfirmContext';
 import { useAuthStore } from '../../../stores/authStore';
 
 const listRequirements = vi.fn();
@@ -24,6 +25,7 @@ vi.mock('../services/api', () => ({
   medicalScreeningService: {
     listRequirements: (...a: unknown[]) => listRequirements(...a) as unknown,
     listRecords: (...a: unknown[]) => listRecords(...a) as unknown,
+    listSubjects: () => Promise.resolve({ members: [], prospects: [] }),
     getExpiringScreenings: (...a: unknown[]) => getExpiringScreenings(...a) as unknown,
     // A completed record shows its visit cost, which loads on its own.
     getRecordCharge: () => Promise.resolve(null),
@@ -56,7 +58,9 @@ const signInWith = (permissions: string[]) => useAuthStore.setState({ user: { id
 const renderRecordsTab = () =>
   render(
     <MemoryRouter initialEntries={['/medical-screening?tab=records']}>
-      <MedicalScreeningPage />
+      <ConfirmProvider>
+        <MedicalScreeningPage />
+      </ConfirmProvider>
     </MemoryRouter>
   );
 
@@ -66,7 +70,7 @@ describe('MedicalScreeningPage — clinical narrative', () => {
     listRecords.mockReset();
     getExpiringScreenings.mockReset();
     listRequirements.mockResolvedValue([]);
-    listRecords.mockResolvedValue([record]);
+    listRecords.mockResolvedValue({ records: [record], total: 1 });
     getExpiringScreenings.mockResolvedValue([]);
   });
 
@@ -90,7 +94,10 @@ describe('MedicalScreeningPage — clinical narrative', () => {
 
   it('marks a record linked to no requirement', async () => {
     signInWith(['medical_screening.view']);
-    listRecords.mockResolvedValue([{ ...record, requirement_id: undefined, requirement_name: undefined }]);
+    listRecords.mockResolvedValue({
+      records: [{ ...record, requirement_id: undefined, requirement_name: undefined }],
+      total: 1,
+    });
     renderRecordsTab();
 
     expect(await screen.findByText('Not linked to a requirement')).toBeInTheDocument();

@@ -50,6 +50,7 @@ import FollowUpFormsSection from './FollowUpFormsSection';
 import { ApplicantActionPanels } from './ApplicantActionPanels';
 import ApplicantAssignmentsSection from './ApplicantAssignmentsSection';
 import { InterviewRequirementPanel } from './InterviewRequirementPanel';
+import { MedicalRequirementPanel } from './MedicalRequirementPanel';
 import { ApplicantAccessContext, READ_ONLY_ACCESS } from './ApplicantAccessContext';
 import type { ProspectAccess } from '../types';
 
@@ -906,61 +907,10 @@ export const ApplicantDetailDialog: React.FC<ApplicantDetailDialogProps> = ({
                         <InterviewRequirementPanel applicantId={applicant.id} variant="section" />
                       )}
 
-                    {/* Medical Screening Stage Section */}
+                    {/* Medical Screening Stage Section — the server's grading, as above. */}
                     {applicant.current_stage_type === StageTypeEnum.MEDICAL_SCREENING &&
                       applicant.status === ApplicantStatus.ACTIVE &&
-                      (() => {
-                        const currentEntry = applicant.stage_history[applicant.stage_history.length - 1];
-                        const actionResult = currentEntry?.action_result ?? {};
-                        const screenings =
-                          (actionResult.screenings as
-                            Array<{ type: string; status: string; date?: string }> | undefined) ?? [];
-                        const requiredScreenings = (actionResult.required_screenings as string[] | undefined) ?? [];
-                        return (
-                          <div className="border-theme-surface-border border-b p-4">
-                            <h3 className="text-theme-text-muted mb-3 text-xs font-medium tracking-wider uppercase">
-                              Medical Screenings
-                            </h3>
-                            {requiredScreenings.length > 0 || screenings.length > 0 ? (
-                              <div className="space-y-2">
-                                {(requiredScreenings.length > 0
-                                  ? requiredScreenings
-                                  : screenings.map((s) => s.type)
-                                ).map((type) => {
-                                  const screening = screenings.find((s) => s.type === type);
-                                  const isPassed = screening?.status === 'passed' || screening?.status === 'completed';
-                                  return (
-                                    <div key={type} className="card flex items-center justify-between p-2 text-xs">
-                                      <span className="text-theme-text-primary capitalize">
-                                        {type.replace(/_/g, ' ')}
-                                      </span>
-                                      {screening ? (
-                                        <span
-                                          className={`flex items-center gap-1 ${isPassed ? 'text-emerald-500' : 'text-amber-500'}`}
-                                        >
-                                          {isPassed ? (
-                                            <CheckCircle className="h-3 w-3" />
-                                          ) : (
-                                            <Clock className="h-3 w-3" />
-                                          )}
-                                          {screening.status.replace(/_/g, ' ')}
-                                        </span>
-                                      ) : (
-                                        <span className="text-theme-text-muted flex items-center gap-1">
-                                          <Clock className="h-3 w-3" />
-                                          Not started
-                                        </span>
-                                      )}
-                                    </div>
-                                  );
-                                })}
-                              </div>
-                            ) : (
-                              <p className="text-theme-text-muted text-xs">No screening data recorded yet.</p>
-                            )}
-                          </div>
-                        );
-                      })()}
+                      access.can_see_full && <MedicalRequirementPanel applicantId={applicant.id} />}
 
                     {/* Visual Stage Progress */}
                     {applicant.total_stages > 0 && (

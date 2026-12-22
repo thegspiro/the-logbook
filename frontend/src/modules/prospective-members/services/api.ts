@@ -74,6 +74,7 @@ import type {
   FollowUpAnswers,
   FollowUpFormRequest,
   InterviewRequirementProgress,
+  MedicalRequirementProgress,
   ProspectAccess,
   ProspectAssignment,
   PublicFollowUpForm,
@@ -744,6 +745,18 @@ export const applicantService = {
     );
     const data = response.data;
     return data ? { ...data, positions: asArray(data.positions) } : null;
+  },
+
+  /**
+   * The applicant's current Medical Screening stage as the server grades it,
+   * or null when they are not on one.
+   */
+  async getMedicalRequirement(applicantId: string): Promise<MedicalRequirementProgress | null> {
+    const response = await api.get<MedicalRequirementProgress | null>(
+      `/prospective-members/prospects/${applicantId}/medical-requirement`
+    );
+    const data = response.data;
+    return data ? { ...data, screenings: asArray(data.screenings) } : null;
   },
 
   /** The applicants the caller is assigned to, with their roles on each. */

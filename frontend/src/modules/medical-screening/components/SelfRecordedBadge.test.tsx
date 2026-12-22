@@ -59,9 +59,9 @@ describe('Self-recorded marking (MS-7)', () => {
   });
 
   it('the records list renders the mark from the record flag', () => {
-    // Reaching the records tab needs the page's whole store and permission
+    // Reaching a row needs the panel's store and permission
     // surface; the wiring is one expression, asserted where it lives.
-    const source = readFileSync(join(__dirname, '..', 'pages', 'MedicalScreeningPage.tsx'), 'utf8');
+    const source = readFileSync(join(__dirname, 'ScreeningRecordsPanel.tsx'), 'utf8');
     expect(source).toContain('{record.self_recorded && <SelfRecordedBadge />}');
   });
 });

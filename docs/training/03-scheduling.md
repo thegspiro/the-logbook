@@ -5642,6 +5642,10 @@ drop-down list per open seat, so you can fill them all at once.
 
   ![Create Shift on a night template with Additional Options open: Custom Times set to 8:00 AM and 4:00 PM with Reset to template times, and the times line reading same day](./images/03-158-create-shift-custom-times.png)
 
+- **Create Shift waits for the shift templates** _(2026-12-22)_. If they cannot be
+  loaded, the form says so with **Try again**, and **Create Shift** stays off
+  until they load. Before, it could offer built-in shift types that were not
+  your department's.
 - **A new, deactivated or deleted template shows in Create Shift at once**
   _(2026-11-27)_. Before, Create Shift kept its old list until the page was
   reloaded, and choosing a template that had since been deactivated was

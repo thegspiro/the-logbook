@@ -24,6 +24,7 @@ const mocks = vi.hoisted(() => ({
   },
   getMyAccess: vi.fn(),
   getInterviewRequirement: vi.fn(),
+  getMedicalRequirement: vi.fn(),
   getActivity: vi.fn(),
   getLinkedEvents: vi.fn(),
 }));
@@ -40,6 +41,7 @@ vi.mock('../services/api', () => ({
     getActivity: (...a: unknown[]) => mocks.getActivity(...a) as unknown,
     getMyAccess: (...a: unknown[]) => mocks.getMyAccess(...a) as unknown,
     getInterviewRequirement: (...a: unknown[]) => mocks.getInterviewRequirement(...a) as unknown,
+    getMedicalRequirement: (...a: unknown[]) => mocks.getMedicalRequirement(...a) as unknown,
   },
   assignmentService: { list: () => Promise.resolve([]) },
   eventLinkService: {
@@ -245,5 +247,46 @@ describe('ApplicantDetailDialog on an interview stage', () => {
     expect(panel).toHaveTextContent('2 of 2 interviews recorded');
     expect(panel).toHaveTextContent('Interview by PresidentDone');
     expect(panel).toHaveTextContent('Requirement met');
+  });
+});
+
+describe('ApplicantDetailDialog on a medical screening stage', () => {
+  beforeEach(() => {
+    mocks.getMyAccess.mockReset();
+    mocks.getMyAccess.mockResolvedValue(caseManager);
+    mocks.getActivity.mockReset();
+    mocks.getActivity.mockResolvedValue([]);
+    mocks.getLinkedEvents.mockReset();
+    mocks.getLinkedEvents.mockResolvedValue([]);
+    mocks.getMedicalRequirement.mockReset();
+    mocks.getMedicalRequirement.mockResolvedValue({
+      step_id: 'step-b',
+      enforced: true,
+      screenings: [
+        { screening_type: 'physical_exam', passed: true },
+        { screening_type: 'drug_screening', passed: false },
+      ],
+      complete: false,
+    });
+  });
+
+  // The section read fields nothing ever wrote, so it always said "No
+  // screening data recorded yet".
+  it('shows which required screenings the server counts as passed', async () => {
+    renderDialog(false, { current_stage_type: 'medical_screening' });
+
+    const panel = await screen.findByRole('region', { name: 'Medical screenings' });
+    expect(mocks.getMedicalRequirement).toHaveBeenCalledWith('app-1');
+    expect(panel).toHaveTextContent('Physical ExamPassed');
+    expect(panel).toHaveTextContent('Drug ScreeningNot passed yet');
+  });
+
+  it('shows an assigned interviewer nothing of them', async () => {
+    mocks.getMyAccess.mockResolvedValue(interviewer);
+    renderDialog(false, { current_stage_type: 'medical_screening' });
+
+    await settle();
+    expect(mocks.getMedicalRequirement).not.toHaveBeenCalled();
+    expect(screen.queryByRole('region', { name: 'Medical screenings' })).not.toBeInTheDocument();
   });
 });

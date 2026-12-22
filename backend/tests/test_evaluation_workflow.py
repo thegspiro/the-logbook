@@ -4027,6 +4027,29 @@ class TestPeriodPdfs:
         ).scalar_one()
         assert audited.event_data == {"period_id": dept.period.id, "documents": 2}
 
+    @pytest.mark.parametrize(("status", "held"), [("finalized", 1), ("in_progress", 0)])
+    async def test_the_zip_follows_the_lists_status_filter(
+        self,
+        dept: _Dept,
+        make_client: ClientFactory,
+        outbox: _Outbox,
+        status: str,
+        held: int,
+    ):
+        """Owner decision 2026-12-16: the Show filter is sent with the request."""
+        import io
+        import zipfile
+
+        await _finalized(dept, make_client)
+
+        response = await (await make_client(dept.reader)).get(
+            self.URL, params={"period_id": dept.period.id, "status": status}
+        )
+
+        assert response.status_code == 200, response.text
+        with zipfile.ZipFile(io.BytesIO(response.content)) as bundle:
+            assert len(bundle.namelist()) == held
+
     async def test_a_pdf_missing_from_storage_is_named_not_dropped(
         self, dept: _Dept, make_client: ClientFactory, outbox: _Outbox
     ):

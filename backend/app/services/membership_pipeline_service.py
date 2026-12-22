@@ -517,10 +517,25 @@ def _incomplete_required_steps(
     manual Convert is how a coordinator finishes the stage the applicant is
     on (see ``_do_transfer``).
 
+    A stage added behind the applicant is waived for them (owner decision,
+    MP2-32): they were never offered it. It is recognised by having no
+    progress row, since an application gets one for every stage its pipeline
+    has on arrival, and by coming before the stage they are on, wherever it
+    was added or dragged to. Moving them back onto it makes it theirs.
+
     ``required`` is nullable; a NULL reads as not required, which is how
     ``skip_current_step`` reads it too.
     """
     steps = prospect.pipeline.steps if prospect.pipeline else []
+    offered = {str(p.step_id) for p in (prospect.step_progress or [])}
+    position = next(
+        (
+            s.sort_order
+            for s in steps
+            if str(s.id) == str(prospect.current_step_id or completing_step_id)
+        ),
+        None,
+    )
     completed = {
         str(p.step_id)
         for p in (prospect.step_progress or [])
@@ -532,6 +547,11 @@ def _incomplete_required_steps(
         if step.required
         and str(step.id) not in completed
         and str(step.id) != str(completing_step_id)
+        and not (
+            position is not None
+            and step.sort_order < position
+            and str(step.id) not in offered
+        )
     ]
 
 
@@ -2196,21 +2216,13 @@ class MembershipPipelineService:
                 raise RuntimeError(f"Prospect {held_id} not found after commit")
             return held
 
-        # A pipeline can open on its vote. Done after the commit, on the
+        # A pipeline can open on a stage that acts on arrival: its vote, a
+        # welcome email, a follow-up form. Done after the commit, on the
         # reloaded record, because the snapshot reads server-defaulted columns
         # (created_at) the unflushed insert does not yet hold; the application
-        # is durable either way, and the drawer offers Create package if this
-        # second write were ever to fail.
-        if created is not None and await self.ensure_election_package_on_entry(
-            created, created.current_step, created_by
-        ):
-            await self.db.commit()
-            created = await self.get_prospect(prospect.id, organization_id)
-        # A pipeline can also open on a follow-up form.
+        # is durable either way.
         if created is not None and created.current_step is not None:
-            if await self._send_follow_up_on_entry(created, created.current_step):
-                await self.db.commit()
-                created = await self.get_prospect(prospect.id, organization_id)
+            created = await self._enter_first_stage(created, created_by)
         if created is None:
             raise RuntimeError(f"Prospect {prospect.id} not found after commit")
         return created
@@ -2595,37 +2607,16 @@ class MembershipPipelineService:
                     )
 
         elif step_type == PipelineStepType.MEDICAL_SCREENING:
-            required_screenings = config.get("required_screenings", [])
-            require_all_passed = config.get("require_all_passed", True)
-            if required_screenings and require_all_passed:
-                from app.models.medical_screening import (
-                    ScreeningRecord,
-                    ScreeningStatus,
-                )
-
-                # Scoped through the prospect, already resolved in-org.
-                screening_result = await self.db.execute(
-                    select(ScreeningRecord).where(
-                        ScreeningRecord.prospect_id == prospect.id
+            screening = await self.medical_requirement_progress(prospect, step)
+            missing = [
+                s["screening_type"] for s in screening["screenings"] if not s["passed"]
+            ]
+            if screening["enforced"] and missing:
+                raise ValueError(
+                    list_within_detail_limit(
+                        "Medical screenings not yet passed: ", missing, "."
                     )
                 )
-                # The status and the type are ciphertext (MS-18), so the
-                # cleared results of the required types are picked here
-                # rather than in the query.
-                cleared = (ScreeningStatus.PASSED, ScreeningStatus.COMPLETED)
-                passed_types = {
-                    record.screening_type.value
-                    for record in screening_result.scalars().all()
-                    if record.status in cleared
-                    and record.screening_type.value in required_screenings
-                }
-                missing = [s for s in required_screenings if s not in passed_types]
-                if missing:
-                    raise ValueError(
-                        list_within_detail_limit(
-                            "Medical screenings not yet passed: ", missing, "."
-                        )
-                    )
 
         elif step_type == PipelineStepType.ELECTION_VOTE:
             await self._assert_election_decided(prospect)
@@ -3519,6 +3510,23 @@ class MembershipPipelineService:
         ),
     }
 
+    async def _enter_first_stage(
+        self, prospect: ProspectiveMember, entered_by: Optional[str]
+    ) -> Optional[ProspectiveMember]:
+        """Run the entry work of the stage a committed application starts on."""
+        prospect_id = str(prospect.id)
+        organization_id = str(prospect.organization_id)
+        step = prospect.current_step
+        if step is None:
+            return prospect
+        arrival = await self._run_stage_entry(prospect, step, entered_by)
+        await self.db.commit()
+        if arrival is not None:
+            return await self._complete_on_arrival_step(
+                prospect_id, organization_id, *arrival
+            )
+        return await self.get_prospect(prospect_id, organization_id)
+
     async def _complete_on_arrival_step(
         self,
         prospect_id: str,
@@ -3685,9 +3693,7 @@ class MembershipPipelineService:
             progress.completed_at = None
             progress.completed_by = None
 
-        await self.ensure_election_package_on_entry(prospect, step, assigned_by)
-        await self._send_follow_up_on_entry(prospect, step)
-        await self._notify_case_managers_on_entry(prospect, step)
+        arrival = await self._run_stage_entry(prospect, step, assigned_by)
 
         await self._log_activity(
             prospect_id=prospect.id,
@@ -3701,6 +3707,10 @@ class MembershipPipelineService:
         )
 
         await self.db.commit()
+        if arrival is not None:
+            return await self._complete_on_arrival_step(
+                prospect_id, organization_id, *arrival
+            )
         return await self.get_prospect(prospect_id, organization_id)
 
     async def complete_current_step_for_integration_event(
@@ -4411,36 +4421,52 @@ class MembershipPipelineService:
             if next_progress:
                 next_progress.status = StepProgressStatus.IN_PROGRESS
 
-            # Auto-link event if the new step requires meeting attendance
-            await self._auto_link_event_for_step(prospect, next_step)
+            return await self._run_stage_entry(prospect, next_step, entered_by)
+        return None
 
-            # Every forward move lands here, so this is what gives a bulk
-            # advance, a skip or an automated advance onto a vote stage the
-            # same package a single Advance gets.
-            await self.ensure_election_package_on_entry(prospect, next_step, entered_by)
+    async def _run_stage_entry(
+        self,
+        prospect: ProspectiveMember,
+        step: MembershipPipelineStep,
+        entered_by: Optional[str],
+    ) -> Optional[Tuple[str, str]]:
+        """Everything a stage does when an applicant arrives at it.
 
-            # Send automated email if the next step is an automated_email stage
-            # (or a legacy action step with action_type=send_email)
-            if self._is_email_step(next_step):
-                await self.db.flush()
-                sent = await self._send_stage_email(prospect, next_step)
-                # A stage flagged final is where the department approves the
-                # applicant (and, with auto_transfer_on_approval, converts
-                # them). Sending an email is not that approval, so a final
-                # email stage stays for a coordinator to complete.
-                if sent and not next_step.is_final_step:
-                    return (str(next_step.id), "stage_email_sent")
+        Runs on every forward move, on creation and on being assigned a stage
+        (owner decision, MP2-22). Moving back runs only the parts
+        ``regress_prospect`` names: an applicant sent back a stage is not
+        emailed its email again. Returns what _advance_current_step returns.
+        """
+        # Auto-link event if the new step requires meeting attendance
+        await self._auto_link_event_for_step(prospect, step)
 
-            await self._send_follow_up_on_entry(prospect, next_step)
-            await self._notify_case_managers_on_entry(prospect, next_step)
+        # Every forward move lands here, so this is what gives a bulk
+        # advance, a skip or an automated advance onto a vote stage the
+        # same package a single Advance gets.
+        await self.ensure_election_package_on_entry(prospect, step, entered_by)
 
-            if is_status_page_stage(next_step):
-                await self.db.flush()
-                done = await self._apply_status_page_stage(prospect, next_step)
-                # Same rule as the email stage: a final stage is where the
-                # department approves the applicant, which this is not.
-                if done and not next_step.is_final_step:
-                    return (str(next_step.id), "status_page_applied")
+        # Send automated email if the step is an automated_email stage
+        # (or a legacy action step with action_type=send_email)
+        if self._is_email_step(step):
+            await self.db.flush()
+            sent = await self._send_stage_email(prospect, step)
+            # A stage flagged final is where the department approves the
+            # applicant (and, with auto_transfer_on_approval, converts
+            # them). Sending an email is not that approval, so a final
+            # email stage stays for a coordinator to complete.
+            if sent and not step.is_final_step:
+                return (str(step.id), "stage_email_sent")
+
+        await self._send_follow_up_on_entry(prospect, step)
+        await self._notify_case_managers_on_entry(prospect, step)
+
+        if is_status_page_stage(step):
+            await self.db.flush()
+            done = await self._apply_status_page_stage(prospect, step)
+            # Same rule as the email stage: a final stage is where the
+            # department approves the applicant, which this is not.
+            if done and not step.is_final_step:
+                return (str(step.id), "status_page_applied")
         return None
 
     # =========================================================================
@@ -5286,11 +5312,7 @@ class MembershipPipelineService:
         program with "probationary" in the name.
         """
         try:
-            from app.models.training import (
-                EnrollmentStatus,
-                ProgramEnrollment,
-                TrainingProgram,
-            )
+            from app.models.training import TrainingProgram
             from app.models.user import Organization
 
             # Check org settings for auto-enroll program
@@ -5309,6 +5331,9 @@ class MembershipPipelineService:
                     select(TrainingProgram).where(
                         TrainingProgram.id == auto_program_id,
                         TrainingProgram.organization_id == organization_id,
+                        # Nobody can finish a pipeline that has been switched
+                        # off, and manual enrollment refuses one too.
+                        TrainingProgram.active.is_(True),
                     )
                 )
                 program = program_result.scalar_one_or_none()
@@ -5340,7 +5365,8 @@ class MembershipPipelineService:
                 TrainingProgramService,
             )
 
-            missing = await TrainingProgramService(self.db).missing_prerequisites(
+            training = TrainingProgramService(self.db)
+            missing = await training.missing_prerequisites(
                 program.prerequisite_program_ids, [user_id], organization_id
             )
             if missing:
@@ -5366,26 +5392,14 @@ class MembershipPipelineService:
                     "missing_prerequisites": list(missing_names),
                 }
 
-            # Check if already enrolled
-            existing = await self.db.execute(
-                select(ProgramEnrollment).where(
-                    ProgramEnrollment.user_id == user_id,
-                    ProgramEnrollment.program_id == str(program.id),
-                    ProgramEnrollment.status == EnrollmentStatus.ACTIVE,
-                )
+            # The same rows a manual enrollment writes: progress per
+            # requirement, the first phase and the deadlines. A bare
+            # enrollment showed no requirements and could never finish a phase.
+            enrollment = await training.add_enrollment_rows(
+                program, user_id, organization_id, enrolled_by=enrolled_by
             )
-            if existing.scalar_one_or_none():
+            if enrollment is None:
                 return None  # Already enrolled
-
-            enrollment = ProgramEnrollment(
-                organization_id=organization_id,
-                user_id=user_id,
-                program_id=str(program.id),
-                enrolled_by=enrolled_by,
-                status=EnrollmentStatus.ACTIVE,
-            )
-            self.db.add(enrollment)
-            await self.db.flush()
 
             logger.info(
                 f"Auto-enrolled user {user_id} in probationary program "
@@ -6832,12 +6846,7 @@ class MembershipPipelineService:
                         e,
                     )
             return
-        if await self.ensure_election_package_on_entry(prospect, step, None):
-            await self.db.commit()
-            prospect = await self.get_prospect(prospect_id, organization_id)
-        if prospect is not None and prospect.current_step is not None:
-            if await self._send_follow_up_on_entry(prospect, prospect.current_step):
-                await self.db.commit()
+        await self._enter_first_stage(prospect, None)
 
     async def _notify_duplicate_application(
         self, existing_prospect: ProspectiveMember, organization_id: str
@@ -7265,7 +7274,14 @@ class MembershipPipelineService:
                 ProspectiveMember.current_step_id,
                 func.count(ProspectiveMember.id),
             ).where(
-                and_(base_scope, ProspectiveMember.status == ProspectStatus.ACTIVE)
+                # Both, because deleting a stage moves both (delete_step), and
+                # its warning reads this count (MP2-31).
+                and_(
+                    base_scope,
+                    ProspectiveMember.status.in_(
+                        (ProspectStatus.ACTIVE, ProspectStatus.ON_HOLD)
+                    ),
+                )
             ),
             exclude_prospect_ids,
             only_prospect_ids,
@@ -9414,7 +9430,18 @@ class MembershipPipelineService:
         # _STATUS_TOKEN_TTL_DAYS of inactivity rather than a fixed window
         # from when the application was submitted (which a multi-week
         # pipeline would routinely outlast).
-        prospect.status_token_created_at = datetime.now(timezone.utc)
+        # Written around the ORM so ``updated_at`` stays put: the inactivity
+        # sweep reads it, and looking at the page is not activity (owner
+        # decision, MP2-33).
+        await self.db.execute(
+            update(ProspectiveMember)
+            .where(ProspectiveMember.id == prospect.id)
+            .values(
+                status_token_created_at=datetime.now(timezone.utc),
+                updated_at=ProspectiveMember.updated_at,
+            )
+            .execution_options(synchronize_session=False)
+        )
 
         # Collect IDs of steps marked as public_visible
         public_step_ids = set()
@@ -9937,6 +9964,47 @@ class MembershipPipelineService:
             else:
                 labels[key] = names[folded]
         return labels
+
+    async def medical_requirement_progress(
+        self, prospect: ProspectiveMember, step: MembershipPipelineStep
+    ) -> Dict[str, Any]:
+        """Which of a Medical Screening stage's screenings the applicant passed.
+
+        The single grading of the stage, as interview_requirement_progress is
+        of an interview stage: completion refuses on exactly what this reports
+        as not passed. Says only passed or not. Why a screening is not passed
+        is the medical coordinator's to share. ``enforced`` is False on a
+        stage set not to insist on them.
+        """
+        from app.models.medical_screening import ScreeningRecord, ScreeningStatus
+
+        config = step.config or {}
+        required = [str(s) for s in config.get("required_screenings") or []]
+        enforced = bool(required) and bool(config.get("require_all_passed", True))
+        passed: Set[str] = set()
+        if required:
+            # Scoped through the prospect, already resolved in-org.
+            result = await self.db.execute(
+                select(ScreeningRecord).where(
+                    ScreeningRecord.prospect_id == prospect.id
+                )
+            )
+            # The status and the type are ciphertext (MS-18), so the cleared
+            # results are picked here rather than in the query.
+            cleared = (ScreeningStatus.PASSED, ScreeningStatus.COMPLETED)
+            passed = {
+                record.screening_type.value
+                for record in result.scalars().all()
+                if record.status in cleared
+            }
+        return {
+            "step_id": str(step.id),
+            "enforced": enforced,
+            "screenings": [
+                {"screening_type": s, "passed": s in passed} for s in required
+            ],
+            "complete": not enforced or all(s in passed for s in required),
+        }
 
     async def interview_requirement_progress(
         self, prospect: ProspectiveMember, step: MembershipPipelineStep

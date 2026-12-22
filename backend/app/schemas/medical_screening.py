@@ -6,9 +6,16 @@ Request and response schemas for the medical screening endpoints.
 
 from datetime import date, datetime, time
 from decimal import Decimal
-from typing import Any, Dict, List, Literal, Optional, Sequence, overload
+from typing import Annotated, Any, Dict, List, Literal, Optional, Sequence, overload
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_validator,
+    model_validator,
+)
 
 from app.models.medical_screening import (
     ScreeningBillingCadence,
@@ -28,6 +35,21 @@ _CHARGE_PAYERS = {e.value for e in ScreeningChargePayer}
 
 #: The largest price a ``Numeric(10, 2)`` column holds.
 MAX_SCREENING_COST = Decimal("99999999.99")
+
+# MS2-20 (owner decision 2026-12-15). Beyond these a typo reads as "never due".
+MAX_FREQUENCY_MONTHS = 1200
+MAX_GRACE_PERIOD_DAYS = 3650
+FIRST_REFUSED_YEAR = 2200
+
+
+def _before_year_limit(value: date) -> date:
+    if value.year >= FIRST_REFUSED_YEAR:
+        raise ValueError(f"Enter a date before the year {FIRST_REFUSED_YEAR}.")
+    return value
+
+
+#: A date a request may store on a screening record.
+ScreeningDate = Annotated[date, AfterValidator(_before_year_limit)]
 #: More rows than any department has positions; a bound, not a target.
 MAX_POSITION_COSTS = 50
 
@@ -171,6 +193,21 @@ class ScreeningRequirementBase(BaseModel):
 class ScreeningRequirementCreate(ScreeningRequirementBase):
     """Schema for creating a screening requirement."""
 
+    # Narrowed here rather than on the base: the response inherits the base and
+    # must still serialize a row saved before the limits.
+    frequency_months: Optional[int] = Field(
+        None,
+        description="Recurrence in months. NULL = one-time.",
+        ge=INT32_MIN,
+        le=MAX_FREQUENCY_MONTHS,
+    )
+    grace_period_days: int = Field(
+        default=30,
+        ge=0,
+        description="Days past due before non-compliant.",
+        le=MAX_GRACE_PERIOD_DAYS,
+    )
+
     @field_validator("screening_type")
     @classmethod
     def _valid_screening_type(cls, v: str) -> str:
@@ -188,10 +225,10 @@ class ScreeningRequirementUpdate(BaseModel):
     name: Optional[str] = Field(None, min_length=1, max_length=255)
     screening_type: Optional[str] = None
     description: Optional[str] = None
-    frequency_months: Optional[int] = Field(None, ge=INT32_MIN, le=INT32_MAX)
+    frequency_months: Optional[int] = Field(None, ge=INT32_MIN, le=MAX_FREQUENCY_MONTHS)
     applies_to_roles: Optional[List[str]] = None
     is_active: Optional[bool] = None
-    grace_period_days: Optional[int] = Field(None, ge=0, le=INT32_MAX)
+    grace_period_days: Optional[int] = Field(None, ge=0, le=MAX_GRACE_PERIOD_DAYS)
     required_for_duty: Optional[bool] = None
     standard_reference: Optional[str] = Field(None, max_length=120)
     standard_cost: Optional[Decimal] = Field(
@@ -282,6 +319,9 @@ class ScreeningRecordCreate(ScreeningRecordBase):
     """Schema for creating a screening record."""
 
     requirement_id: Optional[str] = None
+    scheduled_date: Optional[ScreeningDate] = None
+    completed_date: Optional[ScreeningDate] = None
+    expiration_date: Optional[ScreeningDate] = None
     user_id: Optional[str] = None
     prospect_id: Optional[str] = None
     # Not stored: whether this save emails the member a "your screening is
@@ -333,10 +373,10 @@ class ScreeningRecordUpdate(BaseModel):
     requirement_id: Optional[str] = None
     screening_type: Optional[str] = None
     status: Optional[str] = None
-    scheduled_date: Optional[date] = None
+    scheduled_date: Optional[ScreeningDate] = None
     scheduled_time: Optional[time] = None
-    completed_date: Optional[date] = None
-    expiration_date: Optional[date] = None
+    completed_date: Optional[ScreeningDate] = None
+    expiration_date: Optional[ScreeningDate] = None
     provider_name: Optional[str] = Field(None, max_length=255)
     result_summary: Optional[str] = None
     result_data: Optional[Dict[str, Any]] = None
@@ -631,7 +671,7 @@ class MyScreenings(BaseModel):
 class MyAppointmentSet(BaseModel):
     """The member books, or moves, their own appointment for a requirement."""
 
-    scheduled_date: date
+    scheduled_date: ScreeningDate
     scheduled_time: Optional[time] = None
     notify: bool = Field(
         default=True,
@@ -647,7 +687,7 @@ class MyScreeningComplete(BaseModel):
     department's category for physicals.
     """
 
-    completed_date: date
+    completed_date: ScreeningDate
     hours_start: Optional[datetime] = None
     hours_end: Optional[datetime] = None
 

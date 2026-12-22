@@ -79,6 +79,7 @@ describe('MyAttendanceWaiverRequests — a series submission', () => {
       within(group)
         .getAllByRole('link')
         .map((link) => link.getAttribute('href'))
+        .filter((href) => href?.startsWith('/events/'))
     ).toEqual(['/events/evt-s1', '/events/evt-s2', '/events/evt-s3']);
     expect(within(group).queryByRole('link', { name: 'Pump Drill' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Pump Drill' })).toBeInTheDocument();

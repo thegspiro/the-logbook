@@ -1329,7 +1329,7 @@ correction to wording. The guides describe what the server does.
   loses the email can only be sent a new one by rescheduling the screening,
   or given the directions by hand. Guide 13 says so. **Decision needed:**
   whether coordinators need a resend action on the screening record.
-  ✅ **Owner decision 2026-12-22: add a Resend action on the screening record, which emails the scheduled notice and link again without changing the date.** Recorded, not yet built.
+  ✅ **Owner decision 2026-12-22: add a Resend action on the screening record, which emails the scheduled notice and link again without changing the date.** Built 2026-12-22 (#PRNUM).
 
 ## Found by the December 3 – 4 Documentation Pass (2026-12-04)
 
@@ -1428,7 +1428,7 @@ stands.
   nothing. Guide 13 describes the behaviour as it is: change the date, or the
   status and back. **Decision:** make a re-save retry while no notice row
   exists for the date, or correct the docstring.
-  ✅ **Owner decision 2026-12-22: a plain re-save retries while no notice row exists for the date, as the docstring says.** Recorded, not yet built.
+  ✅ **Owner decision 2026-12-22: a plain re-save retries while no notice row exists for the date, as the docstring says.** Built 2026-12-22 (#PRNUM).
 - **The screening email's date is zero-padded** (#4863). It uses `%B %d, %Y`,
   which prints "January 05, 2027". Cosmetic.
 - **An IP exception's owner-decision id points at the wrong entry.**
@@ -1594,7 +1594,7 @@ as it stands. The Website News limit is under the Public Website section above.
   voided. Guide 09 tells the officer to tell the member. **The decision:**
   whether the candidate should be told by the application. ✅ **Owner decision
   2026-12-15: the candidate's screen shows Voided, and they get an in-app
-  notice.** Recorded, not yet built.
+  notice.** Built 2026-12-22 (#PRNUM).
 
 ## Found by the November 26 – 28 Documentation Pass (2026-11-29)
 
@@ -1769,7 +1769,7 @@ member quotes (#4583).
   renaming it changes more than certifications, and
   `training-matrix-certification.spec.ts` asserts the current word. Open for
   an owner decision: one word for both, or keep the pill as it is.
-  ✅ **Owner decision 2026-12-22: one word: the pill reads "Not recorded" for every requirement, and the spec changes with it.** Recorded, not yet built.
+  ✅ **Owner decision 2026-12-22: one word: the pill reads "Not recorded" for every requirement, and the spec changes with it.** Built 2026-12-22 (#PRNUM).
 
 ## Found by the November 23 – 24 Documentation Pass (2026-11-24)
 
@@ -1800,7 +1800,7 @@ needs a change larger than a documentation pass makes.
   the address. Guide 02 says "on the request's page" without claiming a link.
   Open for an owner decision: link each row of **My Waiver Requests** to its
   request page, or move the document controls onto the session's card.
-  ✅ **Owner decision 2026-12-22: link each row of My Waiver Requests to its request page.** Recorded, not yet built.
+  ✅ **Owner decision 2026-12-22: link each row of My Waiver Requests to its request page.** Built 2026-12-22 (#PRNUM).
 
 ## Apparatus Events — What the First Release Leaves Out (2026-11-16)
 
@@ -2152,7 +2152,7 @@ button's rule is then right), or the button counts the whole period (it needs
 the period's finalized total, which the filtered list does not carry). Until
 then, set **Show** to **All** to download.
 
-✅ **Owner decision 2026-12-16: the zip follows the **Show** filter; the status is sent to `export-pdfs`, and the button's rule is then right.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: the zip follows the **Show** filter; the status is sent to `export-pdfs`, and the button's rule is then right.** Built 2026-12-22 (#PRNUM).
 
 ## Evaluations — Waiver Data Points in the Annual Review (2026-11-11)
 
@@ -12699,7 +12699,7 @@ checklists. A failure reads as "no templates configured".
 **The decision:** show the failure and block Create Shift until templates
 load, or keep the fallback and label it.
 
-✅ **Owner decision 2026-12-15: show the failure with a retry, and block Create Shift until templates load.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: show the failure with a retry, and block Create Shift until templates load.** Built 2026-12-22 (#PRNUM).
 
 ### SCH2-9 — A supervisor's time-off list disagrees with its count
 
@@ -13265,7 +13265,7 @@ grading, as the interview stage does, which needs the server to report it.
 
 **The decision:** approve that addition to the applicant endpoint.
 
-✅ **Owner decision 2026-12-16: approved; the applicant endpoint reports the gate's own grading and the panel shows it.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: approved; the applicant endpoint reports the gate's own grading and the panel shows it.** Built 2026-12-22 (#PRNUM).
 
 ### MP2-22 — Which moves trigger a stage's emails?
 
@@ -13277,7 +13277,7 @@ welcome email never sends it.
 **The decision:** which of creation, assign-stage and regress should run a
 stage's entry effects.
 
-✅ **Owner decision 2026-12-16: creation and assign-stage run a stage's entry effects; moving back does not.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: creation and assign-stage run a stage's entry effects; moving back does not.** Built 2026-12-22 (#PRNUM).
 
 ### MP2-23 — What a closed or regressed application leaves behind
 
@@ -13766,7 +13766,7 @@ from the screen.
 
 **The decision:** add paging, a subject or type filter, or both.
 
-✅ **Owner decision 2026-12-15: add paging with a count, and a person and screening-type filter.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: add paging with a count, and a person and screening-type filter.** Built 2026-12-22 (#PRNUM).
 
 ### MS2-20 — No upper bound on a requirement's frequency, grace period or a record's dates
 
@@ -13778,7 +13778,7 @@ still stored and silently means "never due".
 a grace period of at most 3,650 days, dates before 2200). That refuses input the
 API accepts today.
 
-✅ **Owner decision 2026-12-15: bound them: a frequency of at most 1,200 months, a grace period of at most 3,650 days, and dates before 2200.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: bound them: a frequency of at most 1,200 months, a grace period of at most 3,650 days, and dates before 2200.** Built 2026-12-22 (#PRNUM).
 
 ## Inventory — Decisions From App Review B3 Pass 7 (2026-11-30)
 
@@ -14416,7 +14416,7 @@ not commit, and have both callers use it. `enroll_member` itself commits and
 sends a notice, so it cannot be called mid-conversion. This changes the
 training module, so it is escalated rather than made a review fix.
 
-✅ **Owner decision 2026-12-16: approved; both callers use a shared, non-committing enrollment helper, and an inactive program is skipped.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: approved; both callers use a shared, non-committing enrollment helper, and an inactive program is skipped.** Built 2026-12-22 (#PRNUM).
 
 ### MP2-31 — The delete-stage warning undercounts who is on the stage
 
@@ -14426,7 +14426,7 @@ stage to the foreign key's SET NULL.
 
 **The decision:** count on-hold applicants in `by_step`, or reword the warning.
 
-✅ **Owner decision 2026-12-16: count on-hold applicants too.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: count on-hold applicants too.** Built 2026-12-22 (#PRNUM).
 
 ### MP2-32 — A required stage added ahead of existing applicants blocks their conversion
 
@@ -14437,7 +14437,7 @@ were never offered it.
 **The decision:** whether a new stage applies to applicants already past it,
 or is waived for them, as training's `apply_to_current_enrollments` asks.
 
-✅ **Owner decision 2026-12-16: waive a new stage for applicants already past it.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: waive a new stage for applicants already past it.** Built 2026-12-22 (#PRNUM).
 
 ### MP2-33 — Viewing the status page resets the inactivity clock
 
@@ -14449,7 +14449,7 @@ inactive.
 **The decision:** whether a page view counts as activity. If not, the link's
 timestamp can be written without touching `updated_at`.
 
-✅ **Owner decision 2026-12-16: a page view is not activity; the link's timestamp is written without touching `updated_at`.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: a page view is not activity; the link's timestamp is written without touching `updated_at`.** Built 2026-12-22 (#PRNUM).
 
 ## Events — How Events Are Calculated: App Review B17 Pass 10 (2026-12-15, in progress)
 
@@ -15119,7 +15119,7 @@ waits for a release like any other.
 **The decision:** confirm that a returned test needs releasing again. The
 alternative is to refuse Release until a test is validated.
 
-✅ **Owner decision 2026-12-16: confirmed: returning a skills test withdraws its release.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: confirmed: returning a skills test withdraws its release.** Built 2026-12-22 (#PRNUM).
 
 ### CS7-10 (LOW) — "Email this report to…" also sends to the standing list
 
@@ -15130,7 +15130,7 @@ the typed addresses, and the report's `emailed_to` is replaced.
 **The decision:** whether a manual re-send goes only to the typed addresses, or
 also to the standing list (and then says so).
 
-✅ **Owner decision 2026-12-16: "Email this report to" goes only to the addresses typed.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: "Email this report to" goes only to the addresses typed.** Built 2026-12-22 (#PRNUM).
 
 ### CS7-11 (LOW) — A skills test can be opened for a member who has left
 
@@ -16073,7 +16073,7 @@ a time-off request, an assignment and a shift (`reason`, `notes`,
 schema. The database column limits them, and an over-long value is refused
 with a general error, not one that names the field.
 
-✅ **Owner decision 2026-12-22: add max lengths matching the columns to those request schemas, so an over-long value is refused with an error naming the field.** Recorded, not yet built.
+✅ **Owner decision 2026-12-22: add max lengths matching the columns to those request schemas, so an over-long value is refused with an error naming the field.** Built 2026-12-22 (#PRNUM).
 
 Seen alongside SCH2-90: the close-out attendance and call saves accepted a
 cancelled shift where the roster's own attendance form refuses one. They

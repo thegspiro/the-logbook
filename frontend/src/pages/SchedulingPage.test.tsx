@@ -666,7 +666,7 @@ describe('SchedulingPage', () => {
 
     afterEach(() => {
       act(() => {
-        useSchedulingStore.setState({ templates: [], templatesLoaded: false });
+        useSchedulingStore.setState({ templates: [], templatesLoaded: false, templatesError: null });
       });
     });
 
@@ -738,6 +738,40 @@ describe('SchedulingPage', () => {
       const hours =
         (new Date(String(payload?.end_time)).getTime() - new Date(String(payload?.start_time)).getTime()) / 3_600_000;
       expect(hours).toBe(8);
+    });
+
+    // SCH2-8, owner decision 2026-12-15: a failed load read as "no templates
+    // configured", and the shift made from a built-in one had no seats.
+    it('blocks Create Shift until templates that failed to load have loaded', async () => {
+      const getTemplates = vi.mocked(schedulingService.getTemplates);
+      useSchedulingStore.setState({ templates: [], templatesLoaded: true, templatesError: 'Network Error' });
+      getTemplates.mockClear();
+      getTemplates.mockResolvedValueOnce([
+        {
+          id: 'tmpl-engine-day',
+          name: 'Engine Day',
+          is_active: true,
+          is_default: true,
+          start_time_of_day: '07:00',
+          end_time_of_day: '19:00',
+          duration_hours: 12,
+        },
+      ] as never);
+      const user = userEvent.setup();
+      renderWithRouter(<SchedulingPage />);
+      await user.click(await screen.findByRole('button', { name: /Create Shift/ }));
+      const dialog = await screen.findByRole('dialog', { name: 'Create Shift' });
+
+      expect(within(dialog).getByRole('alert')).toHaveTextContent(/templates could not be loaded.*Network Error/);
+      expect(within(dialog).queryByRole('option', { name: /Day Shift/ })).not.toBeInTheDocument();
+      expect(within(dialog).queryByText(/Using default templates/)).not.toBeInTheDocument();
+      expect(within(dialog).getByRole('button', { name: 'Create Shift' })).toBeDisabled();
+
+      await user.click(within(dialog).getByRole('button', { name: 'Try again' }));
+
+      expect(await within(dialog).findByRole('option', { name: /Engine Day/ })).toBeInTheDocument();
+      expect(within(dialog).queryByRole('alert')).not.toBeInTheDocument();
+      expect(within(dialog).getByRole('button', { name: 'Create Shift' })).toBeEnabled();
     });
 
     it('sends no template id for a built-in fallback template', async () => {

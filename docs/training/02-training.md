@@ -3628,12 +3628,9 @@ comma-separated addresses under **Recipients** and select **Send**. Since
 2026-12-01, **Send** is greyed out while the email goes, so a second tap
 cannot send it twice.
 
-> **Check it yourself (CS7-10, decided, not yet built).** The report also goes to every address
-> in **Email Recipients** on the **Auto Reports** tab, not only the ones you
-> typed, and the success message does not say so. The report's "emailed to"
-> list then shows only the addresses you typed. The owner decided on
-> 2026-12-16 that **Email this report to** goes only to the addresses typed;
-> until that is built, assume the standing list receives every re-send.
+The email goes only to the addresses you type, and the report's "emailed to"
+list shows the same ones. Before 2026-12-22 it also went to every address in
+**Email Recipients** on the **Auto Reports** tab without saying so.
 
 > **Check it yourself (CS8-5, decided, not yet built).** On the **Auto Reports** tab, a
 > **Quarterly** report is generated in January, April, July and October, but it
@@ -4126,7 +4123,8 @@ _(2026-11-30)_ The first one also covers a session held before you joined, or
 outside the period a requirement is counted over: grading never charges you
 with those, so there is no waiver to spend on them.
 Every request you have made is listed under **My Waiver Requests** on **My
-Training**.
+Training**. **View request** _(2026-12-22)_ on each one opens the request's own
+page, with your reason, your documents and the officer's decision.
 
 **Withdrawing a whole series** _(2026-12-15)_. The requests you made for
 several sessions of one series in one go are listed together under one line,
@@ -7962,10 +7960,10 @@ the period, for your records or an auditor.
 - Files are named _Member - Form - period end.pdf_. Characters that cannot go
   in a file name are replaced with `_`, and a second file of the same name gets
   " (2)".
-- The zip holds every finalized evaluation in the period that you may read,
-  whatever **Show** is set to, so your own is left out. The button counts the
-  list as filtered, so it can be greyed out under a filter that hides every
-  finalized one.
+- The zip holds what the list shows _(2026-12-22)_: the finalized evaluations that
+  match both **Period** and **Show**. Your own is left out, as on the list.
+  Set **Show** to **All** for the whole period. Before, the zip ignored
+  **Show**.
 - If a PDF cannot be read from storage, it is named in a **NOT INCLUDED.txt**
   file inside the zip instead of the download failing. Tell your system
   administrator if you see one.

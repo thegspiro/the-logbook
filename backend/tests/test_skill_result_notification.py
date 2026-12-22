@@ -229,16 +229,38 @@ class TestResultVoided:
         )
         assert sent == []
 
-    async def test_void_of_unvalidated_result_stays_silent(self, sent):
-        """Voiding must not bypass the pending-validation disclosure gate."""
-        assert not await notify_candidate_result_voided(
+    async def test_void_before_validation_says_so_without_the_reason(self, sent):
+        """SKT17-1, owner decision 2026-12-15: the candidate is told. The
+        officer's reason can state the outcome nobody accepted."""
+        assert await notify_candidate_result_voided(
             None,
             test=_test(
                 status=SkillTestStatus.VOIDED.value,
                 validated_at=None,
-                void_reason="Evaluator was not qualified",
+                void_reason="Failed step 4, evaluator was not qualified",
             ),
             template=_template(),
+            org_config=None,
+            organization_id=ORG,
+        )
+        assert sent[0]["subject"].startswith("Skills test voided")
+        assert "voided before a training officer accepted it" in sent[0]["message"]
+        assert "step 4" not in sent[0]["message"]
+
+    @pytest.mark.parametrize(
+        "policy",
+        [
+            {"result_disclosure": ResultDisclosure.NONE.value},
+            {"result_release": ResultRelease.ON_RELEASE.value},
+        ],
+    )
+    async def test_void_before_validation_of_a_hidden_test_stays_silent(
+        self, sent, policy
+    ):
+        assert not await notify_candidate_result_voided(
+            None,
+            test=_test(status=SkillTestStatus.VOIDED.value, validated_at=None),
+            template=_template(**policy),
             org_config=None,
             organization_id=ORG,
         )

@@ -189,8 +189,10 @@ describe('ComplianceMatrixTab', () => {
     expect(await screen.findByRole('heading', { name: 'Doherty, Sean' })).toBeInTheDocument();
     expect(screen.getByText('Member 1 of 3 in the queue')).toBeInTheDocument();
     expect(screen.getByText('6 of 24 hours')).toBeInTheDocument();
-    // SCBA Fit Test is a certification: read by state, as on My Training.
-    expect(screen.getByText('Not recorded')).toBeInTheDocument();
+    // SCBA Fit Test is a certification: read by state, as on My Training. Its
+    // figure and its pill use one word (owner decision 2026-12-22).
+    expect(screen.getAllByText('Not recorded')).toHaveLength(2);
+    expect(screen.queryByText('Nothing on file')).not.toBeInTheDocument();
   });
 
   it('steps to the next item in the queue', async () => {

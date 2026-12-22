@@ -213,6 +213,12 @@ export interface ScreeningRecord {
   updated_at: string;
 }
 
+/** One page of records, and how many match its filters in all. */
+export interface ScreeningRecordPage {
+  records: ScreeningRecord[];
+  total: number;
+}
+
 export interface ScreeningRecordCreate {
   requirement_id?: string | undefined;
   user_id?: string | undefined;

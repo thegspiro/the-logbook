@@ -25,7 +25,12 @@ from app.models.call_tracking import (
     CallTrackingMode,
 )
 from app.schemas.base import RefusesNull, UTCDateTime, UTCResponseBase
-from app.schemas.column_bounds import FLOAT32_MAX, INT32_MAX, INT32_MIN
+from app.schemas.column_bounds import (
+    FLOAT32_MAX,
+    INT32_MAX,
+    INT32_MIN,
+    ColumnText,
+)
 from app.schemas.external_shift_hours import ExternalShiftHoursResponse
 from app.utils.positions import (
     MAX_TRAINING_SEATS,
@@ -139,7 +144,7 @@ class ShiftCreate(BaseModel):
     color: Optional[str] = Field(None, max_length=_COLOR_MAX)
     positions: SeatListInput = None
     min_staffing: Optional[int] = Field(None, ge=0, le=INT32_MAX)
-    notes: Optional[str] = None
+    notes: Optional[ColumnText] = None
     activities: Optional[Any] = None
     # The template this shift was built from, when the caller built it from
     # one. Recorded rather than only copied: the equipment checklists a shift
@@ -166,7 +171,7 @@ class ShiftUpdate(BaseModel):
     color: Optional[str] = Field(None, max_length=_COLOR_MAX)
     positions: SeatListInput = None
     min_staffing: Optional[int] = Field(None, ge=0, le=INT32_MAX)
-    notes: Optional[str] = None
+    notes: Optional[ColumnText] = None
     activities: Optional[Any] = None
 
     @model_validator(mode="after")
@@ -396,7 +401,7 @@ class ShiftFinalizeRequest(BaseModel):
     override_missing_reports: bool = False
     report_override_reason: Optional[str] = Field(default=None, max_length=500)
     # Crew-to-crew handoff captured at finalize.
-    pass_down_notes: Optional[str] = None
+    pass_down_notes: Optional[ColumnText] = None
 
     # -- Call volume (count-only tracking) --------------------------------
     # How many calls this shift's apparatus ran. None means "not answered",
@@ -672,7 +677,7 @@ class CloseoutStateResponse(UTCResponseBase):
 class ShiftCancelRequest(BaseModel):
     """Optional request body for cancelling a shift."""
 
-    reason: Optional[str] = None
+    reason: Optional[ColumnText] = None
 
 
 class ShiftReopenRequest(BaseModel):
@@ -1439,7 +1444,7 @@ class ShiftAssignmentCreate(BaseModel):
     # Required when the shift is a community-outreach signup sheet, ignored
     # otherwise. See ShiftAssignment.outreach_role.
     outreach_role: Optional[str] = Field(None, max_length=100)
-    notes: Optional[str] = None
+    notes: Optional[ColumnText] = None
     # Training slot: mark this seat as a supervised training/rider position and
     # optionally link the trainee's program and the evaluating officer.
     is_training: bool = False
@@ -1465,7 +1470,7 @@ class ShiftAssignmentUpdate(BaseModel):
 
     position: Optional[SeatToken] = None
     assignment_status: Optional[AssignmentStatus] = None
-    notes: Optional[str] = None
+    notes: Optional[ColumnText] = None
     is_training: Optional[bool] = None
     training_program_id: Optional[str] = None
     training_evaluator_id: Optional[str] = None
@@ -1544,14 +1549,14 @@ class ShiftSwapRequestCreate(BaseModel):
     offering_shift_id: UUID
     requesting_shift_id: Optional[UUID] = None
     target_user_id: Optional[UUID] = None
-    reason: Optional[str] = None
+    reason: Optional[ColumnText] = None
 
 
 class ShiftSwapReview(BaseModel):
     """Schema for reviewing a shift swap request"""
 
     status: SwapRequestStatus
-    reviewer_notes: Optional[str] = None
+    reviewer_notes: Optional[ColumnText] = None
     # Approve a two-way exchange even though a member is not qualified for the
     # seat they would take. Waives only that check; the override is noted on
     # the request and audited.
@@ -1754,7 +1759,7 @@ class ShiftTimeOffCreate(BaseModel):
 
     start_date: date
     end_date: date
-    reason: Optional[str] = None
+    reason: Optional[ColumnText] = None
 
     @model_validator(mode="after")
     def validate_date_range(self) -> "ShiftTimeOffCreate":
@@ -1767,7 +1772,7 @@ class ShiftTimeOffReview(BaseModel):
     """Schema for reviewing a time off request"""
 
     status: TimeOffStatus
-    reviewer_notes: Optional[str] = None
+    reviewer_notes: Optional[ColumnText] = None
 
 
 class ShiftTimeOffResponse(UTCResponseBase):

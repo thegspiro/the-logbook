@@ -1305,6 +1305,26 @@ class InterviewRequirementProgress(BaseModel):
     complete: bool
 
 
+class MedicalScreeningProgress(BaseModel):
+    """One required screening of a Medical Screening stage."""
+
+    screening_type: str
+    passed: bool
+
+
+class MedicalRequirementProgress(BaseModel):
+    """Where the applicant's current Medical Screening stage stands.
+
+    ``enforced`` is False on a stage that lists screenings without insisting
+    they are passed.
+    """
+
+    step_id: str
+    enforced: bool
+    screenings: List[MedicalScreeningProgress] = []
+    complete: bool
+
+
 class FollowUpAnswer(BaseModel):
     """One answer of a submitted follow-up form.
 

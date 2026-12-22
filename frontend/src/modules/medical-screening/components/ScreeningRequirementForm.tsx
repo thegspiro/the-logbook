@@ -102,6 +102,11 @@ const REQUIREMENT_FIELD_IDS: Record<RequirementField, string> = {
   is_active: 'req-active',
 };
 
+// The API refuses more (MAX_FREQUENCY_MONTHS and MAX_GRACE_PERIOD_DAYS in
+// backend/app/schemas/medical_screening.py).
+const MAX_FREQUENCY_MONTHS = 1200;
+const MAX_GRACE_PERIOD_DAYS = 3650;
+
 let nextRowKey = 0;
 const toRows = (costs: ScreeningPositionCost[] | undefined): PositionCostRow[] =>
   (costs ?? []).map((c) => ({
@@ -173,6 +178,8 @@ export const ScreeningRequirementForm: React.FC<ScreeningRequirementFormProps> =
     if (!name.trim()) newErrors.name = 'Name is required';
     if (!isOneTime && (!frequencyMonths || Number(frequencyMonths) < 1)) {
       newErrors.frequency_months = 'Frequency must be at least 1 month';
+    } else if (!isOneTime && Number(frequencyMonths) > MAX_FREQUENCY_MONTHS) {
+      newErrors.frequency_months = 'Frequency can be at most 1,200 months (100 years)';
     }
     // The column is NOT NULL, so a blank cannot be saved as "no grace period";
     // it used to be replaced with 30 behind the user's back. Ask instead.
@@ -180,6 +187,8 @@ export const ScreeningRequirementForm: React.FC<ScreeningRequirementFormProps> =
       newErrors.grace_period_days = 'Grace period is required (enter 0 for none)';
     } else if (!Number.isInteger(Number(gracePeriodDays)) || Number(gracePeriodDays) < 0) {
       newErrors.grace_period_days = 'Grace period must be a whole number of days, 0 or more';
+    } else if (Number(gracePeriodDays) > MAX_GRACE_PERIOD_DAYS) {
+      newErrors.grace_period_days = 'Grace period can be at most 3,650 days (10 years)';
     }
     const cost = parseCost(standardCost, 'Cost per visit');
     if ('error' in cost) newErrors.standard_cost = cost.error;
