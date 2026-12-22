@@ -2,6 +2,35 @@
 
 Resolved entries are moved verbatim to [KNOWN_LIMITATIONS_RESOLVED.md](KNOWN_LIMITATIONS_RESOLVED.md); the decisions still waiting on the owner are listed in [OWNER_DECISIONS.md](OWNER_DECISIONS.md).
 
+## Dependencies — Pillow Advisory Accepted Until 2027-01-21 (Owner Decision, 2026-12-22)
+
+On 2026-12-22, `pip-audit` began reporting **CVE-2026-137940** against
+`pillow==13.0.0`, the version `backend/requirements.txt` pins. That is the
+newest Pillow on PyPI, and the advisory names no fixed version. With no
+upgrade available, the Backend Security Scan failed on every pull request that
+touches `backend/`.
+
+The advisory concerns `PIL.ImageMath`. Nothing under `backend/` or `scripts/`
+imports or calls it.
+
+**Owner decision (2026-12-22): accept it for 30 days.** The advisory is
+listed in `backend/pip-audit-exceptions.txt` with `accepted=2026-12-22
+expires=2027-01-21`. `scripts/check_security_scan_policy.py` holds every entry
+in that file to the following rules:
+
+- An entry is a dated owner decision, capped at 30 days.
+- Each entry must have a section here.
+- An entry stops being passed to `pip-audit` the day after it expires. From
+  then on, the policy check fails every pull request.
+
+The check still refuses any `--ignore-vuln` or advisory ID written into the
+workflow itself, and any active `.trivyignore` entry.
+
+**When Pillow ships a fix:** bump the pin, delete the entry, and move this
+section to `KNOWN_LIMITATIONS_RESOLVED.md`. **If it is still unfixed on
+2027-01-21**, the gate goes red again. Keeping the exception after that date
+needs a new owner decision with new dates.
+
 ## Historical Import — Business Meetings and the Department's Time Zone (Owner Decisions, 2026-12-20)
 
 The historical import brings in past business meetings for voting eligibility
