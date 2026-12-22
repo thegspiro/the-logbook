@@ -48,7 +48,7 @@
 | 9       | Quartermaster: Loans That Come Back                    | 1:15   |
 | 10      | Quartermaster: Taking Gear Back                        | 1:25   |
 | 11      | Quartermaster: Damaged, Lost and Who Pays              | 2:05   |
-| 12      | Quartermaster: When a Member Leaves                    | 2:05   |
+| 12      | Quartermaster: When a Member Leaves                    | 2:15   |
 | 13      | Quartermaster: Plan a Whole-Department Issue           | 1:40   |
 | 14      | Quartermaster: The Department Store, Where It Fits     | 1:25   |
 | 15      | Quartermaster: Your Weekly, Monthly and Yearly Routine | 1:35   |
@@ -532,7 +532,7 @@ decided but not built, so re-check this shot before filming.]**
 
 ---
 
-## EPISODE 12: Quartermaster: When a Member Leaves (0:00 – 2:05)
+## EPISODE 12: Quartermaster: When a Member Leaves (0:00 – 2:15)
 
 ### HOOK (0:00 – 0:15)
 
@@ -550,7 +550,7 @@ decided but not built, so re-check this shot before filming.]**
 
 **[CALLOUT: "Retiring? Check their gear yourself."]**
 
-### WORK THE LIST (0:45 – 1:40)
+### WORK THE LIST (0:45 – 1:50)
 
 **[SCREEN: The clearance. Press Resolve on the helmet: Returned, condition Good. Then the coat: Returned damaged, with a note.]**
 
@@ -558,9 +558,11 @@ decided but not built, so re-check this shot before filming.]**
 
 > "When you choose Returned, that takes it off their record. You don't need to do it again on the Members page."
 
-> "Written off and waived are different. They settle the line, but the gear stays on that person's record. Unassign it from the item's page too. If it was a loan, check it in from Temporary Loans instead. Skip that, and the reminders may keep going out. And if it's never coming back, tick it on the Items list, press Change Status, and pick Lost, so nobody goes looking for it on the shelf."
+> "Written off and waived are different. They settle the line, but the gear stays on that person's record. For something with its own serial number, unassign it from the item's page too. If it was a loan, check it in from Temporary Loans instead. Skip that, and the reminders may keep going out. And if it's never coming back, tick it on the Items list, press Change Status, and pick Lost, so nobody goes looking for it on the shelf."
 
-### CLOSE IT (1:40 – 2:05)
+> "Don't do that for counted things, like shirts. Marking those lost would lock up every shirt you still have. Just write a note on the line."
+
+### CLOSE IT (1:50 – 2:15)
 
 **[SCREEN: Every line resolved. Complete clearance. Then a different clearance: Close incomplete, with the Keep it open button.]**
 
@@ -574,7 +576,9 @@ former-members panel on the Members page. A clearance is due in 14 days by defau
 former member is reminded about property they still hold at 30 and 90 days. They are
 archived automatically once the clearance is closed and nothing is outstanding. When
 only some units of a pool line come back, return those units on the Members page first,
-then resolve the line as Waived with a note.]**
+then resolve the line as Waived with a note. Pool units
+written off or waived stay recorded as issued to the member, but issued stock doesn't
+count toward the return reminders.]**
 
 ---
 

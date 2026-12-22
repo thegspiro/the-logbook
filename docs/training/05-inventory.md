@@ -2915,12 +2915,15 @@ button to start a clearance by hand.
    items and how much value stay unresolved; **Keep it open** backs out.
 
 > **Important.** **Written off** and **Waived** close the line on the clearance
-> but do **not** change the item. It still shows as held by the former member,
-> who stays on the **Former members still holding property** list and keeps
+> but do **not** change the item. A tracked item still shows as held by the former
+> member, who stays on the **Former members still holding property** list and keeps
 > getting return reminders. Update the item itself as well: unassign it, or
 > check it in from **Temporary Loans** if it was a loan, then, if it is
 > not coming back, tick it on the item list and use **Change Status** to set it
-> to Lost.
+> to Lost. Do this for tracked items only. A pool item is one shared record, so
+> setting it to Lost would stop you issuing the units still on the shelf. For
+> pool units that are not coming back, the note on the line is the record: they
+> stay recorded as issued, and do not count toward return reminders.
 
 > **What if I return the gear on the Members page instead?** The gear goes back,
 > but the clearance line stays open. Resolve each line on the clearance instead;
