@@ -47,6 +47,12 @@ export const DEFAULT_FORM_DATA: EventCreate = {
   allow_guest_check_in: false,
   guest_check_in_creates_prospect: false,
   is_draft: false,
+  is_restricted: false,
+  attendance_mode: 'in_person',
+  virtual_meeting_url: '',
+  audience_position_ids: [],
+  audience_added_member_ids: [],
+  audience_removed_member_ids: [],
 };
 
 /**
@@ -62,6 +68,8 @@ export const EVENT_FIELDS = {
   end_datetime: { label: 'End' },
   location: { label: 'Location', maxLength: 300 },
   location_details: { label: 'Additional directions' },
+  virtual_meeting_url: { label: 'Meeting link', maxLength: 500 },
+  audience_position_ids: { label: 'Positions invited' },
   mandatory_membership_types: { label: 'Mandatory for' },
   rsvp_deadline: { label: 'RSVP deadline' },
   max_attendees: { label: 'Max attendees' },
@@ -80,8 +88,12 @@ export const EVENT_FIELD_IDS: Record<EventField, string> = {
   recurrence_end_date: 'recurrence-end-date',
   // The first day button, Mon.
   recurrence_custom_days: 'recurrence-day-0',
+  // The link sits above the room under Location.
+  virtual_meeting_url: 'virtual-meeting-url',
   location: 'location-text',
   location_details: 'location-details',
+  // The first position box under "Limit to".
+  audience_position_ids: 'audience-position-first',
   // The first member-type box under "Only these member types".
   mandatory_membership_types: 'mandatory-for-first',
   rsvp_deadline: 'rsvp-deadline',

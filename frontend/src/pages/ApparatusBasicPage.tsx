@@ -460,7 +460,7 @@ export default function ApparatusBasicPage() {
         {/* Only an officer can bring an inactive vehicle back, so only an
             officer is offered the list of them. */}
         {canManage && (
-          <label className="text-theme-text-secondary mobile-touch-target flex shrink-0 items-center gap-2 text-sm">
+          <label className="text-theme-text-secondary mobile-touch-target flex shrink-0 items-center justify-start gap-2 text-sm">
             <input
               type="checkbox"
               className="form-checkbox"

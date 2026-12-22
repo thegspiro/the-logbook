@@ -157,6 +157,27 @@ See [RELEASING.md](RELEASING.md#upgrade-and-roll-back).
 Newest first. Every entry here is a change that was safe on a fresh install
 and refused to boot an existing one.
 
+### Waiver requests: the last-day escalation waits five minutes (2026-12-20)
+
+Nothing blocks a restart. No migration.
+
+- **A new task, `attendance_waiver_escalations` (every minute).** A training
+  or business-meeting waiver request made on or after its warning day is now
+  escalated to the Chief (and, for a meeting, the President) once it has
+  stayed pending five minutes, rather than when it is filed, so a member who
+  withdraws and asks again restarts the wait instead of alerting them each
+  time. A request that would close before the wait ends, or within two
+  minutes after, is still escalated when filed. The hourly closing-reminders
+  sweep applies the same wait. A host that runs the tasks from cron rather
+  than the built-in scheduler needs the new line from
+  `app/services/scheduled_tasks.py`; without it, such requests are escalated
+  only if they are filed close enough to closing to be told at once.
+- **Requests already pending.** The previous image escalated these when they
+  were filed, and the claim it recorded stops the new task telling the Chief
+  again.
+- **Rolling back.** The previous image escalates at filing again and ignores
+  the new task. The claim table is unchanged, so nothing is sent twice.
+
 ### Grant overrun cover (2026-12-20)
 
 Nothing blocks a restart, and existing requests are unchanged.
@@ -170,6 +191,36 @@ Nothing blocks a restart, and existing requests are unchanged.
 - **Downgrade** drops the columns and the table, discarding stored splits and
   cover decisions; a document approved with a split would then read as charged
   wholly to its grant line.
+
+### Restricted event audience and virtual events (2026-12-20)
+
+Nothing blocks a restart, and nothing an existing member could see is hidden
+by the upgrade.
+
+- **Migration `b44fd2e5aeb9`** adds `events.is_restricted` (default false),
+  `events.attendance_mode` (default `in_person`) and a nullable
+  `events.virtual_meeting_url`, and creates `event_audience_entries`, which
+  names the positions and the members added to or removed from a restricted
+  event. Every existing event reads as unrestricted and in person from the
+  server defaults, so there is no backfill. Each step is skipped when already
+  applied or when `create_all` has not built `events` yet.
+- **Downgrade** drops the table and the three columns. A restricted event then
+  shows to every member again, and every event's virtual link is lost. Before
+  rolling back past this revision, check which events are restricted and
+  whether their titles or details should be seen department-wide.
+
+### Screening visit charges (2026-12-18)
+
+Nothing blocks a restart.
+
+- **Migration `bb6823ce1398`** creates `screening_charges`, one row per
+  screening visit (unique on `screening_record_id`), holding the visit date,
+  the standard cost, an officer's override, the billing cadence and who paid
+  the clinic. The table starts empty. Visits recorded before the upgrade have
+  no charge row until their record is next saved; until then the cost
+  forecast prices them from the requirement, as before.
+- **Downgrade** drops the table, discarding every officer's cost override and
+  payer choice. The previous release reads neither, so it boots.
 
 ### RSVP dietary and accessibility answers are encrypted (2026-12-18)
 

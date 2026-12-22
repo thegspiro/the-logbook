@@ -1130,9 +1130,12 @@ the system the department used before The Logbook: shifts on a unit, on-call
 
 1. **Upload** the export and name the source system. Use the same name every
    time; rows already brought in are then recognised and skipped. Times in
-   the file are read in the department's time zone, and the form names it.
-   Export the file in that zone _(2026-12-20; before, the form offered any
-   time zone for the file)_.
+   the file are read in the department's time zone, and the form names it
+   under **Times in the file**. Export the file in that zone _(2026-12-20;
+   before, the form offered any time zone for the file)_. If the department's
+   zone was changed after you opened the page, the upload is refused with
+   _"Files are read in the department's time zone, …. Export the file in that
+   time zone and upload it again."_ Reload the page so it names the new zone.
 2. **1. How to read the file**: confirm the detected columns, then mark each
    hours column as shift, on-call, training or administrative.
 3. **2. How the rows sorted.** Recorded hours win over the clock; times such
@@ -1141,7 +1144,10 @@ the system the department used before The Logbook: shifts on a unit, on-call
 4. **3. Shifts and on-call time.** **Send to shift review** turns shift and
    on-call rows into review batches in the shift history import — whole
    months, packed to about 5,000 rows a batch — where you match members,
-   units and crews and commit.
+   units and crews and commit. The line "_N_ rows imported so far" counts
+   only shift and on-call rows committed from those batches _(2026-12-20;
+   before, it also counted the training records, drill sessions,
+   administrative hours and roster seats the other steps wrote)_.
 5. **4. Administrative hours.** **Set up administrative hours**, choose each
    row's category, and import. Entries arrive approved and marked _Imported_.
 6. **5. Training** _(2026-11-04)_. See [Importing training](#importing-training)
@@ -1149,9 +1155,20 @@ the system the department used before The Logbook: shifts on a unit, on-call
 7. **Download log**: one line per row saying what became of it.
 
 An opened import is titled with its file name, with the source system, row
-count, time zone and upload time beneath. The trail above leads back to
-**Integrations** and **Historical Data Import** _(2026-12-14; the **All
-integrations** and **All historical imports** links are gone)_.
+count, time zone and upload time beneath. Its settings form shows the zone as
+text, not a picker: "Times are read in _zone_, the department's time zone."
+An import uploaded before the department's zone was changed keeps the zone it
+was read in, and the line then reads only "Times are read in _zone_." with no
+way to change it; to read the file in the new zone, upload it again. The
+trail above leads back to **Integrations** and **Historical Data Import**
+_(2026-12-14; the **All integrations** and **All historical imports** links
+are gone)_.
+
+> **Screenshot needed**: `16-40-historical-import-upload-zone` — at 1280px,
+> the **Historical Data Import** upload form with a file chosen and a source
+> system typed, and under **Times in the file** "Times are read in the
+> department's time zone, America/New York. Export the file in that time
+> zone."
 
 _(2026-12-06)_ If the list of imports cannot be loaded, the page says _"The
 imports could not be loaded."_ with **Try again**, instead of "No imports
@@ -1228,7 +1245,16 @@ not retry on its own.
   with no times counts only if it is administrative hours.
 - **Which dates.** Only the last 24 months, and only dates at least three
   members logged (1 to 50). Dates with too few are listed so you can see what
-  was left out.
+  was left out. Dates are the department's calendar dates, and the 24 months
+  count back from today on that calendar _(2026-12-20)_.
+- **One evening, one meeting** _(2026-12-20)_. Each row is placed on the
+  department date its meeting began, by the row's own start, or by the
+  schedule's window when the row has none. One evening makes one meeting,
+  with its members counted together against the minimum, and two evenings
+  are never merged into one. A row whose end is written past 24:00 (such as
+  `3200`) is read as ending the next morning, so a long shift that ran
+  through the meeting window counts. Members are listed absent only if they
+  had joined by the meeting's department date.
 - **What it makes.** For each date, a past Business Meeting event on the
   calendar and its draft meeting record. Members on that date's rows are
   present; every other current member who had joined by then is listed
@@ -1241,9 +1267,16 @@ not retry on its own.
 - **A date with a meeting already on record** (one held in The Logbook, for
   example) is left alone and listed, so no member is counted twice.
 - **Running it again** creates nothing twice, and a meeting you deleted is not
-  made again. **Undo this step** removes only meetings nobody has touched: a
-  changed attendance, a waiver, an edit, minutes or action items keep a
-  meeting, and the undo lists it.
+  made again, even after switching between **A column marks meetings** and
+  **Meetings follow a schedule**, or editing the schedule's times
+  _(2026-12-20)_. **Undo this step** removes only meetings nobody has
+  touched: a changed attendance, a waiver, an edit, minutes or action items
+  keep a meeting, and the undo lists it.
+- **Changing the department's time zone after creating meetings** can make
+  part of a meeting near midnight a second time, because its rows can fall on
+  another date under the new zone. The owner accepted this on 2026-12-20. If
+  you change the zone, check the imported meetings near midnight and delete
+  any duplicate.
 
 ![Historical Data Import business meetings preview, with qualifying dates, dates left out, and Create meetings](./images/16-36-import-business-meetings.png)
 

@@ -184,8 +184,9 @@ screens show.
 3. Check the zone named under **Times in the file**: it is the department's,
    and every time in the file is read in it. There is no other to choose.
 4. Click **Upload and review**. If the department's zone was changed after you
-   signed in, the upload is refused with a message naming the zone to use; sign
-   in again so the page shows it.
+   opened the page, the upload is refused with "Files are read in the
+   department's time zone, …. Export the file in that time zone and upload it
+   again." Reload the page so it names the new zone.
 
 The file is read and you're taken straight to its review page. A file the
 reader cannot handle (a single cell over 128 KiB, or not plain text) is refused
@@ -244,8 +245,12 @@ this import_.
   times after re-reading. Member, unit and position decisions and row edits
   are kept; answers to probable matches with shifts already on the schedule
   are cleared and asked again, because the new times can pair a row with a
-  different shift. The Issues tab lists the zone change too, and its
-  **Resolve** opens this tab.
+  different shift. The Issues tab lists the zone change too ("This file was
+  read in _old zone_, but the department's time zone is now _new zone_. Re-read
+  it in _new zone_ and check the times before committing."), and its
+  **Resolve** opens this tab. A batch sent from a
+  [Historical Data Import](Integration-Historical-Data-Import) keeps that
+  import's zone and shows no such warning.
 - **Columns:** which column of your file feeds each field. Pick
   _Not in this file_ for anything the file doesn't have, then click **Save
   columns**. Re-mapping keeps any per-row edits you've made.

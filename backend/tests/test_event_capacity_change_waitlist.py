@@ -107,7 +107,7 @@ class TestAdmitFromWaitlist:
         """Each promotion takes one member off the waitlist, so the number
         waiting bounds the loop; a promotion that kept answering yes could
         not turn one save into an endless one."""
-        service = self._service(2, lambda *_: _waiting())
+        service = self._service(2, lambda *_, **__: _waiting())
 
         assert await service.admit_from_waitlist("e1", "org-1") == 2
         assert service.promote_from_waitlist.await_count == 2

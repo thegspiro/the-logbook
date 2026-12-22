@@ -1374,8 +1374,13 @@ per shift) at `/scheduling/admin/history-import`; the full walkthrough is the
 
 - Uploads are drafts (`shift_history_imports`, `shift_history_import_rows`),
   reviewed at `/scheduling/admin/history-import/{importId}`.
-- Times are read in a chosen IANA zone; an end at or before the start crosses
-  midnight.
+- Times are read in the department's IANA zone, the only one accepted
+  (owner decision, 2026-12-20): an upload or settings change naming another is
+  refused with a 400. A draft uploaded before the department's zone was changed
+  reports a blocking `timezone_changed` issue until it is re-read in the new
+  zone, which clears its answers to existing-shift matches. Batches from a
+  Historical Data Import follow their parent import's zone. An end at or
+  before the start crosses midnight.
 - Entries for one member on one unit within 30 minutes of each other are joined
   (`keep_separate` splits them).
 - Crews group by unit and day with a confidence score: 90+ matches

@@ -1713,6 +1713,99 @@ other type of event, a training manager sees what any member sees; opening
 its edit page says _"Only an event manager can edit this event. A training
 manager can edit training events."_
 
+### Restricted events: who can see an event _(2026-12-20)_
+
+An event can be **restricted** to an audience, such as a board or officers'
+meeting. Everyone else in the department cannot see it at all.
+
+> **Not on the event form yet.** **Create Event** and **Edit Event** have no
+> control for this. Until they do, an event is restricted through the events
+> API (`is_restricted` and the audience lists). Every event made on the form
+> is seen by every member, as before. The rest of this section is what a
+> restricted event does once it exists.
+
+**Who sees a restricted event:**
+
+1. Officers who can manage events (**events.manage**) see every restricted
+   event.
+2. The event's organizer and alternate always see it.
+3. Otherwise, a member **removed** from this date never sees it, even if a
+   position would let them in (for example, a recusal).
+4. Otherwise, a member who holds one of the event's **positions** sees it.
+   This is read live: a newly elected officer sees the meetings straight away,
+   and the officer they replaced stops seeing them.
+5. Otherwise, a member **added** to this date by name sees it (for example,
+   someone giving a report at one meeting).
+
+Adding a member who was removed lifts the removal, and removing one who was
+added takes the addition back. The latest choice wins.
+
+**What everyone else gets.** Nothing. The event is not in their **Events**
+list, the calendar, the **Needs You** band or any count. A link to it gives
+the same answer as an event that does not exist. Its meeting record,
+minutes, motions, action items, attached files and attendance waiver requests
+are hidden from them the same way.
+
+**It never leaves the department.** A restricted event is left off the public
+calendar feed, the public website's event list, room display tablets (and an
+ID-card tap at one does not check anyone in to it), guest sign-in, Google and
+Outlook calendar sync, chat channel announcements (Slack, Discord, Teams) and
+the Salesforce push. An event restricted after it was synced to Google or
+Outlook is deleted there. An applicant's meeting stage never names a
+restricted meeting.
+
+**Reminders and notices go to the audience only.** Scheduled reminders,
+**Send reminders**, the **Notifications** panel, the cancel, postpone and
+change emails, organizer notices, waitlist places, the "minutes circulated"
+email and action-item emails all skip anyone outside the audience. Officers
+who manage events can see the event, but they are not emailed about it unless
+they are in its audience.
+
+**Where it still counts, under another name.** A restricted event still holds
+its room and its apparatus. Anyone who does not manage events sees it as
+**Private meeting** in a clash message, for example _"Location is already
+booked during this time. Conflicting event(s): "Private meeting""_. The
+organizer sees that too. Hours from a restricted meeting still count; an
+officer outside its audience sees **Private meeting** in place of the title
+in the admin-hours list, its export, and on a cohort's class list. A member
+who leaves the audience keeps the attendance credit they earned. Attendance
+figures on the Secretary's dashboard and on **Meeting Attendance** count
+restricted meetings for every reader.
+
+**What a restricted event refuses:**
+
+- **Asking to be excused:** _"This business meeting is restricted to an
+  audience and does not take requests to be excused."_ (A training event says
+  "training session".)
+- **Adding volunteer roles, or restricting an event whose signup sheet is
+  open:** _"A restricted event cannot take volunteer signups: its signup sheet
+  would be on the schedule every member sees."_
+- **Seating a member outside the audience on an apparatus night:** _"That
+  member is not in this meeting's audience. Add them to it first."_
+- **Publishing its minutes to the library or the public page:** _"Minutes of a
+  restricted meeting cannot be published yet: the library and public copies
+  are read by members outside its audience."_
+- **Deleting it while it has a meeting record, minutes, waiver requests or
+  attached files:** _"This private meeting still has a meeting record,
+  minutes, attendance waiver requests or attached files. Deleting it would
+  make them visible to the whole department. Cancel the meeting instead, or
+  remove those first."_
+
+A restricted apparatus night is never in the **Email members** open-seat email.
+
+**Series and copies.** Creating a series gives every occurrence the audience
+you set. Occurrences a series adds later, and a duplicate, copy the
+restriction and the positions, but not the members added or removed by name:
+those belong to the one date they were saved on.
+
+**Virtual and hybrid meetings.** An event can also be **in person** (the
+default), **virtual** or **hybrid**. A virtual meeting books no room:
+_"A virtual meeting does not book a room. Choose hybrid to use both."_ The
+meeting link must start with `https://`: _"The virtual meeting link must be
+an https:// address"_. An in-person event keeps no link. The link is part of
+the event, so only those who can see the event see it. Like the restriction,
+these are not on the event form yet.
+
 ---
 
 ## Ending and Finalizing an Event
@@ -2496,8 +2589,11 @@ The **Message crew** box says how many members it goes to. Type the message
 there is text. A confirmation such as "Messaged 4 crew members." follows. If
 email is not set up, the notices still go and the confirmation says no email
 went out. **Message crew** is not offered on a night switched back to a
-draft, because members cannot open a draft; publish the night first. A member who has left the department is skipped even if they still hold
-a seat, and is not counted. Sending again is allowed; check the "Crew last
+draft, because members cannot open a draft; publish the night first. A member
+who has left the department is skipped even if they still hold a seat, and is
+not counted. On a [restricted](#restricted-events-who-can-see-an-event-2026-12-20) night,
+a seated member who is no longer in its audience is skipped and not counted
+too; their seat stays. Sending again is allowed; check the "Crew last
 messaged" line first.
 
 ![Message crew, with a note to the night's three crew members typed in, explains it goes to this night's crew by email and in the app](./images/04-170-apparatus-message-crew.png)
@@ -2513,7 +2609,9 @@ date, place, apparatus, which seats are open, and a link to take one. The link
 opens the night's page on **Staffing & outreach**, where the seats are
 _(2026-12-05; it used to open on Overview)_. Nights
 that are full, have started, or take no self sign-ups are left out, and you
-can add a note that goes at the top.
+can add a note that goes at the top. A
+[restricted](#restricted-events-who-can-see-an-event-2026-12-20) night is always left
+out, because the email goes to members outside its audience.
 
 Choose who gets it in three groups, and leave a group empty to include
 everyone in it:
@@ -4162,7 +4260,7 @@ list was due is left off that list. The same list covers training sessions; see 
 On the last day, the Chief and the President also get a list of the meeting
 requests still undecided that close that day, unless they were already sent
 them or the request is their own. _(2026-12-16)_ That includes a request made
-on its last day, which they hear about as soon as it is filed. A member whose request waits on them, to
+on its last day, which they hear about five minutes after it is filed _(2026-12-20)_, or straight away if it closes too soon for that. Withdrawing and asking again within those five minutes starts the wait over. A member whose request waits on them, to
 answer a question or confirm a moved meeting, gets the same two reminders and
 a link to the meeting's page.
 

@@ -1,5 +1,42 @@
 # Script currency
 
+## 2026-12-21 pass
+
+Covers #5478 to #5503. No short or guide in this window was filmed against
+code that later changed, except as below.
+
+**Edited:**
+
+- **07 Secretary.** The roster cue listed the status filter as "All
+  Statuses, Active, Inactive, On Leave, Retired, Archived". It now says the
+  roster opens on current members, **Total Members** counts only them, and a
+  manager's **Former** tile counts dropped and retired members (#5492), with a
+  dated production note. The capture's `shots.json` narration
+  (`video-production/guides/07-secretary-05-roster`) matches.
+- **03 IT manager.** Production note in the Historical Data Import chapter:
+  the zone picker is gone and every file is read in the department's zone
+  (#5484, #5498). The narration is unchanged.
+- **04 Fire chief.** Production note in "Grant money goes through Finance"
+  on covering an overrun from a second line (#5494, #5497). Nothing filmed is
+  wrong; the filmed request does not exceed its line.
+- **`video-production/README.md`:** the playlist cover path is
+  `<nn>-<name>.png`, zero-padded, as `cards.cjs` writes it (#5488).
+
+**Not edited, needs re-recording:**
+
+- **`07-secretary-05-roster`**: re-voice the roster shot (not yet uploaded;
+  the capture already asserts the current-only list).
+- **`03-admin-16` (Historical Data Import)**: check the upload and settings
+  shots of the 2026-12-18 recording and re-record any that show the zone
+  picker.
+- **Optional:** a pickup or short for `04-chief-23-grant-finance` showing the
+  cover picker and the owner's decision.
+
+**Checked, no change:** `12-elections-deep-dive` (the template and override
+beats do not cover a ranked template on a supermajority race), short 8DY
+(films **Add Record**, where the visit cost box does not appear), every
+script touching events (none claims a restricted event is seen by all).
+
 ## 2026-12-20 pass
 
 Covers #5436 to #5477, including the shorts filmed in #5440 and #5468.

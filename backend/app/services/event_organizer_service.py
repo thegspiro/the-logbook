@@ -433,10 +433,21 @@ class EventOrganizerService:
         if not changed:
             raise ValueError("The event already has this organizer and alternate")
 
+        # Local import: event_service imports this module.
+        from app.services.event_service import EventService
+
+        # The organizer and alternate are always in a private meeting's
+        # audience, and only the audience holds seats (rsvp_holds_seat), so a
+        # transfer moves seats the way an audience edit does.
+        events_service = EventService(self.db)
+        seats_before = await events_service.seat_holders(changed)
         for event in changed:
             event.organizer_id = new_organizer
             event.alternate_organizer_id = new_alternate
             event.updated_by = str(actor.id)
+        freed = await events_service.settle_seats_after_audience_change(
+            changed, seats_before
+        )
         affected_ids = [str(e.id) for e in changed]
         result = TransferResult(
             event_id=str(anchor.id),
@@ -450,6 +461,8 @@ class EventOrganizerService:
             affected_event_ids=affected_ids,
         )
         await self.db.commit()
+        for freed_id in freed:
+            await events_service.admit_from_waitlist(freed_id, organization_id)
 
         await self._redirect_pending_requests(affected_ids, organization_id)
         await self._notify_transfer(result, new_organizer, new_alternate)

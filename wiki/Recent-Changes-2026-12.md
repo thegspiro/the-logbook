@@ -5,6 +5,53 @@ section at the top of the current month's page, and a new month starts a
 new page. The engineering audit behind each pass is in
 [`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md).
 
+## Recent changes: December 20 – 21, 2026
+
+The engineering audit is
+[`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md#change-audit-december-20--21-2026).
+
+- **Cover a grant overrun from a second budget line.** When a purchase or
+  check request costs more than its grant line has left, the requester can
+  pick another budget line under **Cover the difference from**. That line's
+  owner approves or denies the cover on **Approvals** (they are emailed
+  "Cover requested"), and only then does the request go on to final approval.
+  The grant line records what it had left and the cover line the rest, and
+  exports and QuickBooks carry both parts. Expense reports and advances cannot
+  name a cover. See [Finance](Module-Finance).
+- **Restricted events.** An event can now be limited to chosen positions and
+  members. Everyone else does not see it anywhere: not in lists, calendars,
+  reminders, the public calendar, room tablets or chat posts. It still holds
+  its room, and shows as **Private meeting** where a booking must be named.
+  Events can also be marked virtual or hybrid with a meeting link. **There is
+  no screen for either yet**; they are set through the API for now. See
+  [Events](Module-Events#restricted-events).
+- **The member roster shows current members.** **Total Members** and the
+  list count only current members. Membership managers also see a **Former**
+  tile for dropped and retired members, and nobody else is sent former
+  members in pickers or the directory. Roster filters are kept for the rest of
+  the day in this browser; search is not kept.
+- **Imports read files in the department's time zone.** Both Historical Data
+  Import and Shift History Import now read every file in the department's
+  time zone, and the zone picker is gone: export the file in that zone. A
+  shift history draft uploaded before the department's zone was corrected
+  warns and offers **Re-read in** _zone_. Business meetings from one evening
+  make one meeting. See [Shift History Import](Scheduling-History-Import) and
+  [Historical Data Import](Integration-Historical-Data-Import).
+- **What each screening visit cost.** Once a screening visit has happened, the
+  screening officer can record **This visit's cost** and **Who paid the
+  clinic** on the record. The finance forecast now prices held visits from
+  what they actually cost. See [Medical Screening](Module-Medical-Screening).
+- **Audit exports leave out medical entries** for anyone without View medical
+  screening, as the Audit Log screen already did.
+- **Elections.** A ranked-choice template can no longer be applied to a race
+  that needs a supermajority, since instant runoff ignores the bar. Long
+  sections in the election PDFs repeat their heading with "(continued)".
+- **Videos.** Nine more guides are uploaded and linked, and the videos have
+  new thumbnails, playlist covers and title and end cards.
+
+**Screenshots:** 7 new ones are needed, 5 need replacing and 4 need checking;
+see [`docs/training/SCREENSHOT_CURRENCY.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/training/SCREENSHOT_CURRENCY.md).
+
 ## Recent changes: December 18 – 20, 2026
 
 The engineering audit is
