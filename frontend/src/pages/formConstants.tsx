@@ -340,7 +340,7 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
   {
     id: 'member-feedback',
     name: 'Member Feedback Survey',
-    description: 'Anonymous feedback survey for department improvement',
+    description: 'Feedback survey for department improvement',
     category: 'Administration',
     fields: [
       { label: 'Overall Satisfaction', field_type: 'radio', required: true, options: RATING_OPTIONS },

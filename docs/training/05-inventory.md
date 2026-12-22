@@ -358,6 +358,8 @@ To add a category:
    - **NFPA Tracking Enabled** (see [NFPA 1851/1852 Compliance Tracking](#nfpa-18511852-compliance-tracking))
    - **Allow self-checkout at the kiosk** and **Kiosk loan period (days)**
      (see [Self-service kiosk](#self-service-kiosk))
+   - **Low Stock Threshold**: flags the category when its total quantity drops
+     to this number or lower (see [Low Stock Alerts](#low-stock-alerts))
 4. Save.
 
 Every category appears in every category picker and filter, however many your
@@ -868,10 +870,10 @@ assigned item.
 
 1. Go to **Inventory Administration → Members**.
 2. Select **Return** on the member's row. The **Return Items** window lists
-   everything they hold, all selected, with **Select All** and **Deselect All**
-   above.
+   everything they hold, with nothing selected. Tick what came back, or use
+   **Select All**.
 3. Set a return condition for each item: **Excellent**, **Good**, **Fair**,
-   **Poor** or **Damaged**. For pool items you can return fewer than were
+   **Poor** or **Damaged**. Each one starts at **Good**. For pool items you can return fewer than were
    issued.
 4. Select **Return _n_ Items**.
 
@@ -944,12 +946,15 @@ The notice appears on **Inventory Administration → Return Requests**, and as a
 
 1. Open the notice and receive it.
 2. Choose the condition you see.
-3. For a pool return, type the count. The quantity box starts empty and says
+3. For a tracked item, scan or type its barcode, asset tag or serial number.
+   **Receive** stays off until you do, and a number that does not match the item
+   is refused.
+4. For a pool return, type the count. The quantity box starts empty and says
    "Count what came back. It must match the _n_ the member reported."
-4. If the gear is poor, damaged or out of service, choose a **Safety
+5. If the gear is poor, damaged or out of service, choose a **Safety
    follow-up**:
    - **Maintenance**
-   - **Charge review**
+   - **Charge review** (pool items only)
    - **Write-off review** (tracked items only)
    - **Automatic** lets The Logbook pick. For an out-of-service pool return it
      picks Maintenance.
@@ -985,8 +990,12 @@ item and would end every other member's issuance.
 
 ### Charges
 
-**Inventory Administration → Charges** recovers the cost of lost or damaged
-gear. **Apply Charge** needs an amount greater than $0. The screen calls a
+**Inventory Administration → Charges** recovers the cost of damaged gear. A row
+appears here only when a pool item's return notice is received as poor, damaged
+or out of service with **Charge review** chosen as the safety follow-up. There is
+no way to start a charge for a tracked item, or for a loss with nothing returned.
+
+**Apply Charge** needs an amount greater than $0. The screen calls a
 charge final, but today an applied charge can still be set back by the API
 (INV2-63). The owner decided on 2026-12-16 that someone with **Manage gear,
 uniforms and equipment** may reverse an applied charge with a reason, recorded
@@ -1299,7 +1308,9 @@ When you issue a **pool** item, The Logbook checks the member's remaining
 allowance for that category. Only pool items in the category count.
 
 - The member's **highest-ranking position** decides which allowance applies. A
-  position-specific allowance wins over the all-members one.
+  position-specific allowance wins over the all-members one. If that position
+  has no allowance, the all-members one applies, or no limit if there is none.
+  An allowance on a lower position the member also holds is not used.
 - **Per Year** counts issuances since 1 January. **Per Career** and **One
   Time** count everything ever issued.
 - A category with **no** allowance is unlimited. The issue window says "No
@@ -1347,8 +1358,10 @@ Needs the **Manage gear, uniforms and equipment** permission.
 2. Set the **Reorder Point**: the stock level at which you want a warning.
 3. Save.
 
-When the stock drops to or below the reorder point, the item appears in
-**Waiting for action** and in the daily low-stock email.
+When the stock drops to or below the reorder point, the item goes in the daily
+low-stock email and is counted on **Pool Items**. **Waiting for action** follows
+a different number, the category's **Low Stock Threshold** (see
+[Low Stock Alerts](#low-stock-alerts)).
 
 ### Creating a Reorder Request
 
@@ -1412,10 +1425,13 @@ they can be issued at once.
 Pool items with a reorder point warn you when stock is low.
 
 **On the administration page.** **Waiting for action** on **Inventory
-Administration** lists each low-stock category with what is on hand and its
-reorder level. The **Reorder Requests** card shows how many there are. The same
-list also flags maintenance that is due or overdue, overdue loans and overdue
-deliveries.
+Administration** lists each category whose items together are at or below the
+category's own **Low Stock Threshold**, with what is on hand and that threshold
+(shown as "par"). It does not read an item's reorder point, so one size can run
+out while its category still looks well stocked: set the reorder point on the
+item to hear about that. The **Reorder Requests** card shows how many there
+are. The same list also flags maintenance that is due or overdue, overdue loans
+and overdue deliveries.
 
 **On Pool Items.** The **Low Stock Alerts** card counts the pool items at or
 below their own reorder point, and **Low stock only** lists just those
@@ -2899,12 +2915,17 @@ button to start a clearance by hand.
    items and how much value stay unresolved; **Keep it open** backs out.
 
 > **Important.** **Written off** and **Waived** close the line on the clearance
-> but do **not** change the item. It still shows as held by the former member,
-> who stays on the **Former members still holding property** list and keeps
-> getting return reminders. Update the item itself as well, for example by
-> unassigning it and setting its status to Lost.
+> but do **not** change the item. A tracked item still shows as held by the former
+> member, who stays on the **Former members still holding property** list and keeps
+> getting return reminders. Update the item itself as well: unassign it, or
+> check it in from **Temporary Loans** if it was a loan, then, if it is
+> not coming back, tick it on the item list and use **Change Status** to set it
+> to Lost. Do this for tracked items only. A pool item is one shared record, so
+> setting it to Lost would stop you issuing the units still on the shelf. For
+> pool units that are not coming back, the note on the line is the record: they
+> stay recorded as issued, and do not count toward return reminders.
 
-> **What if I return the gear on the Members page instead?** The gear goes back,
+> **What if I return the gear from another page instead?** The gear goes back,
 > but the clearance line stays open. Resolve each line on the clearance instead;
 > it performs the return for you.
 
@@ -3998,7 +4019,8 @@ FF Garcia brings his gear to the station. Lt. Park resolves each line with
 - FF Garcia says it was lost on a wildland deployment six months ago.
 - **Written off**, with the note: "Lost during Willow Creek deployment, August 2025. Incident report #WC-2025-087."
 - Written off does not change the pager's own record. Lt. Park opens the pager,
-  unassigns it, and sets its status to **Lost**.
+  unassigns it, then ticks it on the item list and uses **Change Status** to
+  set it to **Lost**.
 
 **Station Boots:**
 
@@ -4011,8 +4033,10 @@ FF Garcia brings his gear to the station. Lt. Park resolves each line with
 **Work Gloves (3 pairs, pool item):**
 
 - He returns 2 pairs; 1 pair was used up.
-- A clearance line takes one decision, so Lt. Park returns the 2 pairs on
-  **Inventory Administration → Members** first, then resolves the line as
+- A clearance line takes one decision, so Lt. Park returns the 2 pairs first,
+  from the gloves' card on **Inventory Administration → Pool Items**. A dropped
+  member is not listed on **Members**, and their row on the card reads "Former
+  member", matched by quantity and issue date. Lt. Park then resolves the line as
   **Waived**, with the note "2 of 3 pairs returned; 1 used up." The used-up
   pair stays recorded as issued to him. Issued stock does not count toward
   return reminders or the former-members list.

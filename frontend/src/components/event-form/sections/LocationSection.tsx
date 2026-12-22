@@ -3,6 +3,7 @@ import { MapPin } from 'lucide-react';
 import { FIELD_ERROR_CLASS, FormField } from '../../ux/FormField';
 import { EVENT_FIELDS, inputClass, labelClass, selectClass } from '../eventFormConstants';
 import type { EventFormModel } from '../useEventFormModel';
+import type { AttendanceMode } from '../../../types/event';
 
 interface LocationSectionProps {
   model: Pick<
@@ -16,6 +17,8 @@ interface LocationSectionProps {
     | 'formatLocationLabel'
     | 'formatLocationAddress'
     | 'selectedLocation'
+    | 'isVirtual'
+    | 'offersMeetingLink'
   >;
   /**
    * The training form's wording: both fields marked optional, the picker
@@ -25,7 +28,13 @@ interface LocationSectionProps {
   variant?: 'events' | 'training' | undefined;
 }
 
-/** A listed location or a typed one, and directions. */
+const ATTENDANCE_MODES: { value: AttendanceMode; label: string }[] = [
+  { value: 'in_person', label: 'In person' },
+  { value: 'virtual', label: 'Virtual' },
+  { value: 'hybrid', label: 'Both' },
+];
+
+/** How members attend, a listed location or a typed one, and directions. */
 export const LocationSection: React.FC<LocationSectionProps> = ({ model, variant = 'events' }) => {
   const training = variant === 'training';
   const {
@@ -38,7 +47,10 @@ export const LocationSection: React.FC<LocationSectionProps> = ({ model, variant
     formatLocationLabel,
     formatLocationAddress,
     selectedLocation,
+    isVirtual,
+    offersMeetingLink,
   } = model;
+  const mode = formData.attendance_mode || 'in_person';
   return (
     <section className="space-y-6">
       <h2 className="text-theme-text-primary flex items-center space-x-2 text-xl font-bold">
@@ -46,51 +58,96 @@ export const LocationSection: React.FC<LocationSectionProps> = ({ model, variant
         <span>Location</span>
       </h2>
 
-      <div>
-        {/* Names whichever control is drawn: with no saved locations the
-            select gives way to a text box, which went unnamed. */}
-        <label htmlFor={locations.length > 0 ? 'location-select' : 'location-text-fallback'} className={labelClass}>
-          {training ? 'Location (optional)' : 'Location'}
-        </label>
-        {locations.length > 0 ? (
-          <select
-            id="location-select"
-            value={locationMode === 'other' ? '__other__' : formData.location_id || ''}
-            onChange={(e) => handleLocationSelect(e.target.value)}
-            className={selectClass}
-          >
-            <option value="">-- Select a location --</option>
-            {locations.map((loc) => (
-              <option key={loc.id} value={loc.id}>
-                {formatLocationLabel(loc, training ? 'none' : 'dash')}
-              </option>
-            ))}
-            <option value="__other__">Other (off-site / enter manually)</option>
-          </select>
-        ) : (
-          <>
+      <fieldset>
+        <legend className={labelClass}>How members attend</legend>
+        <div className="flex flex-wrap gap-x-6 gap-y-1">
+          {ATTENDANCE_MODES.map((option) => (
+            <label key={option.value} className="touch:min-h-11 flex items-center gap-2">
+              <input
+                type="radio"
+                name="attendance-mode"
+                className="form-checkbox"
+                value={option.value}
+                checked={mode === option.value}
+                onChange={() => update({ attendance_mode: option.value })}
+              />
+              <span className="text-theme-text-primary text-sm">{option.label}</span>
+            </label>
+          ))}
+        </div>
+        {isVirtual && <p className="text-theme-text-muted mt-2 text-sm">A virtual meeting books no room.</p>}
+      </fieldset>
+
+      {offersMeetingLink && (
+        <FormField
+          id="virtual-meeting-url"
+          label={training ? 'Meeting Link (optional)' : 'Meeting Link'}
+          hint="Shown only to members who can see the event."
+          error={fieldErrors.virtual_meeting_url}
+          maxLength={EVENT_FIELDS.virtual_meeting_url.maxLength}
+          count={(formData.virtual_meeting_url || '').length}
+        >
+          {(field) => (
             <input
-              type="text"
-              id="location-text-fallback"
-              maxLength={EVENT_FIELDS.location.maxLength}
-              aria-invalid={fieldErrors.location ? true : undefined}
-              aria-describedby={fieldErrors.location ? 'location-text-fallback-error' : undefined}
-              value={formData.location || ''}
-              onChange={(e) => update({ location: e.target.value })}
+              {...field}
+              type="url"
+              inputMode="url"
+              value={formData.virtual_meeting_url || ''}
+              onChange={(e) => update({ virtual_meeting_url: e.target.value })}
               className={inputClass}
-              placeholder="e.g., Station 1 Conference Room"
+              placeholder="https://"
             />
-            {fieldErrors.location && (
-              <p id="location-text-fallback-error" className={`mt-1 text-sm ${FIELD_ERROR_CLASS}`}>
-                {fieldErrors.location}
-              </p>
-            )}
-          </>
-        )}
-      </div>
+          )}
+        </FormField>
+      )}
+
+      {!isVirtual && (
+        <div>
+          {/* Names whichever control is drawn: with no saved locations the
+            select gives way to a text box, which went unnamed. */}
+          <label htmlFor={locations.length > 0 ? 'location-select' : 'location-text-fallback'} className={labelClass}>
+            {training ? 'Location (optional)' : 'Location'}
+          </label>
+          {locations.length > 0 ? (
+            <select
+              id="location-select"
+              value={locationMode === 'other' ? '__other__' : formData.location_id || ''}
+              onChange={(e) => handleLocationSelect(e.target.value)}
+              className={selectClass}
+            >
+              <option value="">-- Select a location --</option>
+              {locations.map((loc) => (
+                <option key={loc.id} value={loc.id}>
+                  {formatLocationLabel(loc, training ? 'none' : 'dash')}
+                </option>
+              ))}
+              <option value="__other__">Other (off-site / enter manually)</option>
+            </select>
+          ) : (
+            <>
+              <input
+                type="text"
+                id="location-text-fallback"
+                maxLength={EVENT_FIELDS.location.maxLength}
+                aria-invalid={fieldErrors.location ? true : undefined}
+                aria-describedby={fieldErrors.location ? 'location-text-fallback-error' : undefined}
+                value={formData.location || ''}
+                onChange={(e) => update({ location: e.target.value })}
+                className={inputClass}
+                placeholder="e.g., Station 1 Conference Room"
+              />
+              {fieldErrors.location && (
+                <p id="location-text-fallback-error" className={`mt-1 text-sm ${FIELD_ERROR_CLASS}`}>
+                  {fieldErrors.location}
+                </p>
+              )}
+            </>
+          )}
+        </div>
+      )}
 
       {/* Show selected location details */}
-      {locationMode === 'select' && selectedLocation && (
+      {!isVirtual && locationMode === 'select' && selectedLocation && (
         <div className="rounded-lg border border-blue-500/30 bg-blue-500/10 p-4">
           <div className="flex items-start gap-3">
             <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-blue-700" />
@@ -125,7 +182,7 @@ export const LocationSection: React.FC<LocationSectionProps> = ({ model, variant
       )}
 
       {/* Free-text location when "Other" is selected */}
-      {locationMode === 'other' && locations.length > 0 && (
+      {!isVirtual && locationMode === 'other' && locations.length > 0 && (
         <FormField
           id="location-text"
           label={training ? 'Location Name / Address (optional)' : 'Location Name / Address'}
@@ -146,35 +203,37 @@ export const LocationSection: React.FC<LocationSectionProps> = ({ model, variant
         </FormField>
       )}
 
-      <FormField
-        id="location-details"
-        label={training ? 'Additional Directions (optional)' : 'Additional Directions'}
-        error={fieldErrors.location_details}
-      >
-        {(field) =>
-          training ? (
-            // field-sizing grows the box with its text where supported; two
-            // rows and the resize handle stand in elsewhere.
-            <textarea
-              {...field}
-              rows={2}
-              value={formData.location_details || ''}
-              onChange={(e) => update({ location_details: e.target.value })}
-              className="form-input field-sizing-content min-h-20 resize-y"
-              placeholder="e.g., Enter through the side door, Room 204"
-            />
-          ) : (
-            <input
-              {...field}
-              type="text"
-              value={formData.location_details || ''}
-              onChange={(e) => update({ location_details: e.target.value })}
-              className={inputClass}
-              placeholder="e.g., Enter through side door, Room 204"
-            />
-          )
-        }
-      </FormField>
+      {!isVirtual && (
+        <FormField
+          id="location-details"
+          label={training ? 'Additional Directions (optional)' : 'Additional Directions'}
+          error={fieldErrors.location_details}
+        >
+          {(field) =>
+            training ? (
+              // field-sizing grows the box with its text where supported; two
+              // rows and the resize handle stand in elsewhere.
+              <textarea
+                {...field}
+                rows={2}
+                value={formData.location_details || ''}
+                onChange={(e) => update({ location_details: e.target.value })}
+                className="form-input field-sizing-content min-h-20 resize-y"
+                placeholder="e.g., Enter through the side door, Room 204"
+              />
+            ) : (
+              <input
+                {...field}
+                type="text"
+                value={formData.location_details || ''}
+                onChange={(e) => update({ location_details: e.target.value })}
+                className={inputClass}
+                placeholder="e.g., Enter through side door, Room 204"
+              />
+            )
+          }
+        </FormField>
+      )}
     </section>
   );
 };
