@@ -870,9 +870,9 @@ assigned item.
 
 1. Go to **Inventory Administration → Members**.
 2. Select **Return** on the member's row. The **Return Items** window lists
-   everything they hold, all selected, with **Select All** and **Deselect All**
-   above.
-3. Set a return condition for each item: **Excellent**, **Good**, **Fair**,
+   everything they hold, with nothing selected. Tick what came back, or use
+   **Select All**.
+3. Set a return condition for each item, which starts at **Good**: **Excellent**, **Good**, **Fair**,
    **Poor** or **Damaged**. For pool items you can return fewer than were
    issued.
 4. Select **Return _n_ Items**.

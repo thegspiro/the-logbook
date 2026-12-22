@@ -46,7 +46,7 @@
 | 7       | Quartermaster: When It's Not on the Shelf              | 1:20   |
 | 8       | Quartermaster: Set Fair Limits                         | 1:20   |
 | 9       | Quartermaster: Loans That Come Back                    | 1:15   |
-| 10      | Quartermaster: Taking Gear Back                        | 1:20   |
+| 10      | Quartermaster: Taking Gear Back                        | 1:25   |
 | 11      | Quartermaster: Damaged, Lost and Who Pays              | 2:00   |
 | 12      | Quartermaster: When a Member Leaves                    | 2:00   |
 | 13      | Quartermaster: Plan a Whole-Department Issue           | 1:40   |
@@ -438,7 +438,7 @@ loaner from the kiosk.]**
 
 ---
 
-## EPISODE 10: Quartermaster: Taking Gear Back (0:00 – 1:20)
+## EPISODE 10: Quartermaster: Taking Gear Back (0:00 – 1:25)
 
 ### HOOK (0:00 – 0:15)
 
@@ -456,15 +456,15 @@ loaner from the kiosk.]**
 
 **[CALLOUT: "Record what you see, not what you're told"]**
 
-### THEY DIDN'T TELL YOU (0:40 – 1:00)
+### THEY DIDN'T TELL YOU (0:40 – 1:05)
 
-**[SCREEN: Members → the member's row → Return. Return Items opens with everything selected and condition set to Good. Untick what isn't in the bag. Change one to Fair.]**
+**[SCREEN: Members → the member's row → Return. Return Items lists everything they hold, with nothing ticked. Tick what's in the bag. Each one starts on Good. Change one to Fair.]**
 
-> "No notice? Go to Members, find their row, and press Return. Now slow down, because everything they have starts out ticked. If they only brought back a helmet, untick the rest."
+> "No notice? Go to Members, find their row, and press Return. You'll see everything they have. Tick only what's in the bag. If they only brought back a helmet, just tick the helmet."
 
-> "And every condition starts on Good. Pick up each piece and look at it before you leave it that way."
+> "Now slow down, because everything you tick starts out as Good. Pick up each piece and look at it before you leave it that way."
 
-### WHERE IT GOES NEXT (1:00 – 1:20)
+### WHERE IT GOES NEXT (1:05 – 1:25)
 
 **[SCREEN: The coat's item page: Available. Then a second coat returned as Damaged: In Maintenance.]**
 
@@ -742,7 +742,7 @@ themselves.]**
 | 22g | Approved Means You Owe Somebody Gear      | Episode 7  |
 | 22h | Three Shirts a Year                       | Episode 8  |
 | 22i | Want It Back? Make It a Loan              | Episode 9  |
-| 22j | Everything Starts Out Ticked              | Episode 10 |
+| 22j | Everything Starts Out as Good             | Episode 10 |
 | 22k | A Charge Is a Note, Not a Bill            | Episode 11 |
 | 22l | Lost Gear: Unassign It, Then Mark It Lost | Episode 11 |
 | 22m | Retiring? Check Their Gear Yourself       | Episode 12 |
