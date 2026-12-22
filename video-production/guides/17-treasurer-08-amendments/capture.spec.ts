@@ -29,7 +29,7 @@ import { reports } from '../../lib/treasurer-reports';
 /**
  * Treasurer guide, Episode 8 — "Change the Budget Mid-Year", on a landscape tablet.
  *
- * A $5,850 pump repair is refused on a line with $400 left
+ * A $4,850 pump repair is refused on a line with $400 left
  * (`BudgetLimitExceededError`, a 409 with no override). The Treasurer records
  * an amendment, the President confirms it, and the same approval goes through.
  * Part of the amendment is then reversed. Nobody confirms their own entry, and
@@ -39,7 +39,8 @@ import { reports } from '../../lib/treasurer-reports';
 
 const PR = 'f9bc3d4e-80a1-4cb2-9d5e-6f708192a3b4';
 const REPAIR = 'Pump repair, Engine 2';
-const COST = 5850;
+// Under $5,000, where a purchase would need a second approver as well.
+const COST = 4850;
 
 const dept = oakville();
 dept.purchases = [

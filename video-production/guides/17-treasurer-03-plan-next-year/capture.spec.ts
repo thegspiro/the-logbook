@@ -48,11 +48,11 @@ const dept = oakville();
 const next = fiscalYear(2027, { planningStage: 'requests', requestsOpen: true });
 dept.years.push(next);
 
-const BUDGETED: Record<string, number> = { 'line-training': 22500, LINE_APPARATUS: 36000, LINE_GEAR: 64000 };
+const BUDGETED: Record<string, number> = { 'line-training': 22500, [LINE_APPARATUS]: 36000, [LINE_GEAR]: 64000 };
 const SPENT: Record<string, string> = {
   'line-training': '15480.00',
-  LINE_APPARATUS: '29860.00',
-  LINE_GEAR: '41350.00',
+  [LINE_APPARATUS]: '29860.00',
+  [LINE_GEAR]: '41350.00',
 };
 
 const request = (

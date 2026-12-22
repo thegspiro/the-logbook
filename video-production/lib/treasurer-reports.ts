@@ -1,6 +1,7 @@
 import type {
   AdvancesReport,
   AmendmentLogReport,
+  BudgetCategory,
   BudgetVsActualReport,
   DuesDelinquencyReport,
   FunctionalExpensesReport,
@@ -210,17 +211,27 @@ export const reports = (dept: Department, today: string, payments: PaymentsRegis
       return { start, end, rows, total: total(rows) };
     },
     'GET reports/functional-expenses': ({ query }): FunctionalExpensesReport => {
+      const { start, end } = between(query);
+      // The register lists September on, so a range from the first of the year
+      // is the year's spending less what was paid after it.
+      const wholeYear = dept.years.some((y) => y.startDate.slice(0, 10) >= start && y.startDate.slice(0, 10) <= today);
+      const paid = (name: string, from: string, to: string) =>
+        payments
+          .filter((p) => p.budgetLine?.startsWith(name) && p.paidOn >= from && p.paidOn <= to)
+          .reduce((t, p) => t + Number(p.amount), 0);
+      const spent = (c: BudgetCategory) =>
+        wholeYear
+          ? Number(budgetSummary(dept.budgets.filter((b) => b.categoryId === c.id)).totalSpent) -
+            (paid(c.name, end, today) - paid(c.name, end, end))
+          : paid(c.name, start, end);
       const classes = CLASSES.map((functionalClass) => {
         const categories = dept.categories
           .filter((c) => c.functionalClass === functionalClass)
-          .map((c) => ({
-            categoryId: c.id,
-            categoryName: c.name,
-            amount: budgetSummary(dept.budgets.filter((b) => b.categoryId === c.id)).totalSpent,
-          }));
+          .map((c) => ({ categoryId: c.id, categoryName: c.name, amount: usd(spent(c)) }))
+          .filter((c) => Number(c.amount) !== 0);
         return { functionalClass, categories, total: total(categories) };
       });
-      return { ...between(query), classes, total: usd(classes.reduce((t, c) => t + Number(c.total), 0)) };
+      return { start, end, classes, total: usd(classes.reduce((t, c) => t + Number(c.total), 0)) };
     },
     'GET reports/advances': (): AdvancesReport => {
       const open = dept.advances.filter((a) => Number(a.outstanding) > 0);
@@ -239,7 +250,7 @@ export const reports = (dept: Department, today: string, payments: PaymentsRegis
         expected: '3450.00',
         collected: '3035.00',
         waived: '150.00',
-        outstanding: '415.00',
+        outstanding: '265.00',
         membersOverdue: rows.length,
         rows: rows.map(([memberId, memberName, oldestDue, owed, lateFees, daysOverdue]) => ({
           memberId,
