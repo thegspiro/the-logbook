@@ -81,6 +81,7 @@ from app.schemas.inventory import (
     MedicalStorageAreaOption,
     MedicalStorageOptionsResponse,
     MedicalStorageRoom,
+    StockMovementListResponse,
 )
 from app.services.equipment_check_service import EquipmentCheckService
 from app.services.inventory_service import (
@@ -1824,6 +1825,7 @@ async def update_medical_item(
         organization_id=current_user.organization_id,
         update_data=data,
         required_item_types=MEDICAL_ITEM_TYPES,
+        updated_by=str(current_user.id),
     )
     if error:
         raise HTTPException(
@@ -2087,6 +2089,34 @@ async def list_medical_item_lots(
     return await service.list_lots(item_id, org_id)
 
 
+@router.get(
+    "/items/{item_id}/stock-movements",
+    response_model=StockMovementListResponse,
+)
+async def list_medical_item_stock_movements(
+    item_id: str,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(25, ge=1, le=100),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(
+        require_permission("inventory.manage_medical", "inventory.manage")
+    ),
+):
+    """
+    List every change to a medical supply's on-hand stock, newest first
+
+    **Authentication required**
+    **Requires permission: inventory.manage_medical or inventory.manage**
+    """
+    service = InventoryService(db)
+    org_id = str(current_user.organization_id)
+    await _require_medical_item(service, item_id, org_id)
+    rows, total = await service.list_stock_movements(
+        item_id, org_id, skip=skip, limit=limit
+    )
+    return StockMovementListResponse(items=rows, total=total, skip=skip, limit=limit)
+
+
 @router.post(
     "/items/{item_id}/lots",
     response_model=InventoryLotResponse,
@@ -2192,6 +2222,7 @@ async def update_medical_lot(
             organization_id=org_id,
             data=data.model_dump(exclude_unset=True),
             required_item_types=MEDICAL_ITEM_TYPES,
+            updated_by=str(current_user.id),
         )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=safe_error_detail(e))
@@ -2221,7 +2252,10 @@ async def delete_medical_lot(
 
     try:
         deleted = await service.delete_lot(
-            lot_id, org_id, required_item_types=MEDICAL_ITEM_TYPES
+            lot_id,
+            org_id,
+            required_item_types=MEDICAL_ITEM_TYPES,
+            deleted_by=str(current_user.id),
         )
     except LotReceivedAgainstReorderError as e:
         raise HTTPException(

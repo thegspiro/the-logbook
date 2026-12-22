@@ -28,7 +28,12 @@ import { useDiscardGuard } from '../../../hooks/useDiscardGuard';
 import { placeApiError, useFieldErrors, type FieldErrors, type FieldSpecs } from '../../../hooks/useFieldErrors';
 import { firstRefused, saveExceptRefused } from '../../../utils/saveExceptRefused';
 import { supplyLabel } from '../types';
+import { StockMovementsSection } from '../../inventory/components/StockMovementsSection';
 import { SupplyWhereSection } from './SupplyWhereSection';
+
+// Declared once, outside the component: a new function each render would reload the history.
+const fetchMovements = (itemId: string, params: { skip: number; limit: number }) =>
+  medicalSuppliesService.getStockMovements(itemId, params);
 
 interface MedicalItemLotsModalProps {
   item: InventoryItem;
@@ -539,6 +544,8 @@ export const MedicalItemLotsModal: React.FC<MedicalItemLotsModalProps> = ({ item
             </div>
           </form>
         )}
+
+        {canManage && lots && <StockMovementsSection itemId={item.id} fetchPage={fetchMovements} version={lots} />}
       </div>
     </Modal>
   );

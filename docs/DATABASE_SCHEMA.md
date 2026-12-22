@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**470 tables · 7123 columns · 1557 foreign keys**
+**471 tables · 7135 columns · 1561 foreign keys**
 
 ---
 
@@ -508,6 +508,14 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`reorder_requests`](#reorder_requests) | `ReorderRequest` | 25 | Tracks reorder requests for inventory items that have dropped below |
 | [`return_requests`](#return_requests) | `ReturnRequest` | 23 | Member-initiated return request. |
 | [`storage_areas`](#storage_areas) | `StorageArea` | 15 | Storage Area model |
+
+### Inventory_Stock_Movement
+
+<sub>`app/models/inventory_stock_movement.py`</sub>
+
+| Table | Model | Columns | Purpose |
+|---|---|---|---|
+| [`inventory_stock_movements`](#inventory_stock_movements) | `InventoryStockMovement` | 12 | One change to one on-hand count. |
 
 ### Knowledge_Test
 
@@ -9118,6 +9126,33 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 - `idx_storage_areas_parent` (`parent_id`)
 - `ix_storage_areas_is_active` (`is_active`)
 
+## Inventory_Stock_Movement
+
+### `inventory_stock_movements`
+
+**InventoryStockMovement** · `app/models/inventory_stock_movement.py`
+
+> One change to one on-hand count. ``lot_id`` is NULL when the count is the item's own. It carries no foreign key, and ``lot_number`` is copied, so the trail of a deleted lot still names it. ``member_id`` is the member stock was issued to or came back from; ``actor_id`` is who made the change. Both are SET NULL, so deleting a member keeps the counts.
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
+| `item_id` | VARCHAR(36) | no | FK |  | → `inventory_items.id` ON DELETE CASCADE |
+| `lot_id` | VARCHAR(36) | yes |  |  |  |
+| `lot_number` | VARCHAR(100) | yes |  |  |  |
+| `reason` | VARCHAR(30) | no |  |  |  |
+| `quantity_before` | INTEGER | no |  |  |  |
+| `quantity_after` | INTEGER | no |  |  |  |
+| `member_id` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
+| `actor_id` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
+| `detail` | VARCHAR(255) | yes |  |  |  |
+| `moved_at` | DATETIME(6) | no |  |  |  |
+
+**Indexes**
+
+- `ix_inventory_stock_movements_org_item_moved` (`organization_id`, `item_id`, `moved_at`)
+
 ## Knowledge_Test
 
 ### `knowledge_question_banks`
@@ -15685,7 +15720,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 Every foreign key in the schema, grouped by the table it points at — the map of which id lives where.
 
-### → `users` (546 references)
+### → `users` (548 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -15956,6 +15991,8 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `inventory_nfc_tags` | `linked_by` | SET NULL | yes |
 | `inventory_notification_queue` | `performed_by` | RESTRICT | yes |
 | `inventory_notification_queue` | `user_id` | CASCADE | no |
+| `inventory_stock_movements` | `actor_id` | SET NULL | yes |
+| `inventory_stock_movements` | `member_id` | SET NULL | yes |
 | `inventory_vendors` | `created_by` | SET NULL | yes |
 | `inventory_write_offs` | `requested_by` | RESTRICT | no |
 | `inventory_write_offs` | `reviewed_by` | SET NULL | yes |
@@ -16236,7 +16273,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `youth_firesetter_sessions` | `delivered_by` | SET NULL | yes |
 | `zeffy_campaign_links` | `created_by` | SET NULL | yes |
 
-### → `organizations` (378 references)
+### → `organizations` (379 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -16426,6 +16463,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `inventory_nfc_scans` | `organization_id` | CASCADE | no |
 | `inventory_nfc_tags` | `organization_id` | CASCADE | no |
 | `inventory_notification_queue` | `organization_id` | CASCADE | no |
+| `inventory_stock_movements` | `organization_id` | CASCADE | no |
 | `inventory_vendor_contacts` | `organization_id` | CASCADE | no |
 | `inventory_vendors` | `organization_id` | CASCADE | no |
 | `inventory_write_offs` | `organization_id` | CASCADE | no |
@@ -16649,7 +16687,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `training_records` | `source_event_id` | SET NULL | yes |
 | `training_sessions` | `event_id` | CASCADE | no |
 
-### → `inventory_items` (22 references)
+### → `inventory_items` (23 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -16666,6 +16704,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `inventory_nfc_scans` | `item_id` | CASCADE | no |
 | `inventory_nfc_tags` | `item_id` | CASCADE | yes |
 | `inventory_notification_queue` | `item_id` | SET NULL | yes |
+| `inventory_stock_movements` | `item_id` | CASCADE | no |
 | `inventory_write_offs` | `item_id` | SET NULL | yes |
 | `item_assignments` | `item_id` | CASCADE | no |
 | `item_issuances` | `item_id` | CASCADE | no |

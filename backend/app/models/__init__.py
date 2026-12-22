@@ -398,6 +398,7 @@ from app.models.inventory import (
     WriteOffRequest,
     WriteOffStatus,
 )
+from app.models.inventory_stock_movement import InventoryStockMovement
 from app.models.ip_security import (
     BlockedAccessAttempt,
     CountryBlockRule,
@@ -684,6 +685,7 @@ __all__ = [
     "user_roles",
     "MemberLeaveOfAbsence",
     "MemberServicePeriod",
+    "InventoryStockMovement",
     "MemberPositionTerm",
     "MemberSupervisorAssignment",
     "LeaveType",

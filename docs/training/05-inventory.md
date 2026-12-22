@@ -1592,8 +1592,8 @@ the count actually stored.
 
 ### Which trucks carry this item
 
-Open any item's **Stock Lots** tab. Below the lots on the shelf is **Deployed
-on apparatus**: the checklist positions this item fills, the apparatus and
+Open any item's **Stock Lots** tab. Below the lots on the shelf is **On
+apparatus**: the checklist positions this item fills, the apparatus and
 compartment of each, what that truck carries right now, and the soonest
 expiration aboard.
 
@@ -1604,6 +1604,33 @@ rigs to visit. For the opposite question ("what is expiring on my trucks?"), use
 **Inventory Administration → Expiring on Apparatus**. See
 [Shifts & Scheduling → Supply Tracking](./03-scheduling.md#supply-tracking-keeping-the-truck-and-the-shelf-in-step).
 
+### Stock history: why a count is what it is
+
+Below the lots, **Stock history** lists every change to this item's on-hand
+stock, newest first. It is for people who manage inventory, because it names who
+stock was issued to. Medical Supplies has the same list in a supply's **Lots**
+window.
+
+Each entry shows:
+
+- **What happened**: a lot added, a delivery received, a count corrected, a lot
+  deleted, units issued to or returned by a member, or units put on an apparatus
+  during an equipment check.
+- **How much, from what to what**: for example **−3**, **12 to 9**.
+- **Which lot**, or **Item count** for an item that has no lots.
+- **When, and who made the change.**
+
+Use it when a shelf count does not match the screen: find the last entry you
+agree with, then read up from there. A deleted lot keeps its entries.
+
+When an item that was counted by hand gets its first lot, its count moves into
+an opening lot. That shows as two **Moved to lots** entries: the item count going
+to zero, and the new lot holding the same number.
+
+The list starts from the day this was added. Earlier changes were never
+recorded. Units returned damaged do not appear as a return, because they do not
+go back into stock; the member's issue record shows them.
+
 ### Stock Lot Edge Cases
 
 | What happens                                               | What it means                                                                                                                                                                          |
@@ -1611,7 +1638,7 @@ rigs to visit. For the opposite question ("what is expiring on my trucks?"), use
 | A lot passes its expiration date                           | It stops counting toward on hand, is flagged in the list, and an equipment-check swap refuses it                                                                                       |
 | Every lot of an item has expired                           | On hand reads **zero**                                                                                                                                                                 |
 | An item has no lots                                        | Nothing changes. It reports its pool figures                                                                                                                                           |
-| A swap uses up a lot                                       | The lot is removed. What went onto the truck keeps its own copy of the lot number and expiration                                                                                       |
+| A swap uses up a lot                                       | It stays in the list at zero. What went onto the truck keeps its own copy of the lot number and expiration                                                                             |
 | A lot is deleted while some of it is on an apparatus       | The truck's record keeps its lot number and expiration                                                                                                                                 |
 | One line of **Receive Stock** has a problem                | **Nothing is saved.** Fix the line and submit the whole delivery again                                                                                                                 |
 | An **Add Several** line names an item you already have     | It is skipped and named. The rest are created                                                                                                                                          |

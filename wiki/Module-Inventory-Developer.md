@@ -138,6 +138,7 @@ that module's own gate.
 | `inventory_categories`        | Item categories with item type, requirements, low-stock thresholds, `allow_self_checkout` / `self_checkout_loan_days` for the kiosk                                                                                                                                                         |
 | `inventory_items`             | Items with serial/barcode/asset tag, condition, status, tracking type, `reorder_point`, `standard_size` / `size`, `style` / `style_attributes`, `vendor_id`. `label_printed_at` / `label_printed_by` record the latest confirmed label print and are cleared when the printed value changes |
 | `inventory_lots`              | A dated batch of a consumable held as ready stock: lot number, expiration, quantity, received date. **The source of "on hand" for any item that has lots**                                                                                                                                  |
+| `inventory_stock_movements`   | One row per change to a lot's or item's on-hand count: before, after, reason, member, actor. Written by a session hook (`models/inventory_stock_movement.py`), so change `quantity` through the ORM and call `note_stock_change` first to name the reason                                   |
 | `item_assignments`            | Permanent/temporary assignments of individual items to members                                                                                                                                                                                                                              |
 | `item_issuances`              | Pool item issuance records (quantity tracking, replacement-cost snapshot)                                                                                                                                                                                                                   |
 | `checkout_records`            | Temporary loan records with expected return dates                                                                                                                                                                                                                                           |
@@ -273,6 +274,7 @@ complete one, and re-entering it would double-count whatever landed.
 
 ```
 GET    /api/v1/inventory/items/{item_id}/lots            # Lots held for an item
+GET    /api/v1/inventory/items/{item_id}/stock-movements # Every change to on-hand stock, newest first (inventory.manage)
 POST   /api/v1/inventory/items/{item_id}/lots            # Add one dated lot
 POST   /api/v1/inventory/lots/bulk                       # Receive a delivery — all lines or none
 PATCH  /api/v1/inventory/lots/{lot_id}                   # Correct a lot

@@ -23,6 +23,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
+from app.models.inventory import InventoryLot
 from app.services.equipment_check_service import EquipmentCheckService
 from tests.clock_support import reread_each_test
 
@@ -81,7 +82,9 @@ def item():
 
 @pytest.fixture
 def fresh_lot():
-    return SimpleNamespace(
+    # A real row, not a stand-in: the swap notes the change for the stock
+    # ledger, which asks the row whether it is stored.
+    return InventoryLot(
         id="inv-lot-fresh",
         organization_id="org-1",
         inventory_item_id="inv-item-1",

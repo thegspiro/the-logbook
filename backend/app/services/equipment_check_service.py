@@ -42,6 +42,7 @@ from app.models.inventory import (
     InventoryLot,
     lot_key,
 )
+from app.models.inventory_stock_movement import StockMovementReason, note_stock_change
 from app.models.training import (
     AssignmentStatus,
     Shift,
@@ -5136,6 +5137,12 @@ class EquipmentCheckService:
             ),
         }
 
+        note_stock_change(
+            lot,
+            StockMovementReason.DEPLOYED,
+            actor_id=user.id if user else None,
+            detail=item.name,
+        )
         lot.quantity -= quantity
         was_restock = bool(item.restock_needed)
 
