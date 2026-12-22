@@ -358,6 +358,9 @@ cannot give the second approval as well.
 
 ## Paying from a grant
 
+<!-- video: 8jz-charge-to-grant-vertical.mp4 -->
+<!-- /video -->
+
 <!-- video: 04-chief-23-grant-finance.mp4 -->
 <!-- /video -->
 
@@ -388,6 +391,9 @@ lists show grant and line names only, no amounts.
   records grant spending made outside Finance.
 
 ## Covering a grant overrun
+
+<!-- video: 8ka-cover-grant-overrun-vertical.mp4 -->
+<!-- /video -->
 
 When a purchase request or check request charged to a grant is more than the
 grant line has left, the form says _"This request is more than this grant line

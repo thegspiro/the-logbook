@@ -1812,6 +1812,9 @@ spending. Do not also record it by hand on the grant.
 
 ### Charging a request to a grant
 
+<!-- video: 8jz-charge-to-grant-vertical.mp4 -->
+<!-- /video -->
+
 1. On **New Purchase Request** or **New Check Request**, or on a line of an
    expense report, open **Paid from grant**. It lists the department's open
    grants: those that are Awarded, Active or Reporting.
@@ -1876,6 +1879,9 @@ who holds none of `fundraising.view`, `finance.view`, `finance.approve` or
 balance is not theirs to read off a warning.
 
 ### Covering a Grant Overrun
+
+<!-- video: 8ka-cover-grant-overrun-vertical.mp4 -->
+<!-- /video -->
 
 A purchase request or check request charged to a grant line can name a
 department budget line to pay whatever the grant line cannot. The grant still
