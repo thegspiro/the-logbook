@@ -1,0 +1,37 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8IO",
+  "title": "Grant Budget Items",
+  "callout": "Budget → Add Budget Item",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "This awarded grant still needs a line for its training money. On the Budget tab, the totals add up every line.",
+      "caption": "Budget tab: the totals add up the lines"
+    },
+    {
+      "id": "blank",
+      "say": "With permission to manage fundraising, tap Add Budget Item. Saved blank, each required box says what it needs.",
+      "caption": "Category, Description and Amount are required"
+    },
+    {
+      "id": "fill",
+      "say": "Choose the Training category, describe what the line pays for, and enter the amount budgeted.",
+      "caption": "Category · Description · Amount"
+    },
+    {
+      "id": "save",
+      "say": "Tap the Add Budget Item button. The new line has nothing spent yet, so all of it remains.",
+      "caption": "Budget item added"
+    },
+    {
+      "id": "totals",
+      "say": "Total Budgeted and Remaining both went up by the new line. Spending is counted from the expenditures charged to each line.",
+      "caption": "Total Budgeted · Remaining"
+    }
+  ]
+}

@@ -343,6 +343,14 @@ On the **Budget** tab, select **Add Budget Item** and enter:
 | **Description** | What the money is for                                                                              |
 | **Amount**      | Planned spending on this line                                                                      |
 
+**Add Budget Item** shows only to people with **Manage fundraising**. All three
+fields are required: saved blank, the dialog says _"Choose a category."_,
+_"Describe what this line pays for."_ and _"Enter the amount budgeted."_ under
+the empty ones and sends nothing. The amount may be zero (a line kept for the
+record) up to $100,000,000. A new line starts with nothing spent, so all of it
+is remaining, and the totals above the table and its **Total** row include it
+at once. The form has no federal share or local match boxes.
+
 The tab shows **Total Budgeted**, **Reserved** ("Approved in Finance, not yet
 paid"), **Total Spent** and **Remaining**, and the table gives each line's
 **Budgeted**, **Reserved**, **Spent**, **Remaining** and **Progress**.

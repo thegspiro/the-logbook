@@ -17226,3 +17226,85 @@ limits and lists, `create_donation`'s campaign and donor checks,
 `_update_campaign_total` and `list_donations`' newest-first order. Names and
 amounts are invented. Narration scored 1.00 on six lines and 0.97 on the
 last; the short runs 47 seconds with the end card.]**
+
+---
+
+## SHORT 8IO: Grant Budget Items
+
+**Length:** 40 seconds
+**Extracted From:** Standalone (the handbook's "Budget Items", Grants &
+Fundraising)
+**Audience:** Grant writers, Fundraising Chairs and Treasurers
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, an **Awarded** grant's page (**Rescue Tools
+Grant**). Tap the **Budget** tab: **Total Budgeted** $22,000, **Reserved** $0,
+**Total Spent** $11,050, and two lines, Equipment and Supplies.]**
+
+> "This awarded grant still needs a line for its training money. On the Budget
+> tab, the totals add up every line."
+
+**[0:08 — SCREEN: **Add Budget Item**; the dialog saved blank, "Choose a
+category.", "Describe what this line pays for." and "Enter the amount
+budgeted." under the three boxes.]**
+
+> "With permission to manage fundraising, tap Add Budget Item. Saved blank,
+> each required box says what it needs."
+
+**[0:16 — SCREEN: **Category** set to **Training**, **Description** "Rescue
+tool operator class", **Amount** 6000.]**
+
+> "Choose the Training category, describe what the line pays for, and enter
+> the amount budgeted."
+
+**[0:22 — SCREEN: **Add Budget Item**; the toast "Budget item added"; the new
+Training line: **Budgeted** $6,000.00, **Spent** $0.00, **Remaining**
+$6,000.00, **Progress** 0%.]**
+
+> "Tap the Add Budget Item button. The new line has nothing spent yet, so all
+> of it remains."
+
+**[0:28 — SCREEN: The table's **Total** row ($28,000.00 budgeted, $16,950.00
+remaining), then the figures above it: **Total Budgeted** $28,000.00,
+**Remaining** $16,950.00.]**
+
+> "Total Budgeted and Remaining both went up by the new line. Spending is
+> counted from the expenditures charged to each line."
+
+**Production:** new footage, on a phone, as an officer with
+`fundraising.view` and `fundraising.manage` (the **Add Budget Item** button
+and `POST /grants/applications/{id}/budget-items` both need manage). The page
+is `GrantDetailPage.tsx`: the dialog has **Category** (the nine backend
+codes, shown as Personnel, Equipment, Supplies, Travel, Training,
+Contractual, Construction, Indirect Costs, Other), **Description** (up to 500
+characters) and **Amount** (zero to $100,000,000), all required.
+`GrantBudgetItemCreate` also takes a federal share, a local match, notes and a
+sort order, but the form has no boxes for them, so the short shows none.
+`GrantService.create_budget_item` sets remaining to budgeted less spent; the
+page's totals are its own sums of the lines, remaining being budgeted less
+spent less reserved.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8io-grant-budget-items`). The
+grant is Rescue Tools Grant from the Lakeshore Community Foundation, awarded
+$30,000, with an Equipment line ($18,000, $9,850 spent) and a Supplies line
+($4,000, $1,200 spent) from two expenditures entered outside Finance. The new
+line is Training, "Rescue tool operator class", $6,000. The plan's federal
+and match share fields were dropped: the form has none. Spoken figures were
+left out, after 8IM's check mis-heard them. Asserted: the four totals before
+($22,000 / $0 / $11,050 / $10,950) and after ($28,000 / $0 / $11,050 /
+$16,950), and the Total row's; the three required-field messages with
+nothing sent; the category options in order; exactly one write, `POST
+/grants/applications/{id}/budget-items` with exactly `{category: "training",
+description: "Rescue tool operator class", amountBudgeted: 6000}`; the toast;
+the new line's Training, $6,000.00 budgeted, $0.00 spent, $6,000.00
+remaining and 0%; no GET is left unmocked. The stand-in server applies
+`GrantBudgetItemCreate`'s category list and limits, `create_budget_item`'s
+sort order 0 and remaining, and the lines' `(sort_order, id)` order. The form
+sends no sort order, so every line has 0 and the order among them follows
+their random ids: a new line can land anywhere in the list, and the
+narration does not say where (the capture picks an id that sorts last). The
+handbook did not say the button needs **Manage fundraising**, what the blank
+form says, the amount's limits, or that the form has no federal or match
+share; it was corrected with this short. Names and amounts are invented.
+Narration scored 1.00 on all five lines; the short runs 40 seconds with the
+end card.]**
