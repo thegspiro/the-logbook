@@ -123,7 +123,7 @@ export const UnassignItemModal: React.FC<UnassignItemModalProps> = ({
           {RETURN_CONDITION_OPTIONS.map((option, index) => (
             <label
               key={option.value}
-              className="border-theme-surface-border touch-target-phone flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm"
+              className="border-theme-surface-border touch-target-phone flex cursor-pointer items-center justify-start gap-2 rounded-md border px-3 py-2 text-sm"
             >
               <input
                 id={index === 0 ? 'unassign-condition-first' : undefined}
