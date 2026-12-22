@@ -23,9 +23,15 @@ export interface OrganizerOption {
 
 const ELIGIBLE: readonly string[] = [UserStatus.ACTIVE, UserStatus.PROBATIONARY];
 
-export function toOrganizerOptions(users: readonly User[]): OrganizerOption[] {
+/** Who may run an event today. */
+export const canOrganize = (status: string): boolean => ELIGIBLE.includes(status);
+
+export function toOrganizerOptions(
+  users: readonly User[],
+  eligible: (status: string) => boolean = canOrganize
+): OrganizerOption[] {
   return users
-    .filter((u) => ELIGIBLE.includes(u.status))
+    .filter((u) => eligible(u.status))
     .map((u) => ({
       id: u.id,
       name: displayNameOf(u) || u.username,
@@ -41,8 +47,15 @@ export interface OrganizerOptionsResult {
   error: string | null;
 }
 
-/** Loads the options when `enabled` first becomes true. */
-export function useOrganizerOptions(enabled: boolean = true): OrganizerOptionsResult {
+/**
+ * Loads the options when `enabled` first becomes true. `eligible` narrows the
+ * roster: organizers by default; a restricted event's audience takes any
+ * current member, since one on leave today may be back for the meeting.
+ */
+export function useOrganizerOptions(
+  enabled: boolean = true,
+  eligible: (status: string) => boolean = canOrganize
+): OrganizerOptionsResult {
   const [options, setOptions] = useState<OrganizerOption[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -55,7 +68,7 @@ export function useOrganizerOptions(enabled: boolean = true): OrganizerOptionsRe
     userService
       .getUsers()
       .then((users) => {
-        if (!cancelled) setOptions(toOrganizerOptions(users));
+        if (!cancelled) setOptions(toOrganizerOptions(users, eligible));
       })
       .catch((err: unknown) => {
         if (!cancelled) setError(getErrorMessage(err, 'Could not load members.'));
@@ -66,7 +79,7 @@ export function useOrganizerOptions(enabled: boolean = true): OrganizerOptionsRe
     return () => {
       cancelled = true;
     };
-  }, [enabled]);
+  }, [enabled, eligible]);
 
   return { options, loading, error };
 }
