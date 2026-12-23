@@ -55,6 +55,30 @@ describe('ChiefOperationsDashboard', () => {
     expect(row).toHaveTextContent('None');
   });
 
+  it.each([
+    [0, 'today'],
+    [1, '1 day old'],
+    [3, '3 days old'],
+  ])('says how old the oldest item is after %i days', (age, wording) => {
+    renderWithRouter(
+      <ChiefOperationsDashboard
+        data={board([
+          {
+            key: 'pending_approvals',
+            title: 'Pending approvals',
+            items: [
+              item('admin_hours', 'Admin hours', 2, { most_urgent: 'Oldest pending submission', oldest_age_days: age }),
+            ],
+          },
+        ])}
+      />
+    );
+
+    expect(screen.getByRole('button', { name: /Admin hours/ })).toHaveTextContent(
+      `Oldest pending submission · ${wording}2`
+    );
+  });
+
   it('keeps a section open when any of its rows has something in it', () => {
     renderWithRouter(
       <ChiefOperationsDashboard

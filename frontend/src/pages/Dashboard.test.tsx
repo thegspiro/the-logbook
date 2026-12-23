@@ -60,6 +60,8 @@ const {
   mockCreateOrUpdateRSVP,
   mockCheckPermission,
   mockGetAdminSummary,
+  mockGetOperations,
+  mockGetAssetWidgets,
   mockGetSetupChecklist,
   mockGetUserInventory,
   mockGetInventorySummary,
@@ -87,6 +89,8 @@ const {
   mockCreateOrUpdateRSVP: vi.fn(),
   mockCheckPermission: vi.fn(),
   mockGetAdminSummary: vi.fn(),
+  mockGetOperations: vi.fn(),
+  mockGetAssetWidgets: vi.fn(),
   mockGetSetupChecklist: vi.fn(),
   mockGetUserInventory: vi.fn(),
   mockGetInventorySummary: vi.fn(),
@@ -157,6 +161,8 @@ vi.mock('../services/api', () => ({
   dashboardService: {
     getStats: vi.fn().mockResolvedValue({}),
     getAdminSummary: mockGetAdminSummary,
+    getOperations: mockGetOperations,
+    getAssetWidgets: mockGetAssetWidgets,
     getActionItems: vi.fn().mockResolvedValue([]),
     getCommunityEngagement: vi.fn().mockResolvedValue({}),
     getBranding: vi.fn().mockResolvedValue({ name: 'Test FD' }),
@@ -260,6 +266,8 @@ const ALL_SERVICE_MOCKS = [
   mockCreateOrUpdateRSVP,
   mockCheckPermission,
   mockGetAdminSummary,
+  mockGetOperations,
+  mockGetAssetWidgets,
   mockGetSetupChecklist,
   mockGetUserInventory,
   mockGetInventorySummary,
@@ -325,6 +333,10 @@ describe('Dashboard', () => {
     mockGetEnrollmentProgress.mockResolvedValue({});
     mockGetAdminHoursSummary.mockResolvedValue({ totalHours: 0 });
     mockGetAdminSummary.mockResolvedValue({});
+    mockGetOperations.mockReset();
+    mockGetOperations.mockResolvedValue({ generated_at: '2026-08-12T12:00:00Z', timezone: 'UTC', sections: [] });
+    mockGetAssetWidgets.mockReset();
+    mockGetAssetWidgets.mockResolvedValue([]);
     mockGetSetupChecklist.mockResolvedValue({ completed_count: 0, total_count: 0 });
     mockGetUserInventory.mockResolvedValue({ permanent_assignments: [], active_checkouts: [], issued_items: [] });
     mockGetInventorySummary.mockResolvedValue({
@@ -916,6 +928,24 @@ describe('Dashboard', () => {
         expect(mockGetEnrollmentProgress.mock.calls.length).toBeGreaterThan(2);
       });
       expect(screen.getByText(/Next requirement: Pump Ops/)).toBeInTheDocument();
+    });
+
+    it.each([
+      [1, '1 day to complete.'],
+      [12, '12 days to complete.'],
+      [0, 'Due today.'],
+      [-1, '1 day overdue.'],
+      [-5, '5 days overdue.'],
+    ])('writes a program with %i days remaining as "%s"', async (days, wording) => {
+      mockGetTrainingEnrollments.mockResolvedValue([
+        { id: 'e1', program: { name: 'Program 1' }, progress_percentage: 40, status: 'active' },
+      ]);
+      mockGetEnrollmentProgress.mockResolvedValue({ requirement_progress: [], time_remaining_days: days });
+
+      renderWithRouter(<Dashboard />);
+
+      const training = await screen.findByRole('region', { name: 'My Training' });
+      await waitFor(() => expect(training).toHaveTextContent(`All requirements in progress. ${wording}`));
     });
 
     it('names the partial Updates retry for the source that actually failed', async () => {
@@ -2668,6 +2698,29 @@ describe('Dashboard', () => {
       expect(within(panel).getByRole('button', { name: 'Start Renewal' })).toBeInTheDocument();
     });
 
+    it.each([
+      [0, 'expires today'],
+      [1, 'expires in 1 day'],
+    ])('says when a certification with %i days left expires', async (days, wording) => {
+      mockGetMyTraining.mockResolvedValue({
+        hours_summary: { total_hours: 0, hours_this_month: 0 },
+        certifications: [
+          {
+            id: 'cert-1',
+            course_name: 'EMT-B Recertification',
+            expiration_date: '2026-09-05',
+            is_expired: false,
+            days_until_expiry: days,
+          },
+        ],
+      });
+
+      renderWithRouter(<Dashboard />);
+
+      const panel = await screen.findByRole('region', { name: 'Needs you' });
+      expect(within(panel).getByText(`EMT-B Recertification ${wording}`)).toBeInTheDocument();
+    });
+
     it('acknowledges a message that requires it', async () => {
       mockGetInbox.mockResolvedValue([
         makeMessage({ id: 'msg-ack', title: 'Hydrant flow testing Saturday', requires_acknowledgment: true }),
@@ -3121,6 +3174,29 @@ describe('Dashboard', () => {
 
       await user.click(within(alert).getByRole('button', { name: 'Try again' }));
       await waitFor(() => expect(mockGetAdminSummary).toHaveBeenCalledTimes(2));
+    });
+
+    it.each([
+      ['Operations summary is unavailable', mockGetOperations],
+      ['Asset summary is unavailable', mockGetAssetWidgets],
+    ])('says "%s" and offers to try again when it cannot be loaded', async (heading, load) => {
+      mockCheckPermission.mockImplementation((permission: string) =>
+        ['settings.manage', 'members.manage', 'scheduling.manage'].includes(permission)
+      );
+      const loaded: unknown = await load();
+      load.mockClear();
+      load.mockRejectedValueOnce(new Error('Unavailable')).mockResolvedValueOnce(loaded);
+      window.history.replaceState({}, '', '/dashboard?tab=department');
+      const user = userEvent.setup();
+
+      renderWithRouter(<Dashboard />);
+
+      const alert = await screen.findByRole('alert');
+      expect(within(alert).getByText(heading)).toBeInTheDocument();
+
+      await user.click(within(alert).getByRole('button', { name: 'Try again' }));
+      await waitFor(() => expect(screen.queryByText(heading)).not.toBeInTheDocument());
+      expect(load).toHaveBeenCalledTimes(2);
     });
 
     it('shows the department pulse on My Department, not Personal, for a leader', async () => {
