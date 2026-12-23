@@ -56,6 +56,7 @@ from app.services.scheduling_module_config_service import (
     DEFAULT_SHIFT_SETTINGS,
     SchedulingModuleConfigService,
 )
+from tests.audit_cleanup import discard_committed_audit_rows
 
 pytestmark = [
     pytest.mark.integration,
@@ -101,6 +102,8 @@ async def department() -> AsyncGenerator[tuple[str, str]]:
             {"id": str(uuid.uuid4()), "org": org_id},
         )
     yield org_id, user_id
+    # Creating the portal configuration is audited, and it commits.
+    await discard_committed_audit_rows("organization_id = :o", {"o": org_id})
     async with database_manager.engine.begin() as conn:
         await conn.execute(
             text("DELETE FROM users WHERE organization_id = :o"), {"o": org_id}
