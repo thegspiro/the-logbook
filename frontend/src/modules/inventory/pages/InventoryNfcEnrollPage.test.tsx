@@ -267,8 +267,10 @@ describe('InventoryNfcEnrollPage', () => {
     });
     const user = userEvent.setup();
     renderWithRouter(<InventoryNfcEnrollPage />);
+    // Found once: 200 role queries take most of the test's time limit.
+    const skip = await screen.findByRole('button', { name: /Skip/ });
     for (let i = 0; i < 200; i += 1) {
-      fireEvent.click(await screen.findByRole('button', { name: /Skip/ }));
+      fireEvent.click(skip);
     }
 
     expect(await screen.findByText(/first 200 items/)).toBeInTheDocument();
