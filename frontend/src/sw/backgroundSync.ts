@@ -49,7 +49,7 @@ import {
   markPhotosUploaded,
   markRetry,
 } from '../utils/equipmentCheckOfflineStore';
-import { isNonRetryableHttpError } from '../utils/errorHandling';
+import { getErrorDetail, isNonRetryableHttpError } from '../utils/errorHandling';
 import {
   GENERIC_QUEUE_MAX_RETRIES,
   dequeueGeneric,
@@ -95,6 +95,7 @@ class ConnectionLost extends Error {}
 class HttpRefusal extends Error {
   constructor(
     readonly status: number,
+    readonly data: { code?: unknown } | null,
     message: string
   ) {
     super(message);
@@ -102,7 +103,7 @@ class HttpRefusal extends Error {
 }
 
 const isRefusal = (error: unknown): boolean =>
-  error instanceof HttpRefusal && isNonRetryableHttpError({ response: { status: error.status } });
+  error instanceof HttpRefusal && isNonRetryableHttpError({ response: { status: error.status, data: error.data } });
 
 type Outcome = 'sent' | 'refused' | 'retry';
 
@@ -259,7 +260,9 @@ async function send(
     throw new ConnectionLost();
   }
   if (response.ok) return { outcome: 'sent', status: response.status, response };
-  const refused = isNonRetryableHttpError({ response: { status: response.status } });
+  const refused = isNonRetryableHttpError({
+    response: { status: response.status, data: await errorBody(response.clone()) },
+  });
   return { outcome: refused ? 'refused' : 'retry', status: response.status, response };
 }
 
@@ -275,9 +278,11 @@ async function call(env: BackgroundSyncEnv, method: string, path: string, body?:
     throw new ConnectionLost();
   }
   if (!response.ok) {
+    const data = await errorBody(response);
     throw new HttpRefusal(
       response.status,
-      await refusalMessage(response, `Request failed with status code ${response.status}`)
+      data,
+      getErrorDetail({ response: { data } }) || `Request failed with status code ${response.status}`
     );
   }
   return response.json().catch(() => null);
@@ -291,6 +296,7 @@ function fetchSkillsTransport(env: BackgroundSyncEnv): SkillsTransport {
     get: async (path) => (await call(env, 'GET', path)) as SkillTest,
     isNetworkError: (error) => error instanceof ConnectionLost,
     statusOf: (error) => (error instanceof HttpRefusal ? error.status : null),
+    isRefusal,
     messageOf: (error, fallback) => (error instanceof HttpRefusal ? error.message : fallback),
   };
 }
@@ -314,34 +320,33 @@ async function request(env: BackgroundSyncEnv, method: string, path: string, bod
   };
   const response = await attempt();
   if (response.status !== 401) return response;
-  return (await refreshSession(env)) ? attempt() : response;
+  const refreshed = await refreshSession(env);
+  if (refreshed === 'renewed') return attempt();
+  return refreshed === 'ended' ? response : refreshed;
 }
 
-async function refreshSession(env: BackgroundSyncEnv): Promise<boolean> {
+/**
+ * Renew the session. `ended` only when the server refused the refresh token;
+ * an outage or a rate limit is handed back as the response it was, so callers
+ * try again later instead of reading it as a sign-out.
+ */
+async function refreshSession(env: BackgroundSyncEnv): Promise<'renewed' | 'ended' | Response> {
   const headers: Record<string, string> = {};
   const csrf = await env.csrfToken();
   if (csrf) headers['X-CSRF-Token'] = csrf;
   const response = await env.fetch(`${API_BASE}/auth/refresh`, { method: 'POST', credentials: 'include', headers });
-  if (response.ok) return true;
-  if (response.status !== 409) return false;
-  const data: unknown = await response.json().catch(() => null);
-  return typeof data === 'object' && data !== null && (data as { code?: unknown }).code === REFRESH_SUPERSEDED_CODE;
+  if (response.ok) return 'renewed';
+  if (response.status === 401 || response.status === 403) return 'ended';
+  if (response.status !== 409) return response;
+  return (await errorBody(response))?.code === REFRESH_SUPERSEDED_CODE ? 'renewed' : 'ended';
 }
 
-/** The server's reason, read the way toAppError reads FastAPI errors. */
-async function refusalMessage(
-  response: Response,
-  fallback = 'The server did not accept this report.'
-): Promise<string> {
+async function errorBody(response: Response): Promise<{ code?: unknown } | null> {
   const data: unknown = await response.json().catch(() => null);
-  if (typeof data !== 'object' || data === null) return fallback;
-  const detail = (data as { detail?: unknown }).detail;
-  if (typeof detail === 'string' && detail) return detail;
-  if (Array.isArray(detail)) {
-    const first: unknown = detail[0];
-    if (typeof first === 'object' && first !== null && typeof (first as { msg?: unknown }).msg === 'string') {
-      return (first as { msg: string }).msg;
-    }
-  }
-  return fallback;
+  return typeof data === 'object' && data !== null ? data : null;
+}
+
+/** The server's reason, in the words the page would show. */
+async function refusalMessage(response: Response): Promise<string> {
+  return getErrorDetail({ response: { data: await errorBody(response) } }) || 'The server did not accept this report.';
 }
