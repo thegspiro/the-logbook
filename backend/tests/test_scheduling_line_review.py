@@ -20,7 +20,7 @@ from app.models.training import (
 )
 from app.services.scheduling_service import SchedulingService
 
-pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
+pytestmark = pytest.mark.integration
 
 SEATS = [
     {"position": "driver", "required": True},
