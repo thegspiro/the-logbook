@@ -436,3 +436,24 @@ describe('ApparatusBasicPage reactivate', () => {
     expect(mockGetBasicApparatus).not.toHaveBeenCalledWith({ is_active: false });
   });
 });
+
+describe('ApparatusBasicPage shows what is on file', () => {
+  beforeEach(() => {
+    mockGetBasicApparatus.mockReset();
+    hasManagePermission = true;
+  });
+
+  it('says the list could not be loaded instead of that there is none', async () => {
+    mockGetBasicApparatus.mockRejectedValue(new Error('offline'));
+    renderWithRouter(<ApparatusBasicPage />);
+    expect(await screen.findByRole('alert')).toHaveTextContent('could not be loaded');
+    expect(screen.queryByText('No apparatus defined')).not.toBeInTheDocument();
+  });
+
+  it("names a department's own seat in the edit form", async () => {
+    mockGetBasicApparatus.mockResolvedValue([{ ...engine, positions: [{ position: 'Tiller', required: true }] }]);
+    renderWithRouter(<ApparatusBasicPage />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit Engine 51' }));
+    expect(await screen.findByLabelText('Crew position 1')).toHaveValue('Tiller');
+  });
+});

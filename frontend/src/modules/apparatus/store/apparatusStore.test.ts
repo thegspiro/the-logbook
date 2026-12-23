@@ -656,3 +656,47 @@ describe('apparatusStore', () => {
     });
   });
 });
+
+describe('apparatusStore answers that arrive out of order', () => {
+  beforeEach(() => {
+    mockGetApparatusList.mockReset();
+    mockGetApparatus.mockReset();
+    useApparatusStore.setState({ apparatusList: [], currentApparatus: null, isLoading: false, error: null });
+  });
+
+  const later = () => {
+    let resolve: (value: unknown) => void = () => undefined;
+    const promise = new Promise((r) => (resolve = r));
+    return { promise, resolve };
+  };
+
+  it('keeps the newest search when an older one answers last', async () => {
+    const first = later();
+    mockGetApparatusList.mockReturnValueOnce(first.promise);
+    mockGetApparatusList.mockResolvedValueOnce({ items: [{ id: 'new' }], total: 1, page: 1, totalPages: 1 });
+    const older = getState().fetchApparatusList(1);
+    await getState().fetchApparatusList(1);
+    first.resolve({ items: [{ id: 'old' }], total: 1, page: 1, totalPages: 1 });
+    await older;
+    expect(getState().apparatusList).toEqual([{ id: 'new' }]);
+  });
+
+  it('keeps the unit opened last when the one before it answers last', async () => {
+    const first = later();
+    mockGetApparatus.mockReturnValueOnce(first.promise);
+    mockGetApparatus.mockResolvedValueOnce(makeApparatus({ id: 'b' }));
+    const older = getState().fetchApparatus('a');
+    await getState().fetchApparatus('b');
+    first.resolve(makeApparatus({ id: 'a' }));
+    await older;
+    expect(getState().currentApparatus?.id).toBe('b');
+  });
+
+  it('marks a failed list as failed, not empty', async () => {
+    useApparatusStore.setState({ apparatusList: [{ id: 'old' }] as never });
+    mockGetApparatusList.mockRejectedValueOnce(new Error('offline'));
+    await getState().fetchApparatusList(1);
+    expect(getState().listFailed).toBe(true);
+    expect(getState().apparatusList).toEqual([]);
+  });
+});

@@ -47,6 +47,8 @@ interface ApparatusState {
   isLoadingStatuses: boolean;
   isLoadingSummary: boolean;
   error: string | null;
+  /** The list could not be loaded, which an empty list does not say. */
+  listFailed: boolean;
 
   // Actions
   fetchApparatusList: (page?: number) => Promise<void>;
@@ -64,6 +66,12 @@ interface ApparatusState {
 const defaultFilters: ApparatusListFilters = {
   isArchived: false,
 };
+
+// The newest request of each kind decides what the store holds. An older one
+// answering late put a previous search's rows under the current search box, or
+// left the page on "Loading apparatus..." with another unit in the store.
+let listRequest = 0;
+let detailRequest = 0;
 
 export const useApparatusStore = create<ApparatusState>((set, get) => ({
   // Initial state
@@ -86,13 +94,15 @@ export const useApparatusStore = create<ApparatusState>((set, get) => ({
   isLoadingStatuses: false,
   isLoadingSummary: false,
   error: null,
+  listFailed: false,
 
   // Actions
   fetchApparatusList: async (page?: number) => {
     const state = get();
     const pageToFetch = page ?? state.currentPage;
+    const request = ++listRequest;
 
-    set({ isLoading: true, error: null });
+    set({ isLoading: true, error: null, listFailed: false });
 
     try {
       const response = await apparatusService.getApparatusList({
@@ -100,6 +110,7 @@ export const useApparatusStore = create<ApparatusState>((set, get) => ({
         page: pageToFetch,
         pageSize: state.pageSize,
       });
+      if (request !== listRequest) return;
 
       set({
         // Paginated envelope: the array sits below the top level, out of reach
@@ -112,8 +123,12 @@ export const useApparatusStore = create<ApparatusState>((set, get) => ({
         isLoading: false,
       });
     } catch (error) {
+      if (request !== listRequest) return;
       set({
         error: handleStoreError(error, 'Failed to fetch apparatus list'),
+        // Left in place, the last search's rows would sit under this one.
+        apparatusList: [],
+        listFailed: true,
         isLoading: false,
       });
     }
@@ -123,6 +138,7 @@ export const useApparatusStore = create<ApparatusState>((set, get) => ({
     // Drop a different apparatus before fetching this one, so a failed fetch
     // leaves nothing rather than the last record opened, which the edit page
     // would otherwise fill its form from and save onto this id (AP2-9).
+    const request = ++detailRequest;
     set({
       isLoading: true,
       error: null,
@@ -131,8 +147,10 @@ export const useApparatusStore = create<ApparatusState>((set, get) => ({
 
     try {
       const apparatus = await apparatusService.getApparatus(id);
+      if (request !== detailRequest) return;
       set({ currentApparatus: apparatus, isLoading: false });
     } catch (error) {
+      if (request !== detailRequest) return;
       set({
         error: handleStoreError(error, 'Failed to fetch apparatus'),
         isLoading: false,

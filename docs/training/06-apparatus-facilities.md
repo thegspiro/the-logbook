@@ -72,7 +72,9 @@ fleet, an administrator adds that permission to the Member position.
 
 **The fleet list.** Tiles across the top count **Total Fleet**, **In
 Service**, **Out of Service**, **In Maintenance**, **Reserve** and
-**Maintenance Due**. The table below shows, for each vehicle:
+**Maintenance Due**. They leave out archived vehicles, and read **—** when the
+counts could not be loaded. Tick **Archived Only** to list the vehicles that
+have left the fleet. The table below shows, for each vehicle:
 
 - **Unit** (unit number and name)
 - **Type**, such as Engine, Ladder/Aerial, Rescue or Ambulance
@@ -153,6 +155,8 @@ cannot load.
   appears if your department tracks NFPA (see [NFPA Compliance](#nfpa-compliance)).
 - **Expiration Dates** holds the registration, inspection, insurance and
   warranty dates. The same card shows on the vehicle's **Overview**.
+- **Current Value** is entered beside **Purchase Price** and shows on the
+  **Overview**.
 - **Emptying a field clears it.** If you empty a text, date or number field and
   save, the old value is removed. Four fields cannot be emptied: unit number,
   type, status and minimum staffing.
@@ -175,7 +179,10 @@ cannot load.
 
 **Archiving.** There is no archive button on a list row. Archiving asks how
 the vehicle left the fleet (**Sold**, **Traded in**, **Donated** or
-**Scrapped**), so use **Archive** on the vehicle's own page.
+**Scrapped**), so use **Archive** on the vehicle's own page. Its status becomes
+**Sold** when it was sold, otherwise **Disposed**. An archived vehicle cannot
+be set back to a working status such as **In Service**: the form offers only
+the statuses for vehicles that have left the fleet.
 
 A vehicle archived after it was put on an apparatus night stays on that night,
 and the night can still be changed with **Edit this night** _(2026-11-30)_.
@@ -455,7 +462,9 @@ apparatus.
 ### Apparatus Operators
 
 Each vehicle's **Operators** tab lists the members recorded as its drivers,
-with their EVOC level and certification dates.
+with their EVOC level and certification dates. An operator made inactive stays
+on the list, below the active ones. A certification past its date reads
+**Certification expired** and the date.
 
 ![The Operators tab: certified operators by name, with EVOC level and certification dates](./images/06-22-apparatus-operators-tab.png)
 
