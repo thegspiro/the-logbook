@@ -1,0 +1,57 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/23-inventory-manager-guide.md — EPISODE 12",
+  "series": "The Inventory Manager's Guide",
+  "chapter": "Episode 12",
+  "title": "Expiry Dates, Trucks and Recalls",
+  "callout": "Find it. Recall it. Go pull it.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "What expires on the trucks",
+      "say": "Some of what you own has a date on it. The trouble is, half of it isn't on your shelf. It's in a bag, on a truck, at the other station."
+    },
+    {
+      "id": "trucks",
+      "say": "Open Expiring on Apparatus. This is what's running out of date on the trucks, or was reported used. Each line tells you which truck, which compartment, and whether you've got a fresh one ready. If you don't, that's your shopping list."
+    },
+    {
+      "id": "unlinked",
+      "say": "It only knows what your truck checklists know. If a line on a checklist isn't linked to an item in your catalog, you'll see it here as not linked. Whoever builds your checklists can fix that under Catalog Links."
+    },
+    {
+      "id": "shelf",
+      "section": "The EMS shelf",
+      "say": "Medical supplies have a page of their own. The Expiring stock tab shows the shelf and the trucks together, and you can look ahead thirty, sixty or ninety days."
+    },
+    {
+      "id": "officer",
+      "say": "Your department may have an EMS supply officer who owns this page. If so, let them. Two people swapping the same saline helps nobody.",
+      "speak": "Your department may have an E M S supply officer who owns this page. If so, let them. Two people swapping the same saline helps nobody."
+    },
+    {
+      "id": "lot",
+      "section": "A recall",
+      "say": "Then one day, a letter comes. A manufacturer is recalling a lot. Go to Find a lot, and type in the number from the letter. It searches your shelves and every truck."
+    },
+    {
+      "id": "recall",
+      "say": "Choose Recall lot. From that moment it doesn't count as stock, and nobody can put it on a truck.",
+      "speak": "Choose Re-call lot. From that moment it doesn't count as stock, and nobody can put it on a truck."
+    },
+    {
+      "id": "pull",
+      "say": "Now go get it. The list of recalled lots shows how many are still out there. When it says zero, you're done.",
+      "speak": "Now go get it. The list of re-called lots shows how many are still out there. When it says zero, you're done."
+    }
+  ]
+}

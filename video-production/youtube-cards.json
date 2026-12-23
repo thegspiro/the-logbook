@@ -74,6 +74,11 @@
       "name": "Training Officer, Part 2",
       "tag": "Training Officer",
       "description": "Evaluating, reporting and running the calendar"
+    },
+    "23": {
+      "name": "Inventory Manager Guide",
+      "tag": "Inventory Manager",
+      "description": "Know what you own, and where it is"
     }
   },
   "thumbnails": {
@@ -106,6 +111,60 @@
     },
     "6-member-07-profile": {
       "title": "Your Profile & Settings"
+    },
+    "23-inventory-01-job": {
+      "title": "Your Job in the Storeroom",
+      "shot": "action"
+    },
+    "23-inventory-02-setup": {
+      "shot": "shelves"
+    },
+    "23-inventory-03-record": {
+      "shot": "many"
+    },
+    "23-inventory-04-sizes": {
+      "shot": "grid"
+    },
+    "23-inventory-05-import": {
+      "title": "Bring In Your Spreadsheet",
+      "shot": "check"
+    },
+    "23-inventory-06-labels": {
+      "shot": "menu"
+    },
+    "23-inventory-07-places": {
+      "shot": "filed"
+    },
+    "23-inventory-08-count": {
+      "title": "Count One Shelf",
+      "shot": "stray"
+    },
+    "23-inventory-09-low": {
+      "shot": "email"
+    },
+    "23-inventory-10-order": {
+      "shot": "look"
+    },
+    "23-inventory-11-delivery": {
+      "shot": "receive"
+    },
+    "23-inventory-12-expiry": {
+      "title": "Expiry Dates & Recalls",
+      "shot": "lot"
+    },
+    "23-inventory-13-inspect": {
+      "title": "Inspections & Repairs",
+      "shot": "hook"
+    },
+    "23-inventory-14-letgo": {
+      "shot": "review"
+    },
+    "23-inventory-15-routine": {
+      "title": "Your Storeroom Routine",
+      "shot": "week"
+    },
+    "23-inventory-16-phone": {
+      "shot": "away"
     }
   }
 }

@@ -3655,5 +3655,133 @@
       "file": "wiki/Module-Skills-Testing.md",
       "heading": "## Where to find it"
     }
+  ],
+  "23-inventory-01-job": [
+    {
+      "file": "docs/training/05-inventory.md",
+      "heading": "## Inventory Administration Hub"
+    },
+    {
+      "file": "docs/training/05-inventory.md",
+      "heading": "### Low stock emails"
+    }
+  ],
+  "23-inventory-02-setup": [
+    {
+      "file": "docs/training/05-inventory.md",
+      "heading": "## First-Run Setup"
+    }
+  ],
+  "23-inventory-03-record": [
+    {
+      "file": "docs/training/05-inventory.md",
+      "heading": "## Individual vs Pool Items"
+    }
+  ],
+  "23-inventory-04-sizes": [
+    {
+      "file": "docs/training/05-inventory.md",
+      "heading": "### Generating sizes and styles"
+    }
+  ],
+  "23-inventory-05-import": [
+    {
+      "file": "docs/training/05-inventory.md",
+      "heading": "## CSV Import"
+    },
+    {
+      "file": "docs/training/05-inventory.md",
+      "heading": "### Adding many catalog items at once"
+    }
+  ],
+  "23-inventory-06-labels": [
+    {
+      "file": "docs/training/05-inventory.md",
+      "heading": "## Label Printing"
+    }
+  ],
+  "23-inventory-07-places": [
+    {
+      "file": "docs/training/05-inventory.md",
+      "heading": "## Storage Areas"
+    },
+    {
+      "file": "docs/training/05-inventory.md",
+      "heading": "### Putting items away by scanning"
+    }
+  ],
+  "23-inventory-08-count": [
+    {
+      "file": "docs/training/05-inventory.md",
+      "heading": "### Checking a bag, box or bin"
+    },
+    {
+      "file": "docs/training/05-inventory.md",
+      "heading": "### Items not seen"
+    }
+  ],
+  "23-inventory-09-low": [
+    {
+      "file": "docs/training/05-inventory.md",
+      "heading": "## Low Stock Alerts"
+    },
+    {
+      "file": "docs/training/05-inventory.md",
+      "heading": "### Setting Reorder Points"
+    }
+  ],
+  "23-inventory-10-order": [
+    {
+      "file": "docs/training/05-inventory.md",
+      "heading": "## Reorder Requests"
+    }
+  ],
+  "23-inventory-11-delivery": [
+    {
+      "file": "docs/training/05-inventory.md",
+      "heading": "## Dated Stock Lots and Receiving"
+    }
+  ],
+  "23-inventory-12-expiry": [
+    {
+      "file": "docs/training/05-inventory.md",
+      "heading": "## Medical Supplies"
+    },
+    {
+      "file": "docs/training/05-inventory.md",
+      "heading": "### Recalling a lot"
+    }
+  ],
+  "23-inventory-13-inspect": [
+    {
+      "file": "docs/training/05-inventory.md",
+      "heading": "## Maintenance Tracking"
+    }
+  ],
+  "23-inventory-14-letgo": [
+    {
+      "file": "docs/training/05-inventory.md",
+      "heading": "### Taking an item out of service"
+    },
+    {
+      "file": "docs/training/05-inventory.md",
+      "heading": "## Write-Off Requests"
+    }
+  ],
+  "23-inventory-15-routine": [
+    {
+      "file": "docs/training/05-inventory.md",
+      "heading": "## Inventory Overview"
+    }
+  ],
+  "23-inventory-16-phone": [
+    {
+      "file": "docs/training/05-inventory.md",
+      "heading": "## NFC Tags"
+    },
+    {
+      "file": "wiki/Inventory-NFC-Tags.md",
+      "heading": "## Using the tags"
+    }
   ]
 }

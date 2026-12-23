@@ -1,0 +1,63 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/23-inventory-manager-guide.md — EPISODE 13",
+  "series": "The Inventory Manager's Guide",
+  "chapter": "Episode 13",
+  "title": "Inspections and Repairs",
+  "callout": "No first inspection, no reminder.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Know without looking",
+      "say": "Somebody asks when the gas meter was last checked. You could go and look for the sticker. Or you could just know."
+    },
+    {
+      "id": "never",
+      "say": "Open Maintenance, and start with the tab called Never Inspected. A new item has no due date until its first inspection is recorded, so it won't show up as due. It'll just sit here quietly. Get this list to empty first."
+    },
+    {
+      "id": "pass",
+      "section": "Record an inspection",
+      "say": "Choose Log Maintenance, then Record inspection, and pass or fail. If it passes, the next date sets itself."
+    },
+    {
+      "id": "fail",
+      "say": "If it fails, the item goes out of service, so nobody grabs it off the shelf."
+    },
+    {
+      "id": "repair",
+      "section": "Repairs",
+      "say": "When something breaks, choose Open repair. When it comes back, choose Complete work, and write down what was done and what it cost."
+    },
+    {
+      "id": "return",
+      "say": "It'll ask if you want to return it to service. That's a real question. Test it first."
+    },
+    {
+      "id": "august",
+      "say": "A repair doesn't count as an inspection. A coat that was patched in August is still due when it was due."
+    },
+    {
+      "id": "turnout",
+      "section": "Turnout gear",
+      "say": "Turnout gear and air packs get extra tabs. Put in the manufacture date, and the date it has to be retired. You type that second one in yourself."
+    },
+    {
+      "id": "exposure",
+      "say": "After a dirty fire, add the exposure, and whether it's been cleaned."
+    },
+    {
+      "id": "money",
+      "say": "When a set is within six months of its retirement date, it goes in a weekly email, so you have time to find the money."
+    }
+  ]
+}

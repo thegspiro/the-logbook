@@ -1,0 +1,52 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/23-inventory-manager-guide.md — EPISODE 7",
+  "series": "The Inventory Manager's Guide",
+  "chapter": "Episode 7",
+  "title": "A Place for Everything",
+  "callout": "Scan the shelf. Scan the gear. File it.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "The two a.m. phone call",
+      "say": "It's two in the morning, and a crew needs the spare thermal camera. If the only person who knows where it is happens to be you, you're getting a phone call. Let's make sure you don't."
+    },
+    {
+      "id": "nest",
+      "section": "Label the shelves",
+      "say": "Open Storage Areas. A rack can hold shelves, and a shelf can hold boxes, as deep as you need."
+    },
+    {
+      "id": "shelf",
+      "say": "Now print labels for the shelves themselves, and stick them on. Shelves get barcodes too."
+    },
+    {
+      "id": "scan",
+      "section": "Put it away",
+      "say": "Here's the part that makes it work. Choose Put away. Scan the shelf, then scan everything you're putting on it, then file them."
+    },
+    {
+      "id": "filed",
+      "say": "That's it. Ten items, one minute, and every one of them has an address. If something is signed out to a member, it won't move it. It tells you, and leaves that record alone."
+    },
+    {
+      "id": "move",
+      "section": "Move the whole rack",
+      "say": "When the rack moves to another room, don't move forty items by hand. Edit the rack, and change where it belongs. Everything on it goes along."
+    },
+    {
+      "id": "found",
+      "section": "Find it",
+      "say": "Now search for the camera, and there's the shelf. Tell your officers it's here. The two a.m. call is somebody else's problem now."
+    }
+  ]
+}

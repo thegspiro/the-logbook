@@ -1,0 +1,54 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/23-inventory-manager-guide.md — EPISODE 9",
+  "series": "The Inventory Manager's Guide",
+  "chapter": "Episode 9",
+  "title": "Know Before You Run Out",
+  "callout": "Item: reorder point. Category: threshold.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Hear about it first",
+      "say": "Nobody ever tells you the gloves are almost gone. They tell you the gloves are gone. Here's how to hear about it first."
+    },
+    {
+      "id": "point",
+      "section": "Set a reorder point",
+      "say": "Open anything you keep a count of, and set its reorder point. Don't guess. Ask how many you use while you're waiting for a delivery. If it takes two weeks to arrive, and you use four boxes a week, eight is cutting it close. Say twelve.",
+      "speak": "Open anything you keep a count of, and set its re-order point. Don't guess. Ask how many you use while you're waiting for a delivery. If it takes two weeks to arrive, and you use four boxes a week, eight is cutting it close. Say twelve."
+    },
+    {
+      "id": "email",
+      "section": "What happens then",
+      "say": "When it drops to that number, it goes in the daily low-stock email."
+    },
+    {
+      "id": "link",
+      "say": "The link in that email opens a list of just the things that are low. If you left the box empty, you'll never hear about that item."
+    },
+    {
+      "id": "category",
+      "section": "The other number",
+      "say": "There's a second number, and people mix them up. A category has a low stock threshold. That one adds up everything in the category, and it's what puts a line under Waiting for action."
+    },
+    {
+      "id": "both",
+      "say": "So you can have plenty of gloves altogether, and still be out of large. Set the reorder point on the item for that.",
+      "speak": "So you can have plenty of gloves altogether, and still be out of large. Set the re-order point on the item for that."
+    },
+    {
+      "id": "expired",
+      "section": "What counts",
+      "say": "And expired stock counts as zero. If you have six boxes and they're all out of date, you have none. That's the honest answer."
+    }
+  ]
+}
