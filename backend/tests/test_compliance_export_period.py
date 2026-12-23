@@ -461,7 +461,7 @@ class TestPeriodScopesOnlyHoursAndRecords:
         rows = await _csv_rows(db_session, org_id)
         assert len(rows) == 3
         assert all(len(r) == 4 for r in rows)
-        assert [r[2] for r in rows[1:]] == ["1.0", "1.0"]
+        assert [r[2] for r in rows[1:]] == ["1", "1"]
 
 
 # ---------------------------------------------------------------- ordering

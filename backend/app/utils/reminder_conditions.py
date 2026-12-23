@@ -95,20 +95,6 @@ def normalize_reminder_conditions(
     }
 
 
-def should_send_warning(
-    days_left: int,
-    progress_percentage: Optional[float],
-    conditions: Dict[str, Any],
-) -> bool:
-    """Whether today is a warning day for this member under ``conditions``."""
-    if days_left not in conditions["days_before_deadline"]:
-        return False
-    threshold = conditions["send_if_below_percentage"]
-    if threshold >= 100.0:
-        return True
-    return bool((progress_percentage or 0.0) < threshold)
-
-
 def due_warning_offset(
     days_left: int,
     progress_percentage: Optional[float],
@@ -116,10 +102,8 @@ def due_warning_offset(
 ) -> Optional[int]:
     """The most urgent reminder whose window has begun, or ``None``.
 
-    :func:`should_send_warning` asks "is today exactly a warning day", which
-    suits a sweep that never misses one. A per-requirement due date is
-    recorded against the offset that was sent instead, so this answers "which
-    step of the ramp are we in": the 7-day warning is due from seven days out,
+    Answers "which step of the ramp are we in" rather than "is today exactly a
+    warning day": the 7-day warning is due from seven days out,
     a day the scheduler missed still sends on the next run, and once a closer
     step has begun the earlier one is skipped rather than replayed.
 

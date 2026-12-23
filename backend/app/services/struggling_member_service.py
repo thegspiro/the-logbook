@@ -33,12 +33,20 @@ from app.utils.org_timezone import (
     today_in,
 )
 from app.utils.reminder_conditions import (
+    due_warning_offset,
     normalize_reminder_conditions,
-    should_send_warning,
 )
 
 # Don't re-alert the same struggling member more often than this.
 _STRUGGLING_ALERT_COOLDOWN_DAYS = 14
+
+
+def _when(days_left: int) -> str:
+    """A deadline's distance in words, to follow "Deadline"."""
+    if days_left == 0:
+        return "is today"
+    days = f"{abs(days_left)} day{'' if abs(days_left) == 1 else 's'}"
+    return f"in {days}" if days_left > 0 else f"was {days} ago"
 
 
 class StrugglingMemberService:
@@ -90,7 +98,7 @@ class StrugglingMemberService:
                         {
                             "type": "deadline_approaching",
                             "detail": (
-                                f"Deadline in {days_until_deadline} days but only "
+                                f"Deadline {_when(days_until_deadline)} but only "
                                 f"{progress_pct:.0f}% complete"
                             ),
                             "severity": (
@@ -235,6 +243,9 @@ class StrugglingMemberService:
         (``warning_days_before`` + ``reminder_conditions``) rather than a fixed
         schedule — a 12-week recruit academy and a two-year recert cycle do not
         want the same ramp.
+
+        Each step of the ramp is sent once, on the first run inside it, so a
+        day the scheduler missed is made up on the next run.
         """
         result = await self.db.execute(
             select(ProgramEnrollment)
@@ -253,6 +264,7 @@ class StrugglingMemberService:
         warnings_sent = 0
         # "N days left" is counted on the department's calendar; the warning
         # sweep runs in the UTC morning, still the previous evening out west.
+        org_tz = await resolve_scheduling_timezone(self.db, organization_id)
         today = await resolve_org_today(self.db, organization_id)
         for enrollment in enrollments:
             # The query selects only enrollments with a target date.
@@ -265,22 +277,25 @@ class StrugglingMemberService:
                 getattr(program, "reminder_conditions", None),
                 getattr(program, "warning_days_before", None),
             )
-            if not should_send_warning(
+            offset = due_warning_offset(
                 days_left, enrollment.progress_percentage, conditions
-            ):
+            )
+            if offset is None:
                 continue
 
-            # Only send if not already sent recently
+            # Measured against the current target date, so a deadline moved
+            # out since the last warning starts the ramp again.
             if enrollment.deadline_warning_sent and enrollment.deadline_warning_sent_at:
                 last_warn = enrollment.deadline_warning_sent_at
                 if last_warn.tzinfo is None:
                     last_warn = last_warn.replace(tzinfo=timezone.utc)
-                if (datetime.now(timezone.utc) - last_warn).days < 5:
+                if (target_date - local_date(last_warn, org_tz)).days <= offset:
                     continue
 
-            await self._send_deadline_notification(
+            if not await self._send_deadline_notification(
                 organization_id, enrollment, days_left
-            )
+            ):
+                continue
             enrollment.deadline_warning_sent = True
             enrollment.deadline_warning_sent_at = datetime.now(timezone.utc)
             warnings_sent += 1
@@ -341,8 +356,12 @@ class StrugglingMemberService:
 
     async def _send_deadline_notification(
         self, organization_id: str, enrollment: ProgramEnrollment, days_left: int
-    ):
-        """Tell the member their training deadline is approaching."""
+    ) -> bool:
+        """Tell the member their training deadline is approaching.
+
+        False when the notice could not be written, so the caller leaves the
+        enrollment unstamped and the next run tries again.
+        """
         try:
             program_result = await self.db.execute(
                 select(TrainingProgram).where(
@@ -352,13 +371,16 @@ class StrugglingMemberService:
             program = program_result.scalar_one_or_none()
             program_name = program.name if program else "your training program"
             progress = enrollment.progress_percentage or 0.0
+            when = _when(days_left)
+            if days_left > 0:
+                when = f"is {when}"
             await self._log(
                 organization_id,
                 str(enrollment.user_id),
                 {
                     "subject": f"Training deadline approaching: {program_name}",
                     "message": (
-                        f"Your deadline for {program_name} is in {days_left} days and "
+                        f"Your deadline for {program_name} {when} and "
                         f"you're {progress:.0f}% complete. Log any outstanding training "
                         f"so you finish on time."
                     ),
@@ -366,7 +388,9 @@ class StrugglingMemberService:
                 },
             )
         except Exception as e:
-            logger.error(f"Failed to send deadline warning: {e}")
+            logger.error("Failed to send deadline warning: {}", e)
+            return False
+        return True
 
     async def _send_struggling_notification(
         self, organization_id: str, member_data: Dict, officers: List[User]

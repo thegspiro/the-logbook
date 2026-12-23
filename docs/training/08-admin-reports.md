@@ -4073,7 +4073,7 @@ Others send start-of-shift reminders, clean up old notifications, send overdue
 inventory notices, create equipment-check reminders, extend recurring event
 series, reset training-program recertifications (daily), expire overdue
 training-program enrollments (daily, notifying the member and their training
-officers), and send training-program deadline warnings (weekly, on each
+officers), and send training-program deadline warnings (daily, on each
 program's own schedule), and remind training officers of a training session's
 sign-off still waiting 7 and 14 days after it was finalized (daily, email
 only; _2026-11-23_).

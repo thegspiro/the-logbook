@@ -484,7 +484,7 @@ class TestInstructorQualification:
         qual = SimpleNamespace(expiration_date=LOCAL_TODAY)
         db = MagicMock()
         db.get = AsyncMock(return_value=None)
-        db.execute = AsyncMock(side_effect=[_one(qual), _one(_org())])
+        db.execute = AsyncMock(side_effect=[_scalars([qual]), _one(_org())])
 
         ok = await InstructorQualificationService(db).validate_instructor_for_session(
             "u1", "course-1", "org-1"
@@ -500,6 +500,7 @@ class TestRenewalTasks:
         db = MagicMock()
         db.get = AsyncMock(return_value=None)
         db.execute = AsyncMock(side_effect=[_one(_org()), _scalars([])])
+        db.scalar = AsyncMock(return_value=SimpleNamespace(id="req-1"))
         db.flush = AsyncMock()
         service = RecertificationService(db)
         service.get_pathways = AsyncMock(

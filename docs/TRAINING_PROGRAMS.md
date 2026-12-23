@@ -562,8 +562,9 @@ and when, and for the rest which courses and tests are done.
 #### Deadline Reminders
 
 Each program sets its own reminder policy — a 12-week recruit academy and a
-two-year recert cycle do not want the same ramp. The weekly
-`enrollment_deadline_warnings` sweep reads it per enrollment.
+two-year recert cycle do not want the same ramp. The daily
+`enrollment_deadline_warnings` sweep reads it per enrollment
+and sends each step once, on the first run at or inside that many days.
 
 - `warning_days_before` (int, default 30) — the first warning.
 - `reminder_conditions.days_before_deadline` (int or list of ints) — the full
@@ -1673,8 +1674,8 @@ may read their own enrollment) and shows:
 - **Yellow** (30-89 days): Attention needed
 - **Red** (< 30 days): Urgent
 
-A weekly sweep (`enrollment_deadline_warnings`) messages members at 30, 14 and 7
-days out.
+A daily sweep (`enrollment_deadline_warnings`) messages members at 30, 14 and 7
+days out. If it misses a day, the next run sends that warning.
 
 A requirement with its own due date (see "Per-Requirement Due Dates" above) is
 reminded separately, daily, by `program_requirement_deadlines`.

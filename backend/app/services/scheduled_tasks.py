@@ -26,8 +26,8 @@ Recommended crontab (add to host or container cron):
 # Weekly on Mondays at 7:00 AM — struggling member detection
 0 7 * * 1 curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=struggling_member_check
 
-# Weekly on Mondays at 7:30 AM — enrollment deadline warnings
-30 7 * * 1 curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=enrollment_deadline_warnings
+# Daily at 7:30 AM — enrollment deadline warnings
+30 7 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=enrollment_deadline_warnings
 
 # Daily at 5:00 AM — reset training-program enrollments past their recert deadline
 0 5 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=recert_resets
@@ -346,9 +346,9 @@ SCHEDULE = {
     },
     "enrollment_deadline_warnings": {
         "description": "Warn members approaching enrollment completion deadlines",
-        "frequency": "weekly",
-        "recommended_time": "Monday 07:30",
-        "cron": "30 7 * * 1",
+        "frequency": "daily",
+        "recommended_time": "07:30",
+        "cron": "30 7 * * *",
     },
     "program_requirement_deadlines": {
         "description": (
@@ -1514,7 +1514,7 @@ async def run_enrollment_deadline_warnings(db: AsyncSession) -> Dict[str, Any]:
 async def run_program_requirement_deadlines(db: AsyncSession) -> Dict[str, Any]:
     """Per-requirement due-date reminders and overdue notices.
 
-    Daily, unlike the weekly enrollment warning: each notice is recorded
+    Daily, beside the enrollment warning: each notice is recorded
     against the due date it was sent for, so running every day sends each
     step of the program's ramp once and never repeats one.
     """
@@ -10125,7 +10125,7 @@ TASK_INTERVALS_SECONDS: Dict[str, int] = {
     "reimbursement_request_deadlines": 86400,
     # Weekly
     "struggling_member_check": 604800,
-    "enrollment_deadline_warnings": 604800,
+    "enrollment_deadline_warnings": 86400,
     "nfpa_retirement_alerts": 604800,
     "supply_expiration_alerts": 604800,
     "audit_log_archival": 604800,

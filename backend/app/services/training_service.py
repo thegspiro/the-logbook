@@ -771,8 +771,12 @@ class TrainingService:
         # ---- COURSES ----
         elif req_type == RequirementType.COURSES.value:
             course_ids = req.required_courses or []
-            completed_course_ids = {str(r.course_id) for r in windowed if r.course_id}
-            matched = sum(1 for cid in course_ids if cid in completed_course_ids)
+            required_ids = {str(cid) for cid in course_ids}
+            counted_courses = [
+                r for r in windowed if r.course_id and str(r.course_id) in required_ids
+            ]
+            completed_course_ids = {str(r.course_id) for r in counted_courses}
+            matched = sum(1 for cid in course_ids if str(cid) in completed_course_ids)
             completed_value = float(matched)
             base_required = float(len(course_ids))
             adjusted_required = base_required
@@ -781,7 +785,10 @@ class TrainingService:
                     course_ids, windowed, course_catalog
                 )
             # Biannual: a lapsed certificate overrides the count.
-            if lapsed_biannual_certificate(req, windowed, real_today) is not None:
+            if (
+                lapsed_biannual_certificate(req, counted_courses, real_today)
+                is not None
+            ):
                 cert_expired = True
                 blocks_activity = True
 
@@ -1103,9 +1110,18 @@ class TrainingService:
             and not anchored_type
             and attendance_met is None
         ):
-            with_exp = [r for r in completed if r.expiration_date]
-            if req.training_type:
-                with_exp = [r for r in with_exp if r.training_type == req.training_type]
+            # Shifts worked and evaluations are not training records, so no
+            # certificate dates a requirement counted from them.
+            record_counted = not (
+                counts_shift_attendance(req) or is_evaluation_credited(req)
+            )
+            with_exp = [
+                r
+                for r in completed
+                if record_counted
+                and r.expiration_date
+                and TrainingService._anchor_matches(req, r, req_type)
+            ]
             if with_exp:
                 newest = max(with_exp, key=lambda r: r.expiration_date)
                 effective_due_date = newest.expiration_date
@@ -1740,13 +1756,20 @@ class TrainingService:
     ) -> Optional[date]:
         """The member's ``member_join_date``, read without loading the row.
 
-        Only a catch-up period needs it here — applicability was settled when
-        ``requirements`` were chosen — so a page with none skips the query and
-        keeps the per-page read count where it was before grandfathering.
+        A catch-up period needs it, and so does a session-attendance
+        requirement, which leaves out sessions held before the member joined.
+        Applicability was settled when ``requirements`` were chosen, so a page
+        with neither skips the query.
         """
-        if not any(r.existing_member_deadline for r in requirements):
+        from app.services.training_compliance import (
+            is_session_attendance,
+            join_date_from,
+        )
+
+        if not any(
+            r.existing_member_deadline or is_session_attendance(r) for r in requirements
+        ):
             return None
-        from app.services.training_compliance import join_date_from
 
         row = (
             await self.db.execute(

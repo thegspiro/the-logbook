@@ -2639,8 +2639,8 @@ Since 2026-09-28 each decision sends the member a bell entry linking to **My Iss
 # Weekly Monday 7:00 AM — struggling member detection
 0 7 * * 1 curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=struggling_member_check
 
-# Weekly Monday 7:30 AM — enrollment deadline warnings
-30 7 * * 1 curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=enrollment_deadline_warnings
+# Daily 7:30 AM — enrollment deadline warnings
+30 7 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=enrollment_deadline_warnings
 
 # Monthly 1st at 8:00 AM — membership tier auto-advance
 0 8 1 * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=membership_tier_advance

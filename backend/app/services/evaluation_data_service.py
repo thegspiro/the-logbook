@@ -123,6 +123,7 @@ from app.utils.org_timezone import (
     local_range_utc,
     today_in,
 )
+from app.utils.training_labels import training_type_label
 
 #: Bumped when the stored shape changes, so a reader can tell an old snapshot
 #: from a new one rather than guessing from the keys present.
@@ -363,13 +364,6 @@ def _span(start: date, end: date) -> str:
 
 def _counted(count: int, one: str, many: str) -> str:
     return f"{count} {one if count == 1 else many}"
-
-
-def _training_type_label(value: object) -> str:
-    """A training type as the training screens name it
-    (``TRAINING_TYPE_LABELS`` in the frontend's ``constants/enums.ts``)."""
-    raw = str(getattr(value, "value", value) or "other")
-    return raw.replace("_", " ").title()
 
 
 def _matching_band(
@@ -626,13 +620,13 @@ class EvaluationDataService:
             (t for t in by_type if round_hours_to_quarter(t.total_hours) > 0),
             key=lambda t: (
                 -float(t.total_hours),
-                _training_type_label(t.training_type),
+                training_type_label(t.training_type or "other"),
             ),
         )
         if credited:
             records = sum(int(t.record_count or 0) for t in credited)
             parts = "; ".join(
-                f"{_training_type_label(t.training_type)} "
+                f"{training_type_label(t.training_type or 'other')} "
                 f"{round_hours_to_quarter(float(t.total_hours)):g} h"
                 for t in credited
             )

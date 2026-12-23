@@ -373,9 +373,9 @@ def lapsed_biannual_certificate(req, counted, as_of: date):
     so a certificate that has lapsed fails it whatever the count says. The
     certificate read is the one expiring last among ``counted``, the records
     the requirement's own branch counts: the hours records
-    :func:`hours_record_counts` accepts in the window, or a courses
-    requirement's windowed completions. It is returned when its expiration
-    date is before ``as_of``, which callers pass as the real day: an expiry is
+    :func:`hours_record_counts` accepts in the window, or the windowed
+    completions of a courses requirement's own courses. It is returned when
+    its expiration date is before ``as_of``, which callers pass as the real day: an expiry is
     a calendar fact, not a period boundary (owner decision 2026-12-14).
 
     This is the one definition. The compliance grader, My Training
@@ -1613,8 +1613,14 @@ def _grade_member_requirement(
         if not course_ids:
             return _ev("not_started", None, None)
 
-        completed_course_ids = {str(r.course_id) for r in windowed if r.course_id}
-        matched_count = sum(1 for cid in course_ids if cid in completed_course_ids)
+        # The required courses' own records: an unrelated card must not date
+        # the requirement, or expire it.
+        required_ids = {str(cid) for cid in course_ids}
+        counted = [
+            r for r in windowed if r.course_id and str(r.course_id) in required_ids
+        ]
+        completed_course_ids = {str(r.course_id) for r in counted}
+        matched_count = sum(1 for cid in course_ids if str(cid) in completed_course_ids)
 
         progress = {
             "current": matched_count,
@@ -1624,8 +1630,8 @@ def _grade_member_requirement(
         }
 
         latest = (
-            max(windowed, key=lambda r: r.completion_date or date.min)
-            if windowed
+            max(counted, key=lambda r: r.completion_date or date.min)
+            if counted
             else None
         )
         latest_comp = (
@@ -1639,7 +1645,7 @@ def _grade_member_requirement(
             else None
         )
 
-        lapsed = lapsed_biannual_certificate(req, windowed, real_today)
+        lapsed = lapsed_biannual_certificate(req, counted, real_today)
         if lapsed is not None:
             exp_comp = (
                 lapsed.completion_date.isoformat()
