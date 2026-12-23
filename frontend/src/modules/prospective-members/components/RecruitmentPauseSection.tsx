@@ -17,7 +17,7 @@ import { FormField } from '../../../components/ux/FormField';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { formatDateTime, formatForDateTimeInput, localToUTC } from '../../../utils/dateFormatting';
-import { getErrorMessage } from '../../../utils/errorHandling';
+import { getErrorMessage, toAppError } from '../../../utils/errorHandling';
 import { blankToNull, numberOrNull } from '../../../utils/formValues';
 import { recruitmentService } from '../services/api';
 import { RecruitmentPauseMode } from '../types';
@@ -103,7 +103,19 @@ export const RecruitmentPauseSection: React.FC<Props> = ({ pipelineId }) => {
     };
   }, [pipelineId, adopt]);
 
+  const reload = async (requested: string) => {
+    try {
+      const next = await recruitmentService.getStatus(requested);
+      if (shownPipeline.current === requested) adopt(next);
+    } catch (err: unknown) {
+      if (shownPipeline.current !== requested) return;
+      setStatus(null);
+      setLoadError(getErrorMessage(err, 'Failed to load the recruitment status'));
+    }
+  };
+
   const submit = async (successMessage: string) => {
+    if (!status) return;
     const requested = pipelineId;
     setBusy('save');
     try {
@@ -113,6 +125,7 @@ export const RecruitmentPauseSection: React.FC<Props> = ({ pipelineId }) => {
         message: blankToNull(message),
         reopens_at: localToUTC(reopensAt, tz) || null,
         retention_days: numberOrNull(retentionDays),
+        expect_paused: status.paused,
       });
       if (shownPipeline.current !== requested) return;
       adopt(next);
@@ -120,6 +133,9 @@ export const RecruitmentPauseSection: React.FC<Props> = ({ pipelineId }) => {
     } catch (err: unknown) {
       if (shownPipeline.current !== requested) return;
       toast.error(getErrorMessage(err, 'Failed to save the recruitment pause'));
+      // Another officer paused or re-opened it first. What is on screen is no
+      // longer true, so show the pipeline as it is now.
+      if (toAppError(err).status === 409) await reload(requested);
     } finally {
       if (shownPipeline.current === requested) setBusy(null);
     }

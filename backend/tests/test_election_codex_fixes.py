@@ -40,7 +40,7 @@ from app.schemas.election import (
     ElectionUpdate,
     SavedBallotTemplateCreate,
 )
-from app.services.election_service import ElectionService
+from app.services.election_service import ElectionService, TokenScope
 
 # ---------------------------------------------------------------------------
 # Helpers — lightweight stubs that don't require a real DB session
@@ -395,6 +395,9 @@ class TestTokenVoteNullPositionDedup:
             voter_hash=token.voter_hash,
             position=None,
         )
+        service.live_token_scope = AsyncMock(
+            return_value=(TokenScope(None, None), None)
+        )
         service.get_ballot_by_token = AsyncMock(return_value=(election, token, None))
         service._lock_token_ballot_for_submission = AsyncMock(
             return_value=(election, token, None)
@@ -426,6 +429,9 @@ class TestTokenVoteNullPositionDedup:
         candidate = SimpleNamespace(
             id=str(uuid4()), accepted=True, is_write_in=False, position=None
         )
+        service.live_token_scope = AsyncMock(
+            return_value=(TokenScope(None, None), None)
+        )
         service.get_ballot_by_token = AsyncMock(return_value=(election, token, None))
         service._lock_token_ballot_for_submission = AsyncMock(
             return_value=(election, token, None)
@@ -456,6 +462,9 @@ class TestTokenVoteNullPositionDedup:
         token = self._token()
         candidate = SimpleNamespace(
             id=str(uuid4()), accepted=True, is_write_in=False, position="Chief"
+        )
+        service.live_token_scope = AsyncMock(
+            return_value=(TokenScope(None, None), None)
         )
         service.get_ballot_by_token = AsyncMock(return_value=(election, token, None))
         service._lock_token_ballot_for_submission = AsyncMock(
