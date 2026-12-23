@@ -8,6 +8,7 @@ import type { OperationalRankResponse } from '../services/api';
 import { canAssign, CANNOT_ASSIGN_REASON, mirrorsRank } from '../utils/positions';
 import { getErrorMessage } from '@/utils/errorHandling';
 import { countOf } from '../utils/countOf';
+import { formatNumber } from '../utils/dateFormatting';
 import { buildCsv, downloadCsv } from '../utils/csv';
 import { displayNameOf } from '../utils/memberName';
 import { canonicalMemberStatus, isAdministrativeMember, memberClassAndStatusFor } from '../utils/membership';
@@ -142,6 +143,9 @@ const isTemplateExampleRow = (data: CSVMemberRow): boolean =>
   data.firstName.trim().toLowerCase() === TEMPLATE_EXAMPLE.firstName.toLowerCase() &&
   data.lastName.trim().toLowerCase() === TEMPLATE_EXAMPLE.lastName.toLowerCase() &&
   data.email.trim().toLowerCase() === TEMPLATE_EXAMPLE.email.toLowerCase();
+
+/** Rows shown in the preview table; a longer file says how many it holds. */
+const PREVIEW_ROWS = 5;
 
 /**
  * Only these three are enforced as hard requirements, because they are the only
@@ -985,11 +989,13 @@ const ImportMembers: React.FC = () => {
         toast.success(`File checked: ${report.total} ${report.total === 1 ? 'member' : 'members'} ready to import.`);
       } else if (report.valid.length === 0) {
         toast.error(
-          `No rows can be imported — all ${report.total} have problems. Download the error report for the reason on each row.`
+          report.total === 1
+            ? 'No rows can be imported — the only row has a problem. Download the error report for the reason.'
+            : `No rows can be imported — all ${formatNumber(report.total)} have problems. Download the error report for the reason on each row.`
         );
       } else {
         toast(
-          `${report.valid.length} of ${report.total} rows are ready; ${report.invalid.length} will be skipped. Review the reasons below.`,
+          `${formatNumber(report.valid.length)} of ${countOf(report.total, 'row')} ${report.valid.length === 1 ? 'is' : 'are'} ready; ${formatNumber(report.invalid.length)} will be skipped. Review the reasons below.`,
           { icon: '⚠️', duration: 8000 }
         );
       }
@@ -1303,8 +1309,9 @@ const ImportMembers: React.FC = () => {
             {preflight.valid.length > 0 && (
               <>
                 <p className="text-theme-text-secondary mb-4 text-sm">
-                  Showing the first {Math.min(5, preflight.valid.length)} of {preflight.valid.length} members that will
-                  be imported
+                  {preflight.valid.length <= PREVIEW_ROWS
+                    ? `Showing the ${countOf(preflight.valid.length, 'member')} that will be imported`
+                    : `Showing the first ${PREVIEW_ROWS} of ${countOf(preflight.valid.length, 'member')} that will be imported`}
                 </p>
 
                 <div className="rwd-table-container overflow-x-auto">
@@ -1329,7 +1336,7 @@ const ImportMembers: React.FC = () => {
                       </tr>
                     </thead>
                     <tbody className="divide-theme-surface-border divide-y">
-                      {preflight.valid.slice(0, 5).map(({ line, data }) => (
+                      {preflight.valid.slice(0, PREVIEW_ROWS).map(({ line, data }) => (
                         <tr key={line} className="hover:bg-theme-surface-secondary">
                           <td data-label="Name" className="rwd-table-lead text-theme-text-primary px-4 py-2">
                             {data.firstName} {data.lastName}

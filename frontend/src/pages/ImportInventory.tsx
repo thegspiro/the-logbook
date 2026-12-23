@@ -4,6 +4,8 @@ import { Upload, Download, FileText, CheckCircle, ArrowRight, AlertTriangle } fr
 import toast from 'react-hot-toast';
 import { inventoryService } from '../services/api';
 import type { InventoryImportResult } from '../services/api';
+import { countOf } from '../utils/countOf';
+import { formatNumber } from '../utils/dateFormatting';
 import { getErrorMessage } from '@/utils/errorHandling';
 import { parseCsvRecords, csvValue } from '@/utils/csv';
 import { OperationsPageHeader } from '@/components/operations/OperationsPageHeader';
@@ -375,8 +377,8 @@ const ImportInventory: React.FC = () => {
                 <div className="space-y-3">
                   <p className="text-theme-text-primary text-sm font-medium">
                     {rowCheck.failed === 0
-                      ? `All ${rowCheck.total_rows} row${rowCheck.total_rows === 1 ? '' : 's'} passed the checks.`
-                      : `${rowCheck.imported} of ${rowCheck.total_rows} rows will import. ${rowCheck.failed} will be skipped:`}
+                      ? `All ${countOf(rowCheck.total_rows, 'row')} passed the checks.`
+                      : `${formatNumber(rowCheck.imported)} of ${countOf(rowCheck.total_rows, 'row')} will import. ${formatNumber(rowCheck.failed)} will be skipped:`}
                   </p>
                   {rowCheck.errors.length > 0 && (
                     <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-4">
