@@ -10,6 +10,7 @@ import toast from 'react-hot-toast';
 import { Modal } from '../Modal';
 import { PromptDialog } from '../ux';
 import DateTimeQuarterHour from '../ux/DateTimeQuarterHour';
+import { useConfirmedCorrection } from '../../hooks/useConfirmedCorrection';
 import { eventService } from '../../services/api';
 import type { AttendancePetition } from '../../types/event';
 import { formatForDateTimeInput, formatTime, localToUTC } from '../../utils/dateFormatting';
@@ -38,6 +39,7 @@ export const AttendancePetitionApproveDialog: React.FC<ApproveDialogProps> = ({
   onClose,
   onApproved,
 }) => {
+  const { saveCorrection } = useConfirmedCorrection();
   const [checkIn, setCheckIn] = useState(() =>
     formatForDateTimeInput(petition.requested_check_in_at || defaultCheckIn, timezone)
   );
@@ -74,13 +76,17 @@ export const AttendancePetitionApproveDialog: React.FC<ApproveDialogProps> = ({
     setBusy(true);
     setFormError(null);
     try {
-      const updated = await eventService.approveAttendancePetition(eventId, petition.id, {
-        check_in_at: checkInAt,
-        check_out_at: checkOutAt,
-        review_note: note.trim() || undefined,
-      });
+      const outcome = await saveCorrection((confirmed) =>
+        eventService.approveAttendancePetition(eventId, petition.id, {
+          check_in_at: checkInAt,
+          check_out_at: checkOutAt,
+          review_note: note.trim() || undefined,
+          ...(confirmed ? { confirm_outside_event: true } : {}),
+        })
+      );
+      if (outcome === null) return;
       toast.success('Attendance confirmed');
-      onApproved(updated);
+      onApproved(outcome.saved);
     } catch (err) {
       setFormError(getErrorDetail(err) || 'Failed to approve the request');
     } finally {

@@ -3,7 +3,7 @@
 
 Pinned:
 
-* a campaign's address is cut from its name once and never changes;
+* a campaign's address is cut from its name once, and a rename keeps it;
 * the page is served under exactly the rule that lists the campaign on the
   Support page, and is the website's Not Found otherwise;
 * approved donor names are printed on the campaign's page and no longer on
@@ -110,10 +110,11 @@ class TestACampaignsAddress:
     def test_a_campaign_with_no_address_names_no_page(self):
         assert goal_view(_made())["path"] is None
 
-    def test_the_address_is_reported_and_cannot_be_sent(self):
+    def test_the_address_is_reported_and_not_chosen_on_creation(self):
         assert "public_slug" in CampaignResponse.model_fields
         assert "public_slug" not in CampaignCreate.model_fields
-        assert "public_slug" not in CampaignUpdate.model_fields
+        # Until the campaign is first listed: test_campaign_public_address_change.
+        assert "public_slug" in CampaignUpdate.model_fields
 
 
 @pytest.mark.integration

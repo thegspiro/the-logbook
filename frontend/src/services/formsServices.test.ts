@@ -210,7 +210,7 @@ describe('formsService', () => {
 
       const result = await formsService.submitForm('f1', submissionData);
 
-      expect(mockPost).toHaveBeenCalledWith('/forms/f1/submit', { data: submissionData });
+      expect(mockPost).toHaveBeenCalledWith('/forms/f1/submit', { data: submissionData }, { timeout: 0 });
       expect(result).toEqual(submission);
     });
   });

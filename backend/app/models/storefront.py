@@ -1037,6 +1037,14 @@ class StoreOrderItem(Base):
     fulfilled_quantity: Mapped[int] = mapped_column(
         Integer, nullable=False, default=0, server_default="0"
     )
+    # What checkout took off the product's count and off the option's, which a
+    # cancellation puts back. Zero where no count was being kept then.
+    product_stock_taken: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
+    variant_stock_taken: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()

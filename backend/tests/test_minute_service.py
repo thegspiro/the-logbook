@@ -110,6 +110,10 @@ def records(monkeypatch):
     monkeypatch.setattr(
         "app.services.minute_service.file_waiting_elections", AsyncMock()
     )
+    # The result is worked out by QuorumService, which has its own tests.
+    quorum = MagicMock()
+    quorum.settle = AsyncMock()
+    monkeypatch.setattr("app.services.minute_service.QuorumService", lambda db: quorum)
     # No outline of the department's own: the built-in order of business.
     outlines = MagicMock()
     outlines.resolve_outline = AsyncMock(return_value=None)

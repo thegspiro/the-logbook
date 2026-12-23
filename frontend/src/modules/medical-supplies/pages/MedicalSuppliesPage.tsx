@@ -165,10 +165,10 @@ const SupplyWhere: React.FC<SupplyWhereProps> = ({ item, onOpen, uncountedOnly =
 };
 
 /**
- * The positions behind a supply's "uncounted" figure. A position whose
- * checklist names a vehicle links to that vehicle's inventory, where the
- * count is entered; one written for an apparatus type has no single truck to
- * open, so it is named without a link.
+ * The positions behind a supply's "uncounted" figure. Each links to the
+ * inventory of the vehicle it is on, where the count is entered; one on a
+ * shared checklist no vehicle uses yet has nothing to open, so it is named
+ * without a link.
  */
 const UncountedPlaces: React.FC<{ item: InventoryItem; linkToApparatus: boolean }> = ({ item, linkToApparatus }) => {
   const places = item.apparatus_uncounted_places ?? [];
@@ -176,7 +176,7 @@ const UncountedPlaces: React.FC<{ item: InventoryItem; linkToApparatus: boolean 
   return (
     <ul className="space-y-1 text-xs" aria-label={`Uncounted positions for ${supplyLabel(item)}`}>
       {places.map((place) => (
-        <li key={place.template_item_id} className="text-theme-text-secondary">
+        <li key={`${place.template_item_id}:${place.apparatus_id ?? ''}`} className="text-theme-text-secondary">
           <span className="flex items-start gap-1">
             <Truck className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />
             <span>{place.where}</span>

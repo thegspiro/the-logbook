@@ -123,7 +123,7 @@ async def _finalize(event):
         "app.services.event_service.NotificationsService"
     ) as notifications:
         notifications.return_value.archive_related_notifications = AsyncMock()
-        admin_hours.return_value.delete_event_attendance_entries_for_event = AsyncMock(
+        admin_hours.return_value.withdraw_unearned_event_entries = AsyncMock(
             return_value=2
         )
         admin_hours.return_value.credit_event_attendance = AsyncMock(return_value=0)
@@ -161,8 +161,8 @@ class TestFinalizeWiring:
         outcome, _calls, _db, admin_hours = await _finalize(_event())
 
         service = admin_hours.return_value
-        service.delete_event_attendance_entries_for_event.assert_awaited_once_with(
-            "event-1", "org-1"
+        service.withdraw_unearned_event_entries.assert_awaited_once_with(
+            "org-1", event_id="event-1"
         )
         service.credit_event_attendance.assert_not_awaited()
         assert outcome.admin_hours_entries_removed == 2

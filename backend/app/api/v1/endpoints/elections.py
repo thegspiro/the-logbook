@@ -3046,6 +3046,7 @@ async def record_manual_ballots(
         notes=payload.notes,
         allow_over_count=payload.allow_over_count,
         ballots_cast=payload.ballots_cast,
+        client_batch_key=payload.client_batch_key,
     )
     if error:
         status_code = (
@@ -3450,6 +3451,10 @@ async def _active_vote_count(db: AsyncSession, candidate_id: UUID) -> int:
     return votes_result.scalar() or 0
 
 
+def _already_standing(position: str) -> str:
+    return f"This member is already a candidate for {position}"
+
+
 async def _assert_can_hold_office(
     service: ElectionService, user_id: Any, current_user: User
 ) -> None:
@@ -3558,6 +3563,17 @@ async def create_candidate(
             status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(e)
         )
     await _assert_can_hold_office(service, candidate.user_id, current_user)
+    if (
+        candidate.user_id
+        and candidate.position
+        and await service.candidate_for_position(
+            election_id, candidate.user_id, candidate.position
+        )
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=_already_standing(candidate.position),
+        )
 
     new_candidate = Candidate(
         id=uuid4(),
@@ -3653,6 +3669,21 @@ async def update_candidate(
                     f"this election. Valid positions: {', '.join(election.positions)}"
                 ),
             )
+
+    if (
+        update_data.get("position")
+        and candidate.user_id
+        and await service.candidate_for_position(
+            election_id,
+            candidate.user_id,
+            update_data["position"],
+            exclude_id=candidate_id,
+        )
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=_already_standing(update_data["position"]),
+        )
 
     # Vote signatures embed candidate_id only, so renaming or re-positioning a
     # candidate who already has votes changes what the ballots mean while

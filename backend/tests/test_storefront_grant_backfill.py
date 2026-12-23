@@ -86,6 +86,7 @@ _LATER_GRANTS = (
     _VERSIONS / "20261204_1827_d4e371e0032e_grant_links_permissions.py",
     _VERSIONS / "20261212_0510_e14ad4643db8_grant_scheduling_assign_to_outreach_.py",
     _VERSIONS / "20261212_1610_b7d2f4a91c35_narrow_outreach_assignment_to_sheets.py",
+    _VERSIONS / "20261222_1700_8b2f6d1e94a7_screening_due_rules.py",
 )
 
 
@@ -188,10 +189,12 @@ def _granted_later() -> set[str]:
 #: The four seeded committees (2026-10-29) likewise, by revision
 #: ``d8f1a4c27b93``, which inserts each with a copy of the baseline list.
 #: ``youth_firesetter_interventionist`` (2026-11-29) likewise, by revision
-#: ``7e4b1c9d2a63``.
+#: ``7e4b1c9d2a63``, and ``physicals_coordinator`` (2026-12-21) by revision
+#: ``5d1a7c93e0b4``.
 _REGISTERED_AFTER_THIS_MIGRATION = frozenset(
     {
         "youth_firesetter_interventionist",
+        "physicals_coordinator",
         "emt",
         "assistant_membership_coordinator",
         "compliance_officer",

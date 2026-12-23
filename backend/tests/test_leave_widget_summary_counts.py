@@ -3,10 +3,10 @@ The leave dashboard widget counts in SQL (USR-5).
 
 Leave rows are never deleted, so the widget used to load every active leave in
 the organization to count three numbers in Python. It now asks the database for
-one aggregate row. These tests pin that the numbers are unchanged: active
-leaves, active leaves ending within 30 days (inclusive of today and day 30),
-and active open-ended leaves — inactive leaves and other organizations' leaves
-counting toward none of them.
+one aggregate row. These tests pin the numbers: leaves whose dates cover today
+(owner decision 2026-12-15, ORU2-6), and of those the ones ending within 30
+days (inclusive of today and day 30) and the open-ended ones — ended, future
+and inactive leaves, and other organizations' leaves, counting toward none.
 """
 
 import uuid
@@ -58,13 +58,13 @@ async def _member(db_session, org) -> User:
     return user
 
 
-def _leave(org, user, end_date, active=True) -> MemberLeaveOfAbsence:
+def _leave(org, user, end_date, active=True, start=None) -> MemberLeaveOfAbsence:
     return MemberLeaveOfAbsence(
         id=str(uuid.uuid4()),
         organization_id=org.id,
         user_id=user.id,
         leave_type=LeaveType.MEDICAL,
-        start_date=TODAY - timedelta(days=60),
+        start_date=start or TODAY - timedelta(days=60),
         end_date=end_date,
         active=active,
     )
@@ -87,7 +87,8 @@ async def test_counts_match_the_definitions(db_session):
             _leave(org, member, TODAY),  # ends today: within 30
             _leave(org, member, TODAY + timedelta(days=30)),  # day 30: within
             _leave(org, member, TODAY + timedelta(days=31)),  # beyond the window
-            _leave(org, member, TODAY - timedelta(days=1)),  # ended, still active
+            _leave(org, member, TODAY - timedelta(days=1)),  # ended: not on leave
+            _leave(org, member, None, start=TODAY + timedelta(days=1)),  # not yet
             _leave(org, member, None),  # open-ended
             _leave(org, member, None),  # open-ended
             _leave(org, member, TODAY + timedelta(days=3), active=False),
@@ -102,7 +103,7 @@ async def test_counts_match_the_definitions(db_session):
 
     summary = await _summary(db_session, caller)
 
-    assert summary.active == 6
+    assert summary.active == 5
     assert summary.ending_within_30_days == 2
     assert summary.open_ended == 2
 

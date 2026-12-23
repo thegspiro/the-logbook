@@ -47,6 +47,7 @@ import { useAuthStore } from '../stores/authStore';
 import { ElectionBallot } from '../components/ElectionBallot';
 import { ElectionStatus, MeetingKind, VotingMethod } from '../constants/enums';
 import { getErrorMessage } from '../utils/errorHandling';
+import { newRequestId } from '../utils/requestId';
 import { Breadcrumbs, PromptDialog } from '../components/ux';
 import { GovernancePageHeader } from '../components/governance/GovernancePageHeader';
 import { BellRing, ClipboardCheck, Clock, FileText, Mail, Megaphone, Vote } from 'lucide-react';
@@ -208,6 +209,10 @@ export const ElectionDetailPage: React.FC = () => {
   const [showPaperBallotsModal, setShowPaperBallotsModal] = useState(false);
   const [isRecordingPaper, setIsRecordingPaper] = useState(false);
   const [paperBallotsError, setPaperBallotsError] = useState<string | null>(null);
+  // One key per opening of the form: a stack whose answer was lost is sent
+  // again under the same key and counted once, and the next stack, even with
+  // the same counts, is a new one.
+  const paperBatchKeyRef = useRef('');
   const [paperCandidates, setPaperCandidates] = useState<Candidate[]>([]);
   const [paperBatches, setPaperBatches] = useState<ManualBallotBatch[]>([]);
   const [attestingBatchId, setAttestingBatchId] = useState<string | null>(null);
@@ -614,6 +619,7 @@ export const ElectionDetailPage: React.FC = () => {
       const candidatesData = await electionService.getCandidates(electionId);
       setPaperCandidates(candidatesData.filter((c: Candidate) => c.accepted));
       setPaperBallotsError(null);
+      paperBatchKeyRef.current = newRequestId();
       setShowPaperBallotsModal(true);
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Failed to load candidates'));
@@ -637,6 +643,7 @@ export const ElectionDetailPage: React.FC = () => {
         notes: notes.trim() || undefined,
         allow_over_count: allowOverCount || undefined,
         ballots_cast: ballotsCast,
+        client_batch_key: paperBatchKeyRef.current,
       });
       setShowPaperBallotsModal(false);
       toast.success(result.message);

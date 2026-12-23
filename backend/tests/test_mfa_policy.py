@@ -93,6 +93,8 @@ class TestPrivilegedSet:
             "president",
             "secretary",
             "membership_coordinator",
+            # Reads health records (medical_screening.*).
+            "physicals_coordinator",
         }
 
     @pytest.mark.parametrize("granted", [{"audit.view"}, {"members.manage"}])

@@ -12,6 +12,7 @@ import hmac
 import re
 import secrets
 import string
+import unicodedata
 from datetime import datetime, timedelta, timezone
 from functools import lru_cache
 from typing import Any
@@ -714,6 +715,39 @@ def normalize_email(value: str) -> str:
     compared case-blind and ignored trailing spaces.
     """
     return value.strip().lower()
+
+
+_OPTIONAL_MARKS = (
+    ("\u0300", "\u036f"),
+    ("\u0591", "\u05c7"),
+    # Tanwin, short vowels, shadda and sukun only; maddah and hamza
+    # (U+0653-U+0655) are part of the letter they decompose from.
+    ("\u064b", "\u0652"),
+    ("\u0670", "\u0670"),
+)
+
+
+def _is_optional_mark(c: str) -> bool:
+    return any(low <= c <= high for low, high in _OPTIONAL_MARKS)
+
+
+def canonical_name(value: str) -> str:
+    """The form two spellings of one name share: accents, case and spacing aside.
+
+    What the plaintext column's accent- and case-insensitive collation
+    compared, for a name that is now ciphertext and matched by fingerprint.
+    "Clínica  San José" and "clinica san jose" are the same clinic.
+    """
+    decomposed = unicodedata.normalize("NFKD", value)
+    # Only marks that are optional in writing: the Latin/Greek/Cyrillic
+    # accents (U+0300-U+036F), Hebrew points (U+0591-U+05C7) and Arabic short
+    # vowels (U+064B-U+0652, U+0670). Other combining marks carry meaning --
+    # a Devanagari virama changes the consonant -- so dropping them would
+    # make two clinics one.
+    bare = "".join(
+        c for c in decomposed if not (unicodedata.combining(c) and _is_optional_mark(c))
+    )
+    return " ".join(bare.casefold().split())
 
 
 def _fingerprint_with(key: str, value: str) -> str:

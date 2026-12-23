@@ -19,7 +19,11 @@ from app.models.minute import MeetingMinutes, MinutesStatus
 from app.models.user import Organization, User
 from app.services.minutes_record_service import MinutesRecordService
 from app.services.minutes_signature_service import MinutesSignatureService
-from app.utils.minutes_attendance import effective_listing, listed_attendees
+from app.utils.minutes_attendance import (
+    effective_listing,
+    listed_attendees,
+    quorum_text,
+)
 from app.utils.minutes_election_corrections import replaced_corrections
 from app.utils.minutes_settings import attendance_listing_in
 from app.utils.motion_votes import acceptance_label, recorded_motions, vote_summary
@@ -168,12 +172,7 @@ async def build_print_data(
             for a in listed_attendees(minutes.attendees, listing)
         ],
         "attendance_listing": listing,
-        "quorum_display": (
-            ("Quorum met" if minutes.quorum_met else "Quorum NOT met")
-            + (f" ({minutes.quorum_count} present)" if minutes.quorum_count else "")
-            if minutes.quorum_met is not None
-            else None
-        ),
+        "quorum_display": quorum_text(minutes, "present"),
         "sections": sorted(minutes.get_sections(), key=lambda s: s.get("order", 0)),
         "motions": [
             {
