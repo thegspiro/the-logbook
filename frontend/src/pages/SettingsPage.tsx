@@ -726,7 +726,7 @@ export const SettingsPage: React.FC = () => {
     const write = () => persistProfile(profileRef.current ?? next);
     // A picked logo or timezone is a finished decision; a typed name is not.
     if (immediate) {
-      void save(write);
+      void save(write, { key: 'profile' });
     } else {
       saveDebounced('profile', write);
     }
@@ -802,7 +802,7 @@ export const SettingsPage: React.FC = () => {
           toast.error(getErrorMessage(err, 'That image could not be used as the logo.'));
         }
       },
-      { errorMessage: 'Could not save the logo' }
+      { key: 'logo', errorMessage: 'Could not save the logo' }
     );
   };
 
@@ -812,14 +812,17 @@ export const SettingsPage: React.FC = () => {
     if (!moduleSettings || togglingModule) return;
     const newValue = !moduleSettings[moduleKey];
     setTogglingModule(moduleKey);
-    void save(async () => {
-      try {
-        const result = await organizationService.updateModuleSettings({ [moduleKey]: newValue });
-        setModuleSettings(result.module_settings);
-      } finally {
-        setTogglingModule(null);
-      }
-    });
+    void save(
+      async () => {
+        try {
+          const result = await organizationService.updateModuleSettings({ [moduleKey]: newValue });
+          setModuleSettings(result.module_settings);
+        } finally {
+          setTogglingModule(null);
+        }
+      },
+      { key: `module:${moduleKey}` }
+    );
   };
 
   // ── Email settings handlers ──

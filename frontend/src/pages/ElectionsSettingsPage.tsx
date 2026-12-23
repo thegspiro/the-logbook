@@ -235,7 +235,7 @@ export const ElectionsSettingsPage: React.FC = () => {
     setSettings(next);
     const write = () => electionService.updateSettings(settingsRef.current);
     if (immediate) {
-      void save(write, { errorMessage: 'Failed to save settings' });
+      void save(write, { key: 'election-settings', errorMessage: 'Failed to save settings' });
     } else {
       saveDebounced('election-settings', write, { errorMessage: 'Failed to save settings' });
     }

@@ -7,7 +7,7 @@
  * and the pill reports the outcome. The settings screens have no Save button
  * for a failure to attach itself to, which is what shapes the rules below.
  *
- * Four behaviours are deliberate:
+ * Five behaviours are deliberate:
  *
  * - **Writes are serialized.** Every saver runs after the previous one
  *   settles. These screens send whole settings objects rather than field
@@ -24,6 +24,9 @@
  *   error state while any write is still unrecovered, so a member who fails to
  *   save a module toggle and then successfully saves something else is not
  *   shown "All changes saved" over the change that was lost.
+ * - **A later write of the same thing replaces a failed one.** Writes that name
+ *   the same `key` are one setting. Without that, setting 14 (failed), setting 7
+ *   (saved) and pressing retry would store 14 again.
  * - **Pending debounced writes are flushed on unmount, not dropped.** Typing a
  *   department name and immediately clicking away is the ordinary way to use a
  *   field that saves itself; cancelling the timer there would discard the edit
@@ -41,6 +44,8 @@ type Saver<T> = () => Promise<T>;
 interface SaveOptions {
   /** Fallback toast text when the failure carries no message of its own. */
   errorMessage?: string | undefined;
+  /** Names the setting being written. A newer write under the same key replaces an older failure. */
+  key?: string | undefined;
 }
 
 interface FailedWrite {
@@ -72,6 +77,7 @@ export interface UseSettingsAutosaveResult {
    * The saver runs at fire time, not at schedule time — build its payload from
    * a ref holding current state rather than closing over a snapshot, or a
    * change made while the debounce was pending will be written back out.
+   * `key` also names the setting for `retry`, as in `SaveOptions`.
    */
   saveDebounced: (key: string, saver: Saver<unknown>, options?: SaveOptions) => void;
   /** Re-run every write still unrecovered. Wire to the pill's retry. */
@@ -129,6 +135,11 @@ export function useSettingsAutosave(): UseSettingsAutosaveResult {
     }, remaining);
   }, []);
 
+  const dropFailures = useCallback((key: string | undefined) => {
+    if (key === undefined) return;
+    failedRef.current = failedRef.current.filter((failure) => failure.options.key !== key);
+  }, []);
+
   const run = useCallback(
     <T>(saver: Saver<T>, options: SaveOptions = {}): Promise<T | null> => {
       if (inFlightRef.current === 0) {
@@ -145,11 +156,13 @@ export function useSettingsAutosave(): UseSettingsAutosaveResult {
         .then(
           (value): T | null => {
             inFlightRef.current -= 1;
+            dropFailures(options.key);
             settle();
             return value;
           },
           (err: unknown): T | null => {
             inFlightRef.current -= 1;
+            dropFailures(options.key);
             failedRef.current.push({ saver, options });
             if (mountedRef.current) {
               // One toast per failure, and only on failure: a success toast per
@@ -164,13 +177,14 @@ export function useSettingsAutosave(): UseSettingsAutosaveResult {
       chainRef.current = attempt;
       return attempt;
     },
-    [settle]
+    [dropFailures, settle]
   );
 
   const save = useCallback(<T>(saver: Saver<T>, options?: SaveOptions) => run(saver, options), [run]);
 
   const saveDebounced = useCallback(
-    (key: string, saver: Saver<unknown>, options?: SaveOptions) => {
+    (key: string, saver: Saver<unknown>, callerOptions?: SaveOptions) => {
+      const options = { key, ...callerOptions };
       const debounces = debouncesRef.current;
       const existing = debounces.get(key);
       if (existing) {
@@ -180,7 +194,7 @@ export function useSettingsAutosave(): UseSettingsAutosaveResult {
         debounces.delete(key);
         void run(saver, options);
       }, SETTINGS_AUTOSAVE_DEBOUNCE_MS);
-      debounces.set(key, { saver, options: options ?? {}, timer });
+      debounces.set(key, { saver, options, timer });
     },
     [run]
   );
