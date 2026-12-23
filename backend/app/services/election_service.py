@@ -239,8 +239,7 @@ def _runoff_field(
     # runoff type: eliminate_lowest on a two-way tie would put one of
     # them on the ballot unopposed, and on a ranked race it would
     # bring back candidates the instant runoff already eliminated.
-    # Those above the tie stay on: a failed quorum clears the winners
-    # but not a last-seat tie, and the leader must not drop off.
+    # Those above the tie stay on, so the leader does not drop off.
     # ``ranked`` is in vote order, so the field is its head.
     tied_at = [i for i, c in enumerate(ranked) if str(c.id) in (tied or set())]
     if tied_at and tied_at[-1] + 1 > seats:
@@ -436,6 +435,40 @@ def nominations_tab_path(election_id: Any) -> str:
     return f"/elections/{election_id}?tab=nominations"
 
 
+def ballot_item_withdrawn(item: Any) -> bool:
+    """Whether a membership vote was called off after voting opened.
+
+    Marked when the applicant withdraws or is rejected mid-vote (owner
+    decision, MP2-23). The item stays on the election as the record of what
+    was asked, but nobody can vote on it and it is left out of the tally.
+    """
+    return isinstance(item, dict) and bool(item.get("withdrawn_at"))
+
+
+def called_off_positions(election: Any) -> Set[str]:
+    """The positions that belong only to votes called off mid-election.
+
+    A position some live contest also uses is not one of them: its votes and
+    candidates are still that contest's.
+    """
+    called_off: Set[str] = set()
+    live = set(getattr(election, "positions", None) or [])
+    for item in getattr(election, "ballot_items", None) or []:
+        if not isinstance(item, dict):
+            continue
+        positions = ballot_item_candidate_positions(item)
+        if ballot_item_withdrawn(item):
+            called_off |= positions
+        else:
+            live |= positions
+    return called_off - live
+
+
+WITHDRAWN_ITEM_REASON = (
+    "This applicant's application was closed, so this vote was called off"
+)
+
+
 def _is_approval_item(item: Dict, is_position_item: bool) -> bool:
     """An Approve/Deny item decides a question rather than filling a seat.
 
@@ -450,11 +483,14 @@ def _is_approval_item(item: Dict, is_position_item: bool) -> bool:
 def effective_ballot_items(election: Any) -> Tuple[List[Dict], Set[str]]:
     """Every contest on the ballot — stored items, then plain positions —
     and the ids of the plain-position ones (see ``position_ballot_items``).
+
+    A vote called off while the election is open is not on the ballot, so a
+    page loaded before then is refused as out of date.
     """
     stored = [
         i
         for i in (getattr(election, "ballot_items", None) or [])
-        if isinstance(i, dict)
+        if isinstance(i, dict) and not ballot_item_withdrawn(i)
     ]
     synthesized = position_ballot_items(election)
     return stored + synthesized, {item["id"] for item in synthesized}
@@ -610,16 +646,27 @@ def _dedup_scoped_item_aliases(item: Dict, all_items: List[Dict]) -> Set[str]:
     }
 
 
+class TokenScope(NamedTuple):
+    """What a voting link may vote on: ballot item ids and plain positions.
+
+    None means the election has none of that kind, so nothing is restricted.
+    """
+
+    eligible_item_ids: Optional[List[str]]
+    eligible_positions: Optional[List[str]]
+
+
 def _token_eligibility_error(
-    voting_token: "VotingToken",
+    scope: TokenScope,
     election: "Election",
     effective_position: Optional[str],
     matching_item: Optional[Dict],
     *,
     ineligible_item_message: Optional[str] = None,
 ) -> Optional[str]:
-    """Enforce a voting token's per-item and per-position snapshots for one
-    candidate (R-1/R-D4/ELEC-29/ELEC-33).
+    """Enforce a voting token's per-item and per-position scope for one
+    candidate (R-1/R-D4/ELEC-29/ELEC-33). ``scope`` is the live one from
+    ``ElectionService.live_token_scope`` (ELEC2-30).
 
     Shared by ``cast_vote_with_token`` (single-vote route) and
     ``submit_ballot_with_token`` (bulk route) so this collision-aware logic
@@ -636,9 +683,9 @@ def _token_eligibility_error(
     Returns an error message if the token is not eligible, else ``None``.
     """
     if matching_item is not None:
-        if voting_token.eligible_item_ids is not None and matching_item.get(
-            "id"
-        ) not in set(voting_token.eligible_item_ids):
+        if scope.eligible_item_ids is not None and matching_item.get("id") not in set(
+            scope.eligible_item_ids
+        ):
             if ineligible_item_message is not None:
                 return ineligible_item_message
             return (
@@ -675,11 +722,9 @@ def _token_eligibility_error(
         # candidate, or this election has no ballot items), or scoped to
         # both a ballot item AND a colliding plain position (ELEC-29) — in
         # which case the item check above is necessary but not sufficient,
-        # and this candidate must also clear the send-time
-        # position-eligibility snapshot (R-D4). NULL snapshot = legacy
-        # token, or an election/position with no eligibility rules
-        # configured — unrestricted (documented fail-open, time-bounded by
-        # token expiry). This is deliberately *not* checked for an
+        # and this candidate must also clear the
+        # position scope (R-D4). None = the election has no positions, or a
+        # test link sent without them. This is deliberately *not* checked for an
         # item-scoped candidate with no collision: `eligible_positions` is
         # drawn from `election.positions` only, so applying it to a
         # ballot-item candidate whose position never appears in that list
@@ -705,18 +750,18 @@ def _token_eligibility_error(
         # 8). Failing closed — requiring eligibility for every colliding
         # label, not just one — closes that without guessing which alias
         # is "real".
-        if voting_token.eligible_positions is not None:
+        if scope.eligible_positions is not None:
             denied: Sequence[Optional[str]]
             if colliding_positions:
                 denied = sorted(
                     label
                     for label in colliding_positions
-                    if label not in voting_token.eligible_positions
+                    if label not in scope.eligible_positions
                 )
             else:
                 denied = (
                     [effective_position]
-                    if effective_position not in voting_token.eligible_positions
+                    if effective_position not in scope.eligible_positions
                     else []
                 )
             if denied:
@@ -950,6 +995,9 @@ class ElectionService:
         # paths (roster, item annotation, ineligibility reason), and each
         # evaluation is a handful of attendance queries.
         self._election_rule_reasons: Dict[Tuple[str, str], Optional[str]] = {}
+        # Meeting attendance behind a tier's voting rule, keyed (organization
+        # id, user id): the roster and the quorum count ask it per member.
+        self._tier_attendance_pct: Dict[Tuple[str, str], float] = {}
         # The department's today, per organization, for the same reason: a
         # roster asks it once per member.
         self._org_today: Dict[str, date] = {}
@@ -1065,6 +1113,32 @@ class ElectionService:
         if not pending:
             return list(votes)
         return [v for v in votes if getattr(v, "manual_batch_id", None) not in pending]
+
+    async def _exclude_called_off(self, election: Election, votes: List) -> List:
+        """Drop the answers to a vote that was called off mid-election.
+
+        Somebody who answered only that question has no counted ballot, so
+        they are not turnout and cannot carry a quorum. A vote stored with
+        no position (legacy rows) is placed by its candidate.
+        """
+        called_off = called_off_positions(election)
+        if not called_off:
+            return votes
+        candidate_ids = set(
+            (
+                await self.db.execute(
+                    select(Candidate.id)
+                    .where(Candidate.election_id == str(election.id))
+                    .where(Candidate.position.in_(called_off))
+                )
+            ).scalars()
+        )
+        return [
+            v
+            for v in votes
+            if v.position not in called_off
+            and not (v.position is None and v.candidate_id in candidate_ids)
+        ]
 
     @staticmethod
     def _is_attested_vote(election_id: UUID | str):
@@ -1357,6 +1431,7 @@ class ElectionService:
 
         - their membership tier has ``benefits.voting_eligible == False``
           (e.g. the shipped "probationary" tier), or
+        - they fall short of the meeting attendance their tier requires, or
         - they fail this election's ``eligibility_rules`` (meeting
           attendance, minimum tenure).
 
@@ -1392,6 +1467,11 @@ class ElectionService:
                 f"Membership tier '{_tier_name(user, org)}' is not eligible to vote",
                 False,
             )
+        shortfall = await self._tier_attendance_reason(
+            str(user.id), organization_id, _tier_benefits(user, org)
+        )
+        if shortfall:
+            return shortfall, False
 
         return await self._election_rules_reason(user, election, organization_id), False
 
@@ -1679,8 +1759,11 @@ class ElectionService:
                 user, election, organization_id, item, election_gate
             )
 
+            if ballot_item_withdrawn(item):
+                eligible = False
+                reason = WITHDRAWN_ITEM_REASON
             # A secretary override grants eligibility for every item
-            if has_override:
+            elif has_override:
                 pass
             elif gate_reason is not None:
                 eligible = False
@@ -2090,6 +2173,194 @@ class ElectionService:
         }
         return admitted
 
+    async def _tier_attendance_reason(
+        self, user_id: str, organization_id: UUID | str, benefits: Dict[str, Any]
+    ) -> Optional[str]:
+        """Why a member falls short of their tier's meeting attendance, or None.
+
+        One answer for the vote check, the ballot send, the roll drawn at open
+        and the quorum denominator (ELEC2-32, pitfall #29): leaving it out of
+        any of them counts members who cannot vote.
+        """
+        if not benefits.get("voting_requires_meeting_attendance", False):
+            return None
+        min_pct = benefits.get("voting_min_attendance_pct", 0.0)
+        period = benefits.get("voting_attendance_period_months", 12)
+        if not min_pct or min_pct <= 0:
+            return None
+        cache_key = (str(organization_id), str(user_id))
+        if cache_key not in self._tier_attendance_pct:
+            from app.services.membership_tier_service import MembershipTierService
+            from app.services.voter_rules import TIER_ATTENDANCE_MEETING_TYPES
+
+            self._tier_attendance_pct[cache_key] = await MembershipTierService(
+                self.db
+            ).get_meeting_attendance_pct(
+                user_id=str(user_id),
+                organization_id=str(organization_id),
+                period_months=period,
+                meeting_types=TIER_ATTENDANCE_MEETING_TYPES,
+            )
+        actual_pct = self._tier_attendance_pct[cache_key]
+        if actual_pct >= min_pct:
+            return None
+        return (
+            f"Your business meeting attendance is {actual_pct:.1f}% over the last "
+            f"{period} months, below the {min_pct:.0f}% minimum required to vote"
+        )
+
+    async def _live_vote_refusal(
+        self,
+        user: "User",
+        election: Election,
+        organization_id: UUID | str,
+        position: Optional[str],
+    ) -> Optional[str]:
+        """Why ``user`` may not vote on ``position`` right now, or None.
+
+        The one live judgement, asked by the in-app vote
+        (``check_voter_eligibility``) and by emailed links
+        (``live_token_scope``). The restricted voter list is checked by the
+        callers, before the member is loaded.
+        """
+        # ---- Secretary voter override ----
+        # If the secretary (or elections manager) has granted this member an
+        # override for this election, skip all tier and attendance checks.
+        _has_override = False
+        if election.voter_overrides:
+            _has_override = any(
+                o.get("user_id") == str(user.id) for o in election.voter_overrides
+            )
+
+        # ---- Voter roll frozen at open ----
+        # When a snapshot exists, eligibility means "on the roll when voting
+        # opened" — a mid-election membership change cannot add voters. A
+        # secretary override granted during the meeting still counts.
+        #
+        # A member off the roll is refused either way, but not yet: the tier
+        # and election-wide rules below run first, so one who still fails
+        # them is told that rule (a waiting period, attendance) rather than
+        # pointed at the administrator over a rule working as set. The roll
+        # is named only once those pass — a member who became eligible after
+        # opening, which is what the roll exists to hold back (W50-R3).
+        snapshot = getattr(election, "eligible_roster_snapshot", None)
+        off_frozen_roll = (
+            snapshot is not None and not _has_override and str(user.id) not in snapshot
+        )
+
+        # ---- A ballot item with voter rules of its own ----
+        # When any item carries its own rules (a bylaws question at a
+        # business meeting), the rules that decide this vote are that item's,
+        # not the election's, and the frozen roll -- drawn as "eligible for at
+        # least one item" -- no longer proves the member passed the rules of
+        # the item in hand. So they are judged live against the rules of the
+        # item being voted on, in place of the tier and election-wide checks
+        # below. An election with no such item is judged exactly as before.
+        has_item_rules = _has_item_rules(election)
+        if has_item_rules and not _has_override:
+            item_reason = await self._item_rules_reason_for_vote(
+                user, election, str(organization_id), position
+            )
+            if item_reason:
+                return item_reason
+
+        # ---- Membership tier voting rules ----
+        # Look up the member's tier in org settings and enforce voting_eligible
+        # and meeting attendance requirements.
+        # (Skipped entirely when the member has a secretary override.)
+        org_result = await self.db.execute(
+            select(Organization).where(Organization.id == str(organization_id))
+        )
+        org = org_result.scalar_one_or_none()
+        # Version 2 rules replace the tier rules, and are checked below.
+        if (
+            org
+            and not _has_override
+            and not _uses_type_rules(election)
+            and not has_item_rules
+        ):
+            tier_def = _member_tier(user, org)
+            if tier_def:
+                benefits = tier_benefits(tier_def)
+                # Check basic voting eligibility for this tier
+                if not benefits.get("voting_eligible", True):
+                    return f"Members at the '{_tier_name(user, org)}' tier are not eligible to vote"
+                # Check meeting attendance requirement
+                shortfall = await self._tier_attendance_reason(
+                    str(user.id), organization_id, benefits
+                )
+                if shortfall:
+                    return shortfall
+
+        # ---- Election-wide rules (attendance, tenure) ----
+        # Checked after the tier rules, which apply alongside them, and
+        # skipped for a secretary override exactly as the tier rules are.
+        # Also skipped for a member on the frozen roll: the roll was drawn
+        # through these same rules when voting opened, and the rules cannot
+        # change once it is open. Re-evaluating them live would let a meeting
+        # held mid-vote take away a ballot the member's emailed link -- which
+        # carries the send-time snapshot -- still honours.
+        on_frozen_roll = snapshot is not None and str(user.id) in snapshot
+        if not _has_override and not on_frozen_roll and not has_item_rules:
+            rules_reason = await self._election_rules_reason(
+                user, election, str(organization_id)
+            )
+            if rules_reason:
+                return rules_reason
+
+        # Returned before the position and ballot-item checks: the roll bars
+        # every race, so one race's voter types would misstate the reason.
+        if off_frozen_roll:
+            return (
+                "You are not on the voter roll that was frozen when "
+                "this election opened. Contact the election "
+                "administrator if you believe this is an error."
+            )
+
+        # A secretary override admits the member to every position and item,
+        # past their voter types and attendance rules, as the roster, the
+        # preview and the emailed ballot already treat it
+        # (annotate_ballot_items_for_user, _eligible_plain_positions).
+        # Check position-specific eligibility (if checking for a specific position)
+        if position and election.position_eligibility and not _has_override:
+            position_rules = election.position_eligibility.get(position)
+            if position_rules:
+                voter_types = position_rules.get("voter_types", ["all"])
+                if not await self._user_has_role_type(user, voter_types):
+                    eligible_label = ", ".join(voter_types)
+                    member_type = getattr(user, "membership_type", None) or "active"
+                    return (
+                        f"Voting for the {position} position requires one of "
+                        f"these voter types: {eligible_label}. Your current "
+                        f"membership type ({member_type}) does not qualify."
+                    )
+
+        if position and any(
+            ballot_item_withdrawn(item)
+            for item in _items_for_position(election, position)
+        ):
+            return WITHDRAWN_ITEM_REASON
+
+        # Check ballot item eligibility (member class + attendance)
+        if position and election.ballot_items and not _has_override:
+            matching_items = _items_for_position(election, position)
+            for item in matching_items:
+                # Check member class / role eligibility
+                eligible_types = item.get("eligible_voter_types", ["all"])
+                if not await self._user_has_role_type(user, eligible_types):
+                    eligible_label = ", ".join(eligible_types)
+                    member_type = getattr(user, "membership_type", None) or "active"
+                    return (
+                        f"This ballot item requires one of these voter types: "
+                        f"{eligible_label}. Your current membership type "
+                        f"({member_type}) does not qualify."
+                    )
+                # Check attendance requirement
+                if item.get("require_attendance", False):
+                    if not self._is_user_attending(str(user.id), election):
+                        return "You must be checked in as present at the meeting to vote on this item"
+        return None
+
     async def check_voter_eligibility(
         self,
         user_id: UUID | str,
@@ -2182,202 +2453,17 @@ class ElectionService:
                 reason="User not found",
             )
 
-        # ---- Secretary voter override ----
-        # If the secretary (or elections manager) has granted this member an
-        # override for this election, skip all tier and attendance checks.
-        _has_override = False
-        if election.voter_overrides:
-            _has_override = any(
-                o.get("user_id") == str(user_id) for o in election.voter_overrides
-            )
-
-        # ---- Voter roll frozen at open ----
-        # When a snapshot exists, eligibility means "on the roll when voting
-        # opened" — a mid-election membership change cannot add voters. A
-        # secretary override granted during the meeting still counts.
-        #
-        # A member off the roll is refused either way, but not yet: the tier
-        # and election-wide rules below run first, so one who still fails
-        # them is told that rule (a waiting period, attendance) rather than
-        # pointed at the administrator over a rule working as set. The roll
-        # is named only once those pass — a member who became eligible after
-        # opening, which is what the roll exists to hold back (W50-R3).
-        snapshot = getattr(election, "eligible_roster_snapshot", None)
-        off_frozen_roll = (
-            snapshot is not None and not _has_override and str(user_id) not in snapshot
+        refusal = await self._live_vote_refusal(
+            user, election, organization_id, position
         )
-
-        # ---- A ballot item with voter rules of its own ----
-        # When any item carries its own rules (a bylaws question at a
-        # business meeting), the rules that decide this vote are that item's,
-        # not the election's, and the frozen roll -- drawn as "eligible for at
-        # least one item" -- no longer proves the member passed the rules of
-        # the item in hand. So they are judged live against the rules of the
-        # item being voted on, in place of the tier and election-wide checks
-        # below. An election with no such item is judged exactly as before.
-        has_item_rules = _has_item_rules(election)
-        if has_item_rules and not _has_override:
-            item_reason = await self._item_rules_reason_for_vote(
-                user, election, str(organization_id), position
-            )
-            if item_reason:
-                return VoterEligibility(
-                    is_eligible=False,
-                    has_voted=False,
-                    positions_voted=[],
-                    positions_remaining=[],
-                    reason=item_reason,
-                )
-
-        # ---- Membership tier voting rules ----
-        # Look up the member's tier in org settings and enforce voting_eligible
-        # and meeting attendance requirements.
-        # (Skipped entirely when the member has a secretary override.)
-        org_result = await self.db.execute(
-            select(Organization).where(Organization.id == str(organization_id))
-        )
-        org = org_result.scalar_one_or_none()
-        # Version 2 rules replace the tier rules, and are checked below.
-        if (
-            org
-            and not _has_override
-            and not _uses_type_rules(election)
-            and not has_item_rules
-        ):
-            tier_def = _member_tier(user, org)
-            if tier_def:
-                benefits = tier_benefits(tier_def)
-                # Check basic voting eligibility for this tier
-                if not benefits.get("voting_eligible", True):
-                    return VoterEligibility(
-                        is_eligible=False,
-                        has_voted=False,
-                        positions_voted=[],
-                        positions_remaining=[],
-                        reason=f"Members at the '{_tier_name(user, org)}' tier are not eligible to vote",
-                    )
-                # Check meeting attendance requirement
-                if benefits.get("voting_requires_meeting_attendance", False):
-                    min_pct = benefits.get("voting_min_attendance_pct", 0.0)
-                    period = benefits.get("voting_attendance_period_months", 12)
-                    if min_pct > 0:
-                        from app.services.membership_tier_service import (
-                            MembershipTierService,
-                        )
-                        from app.services.voter_rules import (
-                            TIER_ATTENDANCE_MEETING_TYPES,
-                        )
-
-                        tier_svc = MembershipTierService(self.db)
-                        actual_pct = await tier_svc.get_meeting_attendance_pct(
-                            user_id=str(user_id),
-                            organization_id=str(organization_id),
-                            period_months=period,
-                            meeting_types=TIER_ATTENDANCE_MEETING_TYPES,
-                        )
-                        if actual_pct < min_pct:
-                            return VoterEligibility(
-                                is_eligible=False,
-                                has_voted=False,
-                                positions_voted=[],
-                                positions_remaining=[],
-                                reason=(
-                                    f"Your business meeting attendance is {actual_pct:.1f}% over the last "
-                                    f"{period} months, below the {min_pct:.0f}% minimum required to vote"
-                                ),
-                            )
-
-        # ---- Election-wide rules (attendance, tenure) ----
-        # Checked after the tier rules, which apply alongside them, and
-        # skipped for a secretary override exactly as the tier rules are.
-        # Also skipped for a member on the frozen roll: the roll was drawn
-        # through these same rules when voting opened, and the rules cannot
-        # change once it is open. Re-evaluating them live would let a meeting
-        # held mid-vote take away a ballot the member's emailed link -- which
-        # carries the send-time snapshot -- still honours.
-        on_frozen_roll = snapshot is not None and str(user_id) in snapshot
-        if not _has_override and not on_frozen_roll and not has_item_rules:
-            rules_reason = await self._election_rules_reason(
-                user, election, str(organization_id)
-            )
-            if rules_reason:
-                return VoterEligibility(
-                    is_eligible=False,
-                    has_voted=False,
-                    positions_voted=[],
-                    positions_remaining=[],
-                    reason=rules_reason,
-                )
-
-        # Returned before the position and ballot-item checks: the roll bars
-        # every race, so one race's voter types would misstate the reason.
-        if off_frozen_roll:
+        if refusal:
             return VoterEligibility(
                 is_eligible=False,
                 has_voted=False,
                 positions_voted=[],
                 positions_remaining=[],
-                reason=(
-                    "You are not on the voter roll that was frozen when "
-                    "this election opened. Contact the election "
-                    "administrator if you believe this is an error."
-                ),
+                reason=refusal,
             )
-
-        # A secretary override admits the member to every position and item,
-        # past their voter types and attendance rules, as the roster, the
-        # preview and the emailed ballot already treat it
-        # (annotate_ballot_items_for_user, _eligible_plain_positions).
-        # Check position-specific eligibility (if checking for a specific position)
-        if position and election.position_eligibility and not _has_override:
-            position_rules = election.position_eligibility.get(position)
-            if position_rules:
-                voter_types = position_rules.get("voter_types", ["all"])
-                if not await self._user_has_role_type(user, voter_types):
-                    eligible_label = ", ".join(voter_types)
-                    member_type = getattr(user, "membership_type", None) or "active"
-                    return VoterEligibility(
-                        is_eligible=False,
-                        has_voted=False,
-                        positions_voted=[],
-                        positions_remaining=[],
-                        reason=(
-                            f"Voting for the {position} position requires one of "
-                            f"these voter types: {eligible_label}. Your current "
-                            f"membership type ({member_type}) does not qualify."
-                        ),
-                    )
-
-        # Check ballot item eligibility (member class + attendance)
-        if position and election.ballot_items and not _has_override:
-            matching_items = _items_for_position(election, position)
-            for item in matching_items:
-                # Check member class / role eligibility
-                eligible_types = item.get("eligible_voter_types", ["all"])
-                if not await self._user_has_role_type(user, eligible_types):
-                    eligible_label = ", ".join(eligible_types)
-                    member_type = getattr(user, "membership_type", None) or "active"
-                    return VoterEligibility(
-                        is_eligible=False,
-                        has_voted=False,
-                        positions_voted=[],
-                        positions_remaining=[],
-                        reason=(
-                            f"This ballot item requires one of these voter types: "
-                            f"{eligible_label}. Your current membership type "
-                            f"({member_type}) does not qualify."
-                        ),
-                    )
-                # Check attendance requirement
-                if item.get("require_attendance", False):
-                    if not self._is_user_attending(str(user_id), election):
-                        return VoterEligibility(
-                            is_eligible=False,
-                            has_voted=False,
-                            positions_voted=[],
-                            positions_remaining=[],
-                            reason="You must be checked in as present at the meeting to vote on this item",
-                        )
 
         # Check what positions they've already voted for
         vote_result = await self.db.execute(
@@ -3513,6 +3599,7 @@ class ElectionService:
         vote.vote_dedup_hash = None
         await self.db.commit()
         await self.db.refresh(vote)
+        voted_in = UUID(str(vote.election_id))
 
         logger.warning(
             f"Vote soft-deleted | vote={vote.id} election={vote.election_id} "
@@ -3528,6 +3615,7 @@ class ElectionService:
             severity="warning",
             user_id=str(deleted_by),
         )
+        await self._settle_after_correction(voted_in, election.organization_id)
 
         return vote
 
@@ -3809,8 +3897,11 @@ class ElectionService:
             .where(Vote.deleted_at.is_(None))
             .where(Vote.is_test.is_(False))
         )
-        all_votes = await self._exclude_unattested(
-            UUID(str(election.id)), votes_result.scalars().all()
+        all_votes = await self._exclude_called_off(
+            election,
+            await self._exclude_unattested(
+                UUID(str(election.id)), votes_result.scalars().all()
+            ),
         )
         voters = self._count_ballots_cast(
             election,
@@ -4119,13 +4210,19 @@ class ElectionService:
             standing = SimpleNamespace(
                 member_status=member_status, membership_type=membership_type
             )
-            voting = tier_benefits(tier_for_member(tiers, standing)).get(
-                "voting_eligible", True
-            )
-            # A secretary override restores eligibility to a member of an
-            # excluded tier.
-            if voting or str(member_id) in override_ids:
+            # A secretary override restores eligibility to a member the tier
+            # excludes, for its flag or its attendance bar.
+            if str(member_id) in override_ids:
                 total += 1
+                continue
+            benefits = tier_benefits(tier_for_member(tiers, standing))
+            if not benefits.get("voting_eligible", True):
+                continue
+            if await self._tier_attendance_reason(
+                str(member_id), organization_id, benefits
+            ):
+                continue
+            total += 1
 
         return total
 
@@ -4275,8 +4372,9 @@ class ElectionService:
             .where(Vote.deleted_at.is_(None))
             .where(Vote.is_test.is_(False))
         )
-        all_votes = await self._exclude_unattested(
-            election_id, votes_result.scalars().all()
+        all_votes = await self._exclude_called_off(
+            election,
+            await self._exclude_unattested(election_id, votes_result.scalars().all()),
         )
 
         # Get all candidates
@@ -4380,7 +4478,7 @@ class ElectionService:
         reported_positions = {pr.position for pr in results_by_position}
         for item in election.ballot_items or []:
             aliases = ballot_item_candidate_positions(item)
-            if aliases & reported_positions:
+            if ballot_item_withdrawn(item) or aliases & reported_positions:
                 continue
             item_candidates = [c for c in candidates if c.position in aliases]
             item_candidate_ids = {c.id for c in item_candidates}
@@ -4417,6 +4515,11 @@ class ElectionService:
                     ),
                 )
             )
+
+        # A vote called off mid-election is left out of the tally: its
+        # candidates must not surface in the overall list below either.
+        called_off = called_off_positions(election)
+        candidates = [c for c in candidates if c.position not in called_off]
 
         # Results are grouped per contest (W50-7, owner decision): the
         # overall list holds only candidates no contest claims — a legacy
@@ -4959,8 +5062,9 @@ class ElectionService:
             .where(Vote.deleted_at.is_(None))
             .where(Vote.is_test.is_(False))
         )
-        all_votes = await self._exclude_unattested(
-            election_id, votes_result.scalars().all()
+        all_votes = await self._exclude_called_off(
+            election,
+            await self._exclude_unattested(election_id, votes_result.scalars().all()),
         )
 
         # Get all candidates
@@ -6647,13 +6751,8 @@ class ElectionService:
                 "a different officer must confirm the count",
             )
 
-        existing = await self.db.execute(
-            select(func.count(ManualBallotAttestation.id)).where(
-                ManualBallotAttestation.batch_id == batch.id,
-                ManualBallotAttestation.attested_by == str(attested_by),
-            )
-        )
-        if (existing.scalar() or 0) > 0:
+        prior_attesters = await self._locked_attesters(batch.id)
+        if str(attested_by) in prior_attesters:
             return None, "You have already attested this batch"
 
         now = datetime.now(timezone.utc).replace(microsecond=0)
@@ -6668,12 +6767,7 @@ class ElectionService:
         )
         await self.db.flush()
 
-        count_result = await self.db.execute(
-            select(func.count(ManualBallotAttestation.id)).where(
-                ManualBallotAttestation.batch_id == batch.id
-            )
-        )
-        attestation_count = count_result.scalar() or 0
+        attestation_count = len(prior_attesters) + 1
         required = batch.required_attestations or 0
         confirmed = attestation_count >= required
         if confirmed:
@@ -6706,6 +6800,111 @@ class ElectionService:
             None,
         )
 
+    async def _locked_attesters(self, batch_id: str) -> List[Optional[str]]:
+        """Who has attested a batch, from a locking read (ELEC2-47).
+
+        A plain read answers from the snapshot taken before this request
+        waited on the batch lock, so two officers attesting together each
+        counted only their own and the batch stayed pending (pitfall #27).
+        Every writer already holds the election and batch locks, in that
+        order, so this lock adds no new ordering.
+        """
+        rows = await self.db.execute(
+            select(ManualBallotAttestation.attested_by)
+            .where(ManualBallotAttestation.batch_id == batch_id)
+            .with_for_update()
+        )
+        return list(rows.scalars().all())
+
+    async def _confirm_stuck_batches(
+        self, election_id: UUID, organization_id: UUID | str
+    ) -> None:
+        """Confirm pending batches that already hold every attestation.
+
+        Two officers attesting at the same moment used to leave a batch
+        pending with both confirmations on file, and nothing re-read it
+        (ELEC2-47). After close this changes the certified result, so it is
+        stamped as a revision like any other correction.
+        """
+        pending = await self.db.execute(
+            select(
+                ManualBallotBatch.id,
+                ManualBallotBatch.required_attestations,
+                func.count(ManualBallotAttestation.id),
+            )
+            .join(
+                ManualBallotAttestation,
+                ManualBallotAttestation.batch_id == ManualBallotBatch.id,
+            )
+            .where(ManualBallotBatch.election_id == str(election_id))
+            .where(ManualBallotBatch.organization_id == str(organization_id))
+            .where(ManualBallotBatch.status == "pending")
+            .group_by(ManualBallotBatch.id, ManualBallotBatch.required_attestations)
+        )
+        stuck_ids = [
+            batch_id
+            for batch_id, required, count in pending.all()
+            if count >= (required or 0)
+        ]
+        if not stuck_ids:
+            return
+
+        # Election before batch, the order every other writer takes. The
+        # transaction is ended first, so the reads under the locks do not
+        # answer from this request's earlier snapshot. Committed rather than
+        # rolled back: a rollback would expire the signed-in user's row.
+        await self.db.commit()
+        election = (
+            await self.db.execute(
+                select(Election)
+                .where(Election.id == str(election_id))
+                .where(Election.organization_id == str(organization_id))
+                .with_for_update()
+                .execution_options(populate_existing=True)
+            )
+        ).scalar_one_or_none()
+        if election is None:
+            return
+        confirmed: List[Tuple[str, int]] = []
+        for batch_id in sorted(stuck_ids):
+            batch = (
+                await self.db.execute(
+                    select(ManualBallotBatch)
+                    .where(ManualBallotBatch.id == batch_id)
+                    .where(ManualBallotBatch.organization_id == str(organization_id))
+                    .with_for_update()
+                    .execution_options(populate_existing=True)
+                )
+            ).scalar_one_or_none()
+            if batch is None or batch.status != "pending":
+                continue
+            count = len(await self._locked_attesters(batch_id))
+            if count < (batch.required_attestations or 0):
+                continue
+            batch.status = "confirmed"
+            batch.confirmed_at = datetime.now(timezone.utc).replace(microsecond=0)
+            await self._record_results_revision(
+                election,
+                "paper_batch_confirmed",
+                None,
+                "A paper batch with every attestation on file was still pending",
+            )
+            confirmed.append((batch_id, count))
+        await self.db.commit()
+        for batch_id, count in confirmed:
+            await self._audit(
+                "election_manual_ballots_reevaluated",
+                {
+                    "election_id": str(election_id),
+                    "batch_id": batch_id,
+                    "attestations": count,
+                    "confirmed": True,
+                },
+                severity="warning",
+            )
+        if confirmed:
+            await self._settle_after_correction(election_id, organization_id)
+
     async def list_manual_ballot_batches(
         self, election_id: UUID, organization_id: UUID | str
     ) -> List[Dict]:
@@ -6713,8 +6912,10 @@ class ElectionService:
 
         Each entry carries the recorded totals per candidate (as keyed in,
         regardless of later voiding — the batch status conveys that), the
-        recorder, and the attestation trail.
+        recorder, and the attestation trail. A batch left pending with every
+        attestation on file is confirmed first.
         """
+        await self._confirm_stuck_batches(election_id, organization_id)
         batches_result = await self.db.execute(
             select(ManualBallotBatch)
             .where(ManualBallotBatch.election_id == str(election_id))
@@ -6914,6 +7115,7 @@ class ElectionService:
             severity="warning",
             user_id=str(deleted_by),
         )
+        await self._settle_after_correction(election_id, organization_id)
         return len(votes), None
 
     async def clone_election(
@@ -6949,6 +7151,10 @@ class ElectionService:
         # overwrite the ORIGINAL applicant package's elected/not_elected
         # status. Strip it from every cloned item.
         cloned_ballot_items = copy.deepcopy(source.ballot_items)
+        if cloned_ballot_items:
+            cloned_ballot_items = [
+                item for item in cloned_ballot_items if not ballot_item_withdrawn(item)
+            ]
         if cloned_ballot_items:
             for item in cloned_ballot_items:
                 if isinstance(item, dict):
@@ -7027,7 +7233,12 @@ class ElectionService:
                 .where(Candidate.merged_into_candidate_id.is_(None))
                 .order_by(Candidate.position, Candidate.display_order)
             )
+            # The Approve and Deny of a vote that was called off stay behind
+            # with its item, or the copy would list them under no contest.
+            called_off = called_off_positions(source)
             for cand in cand_result.scalars().all():
+                if cand.position in called_off:
+                    continue
                 self.db.add(
                     Candidate(
                         id=str(uuid4()),
@@ -7357,6 +7568,9 @@ class ElectionService:
         )
         organization = org_result.scalar_one_or_none()
 
+        # Before the tally: listing the batches confirms one left pending with
+        # every attestation on file, and the certified totals must include it.
+        batches = await self.list_manual_ballot_batches(election_id, organization_id)
         results = await self.get_election_results(
             election_id, organization_id, _internal_bypass_visibility=True
         )
@@ -7364,7 +7578,6 @@ class ElectionService:
             return None, "Results could not be computed", ""
 
         stats = await self.get_election_stats(election_id, organization_id)
-        batches = await self.list_manual_ballot_batches(election_id, organization_id)
         integrity = await self.verify_vote_integrity(election_id, organization_id)
         # A proxy ballot is attributable even on an anonymous election
         # (W50-2), so the anonymity statement must not claim otherwise.
@@ -7958,6 +8171,12 @@ class ElectionService:
         if not results:
             return None
 
+        # Owner decision (ELEC2-20): a runoff settles a tie or a missing
+        # majority. A failed quorum clears every winner too, but the vote was
+        # not valid, so there is nothing for a second round to settle.
+        if results.quorum_met is False:
+            return None
+
         # A multi-position election is decided seat by seat, so the runoff
         # is too. ``overall_results`` pools every ballot across positions and
         # nearly always crowns somebody in that pool (under ``most_votes`` its
@@ -7978,14 +8197,21 @@ class ElectionService:
         races = self._runoff_races(election, results.results_by_position)
         by_contests = not self._runs_off_overall(election, results.results_by_position)
         if by_contests:
+            # A race nobody voted in has no tie and no missing majority to
+            # settle: it is an unfilled seat (ELEC2-20). Voiding the last
+            # ballot after close leaves one like that.
             unresolved = [
-                pr for pr in races if not any(c.is_winner for c in pr.candidates)
+                pr
+                for pr in races
+                if pr.total_votes and not any(c.is_winner for c in pr.candidates)
             ]
             if not unresolved:
                 return None
         else:
             unresolved = []
-            if any(candidate.is_winner for candidate in results.overall_results):
+            if not results.total_votes or any(
+                candidate.is_winner for candidate in results.overall_results
+            ):
                 return None
 
         # Ballot order breaks a tie at the cut line: a stable sort by vote
@@ -8395,6 +8621,29 @@ class ElectionService:
                 f"election={election_id} error={e}"
             )
 
+        await self._settle_outcome(election, organization_id)
+
+        # A failed report must not undo the close; generate_and_send_election_report
+        # logs and audits its own failures.
+        try:
+            await self.generate_and_send_election_report(
+                election_id=election_id,
+                organization_id=organization_id,
+            )
+        except Exception as e:
+            logger.error(
+                f"Failed to send election report (non-blocking) | "
+                f"election={election_id} error={e}"
+            )
+
+        return election, None
+
+    async def _settle_outcome(
+        self, election: Election, organization_id: UUID | str
+    ) -> None:
+        """What a closed election's result leads to: a runoff if one is
+        called for, and the linked membership packages' outcomes."""
+        election_id = election.id
         # Check if runoffs are enabled and if we should create one
         if self.runoff_allowed(election):
             runoff = await self._check_and_create_runoff(election, organization_id)
@@ -8427,20 +8676,100 @@ class ElectionService:
                 f"election={election_id} error={e}"
             )
 
-        # A failed report must not undo the close; generate_and_send_election_report
-        # logs and audits its own failures.
+    async def _settle_after_correction(
+        self, election_id: UUID, organization_id: UUID | str
+    ) -> None:
+        """Re-run the close's outcome steps after a vote is voided (ELEC2-20).
+
+        A void changes the certified result, and the runoff check and package
+        outcomes were drawn from the old one. While voting is open there is no
+        result yet, so this does nothing. The correction has already
+        committed, so a failure here is logged rather than raised.
+        """
         try:
-            await self.generate_and_send_election_report(
-                election_id=election_id,
-                organization_id=organization_id,
-            )
+            # Ended first, then the election is locked: two corrections at
+            # once must not both find no runoff and each create one, and a
+            # read from an earlier snapshot would not see the other's.
+            await self.db.commit()
+            election = (
+                await self.db.execute(
+                    select(Election)
+                    .where(Election.id == str(election_id))
+                    .where(Election.organization_id == str(organization_id))
+                    .with_for_update()
+                    .execution_options(populate_existing=True)
+                )
+            ).scalar_one_or_none()
+            if election is None or election.status != ElectionStatus.CLOSED:
+                return
+            await self._settle_outcome(election, organization_id)
         except Exception as e:
             logger.error(
-                f"Failed to send election report (non-blocking) | "
-                f"election={election_id} error={e}"
+                "Outcome re-check after a correction failed (non-blocking) | "
+                "election={} error={}",
+                election_id,
+                e,
             )
 
-        return election, None
+    async def take_applicant_off_ballot(
+        self, package: ProspectElectionPackage, organization_id: UUID | str
+    ) -> Optional[Election]:
+        """Take a closed application's membership vote off its ballot (MP2-23).
+
+        Before voting opens the question is removed. Once it is open, members
+        have voted on that ballot, so the question stays as the record of
+        what was asked and is marked withdrawn: nobody else can vote on it
+        and the tally leaves it out. A closed election's result stands.
+
+        The package goes back to ready, tied to no election, so a reopened
+        application can be put on a later ballot. The caller holds the
+        prospect lock, which is also what assign_package_to_election takes
+        first, and commits. Returns the election changed, if any.
+        """
+        if package.status != "added_to_ballot" or not package.election_id:
+            return None
+        election = (
+            await self.db.execute(
+                select(Election)
+                .where(Election.id == str(package.election_id))
+                .where(Election.organization_id == str(organization_id))
+                .with_for_update()
+                .execution_options(populate_existing=True)
+            )
+        ).scalar_one_or_none()
+        if election is None or election.status not in (
+            ElectionStatus.DRAFT,
+            ElectionStatus.NOMINATIONS,
+            ElectionStatus.OPEN,
+        ):
+            return None
+
+        items = copy.deepcopy(election.ballot_items or [])
+        mine = [
+            item
+            for item in items
+            if isinstance(item, dict)
+            and str(item.get("prospect_package_id")) == str(package.id)
+        ]
+        if election.status == ElectionStatus.OPEN:
+            stamp = datetime.now(timezone.utc).isoformat()
+            for item in mine:
+                item["withdrawn_at"] = stamp
+            election.ballot_items = items
+        else:
+            # Before the items go: the rows' keys come from them. Whatever the
+            # rest of the ballot needs is made again when voting opens.
+            await self._drop_unused_approval_option_rows(election)
+            election.ballot_items = [item for item in items if item not in mine]
+            await self.invalidate_tokens_for_ballot_change(election)
+
+        config = copy.deepcopy(package.package_config or {})
+        for key in ("ballot_item_id", "assigned_by", "assigned_at"):
+            config.pop(key, None)
+        package.package_config = config
+        package.election_id = None
+        package.status = "ready"
+        return election
 
     async def _sync_package_statuses(
         self, election: Election, organization_id: UUID | str
@@ -8457,6 +8786,7 @@ class ElectionService:
             for item in ballot_items
             if item.get("type") == "membership_approval"
             and item.get("prospect_package_id")
+            and not ballot_item_withdrawn(item)
         ]
         if not pkg_items:
             return
@@ -8486,6 +8816,10 @@ class ElectionService:
         for item in pkg_items:
             pkg = pkgs_by_id.get(item["prospect_package_id"])
             if not pkg:
+                continue
+            # A vote voided long after close must not overwrite the outcome
+            # of a later ballot the same package has since moved to.
+            if pkg.election_id and str(pkg.election_id) != str(election.id):
                 continue
 
             position = item.get("position") or item["id"]
@@ -9421,6 +9755,17 @@ class ElectionService:
         """
         if election.anonymous_voting:
             return None
+        return await self._token_holder_id(election, voting_token)
+
+    async def _token_holder_id(
+        self, election: Election, voting_token: VotingToken
+    ) -> Optional[str]:
+        """The member a link was issued to, on any election.
+
+        Private to eligibility checks. On an anonymous election the answer is
+        used in memory to judge the holder and must never be stored, logged or
+        returned: nothing written may tie a link vote to a member.
+        """
         if getattr(voting_token, "user_id", None):
             return str(voting_token.user_id)
         salt = election.voter_anonymity_salt
@@ -9440,6 +9785,70 @@ class ElectionService:
             ):
                 return str(uid)
         return None
+
+    async def live_token_scope(
+        self, election: Election, voting_token: VotingToken
+    ) -> Tuple[TokenScope, Optional[str]]:
+        """What a link may vote on now, and why nothing when that is so.
+
+        Owner decision (ELEC2-30): a link is judged live, by the rules the
+        in-app vote applies, not by what the member qualified for when the
+        ballot was sent. A member checked in since may vote on an item that
+        needs attendance, and one removed since may not. A test link keeps its
+        send-time list: it goes to an officer who need not be a voter.
+        """
+        if voting_token.is_test:
+            return (
+                TokenScope(
+                    voting_token.eligible_item_ids, voting_token.eligible_positions
+                ),
+                None,
+            )
+        not_eligible = "You are not eligible to vote in this election"
+        nothing = TokenScope([], [])
+        holder_id = await self._token_holder_id(election, voting_token)
+        if holder_id is None:
+            return nothing, not_eligible
+        restricted_ids = self._restricted_voter_ids(election)
+        if restricted_ids is not None and holder_id not in restricted_ids:
+            return nothing, not_eligible
+        holder = (
+            await self.db.execute(
+                select(User)
+                .where(User.id == holder_id)
+                .where(User.organization_id == str(election.organization_id))
+                .options(selectinload(User.roles))
+            )
+        ).scalar_one_or_none()
+        if holder is None or not holder.is_active:
+            return nothing, not_eligible
+
+        refusals: List[str] = []
+
+        async def _may_vote(position: Optional[str]) -> bool:
+            refusal = await self._live_vote_refusal(
+                holder, election, election.organization_id, position
+            )
+            if refusal:
+                refusals.append(refusal)
+            return refusal is None
+
+        item_ids: Optional[List[str]] = None
+        if election.ballot_items:
+            item_ids = [
+                str(item["id"])
+                for item in election.ballot_items
+                if item.get("id")
+                and await _may_vote(item.get("position") or item["id"])
+            ]
+        positions: Optional[List[str]] = None
+        if election.positions:
+            positions = [pos for pos in election.positions if await _may_vote(pos)]
+        if item_ids is None and positions is None and not await _may_vote(None):
+            return nothing, refusals[0]
+        if refusals and not item_ids and not positions:
+            return nothing, refusals[0]
+        return TokenScope(item_ids, positions), None
 
     @staticmethod
     def _hash_voting_token(raw_token: str) -> str:
@@ -11514,24 +11923,19 @@ class ElectionService:
             )
         if quorum_failed:
             # The tally cleared every winner; there is no outcome for the
-            # tie policy to settle (as the results screen says). Closing may
-            # still have drafted a runoff of the race, and the officers need
-            # to know it is there.
-            if runoff_created and not motion:
-                return (
-                    "Tie \u2014 quorum was not met, so no winner is declared; "
-                    "runoff round created"
-                )
+            # tie policy to settle (as the results screen says), and a failed
+            # quorum never leads to a runoff (ELEC2-20).
             return (
                 "Tie \u2014 quorum was not met, so no winner is declared and "
                 "the tie is not resolved"
             )
+        if motion:
+            # The tie policy fills a seat, and a question has none: it fails
+            # whichever policy the election carries (owner decision, ELEC2-40).
+            # The tally declares no winner on it either way.
+            return "Tie \u2014 the motion fails; a tied question does not carry"
         policy = tie_policy or "co_winners"
         if policy == "co_winners":
-            if motion:
-                # Co-winners fill seats; a tied question has none, and the
-                # tally declares no winner on it (see _calculate_candidate_results).
-                return "Tie \u2014 the motion fails; a tied question does not carry"
             return "Tie \u2014 co-winners per the election's tie policy"
         if policy == "runoff":
             if runoff_created:
@@ -11560,17 +11964,14 @@ class ElectionService:
     @staticmethod
     def _motion_verdict(
         pos_result: Any,
-        tie_policy: Optional[str] = None,
         quorum_failed: bool = False,
     ) -> Optional[str]:
         """The verdict line for an Approve/Deny item: passed or failed.
 
         It passed exactly when its Approve row won — the rule the package
         sync applies (``_sync_package_statuses``), so the report and the
-        applicant's status cannot disagree (pitfall #29). A tie with no
-        winner declared is left to the tie line, which names the revote,
-        runoff or chair that will decide it. Under co_winners nothing is
-        left to decide it: a tied question has failed.
+        applicant's status cannot disagree (pitfall #29). A tied question has
+        failed, whatever the election's tie policy (ELEC2-40).
         """
         approve = next(
             (
@@ -11585,12 +11986,10 @@ class ElectionService:
             return None
         if approve is not None and approve.is_winner:
             return "Motion passed"
-        if (
-            pos_result.is_tie
-            and not any(c.is_winner for c in pos_result.candidates)
-            and (quorum_failed or (tie_policy or "co_winners") != "co_winners")
-        ):
-            return None
+        if quorum_failed:
+            # The body never validly decided it, so it neither passed nor
+            # failed (owner decision, ELEC2-41).
+            return "No valid vote (quorum not met)"
         return "Motion failed"
 
     def _build_results_tables(
@@ -11682,7 +12081,6 @@ class ElectionService:
             verdict = (
                 self._motion_verdict(
                     pos_result,
-                    getattr(results, "tie_policy", None),
                     quorum_failed=getattr(results, "quorum_met", None) is False,
                 )
                 if is_motion
@@ -12112,6 +12510,12 @@ class ElectionService:
             return None, error
         election, voting_token = _require_ballot(election, voting_token)
 
+        # Judged under the locks, so a check-in or an attendance change that
+        # committed while this request waited is what decides.
+        scope, scope_error = await self.live_token_scope(election, voting_token)
+        if scope_error:
+            return None, scope_error
+
         # Verify candidate exists and belongs to this election
         candidate_result = await self.db.execute(
             select(Candidate)
@@ -12165,7 +12569,7 @@ class ElectionService:
         # ballot item could vote on any other item's candidate via this
         # single-vote route (R-1).
         eligibility_error = _token_eligibility_error(
-            voting_token, election, effective_position, matching_item
+            scope, election, effective_position, matching_item
         )
         if eligibility_error:
             return None, eligibility_error
@@ -12348,8 +12752,8 @@ class ElectionService:
             )
         )
         election_positions = (
-            voting_token.eligible_positions
-            if voting_token.eligible_positions is not None
+            scope.eligible_positions
+            if scope.eligible_positions is not None
             else (election.positions or [])
         )
         # A mixed election's token can owe votes in BOTH scopes at once —
@@ -12364,8 +12768,8 @@ class ElectionService:
         # eligible_item_ids = unrestricted (every ballot item), mirroring
         # the None handling for eligible_positions above.
         eligible_item_ids = (
-            set(voting_token.eligible_item_ids)
-            if voting_token.eligible_item_ids is not None
+            set(scope.eligible_item_ids)
+            if scope.eligible_item_ids is not None
             else None
         )
         item_position_labels: set = set()
@@ -12479,6 +12883,12 @@ class ElectionService:
         if error:
             return None, error
         election, voting_token = _require_ballot(election, voting_token)
+
+        # Judged under the locks, so a check-in or an attendance change that
+        # committed while this request waited is what decides.
+        scope, scope_error = await self.live_token_scope(election, voting_token)
+        if scope_error:
+            return None, scope_error
 
         # Check if this token has already been used
         if voting_token.used:
@@ -12622,7 +13032,7 @@ class ElectionService:
             # against the token's eligible_positions snapshot — never as an
             # item the token's eligible_item_ids could not list.
             eligibility_error = _token_eligibility_error(
-                voting_token,
+                scope,
                 election,
                 position,
                 None if ballot_item_id in position_item_ids else ballot_item,

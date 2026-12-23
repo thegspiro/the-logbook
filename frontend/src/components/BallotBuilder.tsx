@@ -289,6 +289,11 @@ const SortableBallotCard: React.FC<SortableBallotCardProps> = ({
                 Application
               </span>
             )}
+            {item.withdrawn_at && (
+              <span className="inline-flex items-center rounded-md border border-red-500/30 bg-red-500/10 px-1.5 py-0.5 text-[10px] font-medium text-red-800 dark:text-red-300">
+                Vote called off
+              </span>
+            )}
           </div>
 
           {/* Title. Shares the row only in a card of 42rem or more: in a

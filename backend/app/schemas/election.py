@@ -408,6 +408,14 @@ class BallotItem(BaseModel):
         max_length=MAX_OVERRIDE_REASON_LENGTH,
         description="Why this item's voter rules differ from the defaults",
     )
+    withdrawn_at: Optional[str] = Field(
+        default=None,
+        description=(
+            "When this membership vote was called off because the applicant "
+            "withdrew or was rejected after voting opened. Set by the server; "
+            "ignored on input"
+        ),
+    )
 
     @field_validator("type")
     @classmethod

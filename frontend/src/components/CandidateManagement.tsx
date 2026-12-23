@@ -288,13 +288,17 @@ export const CandidateManagement: React.FC<CandidateManagementProps> = ({
   // ballot record. Spelling variants are consolidated with Merge Write-Ins,
   // which leaves the vote rows untouched.
   const votingStarted = election.status === ElectionStatus.OPEN || (election.total_votes ?? 0) > 0;
+  // The slate is final once voting opens: members may already have voted
+  // without seeing a name added now. The server refuses it too.
+  const canAddCandidate =
+    (election.status === ElectionStatus.DRAFT || election.status === ElectionStatus.NOMINATIONS) && !slateFrozen;
   const isReadOnlyWriteIn = (candidate: Candidate) => votingStarted && candidate.is_write_in;
 
   return (
     <div className="bg-theme-surface rounded-lg p-6 backdrop-blur-xs">
       <div className="mb-4 flex items-center justify-between">
         <h3 className="text-theme-text-primary text-lg font-medium">Candidates ({candidates.length})</h3>
-        {!isClosed && (
+        {canAddCandidate && (
           <button
             type="button"
             onClick={() => {
@@ -317,7 +321,7 @@ export const CandidateManagement: React.FC<CandidateManagementProps> = ({
       )}
 
       {/* Add Candidate Form */}
-      {showAddForm && (
+      {canAddCandidate && showAddForm && (
         <div className="card-secondary mb-6 p-4">
           <h4 className="text-theme-text-primary mb-3 text-sm font-semibold">Add New Candidate</h4>
           <div className="space-y-3">
@@ -483,7 +487,7 @@ export const CandidateManagement: React.FC<CandidateManagementProps> = ({
       {candidates.length === 0 ? (
         <div className="text-theme-text-muted py-8 text-center">
           <p>No candidates yet.</p>
-          {!isClosed && <p className="mt-1 text-sm">Select Add Candidate to add one.</p>}
+          {canAddCandidate && <p className="mt-1 text-sm">Select Add Candidate to add one.</p>}
         </div>
       ) : (
         <div className="space-y-6">

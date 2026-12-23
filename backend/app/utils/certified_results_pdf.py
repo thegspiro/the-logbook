@@ -264,9 +264,12 @@ def _layout(
             ]
         elif position.get("is_tie"):
             policy = data.get("election", {}).get("tie_policy") or "co_winners"
-            tie_heading = "TIE" if policy == "co_winners" else "UNRESOLVED TIE"
-            # Co-winners fill seats; a tied Yes/No question has none, and the
-            # tally declares no winner on it, so it failed.
+            # The tie policy fills a seat; a tied Yes/No question has none, so
+            # it failed whatever the policy (ELEC2-40).
+            is_motion = position.get("vote_type") == "approval"
+            tie_heading = (
+                "TIE" if is_motion or policy == "co_winners" else "UNRESOLVED TIE"
+            )
             if results.get("quorum_met") is False:
                 # Quorum failed: the tally cleared every winner, and there is
                 # no outcome for the tie policy to settle.
@@ -275,7 +278,7 @@ def _layout(
                     "quorum was not met, so no winner is declared and the "
                     "tie is not resolved"
                 )
-            elif policy == "co_winners" and position.get("vote_type") == "approval":
+            elif is_motion:
                 tie_line = "the motion fails; a tied question does not carry"
             else:
                 tie_line = _TIE_POLICY_LABELS.get(policy, policy)

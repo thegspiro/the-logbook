@@ -531,6 +531,14 @@ class TestSingleVoteTokenEnforcesItemEligibility:
         this check the restriction was a no-op (the reintroduced R-1
         bypass)."""
         data = await _setup_two_item_election(db_session)
+        # Item B's voters no longer include this member.
+        await db_session.execute(
+            text(
+                "UPDATE elections SET ballot_items = JSON_SET(ballot_items, "
+                "'$[1].eligible_voter_types', JSON_ARRAY('life')) WHERE id = :id"
+            ),
+            {"id": data["election_id"]},
+        )
         svc = ElectionService(db_session)
         token, raw_token = await svc._generate_voting_token(
             user_id=uuid.UUID(data["user_id"]),

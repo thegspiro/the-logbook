@@ -75,6 +75,24 @@ HELD_SUBMISSION_MESSAGE = (
 _DATE_FORMAT = "%B %d, %Y"
 
 
+# The markers a re-opening releases. "starting" is not one: that application is
+# already active, and only its entry work is owed.
+_PAUSE_HOLDS = (RecruitmentHold.NEW.value, RecruitmentHold.IN_PROGRESS.value)
+
+
+class PauseStateChangedError(ValueError):
+    """The pipeline was paused or re-opened since the caller read it."""
+
+    def __init__(self, paused: bool) -> None:
+        super().__init__(
+            "Someone else paused recruitment while you were on this screen. "
+            "Nothing was changed."
+            if paused
+            else "Someone else re-opened recruitment while you were on this "
+            "screen. Nothing was changed."
+        )
+
+
 def pause_message(pipeline: MembershipPipeline) -> str:
     """The department's message for the public form, or the built-in one."""
     written = (pipeline.recruitment_pause_message or "").strip()
@@ -200,6 +218,7 @@ class RecruitmentPauseService:
         reopens_at: Optional[datetime],
         paused_by: Optional[str],
         retention_days: Optional[int] = None,
+        expect_paused: Optional[bool] = None,
     ) -> Optional[Dict[str, Any]]:
         """Pause recruitment, or change the settings of a pause in force.
 
@@ -207,6 +226,11 @@ class RecruitmentPauseService:
         caller's organization. While paused, the mode, message, re-opening
         date and retention limit can be changed; whether applicants are
         frozen cannot, because un-freezing is what re-opening does.
+
+        ``expect_paused`` is whether the caller's screen showed recruitment as
+        paused. When it no longer matches, :class:`PauseStateChangedError` is
+        raised and nothing changes: saving the settings of a pause another
+        officer has ended would otherwise start a new one.
         """
         if retention_days is not None and not (
             MIN_HOLD_RETENTION_DAYS <= retention_days <= MAX_HOLD_RETENTION_DAYS
@@ -236,6 +260,10 @@ class RecruitmentPauseService:
             return None
         if pipeline.is_template:
             raise ValueError("A template pipeline takes no applications to pause")
+        if expect_paused is not None and expect_paused != bool(
+            pipeline.recruitment_paused
+        ):
+            raise PauseStateChangedError(bool(pipeline.recruitment_paused))
         if reopens_at is not None and reopens_at <= now:
             # A pause whose date has passed waits up to an hour for the
             # scheduled task to re-open it, and its settings screen sends the
@@ -324,7 +352,8 @@ class RecruitmentPauseService:
         between the two leaves an applicant released and un-notified rather
         than notified twice; the pipeline's own next email still reaches
         them. A release that fails is left held, and the hourly task tries
-        it again.
+        it again. One that was released but not started keeps a ``starting``
+        marker, which the hourly task finishes without a second email.
         """
         summary = {"released": 0, "emailed": 0, "failed": 0}
         pipeline = await self.pipelines.get_pipeline(pipeline_id, organization_id)
@@ -336,7 +365,7 @@ class RecruitmentPauseService:
             .where(
                 ProspectiveMember.pipeline_id == pipeline_id,
                 ProspectiveMember.organization_id == organization_id,
-                ProspectiveMember.recruitment_hold.is_not(None),
+                ProspectiveMember.recruitment_hold.in_(_PAUSE_HOLDS),
             )
             .order_by(ProspectiveMember.created_at)
         )
@@ -373,7 +402,8 @@ class RecruitmentPauseService:
         """The hourly pass: re-open pauses whose date has come, then release.
 
         Also releases anything a pipeline that is already open still holds,
-        which is how a release interrupted part-way is finished.
+        which is how a release interrupted part-way is finished, and starts
+        any application that was released but not started.
         """
         now = datetime.now(timezone.utc)
         due = await self.db.execute(
@@ -402,7 +432,7 @@ class RecruitmentPauseService:
             )
             .where(
                 ProspectiveMember.organization_id == organization_id,
-                ProspectiveMember.recruitment_hold.is_not(None),
+                ProspectiveMember.recruitment_hold.in_(_PAUSE_HOLDS),
                 MembershipPipeline.recruitment_paused.is_(False),
             )
             .distinct()
@@ -410,6 +440,9 @@ class RecruitmentPauseService:
         for pipeline_id in [str(row) for row in leftover.scalars().all()]:
             summary = await self.release_held_applicants(pipeline_id, organization_id)
             handled += summary["released"]
+        # After the releases, so one whose own start just failed is tried
+        # again here rather than in an hour.
+        handled += await self.pipelines.finish_starting_applications(organization_id)
         return handled
 
     # ------------------------------------------------------------------
