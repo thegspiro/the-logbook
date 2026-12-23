@@ -119,13 +119,11 @@ class TestInAppFanOut:
         recipients.assert_not_awaited()
         db.add.assert_not_called()
 
-    async def test_creates_one_notification_per_recipient_excluding_author(self):
+    async def test_creates_one_notification_per_recipient(self):
         db = _db()
-        recipients = [_user("u1"), _user("author"), _user("u2")]
         svc = MessageDeliveryService(db)
-        with _patch_recipients(recipients):
+        with _patch_recipients([_user("u1"), _user("u2")]):
             await svc.deliver(_msg(posted_by="author"))
-        # The author is excluded; the other two each get an in-app row.
         assert db.add.call_count == 2
         db.commit.assert_awaited()
         notifications = [call.args[0] for call in db.add.call_args_list]
@@ -137,8 +135,9 @@ class TestInAppFanOut:
     async def test_no_recipients_is_a_noop(self):
         db = _db()
         svc = MessageDeliveryService(db)
-        # Only the author is targeted -> nobody left after excluding them.
-        with _patch_recipients([_user("author")]):
+        # The author alone was targeted, and the audience leaves them out
+        # (MessagingService._targeted_users).
+        with _patch_recipients([]):
             await svc.deliver(_msg(posted_by="author"))
         db.add.assert_not_called()
 

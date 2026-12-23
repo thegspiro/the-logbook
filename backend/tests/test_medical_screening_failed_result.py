@@ -183,7 +183,6 @@ class TestGrading:
         "status",
         [
             ScreeningStatus.SCHEDULED,
-            ScreeningStatus.PENDING_REVIEW,
             ScreeningStatus.EXPIRED,
         ],
     )

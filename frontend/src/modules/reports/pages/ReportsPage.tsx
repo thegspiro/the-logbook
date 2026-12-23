@@ -330,6 +330,18 @@ const ReportExport: React.FC<{
   return <ExportControls reportTitle={title} source={source} disabled={exportData.rows.length === 0} />;
 };
 
+/** The dates a report says it covers, or null when it says neither. */
+const reportedPeriod = (data: ReportData | null): { start: string; end: string } | null => {
+  if (!data) return null;
+  const { period_start: start, period_end: end } = data as { period_start?: string | null; period_end?: string | null };
+  return start || end ? { start: start ?? '', end: end ?? '' } : null;
+};
+
+/** A saved report's filters without the ones that choose its dates. */
+const DATE_FILTERS = new Set(['period', 'start_date', 'end_date', 'year']);
+const narrowingFilters = (filters: Record<string, unknown> | null): Record<string, unknown> | null =>
+  filters && Object.fromEntries(Object.entries(filters).filter(([name]) => !DATE_FILTERS.has(name)));
+
 export const ReportsPage: React.FC = () => {
   const tz = useTimezone();
   const { formatRank } = useRanks();
@@ -342,6 +354,7 @@ export const ReportsPage: React.FC = () => {
     activeReportData,
     activeReportType,
     activeReportLabel,
+    activeReportFilters,
     activeReportExport,
     datePreset,
     startDate,
@@ -416,9 +429,12 @@ export const ReportsPage: React.FC = () => {
 
   // The period the open report was run for, not the picker's current dates. A
   // blank date is omitted from the request and the report runs open-ended, so
-  // there is no previous period of the same length to step back to.
-  const reportStart = activeReportExport?.start_date ?? '';
-  const reportEnd = activeReportExport?.end_date ?? '';
+  // there is no previous period of the same length to step back to. A saved
+  // report's dates are settled on the server when it runs, so its period is the
+  // one the server reports in the result.
+  const reported = activeReportLabel ? reportedPeriod(activeReportData) : null;
+  const reportStart = reported?.start ?? activeReportExport?.start_date ?? '';
+  const reportEnd = reported?.end ?? activeReportExport?.end_date ?? '';
   const comparablePeriodDays = calendarDaysBetween(reportEnd, reportStart);
 
   const handleComparePreviousPeriod = () => {
@@ -429,11 +445,13 @@ export const ReportsPage: React.FC = () => {
     // before the start is already the start day east of UTC.
     const days = comparablePeriodDays;
     const prevEnd = addCalendarDays(reportStart, -1);
+    const filters = narrowingFilters(activeReportFilters);
 
     void generateComparisonReport({
       report_type: activeReportType,
       start_date: addCalendarDays(prevEnd, -days),
       end_date: prevEnd,
+      ...(filters && Object.keys(filters).length > 0 ? { filters } : {}),
     });
   };
 
@@ -738,10 +756,7 @@ export const ReportsPage: React.FC = () => {
                           source={activeReportExport}
                         />
                       </ReportContentBoundary>
-                      {/* Compare button. Not on a saved report's run: the comparison
-                          is built from this page's date picker, not the saved
-                          report's own period, so it compared the wrong span. */}
-                      {activeCard.usesDateRange && !activeReportLabel && !comparisonData && (
+                      {activeCard.usesDateRange && !comparisonData && (
                         <>
                           <button
                             type="button"

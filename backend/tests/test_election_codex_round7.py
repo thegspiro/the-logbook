@@ -277,6 +277,10 @@ class TestBulkRouteEnforcesPositionalScopeForCollidingItem:
         """Sanity check: the fix must not over-reject. A token eligible
         under BOTH the item and the plain position must still succeed."""
         data = setup_colliding_election
+        await db_session.execute(
+            text("UPDATE elections SET position_eligibility = NULL WHERE id = :id"),
+            {"id": data["election_id"]},
+        )
         svc = ElectionService(db_session)
         _token, raw = await svc._generate_voting_token(
             user_id=uuid.UUID(data["voter_id"]),

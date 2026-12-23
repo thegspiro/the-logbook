@@ -222,6 +222,11 @@ cannot be before the start date."). That order used to be accepted and stored
 as typed. _(2026-11-27)_ The server now refuses it too, on create and on edit:
 "A fiscal year's end date cannot be before its start date."
 
+_(2026-12-22)_ Two fiscal years cannot share a day, or its payments would
+count in both years' reports. Creating or editing a year whose dates overlap
+another's is refused with the other year's name and dates. A year may start the
+day after another ends.
+
 ![Fiscal year settings listing fiscal years with status badges](./images/11-02-fiscal-year-settings.png)
 
 ### Adopting and Starting a Fiscal Year
@@ -842,19 +847,11 @@ Select **Add step**. A new step goes to the end of the chain; use the arrow
 buttons beside it to **Move up** or **Move down**, the pencil to **Edit step**
 (then **Save step**), and the trash icon to **Delete step**.
 
-> **Check it yourself (FIN2-34, FIN2-36):** deleting or moving a step renumbers
-> the others one at a time. If that fails part-way, two steps can end up with
-> the same place in the order, and nothing warns you. An **Email** step that
-> shares its place with a step still pending is sent a link that is refused
-> (_"An earlier approval step is still pending"_), and its 7 days are already
-> running. After an error while deleting or moving a step, reload the page and
-> check the steps' order. The owner decided on 2026-12-16 that reordering will
-> become one step that cannot fail part-way, and that steps sharing a place
-> will be refused on save; neither is built yet. _(2026-12-05)_ When the step was deleted and only
-> the renumbering after it failed, the message now says so: _"The step was
-> deleted, but the steps after it could not be renumbered. Check the order
-> below."_ Before, it read _"Could not delete the step."_ even though the step
-> was gone.
+_(2026-12-22)_ Moving a step saves the whole new order at once, and deleting a
+step closes the gap in the same save, so the order cannot be left half changed.
+If someone else added or removed a step meanwhile, the move is refused and
+nothing changes; reload the page and try again. Two steps cannot share a place
+in the order.
 
 What the dialog says about approvers is the rule The Logbook applies:
 
@@ -1218,7 +1215,7 @@ Purchase request numbers are made automatically in the form **PR-YYYY-0001**. YY
 | **Facility**         | No       | If the purchase is for a specific fire station or facility                                           |
 | **Notes**            | No       | Additional notes for approvers                                                                       |
 
-_(2026-12-05)_ A budget line belongs to one fiscal year, so **changing Fiscal Year clears Budget**; choose the line again from the new year's list. Opening a saved request keeps its line. Before, the box read **No budget linked** after a year change but the request was still saved on the old year's line. If you changed the year on a purchase request before then, open it and check its **Budget**.
+_(2026-12-05)_ A budget line belongs to one fiscal year, so **changing Fiscal Year clears Budget**; choose the line again from the new year's list. _(2026-12-22)_ The Logbook also refuses a purchase request, check request or expense line that names another year's budget line, when it is saved and again when it is submitted, and says which year the line belongs to. Opening a saved request keeps its line. Before, the box read **No budget linked** after a year change but the request was still saved on the old year's line. If you changed the year on a purchase request before then, open it and check its **Budget**.
 
 4. The request is saved as a **Draft** on its own as you type, as soon as it has a title, a fiscal year and an amount above zero; the line under the form shows _"Draft saved at …"_. **Save draft** saves the latest entries and opens the request, where you submit it for approval. **Close** leaves the form with the draft kept, and asks first only when what you have entered cannot be saved yet. **Discard draft** withdraws a saved draft. A draft you reopen from the list keeps saving as you edit; once a request is submitted, changes are saved with **Save Changes**.
 
@@ -1259,6 +1256,8 @@ Once approved, officers can progress the request through the fulfillment stages:
 1. Select **Mark as Ordered** when the item has been ordered from the vendor. The date and time are recorded.
 2. Select **Mark as Received** when the item arrives at the department. The date and time are recorded.
 3. Select **Mark as Paid** when payment has been made. At this point, you can optionally enter the **actual amount** paid (if it differs from the estimate). The actual amount is what gets recorded as spent against the budget.
+
+> **Important — more than 10% over goes back for approval** _(2026-12-22)_. If the amount you enter is more than 10% above the approved amount, the request is **not** marked paid. It returns to **Pending Approval** at the new amount, and what was reserved for it is released until it is approved again. For a request approved at $200, up to $220.00 is paid and $220.01 goes back. The request shows what it was first approved for. Once it is approved, select **Mark as Paid** again.
 
 > **Hint:** If the actual amount differs from the estimated amount, the budget adjusts automatically. For example, if $500 was encumbered but the actual payment was $475, only $475 moves to "spent" and the full $500 encumbrance is released (the $25 difference returns to the available balance). Payment can also be recorded directly from the Approved or Ordered status -- the Received step is optional.
 
@@ -1765,17 +1764,9 @@ cover line's transaction list count the cover's share against the cover line,
 and the payments register names both lines. On the grant itself, only the
 grant's share is recorded as spending.
 
-> **Screenshot needed**: `11-42-grant-cover-picker` — at 1280px, as a member
-> who only raises requests, a New Purchase Request charged to a grant line with
-> an amount above what the line has left: the warning _"This request is more
-> than this grant line has left. Add a second account to cover the
-> difference."_ and the **Cover the difference from** box open on its list of
-> budget lines.
+![A member's New Purchase Request charged to a grant line for more than the line has left: the warning asking for a second account, and the Cover the difference from list open on the department's budget lines](./images/11-42-grant-cover-picker.png)
 
-> **Screenshot needed**: `11-44-covered-request-detail` — at 1280px, as the
-> Treasurer, a fully approved covered purchase request's page showing **Paid
-> from grant**, **Covered by** with the line name, _"Approved by the line’s
-> owner"_, and the _"Grant $… · Cover line $…"_ split.
+![An approved purchase request seen by the Treasurer: Paid from grant, and Covered by Equipment & Tools with Approved by the line’s owner and the split between the grant and the cover line](./images/11-44-covered-request-detail.png)
 
 ---
 
@@ -1939,12 +1930,7 @@ A finance manager can also send the claim for a member, for example from a
 certificate the member handed in. That works only while another finance
 manager can check it, because nobody verifies a claim they sent.
 
-> **Screenshot needed**: `11-40-reimbursement-completion-claim` — at 1280px,
-> as the member, an approved reimbursement request's **Completion** section:
-> _"Send the completion claim by …, or the approval lapses."_, a yes-or-no
-> question answered and a date question marked _"Attach proof for this under
-> Files."_, and the _"Before you can send the claim:"_ box listing the missing
-> proof above the disabled **Send completion claim** button.
+![The Completion section of a member's approved reimbursement request: the deadline to send the claim, Did you pass the course? answered Yes, a certification date marked Attach proof for this under Files, and a box listing the missing proof above the disabled Send completion claim button](./images/11-40-reimbursement-completion-claim.png)
 
 ### Getting Paid (members and finance managers)
 
@@ -1987,12 +1973,7 @@ budget year for now.
 > longer be cancelled, so the hold stays there. See [Closing and Locking a Fiscal
 > Year](#closing-and-locking-a-fiscal-year).
 
-> **Screenshot needed**: `11-41-reimbursement-payouts` — at 1280px, as the
-> member, an approved request's **Payouts** section with a two-stage plan:
-> _Enrollment_, 50%, **Once approved**, to the vendor, showing **Being paid**
-> with its check request number, and _Certification_, 50%, **Once completion
-> is verified**, to the member, its completion claim verified, showing **Ready
-> to pay** with the **Claim this payment** button.
+![The Payouts section of a member's approved request: Enrollment, once approved, to the vendor, Being paid by a linked check request, and Certification, once completion is verified, to the member, Ready to pay with a Claim this payment button](./images/11-41-reimbursement-payouts.png)
 
 ### The Completion Deadline
 
@@ -2098,7 +2079,7 @@ The advance's own page (open the check request) shows **Accounting for this adva
 
 The member who owes the advance cannot record their own return. A return entered by mistake can be removed with the bin icon until a QuickBooks export has included it.
 
-> **Check it yourself (FIN2-33):** a return removed while a QuickBooks export is being made still goes into that file, and nothing reverses it. Do not remove returns while someone is running an export; if it happened, check the file and reverse the entry in QuickBooks by hand. The owner decided on 2026-12-16 that removing a return will be refused while an export is running; that is not built yet.
+_(2026-12-22)_ A return cannot be removed while a QuickBooks export is being made, because the file may already include it. Wait for the export to finish, then try again; if the export included the return, it can no longer be removed.
 
 **Finance › Reports › Cash advances** lists every advance not yet fully accounted for, who has it, when it is due and which are overdue, with a CSV.
 
@@ -2187,24 +2168,19 @@ _(2026-11-06)_ Four more fields decide who is billed and what lateness costs:
 
 | Field                   | Description                                                                                                                 |
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| **Grace period (days)** | How long a member may still pay before the late fee is added, counted from the start of the due date. Default 30            |
-| **Late fee**            | Added once to dues still owing when the grace period ends. Blank charges no fee                                             |
+| **Grace period (days)** | How many days after the due date a member may still pay without the late fee. Default 30                                    |
+| **Late fee**            | Added once to dues still owing when the last day of the grace period has ended. Blank charges no fee                        |
 | **Fiscal year**         | Optional. The due date must fall inside it, and dues cannot be generated once the year is closing or locked                 |
 | **Applies to**          | The membership types (the department's membership tiers) billed by **Generate dues**. Tick none to bill every active member |
 
-Dues with nothing paid show as Overdue **on the due date itself**, from the
-start of that day (the department's time zone), not the day after; part-paid
-dues stay Partial. The overdue email can go out that day. The grace period is
-counted from the same moment, so a 30-day grace period ends at the start of
-the 30th day after the due date, and a grace period of 0 adds the late fee on
-the due date. If members may pay through a given day without being late, set
-the due date to the day after it. _(Corrected 2026-11-27: this guide used to
-say "the day after the due date".)_
-
-> **Decided, not yet built (FIN2-6):** the owner decided on 2026-12-16 that
-> dues will become overdue from the **end** of the due day, so members may pay
-> on the due date itself, and the late fee moves a day later too. Until that
-> is built, the rule above is what happens.
+Members may pay **on the due date itself**. Dues with nothing paid show as
+Overdue from **the day after**, once the due day has ended in the department's
+time zone; part-paid dues stay Partial. The overdue email goes out that day or
+later. The grace period counts days after the due date: with 30 days, dues due
+September 1 can be paid through October 1 without the fee, and a grace period
+of 0 adds the fee from the day after the due date. _(2026-12-22)_ Before, dues
+read Overdue from the start of the due date, and the fee came a day earlier.
+If you set due dates a day late to allow for that, set them back.
 
 The late fee is added by a daily check: the member's amount due grows by the
 fee, the dues record notes it, and it is never added twice. Changing the fee
@@ -2252,14 +2228,14 @@ After creating a schedule, you need to generate individual dues records for each
 
 ### Member Dues Statuses
 
-| Status      | Description                                                                                                |
-| ----------- | ---------------------------------------------------------------------------------------------------------- |
-| **Pending** | Payment is expected but not yet received                                                                   |
-| **Paid**    | The full amount has been received                                                                          |
-| **Partial** | Some, but not all, of the amount has been received. The rest is tracked                                    |
-| **Overdue** | The due date has arrived with nothing paid (a daily check moves Pending to Overdue; Partial stays Partial) |
-| **Waived**  | The dues have been waived by an officer (e.g., financial hardship, service credit)                         |
-| **Exempt**  | The member is exempt from this dues schedule (e.g., Life members exempt from annual dues)                  |
+| Status      | Description                                                                                               |
+| ----------- | --------------------------------------------------------------------------------------------------------- |
+| **Pending** | Payment is expected but not yet received                                                                  |
+| **Paid**    | The full amount has been received                                                                         |
+| **Partial** | Some, but not all, of the amount has been received. The rest is tracked                                   |
+| **Overdue** | The due date has passed with nothing paid (a daily check moves Pending to Overdue; Partial stays Partial) |
+| **Waived**  | The dues have been waived by an officer (e.g., financial hardship, service credit)                        |
+| **Exempt**  | The member is exempt from this dues schedule (e.g., Life members exempt from annual dues)                 |
 
 _(2026-10-19)_ The **overdue dues** number on the dashboard's finance tile uses
 the same rule as this page: Overdue records, plus Pending records past their due
@@ -2973,7 +2949,7 @@ At the June board meeting the board adopts FY 2027, and the Treasurer clicks **R
 
 1. The Treasurer monitors the dues collection on **Finance > Dues**, filtering by the annual dues schedule.
 2. As members pay, the Treasurer records each payment with the amount, payment method (cash, check, online), and transaction reference.
-3. On August 1, the due date, unpaid dues turn **Overdue**. The Treasurer contacts those members.
+3. On August 2, the day after the due date, unpaid dues turn **Overdue**. The Treasurer contacts those members.
 4. For a member experiencing financial hardship, the Treasurer clicks **Waive** and enters "Financial hardship - board approved" as the reason.
 
 ### Phase 4: Monitoring (Throughout the Year)
@@ -3006,7 +2982,7 @@ The Treasurer regularly:
 | "I submitted a request but no one received the approval notification" | Only **Email** approver steps send anything. Position, Permission and Specific member steps notify nobody — the request appears on **Finance > Approvals** for the approvers the step names. If the department expects an email, use an Email step, and check that email sending is set up.                                                                     |
 | "Insufficient available budget"                                       | The approval, payment or check would take the budget's spent plus encumbered past its amount budgeted, and the cap has no override. Raise the budget amount, or cancel or deny other requests against it.                                                                                                                                                       |
 | "Cannot edit my purchase request"                                     | Purchase requests can only be edited in **Draft** or **Submitted** status. Once in Pending Approval or later, they cannot be modified. Cancel and re-create if changes are needed.                                                                                                                                                                              |
-| "Dues show as Overdue immediately"                                    | Check the schedule's **due date**. Dues with nothing paid turn Overdue on the due date itself; the **Grace period (days)** only delays the late fee. If the due date had passed when you generated them, edit the schedule's due date before generating.                                                                                                        |
+| "Dues show as Overdue immediately"                                    | Check the schedule's **due date**. Dues with nothing paid turn Overdue the day after the due date; the **Grace period (days)** only delays the late fee. If the due date had passed when you generated them, edit the schedule's due date before generating.                                                                                                    |
 | "QuickBooks export is missing some transactions"                      | The export only includes Purchase Requests with Paid status, Check Requests with Issued status, and Expense Reports with Paid status within the selected date range. Verify the transactions have reached the correct terminal status. Also check that account mappings are configured for all categories.                                                      |
 | "Approval chain not matching the expected chain"                      | The most specific match wins -- see [Chain Resolution](#chain-resolution-specificity) for the scoring rules. Start a request with that amount and budget line and read **Who will approve this** on its form; nothing is sent until it is submitted.                                                                                                            |
 | "Cannot void an issued check"                                         | Voiding is only permitted for checks with **Issued** status. If the check has already been voided, it cannot be voided again. A cash advance with an expense report or a returned-cash entry recorded against it cannot be voided either.                                                                                                                       |

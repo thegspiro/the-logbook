@@ -21,10 +21,14 @@ draft, filtered out, moved past the window — is deleted from the calendar. An
 event that ages out of the past end of the window is left in the calendar and
 simply forgotten, so subscribers keep their history.
 
-A push or delete that fails is retried after 5, 10, 20, 40 and 80 minutes and
-then left as failed until the event changes. While any event to publish is
-left that way, every pass is recorded as a failure, so the integration's
-health does not read healthy over events that are not in the calendar. A rate
+A push or delete that fails is retried after 5, 10, 20, 40, 80, 160 and 320
+minutes and then every 6 hours for as long as it is wanted (owner decision,
+INT2-13): an outage charges its failures to whichever events come first, so a
+limit on attempts would leave the soonest events out of the calendar for good.
+Retry Sync and a reconnect to the same calendar try every failed one at the
+next pass. While any is still waiting to be published or removed, every pass is
+recorded as a failure, so the integration's health does not read healthy over a
+calendar that is wrong (INT2-14). A rate
 limit, a provider outage or a revoked grant ends the integration's pass at
 once; a revoked grant also marks the integration as needing to be
 reconnected, so the task stops trying until an administrator does.
@@ -45,7 +49,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
 
 from loguru import logger
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import load_only
 
@@ -91,9 +95,9 @@ MAX_DAYS_AHEAD = 730
 # of tripping the provider's rate limit in one burst.
 MAX_OPS_PER_PASS = 200
 
-# Wait before retry n (1-based). A failure after the last one leaves the row
-# failed until the event changes.
-RETRY_DELAYS = tuple(timedelta(minutes=m) for m in (5, 10, 20, 40, 80))
+# Wait before retry n (1-based); every later retry waits MAX_RETRY_DELAY.
+RETRY_DELAYS = tuple(timedelta(minutes=m) for m in (5, 10, 20, 40, 80, 160, 320))
+MAX_RETRY_DELAY = timedelta(hours=6)
 
 # A rate limit with no Retry-After pauses the integration this long; a longer
 # Retry-After is honoured up to the cap, so a bad header cannot stall it for
@@ -150,11 +154,6 @@ class _Pass:
     ops: int = 0
     stop_error: Optional[str] = None
     first_failure: Optional[str] = None
-    # Events whose retries are spent: not in the calendar, and not tried
-    # again until the event changes. A spent delete is not counted: its
-    # event is gone, so nothing would ever clear the verdict but a
-    # reconnect, and that trade-off is the owner's (see the app review).
-    stranded: int = 0
     # What the pass will write to the integration row at the end, not as it
     # goes: see _write_back.
     pause_until: Optional[datetime] = None
@@ -439,14 +438,31 @@ def _record_failure(
     mapping.content_hash = intended_hash
     mapping.attempt_count = (mapping.attempt_count or 0) + 1
     mapping.last_error = message
-    if mapping.attempt_count <= len(RETRY_DELAYS):
-        mapping.next_attempt_at = now + RETRY_DELAYS[mapping.attempt_count - 1]
-        mapping.status = (
-            CALENDAR_SYNC_PENDING_DELETE if deleting else CALENDAR_SYNC_FAILED
+    delay = (
+        RETRY_DELAYS[mapping.attempt_count - 1]
+        if mapping.attempt_count <= len(RETRY_DELAYS)
+        else MAX_RETRY_DELAY
+    )
+    mapping.next_attempt_at = now + delay
+    mapping.status = CALENDAR_SYNC_PENDING_DELETE if deleting else CALENDAR_SYNC_FAILED
+
+
+async def retry_failed_now(db: AsyncSession, integration: Integration) -> None:
+    """Make every failed event of an integration due at its next pass.
+
+    For an administrator's Retry Sync and for a reconnect: both mean whatever
+    was wrong may have been put right, so the backoff earned before then no
+    longer says anything. The caller commits.
+    """
+    await db.execute(
+        update(CalendarSyncMapping)
+        .where(
+            CalendarSyncMapping.organization_id == str(integration.organization_id),
+            CalendarSyncMapping.integration_id == str(integration.id),
+            CalendarSyncMapping.status != CALENDAR_SYNC_SYNCED,
         )
-    else:
-        mapping.next_attempt_at = None
-        mapping.status = CALENDAR_SYNC_FAILED
+        .values(attempt_count=0, next_attempt_at=None)
+    )
 
 
 def _due(
@@ -454,8 +470,7 @@ def _due(
 ) -> Optional[bool]:
     """Whether to act on ``mapping`` this pass.
 
-    True: act now. False: waiting for a retry. None: nothing to do — already
-    in sync, or retries are spent for this exact intent.
+    True: act now. False: waiting for a retry. None: already in sync.
     """
     if intended_hash is not None and mapping.status == CALENDAR_SYNC_SYNCED:
         if mapping.content_hash == intended_hash:
@@ -467,7 +482,7 @@ def _due(
         mapping.next_attempt_at = None
         return True
     if mapping.next_attempt_at is None:
-        return None if mapping.status == CALENDAR_SYNC_FAILED else True
+        return True
     return _aware(mapping.next_attempt_at) <= now
 
 
@@ -643,10 +658,10 @@ async def reconcile_integration(
             f"{counts['failed']} event(s) could not be published and will be "
             f"retried. First error: {state.first_failure}"
         )
-    elif state.stranded:
+    elif counts["waiting"]:
         success, error = False, (
-            f"{state.stranded} event(s) could not be published after repeated "
-            "attempts and will be tried again when they change."
+            f"{counts['waiting']} event(s) are out of date in the calendar after "
+            "failed attempts and will be retried."
         )
     else:
         success, error = True, None
@@ -737,10 +752,7 @@ async def _push_one(
     if mapping is not None:
         due = _due(mapping, digest, now)
         if due is None:
-            if mapping.status == CALENDAR_SYNC_SYNCED:
-                state.counts["unchanged"] += 1
-            elif mapping.status == CALENDAR_SYNC_FAILED:
-                state.stranded += 1
+            state.counts["unchanged"] += 1
             return
         if not due:
             state.counts["waiting"] += 1

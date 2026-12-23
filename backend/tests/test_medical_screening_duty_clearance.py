@@ -35,7 +35,7 @@ from app.schemas.medical_screening import (
 )
 from app.services.medical_screening_service import (
     MedicalScreeningService,
-    deciding_records,
+    current_result,
 )
 from app.services.organization_service import OrganizationService
 from app.services.screening_member_view import get_member_view, set_member_view
@@ -132,7 +132,7 @@ async def _passed(
     await db.flush()
     # created_at is a server default. MariaDB returns it from the INSERT;
     # MySQL 8 has no RETURNING, so it stays expired, and the synchronous
-    # deciding_records() reading it would attempt IO outside the event loop.
+    # current_result() reading it would attempt IO outside the event loop.
     await db.refresh(record)
     return record
 
@@ -338,13 +338,13 @@ class TestDutyClearance:
             db_session, org, member, physical, _today() + timedelta(days=7)
         )
 
-        today = deciding_records([current, upcoming], as_of=_today())
-        next_week = deciding_records(
-            [current, upcoming], as_of=_today() + timedelta(days=7)
+        today = current_result([current, upcoming], physical, _today())
+        next_week = current_result(
+            [current, upcoming], physical, _today() + timedelta(days=7)
         )
 
-        assert [r.id for r in today.values()] == [current.id]
-        assert [r.id for r in next_week.values()] == [upcoming.id]
+        assert today.record is current
+        assert next_week.record is upcoming
 
     async def test_a_duty_requirement_for_another_position_does_not_apply(
         self, db_session

@@ -287,7 +287,7 @@ describe('ApparatusInventoryPage', () => {
     await user.click(screen.getByRole('button', { name: 'Report used' }));
 
     await waitFor(() => {
-      expect(mockReportItemUsed).toHaveBeenCalledWith('ti-1', 'used two on a call');
+      expect(mockReportItemUsed).toHaveBeenCalledWith('ti-1', 'used two on a call', undefined, 'app-1');
     });
     // Reloaded so the row shows the report that was just filed.
     expect(mockGetApparatusInventory).toHaveBeenCalledTimes(2);
@@ -312,7 +312,7 @@ describe('ApparatusInventoryPage', () => {
 
     await user.click(screen.getByRole('button', { name: /Undo/ }));
     await waitFor(() => {
-      expect(mockClearItemRestock).toHaveBeenCalledWith('ti-1');
+      expect(mockClearItemRestock).toHaveBeenCalledWith('ti-1', 'app-1');
     });
   });
 
@@ -336,7 +336,7 @@ describe('ApparatusInventoryPage', () => {
     await waitFor(() => {
       // An uncounted bracket takes one unit — the default that covers
       // everything that is not a multi-unit position.
-      expect(mockSwapItemLot).toHaveBeenCalledWith('ti-1', 'lot-1', 1);
+      expect(mockSwapItemLot).toHaveBeenCalledWith('ti-1', 'lot-1', 1, undefined, 'app-1');
     });
   });
 
@@ -364,7 +364,7 @@ describe('ApparatusInventoryPage', () => {
 
     // Down is consumption, so it files the report as well as moving the count.
     await waitFor(() => {
-      expect(mockReportItemUsed).toHaveBeenCalledWith('ti-1', undefined, 1);
+      expect(mockReportItemUsed).toHaveBeenCalledWith('ti-1', undefined, 1, 'app-1');
     });
     expect(mockSetItemQuantity).not.toHaveBeenCalled();
   });
@@ -381,7 +381,7 @@ describe('ApparatusInventoryPage', () => {
 
     // Up is a recount, not a consumption — it must not file a report.
     await waitFor(() => {
-      expect(mockSetItemQuantity).toHaveBeenCalledWith('ti-1', 3);
+      expect(mockSetItemQuantity).toHaveBeenCalledWith('ti-1', 3, 'app-1');
     });
     expect(mockReportItemUsed).not.toHaveBeenCalled();
   });
@@ -432,7 +432,7 @@ describe('ApparatusInventoryPage', () => {
 
     await user.click(screen.getByRole('button', { name: /Swap in/ }));
     await waitFor(() => {
-      expect(mockSwapItemLot).toHaveBeenCalledWith('ti-1', 'lot-1', 3);
+      expect(mockSwapItemLot).toHaveBeenCalledWith('ti-1', 'lot-1', 3, undefined, 'app-1');
     });
   });
 
@@ -485,7 +485,7 @@ describe('ApparatusInventoryPage', () => {
     await user.click(screen.getByRole('button', { name: /2 lots/ }));
     expect(await screen.findByText('LOT-A')).toBeInTheDocument();
     expect(screen.getByText('LOT-B')).toBeInTheDocument();
-    expect(mockGetItemDeployedLots).toHaveBeenCalledWith('ti-1');
+    expect(mockGetItemDeployedLots).toHaveBeenCalledWith('ti-1', 'app-1');
   });
 
   it('takes a lot off the truck entirely', async () => {
@@ -518,7 +518,7 @@ describe('ApparatusInventoryPage', () => {
     // Zero is removal: a lot counted to nothing must stop contributing its
     // date to the position's soonest-expiry reading.
     await waitFor(() => {
-      expect(mockUpdateDeployedLot).toHaveBeenCalledWith('ti-1', 'dl-1', { quantity: 0 });
+      expect(mockUpdateDeployedLot).toHaveBeenCalledWith('ti-1', 'dl-1', { quantity: 0 }, 'app-1');
     });
   });
 
@@ -557,10 +557,15 @@ describe('ApparatusInventoryPage', () => {
     // the payload so a submit-only member's correction is not rejected by
     // the metadata-change permission gate.
     await waitFor(() => {
-      expect(mockUpdateDeployedLot).toHaveBeenCalledWith('ti-1', 'dl-1', {
-        quantity: 1,
-        expirationDate: '2028-03-31',
-      });
+      expect(mockUpdateDeployedLot).toHaveBeenCalledWith(
+        'ti-1',
+        'dl-1',
+        {
+          quantity: 1,
+          expirationDate: '2028-03-31',
+        },
+        'app-1'
+      );
     });
   });
 

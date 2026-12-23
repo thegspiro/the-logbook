@@ -10,7 +10,7 @@ email itself carries counts, never member rows.
 """
 
 import uuid
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from types import SimpleNamespace
 
 import pytest
@@ -56,7 +56,7 @@ class TestScheduleRules:
             ("previous_quarter", (date(2026, 7, 1), date(2026, 9, 30))),
             ("year_to_date", (date(2026, 1, 1), TODAY)),
             ("previous_year", (date(2025, 1, 1), date(2025, 12, 31))),
-            ("last_30_days", (TODAY - timedelta(days=30), TODAY)),
+            ("last_30_days", (TODAY - timedelta(days=29), TODAY)),
             (None, (None, None)),
         ],
     )
@@ -118,6 +118,8 @@ class _Mailer:
         self.sends: list[dict] = []
         self.enabled = True
         self.accepting = True
+        self.refusing: set[str] = set()
+        self.attempts = 0
 
     def factory(self, organization=None):
         mailer = self
@@ -128,6 +130,11 @@ class _Mailer:
                 return mailer.enabled
 
             async def send_email(self, to_emails, subject, html_body, **kwargs):
+                accepted = kwargs["results_out"]
+                accepted[:] = [
+                    mailer.accepting and to not in mailer.refusing for to in to_emails
+                ]
+                mailer.attempts += 1
                 if not mailer.accepting:
                     return 0, len(to_emails)
                 mailer.sends.append(
@@ -136,6 +143,7 @@ class _Mailer:
                         "subject": subject,
                         "html": html_body,
                         "text": kwargs.get("text_body") or "",
+                        "copies": kwargs["apply_template_copies"],
                     }
                 )
                 return len(to_emails), 0
@@ -254,6 +262,11 @@ def today(monkeypatch):
     return TODAY
 
 
+async def _an_hour_passes(db, saved) -> None:
+    saved.next_retry_at = datetime.now(timezone.utc) - timedelta(minutes=1)
+    await db.flush()
+
+
 @pytest.mark.integration
 class TestTheSender:
     async def test_a_due_report_is_summarised_once(
@@ -350,7 +363,7 @@ class TestTheSender:
 
 @pytest.mark.integration
 class TestARunThatFails:
-    async def test_a_send_the_provider_refuses_is_tried_again_next_run(
+    async def test_a_send_the_provider_refuses_is_retried_within_the_day(
         self, db_session, mailer, fake_report, today
     ):
         dept = await _dept(db_session)
@@ -358,13 +371,58 @@ class TestARunThatFails:
 
         mailer.accepting = False
         assert await schedule.send_due_saved_reports(db_session, dept.org) == 0
-        assert saved.next_run_date == TODAY
+        # The daily run is done with it; the hourly retry has it from here.
+        assert saved.next_run_date == TODAY + timedelta(days=1)
         assert saved.last_run_at is None
+        assert await schedule.retry_failed_saved_reports(db_session, dept.org) == 0
 
         mailer.accepting = True
-        assert await schedule.send_due_saved_reports(db_session, dept.org) == 1
-        assert saved.next_run_date == TODAY + timedelta(days=1)
+        await _an_hour_passes(db_session, saved)
+        assert await schedule.retry_failed_saved_reports(db_session, dept.org) == 1
         assert saved.last_run_at is not None
+        assert saved.next_retry_at is None
+
+    async def test_only_the_recipients_who_missed_it_are_sent_it_again(
+        self, db_session, mailer, fake_report, today
+    ):
+        dept = await _dept(db_session)
+        saved = await _saved(
+            db_session,
+            dept,
+            email_recipients=[dept.colleague.email, dept.owner.email],
+        )
+        mailer.refusing = {dept.owner.email}
+        assert await schedule.send_due_saved_reports(db_session, dept.org) == 1
+        assert saved.retry_recipients == [dept.owner.email]
+
+        mailer.refusing = set()
+        await _an_hour_passes(db_session, saved)
+        assert await schedule.retry_failed_saved_reports(db_session, dept.org) == 1
+
+        assert [s["to"] for s in mailer.sends] == [
+            [dept.colleague.email, dept.owner.email],
+            [dept.owner.email],
+        ]
+        # The template's own copies went with the first send.
+        assert [s["copies"] for s in mailer.sends] == [True, False]
+        assert saved.next_run_date == TODAY + timedelta(days=1)
+
+    async def test_three_retries_and_then_it_waits_for_the_next_run(
+        self, db_session, mailer, fake_report, today
+    ):
+        dept = await _dept(db_session)
+        saved = await _saved(db_session, dept)
+        mailer.accepting = False
+        await schedule.send_due_saved_reports(db_session, dept.org)
+
+        for _ in range(5):
+            if saved.next_retry_at is not None:
+                await _an_hour_passes(db_session, saved)
+            await schedule.retry_failed_saved_reports(db_session, dept.org)
+
+        assert mailer.attempts == 4
+        assert saved.next_retry_at is None
+        assert saved.retry_recipients is None
 
     async def test_disabled_email_does_not_generate_or_advance(
         self, db_session, mailer, fake_report, today

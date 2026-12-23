@@ -115,6 +115,7 @@ describe('NotificationsPage rules', () => {
       'training_expiry',
       'suggestion_submitted',
       'equipment_request_update',
+      'inventory_request_submitted',
       'medical_screening_expiry',
       'medical_clearance_digest',
     ]);
@@ -127,6 +128,17 @@ describe('NotificationsPage rules', () => {
 
     await user.selectOptions(screen.getByLabelText(/trigger event/i), 'medical_screening_expiry');
     expect(await screen.findByText(/before one of their medical screenings falls due/i)).toBeInTheDocument();
+  });
+
+  it('describes the new inventory request rule', async () => {
+    const user = userEvent.setup();
+    renderRules([]);
+    await openCreateModal(user);
+
+    await user.selectOptions(screen.getByLabelText(/trigger event/i), 'inventory_request_submitted');
+    expect(
+      await screen.findByText(/when a member asks for gear or says they are bringing some back/i)
+    ).toBeInTheDocument();
   });
 
   it('describes the medical clearance digest rule', async () => {

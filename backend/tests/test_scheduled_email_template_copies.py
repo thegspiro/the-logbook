@@ -56,6 +56,7 @@ async def _send(template_type):
     db = MagicMock()
     db.execute = AsyncMock(
         side_effect=[
+            MagicMock(),  # closing any send an earlier run left half done
             rows,
             _result(scalar_one_or_none=ScheduledEmailStatus.PENDING),
         ]

@@ -160,6 +160,15 @@ class AdminHoursEntry(Base):
 
     # Details
     description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    # What the system did to this session (closed at the limit, ended by an
+    # officer). Apart from ``description``, which the member can edit, so the
+    # reviewer always sees it (owner decision AH2-2, 2026-12-16).
+    system_note: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    # The member changed the times of a session they did not type in by hand,
+    # so its times are no longer the ones the clock recorded (AH2-2).
+    times_changed_by_member: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="0"
+    )
     entry_method: Mapped[AdminHoursEntryMethod] = mapped_column(
         SQLEnum(
             AdminHoursEntryMethod,

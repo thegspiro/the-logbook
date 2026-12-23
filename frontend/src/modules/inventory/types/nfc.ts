@@ -195,6 +195,8 @@ export interface InventoryNfcAuditTap {
 export interface InventoryNfcAuditCreate {
   storage_area_id: string;
   tapped: InventoryNfcAuditTap[];
+  /** Repeated if this audit is sent again, so it is saved once. */
+  client_submission_id?: string | undefined;
 }
 
 export interface InventoryNfcAuditLine {

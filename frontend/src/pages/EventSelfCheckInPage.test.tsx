@@ -35,6 +35,19 @@ vi.mock('react-router', async () => {
 describe('EventSelfCheckInPage', () => {
   const { eventService } = apiModule;
 
+  it('tells a member still checked in after the event that there is nothing to do', async () => {
+    vi.mocked(eventService.getQRCheckInData).mockResolvedValue({
+      ...mockQRCheckInData,
+      user_checked_in_at: '2026-01-25T18:15:00Z',
+      user_checked_out_at: null,
+      has_ended: true,
+    });
+    renderWithRouter(<EventSelfCheckInPage />);
+
+    expect(await screen.findByText(/This event has ended, so there is no need to check out/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Check Out of This Event' })).not.toBeInTheDocument();
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
     mockParamsValue = { id: '1' };

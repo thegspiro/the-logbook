@@ -76,4 +76,41 @@ describe('MyShiftEvaluationsList', () => {
       '/scheduling/shift-evaluations/print?id=ev-1'
     );
   });
+
+  it('shows each change made since it was submitted, with its author', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(
+      <MyShiftEvaluationsList
+        evaluations={[
+          {
+            ...evaluation,
+            changes: [
+              {
+                changed_at: '2026-10-25T09:00:00Z',
+                changed_by_name: 'Tess Moran',
+                differences: [
+                  { label: 'Radio & Report Communication', before: '3', after: '2' },
+                  { label: 'Preceptor Comments', before: '', after: 'Good rapport with patients.' },
+                ],
+              },
+            ],
+          },
+        ]}
+      />
+    );
+    await user.click(screen.getByRole('button', { name: /EMT Shift Evaluation/ }));
+
+    expect(screen.getByRole('heading', { name: 'Changes since it was submitted' })).toBeInTheDocument();
+    expect(screen.getByText(/^Tess Moran, /)).toBeInTheDocument();
+    expect(screen.getByText('Radio & Report Communication: 3 changed to 2')).toBeInTheDocument();
+    expect(screen.getByText('Preceptor Comments: blank changed to Good rapport with patients.')).toBeInTheDocument();
+  });
+
+  it('says nothing about changes when there are none', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<MyShiftEvaluationsList evaluations={[{ ...evaluation, changes: [] }]} />);
+    await user.click(screen.getByRole('button', { name: /EMT Shift Evaluation/ }));
+
+    expect(screen.queryByText('Changes since it was submitted')).not.toBeInTheDocument();
+  });
 });

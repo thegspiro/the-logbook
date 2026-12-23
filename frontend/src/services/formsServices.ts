@@ -92,7 +92,21 @@ export const formsService = {
   },
 
   async submitForm(formId: string, data: Record<string, unknown>): Promise<FormSubmission> {
-    const response = await api.post<FormSubmission>(`/forms/${formId}/submit`, { data });
+    const response = await api.post<FormSubmission>(
+      `/forms/${formId}/submit`,
+      { data },
+      // An answer can be a 10 MB file, scanned before the reply.
+      { timeout: 0 }
+    );
+    return response.data;
+  },
+
+  /** The file or signature given as one answer. */
+  async getSubmissionFile(formId: string, submissionId: string, fieldId: string): Promise<Blob> {
+    const response = await api.get<Blob>(`/forms/${formId}/submissions/${submissionId}/files/${fieldId}`, {
+      responseType: 'blob',
+      timeout: 0,
+    });
     return response.data;
   },
 
@@ -111,8 +125,16 @@ export const formsService = {
     await api.delete(`/forms/${formId}/submissions/${submissionId}`);
   },
 
-  async reprocessSubmission(formId: string, submissionId: string): Promise<FormSubmission> {
-    const response = await api.post<FormSubmission>(`/forms/${formId}/submissions/${submissionId}/reprocess`);
+  async reprocessSubmission(
+    formId: string,
+    submissionId: string,
+    options?: { overridePhaseGate?: boolean }
+  ): Promise<FormSubmission> {
+    const response = await api.post<FormSubmission>(
+      `/forms/${formId}/submissions/${submissionId}/reprocess`,
+      undefined,
+      { params: options?.overridePhaseGate ? { override_phase_gate: true } : undefined }
+    );
     return response.data;
   },
 

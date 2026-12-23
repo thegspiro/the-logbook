@@ -57,6 +57,18 @@ import { seatLabels } from './apparatus-crew/seatLabels';
 const FUTURE_START = new Date(Date.now() + 5 * 86_400_000).toISOString();
 const FUTURE_END = new Date(Date.now() + 5 * 86_400_000 + 3 * 3_600_000).toISOString();
 
+/** The server's refusal for a member who crews another night then (AP2-23). */
+const overlap = () =>
+  new AxiosError('Conflict', 'ERR_BAD_REQUEST', undefined, undefined, {
+    status: 409,
+    data: {
+      detail: {
+        code: 'seat_overlap',
+        message: 'This member is already on the crew for Parade at the same time.',
+      },
+    },
+  } as AxiosResponse);
+
 const board = (overrides: Partial<CrewBoard> = {}): CrewBoard => ({
   event_id: 'night-1',
   title: 'Santamobile 2026',
@@ -478,7 +490,38 @@ describe('EventApparatusCrewCard', () => {
 
       await user.click(screen.getByRole('button', { name: 'Approve B. Lee for Santa' }));
 
-      expect(mockApprove).toHaveBeenCalledWith('night-1', 'req-2');
+      expect(mockApprove).toHaveBeenCalledWith('night-1', 'req-2', false);
+    });
+
+    it('asks before seating someone who crews another night at the same time', async () => {
+      mockGetBoard.mockResolvedValue(withRequests(REQUESTS, { can_manage: true }));
+      mockApprove
+        .mockRejectedValueOnce(overlap())
+        .mockResolvedValueOnce(board({ can_manage: true, require_signup_approval: true }));
+      const user = userEvent.setup();
+      renderWithRouter(<EventApparatusCrewCard eventId="night-1" timezone="America/New_York" />);
+
+      await user.click(await screen.findByRole('button', { name: 'Approve B. Lee for Santa' }));
+      expect(await screen.findByText(/already on the crew for Parade at the same time/)).toBeInTheDocument();
+      expect(mockApprove).toHaveBeenCalledTimes(1);
+      await user.click(screen.getByRole('button', { name: 'Assign anyway' }));
+
+      await waitFor(() => expect(mockApprove).toHaveBeenLastCalledWith('night-1', 'req-2', true));
+      await waitFor(() => expect(screen.queryByText('B. Lee')).not.toBeInTheDocument());
+    });
+
+    it('leaves the request waiting when the coordinator chooses someone else', async () => {
+      mockGetBoard.mockResolvedValue(withRequests(REQUESTS, { can_manage: true }));
+      mockApprove.mockRejectedValueOnce(overlap());
+      const user = userEvent.setup();
+      renderWithRouter(<EventApparatusCrewCard eventId="night-1" timezone="America/New_York" />);
+
+      await user.click(await screen.findByRole('button', { name: 'Approve B. Lee for Santa' }));
+      await user.click(await screen.findByRole('button', { name: 'Choose someone else' }));
+
+      await waitFor(() => expect(screen.queryByRole('button', { name: 'Assign anyway' })).not.toBeInTheDocument());
+      expect(mockApprove).toHaveBeenCalledTimes(1);
+      expect(screen.getByText('B. Lee')).toBeInTheDocument();
     });
 
     it('declines with the coordinator’s note', async () => {
@@ -512,6 +555,53 @@ describe('EventApparatusCrewCard', () => {
 
       await screen.findByText('Sign-ups need approval');
       expect(screen.queryByText(/requests? waiting/)).not.toBeInTheDocument();
+    });
+  });
+
+  describe('taking and leaving a seat closes when the night starts', () => {
+    const started = () => new Date(Date.now() - 600_000).toISOString();
+    const mine = (overrides: Partial<CrewBoard> = {}): CrewBoard => {
+      const base = board({ my_seat_id: 'seat-santa', ...overrides });
+      const unit = nth(base.units, 0);
+      return {
+        ...base,
+        units: [
+          {
+            ...unit,
+            seats: unit.seats.map((s) =>
+              s.id === 'seat-santa' ? { ...s, user_id: 'u-me', user_name: 'Me', is_me: true } : s
+            ),
+          },
+        ],
+      };
+    };
+
+    it('offers neither to a member on a started night', async () => {
+      mockGetBoard.mockResolvedValue(board({ start_datetime: started() }));
+      const { unmount } = renderWithRouter(<EventApparatusCrewCard eventId="night-1" timezone="America/New_York" />);
+      await screen.findByText('J. Ramirez');
+      expect(screen.queryByRole('button', { name: /Sign myself up|Sign me up/ })).not.toBeInTheDocument();
+      unmount();
+
+      mockGetBoard.mockResolvedValue(mine({ start_datetime: started(), can_manage: false }));
+      renderWithRouter(<EventApparatusCrewCard eventId="night-1" timezone="America/New_York" />);
+      await screen.findByText('J. Ramirez');
+      expect(screen.queryByRole('button', { name: /Give up my spot as/ })).not.toBeInTheDocument();
+    });
+
+    it('lets a member leave before it starts and tells the page', async () => {
+      mockGetBoard.mockResolvedValue(mine());
+      mockRelease.mockResolvedValue(board());
+      const onMySeatChange = vi.fn();
+      const user = userEvent.setup();
+      renderWithRouter(
+        <EventApparatusCrewCard eventId="night-1" timezone="America/New_York" onMySeatChange={onMySeatChange} />
+      );
+
+      await user.click(nth(await screen.findAllByRole('button', { name: /Give up my spot as/ }), 0));
+      await user.click(await screen.findByRole('button', { name: 'Give up my spot' }));
+
+      await waitFor(() => expect(onMySeatChange).toHaveBeenCalledTimes(1));
     });
   });
 
