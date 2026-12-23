@@ -103,8 +103,7 @@ describe('EventCheckInMonitoringPage early check-ins', () => {
     );
     renderWithRouter(<EventCheckInMonitoringPage />);
 
-    // The event's name is both the trail's parent crumb and the body's title.
-    await screen.findAllByText('Monthly Drill');
+    await screen.findByText('Monthly Drill');
     expect(screen.queryByText(/checked in before the event started/i)).not.toBeInTheDocument();
   });
 
@@ -177,5 +176,18 @@ describe('EventCheckInMonitoringPage recent check-ins', () => {
 
     expect(await screen.findByText('Going')).toBeInTheDocument();
     expect(screen.queryByText('going')).not.toBeInTheDocument();
+  });
+});
+
+describe('EventCheckInMonitoringPage header', () => {
+  it('keeps the trail the length it loaded with, so a long event name cannot wrap it', async () => {
+    mockGetCheckInMonitoring.mockResolvedValue(
+      stats({ event_name: 'Community Open House and Fire Prevention Week Family Day' })
+    );
+    renderWithRouter(<EventCheckInMonitoringPage />);
+
+    // The name appears once, under the title, and not in the trail.
+    expect(await screen.findByText('Community Open House and Fire Prevention Week Family Day')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Event' })).toHaveAttribute('href', expect.stringContaining('/events/'));
   });
 });

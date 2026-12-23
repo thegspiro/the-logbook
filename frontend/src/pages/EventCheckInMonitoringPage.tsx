@@ -144,11 +144,12 @@ const EventCheckInMonitoringPage: React.FC = () => {
     return `${diffDays} days ago`;
   };
 
-  // This page never loads the event itself — `stats` carries its name — so
-  // until they arrive, or when they cannot, the middle crumb is a plain link
-  // back to the record. Every branch draws the header, so the strip and that
-  // way back never vanish.
-  const eventCrumb = { label: stats?.event_name || 'Event', path: `/events/${eventId ?? ''}` };
+  // The middle crumb says "Event" throughout, never the event's name: the name
+  // comes with `stats`, and swapping it in wrapped the trail onto a second line
+  // on a phone and pushed the page down as it loaded. The name is the subtitle
+  // right below. Every branch draws the header, so the strip and that way back
+  // never vanish.
+  const eventCrumb = { label: 'Event', path: `/events/${eventId ?? ''}` };
   const placeholderHeader = (
     <EventsPageHeader adminHeader icon={Activity} title="Check-In Monitoring" parentCrumbs={[eventCrumb]} />
   );
@@ -165,9 +166,14 @@ const EventCheckInMonitoringPage: React.FC = () => {
           title="Check-In Monitoring"
           parentCrumbs={[eventCrumb]}
           subtitle={
-            <p className="text-theme-text-secondary text-xl">
-              <SkeletonText className="w-48" />
-            </p>
+            <>
+              <p className="text-theme-text-secondary text-xl">
+                <SkeletonText className="w-48" />
+              </p>
+              <p className="mt-1 text-sm">
+                <SkeletonText className="w-36" />
+              </p>
+            </>
           }
           actions={
             <div className="sm:text-right">
@@ -231,7 +237,7 @@ const EventCheckInMonitoringPage: React.FC = () => {
         adminHeader
         icon={Activity}
         title="Check-In Monitoring"
-        parentCrumbs={[{ label: stats.event_name, path: `/events/${eventId ?? ''}` }]}
+        parentCrumbs={[eventCrumb]}
         subtitle={
           <>
             <p className="text-theme-text-secondary text-xl">{stats.event_name}</p>
