@@ -471,7 +471,11 @@ export interface ApparatusStatusReport {
   total_apparatus: number;
   in_service_count: number;
   out_of_service_count: number;
+  /** Reserve, on order and the like: neither in service nor out of it. */
+  other_status_count: number;
+  /** Open maintenance overdue or due within 30 days, as the fleet page counts it. */
   maintenance_due_count: number;
+  inspections_due_count: number;
   entries: ApparatusStatusEntry[];
 }
 

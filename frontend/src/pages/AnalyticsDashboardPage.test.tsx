@@ -25,7 +25,6 @@ const metrics = {
   deviceBreakdown: { mobile: 1, desktop: 0, tablet: 0, unknown: 0 },
   errorBreakdown: {},
   hourlyActivity: [],
-  checkInTrends: [],
 };
 
 describe('AnalyticsDashboardPage', () => {
@@ -47,6 +46,54 @@ describe('AnalyticsDashboardPage', () => {
 
     await waitFor(() => expect(analyticsService.getOverallMetrics).toHaveBeenCalledTimes(2));
     expect(await screen.findByText('Total Scans')).toBeInTheDocument();
+  });
+
+  describe('what the figures say', () => {
+    beforeEach(() => {
+      vi.mocked(analyticsService.getOverallMetrics).mockReset();
+    });
+
+    const show = () =>
+      render(
+        <MemoryRouter>
+          <AnalyticsDashboardPage />
+        </MemoryRouter>
+      );
+
+    it('names a failure in words, not by its stored code', async () => {
+      vi.mocked(analyticsService.getOverallMetrics).mockResolvedValue({
+        ...metrics,
+        errorBreakdown: { not_open_yet: 3, something_new: 1 },
+      });
+      show();
+
+      expect(await screen.findByText('Check-in was not open yet')).toBeInTheDocument();
+      expect(screen.getByText('something_new')).toBeInTheDocument();
+    });
+
+    it.each([
+      [45.5, '45.5s'],
+      [125, '2m 5s'],
+      [4199, '1h 10m'],
+    ])('shows a wait of %d seconds as %s', async (seconds, shown) => {
+      vi.mocked(analyticsService.getOverallMetrics).mockResolvedValue({ ...metrics, avgTimeToCheckIn: seconds });
+      show();
+
+      expect(await screen.findByText(shown)).toBeInTheDocument();
+    });
+
+    it('prints the count over each busy hour', async () => {
+      vi.mocked(analyticsService.getOverallMetrics).mockResolvedValue({
+        ...metrics,
+        hourlyActivity: [
+          { hour: 18, count: 77 },
+          { hour: 19, count: 0 },
+        ],
+      });
+      show();
+
+      expect(await screen.findByLabelText('Activity by hour')).toHaveTextContent('77');
+    });
   });
 
   describe('while loading', () => {

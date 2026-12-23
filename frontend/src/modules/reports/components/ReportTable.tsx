@@ -49,7 +49,7 @@ export const ReportTable: React.FC<ReportTableProps> = ({
 }) => {
   const [sortKey, setSortKey] = useState<string | null>(null);
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
-  const [page, setPage] = useState(1);
+  const [requestedPage, setPage] = useState(1);
 
   // SortableHeader cycles ascending, descending, then none: a third press
   // returns the rows to the order the report produced them in.
@@ -74,6 +74,9 @@ export const ReportTable: React.FC<ReportTableProps> = ({
   }, [rows, sortKey, sortDir]);
 
   const totalPages = Math.ceil(sortedRows.length / pageSize);
+  // The dialog stays open while another report replaces its rows, so the page
+  // turned to may be past the end of the new ones.
+  const page = Math.min(requestedPage, Math.max(totalPages, 1));
   const paginatedRows = sortedRows.slice((page - 1) * pageSize, page * pageSize);
 
   if (rows.length === 0) {
@@ -150,7 +153,8 @@ export const ReportTable: React.FC<ReportTableProps> = ({
       )}
 
       <div className="text-theme-text-muted mt-2 text-xs">
-        Showing {(page - 1) * pageSize + 1}–{Math.min(page * pageSize, rows.length)} of {rows.length} rows
+        Showing {(page - 1) * pageSize + 1}–{Math.min(page * pageSize, rows.length)} of {rows.length}{' '}
+        {rows.length === 1 ? 'row' : 'rows'}
       </div>
     </div>
   );

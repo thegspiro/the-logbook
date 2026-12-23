@@ -337,7 +337,9 @@ def _kpis(
             ("Total Apparatus", v("total_apparatus")),
             ("In Service", v("in_service_count")),
             ("Out of Service", v("out_of_service_count")),
+            ("Other Status", v("other_status_count")),
             ("Maintenance Due", v("maintenance_due_count")),
+            ("Inspections Due", v("inspections_due_count")),
         ]
     if report_type == "inventory_status":
         figures = [

@@ -25,6 +25,7 @@ vi.mock('../services/api', () => ({
     generateReport: (...args: unknown[]) => generateReport(...args) as unknown,
     getAvailableReports: (...args: unknown[]) => getAvailableReports(...args) as unknown,
     exportReport: vi.fn(),
+    getGoogleSheetsExportStatus: vi.fn().mockResolvedValue({ available: false }),
   },
   savedReportsService: {},
 }));

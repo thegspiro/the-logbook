@@ -55,8 +55,13 @@ _TYPE_COLUMN_WIDTH = 0.9 * inch
 
 
 def export_filename(title: str, today: date, extension: str) -> str:
-    """``member_roster_2026-11-15.pdf``: the page's browser-export naming."""
-    stem = re.sub(r"\s+", "_", title).lower()
+    """``member_roster_2026-11-15.pdf``: the page's browser-export naming.
+
+    A saved report's name is free text. Anything but letters, digits and
+    hyphens becomes an underscore, so it cannot put a path separator or a
+    quote into the header.
+    """
+    stem = re.sub(r"[^\w-]+", "_", title).strip("_")[:80].lower() or "report"
     return f"{stem}_{today.isoformat()}.{extension}"
 
 

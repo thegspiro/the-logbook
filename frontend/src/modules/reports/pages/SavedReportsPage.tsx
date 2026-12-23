@@ -131,7 +131,7 @@ const MAX_RECIPIENTS = 25;
 /** SavedReportCreate / SavedReportUpdate in schemas/reports.py (snake_case). */
 const REPORT_FIELDS: Record<ReportField, ServerFieldSpec> = {
   name: { label: 'Name', maxLength: 255 },
-  description: { label: 'Description' },
+  description: { label: 'Description', maxLength: 2000 },
   reportType: { label: 'Report', api: 'report_type' },
   period: { label: 'Reporting period', api: 'filters' },
   frequency: { label: 'How often', api: 'schedule_frequency' },
@@ -209,6 +209,13 @@ export const SavedReportsPage: React.FC = () => {
   // member-data reports their permissions do not cover.
   const titles = useMemo(() => new Map(availableReports.map((r) => [r.id, r.title])), [availableReports]);
 
+  // A roster or a stock count is as of now; a period picked for one was stored,
+  // printed on its card and then ignored. Offered until the list says otherwise.
+  const undated = useMemo(
+    () => new Set(availableReports.filter((r) => !r.usesDateRange).map((r) => r.id)),
+    [availableReports]
+  );
+
   const openCreate = () => {
     const seeded = { ...EMPTY_FORM, reportType: availableReports[0]?.id ?? '' };
     setEditing(null);
@@ -272,7 +279,7 @@ export const SavedReportsPage: React.FC = () => {
     }
     const filters: Record<string, unknown> = { ...(editing?.filters ?? {}) };
     delete filters['period'];
-    if (form.period) filters['period'] = form.period;
+    if (form.period && !undated.has(form.reportType)) filters['period'] = form.period;
     const recipients = parseRecipients(form.recipients);
     const day = form.frequency === SavedReportFrequency.DAILY ? null : Number(form.day);
 
@@ -410,7 +417,7 @@ export const SavedReportsPage: React.FC = () => {
           <ul className="card-grid">
             {savedReports.map((report) => {
               const title = titles.get(report.report_type);
-              const period = periodOf(report);
+              const period = undated.has(report.report_type) ? '' : periodOf(report);
               return (
                 <li key={report.id} className="card flex flex-col gap-3 p-4">
                   <div>
@@ -529,7 +536,14 @@ export const SavedReportsPage: React.FC = () => {
                   />
                 )}
               </FormField>
-              <FormField label="Description" optional id={REPORT_FIELD_IDS.description} error={errors.description}>
+              <FormField
+                label="Description"
+                optional
+                id={REPORT_FIELD_IDS.description}
+                error={errors.description}
+                maxLength={2000}
+                count={form.description.length}
+              >
                 {(field) => (
                   <input
                     {...field}
@@ -557,28 +571,30 @@ export const SavedReportsPage: React.FC = () => {
                   </select>
                 )}
               </FormField>
-              <FormField
-                label="Reporting period"
-                id={REPORT_FIELD_IDS.period}
-                error={errors.period}
-                hint="Worked out on the day the report runs, so a monthly email covers the month just ended."
-              >
-                {(field) => (
-                  <select
-                    {...field}
-                    className="form-input"
-                    value={form.period}
-                    onChange={(e) => update('period', e.target.value as SavedReportPeriod | '')}
-                  >
-                    <option value="">The report&apos;s default</option>
-                    {Object.entries(PERIOD_LABELS).map(([value, label]) => (
-                      <option key={value} value={value}>
-                        {label}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </FormField>
+              {!undated.has(form.reportType) && (
+                <FormField
+                  label="Reporting period"
+                  id={REPORT_FIELD_IDS.period}
+                  error={errors.period}
+                  hint="Worked out on the day the report runs, so a monthly email covers the month just ended."
+                >
+                  {(field) => (
+                    <select
+                      {...field}
+                      className="form-input"
+                      value={form.period}
+                      onChange={(e) => update('period', e.target.value as SavedReportPeriod | '')}
+                    >
+                      <option value="">The report&apos;s default</option>
+                      {Object.entries(PERIOD_LABELS).map(([value, label]) => (
+                        <option key={value} value={value}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </FormField>
+              )}
 
               <label className="flex items-center gap-2">
                 <input

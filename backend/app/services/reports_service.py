@@ -47,6 +47,10 @@ from app.models.user import (
 )
 from app.schemas.event_count_requirement import EVENT_COUNT_STATUS_LABELS
 from app.services import event_attendance_rate as attendance_rule
+from app.services.apparatus_service import (
+    UNAVAILABLE_STATUS_CODES,
+    ApparatusService,
+)
 from app.services.call_tracking_service import CallTrackingService
 from app.services.event_count_requirement_service import (
     EventCountRequirementService,
@@ -1185,7 +1189,12 @@ class ReportsService:
         filters: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         """Generate a fleet status report with vehicle condition, maintenance, and mileage."""
-        from app.models.apparatus import Apparatus, ApparatusMaintenance
+        from app.models.apparatus import (
+            Apparatus,
+            ApparatusMaintenance,
+            ApparatusMaintenanceType,
+            MaintenanceCategory,
+        )
 
         apparatus_query = (
             select(Apparatus)
@@ -1220,10 +1229,46 @@ class ReportsService:
             for row in wo_result.all():
                 wo_counts[str(row[0])] = row[1]
 
+        last_inspections: Dict[str, date] = {}
+        if apparatus_ids:
+            inspected = await self.db.execute(
+                select(
+                    ApparatusMaintenance.apparatus_id,
+                    func.max(ApparatusMaintenance.completed_date),
+                )
+                .join(
+                    ApparatusMaintenanceType,
+                    ApparatusMaintenanceType.id
+                    == ApparatusMaintenance.maintenance_type_id,
+                )
+                .where(
+                    ApparatusMaintenance.apparatus_id.in_(apparatus_ids),
+                    ApparatusMaintenance.is_completed.is_(True),
+                    ApparatusMaintenance.completed_date.is_not(None),
+                    ApparatusMaintenanceType.category == MaintenanceCategory.INSPECTION,
+                )
+                .group_by(ApparatusMaintenance.apparatus_id)
+            )
+            last_inspections = {
+                str(unit_id): done
+                for unit_id, done in inspected.all()
+                if done is not None
+            }
+
         today = await resolve_org_today(self.db, organization_id)
+        # The fleet page's own list, so its "Maintenance due" tile and this
+        # report's name the same work.
+        due_ids = set(apparatus_ids)
+        maintenance_due = [
+            record
+            for record in await ApparatusService(self.db).get_maintenance_due(
+                str(organization_id), today=today
+            )
+            if record["apparatus_id"] in due_ids
+        ]
         in_service = 0
         out_of_service = 0
-        maint_due = 0
+        inspections_due = 0
         report_entries = []
 
         for a in apparatus_list:
@@ -1238,11 +1283,11 @@ class ReportsService:
 
             if status_code in ("in_service", "available"):
                 in_service += 1
-            else:
+            elif status_code in UNAVAILABLE_STATUS_CODES:
                 out_of_service += 1
 
             if days_until is not None and days_until <= 30:
-                maint_due += 1
+                inspections_due += 1
 
             report_entries.append(
                 {
@@ -1253,7 +1298,11 @@ class ReportsService:
                     "station": station_name,
                     "year": a.year,
                     "mileage": a.current_mileage,
-                    "last_inspection_date": None,
+                    "last_inspection_date": (
+                        str(last_inspections[str(a.id)])
+                        if str(a.id) in last_inspections
+                        else None
+                    ),
                     "next_inspection_due": (
                         str(inspection_exp) if inspection_exp else None
                     ),
@@ -1268,7 +1317,10 @@ class ReportsService:
             "total_apparatus": len(report_entries),
             "in_service_count": in_service,
             "out_of_service_count": out_of_service,
-            "maintenance_due_count": maint_due,
+            # Reserve, on order, sold: neither running nor broken down.
+            "other_status_count": len(report_entries) - in_service - out_of_service,
+            "maintenance_due_count": len(maintenance_due),
+            "inspections_due_count": inspections_due,
             "entries": report_entries,
         }
 
@@ -1345,7 +1397,9 @@ class ReportsService:
             if is_low:
                 low_stock_count += 1
 
-            if is_assigned:
+            # Items out with members, as the Assigned column counts them:
+            # pool gear is issued by quantity and names no single holder.
+            if issued_qty > 0:
                 assigned_count += 1
 
             if item.current_value:
@@ -1871,6 +1925,7 @@ class ReportsService:
                     "description": "Training hours and course completion by member and course, and training-program progress by requirement. Not requirement compliance: the Training dashboard reports that.",
                     "category": "training",
                     "available": True,
+                    "usesDateRange": True,
                 },
                 {
                     "id": "event_attendance",
@@ -1878,6 +1933,7 @@ class ReportsService:
                     "description": "Attendance rates and RSVP statistics for all events.",
                     "category": "event",
                     "available": True,
+                    "usesDateRange": True,
                 },
                 {
                     "id": "training_progress",
@@ -1892,6 +1948,7 @@ class ReportsService:
                     "description": "Comprehensive annual breakdown of training hours, shift experience, calls responded, and performance ratings.",
                     "category": "training",
                     "available": True,
+                    "usesDateRange": True,
                 },
                 # W72: generate_report has run this since it was added, but the
                 # catalog never listed it — so /available could not hide it from
@@ -2596,9 +2653,13 @@ class ReportsService:
 
         if not pipeline:
             # Fallback: any active pipeline
-            fallback_query = select(MembershipPipeline).where(
-                MembershipPipeline.organization_id == org_id,
-                MembershipPipeline.is_active.is_(True),
+            fallback_query = (
+                select(MembershipPipeline)
+                .where(
+                    MembershipPipeline.organization_id == org_id,
+                    MembershipPipeline.is_active.is_(True),
+                )
+                .order_by(MembershipPipeline.created_at, MembershipPipeline.id)
             )
             fallback_result = await self.db.execute(fallback_query)
             pipeline = fallback_result.scalars().first()
@@ -2698,6 +2759,8 @@ class ReportsService:
         decided = converted + rejected
         conversion_rate = round(converted / decided * 100, 1) if decided else 0
 
+        tz = await resolve_reporting_timezone(self.db, org_id)
+
         # Cohort applicants by the year they entered this pipeline. Outcomes
         # stay attached to their application year, which makes year-over-year
         # comparisons stable instead of moving old conversions into this year.
@@ -2711,7 +2774,8 @@ class ReportsService:
                 if hasattr(prospect.status, "value")
                 else prospect.status
             )
-            year = prospect.created_at.year
+            # The department's year, as the period above is its days.
+            year = local_date(prospect.created_at, tz).year
             cohort = yearly.setdefault(
                 year,
                 {
@@ -2985,7 +3049,11 @@ class ReportsService:
                     "current_group": current_group,
                     "current_stage": current_step_name,
                     "days_in_pipeline": days_in_pipeline,
-                    "applied_at": p.created_at.isoformat() if p.created_at else None,
+                    "applied_at": (
+                        local_date(p.created_at, tz).isoformat()
+                        if p.created_at
+                        else None
+                    ),
                 }
             )
 

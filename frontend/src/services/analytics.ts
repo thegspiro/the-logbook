@@ -28,7 +28,6 @@ export interface QRCodeMetrics {
   };
   errorBreakdown: Record<string, number>;
   hourlyActivity: Array<{ hour: number; count: number }>;
-  checkInTrends: Array<{ time: Date; count: number }>;
 }
 
 function mapApiMetrics(data: AnalyticsMetrics): QRCodeMetrics {
@@ -46,7 +45,6 @@ function mapApiMetrics(data: AnalyticsMetrics): QRCodeMetrics {
     },
     errorBreakdown: data.error_breakdown || {},
     hourlyActivity: data.hourly_activity || Array.from({ length: 24 }, (_, hour) => ({ hour, count: 0 })),
-    checkInTrends: [],
   };
 }
 
