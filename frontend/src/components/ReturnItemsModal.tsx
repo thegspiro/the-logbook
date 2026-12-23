@@ -7,7 +7,7 @@
  * condition, and confirms — no barcode scanning required.
  */
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Modal } from './Modal';
 import { Package, Check, AlertTriangle, Loader2, RotateCcw } from 'lucide-react';
 import { RETURN_CONDITION_OPTIONS } from '../constants/enums';
@@ -21,6 +21,8 @@ import {
 import { getErrorMessage } from '../utils/errorHandling';
 import { formatDate } from '../utils/dateFormatting';
 import { useTimezone } from '../hooks/useTimezone';
+import { inventoryWord } from '../modules/inventory/utils/inventoryWords';
+import { sizeLabel } from '../modules/inventory/types';
 import toast from 'react-hot-toast';
 
 // ── Types ──────────────────────────────────────────────────────────
@@ -81,15 +83,21 @@ export const ReturnItemsModal: React.FC<ReturnItemsModalProps> = ({
   const [submitting, setSubmitting] = useState(false);
   const [results, setResults] = useState<ReturnResult[] | null>(null);
 
+  const loadSeqRef = useRef(0);
+
   // ── Load member inventory ─────────────────────────────────────
 
   const loadInventory = useCallback(async () => {
     if (!userId) return;
+    const seq = ++loadSeqRef.current;
     setLoading(true);
     setError(null);
+    // Another member's items must not stay listed under this one's name.
+    setHeldItems([]);
 
     try {
       const data: UserInventoryResponse = await inventoryService.getUserInventory(userId);
+      if (seq !== loadSeqRef.current) return;
 
       const items: HeldItem[] = [];
 
@@ -98,7 +106,7 @@ export const ReturnItemsModal: React.FC<ReturnItemsModalProps> = ({
         const details: string[] = [];
         if (a.serial_number) details.push(`SN: ${a.serial_number}`);
         if (a.asset_tag) details.push(`AT: ${a.asset_tag}`);
-        details.push(`Condition: ${a.condition}`);
+        details.push(`Condition: ${inventoryWord(a.condition)}`);
         items.push({
           kind: 'assignment',
           recordId: a.assignment_id,
@@ -112,7 +120,7 @@ export const ReturnItemsModal: React.FC<ReturnItemsModalProps> = ({
       (data.active_checkouts ?? []).forEach((c: UserCheckoutItem) => {
         const details: string[] = [];
         details.push(`Checked out: ${formatDate(c.checked_out_at, tz)}`);
-        if (c.is_overdue) details.push('OVERDUE');
+        if (c.is_overdue) details.push('Overdue');
         items.push({
           kind: 'checkout',
           recordId: c.checkout_id,
@@ -126,7 +134,7 @@ export const ReturnItemsModal: React.FC<ReturnItemsModalProps> = ({
       (data.issued_items ?? []).forEach((i: UserIssuedItem) => {
         const details: string[] = [];
         details.push(`Qty: ${i.quantity_issued}`);
-        if (i.size) details.push(`Size: ${i.size}`);
+        if (i.size) details.push(`Size: ${sizeLabel(i.size)}`);
         details.push(`Issued: ${formatDate(i.issued_at, tz)}`);
         items.push({
           kind: 'issuance',
@@ -140,9 +148,10 @@ export const ReturnItemsModal: React.FC<ReturnItemsModalProps> = ({
 
       setHeldItems(items);
     } catch (err: unknown) {
+      if (seq !== loadSeqRef.current) return;
       setError(getErrorMessage(err, 'Failed to load member inventory'));
     } finally {
-      setLoading(false);
+      if (seq === loadSeqRef.current) setLoading(false);
     }
   }, [userId, tz]);
 
@@ -186,14 +195,16 @@ export const ReturnItemsModal: React.FC<ReturnItemsModalProps> = ({
   };
 
   const selectAll = () => {
-    const next: Record<string, ReturnSelection> = {};
-    heldItems.forEach((item) => {
-      next[item.recordId] = {
-        returnCondition: 'good',
-        quantityReturning: item.quantityIssued ?? 1,
-      };
+    setSelections((prev) => {
+      const next: Record<string, ReturnSelection> = {};
+      heldItems.forEach((item) => {
+        next[item.recordId] = prev[item.recordId] ?? {
+          returnCondition: 'good',
+          quantityReturning: item.quantityIssued ?? 1,
+        };
+      });
+      return next;
     });
-    setSelections(next);
   };
 
   const deselectAll = () => {
@@ -277,6 +288,9 @@ export const ReturnItemsModal: React.FC<ReturnItemsModalProps> = ({
           <div className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 p-3 dark:border-red-800 dark:bg-red-900/20">
             <AlertTriangle className="h-4 w-4 shrink-0 text-red-600" />
             <p className="text-sm text-red-700 dark:text-red-400">{error}</p>
+            <button type="button" className="btn-secondary btn-sm ml-auto" onClick={() => void loadInventory()}>
+              Try again
+            </button>
           </div>
         )}
 
@@ -340,7 +354,8 @@ export const ReturnItemsModal: React.FC<ReturnItemsModalProps> = ({
             </div>
           </div>
         ) : (
-          !loading && (
+          !loading &&
+          !error && (
             <>
               {/* Empty state */}
               {heldItems.length === 0 ? (

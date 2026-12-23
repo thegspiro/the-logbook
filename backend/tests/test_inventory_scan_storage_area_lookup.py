@@ -237,3 +237,30 @@ class TestLookupHolderVisibility:
         assert item["storage_area_id"] == radio.storage_area_id
         assert item["assigned_to_user_id"] is None
         assert item["assigned_to_name"] is None
+
+
+class TestExactCodeFirst:
+    """A short code is part of many longer ones; its own item comes first."""
+
+    async def test_the_item_whose_code_it_is_leads_and_survives_the_limit(
+        self, db_session
+    ):
+        org = await _make_org(db_session)
+        for n in range(6):
+            db_session.add(
+                InventoryItem(
+                    organization_id=org.id, name=f"Ladder {n}", barcode=f"123{n}"
+                )
+            )
+        await db_session.flush()
+        db_session.add(
+            InventoryItem(organization_id=org.id, name="Radio", asset_tag="123")
+        )
+        await db_session.flush()
+
+        found = await InventoryService(db_session).search_by_code(
+            "123", org.id, limit=2
+        )
+
+        assert found[0][0].name == "Radio"
+        assert len(found) == 2

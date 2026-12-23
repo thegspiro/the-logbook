@@ -124,7 +124,7 @@ describe('PutAwayPanel', () => {
 
     await scan(user, 'SA-000002');
 
-    expect(await screen.findByText(/File the 1 scanned items first, or clear them/)).toBeInTheDocument();
+    expect(await screen.findByText(/File the scanned item first, or clear it/)).toBeInTheDocument();
     expect(screen.getByText('Rack A › Shelf 1')).toBeInTheDocument();
   });
 
@@ -216,5 +216,20 @@ describe('PutAwayPanel', () => {
     await waitFor(() => expect(mockPutAwayItems).toHaveBeenCalledTimes(1));
     expect(screen.getByText('Gloves')).toBeInTheDocument();
     expect(onFiled).not.toHaveBeenCalled();
+  });
+
+  it('does not queue an item whose barcode only contains the scanned code', async () => {
+    mockLookupByCode.mockResolvedValue({
+      results: [
+        { item: { id: 'it-9', name: 'Ladder', barcode: 'INV-12' }, matched_field: 'barcode', matched_value: 'INV-12' },
+      ],
+      total: 1,
+    });
+    const user = userEvent.setup();
+    open(shelf1);
+    await scan(user, 'INV-1');
+
+    expect(await screen.findByRole('status')).toHaveTextContent('No item has the barcode INV-1.');
+    expect(screen.queryByText('Ladder')).not.toBeInTheDocument();
   });
 });

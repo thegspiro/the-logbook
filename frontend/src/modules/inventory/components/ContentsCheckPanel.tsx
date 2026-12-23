@@ -18,6 +18,7 @@ import { getErrorMessage } from '../../../utils/errorHandling';
 import { formatNumber } from '../../../utils/dateFormatting';
 import { MAX_LABEL_BATCH } from '../utils/labelPrintQuery';
 import { containerAreaIds } from '../utils/containerAreas';
+import { exactCodeMatch } from '../utils/scanMatch';
 import { ScanCodeField } from './ScanCodeField';
 
 interface Stray {
@@ -126,7 +127,7 @@ export const ContentsCheckPanel: React.FC<ContentsCheckPanelProps> = ({
     }
     try {
       const { results } = await inventoryService.lookupByCode(code);
-      const item = results[0]?.item;
+      const item = exactCodeMatch(code, results)?.item;
       if (!item) {
         setMessage(`No item has the barcode ${code}.`);
         return false;

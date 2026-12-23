@@ -97,4 +97,28 @@ describe('ReturnItemsModal', () => {
     expect(gloves).toBeChecked();
     expect(screen.getByRole('button', { name: /Return 1 Item/ })).toBeInTheDocument();
   });
+
+  it('drops the last member’s items when the next member’s cannot be loaded', async () => {
+    const { rerender } = renderModal();
+    await screen.findByRole('checkbox', { name: 'Return Structural Coat (Assigned)' });
+    mockGetUserInventory.mockRejectedValue(new Error('Server is down'));
+    rerender(<ReturnItemsModal isOpen onClose={vi.fn()} userId="u-2" memberName="Dana Ruiz" />);
+
+    expect(await screen.findByText('Server is down')).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+    expect(screen.queryByText('This member has no items to return.')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+  });
+
+  it('keeps a condition already chosen when the rest are selected', async () => {
+    const user = userEvent.setup();
+    renderModal();
+    await user.click(await screen.findByRole('checkbox', { name: 'Return Structural Coat (Assigned)' }));
+    const condition = screen.getByRole('combobox', { name: 'Return condition for Structural Coat' });
+    await user.selectOptions(condition, 'damaged');
+    await user.click(screen.getByRole('button', { name: 'Select All' }));
+
+    expect(screen.getByRole('combobox', { name: 'Return condition for Structural Coat' })).toHaveValue('damaged');
+    expect(screen.getByRole('checkbox', { name: 'Return Nitrile Gloves (Issued (Pool))' })).toBeChecked();
+  });
 });

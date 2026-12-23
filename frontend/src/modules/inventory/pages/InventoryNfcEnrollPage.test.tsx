@@ -1,4 +1,4 @@
-import { act, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithRouter } from '../../../test/utils';
@@ -258,5 +258,24 @@ describe('InventoryNfcEnrollPage', () => {
     await user.click(screen.getByRole('button', { name: /Skip this item/ }));
     expect(await screen.findByText('Medical')).toBeInTheDocument();
     expect(screen.queryByText(/Barcode/)).not.toBeInTheDocument();
+  });
+
+  it('does not call a full batch the end of the list', async () => {
+    service.getUntaggedItems.mockResolvedValue({
+      items: Array.from({ length: 200 }, (_, i) => ({ ...ITEMS[0], id: `item-${i}`, name: `Helmet ${i}` })),
+      total: 200,
+    });
+    const user = userEvent.setup();
+    renderWithRouter(<InventoryNfcEnrollPage />);
+    // Found once: 200 role queries take most of the test's time limit.
+    const skip = await screen.findByRole('button', { name: /Skip/ });
+    for (let i = 0; i < 200; i += 1) {
+      fireEvent.click(skip);
+    }
+
+    expect(await screen.findByText(/first 200 items/)).toBeInTheDocument();
+    expect(screen.queryByText('End of the list.')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Load more items' }));
+    expect(service.getUntaggedItems).toHaveBeenCalledTimes(2);
   });
 });
