@@ -153,11 +153,11 @@ export function useHtml5Scanner({
     // ideal environment constraint. This works for a single desktop webcam as
     // well, while avoiding a common mobile failure where enumeration exposes
     // only the front camera initially and selecting its id prevents the browser
-    // from switching to the rear camera.
+    // from switching to the rear camera. A bare string is that ideal
+    // constraint; spelled `{ ideal: 'environment' }`, html5-qrcode refuses it
+    // before it asks for a camera, because it accepts only `exact` as a key.
     const backCamera = cameras.find((c) => /back|rear|environment/i.test(c.label));
-    const cameraTarget: string | MediaTrackConstraints = backCamera?.id ?? {
-      facingMode: { ideal: 'environment' },
-    };
+    const cameraTarget: string | MediaTrackConstraints = backCamera?.id ?? { facingMode: 'environment' };
 
     const startConfig = {
       fps: scanConfig.fps,

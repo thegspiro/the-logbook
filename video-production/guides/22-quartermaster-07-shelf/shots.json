@@ -1,0 +1,48 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/22-quartermaster-guide.md — EPISODE 7",
+  "series": "The Quartermaster's Guide",
+  "chapter": "Episode 7",
+  "title": "When It's Not on the Shelf",
+  "callout": "Approved means you owe somebody gear.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Say yes, not yet",
+      "say": "They need large gloves. You have forty mediums, and a sad look on your face. What now?"
+    },
+    {
+      "id": "yes",
+      "say": "If the answer is yes, say yes. Press Approve for later fulfillment, and put a note on it. Ordering this week. They get told right away, and they stop wondering."
+    },
+    {
+      "id": "order",
+      "section": "Get it ordered",
+      "say": "Then get it ordered. That happens in Reorder Requests. If somebody else runs your stock, tell them what's short. The inventory manager's series shows how that works.",
+      "speak": "Then get it ordered. That happens in Re-order Requests. If somebody else runs your stock, tell them what's short. The inventory manager's series shows how that works."
+    },
+    {
+      "id": "comesin",
+      "section": "When it comes in",
+      "say": "Here's the part people forget. When the box arrives, nothing happens by itself. Go to Gear Requests, change the filter to Approved, and you'll see everybody you said yes to. Press Fulfill on each one."
+    },
+    {
+      "id": "sub",
+      "section": "Something else will do",
+      "say": "Sometimes you've got something close enough. A different brand, same size. You can hand that out instead. Tick the box to override what they asked for, and write down why."
+    },
+    {
+      "id": "matters",
+      "say": "It asks because it matters. If the request was for structural gloves, garden gloves aren't close enough. That note has your name on it."
+    }
+  ]
+}

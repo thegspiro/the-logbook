@@ -77,7 +77,7 @@
 
 **[SCREEN: Overview. The Waiting for action list with three rows, each with its own button. Highlight the red counts on the area cards.]**
 
-> "Now look at Waiting for action on the Overview. That's your to-do list: gear requests to review, returns to receive, loans to check in. Each row has a button that takes you to the job."
+> "Now look at Waiting for action. That's your to-do list: gear requests to review, returns to receive, loans to check in. Each row has a button that takes you to the job."
 
 > "Here's something to know on day one. When a member asks for gear, The Logbook does not email you. It goes on this list and waits. So come and look, every shift you work, or at least twice a week."
 
@@ -104,7 +104,7 @@ waiting for action. All inventory work is up to date."]**
 
 **[SCREEN: Three things on a counter: a turnout coat, a portable radio, a box of gloves.]**
 
-> "A coat, a radio, and a box of gloves. All three leave your supply room, and The Logbook treats each one differently. Learn three words and every other screen makes sense."
+> "A coat, a radio, and a pair of gloves. All three leave your supply room, and The Logbook treats each one differently. Learn three words, and every other screen makes sense."
 
 ### ASSIGNMENT (0:15 – 0:30)
 
@@ -116,7 +116,7 @@ waiting for action. All inventory work is up to date."]**
 
 **[SCREEN: Temporary Loans, one radio with its due date.]**
 
-> "Second, a temporary loan. The radio has a serial number too, but you want it back on Friday. So a loan has a due date. If Friday comes and goes, The Logbook reminds them for you."
+> "Second, a temporary loan. The radio has a serial number too, but you want it back on this week. So a loan has a due date. If that day comes and goes, The Logbook reminds them for you."
 
 ### ISSUANCE (0:45 – 1:00)
 
@@ -151,7 +151,7 @@ whichever duration is picked when handing it out. The Members screen's heading r
 
 **[SCREEN: Inventory Administration → Issuance & Members → Members. Scan Member ID, scan the ID card. Distribute Items opens for that member.]**
 
-> "Open Members, press Scan Member ID, and scan their card. No card? Search the name and press Assign on their row."
+> "Open Members. No card handy? Search the name, and press Assign on their row. If they've got their ID card, press Scan Member ID, and scan it."
 
 > "Either way you land on Distribute Items, with Dana's name on top. Check the name. It's the easiest mistake to make, and the most annoying to undo."
 
@@ -167,13 +167,13 @@ whichever duration is picked when handing it out. The Members screen's heading r
 
 > "Now scan each piece. If there's no barcode, type the name or the serial number. For the gloves, set the quantity to two."
 
-> "Press Review, look over the list, then Confirm. Dana's gone, and you wrote nothing down."
+> "Press Review, look over the list, then Confirm. You wrote nothing down."
 
 ### IF SOMETHING DOESN'T GO THROUGH (0:55 – 1:20)
 
 **[SCREEN: A results list: two done, one with a message. Then a scanned radio that shows Transfer item, and the Confirm custody transfer window.]**
 
-> "Each item stands on its own. If one fails, the others still go through, so read the result before you walk away."
+> "Each item stands on its own. If one fails, the others still go through, so read the result before anybody walks away."
 
 > "And if you scan something another member already has, you'll see Transfer item. That moves it from one person to the other, and it asks why. Only do it when the gear is really in front of you."
 
@@ -213,7 +213,7 @@ Episode 8 shows where to override it.]**
 
 **[SCREEN: Quick cuts: a kit choosing size L by itself, then the Impact Planner's Missing size info card.]**
 
-> "Once sizes are in, they do real work. A recruit kit picks the right shirt by itself. And when you plan a big order, The Logbook can tell you exactly how many larges you need."
+> "Once sizes are in, they do real work. A recruit kit picks the right shirt by itself. And when you plan a big order, The Logbook can tell you exactly how many larges you need, and who still hasn't told you their size."
 
 > "People change, though. Ask again once a year. Do it kindly."
 
@@ -251,13 +251,13 @@ Episode 13 shows it.]**
 
 > "When a recruit's in front of you, press Issue and choose their name. Now look at the review. It shows the size it picked for each line. If there's no size on file, choose one right there."
 
-> "Then press Issue. If a required piece is out of stock, nothing goes out, and it tells you why. Fix that line and press it again."
+> "If a line says it's not linked to a catalog item, the kit skips it. Hand that one out yourself. Then press Issue. If a required piece is out of stock, nothing goes out, and it tells you why. Fix that line and press it again."
 
 ### CHECK THE BAG (1:10 – 1:25)
 
 **[SCREEN: The review line "Not linked to a catalog item — hand it out separately." Then the member's record with the new gear on it.]**
 
-> "If a line says it's not linked to a catalog item, the kit skips it. Hand that one out yourself. Then open their record and check it against the bag. Two minutes, and you're sure."
+> "Then open their record and check it against the bag. Two minutes, and you're sure. If somebody leaves later, it all comes back one piece at a time."
 
 **[CALLOUT: "A kit goes out together. It comes back one piece at a time."]**
 
@@ -384,7 +384,7 @@ fulfilled automatically when stock is received.]**
 
 **[SCREEN: Pool Items → Issue. Choose a member already at the limit. The warning appears. Tick Override allowance, type a reason, and issue.]**
 
-> "Then a shirt gets ruined on a call, and they're already at three. Rules need a door in them. Go to Pool Items, press Issue on that shirt, and tick Override allowance. Write the reason: 'Torn at the Mill Street fire.'"
+> "Then a shirt gets ruined on a call, and they're already at three. Rules need a door in them. Go to Pool Items, press Issue on that shirt, and tick Override allowance. Write the reason."
 
 > "That's fair, and it's written down. When somebody asks why Sam got four, you have an answer."
 
@@ -410,7 +410,7 @@ kits have none.]**
 
 ### LEND IT (0:10 – 0:25)
 
-**[SCREEN: Distribute Items. Intended duration: Temporary loan. Expected return: Friday. Scan the radio. Review, Confirm.]**
+**[SCREEN: Distribute Items. Intended duration: Temporary loan. Expected return: a few days out. Scan the radio. Review, Confirm.]**
 
 > "When you hand it over, pick Temporary loan and set the day it's due. Not Temporary assignment. That sounds the same, but it doesn't send reminders. If you want it back, make it a loan."
 
@@ -448,7 +448,7 @@ loaner from the kiosk.]**
 
 **[SCREEN: A gear bag on the counter with a sticky note: "Old stuff. Thanks. — T."]**
 
-> "A bag shows up on your counter with a sticky note that says 'Old stuff.' Somewhere in there is a nine hundred dollar coat. Let's get it off somebody's record the right way."
+> "A bag shows up on your counter with a sticky note that says 'Old stuff.' Somewhere in there is a sixteen hundred dollar coat. Let's get it off somebody's record the right way."
 
 ### THEY TOLD YOU FIRST (0:15 – 0:40)
 
@@ -464,7 +464,7 @@ loaner from the kiosk.]**
 
 **[SCREEN: Members → the member's row → Return. Return Items lists everything they hold, with nothing ticked. Tick what's in the bag. Each one starts on Good. Change one to Fair.]**
 
-> "No notice? Go to Members, find their row, and press Return. You'll see everything they have. Tick only what's in the bag. If they only brought back a helmet, just tick the helmet."
+> "If they didn't tell you, go to Members, find their row, and press Return. You'll see everything they have. Tick only what's in the bag. If they only brought back a helmet, just tick the helmet."
 
 > "Now slow down, because everything you tick starts out as Good. Pick up each piece and look at it before you leave it that way."
 
@@ -657,7 +657,7 @@ its effect; a fix is decided but not built, so re-check the last section before 
 
 **[SCREEN: Inventory Administration → Department Store. An open order window, the vendor tally, then orders moving to Ready for pickup and Fulfilled.]**
 
-> "Here's how it goes. You open an order window, and members order. You close it, and The Logbook adds it all up for the vendor: this many mediums, this many larges. When the box comes in, mark the orders ready, and hand them out."
+> "Here's how it goes. You open an order window, and members order. Then you close it. The Logbook adds it all up for the vendor: this many mediums, this many larges. When the box comes in, mark the orders ready, and hand them out."
 
 > "The Logbook doesn't take the money. Members pay the way your department always has, and you mark it paid. You can't mark your own order paid. Somebody else has to do that one."
 

@@ -20,6 +20,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 
+from app.api.v1.endpoints.storefront import _window_payload
 from app.core.constants import ADMIN_NOTIFY_ROLE_SLUGS
 from app.models.storefront import (
     StoreOrderStatus,
@@ -304,6 +305,29 @@ class TestWindowNoticeSwitches:
         recorder.sent.clear()
         await service.close_window(window.id, org.id)
         assert recorder.sent == ["send_window_closed"]
+
+    async def test_an_announced_opening_can_still_be_shown(self, db_session):
+        """Stamping the notice left updated_at expired, and reading it for the
+        response raised MissingGreenlet: the window opened and the announcement
+        went out, and the officer was shown an error."""
+        service, _, org, _, _, _ = await _setup(db_session)
+        window = await _make_window(
+            db_session, org, status=StoreWindowStatus.DRAFT, notify_on_open=True
+        )
+        # A request loads the window itself; the fixture's copy has no offerings.
+        db_session.expunge(window)
+        opened = await service.open_window(window.id, org.id)
+        assert opened.open_notice_sent_at is not None
+        assert _window_payload(opened)["updated_at"] is not None
+
+    async def test_an_announced_closing_can_still_be_shown(self, db_session):
+        """The same stamp, on the way out."""
+        service, _, org, member, product, window = await _setup(db_session)
+        await _place_order(service, org, member, product)
+        db_session.expunge(window)
+        closed = await service.close_window(window.id, org.id)
+        assert closed.close_notice_sent_at is not None
+        assert _window_payload(closed)["updated_at"] is not None
 
     async def test_vendor_updates_off_suppresses_the_placed_notice(self, db_session):
         service, recorder, org, member, product, window = await _setup(
