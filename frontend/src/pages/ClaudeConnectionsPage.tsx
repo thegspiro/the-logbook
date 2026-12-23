@@ -16,6 +16,7 @@ import { formatDateTime } from '../utils/dateFormatting';
 import { useTimezone } from '../hooks/useTimezone';
 import { useConfirm } from '../contexts/ConfirmContext';
 import { EmptyState } from '../components/ux';
+import { describeMcpScopes } from '../constants/enums';
 
 const ClaudeConnectionsPage: React.FC = () => {
   const tz = useTimezone();
@@ -83,7 +84,7 @@ const ClaudeConnectionsPage: React.FC = () => {
               <div className="min-w-0">
                 <p className="text-theme-text-primary font-medium">{connection.client_name}</p>
                 <p className="text-theme-text-muted text-xs">
-                  {connection.scopes.join(' ')} · connected{' '}
+                  {describeMcpScopes(connection.scopes)} · connected{' '}
                   {connection.created_at ? formatDateTime(connection.created_at, tz) : '—'} ·{' '}
                   {connection.last_used_at
                     ? `last used ${formatDateTime(connection.last_used_at, tz)}`

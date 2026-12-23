@@ -33,6 +33,7 @@ const ClaudeAuthorizePage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [submitting, setSubmitting] = useState(false);
+  const [answer, setAnswer] = useState<'allow' | 'decline' | null>(null);
   const [leaving, setLeaving] = useState(false);
 
   useEffect(() => {
@@ -65,6 +66,7 @@ const ClaudeAuthorizePage: React.FC = () => {
   const decide = async (approve: boolean) => {
     if (!request) return;
     setSubmitting(true);
+    setAnswer(approve ? 'allow' : 'decline');
     try {
       const result = await mcpConnectionsService.decideConsentRequest(
         request.id,
@@ -174,7 +176,7 @@ const ClaudeAuthorizePage: React.FC = () => {
                   void decide(false);
                 }}
               >
-                Don&apos;t allow
+                {(submitting || leaving) && answer === 'decline' ? 'Declining…' : 'Don’t allow'}
               </button>
               <button
                 type="button"
@@ -185,7 +187,7 @@ const ClaudeAuthorizePage: React.FC = () => {
                   void decide(true);
                 }}
               >
-                {submitting || leaving ? 'Connecting…' : 'Allow'}
+                {(submitting || leaving) && answer === 'allow' ? 'Connecting…' : 'Allow'}
               </button>
             </div>
           </div>

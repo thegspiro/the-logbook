@@ -1857,7 +1857,7 @@ input:is(.form-checkbox, [class~='h-4']) {
 
 @media (max-width: 767px) {
   .responsive-matrix {
-    border-right: 0.25rem solid var(--color-theme-primary);
+    border-right: 0.25rem solid var(--color-theme-surface-border);
     box-shadow: inset -1rem 0 0.75rem -1rem color-mix(in srgb, var(--color-theme-text-primary) 35%, transparent);
   }
 }
@@ -2521,7 +2521,7 @@ input:is(.form-checkbox, [class~='h-4']) {
      full navigation below it instead of repeating the logo and letting the
      bottom bar cover its utility actions. */
   @media (max-width: 767px) {
-    top: calc(env(safe-area-inset-top) + 4rem);
+    top: calc(var(--mobile-header-height) + env(safe-area-inset-top));
     bottom: var(--bottom-nav-height, 0px);
     height: auto;
     max-width: min(20rem, 88vw);

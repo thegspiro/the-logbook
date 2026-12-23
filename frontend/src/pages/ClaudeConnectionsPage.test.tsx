@@ -56,4 +56,13 @@ describe('ClaudeConnectionsPage', () => {
     await waitFor(() => expect(mockRevoke).toHaveBeenCalledWith('g1'));
     expect(mockList).toHaveBeenCalledTimes(2);
   });
+
+  it('says what a connection may do in words, not scope names', async () => {
+    mockList.mockResolvedValue([{ ...connection, scopes: ['mcp:read', 'mcp:finance'] }]);
+    renderWithRouter(<ClaudeConnectionsPage />);
+
+    const list = await screen.findByTestId('claude-connections');
+    expect(list).toHaveTextContent('Read records, read finance totals');
+    expect(list).not.toHaveTextContent('mcp:');
+  });
 });
