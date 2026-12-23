@@ -96,6 +96,7 @@ async def dept(db_session: AsyncSession):
             amount_paid=Decimal("0.00"),
             status=DuesStatus.PENDING,
             due_date=local_day_start_utc(due_day, NY),
+            billing_period=str(due_day.year),
         )
         db_session.add(dues)
         return dues

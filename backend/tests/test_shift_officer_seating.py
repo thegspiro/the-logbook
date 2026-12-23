@@ -70,6 +70,7 @@ def _shift(positions):
 def _apparatus(positions):
     rig = MagicMock()
     rig.positions = positions
+    rig.seating_capacity = None
     return rig
 
 
@@ -120,7 +121,7 @@ class TestOfficerSeating:
 
         await _seat(service, mock_db, shift, _apparatus(["officer", "driver"]))
 
-        mock_db.add.assert_not_called()
+        assert mock_db.add.call_count == 1
 
     async def test_the_rigs_seats_are_used_when_the_shift_names_none(
         self, service, mock_db

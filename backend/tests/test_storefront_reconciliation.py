@@ -477,7 +477,7 @@ class TestApplyAndIgnore:
         unmatched = await service.record_external_payment(
             org.id, "paypal", _capture(None, Decimal("45.00"), currency="CAD")
         )
-        with pytest.raises(ValueError, match="currency"):
+        with pytest.raises(ValueError, match="in CAD and the store charges in USD"):
             await service.apply_payment_event(
                 unmatched.id, org.id, None, order_id=order.order_number
             )
@@ -488,7 +488,7 @@ class TestApplyAndIgnore:
             _capture(order.order_number, Decimal("45.00"), currency="CAD"),
         )
         assert named.status == StorePaymentEventStatus.AMBIGUOUS
-        with pytest.raises(ValueError, match="currency"):
+        with pytest.raises(ValueError, match="in CAD and the store charges in USD"):
             await service.apply_payment_event(named.id, org.id, None)
 
         untouched = await service.get_order(order.id, org.id)

@@ -201,7 +201,13 @@ async def test_a_trainee_cleared_for_the_seat_they_ride_in_fills_it(monkeypatch)
 
     monkeypatch.setattr(SchedulingService, "trainee_crew_seats", cleared)
     for position, missing in ((None, 1), ("firefighter", 0), ("driver", 1)):
-        db.execute = AsyncMock(side_effect=[_rows([shift]), _rows([trainee])])
+        db.execute = AsyncMock(
+            side_effect=[
+                _rows([shift]),
+                _rows([trainee]),
+                *(_nothing() for _ in range(5)),
+            ]
+        )
         result = await SchedulingWidgetService(db).summarize(
             "org-1", date(2099, 8, 20), date(2099, 8, 27), position=position
         )
@@ -232,7 +238,13 @@ async def test_a_member_in_an_optional_seat_does_not_fill_a_required_one():
         position="firefighter",
         assignment_status="confirmed",
     )
-    db.execute = AsyncMock(side_effect=[_rows([shift]), _rows([rider])])
+    db.execute = AsyncMock(
+        side_effect=[
+            _rows([shift]),
+            _rows([rider]),
+            *(_nothing() for _ in range(5)),
+        ]
+    )
     result = await SchedulingWidgetService(db).summarize(
         "org-1", date(2099, 8, 20), date(2099, 8, 27)
     )
