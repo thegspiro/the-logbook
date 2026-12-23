@@ -6508,11 +6508,45 @@ columns out behaves differently. On an upgraded database it gets the default.
 On a fresh install it fails for the 34 and stores NULL for the 99. These were
 left as they are because every write found goes through the ORM.
 
-**One unused index on upgraded databases.** `20260808_0003` dropped the
-foreign key on `shift_equipment_checks.apparatus_id`, and MySQL kept the index
-it had created for that key (`fk_shift_equipment_checks_apparatus_id_apparatus`).
-Nothing queries it and fresh installs do not have it. It costs one index write
-per equipment-check submission.
+**One unused index on upgraded databases.** ✅ **Resolved 2026-12-23.**
+`20260808_0003` dropped the foreign key on `shift_equipment_checks.apparatus_id`,
+and MySQL kept the index it had created for that key. `4d9b2e7c61f8` drops it,
+and with it five indexes that repeated another one on the same columns
+(`sessions.token`, `user_positions`, `onboarding_sessions.session_id`,
+`public_portal_api_keys.key_hash` and `country_block_rules.is_blocked`).
+
+**An older database cannot be downgraded all the way, and a fresh install less
+far.** A published migration is never edited, so a fault in its downgrade
+stays. A full downgrade run on 2026-12-23 found:
+
+- On a database built by the chain, every downgrade back to `20260805_0001`
+  works, also with rows in the tables (`f1565c64b658` first needs every
+  facility emergency contact to have a company name). That one fails: it drops
+  `training_courses.program_id` while a foreign key uses it. About 57 older
+  files have the same kind of fault.
+- On a database `create_all` built, 16 newer downgrades fail on a foreign key
+  or index that the models name differently. The first one reached is
+  `2ab993dafede`.
+- Six downgrades refuse on purpose while rows they cannot represent exist:
+  `6c1e0b7d2f94`, `4482466aa0d2`, `f34e25e2c820`, `ce541de8d3da`,
+  `bcd688674099` and `56c91e7d9e10`.
+
+Going back to an earlier release means restoring the backup, as
+[docs/UPGRADING.md](./UPGRADING.md#before-every-upgrade-back-up-and-do-not-downgrade-to-fix-a-fork)
+says.
+
+**Positions set up before September 2026 can lack newer seeded permissions.**
+The positions a department was given on 2026-09-10 or later reach exactly the
+permissions a fresh install has; this was checked by upgrading the lists of
+2026-09-10 and 2026-10-15. Those of early August 2026 do not: the officer
+positions lack `members.check_in` and `members.manage_id_cards` (deliberate,
+see [docs/UPGRADING.md](./UPGRADING.md#id-cards-label-printers-and-the-new-columns-start-empty-2026-08-23)),
+the three chiefs lack `apparatus.approve_driver_exception`, the vice president
+and secretary lack `compliance.manage`, and the treasurer, secretary,
+membership coordinator and assistant secretary can lack store access. Nothing
+stored tells such a row from one a department edited, and no department was
+running The Logbook then, so no migration adds them. On an old demo database,
+tick them under **Role Management**.
 
 ## Two Migrations Claimed 20260808_0002 — and What It Left Behind (2026-08-09)
 

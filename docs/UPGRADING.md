@@ -139,8 +139,12 @@ _is_ the upgrade. Before it:
   and follow [Recover from a failed upgrade](BACKUP.md#recover-from-a-failed-upgrade).
 - **Never downgrade to "repair" a migration fork.** Several migrations
   deliberately do not reverse, and one loses data on the way down — the entries
-  below name them. Downgrading past `20260201_0016` is no longer possible at
-  all: `d75ecbc15bae` dropped the tables that revision's downgrade removes.
+  below name them. It also only goes so far back. On an installation that has
+  been upgraded since before August 2026, `alembic downgrade` stops at
+  `20260805_0001`, whose downgrade drops a column that a foreign key still
+  uses. On one first installed later, it can stop as early as `2ab993dafede`
+  (2026-12-04), because the foreign keys there have different names. To go
+  back to an earlier release, restore the backup you took.
 
 **On published release images** _(2026-12-06; updated 2026-12-15: first published as 1.0.0-rc.2, since rc.1 was never tagged)_: an installation
 that runs the pinned images through `docker-compose.release.yml` upgrades by
