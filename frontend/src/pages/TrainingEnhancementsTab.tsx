@@ -39,9 +39,10 @@ import useLoadData from '../hooks/useLoadData';
 import { getErrorMessage } from '../utils/errorHandling';
 import { isForecastReport } from '../utils/complianceForecast';
 import { displayNameOf } from '../utils/memberName';
-import { userService } from '../services/api';
+import { trainingService, userService } from '../services/api';
 import { useTimezone } from '../hooks/useTimezone';
-import { formatDate, getTodayLocalDate } from '../utils/dateFormatting';
+import { countOf } from '../utils/countOf';
+import { formatCalendarDate, formatDate, getTodayLocalDate } from '../utils/dateFormatting';
 import { QUALIFICATION_STANDING, qualificationStanding } from '../utils/instructorQualifications';
 import { getTrainingPeriodWindow, TRAINING_PERIOD_LABELS, TrainingExportPeriod } from '../utils/trainingPeriods';
 import {
@@ -67,6 +68,7 @@ import type {
   EvaluationLevel,
   ComplianceForecast,
   ParticipatingOrganization,
+  TrainingCourse,
 } from '../types/training';
 import type { User } from '../types/user';
 import { STANDING_TEXT_COLORS, isActiveAccount } from '../constants/enums';
@@ -513,7 +515,6 @@ const AddMatrixModal: React.FC<AddMatrixModalProps> = ({ isOpen, onClose, onSave
             />
           )}
         </FormField>
-        <p className="text-theme-text-muted text-xs">Skill requirements can be added after creating the matrix.</p>
       </div>
     </Modal>
   );
@@ -537,6 +538,7 @@ const QUALIFICATION_TYPES: { value: InstructorQualificationType; label: string }
 type QualificationField =
   | 'user_id'
   | 'qualification_type'
+  | 'course_id'
   | 'certification_level'
   | 'certification_number'
   | 'issuing_agency'
@@ -547,6 +549,7 @@ type QualificationField =
 const QUALIFICATION_FIELDS: FieldSpecs<QualificationField> = {
   user_id: { id: 'qualification-member', label: 'Member' },
   qualification_type: { id: 'qualification-type', label: 'Qualification Type' },
+  course_id: { id: 'qualification-course', label: 'Qualifies For' },
   certification_level: { id: 'qualification-certification-level', label: 'Certification Level' },
   certification_number: { id: 'qualification-certification-number', label: 'Certification Number' },
   issuing_agency: { id: 'qualification-issuing-agency', label: 'Issuing Agency' },
@@ -559,6 +562,7 @@ const EMPTY_QUALIFICATION: Record<Exclude<QualificationField, 'qualification_typ
 } = {
   user_id: '',
   qualification_type: 'instructor',
+  course_id: '',
   certification_level: '',
   certification_number: '',
   issuing_agency: '',
@@ -572,6 +576,8 @@ const AddQualificationModal: React.FC<AddQualificationModalProps> = ({ isOpen, o
   const [members, setMembers] = useState<User[]>([]);
   const [membersLoading, setMembersLoading] = useState(false);
   const [membersError, setMembersError] = useState<string | null>(null);
+  const [courses, setCourses] = useState<TrainingCourse[]>([]);
+  const [coursesError, setCoursesError] = useState<string | null>(null);
   const fieldErrors = useFieldErrors(QUALIFICATION_FIELDS);
   const { clear } = fieldErrors;
   const requestClose = useDiscardGuard({
@@ -601,6 +607,15 @@ const AddQualificationModal: React.FC<AddQualificationModalProps> = ({ isOpen, o
       .finally(() => {
         if (!cancelled) setMembersLoading(false);
       });
+    setCoursesError(null);
+    trainingService
+      .getCourses()
+      .then((loaded) => {
+        if (!cancelled) setCourses(loaded);
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) setCoursesError(getErrorMessage(err, 'Unable to load courses.'));
+      });
     return () => {
       cancelled = true;
     };
@@ -627,6 +642,7 @@ const AddQualificationModal: React.FC<AddQualificationModalProps> = ({ isOpen, o
       const data: InstructorQualificationCreate = {
         user_id: form.user_id,
         qualification_type: form.qualification_type,
+        course_id: form.course_id || undefined,
         certification_number: form.certification_number.trim() || undefined,
         issuing_agency: form.issuing_agency.trim() || undefined,
         certification_level: form.certification_level.trim() || undefined,
@@ -769,6 +785,34 @@ const AddQualificationModal: React.FC<AddQualificationModalProps> = ({ isOpen, o
           </FormField>
           {textField('certification_level', 50, 'e.g. Level I, Level II')}
         </div>
+        <div>
+          <FormField
+            id={QUALIFICATION_FIELDS.course_id.id}
+            label={QUALIFICATION_FIELDS.course_id.label}
+            error={fieldErrors.errors.course_id}
+          >
+            {(field) => (
+              <select
+                {...field}
+                className={selectClass}
+                value={form.course_id}
+                onChange={(e) => set({ course_id: e.target.value })}
+              >
+                <option value="">Not tied to a course</option>
+                {courses.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            )}
+          </FormField>
+          {coursesError && (
+            <p className={`mt-1 text-xs ${FIELD_ERROR_CLASS}`} role="alert">
+              {coursesError}
+            </p>
+          )}
+        </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {textField('certification_number', 100, 'Cert #')}
           {textField('issuing_agency', 255, 'e.g. State Fire Marshal')}
@@ -797,6 +841,13 @@ const EXERCISE_TYPES = [
   { value: 'tabletop', label: 'Tabletop' },
   { value: 'full_scale', label: 'Full Scale' },
 ] as const;
+
+const ORGANIZATION_ROLES: { value: ParticipatingOrganization['role']; label: string }[] = [
+  { value: 'host', label: 'Host' },
+  { value: 'participant', label: 'Participant' },
+  { value: 'observer', label: 'Observer' },
+  { value: 'evaluator', label: 'Evaluator' },
+];
 
 type ExerciseField =
   | 'exercise_name'
@@ -1073,16 +1124,14 @@ const AddExerciseModal: React.FC<AddExerciseModalProps> = ({ isOpen, onClose, on
                 value={form.orgRole}
                 onChange={(e) => set({ orgRole: e.target.value as ParticipatingOrganization['role'] })}
               >
-                <option value="host">Host</option>
-                <option value="participant">Participant</option>
-                <option value="observer">Observer</option>
-                <option value="evaluator">Evaluator</option>
+                {ORGANIZATION_ROLES.map((r) => (
+                  <option key={r.value} value={r.value}>
+                    {r.label}
+                  </option>
+                ))}
               </select>
             </div>
           </div>
-          <p className="text-theme-text-muted mt-2 text-xs">
-            Additional organizations can be added after creating the exercise.
-          </p>
         </fieldset>
         <div className="flex items-center gap-2">
           <input
@@ -1125,10 +1174,10 @@ const RecertificationSection: React.FC = () => {
     runGenerate(async () => {
       try {
         const result = await recertificationService.generateRenewalTasks();
-        toast.success(`Generated ${result.tasks_created} renewal tasks`);
+        toast.success(`Generated ${countOf(result.tasks_created, 'renewal task')}`);
         void loadData();
-      } catch {
-        toast.error('Failed to generate renewal tasks');
+      } catch (err: unknown) {
+        toast.error(getErrorMessage(err, 'Failed to generate renewal tasks'));
       }
     });
 
@@ -1188,10 +1237,12 @@ const RecertificationSection: React.FC = () => {
                   <h3 className="text-theme-text-primary font-medium">{pathway.name}</h3>
                   {pathway.description && <p className="text-theme-text-muted mt-1 text-sm">{pathway.description}</p>}
                   <div className="text-theme-text-muted mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
-                    <span>Type: {pathway.renewal_type}</span>
-                    {pathway.required_hours && <span>Hours: {pathway.required_hours}</span>}
-                    <span>Window: {pathway.renewal_window_days} days</span>
-                    {pathway.grace_period_days > 0 && <span>Grace: {pathway.grace_period_days} days</span>}
+                    <span>
+                      Type: {RENEWAL_TYPES.find((t) => t.value === pathway.renewal_type)?.label ?? pathway.renewal_type}
+                    </span>
+                    {pathway.required_hours != null && <span>Hours: {pathway.required_hours}</span>}
+                    <span>Window: {countOf(pathway.renewal_window_days, 'day')}</span>
+                    {pathway.grace_period_days > 0 && <span>Grace: {countOf(pathway.grace_period_days, 'day')}</span>}
                   </div>
                 </div>
                 <span
@@ -1211,7 +1262,7 @@ const RecertificationSection: React.FC = () => {
 
       {renewalTasks.length > 0 && (
         <div className="mt-6">
-          <h3 className="text-theme-text-primary mb-3 text-sm font-medium">Active Renewal Tasks</h3>
+          <h3 className="text-theme-text-primary mb-3 text-sm font-medium">My Renewal Tasks</h3>
           <div className="space-y-2">
             {renewalTasks.map((task) => (
               <div
@@ -1221,7 +1272,7 @@ const RecertificationSection: React.FC = () => {
                 <div className="min-w-0">
                   <span className="text-theme-text-primary text-sm">{task.pathway_name || 'Renewal'}</span>
                   <span className="text-theme-text-muted ml-2 text-xs">
-                    Expires: {task.certification_expiration_date}
+                    Expires: {formatCalendarDate(task.certification_expiration_date)}
                   </span>
                 </div>
                 <div className="flex shrink-0 items-center gap-3">
@@ -1298,7 +1349,9 @@ const CompetencySection: React.FC = () => {
             <div key={matrix.id} className="card-secondary p-4">
               <h3 className="text-theme-text-primary font-medium">{matrix.name}</h3>
               <p className="text-theme-text-muted mt-1 text-xs">Position: {matrix.position}</p>
-              <p className="text-theme-text-muted text-xs">Skills: {matrix.skill_requirements.length} requirements</p>
+              <p className="text-theme-text-muted text-xs">
+                Skills: {countOf(matrix.skill_requirements.length, 'requirement')}
+              </p>
             </div>
           ))}
         </div>
@@ -1394,12 +1447,11 @@ const InstructorsSection: React.FC = () => {
               {qualifications.map((qual) => (
                 <tr key={qual.id} className="border-theme-surface-border/50 border-b">
                   <td data-label="Instructor" className="text-theme-text-primary py-2 pr-4">
-                    {qual.user_name || qual.user_id}
+                    {qual.user_name || 'Unknown member'}
                   </td>
-                  {/* The stored values are snake_case (`lead_instructor`), so
-                      `capitalize` alone leaves the underscore on screen. */}
-                  <td data-label="Type" className="py-2 pr-4 capitalize">
-                    {qual.qualification_type.replace(/_/g, ' ')}
+                  <td data-label="Type" className="py-2 pr-4">
+                    {QUALIFICATION_TYPES.find((t) => t.value === qual.qualification_type)?.label ??
+                      qual.qualification_type}
                   </td>
                   <td data-label="Qualifies for" className="py-2 pr-4">
                     {qual.course_name || qual.skill_name || '-'}
@@ -1566,7 +1618,7 @@ const EffectivenessSection: React.FC = () => {
               headingLevel={3}
               icon={BarChart3}
               title="No effectiveness evaluations recorded yet."
-              description="Members can submit post-training surveys. Pre/post assessments measure knowledge gain."
+              description="Select Submit Evaluation to record one for a member. Before and after scores measure knowledge gain."
             />
           ) : (
             <div>
@@ -1682,7 +1734,9 @@ const MultiAgencySection: React.FC = () => {
                   <div className="text-theme-text-muted mt-1 flex items-center space-x-3 text-xs">
                     <span className="capitalize">{exercise.exercise_type.replace(/_/g, ' ')}</span>
                     <span>{formatDate(exercise.exercise_date, tz)}</span>
-                    {exercise.total_participants && <span>{exercise.total_participants} participants</span>}
+                    {exercise.total_participants != null && (
+                      <span>{countOf(exercise.total_participants, 'participant')}</span>
+                    )}
                   </div>
                   <div className="mt-2 flex flex-wrap gap-1">
                     {exercise.participating_organizations.map((org, i) => (
@@ -1690,7 +1744,7 @@ const MultiAgencySection: React.FC = () => {
                         key={i}
                         className="bg-theme-surface-secondary text-theme-text-muted rounded-sm px-2 py-0.5 text-xs"
                       >
-                        {org.name} ({org.role})
+                        {org.name} ({ORGANIZATION_ROLES.find((r) => r.value === org.role)?.label ?? org.role})
                       </span>
                     ))}
                   </div>
@@ -1719,7 +1773,8 @@ const MultiAgencySection: React.FC = () => {
 
 const ReportsSection: React.FC = () => {
   const tz = useTimezone();
-  const [forecasts, setForecasts] = useState<ComplianceForecast[]>([]);
+  // Null until one has been loaded, which is not the same as nobody in it.
+  const [forecasts, setForecasts] = useState<ComplianceForecast[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [signatureLines, setSignatureLines] = useState(false);
@@ -1739,8 +1794,8 @@ const ReportsSection: React.FC = () => {
       a.click();
       URL.revokeObjectURL(url);
       toast.success('Report downloaded');
-    } catch {
-      toast.error('Failed to generate report');
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Failed to generate report'));
     } finally {
       setExporting(false);
     }
@@ -1777,8 +1832,11 @@ const ReportsSection: React.FC = () => {
       const data: unknown = await reportExportService.getComplianceForecast();
       if (!isForecastReport(data)) throw new TypeError('The compliance forecast response was not a report');
       setForecasts(data.members);
-    } catch {
-      toast.error('Failed to load forecast');
+    } catch (err: unknown) {
+      // The envelope check above is ours, and its message is for a developer.
+      toast.error(
+        err instanceof TypeError ? 'Failed to load forecast' : getErrorMessage(err, 'Failed to load forecast')
+      );
     } finally {
       setLoading(false);
     }
@@ -1898,7 +1956,8 @@ const ReportsSection: React.FC = () => {
           </button>
         </div>
 
-        {forecasts.length > 0 && (
+        {forecasts?.length === 0 && <p className="text-theme-text-muted text-sm">No members to forecast.</p>}
+        {!!forecasts?.length && (
           <div className="overflow-x-auto">
             <table className="rwd-table w-full text-sm">
               <thead>
@@ -1927,7 +1986,7 @@ const ReportsSection: React.FC = () => {
                 {forecasts.map((f) => (
                   <tr key={f.user_id} className="border-theme-surface-border/50 border-b">
                     <td data-label="Member" className="text-theme-text-primary py-2 pr-4">
-                      {f.user_name || f.user_id}
+                      {f.user_name || 'Unknown member'}
                     </td>
                     <td data-label="Current" className="py-2 pr-4">
                       {f.current_compliance_percentage === null ? (

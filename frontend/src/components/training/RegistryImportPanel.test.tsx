@@ -31,6 +31,16 @@ describe('RegistryImportPanel', () => {
     expect(button).not.toContainElement(link);
   });
 
+  it('counts one requirement as one', () => {
+    render(
+      <RegistryImportPanel
+        registries={[{ key: 'emr', name: 'EMR', description: '', requirement_count: 1 }]}
+        onImported={vi.fn()}
+      />
+    );
+    expect(screen.getByText('1 requirement')).toBeInTheDocument();
+  });
+
   it('opens the import dialog from the button, not from the link', async () => {
     const user = userEvent.setup();
     render(<RegistryImportPanel registries={registries} onImported={vi.fn()} />);

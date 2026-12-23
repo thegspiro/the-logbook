@@ -545,7 +545,7 @@ describe('TrainingRequirementsPage duplicate of a session-attendance requirement
     const user = userEvent.setup();
     renderWithRouter(<TrainingRequirementsPage />);
 
-    await user.click(await screen.findByRole('button', { name: 'Duplicate requirement' }));
+    await user.click(await screen.findByRole('button', { name: /^Duplicate / }));
 
     await waitFor(() => expect(mockCreateRequirement).toHaveBeenCalledTimes(1));
     expect(mockCreateRequirement).toHaveBeenCalledWith(
@@ -589,7 +589,7 @@ describe('TrainingRequirementsPage duplicate', () => {
     const user = userEvent.setup();
     renderWithRouter(<TrainingRequirementsPage />);
 
-    await user.click(await screen.findByRole('button', { name: 'Duplicate requirement' }));
+    await user.click(await screen.findByRole('button', { name: /^Duplicate / }));
 
     await waitFor(() => expect(mockCreateRequirement).toHaveBeenCalledTimes(1));
     expect(mockCreateRequirement).toHaveBeenCalledWith(
@@ -635,7 +635,7 @@ describe('TrainingRequirementsPage duplicate of a requirement that escalates', (
     const user = userEvent.setup();
     renderWithRouter(<TrainingRequirementsPage />);
 
-    await user.click(await screen.findByRole('button', { name: 'Duplicate requirement' }));
+    await user.click(await screen.findByRole('button', { name: /^Duplicate / }));
 
     await waitFor(() => expect(mockCreateRequirement).toHaveBeenCalledTimes(1));
     expect(mockCreateRequirement).toHaveBeenCalledWith(expect.objectContaining({ escalate_after_days: 30 }));
