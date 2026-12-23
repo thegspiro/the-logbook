@@ -23,8 +23,12 @@ from app.models.training import (
     ShiftAssignment,
     TrainingModuleConfig,
 )
+from app.schemas.shift_evaluation import ShiftEvaluationSave
 from app.services.scheduling_service import SchedulingService
 from app.services.shift_evaluation_service import ShiftEvaluationService
+from app.services.shift_evaluation_template_service import (
+    ShiftEvaluationTemplateService,
+)
 from tests.test_shift_evaluations import (
     _complete,
     _enroll,
@@ -177,6 +181,42 @@ class TestASettingChangedAfterTheShiftLeavesItAlone:
                 scene.enrollment.id,
                 scene.org_id,
             )
+
+    async def test_a_deleted_form_does_not_hold_up_close_out(self, db_session):
+        """Nobody can fill in a form that is gone, so requiring it left the
+        shift impossible to close without an administrator's override."""
+        scene = await _scene(db_session)
+        await _requirements(db_session, scene)
+        await ShiftEvaluationTemplateService(db_session).delete_template(
+            scene.template_id, scene.org_id
+        )
+
+        [req] = await _requirements(db_session, scene)
+        assert req.required is False
+        result, error = await SchedulingService(db_session).finalize_shift(
+            scene.shift.id, scene.org_id, finalized_by_user_id=scene.officer.id
+        )
+        assert error is None
+        assert result is not None
+
+    async def test_a_draft_on_a_deleted_form_is_still_required(self, db_session):
+        """The draft carries its own copy of the form, so it can be finished."""
+        scene = await _scene(db_session)
+        service = ShiftEvaluationService(db_session)
+        await service.save(
+            scene.shift,
+            scene.trainee.id,
+            scene.enrollment.id,
+            scene.org_id,
+            ShiftEvaluationSave(responses={"crew": {"rating": 3}}),
+            scene.officer,
+        )
+        await ShiftEvaluationTemplateService(db_session).delete_template(
+            scene.template_id, scene.org_id
+        )
+
+        [req] = await _requirements(db_session, scene)
+        assert req.required is True
 
 
 class TestTheCrewStaysLive:

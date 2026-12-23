@@ -5398,7 +5398,12 @@ pending member who did work.
   member, follow a back link or leave the page _(2026-11-13)_. Switching to
   another form with unsaved answers asks first. **Submit evaluation** files it
   and fixes which form it is on. A submitted evaluation can still be corrected: the button then reads
-  **Save changes**, and the credit follows the correction.
+  **Save changes**, and the credit follows the correction. _(2026-12-23)_
+  Corrections are not autosaved: the badge reads **Changes not saved**, and
+  leaving before you save asks first.
+- _(2026-12-23)_ If every form an evaluation could be filled out on has been
+  deleted, and none was started, the evaluation stays listed but no longer
+  holds up close-out.
 - A **print** view gives the paper layout.
 - Ratings and comments are encrypted at rest.
 

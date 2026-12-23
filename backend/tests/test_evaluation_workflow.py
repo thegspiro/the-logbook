@@ -747,6 +747,34 @@ class TestWorkflow:
         )
         return url, member, evaluator
 
+    async def test_a_step_is_known_by_its_type_whatever_its_key(
+        self, dept: _Dept, make_client: ClientFactory
+    ):
+        template = await _template(
+            dept.db,
+            dept.org,
+            name="Renamed steps",
+            workflow={
+                "steps": [
+                    {**step, "key": key}
+                    for step, key in zip(
+                        ANNUAL["steps"],
+                        ("own_view", "reviewer", "sign_off"),
+                        strict=True,
+                    )
+                ]
+            },
+        )
+        detail = await _draft(
+            await make_client(dept.manager), dept, template_id=str(template.id)
+        )
+        url = f"/evaluations/{detail['id']}"
+
+        as_member = (await (await make_client(dept.member)).get(url)).json()
+        assert as_member["viewer"]["can_edit_self_evaluation"] is True
+        as_evaluator = (await (await make_client(dept.evaluator)).get(url)).json()
+        assert as_evaluator["viewer"]["can_edit_evaluation"] is True
+
     async def test_the_evaluator_waits_for_the_self_evaluation_until_its_deadline(
         self, dept: _Dept, make_client: ClientFactory, monkeypatch
     ):
@@ -754,7 +782,7 @@ class TestWorkflow:
         await _set_today(monkeypatch, date(2026, 1, 14))
         response = await evaluator.post(f"{url}/parts/evaluator/submit")
         assert response.status_code == 400
-        assert "until 2026-01-14" in response.json()["detail"]
+        assert "until January 14, 2026 to" in response.json()["detail"]
 
         await _set_today(monkeypatch, date(2026, 1, 15))
         response = await evaluator.post(f"{url}/parts/evaluator/submit")
@@ -964,6 +992,36 @@ class TestFigures:
             "held": 2,
         }
         assert [r["reason"] for r in detail["excluded_ranges"]] == ["leave"]
+
+    async def test_excused_from_every_meeting_does_not_read_as_none_held(
+        self, dept: _Dept, make_client: ClientFactory
+    ):
+        meeting = Meeting(
+            organization_id=dept.org,
+            title="Only one",
+            meeting_date=date(2025, 5, 12),
+            meeting_type="business",
+        )
+        dept.db.add(meeting)
+        await dept.db.flush()
+        dept.db.add(
+            MeetingAttendee(
+                organization_id=dept.org,
+                meeting_id=meeting.id,
+                user_id=dept.member.id,
+                present=False,
+                waiver_reason="Work",
+            )
+        )
+        await dept.db.flush()
+
+        detail = await _draft(await make_client(dept.manager), dept)
+
+        assert detail["data"]["events.meeting_attendance_pct"] == {
+            "available": False,
+            "value": None,
+            "note": "Excused from, or away for, every business meeting in the period.",
+        }
 
     async def test_no_meetings_held_is_not_a_perfect_record(
         self, dept: _Dept, make_client: ClientFactory
@@ -3275,7 +3333,9 @@ class TestMemberResponse:
         assert (await member.get(url)).json()["viewer"]["can_respond"] is False
         late = await member.put(f"{url}/response", json={"text": "Late."})
         assert late.status_code == 400
-        assert "closed" in late.json()["detail"]
+        assert late.json()["detail"] == (
+            f"Responses to this evaluation closed on {due:%B} {due.day}, {due.year}."
+        )
 
     async def test_only_the_member_responds_and_only_once_it_is_final(
         self, dept: _Dept, make_client: ClientFactory

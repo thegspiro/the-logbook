@@ -18,6 +18,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ClipboardList, FilePlus2, Loader2, Pencil, Save, Sparkles, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { LoadFailedNotice } from '../../components/training/LoadFailedNotice';
 import { OutsideShiftEvaluationsList } from '../../components/training/OutsideShiftEvaluationsList';
 import { ShiftEvaluationTemplateEditor } from '../../components/training/ShiftEvaluationTemplateEditor';
 import { useConfirm } from '../../contexts/ConfirmContext';
@@ -76,6 +77,8 @@ const itemCount = (template: ShiftEvaluationTemplateWrite) =>
 const ShiftEvaluationSettingsPanel: React.FC = () => {
   const { confirm } = useConfirm();
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [templates, setTemplates] = useState<ShiftEvaluationTemplate[]>([]);
   const [settings, setSettings] = useState<ShiftEvaluationSettings | null>(null);
   const [draftSettings, setDraftSettings] = useState<ShiftEvaluationSettings | null>(null);
@@ -130,9 +133,11 @@ const ShiftEvaluationSettingsPanel: React.FC = () => {
 
   useEffect(() => {
     let cancelled = false;
+    setLoading(true);
+    setLoadFailed(false);
     load()
       .catch(() => {
-        if (!cancelled) toast.error('Failed to load shift evaluation settings');
+        if (!cancelled) setLoadFailed(true);
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -140,7 +145,7 @@ const ShiftEvaluationSettingsPanel: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [load]);
+  }, [load, loadAttempt]);
 
   const startFromExample = async () => {
     setLoadingExample(true);
@@ -235,6 +240,18 @@ const ShiftEvaluationSettingsPanel: React.FC = () => {
       <div className="flex justify-center py-12" aria-busy="true">
         <Loader2 className="text-theme-text-muted h-6 w-6 animate-spin" aria-label="Loading" />
       </div>
+    );
+  }
+
+  // Before anything that reads the lists: with no templates loaded, a new one
+  // could repeat a name the department already uses.
+  if (loadFailed) {
+    return (
+      <LoadFailedNotice
+        className="my-6"
+        message="Shift evaluation settings could not be loaded."
+        onRetry={() => setLoadAttempt((n) => n + 1)}
+      />
     );
   }
 

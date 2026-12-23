@@ -591,6 +591,16 @@ describe('EvaluationsPage', () => {
       expect(draftOptions).not.toHaveBeenCalled();
     });
 
+    it('does not say every evaluation falls to you when who may conduct could not be read', async () => {
+      listPeriods.mockResolvedValue([period()]);
+      draftOptions.mockRejectedValue(new Error('offline'));
+      renderWithRouter(<EvaluationsPage />);
+
+      const section = await checklist();
+      expect(await within(section).findByText(/Who can do so now could not be loaded\./)).toBeInTheDocument();
+      expect(within(section).queryByText(/every evaluation falls to you/)).not.toBeInTheDocument();
+    });
+
     it('says nobody can be chosen when no one holds the permission', async () => {
       listPeriods.mockResolvedValue([period()]);
       renderWithRouter(<EvaluationsPage />);

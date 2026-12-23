@@ -8,9 +8,10 @@
  * raw member id.
  */
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { Modal } from '../Modal';
+import { LoadFailedNotice } from './LoadFailedNotice';
 import { trainingService } from '../../services/api';
 import { effectivenessService } from '../../services/trainingServices';
 import { getErrorMessage } from '../../utils/errorHandling';
@@ -39,6 +40,7 @@ export const EffectivenessEvaluationModal: React.FC<EffectivenessEvaluationModal
   member,
 }) => {
   const [courses, setCourses] = useState<TrainingCourse[]>([]);
+  const [coursesFailed, setCoursesFailed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [level, setLevel] = useState<EvaluationLevel>('reaction');
   const [courseId, setCourseId] = useState('');
@@ -47,6 +49,17 @@ export const EffectivenessEvaluationModal: React.FC<EffectivenessEvaluationModal
   const [postScore, setPostScore] = useState('');
   const [behaviorRating, setBehaviorRating] = useState('');
   const [notes, setNotes] = useState('');
+
+  const loadCourses = useCallback(() => {
+    setCoursesFailed(false);
+    trainingService
+      .getCourses()
+      .then(setCourses)
+      .catch(() => {
+        setCourses([]);
+        setCoursesFailed(true);
+      });
+  }, []);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -57,11 +70,8 @@ export const EffectivenessEvaluationModal: React.FC<EffectivenessEvaluationModal
     setPostScore('');
     setBehaviorRating('');
     setNotes('');
-    trainingService
-      .getCourses()
-      .then(setCourses)
-      .catch(() => setCourses([]));
-  }, [isOpen]);
+    loadCourses();
+  }, [isOpen, loadCourses]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -121,6 +131,7 @@ export const EffectivenessEvaluationModal: React.FC<EffectivenessEvaluationModal
         <p className="text-theme-text-secondary text-sm">
           Member: <span className="text-theme-text-primary font-medium">{member?.memberName}</span>
         </p>
+        {coursesFailed && <LoadFailedNotice message="The courses could not be loaded." onRetry={loadCourses} />}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <label className="form-label" htmlFor="eval-level">
