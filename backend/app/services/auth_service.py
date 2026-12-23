@@ -494,7 +494,6 @@ class AuthService:
         if not await has_second_factor(self.db, user):
             user.failed_login_attempts = 0
             user.locked_until = None
-        user.last_login_at = datetime.now(timezone.utc)
         await self.db.flush()
 
         # An expired password still signs in: get_current_user decides when it
@@ -568,6 +567,10 @@ class AuthService:
         )
 
         self.db.add(session)
+        # Here rather than where a password matches: every way in (password,
+        # second factor, single sign-on) ends at this session, and a password
+        # alone may still be refused at the next step.
+        user.last_login_at = datetime.now(timezone.utc)
         await self.db.commit()
 
         logger.info(f"Created session for user: {user.username}")
@@ -872,10 +875,6 @@ class AuthService:
 
         Args:
             token: Access token
-            touch_activity: Record this request as user activity for the idle
-                timer. A background poll passes False: it is not evidence a
-                person is present, and counting it kept every open tab alive
-                forever.
 
         Returns:
             True if successful, False otherwise
@@ -987,11 +986,14 @@ class AuthService:
         # Save current password to history before changing
         await _save_password_to_history(self.db, str(user.id), current_hash)
 
-        # Update password
+        # Update password. A reset link still sitting in an inbox is for the
+        # password being replaced, so it ends here too.
         user.password_hash = hash_password(new_password)
         user.password_changed_at = datetime.now(timezone.utc)
         user.password_expiry_notified_at = None
         user.must_change_password = False
+        user.password_reset_token = None
+        user.password_reset_expires_at = None
         user.failed_login_attempts = 0
         user.locked_until = None
 
@@ -1207,6 +1209,20 @@ class AuthService:
         await self.db.flush()
         return raw_token
 
+    async def discard_reset_token(self, user_id: str, raw_token: str) -> None:
+        """Withdraw a reset link that never reached the member.
+
+        An outstanding link refuses another for its whole half hour, which is
+        right only when the member has it. Matched on the token, so a newer
+        link is left alone.
+        """
+        token_hash = hashlib.sha256(raw_token.encode()).hexdigest()
+        await self.db.execute(
+            update(User)
+            .where(User.id == user_id, User.password_reset_token == token_hash)
+            .values(password_reset_token=None, password_reset_expires_at=None)
+        )
+
     async def validate_reset_token(
         self,
         raw_token: str,
@@ -1329,6 +1345,11 @@ class AuthService:
                 f"This password was used recently. You cannot reuse any of your "
                 f"last {settings.HIPAA_PASSWORD_HISTORY_COUNT} passwords."
             )
+
+        # The history holds only earlier passwords, so the current one is
+        # compared separately, as change_password does.
+        if user.password_hash and verify_password(new_password, user.password_hash)[0]:
+            return False, "New password must be different from your current password."
 
         # Save current password to history before changing
         if user.password_hash:

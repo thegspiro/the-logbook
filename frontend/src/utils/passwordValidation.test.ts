@@ -474,6 +474,14 @@ describe('validatePasswordStrength', () => {
   });
 });
 
+describe('keyboard rows, which the server refuses', () => {
+  it.each(['Mango!4Zxcvbn', 'Mango4!Qwerty', 'Rope!@#$%^4Ax'])('does not tick the runs rule for %s', (password) => {
+    const result = validatePasswordStrength(password);
+    expect(result.checks.noSequence).toBe(false);
+    expect(result.isValid).toBe(false);
+  });
+});
+
 describe('the two run rules a checklist can show before submitting', () => {
   it('finds an ascending run of three, in any case', () => {
     expect(hasSequentialCharacters('Abcdef!Hydrant9')).toBe(true);

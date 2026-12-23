@@ -3122,6 +3122,9 @@ async def admin_reset_password(
 
     user.password_hash = hash_password(reset_data.new_password)
     user.must_change_password = reset_data.force_change
+    # An emailed reset link still open would undo what the administrator set.
+    user.password_reset_token = None
+    user.password_reset_expires_at = None
     user.failed_login_attempts = 0
     user.locked_until = None
     # Only update password_changed_at if user is NOT forced to change password,

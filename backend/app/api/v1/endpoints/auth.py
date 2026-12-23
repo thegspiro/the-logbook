@@ -112,6 +112,7 @@ from app.services.auth_service import (
     session_limits,
 )
 from app.services.branding_service import get_primary_branding
+from app.services.organization_service import OrganizationService
 from app.services.security_monitoring import security_monitor
 from app.services.suspension_policy import may_sign_in
 from app.utils.constant_time import text_equals
@@ -1329,6 +1330,21 @@ async def mfa_login(
     if user is None:
         raise await _reject_challenge()
 
+    # Locked before the lockout is read (Pitfall #27): guesses sent together
+    # would otherwise all read "not locked" and each be tried, including the
+    # ones that arrive after the guess that locked the account. The passkey
+    # path below also counts its failures on this row, with no lock of its own.
+    user = (
+        await db.execute(
+            select(User)
+            .where(User.id == user.id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+    ).scalar_one_or_none()
+    if user is None:
+        raise await _reject_challenge()
+
     from datetime import datetime, timedelta, timezone
 
     # Per-user brute-force protection: the second factor shares the account's
@@ -2217,16 +2233,17 @@ async def set_mfa_policy(
 ):
     """Set the org-wide MFA requirement. When on, un-enrolled members are
     forced into MFA setup before they can use the rest of the app."""
-    result = await db.execute(
-        select(Organization).where(Organization.id == current_user.organization_id)
+    # Locked: the whole settings document is written back, so one read without
+    # the lock would undo a change another administrator saved meanwhile.
+    org = await OrganizationService(db).get_organization(
+        current_user.organization_id, for_update=True
     )
-    org = result.scalar_one_or_none()
     if not org:
         raise HTTPException(status_code=404, detail="Organization not found")
 
     # Deep-copy the JSON column before mutating a nested key (Pitfall #12).
     new_settings = copy.deepcopy(org.settings or {})
-    security = new_settings.get("security", {})
+    security = new_settings.get("security") or {}
     security["mfa_required"] = bool(data.mfa_required)
     if data.passkeys_enabled is not None:
         security["passkeys_enabled"] = bool(data.passkeys_enabled)
@@ -2271,7 +2288,7 @@ async def refresh_token(
     and the old one is invalidated.  Clients MUST store and use the new
     refresh_token from the response for subsequent refreshes.
 
-    Rate limited to 5 requests per minute per IP address.
+    Rate limited to 10 requests per minute per IP address.
     """
     # Prefer cookie, fall back to body
     rt = refresh_token_cookie or (token_data.refresh_token if token_data else None)
@@ -2598,6 +2615,16 @@ async def check_authentication(
     }
 
 
+# Worded for every address alike. A second request inside the link's half hour
+# sends nothing (AuthService.create_password_reset_token), so it must not say
+# that something was sent.
+_RESET_REQUESTED_MESSAGE = (
+    "If an account with that email exists, a reset link is on its way. If one was "
+    f"already sent in the last {RESET_TOKEN_EXPIRY_MINUTES} minutes, use that link: "
+    "a second one is not sent."
+)
+
+
 @router.post(
     "/forgot-password",
     dependencies=[rate_limit_password_reset(), Depends(require_captcha)],
@@ -2631,7 +2658,7 @@ async def forgot_password(
     if not organization:
         # No org — return generic success to avoid leaking info
         return {
-            "message": "If an account with that email exists, a reset link has been sent.",
+            "message": _RESET_REQUESTED_MESSAGE,
             "expires_in_minutes": RESET_TOKEN_EXPIRY_MINUTES,
         }
 
@@ -2735,6 +2762,7 @@ async def forgot_password(
         reset_url = f"{settings.FRONTEND_URL}/reset-password#token={raw_token}"
         org_name = organization.name
         expiry_minutes = RESET_TOKEN_EXPIRY_MINUTES
+        recipient_id = str(user.id)
         recipient_email = user.email
         recipient_first_name = user.preferred_name or user.first_name or user.username
         recipient_full_name = user.display_name or user.username
@@ -2742,6 +2770,7 @@ async def forgot_password(
         it_emails = [m["email"] for m in it_team.get("members", []) if m.get("email")]
 
         async def _send_reset():
+            sent = False
             try:
                 async for session in database_manager.get_session():
                     org = (
@@ -2750,7 +2779,7 @@ async def forgot_password(
                         )
                     ).scalar_one_or_none()
                     email_svc = EmailService(org)
-                    await email_svc.send_password_reset_email(
+                    sent = await email_svc.send_password_reset_email(
                         to_email=recipient_email,
                         first_name=recipient_first_name,
                         reset_url=reset_url,
@@ -2761,6 +2790,15 @@ async def forgot_password(
                     )
             except Exception as e:
                 logger.error(f"Failed to send password reset email: {e}")
+            if sent:
+                return
+            try:
+                async for session in database_manager.get_session():
+                    await AuthService(session).discard_reset_token(
+                        recipient_id, raw_token
+                    )
+            except Exception as e:
+                logger.error("Failed to withdraw an unsent reset link: {}", e)
 
         background_tasks.add_task(_send_reset)
 
@@ -2795,7 +2833,7 @@ async def forgot_password(
     # about which accounts exist; the page used to guess it ("1 hour") and was
     # wrong by half.
     return {
-        "message": "If an account with that email exists, a reset link has been sent.",
+        "message": _RESET_REQUESTED_MESSAGE,
         "expires_in_minutes": RESET_TOKEN_EXPIRY_MINUTES,
     }
 
@@ -2804,6 +2842,7 @@ async def forgot_password(
 async def reset_password(
     reset_data: PasswordReset,
     request: Request,
+    background_tasks: BackgroundTasks,
     db: AsyncSession = Depends(get_db),
 ):
     """
@@ -2853,6 +2892,20 @@ async def reset_password(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=error or "Password reset failed",
+        )
+
+    if reset_user:
+        await notify_security_event(
+            db,
+            reset_user,
+            subject="Your password was changed",
+            message=(
+                "The password on your account was just changed using a reset link "
+                "sent to your email, and every device signed in to it has been "
+                "signed out. If this wasn't you, contact an administrator "
+                "immediately."
+            ),
+            background_tasks=background_tasks,
         )
 
     return {

@@ -295,6 +295,19 @@ class TestPasskeyService:
         assert used.sign_count == 1
         assert used.last_used_at is not None
 
+    async def test_passkeys_from_an_old_address_do_not_use_up_the_limit(
+        self, db_session, site
+    ):
+        """The member's list hides them, so "Remove one" named nothing."""
+        user = await _member(db_session)
+        old = passkey_service.relying_party("https://old.example.org")
+        for _ in range(passkey_service.MAX_PASSKEYS_PER_MEMBER):
+            await _enroll(db_session, user, old)
+
+        _, passkey = await _enroll(db_session, user, site)
+
+        assert passkey.rp_id == RP_ID
+
     async def test_a_response_cannot_be_replayed(self, db_session, site):
         user = await _member(db_session)
         device, _ = await _enroll(db_session, user, site)

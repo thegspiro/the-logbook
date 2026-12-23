@@ -134,6 +134,12 @@ export function hasRepeatedCharacters(password: string): boolean {
   return /(.)\1{2,}/.test(password);
 }
 
+/** A row of neighbouring keys such as "qwerty", which the backend refuses. */
+export function hasKeyboardPattern(password: string): boolean {
+  const passwordLower = password.toLowerCase();
+  return KEYBOARD_PATTERNS.some((pattern) => passwordLower.includes(pattern));
+}
+
 /**
  * Validate a password against HIPAA compliance requirements
  */
@@ -206,11 +212,8 @@ export function validatePassword(
   }
 
   // Check for keyboard patterns
-  for (const pattern of KEYBOARD_PATTERNS) {
-    if (passwordLower.includes(pattern)) {
-      errors.push('Password cannot contain keyboard patterns');
-      break;
-    }
+  if (hasKeyboardPattern(password)) {
+    errors.push('Password cannot contain keyboard patterns');
   }
 
   // Calculate strength
@@ -314,7 +317,7 @@ export function validatePasswordStrength(password: string) {
     lowercase: /[a-z]/.test(password),
     number: /\d/.test(password),
     special: /[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?~`]/.test(password),
-    noSequence: password.length > 0 && !hasSequentialCharacters(password),
+    noSequence: password.length > 0 && !hasSequentialCharacters(password) && !hasKeyboardPattern(password),
     noRepeat: password.length > 0 && !hasRepeatedCharacters(password),
   };
 
@@ -341,6 +344,6 @@ export const PASSWORD_CHECKLIST: ReadonlyArray<{ key: PasswordCheckKey; label: s
   { key: 'lowercase', label: 'One lowercase letter' },
   { key: 'number', label: 'One number' },
   { key: 'special', label: 'One special character' },
-  { key: 'noSequence', label: 'No runs like 123 or abc' },
+  { key: 'noSequence', label: 'No runs like 123, abc or qwerty' },
   { key: 'noRepeat', label: 'No character three times in a row' },
 ];

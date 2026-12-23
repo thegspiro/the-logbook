@@ -54,6 +54,16 @@ describe('ForgotPasswordPage', () => {
     expect(screen.queryByText(/1 hour/i)).not.toBeInTheDocument();
   });
 
+  it('says a second request sends nothing while the first link still works', async () => {
+    requestPasswordReset.mockResolvedValue({ message: 'If an account…', expires_in_minutes: 30 });
+
+    await submit();
+
+    expect(
+      await screen.findByText(/already asked in the last 30 minutes, use the link you were sent/i)
+    ).toBeInTheDocument();
+  });
+
   it('says nothing about an expiry the server did not report', async () => {
     requestPasswordReset.mockResolvedValue({ message: 'If an account…' });
 

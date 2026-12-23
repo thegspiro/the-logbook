@@ -11,6 +11,7 @@ import toast from 'react-hot-toast';
 import { QRCodeSVG } from 'qrcode.react';
 import { ShieldCheck, ShieldOff, Loader2, Copy } from 'lucide-react';
 import { authService } from '../../services/authService';
+import { copyToClipboard } from '../../utils/clipboard';
 import { getErrorMessage } from '../../utils/errorHandling';
 
 type Step = 'idle' | 'enrolling' | 'recovery';
@@ -142,9 +143,13 @@ export const MfaSettingsCard: React.FC<{ onChange?: () => void }> = ({ onChange 
     }
   };
 
-  const copyRecovery = () => {
-    void navigator.clipboard?.writeText(recoveryCodes.join('\n'));
-    toast.success('Recovery codes copied');
+  const copyRecovery = async () => {
+    try {
+      await copyToClipboard(recoveryCodes.join('\n'));
+      toast.success('Recovery codes copied');
+    } catch {
+      toast.error('Could not copy. Write the codes down instead.');
+    }
   };
 
   if (loading) {
@@ -174,7 +179,9 @@ export const MfaSettingsCard: React.FC<{ onChange?: () => void }> = ({ onChange 
         </div>
         <div className="flex gap-2">
           <button
-            onClick={copyRecovery}
+            onClick={() => {
+              void copyRecovery();
+            }}
             className="border-theme-surface-border text-theme-text-secondary hover:bg-theme-surface-hover inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-sm"
           >
             <Copy className="h-4 w-4" /> Copy codes
