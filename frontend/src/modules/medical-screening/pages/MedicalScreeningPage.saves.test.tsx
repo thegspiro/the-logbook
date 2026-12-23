@@ -6,6 +6,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, act, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import type { ExpiringScreening, ScreeningRecord, ScreeningRequirement } from '../types';
+import { ConfirmProvider } from '../../../contexts/ConfirmContext';
 import { useAuthStore } from '../../../stores/authStore';
 
 const listRequirements = vi.fn();
@@ -18,6 +19,7 @@ vi.mock('../services/api', () => ({
   medicalScreeningService: {
     listRequirements: (...a: unknown[]) => listRequirements(...a) as unknown,
     listRecords: (...a: unknown[]) => listRecords(...a) as unknown,
+    listSubjects: () => Promise.resolve({ members: [], prospects: [] }),
     getExpiringScreenings: (...a: unknown[]) => getExpiringScreenings(...a) as unknown,
     updateRequirement: (...a: unknown[]) => updateRequirement(...a) as unknown,
     createRecord: (...a: unknown[]) => createRecord(...a) as unknown,
@@ -48,7 +50,9 @@ const expiring = (days: number): ExpiringScreening =>
 const renderPage = async () => {
   render(
     <MemoryRouter initialEntries={['/medical-screening?tab=records']}>
-      <MedicalScreeningPage />
+      <ConfirmProvider>
+        <MedicalScreeningPage />
+      </ConfirmProvider>
     </MemoryRouter>
   );
   await waitFor(() => expect(getExpiringScreenings).toHaveBeenCalledTimes(1));
@@ -60,7 +64,7 @@ describe('MedicalScreeningPage saves', () => {
       fn.mockReset();
     }
     listRequirements.mockResolvedValue([]);
-    listRecords.mockResolvedValue([]);
+    listRecords.mockResolvedValue({ records: [], total: 0 });
     getExpiringScreenings.mockResolvedValue([]);
     useAuthStore.setState({ checkPermission: () => true });
   });

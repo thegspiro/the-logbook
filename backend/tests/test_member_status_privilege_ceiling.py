@@ -179,7 +179,8 @@ class TestArchive:
 
 class TestComingBack:
     """Putting an account back in service hands back every permission its
-    positions carry, so it takes the ceiling taking it away did."""
+    positions carry. Undoing a drop takes the ceiling taking it away did;
+    reactivating leaves behind what is above the caller."""
 
     async def test_a_more_privileged_members_drop_cannot_be_undone(
         self, db_session, escalation_report
@@ -208,7 +209,7 @@ class TestComingBack:
         refreshed = await db_session.get(User, officer_id)
         assert refreshed.status == UserStatus.DROPPED_INVOLUNTARY
 
-    async def test_a_more_privileged_member_cannot_be_reactivated(
+    async def test_a_more_privileged_member_returns_without_that_access(
         self, db_session, escalation_report
     ):
         org = await _org(db_session)
@@ -222,18 +223,24 @@ class TestComingBack:
         await db_session.flush()
         officer_id = officer.id
 
-        with pytest.raises(HTTPException) as exc:
-            await reactivate_member(
-                officer_id,
-                ReactivateMemberRequest(),
-                db=db_session,
-                current_user=_caller(org, "members.manage"),
-            )
+        # Stored, unlike _caller's: removing the access records who removed it.
+        caller = await _member(db_session, org, ["members.manage"])
 
-        assert exc.value.status_code == 403
-        assert "privileges beyond your own" in exc.value.detail
+        result = await reactivate_member(
+            officer_id,
+            ReactivateMemberRequest(),
+            db=db_session,
+            current_user=caller,
+        )
+
+        assert result["access_removed"] is True
         refreshed = await db_session.get(User, officer_id)
-        assert refreshed.status == UserStatus.ARCHIVED
+        await db_session.refresh(refreshed, ["positions"])
+        assert refreshed.status == UserStatus.ACTIVE
+        assert all(
+            "finance.manage" not in (role.permissions or [])
+            for role in refreshed.positions
+        )
 
     async def test_reactivated_within_the_callers_permissions(
         self, db_session, escalation_report
