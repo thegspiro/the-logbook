@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { json, signIn, TEST_USER } from './helpers';
 import { TABLE_FIT_VIEWPORTS, expectTableFitsItsCard } from './tableFit';
 
@@ -60,6 +60,56 @@ test.describe('Member ID cards — tap log table', () => {
         .filter({ has: page.getByRole('columnheader', { includeHidden: true, name: 'Outcome' }) });
       await table.waitFor();
       await expectTableFitsItsCard(table, 'ID card tap log table');
+    });
+  }
+});
+
+const CARDS = MEMBERS.map((memberName, i) => ({
+  id: `card-${i}`,
+  organizationId: 'org-1',
+  userId: `user-${i}`,
+  uidPreview: `9F${i}A`,
+  credentialType: i === 0 ? 'written' : 'uid',
+  label: i === 0 ? 'Key fob' : 'Replacement ID card (Station 14 issue)',
+  status: i === 1 ? 'suspended' : 'active',
+  issuedAt: '2026-09-23T15:30:00Z',
+  lastUsedAt: '2026-10-11T22:45:00Z',
+  createdAt: '2026-09-23T15:30:00Z',
+  updatedAt: '2026-09-23T15:30:00Z',
+  autoSuspended: i === 1,
+  memberName,
+}));
+
+// In card mode a cell is a flex row, so the card's name, last four characters,
+// "Written" mark and issue date sat side by side as four pieces, and "Key fob"
+// and the date wrapped to a word or two a line.
+test.describe('Member ID cards — card list table', () => {
+  for (const viewport of [{ name: 'iPhone 390x844', width: 390, height: 844 }, ...TABLE_FIT_VIEWPORTS]) {
+    test(`/members/admin/id-cards?tab=cards — ${viewport.name}`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await signIn(page, { permissions: PERMISSIONS });
+      await page.route('**/api/v1/integrations/connected**', (route) => {
+        void route.fulfill(json(CONNECTED_INTEGRATIONS));
+      });
+      await page.route(/\/api\/v1\/nfc-tags(\?.*)?$/, (route) => {
+        void route.fulfill(json({ items: CARDS, total: CARDS.length }));
+      });
+      await page.goto('/members/admin/id-cards?tab=cards');
+
+      const table = page
+        .getByRole('table')
+        .filter({ has: page.getByRole('columnheader', { includeHidden: true, name: 'Last used' }) });
+      await table.waitFor();
+      await expectTableFitsItsCard(table, 'ID card list table');
+
+      // The stacked view hides the header's select-all box, so its own shows then, and only then.
+      const stacked = await table.locator('thead').evaluate((el) => getComputedStyle(el).display === 'none');
+      const selectAll = page.getByRole('checkbox', { name: 'Select all shown' });
+      await expect(selectAll).toHaveCount(stacked ? 1 : 0);
+      if (stacked) {
+        await selectAll.check();
+        await expect(page.getByText(`${CARDS.length} selected`)).toBeVisible();
+      }
     });
   }
 });

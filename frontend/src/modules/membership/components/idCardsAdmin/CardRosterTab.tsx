@@ -17,6 +17,7 @@ import { useConfirm } from '../../../../contexts/ConfirmContext';
 import { useTimezone } from '../../../../hooks/useTimezone';
 import { formatDateTime } from '../../../../utils/dateFormatting';
 import { getErrorMessage } from '../../../../utils/errorHandling';
+import { updateInBatches } from '../../../../utils/bulkUpdate';
 import { NfcCardStatus, NfcCredentialType, NFC_CARD_STATUS_COLORS } from '../../../../constants/enums';
 import { NFC_CARD_STATUS_LABELS } from '../../constants/idCards';
 import { nfcCardService } from '../../services/nfcCardService';
@@ -109,22 +110,25 @@ export const CardRosterTab: React.FC<CardRosterTabProps> = ({ onShowTaps, refres
       if (ids.length === 0) return;
       setBusy(true);
       try {
-        const result = await nfcCardService.bulkUpdateStatus({ tag_ids: ids, status, revoked_reason: reason });
-        if (result.updated.length > 0) {
-          toast.success(result.updated.length === 1 ? '1 card updated' : `${result.updated.length} cards updated`);
+        const { updated, failed, error } = await updateInBatches(ids, (batch) =>
+          nfcCardService.bulkUpdateStatus({ tag_ids: batch, status, revoked_reason: reason })
+        );
+        if (updated.length > 0) {
+          toast.success(updated.length === 1 ? '1 card updated' : `${updated.length} cards updated`);
         }
-        if (result.failed.length > 0) {
-          const first = result.failed[0]?.detail ?? '';
+        if (failed.length > 0) {
+          const first = failed[0]?.detail ?? '';
           toast.error(
-            result.failed.length === 1
+            failed.length === 1
               ? `1 card was not changed: ${first}`
-              : `${result.failed.length} cards were not changed. ${first}`
+              : `${failed.length} cards were not changed. ${first}`
           );
         }
-        await load();
-        onChanged();
-      } catch (err: unknown) {
-        toast.error(getErrorMessage(err, 'Unable to update these cards'));
+        if (error) toast.error(getErrorMessage(error, 'Unable to update these cards'));
+        if (!error || updated.length > 0) {
+          await load();
+          onChanged();
+        }
       } finally {
         setBusy(false);
       }
@@ -286,8 +290,19 @@ export const CardRosterTab: React.FC<CardRosterTabProps> = ({ onShowTaps, refres
       )}
 
       {visible.length > 0 && (
-        <div className="card overflow-hidden">
-          <table className="rwd-table w-full text-sm">
+        <div className="card rwd-table-container overflow-hidden">
+          {/* The stacked view hides the header row and the select-all box in it; this shows exactly then. */}
+          <label className="rwd-card-sort rwd-card-sort-wide text-theme-text-primary touch:min-h-11 items-center gap-2 px-3 pt-3 text-sm">
+            <input
+              type="checkbox"
+              className="form-checkbox"
+              checked={allVisibleSelected}
+              disabled={selectableVisible.length === 0}
+              onChange={toggleAllVisible}
+            />
+            Select all shown
+          </label>
+          <table className="rwd-table rwd-table-wide w-full text-sm">
             <thead>
               <tr className="text-theme-text-secondary text-left">
                 <th className="w-10 p-3">
@@ -314,7 +329,7 @@ export const CardRosterTab: React.FC<CardRosterTabProps> = ({ onShowTaps, refres
                 const selectable = SELECTABLE.includes(card.status);
                 return (
                   <tr key={card.id}>
-                    <td className="p-3" data-label="Select">
+                    <td className="rwd-table-corner p-3" data-label="Select">
                       <input
                         type="checkbox"
                         className="form-checkbox"
@@ -324,7 +339,7 @@ export const CardRosterTab: React.FC<CardRosterTabProps> = ({ onShowTaps, refres
                         onChange={() => toggle(card.id)}
                       />
                     </td>
-                    <td className="p-3" data-label="Member">
+                    <td className="rwd-table-lead p-3" data-label="Member">
                       <Link
                         to={`/members/${card.userId}`}
                         className="text-theme-text-primary font-medium hover:underline"
@@ -333,15 +348,17 @@ export const CardRosterTab: React.FC<CardRosterTabProps> = ({ onShowTaps, refres
                       </Link>
                     </td>
                     <td className="p-3" data-label="Card">
-                      <span className="text-theme-text-primary">{card.label || 'ID card'}</span>{' '}
-                      <span className="text-theme-text-secondary font-mono">…{card.uidPreview}</span>
-                      {card.credentialType === NfcCredentialType.WRITTEN && (
-                        <span className="text-theme-text-muted ml-2 inline-flex items-center gap-1 text-xs">
-                          <PenLine className="h-3 w-3" aria-hidden="true" />
-                          Written
-                        </span>
-                      )}
-                      <div className="text-theme-text-muted text-xs">Issued {formatDateTime(card.issuedAt, tz)}</div>
+                      <div className="min-w-0">
+                        <span className="text-theme-text-primary">{card.label || 'ID card'}</span>{' '}
+                        <span className="text-theme-text-secondary font-mono">…{card.uidPreview}</span>
+                        {card.credentialType === NfcCredentialType.WRITTEN && (
+                          <span className="text-theme-text-muted ml-2 inline-flex items-center gap-1 text-xs">
+                            <PenLine className="h-3 w-3" aria-hidden="true" />
+                            Written
+                          </span>
+                        )}
+                        <div className="text-theme-text-muted text-xs">Issued {formatDateTime(card.issuedAt, tz)}</div>
+                      </div>
                     </td>
                     <td className="p-3" data-label="Status">
                       <div className="min-w-0">
