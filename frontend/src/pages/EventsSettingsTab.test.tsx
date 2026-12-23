@@ -4,12 +4,12 @@ import userEvent from '@testing-library/user-event';
 import toast from 'react-hot-toast';
 
 const getModuleSettings = vi.fn();
-const updateModuleSettings = vi.fn();
 const getForms = vi.fn();
 const createEmailTemplate = vi.fn();
 const listEmailTemplates = vi.fn();
 const deleteEmailTemplate = vi.fn();
 const getUsers = vi.fn();
+const updateModuleSettings = vi.fn();
 
 vi.mock('../services/api', () => ({
   eventService: {
@@ -96,6 +96,52 @@ describe('EventsSettingsTab', () => {
 
     expect(await screen.findByText('Failed to load event settings.')).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Event Settings' })).not.toBeInTheDocument();
+  });
+
+  // Each write used to be worked out when its switch was clicked, so "retry"
+  // sent a list that predated everything saved since and undid it.
+  describe('retrying a failed change', () => {
+    let stored: typeof settings;
+
+    beforeEach(() => {
+      stored = { ...structuredClone(settings), visible_event_types: ['training', 'social', 'other'] };
+      getModuleSettings.mockResolvedValue(structuredClone(stored));
+      updateModuleSettings.mockReset();
+      updateModuleSettings.mockImplementation((patch: Partial<typeof settings>) => {
+        stored = { ...stored, ...patch };
+        return Promise.resolve(structuredClone(stored));
+      });
+    });
+
+    it('keeps a change saved after the one that failed', async () => {
+      const user = userEvent.setup();
+      renderWithRouter(<EventsSettingsTab />);
+      await screen.findByRole('heading', { name: 'Event Settings' });
+
+      updateModuleSettings.mockRejectedValueOnce(new Error('offline'));
+      await user.click(screen.getByTitle('Move "Training" to Other'));
+      await screen.findByRole('button', { name: /retry/ });
+
+      await user.click(screen.getByTitle('Move "Social" to Other'));
+      await waitFor(() => expect(stored.visible_event_types).toEqual(['training', 'other']));
+
+      await user.click(await screen.findByRole('button', { name: /retry/ }));
+      await waitFor(() => expect(updateModuleSettings).toHaveBeenCalledTimes(3));
+      expect(stored.visible_event_types).toEqual(['other']);
+    });
+
+    it('has nothing left to retry once the same switch saves', async () => {
+      const user = userEvent.setup();
+      renderWithRouter(<EventsSettingsTab />);
+      await screen.findByRole('heading', { name: 'Event Settings' });
+
+      updateModuleSettings.mockRejectedValueOnce(new Error('offline'));
+      await user.click(screen.getByTitle('Move "Training" to Other'));
+      await screen.findByRole('button', { name: /retry/ });
+      await user.click(screen.getByTitle('Move "Training" to Other'));
+
+      expect(await screen.findByText('All changes saved')).toBeInTheDocument();
+    });
   });
 
   // The forms list is supplemental, so a malformed one degrades to empty
