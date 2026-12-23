@@ -216,7 +216,11 @@ from app.utils.finance_settings import (
 )
 from app.utils.member_names import format_display_name, format_legal_name
 from app.utils.model_updates import apply_updates
-from app.utils.org_locks import QUICKBOOKS_EXPORT, lock_organization_scope
+from app.utils.org_locks import (
+    QUICKBOOKS_EXPORT,
+    lock_organization_row,
+    lock_organization_scope,
+)
 from app.utils.org_scoping import assert_in_org
 from app.utils.org_timezone import (
     local_date,
@@ -11498,10 +11502,7 @@ class FinanceService:
         income = (income or "").strip()
         deposit = (deposit or "").strip()
         _refuse_unusable_accounts(income, deposit)
-        result = await self.db.execute(
-            select(Organization).where(Organization.id == org_id).with_for_update()
-        )
-        org = result.scalar_one_or_none()
+        org = await lock_organization_row(self.db, org_id)
         if org is None:
             raise ValueError("Organization not found")
         # A deep copy: the finance section is a nested dict, and mutating it in
@@ -11599,10 +11600,7 @@ class FinanceService:
         advances = (advances or "").strip()
         cash = (cash or "").strip()
         _refuse_unusable_accounts(advances, cash)
-        result = await self.db.execute(
-            select(Organization).where(Organization.id == org_id).with_for_update()
-        )
-        org = result.scalar_one_or_none()
+        org = await lock_organization_row(self.db, org_id)
         if org is None:
             raise ValueError("Organization not found")
         # A deep copy, as for the dues accounts (CLAUDE.md pitfall #12).

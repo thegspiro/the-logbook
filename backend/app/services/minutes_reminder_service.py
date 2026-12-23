@@ -59,6 +59,7 @@ from app.utils.minutes_settings import (
     MinutesReminderSettings,
     load_minutes_reminder_settings,
 )
+from app.utils.org_locks import lock_organization_row
 from app.utils.org_timezone import (
     org_today,
     scheduling_timezone,
@@ -425,7 +426,7 @@ class MinutesReminderService:
                     "Open action items digest to member {} failed: {}", member.id, exc
                 )
         if sent_total:
-            self._record_digest(organization, today)
+            await self._record_digest(organization, today)
             await self.db.commit()
         return sent_total
 
@@ -439,8 +440,10 @@ class MinutesReminderService:
         except ValueError:
             return None
 
-    @staticmethod
-    def _record_digest(organization: Organization, today: date) -> None:
+    async def _record_digest(self, organization: Organization, today: date) -> None:
+        # The task loaded the organization before the emails went out, so its
+        # settings may be older than a change saved while they were sending.
+        await lock_organization_row(self.db, organization.id)
         # A deep copy reassigned whole: a nested mutation of a JSON column is
         # not seen by SQLAlchemy (CLAUDE.md pitfall #12).
         current = copy.deepcopy(organization.settings or {})

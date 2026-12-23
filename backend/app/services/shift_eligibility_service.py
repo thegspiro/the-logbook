@@ -1554,7 +1554,7 @@ class ShiftEligibilityService:
         external_shifts_require_approval: Optional[bool] = None,
     ) -> dict:
         """Update scheduling eligibility settings on the organization."""
-        org = await self._get_org(organization_id)
+        org = await self._get_org(organization_id, for_update=True)
         if not org:
             raise ValueError("Organization not found")
 

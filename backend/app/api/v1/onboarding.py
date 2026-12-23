@@ -77,6 +77,7 @@ from app.utils.email_providers import (
     required_field_message,
 )
 from app.utils.onboarding_security import find_system_owner
+from app.utils.org_locks import lock_organization_row
 
 router = APIRouter(prefix="/onboarding", tags=["onboarding"])
 
@@ -1284,6 +1285,7 @@ async def _persist_session_data_to_org(
     organization = org_result.scalar_one_or_none()
     if not organization:
         return
+    await lock_organization_row(db, organization.id)
 
     org_settings = copy.deepcopy(organization.settings or {})
 

@@ -29,6 +29,7 @@ from app.models.youth_firesetter import (
 )
 from app.services.crr_activity_service import months_before
 from app.utils.model_updates import apply_updates
+from app.utils.org_locks import lock_organization_row
 from app.utils.org_timezone import scheduling_timezone
 
 DEFAULT_RETENTION_MONTHS = 24
@@ -351,7 +352,9 @@ class YouthFiresetterService:
                 f"Keep case details between {MIN_RETENTION_MONTHS} and "
                 f"{MAX_RETENTION_MONTHS} months after closing"
             )
-        org = await self._organization(str(organization_id))
+        org = await lock_organization_row(self.db, organization_id)
+        if org is None:
+            raise LookupError("Organization not found")
         settings = copy.deepcopy(org.settings or {})  # pitfall #12
         existing = settings.get("youth_firesetter")
         section: dict[str, Any] = dict(existing) if isinstance(existing, dict) else {}

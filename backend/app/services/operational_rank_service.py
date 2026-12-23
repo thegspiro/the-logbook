@@ -24,6 +24,7 @@ from app.models.user import Organization, User, UserStatus
 from app.schemas.hours_board import SETTINGS_KEY as HOURS_BOARD_KEY
 from app.schemas.operational_rank import RankCreate, RankUpdate
 from app.utils.member_names import format_display_name
+from app.utils.org_locks import lock_organization_row
 
 # Statuses considered non-active for rank validation purposes.
 # Members with these statuses are no longer interacting with the platform,
@@ -518,13 +519,7 @@ class OperationalRankService:
         # The hours board's lists filter by rank code inside the organization's
         # settings JSON. Locked and deep-copied: the whole column is written
         # back, so an unlocked read would revert another writer's keys.
-        org = (
-            await self.db.execute(
-                select(Organization)
-                .where(Organization.id == organization_id)
-                .with_for_update()
-            )
-        ).scalar_one_or_none()
+        org = await lock_organization_row(self.db, organization_id)
         moved["hours_board_lists"] = 0
         board = (org.settings or {}).get(HOURS_BOARD_KEY) if org else None
         if org is not None and isinstance(board, dict):

@@ -1065,12 +1065,9 @@ async def activate_remote(
 
 
 async def _lock_organization(db: AsyncSession, org: str) -> Any:
-    from app.models.user import Organization
+    from app.utils.org_locks import lock_organization_row
 
-    result = await db.execute(
-        select(Organization).where(Organization.id == org).with_for_update()
-    )
-    organization = result.scalar_one_or_none()
+    organization = await lock_organization_row(db, org)
     if organization is None:
         raise ValueError("Organization not found")
     return organization

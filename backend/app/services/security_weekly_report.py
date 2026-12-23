@@ -44,6 +44,7 @@ from app.services.email_policy import (
 )
 from app.services.email_service import EmailService, wrap_email_body
 from app.services.email_theme import ACCENT_AMBER, ACCENT_GREEN, action
+from app.utils.org_locks import lock_organization_row
 from app.utils.org_timezone import reporting_timezone
 
 SECURITY_SETTINGS_KEY = "security"
@@ -187,6 +188,8 @@ def write_schedule(
 ) -> None:
     """Store the switch and the time, keeping the last-sent stamp.
 
+    The caller passes an organization from ``lock_organization_row``.
+
     A deep copy reassigned whole: a nested mutation of a JSON column is not
     seen by SQLAlchemy (CLAUDE.md pitfall #12).
     """
@@ -203,14 +206,20 @@ def write_schedule(
     organization.settings = current
 
 
-def _record_sent(
+async def _record_sent(
+    db: AsyncSession,
     organization: Organization,
     sent_at: datetime,
     *,
     retry_user_ids: Sequence[str] = (),
     retry_attempts: int = 0,
 ) -> None:
-    """Stamp the send and keep the members still to be retried (none, usually)."""
+    """Stamp the send and keep the members still to be retried (none, usually).
+
+    The organization is read again under its lock: the task loaded it before
+    the emails went out, and a change saved while they were sending must stay.
+    """
+    await lock_organization_row(db, organization.id)
     current = copy.deepcopy(organization.settings or {})
     security = current.get(SECURITY_SETTINGS_KEY)
     if not isinstance(security, dict):
@@ -575,7 +584,7 @@ async def _retry_missed_recipients(
     attempts = schedule.retry_attempts + 1
     if not members:
         # Everyone left has since lost the position or their address.
-        _record_sent(organization, schedule.last_sent_at or moment)
+        await _record_sent(db, organization, schedule.last_sent_at or moment)
         await db.commit()
         return 0
     subject, html_body = await _build_report(db, organization, moment, local_tz)
@@ -591,7 +600,8 @@ async def _retry_missed_recipients(
             attempts,
         )
         missed = []
-    _record_sent(
+    await _record_sent(
+        db,
         organization,
         schedule.last_sent_at or moment,
         retry_user_ids=missed,
@@ -637,7 +647,8 @@ async def send_weekly_security_report(
         db, organization, recipients, subject, html_body
     )
     if sent_total:
-        _record_sent(
+        await _record_sent(
+            db,
             organization,
             moment.astimezone(timezone.utc),
             retry_user_ids=missed,

@@ -309,7 +309,8 @@ class OrganizationService:
             # Persist to org.settings.modules so we never need the
             # fallback again — single source of truth going forward.
             if org is not None:
-                new_settings = copy.deepcopy(settings_dict)
+                await self.get_organization(str(org.id), for_update=True)
+                new_settings = copy.deepcopy(org.settings or {})
                 new_settings["modules"] = {f: getattr(migrated, f) for f in field_names}
                 new_settings["modules"]["_user_configured"] = True
                 org.settings = new_settings
@@ -1041,12 +1042,7 @@ class OrganizationService:
         # Lock the org row FOR UPDATE so two concurrent member creations can't
         # both read the same next_number and mint duplicate membership IDs
         # (TOCTOU on the JSON counter). The lock is released at commit/rollback.
-        result = await self.db.execute(
-            select(Organization)
-            .where(Organization.id == str(organization_id))
-            .with_for_update()
-        )
-        org = result.scalar_one_or_none()
+        org = await self.get_organization(organization_id, for_update=True)
         if not org:
             return None
 

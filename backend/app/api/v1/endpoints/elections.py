@@ -199,6 +199,7 @@ from app.utils.membership import (
     voter_type_key,
 )
 from app.utils.model_updates import apply_updates
+from app.utils.org_locks import lock_organization_row
 from app.utils.org_scoping import assert_all_in_org, assert_in_org
 from app.utils.org_timezone import (
     local_date,
@@ -1604,10 +1605,7 @@ async def update_election_settings(
     **Requires permission: elections.manage**
     """
 
-    org_result = await db.execute(
-        select(Organization).where(Organization.id == str(current_user.organization_id))
-    )
-    org = org_result.scalar_one_or_none()
+    org = await lock_organization_row(db, current_user.organization_id)
 
     if not org:
         raise HTTPException(

@@ -29,6 +29,7 @@ from app.utils.label_renderer import (
     sanitize_barcode_value,
     validate_symbology,
 )
+from app.utils.org_locks import lock_organization_row
 
 # A builder fetches the module's records (org-scoped) for the given ids and
 # returns (label specs, count of records whose barcode was auto-populated).
@@ -415,11 +416,16 @@ class LabelService:
         if position_id is None:
             raise ValueError("No position is available to store the preference on")
 
+        # Locked and refreshed: every module's preset is in one JSON document,
+        # and two people sharing the position may each be saving one.
         position = await self.db.scalar(
-            select(Position).where(
+            select(Position)
+            .where(
                 Position.id == position_id,
                 Position.organization_id == str(organization_id),
             )
+            .with_for_update()
+            .execution_options(populate_existing=True)
         )
         if position is None:
             raise ValueError("Position not found")
@@ -482,17 +488,12 @@ class LabelService:
         two members saving at once cannot drop each other's setup.
         """
         from app.core.utils import generate_uuid
-        from app.models.user import Organization
 
         validate_symbology(setup["symbology"])
         if not is_known_label_format(setup["preset"]):
             raise ValueError(f"Unknown label preset: {setup['preset']}")
 
-        org = await self.db.scalar(
-            select(Organization)
-            .where(Organization.id == str(organization_id))
-            .with_for_update()
-        )
+        org = await lock_organization_row(self.db, organization_id)
         if org is None:
             raise ValueError("Organization not found")
         settings = copy.deepcopy(org.settings or {})
@@ -531,13 +532,7 @@ class LabelService:
         self, organization_id, module: str, setup_id: str
     ) -> Optional[List[Dict[str, Any]]]:
         """Remove one setup. None when the organization has no such setup."""
-        from app.models.user import Organization
-
-        org = await self.db.scalar(
-            select(Organization)
-            .where(Organization.id == str(organization_id))
-            .with_for_update()
-        )
+        org = await lock_organization_row(self.db, organization_id)
         if org is None:
             return None
         settings = copy.deepcopy(org.settings or {})
