@@ -300,6 +300,58 @@ under an hour ago, and nothing has changed in kind since — the backlog
 continuing to worsen by degree, not a new or resolved condition, is not
 grounds for a second notification this soon.
 
+**Watchdog tend (2026-12-23, ~03:49 UTC):** Picked up by the scheduled
+check-in; the dedicated `/loop 30m /security-review` session
+(`session_011T1ZyyLrD5HagusgK9uDw2`) was again reported unreachable via
+`ListAgents` (no other Claude session visible on this machine),
+consistent with every prior pickup in this log — and with a roughly
+five-hour gap since the ~22:47 tend above (this check-in's own commits
+should land closer to every 30 minutes; the gap is in the check-in
+cadence, not a new observation about the PR). Re-verified fresh rather
+than trusted: only one open `claude/security-review-*` PR (`gh api
+"repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`, filtered,
+confirms #5551 alone — the rotation has not forked), head still
+`71a6c771` (the ~22:47 note's own commit — a docs-only push, so the
+reviewed code is still unchanged since `76f9523128`), `mergeable: true`.
+Two things changed since the ~22:47 reading, both favorable: **auto_merge
+is now armed** (`enabled_by: thegspiro`, `merge_method: merge`) — a
+maintainer has already done the one action every "needs a maintainer's
+direct merge" note in this log was waiting on, so nothing further is
+needed from anyone once CI clears — and most of the suite has actually
+run: of this head's 16 `CI` workflow jobs, 10 are now
+`completed`/`success` (`Migration Chain`, `Backend Unit Tests`, `Backend
+Lint`, `Changed Areas`, `Frontend Tests (2/2)`, `Docs Link Check`, plus
+the four matrix legs that resolved `skipped`) and the standalone
+`Claude PR Review`/`Supply Chain`/`Secret Scan` workflows are
+`completed`/`success`. Only two jobs remain stuck: `Frontend Tests (1/2)`
+and `AWS CDK App`, both still exactly `queued` with a `started_at` of
+`22:49:30Z` — unmoved in just over five hours, while their sibling shard
+(`Frontend Tests (2/2)`) and every other job on this same run did
+eventually start and finish, pointing at a specific starved runner pool
+for those two rather than the whole run being stuck. `mergeable_state`
+accordingly still reads `blocked` (the branch ruleset's `CI Success` job
+depends on those two and has not even been created yet) rather than
+`clean`. Zero unresolved review threads (`gh api
+.../pulls/5551/ccr/review_threads` → `[]`); no new issue comments beyond
+further routine Codex usage-limit notices. Repo-wide: 177 runs queued / 2
+`in_progress` — nominally close to the 228/0 at the ~22:47 reading, but
+the right comparison is jobs completed, not the raw queue depth, since
+other PRs are draining through the same queue concurrently; this PR's own
+10-of-16 completion in the hours since ~22:47 is the backlog actually
+clearing, not merely holding steady. `origin/main` gained 46 further
+commits since this branch was cut; `git diff --stat` confirms zero of
+them touch `docs/security-review/`, the only two files this branch
+changes, and GitHub's own `mergeable: true` still reports no textual
+conflict, so per Step 0's conflict rule this tend does not merge `main`
+in. No conflicts, no CI failure as distinct from CI congestion, no new
+review activity — nothing in this feature's own code for this iteration
+to fix. **Still needs `Frontend Tests (1/2)` and `AWS CDK App` to start
+and finish; auto-merge is already armed so nothing further is needed once
+they do.** Not notifying the user this tend: the blocker is the same
+already-reported runner congestion, auto-merge being armed is good news
+rather than a new problem, and the trend (10 of 16 jobs now green) is
+improving rather than worsening.
+
 <details>
 <summary>Superseded — prior Open PR notes (Feature 12, Facilities,
 pass 22, PR #5500, merged), preserved for history</summary>
