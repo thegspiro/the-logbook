@@ -67,6 +67,7 @@ vi.mock('react-hot-toast', () => ({
   default: { success: vi.fn(), error: vi.fn() },
 }));
 
+import toast from 'react-hot-toast';
 import EquipmentCheckForm from './EquipmentCheckForm';
 import { BACKGROUND_SYNC_MESSAGE, OFFLINE_DRAIN_LOCK } from '../../../sw/backgroundSyncProtocol';
 import { useAnyOverlaySurface } from '../../../hooks/useOverlaySurface';
@@ -741,10 +742,13 @@ describe('EquipmentCheckForm quantity seeding', () => {
     render({ checkType: 'level', minLevel: 500, requiredQuantity: null, expectedQuantity: null });
     await user.type(await screen.findByLabelText(/Reading/), '200');
 
-    expect(screen.getByRole('button', { name: 'Pass' })).toBeDisabled();
+    const pass = screen.getByRole('button', { name: 'Pass' });
+    await user.click(pass);
+    expect(pass).toHaveAttribute('aria-pressed', 'false');
+    expect(vi.mocked(toast.error)).toHaveBeenCalledWith(expect.stringContaining('below its minimum of 500'));
     await user.clear(screen.getByLabelText(/Reading/));
     await user.type(screen.getByLabelText(/Reading/), '900');
-    expect(screen.getByRole('button', { name: 'Pass' })).toBeEnabled();
+    expect(pass).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('records a typed count as a whole number', async () => {

@@ -1355,6 +1355,20 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
 
   const updateResultAndAdvance = useCallback(
     (itemId: string, patch: Partial<ItemResult>) => {
+      const item = compartments.flatMap((comp) => comp.items).find((candidate) => candidate.id === itemId);
+      const reading = results[itemId]?.levelReading;
+      // The server refuses a pass its own number contradicts, and with it the
+      // whole check.
+      if (
+        patch.status === 'pass' &&
+        item?.checkType === 'level' &&
+        item.minLevel != null &&
+        reading != null &&
+        reading < item.minLevel
+      ) {
+        toast.error(`${item.name} reads below its minimum of ${item.minLevel}. Correct the reading or answer Fail.`);
+        return;
+      }
       updateResult(itemId, patch);
       if (patch.status === 'pass') {
         setTimeout(() => focusNextItem(itemId), 150);
@@ -1364,7 +1378,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
         setTimeout(() => document.getElementById(itemNotesFieldId(itemId))?.focus(), 150);
       }
     },
-    [updateResult, focusNextItem]
+    [updateResult, focusNextItem, compartments, results]
   );
 
   /**
@@ -2197,14 +2211,6 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
 
     const effectiveStatus = getEffectiveStatus(item, result, today);
 
-    // The server refuses a pass its own number contradicts, and with it the
-    // whole check, so the reading has to be corrected before the line can pass.
-    const readsBelowMinimum =
-      item.checkType === 'level' &&
-      item.minLevel != null &&
-      result?.levelReading != null &&
-      result.levelReading < item.minLevel;
-
     /**
      * A normal check starts with the quick Pass/Fail decision. Once the crew
      * finds a problem, these choices let them classify that finding accurately
@@ -2269,12 +2275,12 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
             data-action="pass"
             aria-pressed={effectiveStatus === 'pass'}
             onClick={() => updateResultAndAdvance(item.id, { status: 'pass' })}
-            disabled={isExpired || readsBelowMinimum}
+            disabled={isExpired}
             className={`flex min-h-[48px] flex-1 items-center justify-center gap-1.5 rounded-lg px-4 py-3 text-sm font-medium transition-colors ${
               effectiveStatus === 'pass'
                 ? 'bg-green-800 text-white'
                 : 'border-theme-surface-border text-theme-text-muted border hover:border-green-800 hover:text-green-800'
-            } ${isExpired || readsBelowMinimum ? 'cursor-not-allowed opacity-50' : ''}`}
+            } ${isExpired ? 'cursor-not-allowed opacity-50' : ''}`}
           >
             <CheckCircle className="h-4 w-4" />
             Pass
