@@ -22,8 +22,10 @@ import type {
 } from '../../../modules/integrations/types/historicalImport';
 import { HistoricalUndoStep } from '../../../modules/integrations/types/historicalImport';
 import { useTimezone } from '../../../hooks/useTimezone';
+import { countOf } from '../../../utils/countOf';
 import { formatDate, formatNumber } from '../../../utils/dateFormatting';
 import { getErrorMessage } from '../../../utils/errorHandling';
+import PreviewPending from './PreviewPending';
 import StepUndo from './StepUndo';
 import { announceStepChanged } from './stepChanged';
 
@@ -38,14 +40,17 @@ const DrillsSection: React.FC<DrillsSectionProps> = ({ detail }) => {
   const [opened, setOpened] = useState(false);
   const [preview, setPreview] = useState<DrillPreview | null>(null);
   const [busy, setBusy] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const hasTrainingColumn = Object.values(detail.hour_columns).includes('training');
 
   const load = useCallback(async () => {
     setBusy(true);
+    setLoadFailed(false);
     try {
       setPreview(await historicalImportService.getDrillPreview(importId));
     } catch (err: unknown) {
+      setLoadFailed(true);
       toast.error(getErrorMessage(err, 'Could not read the drill rows'));
     } finally {
       setBusy(false);
@@ -77,7 +82,7 @@ const DrillsSection: React.FC<DrillsSectionProps> = ({ detail }) => {
     if (!preview) return;
     const ok = await confirm({
       title: 'Create the held drills?',
-      message: `This makes ${formatNumber(preview.qualifying_dates)} past, finalized drill sessions linked to the ${
+      message: `This makes ${countOf(preview.qualifying_dates, 'past, finalized drill session')} linked to the ${
         chosen.length === 1 ? 'requirement' : `${chosen.length} requirements`
       } you chose, and attaches each member's imported record of that date. Running it again creates nothing twice and re-links the sessions to the requirements chosen then.`,
       confirmLabel: 'Create drills',
@@ -121,16 +126,16 @@ const DrillsSection: React.FC<DrillsSectionProps> = ({ detail }) => {
         )}
       </div>
 
-      {opened && !preview && <p className="text-theme-text-secondary text-sm">Reading the file…</p>}
+      {opened && !preview && <PreviewPending failed={loadFailed} onRetry={() => void load()} />}
 
       {preview && (
         <>
           {preview.result && (
             <p role="status" className="alert-success text-sm">
-              {formatNumber(preview.result.sessions_created ?? 0)} drills created
+              {countOf(preview.result.sessions_created ?? 0, 'drill created', 'drills created')}
               {preview.result.sessions_relinked
                 ? `, ${formatNumber(preview.result.sessions_relinked)} re-linked`
-                : ''}, {formatNumber(preview.result.records_attached ?? 0)} attendance records attached.
+                : ''}, {countOf(preview.result.records_attached ?? 0, 'attendance record')} attached.
             </p>
           )}
 
@@ -187,9 +192,10 @@ const DrillsSection: React.FC<DrillsSectionProps> = ({ detail }) => {
           </div>
 
           <p className="text-theme-text-secondary text-sm">
-            {formatNumber(preview.drill_rows)} drill rows on {formatNumber(preview.drill_dates)} dates;{' '}
-            <strong className="text-theme-text-primary">{formatNumber(preview.qualifying_dates)}</strong> dates have
-            enough members ({formatNumber(preview.qualifying_rows)} rows).
+            {countOf(preview.drill_rows, 'drill row')} on {countOf(preview.drill_dates, 'date')};{' '}
+            <strong className="text-theme-text-primary">{countOf(preview.qualifying_dates, 'date')}</strong>{' '}
+            {preview.qualifying_dates === 1 ? 'has' : 'have'} enough members ({countOf(preview.qualifying_rows, 'row')}
+            ).
             {preview.sessions_created > 0 && ` ${formatNumber(preview.sessions_created)} already created.`}
           </p>
 
@@ -231,7 +237,8 @@ const DrillsSection: React.FC<DrillsSectionProps> = ({ detail }) => {
               <ul className="mt-2 grid grid-cols-1 gap-1 text-sm sm:grid-cols-2">
                 {preview.dates.map((d) => (
                   <li key={d.date} className="text-theme-text-secondary">
-                    {formatDate(d.date, tz)} · {d.members} members{d.session_created ? ' · created' : ''}
+                    {formatDate(d.date, tz)} · {countOf(d.members, 'member')}
+                    {d.session_created ? ' · created' : ''}
                   </li>
                 ))}
               </ul>

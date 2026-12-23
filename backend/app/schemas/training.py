@@ -1611,8 +1611,9 @@ class BulkTrainingRecordEntry(BaseModel):
     certification_number: Optional[str] = Field(None, max_length=100)
     issuing_agency: Optional[str] = Field(None, max_length=255)
     status: str = "completed"
-    score: Optional[float] = Field(None, ge=0, le=100)
-    passing_score: Optional[float] = Field(None, ge=0, le=100)
+    # A percentage or a raw point total, as on TrainingRecordBase.
+    score: Optional[float] = Field(None, ge=0, le=FLOAT32_MAX)
+    passing_score: Optional[float] = Field(None, ge=0, le=FLOAT32_MAX)
     passed: Optional[bool] = None
     instructor: Optional[str] = Field(None, max_length=255)
     location: Optional[str] = Field(None, max_length=255)

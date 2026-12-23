@@ -27,8 +27,10 @@ import type {
   TrainingSettingsUpdate,
 } from '../../../modules/integrations/types/historicalImport';
 import { HistoricalUndoStep } from '../../../modules/integrations/types/historicalImport';
+import { countOf } from '../../../utils/countOf';
 import { formatNumber } from '../../../utils/dateFormatting';
 import { getErrorMessage } from '../../../utils/errorHandling';
+import PreviewPending from './PreviewPending';
 import StepUndo from './StepUndo';
 import { announceStepChanged } from './stepChanged';
 import MembersToDecide from './MembersToDecide';
@@ -46,6 +48,7 @@ const TrainingSection: React.FC<TrainingSectionProps> = ({ detail }) => {
   const [opened, setOpened] = useState(false);
   const [preview, setPreview] = useState<TrainingPreview | null>(null);
   const [busy, setBusy] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [search, setSearch] = useState('');
   const [appliedSearch, setAppliedSearch] = useState('');
   const [page, setPage] = useState(1);
@@ -55,6 +58,7 @@ const TrainingSection: React.FC<TrainingSectionProps> = ({ detail }) => {
   const load = useCallback(
     async (searchText: string, pageNumber: number) => {
       setBusy(true);
+      setLoadFailed(false);
       try {
         setPreview(
           await historicalImportService.getTrainingPreview(importId, {
@@ -64,6 +68,7 @@ const TrainingSection: React.FC<TrainingSectionProps> = ({ detail }) => {
           })
         );
       } catch (err: unknown) {
+        setLoadFailed(true);
         toast.error(getErrorMessage(err, 'Could not prepare the training rows'));
       } finally {
         setBusy(false);
@@ -119,9 +124,13 @@ const TrainingSection: React.FC<TrainingSectionProps> = ({ detail }) => {
     const creating = preview.members.filter((m) => m.status === 'create').length;
     const ok = await confirm({
       title: 'Import the training records?',
-      message: `This writes ${formatNumber(preview.pending_records)} completed training records${
-        creating ? ` and creates ${creating} archived former-member records` : ''
-      }. ${formatNumber(preview.provider_matched)} rows a provider sync already recorded are left out. You can undo this step afterwards.`,
+      message: `This writes ${countOf(preview.pending_records, 'completed training record')}${
+        creating ? ` and creates ${countOf(creating, 'archived former-member record')}` : ''
+      }. ${countOf(
+        preview.provider_matched,
+        'row a provider sync already recorded is left out',
+        'rows a provider sync already recorded are left out'
+      )}. You can undo this step afterwards.`,
       confirmLabel: 'Import records',
       cancelLabel: 'Not yet',
       variant: 'info',
@@ -189,14 +198,15 @@ const TrainingSection: React.FC<TrainingSectionProps> = ({ detail }) => {
         )}
       </div>
 
-      {opened && !preview && <p className="text-theme-text-secondary text-sm">Reading the file…</p>}
+      {opened && !preview && <PreviewPending failed={loadFailed} onRetry={() => void load(appliedSearch, page)} />}
 
       {preview && (
         <>
           {preview.result && (
             <p role="status" className="alert-success text-sm">
-              Imported {formatNumber(preview.result.records_created ?? 0)} training records
-              {preview.result.members_created ? ` and ${preview.result.members_created} former members` : ''}.
+              Imported {countOf(preview.result.records_created ?? 0, 'training record')}
+              {preview.result.members_created ? ` and ${countOf(preview.result.members_created, 'former member')}` : ''}
+              .
             </p>
           )}
 
@@ -221,10 +231,11 @@ const TrainingSection: React.FC<TrainingSectionProps> = ({ detail }) => {
             <fieldset className="space-y-2" disabled={busy}>
               <legend className="text-theme-text-primary font-semibold">Training provider rows</legend>
               <p className="text-theme-text-secondary text-sm">
-                {formatNumber(preview.provider_rows)} rows name a training provider (
-                {preview.settings.provider_patterns.join(', ')}). {formatNumber(preview.provider_matched)} match a
-                record the provider sync already brought in, within a day, and are left out.{' '}
-                {formatNumber(preview.provider_unmatched)} match nothing synced.
+                {countOf(preview.provider_rows, 'row names', 'rows name')} a training provider (
+                {preview.settings.provider_patterns.join(', ')}).{' '}
+                {countOf(preview.provider_matched, 'matches', 'match')} a record the provider sync already brought in,
+                within a day, and {preview.provider_matched === 1 ? 'is' : 'are'} left out.{' '}
+                {countOf(preview.provider_unmatched, 'matches', 'match')} nothing synced.
               </p>
               {preview.provider_unmatched > 0 && (
                 <div className="flex flex-col gap-2 sm:flex-row sm:gap-6">
@@ -256,8 +267,8 @@ const TrainingSection: React.FC<TrainingSectionProps> = ({ detail }) => {
               <div className="split-row-main">
                 <h3 className="text-theme-text-primary font-semibold">Subjects</h3>
                 <p className="text-theme-text-secondary text-sm">
-                  {formatNumber(preview.subject_count)} subjects; {formatNumber(preview.subjects_mapped)} mapped,
-                  covering {formatNumber(preview.records_mapped)} records.
+                  {countOf(preview.subject_count, 'subject')}; {formatNumber(preview.subjects_mapped)} mapped, covering{' '}
+                  {countOf(preview.records_mapped, 'record')}.
                 </p>
               </div>
               <div className="split-row-aside flex flex-wrap items-end gap-2">
@@ -299,7 +310,7 @@ const TrainingSection: React.FC<TrainingSectionProps> = ({ detail }) => {
                       <span className="text-theme-text-primary font-medium break-words">{subject.subject || '—'}</span>
                       <span className="text-theme-text-secondary">
                         {' '}
-                        · {formatNumber(subject.records)} records · {formatNumber(subject.hours)} hrs
+                        · {countOf(subject.records, 'record')} · {formatNumber(subject.hours)} hrs
                       </span>
                       {subject.suggested_course_id && !subject.course_id && (
                         <button
@@ -365,7 +376,7 @@ const TrainingSection: React.FC<TrainingSectionProps> = ({ detail }) => {
 
           <div className="flex items-center justify-end gap-3">
             <span className="text-theme-text-secondary text-sm">
-              {formatNumber(preview.pending_records)} records to import
+              {countOf(preview.pending_records, 'record')} to import
               {preview.already_imported ? `, ${formatNumber(preview.already_imported)} already imported` : ''}
             </span>
             <button

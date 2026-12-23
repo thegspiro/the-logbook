@@ -27,8 +27,10 @@ import type {
 } from '../../../modules/integrations/types/historicalImport';
 import { HistoricalUndoStep, MeetingMode } from '../../../modules/integrations/types/historicalImport';
 import { useTimezone } from '../../../hooks/useTimezone';
+import { countOf } from '../../../utils/countOf';
 import { formatDate, formatNumber } from '../../../utils/dateFormatting';
 import { getErrorMessage } from '../../../utils/errorHandling';
+import PreviewPending from './PreviewPending';
 import StepUndo from './StepUndo';
 import { announceStepChanged } from './stepChanged';
 
@@ -54,12 +56,15 @@ const MeetingsSection: React.FC<MeetingsSectionProps> = ({ detail }) => {
   const [opened, setOpened] = useState(false);
   const [preview, setPreview] = useState<MeetingPreview | null>(null);
   const [busy, setBusy] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const load = useCallback(async () => {
     setBusy(true);
+    setLoadFailed(false);
     try {
       setPreview(await historicalImportService.getMeetingPreview(importId));
     } catch (err: unknown) {
+      setLoadFailed(true);
       toast.error(getErrorMessage(err, 'Could not read the meeting rows'));
     } finally {
       setBusy(false);
@@ -129,7 +134,7 @@ const MeetingsSection: React.FC<MeetingsSectionProps> = ({ detail }) => {
     if (!current.can_commit) return;
     const ok = await confirm({
       title: 'Create the business meetings?',
-      message: `This makes ${formatNumber(Math.max(current.qualifying_dates - current.meetings_created, 0))} past business meetings, each with a calendar event. Members on that date's rows are marked present, and every other current member who had joined by then is listed absent. The meetings count toward voting eligibility right away; the secretary can correct attendance and grant waivers on each meeting. Running it again creates nothing twice.`,
+      message: `This makes ${countOf(Math.max(current.qualifying_dates - current.meetings_created, 0), 'past business meeting')}, each with a calendar event. Members on that date's rows are marked present, and every other current member who had joined by then is listed absent. The meetings count toward voting eligibility right away; the secretary can correct attendance and grant waivers on each meeting. Running it again creates nothing twice.`,
       confirmLabel: 'Create meetings',
       variant: 'info',
       cancelLabel: 'Not yet',
@@ -169,14 +174,14 @@ const MeetingsSection: React.FC<MeetingsSectionProps> = ({ detail }) => {
         )}
       </div>
 
-      {opened && !preview && <p className="text-theme-text-secondary text-sm">Reading the file…</p>}
+      {opened && !preview && <PreviewPending failed={loadFailed} onRetry={() => void load()} />}
 
       {preview && settings && (
         <>
           {preview.result && (
             <p role="status" className="alert-success text-sm">
-              {formatNumber(preview.result.meetings_created ?? 0)} meetings created,{' '}
-              {formatNumber(preview.result.present ?? 0)} attendances recorded.
+              {countOf(preview.result.meetings_created ?? 0, 'meeting created', 'meetings created')},{' '}
+              {countOf(preview.result.present ?? 0, 'attendance')} recorded.
             </p>
           )}
 
@@ -344,18 +349,19 @@ const MeetingsSection: React.FC<MeetingsSectionProps> = ({ detail }) => {
           </div>
 
           <p className="text-theme-text-secondary text-sm">
-            <strong className="text-theme-text-primary">{formatNumber(preview.qualifying_dates)} meetings</strong>
+            <strong className="text-theme-text-primary">{countOf(preview.qualifying_dates, 'meeting')}</strong>
             {preview.first_date && preview.last_date
               ? ` from ${formatDate(preview.first_date, tz)} to ${formatDate(preview.last_date, tz)}`
               : ''}
-            , from {formatNumber(preview.meeting_rows)} meeting rows on {formatNumber(preview.meeting_dates)} dates.
+            , from {countOf(preview.meeting_rows, 'meeting row')} on {countOf(preview.meeting_dates, 'date')}.
             {preview.meetings_created > 0 && ` ${formatNumber(preview.meetings_created)} already created.`}
           </p>
 
           {preview.skipped_rows > 0 && (
             <p className="alert-info text-sm">
-              {formatNumber(preview.skipped_rows)} meeting rows name someone not yet matched to a member. Decide who
-              they are in an earlier step&apos;s member list and commit that step; those rows then count here.
+              {countOf(preview.skipped_rows, 'meeting row names', 'meeting rows name')} someone not yet matched to a
+              member. Decide who they are in an earlier step&apos;s member list and commit that step; those rows then
+              count here.
             </p>
           )}
 
@@ -372,7 +378,7 @@ const MeetingsSection: React.FC<MeetingsSectionProps> = ({ detail }) => {
           {preview.short_dates.length > 0 && (
             <details>
               <summary className="text-theme-text-secondary cursor-pointer text-sm">
-                {formatNumber(preview.short_dates.length)} dates with too few members, left out
+                {countOf(preview.short_dates.length, 'date')} with too few members, left out
               </summary>
               <ul
                 aria-label="Dates with too few members"

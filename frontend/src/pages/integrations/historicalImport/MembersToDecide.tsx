@@ -9,7 +9,7 @@
 
 import React from 'react';
 import type { AdminMember, AdminMemberMapping } from '../../../modules/integrations/types/historicalImport';
-import { formatNumber } from '../../../utils/dateFormatting';
+import { countOf } from '../../../utils/countOf';
 
 interface MembersToDecideProps {
   members: AdminMember[];
@@ -38,7 +38,7 @@ const MembersToDecide: React.FC<MembersToDecideProps> = ({ members, options, bus
           </span>
           <span className="text-theme-text-secondary">
             {' '}
-            · {member.row_count} rows
+            · {countOf(member.row_count, 'row')}
             {member.reason ? ` · ${member.reason}` : ''}
             {member.status === 'create'
               ? ` · will be created as ${
@@ -109,7 +109,7 @@ const MembersToDecide: React.FC<MembersToDecideProps> = ({ members, options, bus
           <summary className="text-theme-text-secondary cursor-pointer py-2 text-sm">
             {toCreate.length === 1
               ? '1 member will be created as an archived former member'
-              : `${formatNumber(toCreate.length)} members will be created as archived former members`}
+              : `${countOf(toCreate.length, 'member')} will be created as archived former members`}
           </summary>
           <ul className="divide-theme-surface-border divide-y">{toCreate.map(row)}</ul>
         </details>

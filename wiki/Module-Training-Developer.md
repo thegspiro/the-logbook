@@ -112,7 +112,7 @@ Training module gate.
 GET    /api/v1/training/records                            # List records (filterable); paged: skip/limit (max 500), X-Total-Count header
 POST   /api/v1/training/records                            # Create a training record
 POST   /api/v1/training/records/bulk                       # Bulk create (up to 500, with duplicate detection)
-POST   /api/v1/training/records/import-csv                 # CSV import with parse and preview
+POST   /api/v1/training/records/import-csv                 # One-step CSV upload; returns success/skipped/failed counts with errors and notices per row (training.manage)
 GET    /api/v1/training/records/member-status              # Monthly Status roster: each active member's activity in a period (training.manage)
 PATCH  /api/v1/training/records/{id}                       # Update a record (member is told what changed; optional ?reason=)
 DELETE /api/v1/training/records/{id}?reason=…              # Void a record, reason required (cancels, un-applies pipeline credit, tells the member) (training.manage)

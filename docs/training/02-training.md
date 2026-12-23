@@ -5993,12 +5993,21 @@ that use it fail with a message such as _"Row 12: Invalid training_type
 training type or status — which would apply to every row — stops the whole
 import before anything is saved.
 
+**A class the member did not pass is recorded as failed** _(2026-12-23)_. When
+the file has a **passed** or **result** column, a row that says _no_, _fail_ or
+_F_ is imported with the status Failed, and the preview reads _"Ready. Did not
+pass, so no hours are credited"_. Before, it was imported as completed training
+and its hours counted. A fail and a pass of the same course on the same day are
+two attempts, and both are kept. A result that can't be read, such as _"see
+notes"_, is an error on that row; a blank one is accepted.
+
 **A row listed under Errors is not imported** _(2026-12-14)_. Confirming
 imports only the rows the preview showed as ready. Before, a row with an
 error could still be imported: _"abc"_ in the hours column became a record of
 0 hours. Hours and credit hours must be a number of 0 or more; a negative
 value, or _"nan"_ or _"inf"_, is an error on that row (_"Hours cannot be
-negative: -2"_ or _"Invalid number: nan"_). Before, a negative value was
+negative: -2"_ or _"Invalid number: nan"_). A negative score, and text longer
+than a record can hold, are errors too _(2026-12-23)_. Before, a negative value was
 imported as it stood and subtracted from the member's totals. A course set to
 **create new** is created with the first record imported under it, so a
 course whose every row is refused is not left in your library.
@@ -6020,12 +6029,12 @@ rows above it in the file:
 
 - **Already Recorded** — the same member, course, date and hours are already
   on file, or repeat an earlier row of the file. The row reads, for example,
-  _"Already recorded for 2025-03-14 (2 hours)"_ or _"Same as row 4 in this
+  _"Already recorded for 3/14/2025 (2 hours)"_ or _"Same as row 4 in this
   file"_, and is never imported.
 - **Needs Review** — the same member, course and date are on file with
   different hours, or under another course with the same name, or an earlier
   row of the file has them with different hours. The row reads _"Needs
-  review: Already recorded for 2025-03-14 with 2 hours; this row has 3"_.
+  review: Already recorded for 3/14/2025 with 2 hours; this row has 3"_.
   It is left out unless you tick **Import anyway** on that row.
 
 ![The Import History preview with Needs Review selected: a row reading Needs review: Already recorded with 2 hours; this row has 3, its Import anyway box, and the filter row showing Already Recorded (2)](./images/02-253-historical-import-needs-review.png)

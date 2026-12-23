@@ -44,18 +44,17 @@ def _scan(
         if not matches:
             if course_id and prior.course_id and prior.course_name == name:
                 review = review or (
-                    f"Already recorded for {DAY.isoformat()} under another "
+                    f"Already recorded for 5/1/2019 under another "
                     f"course with the same name "
                     f"({format_hours(prior.hours)} hours)"
                 )
             continue
         if round(prior.hours, 2) == round(hours, 2):
             return (
-                f"Already recorded for {DAY.isoformat()} "
-                f"({format_hours(prior.hours)} hours)"
+                f"Already recorded for 5/1/2019 " f"({format_hours(prior.hours)} hours)"
             ), None
         review = review or (
-            f"Already recorded for {DAY.isoformat()} with "
+            f"Already recorded for 5/1/2019 with "
             f"{format_hours(prior.hours)} hours; this row has "
             f"{format_hours(hours)}"
         )

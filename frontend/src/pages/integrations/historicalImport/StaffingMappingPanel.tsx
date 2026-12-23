@@ -24,6 +24,7 @@ import {
   type StaffingMappingItem,
   type StaffingMappingView,
 } from '../../../modules/integrations/types/historicalImport';
+import { countOf } from '../../../utils/countOf';
 import { formatNumber } from '../../../utils/dateFormatting';
 import { getErrorMessage } from '../../../utils/errorHandling';
 
@@ -143,7 +144,7 @@ const StaffingMappingPanel: React.FC<StaffingMappingPanelProps> = ({ importId })
       setBusy(true);
       try {
         const taken = await historicalImportService.acceptStaffingSuggestions(importId, list);
-        toast.success(`${formatNumber(taken)} suggestions taken`);
+        toast.success(`${countOf(taken, 'suggestion')} taken`);
         setView(await historicalImportService.getStaffingMapping(importId, list, params));
       } catch (err: unknown) {
         toast.error(getErrorMessage(err, 'Could not take the suggestions'));
@@ -204,7 +205,7 @@ const StaffingMappingPanel: React.FC<StaffingMappingPanelProps> = ({ importId })
           <p className="text-theme-text-secondary text-sm" role="status">
             {formatNumber(progress.decided)} of {formatNumber(progress.items)} decided,{' '}
             {formatNumber(progress.suggested)} with a suggestion waiting, {formatNumber(progress.undecided)} with none.{' '}
-            {formatNumber(progress.seats_settled)} of {formatNumber(progress.seats)} seats are settled.
+            {formatNumber(progress.seats_settled)} of {countOf(progress.seats, 'seat')} are settled.
           </p>
         )}
 
@@ -246,7 +247,7 @@ const StaffingMappingPanel: React.FC<StaffingMappingPanelProps> = ({ importId })
                     {item.label}
                   </label>
                   <p className="text-theme-text-muted text-xs">
-                    {formatNumber(item.seats)} seats at {formatNumber(item.events)} events
+                    {countOf(item.seats, 'seat')} at {countOf(item.events, 'event')}
                     {item.examples.length > 1
                       ? ` · as ${item.examples.map((e) => e.trim() || '(blank)').join(', ')}`
                       : ''}

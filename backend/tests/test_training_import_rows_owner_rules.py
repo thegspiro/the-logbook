@@ -180,7 +180,7 @@ class TestAlreadyRecordedOnParse:
         )
         row = result.rows[0]
         assert row.errors == []
-        assert row.duplicate_reason == "Already recorded for 2019-05-01 (2 hours)"
+        assert row.duplicate_reason == "Already recorded for 5/1/2019 (2 hours)"
         assert row.review_reason is None
         assert result.valid_rows == 0
 
@@ -197,7 +197,7 @@ class TestAlreadyRecordedOnParse:
         row = result.rows[0]
         assert row.duplicate_reason is None
         assert row.review_reason == (
-            "Already recorded for 2019-05-01 with 2 hours; this row has 3"
+            "Already recorded for 5/1/2019 with 2 hours; this row has 3"
         )
         assert result.valid_rows == 0
 
@@ -286,7 +286,7 @@ class TestAlreadyRecordedOnParse:
             f"{member.email},Hazmat,2019-05-01,3,HZ-123\n",
         )
         first, second = result.rows
-        stored = "Already recorded for 2019-05-01 with 2 hours; this row has 3"
+        stored = "Already recorded for 5/1/2019 with 2 hours; this row has 3"
         assert (first.duplicate_reason, first.review_reason) == (None, stored)
         assert (second.duplicate_reason, second.review_reason) == (None, stored)
 
@@ -326,7 +326,7 @@ class TestAlreadyRecordedOnConfirm:
 
         assert (result.imported, result.skipped, result.failed) == (0, 1, 0)
         assert result.notices == [
-            "Row 1 skipped: Already recorded for 2019-05-01 (2 hours)"
+            "Row 1 skipped: Already recorded for 5/1/2019 (2 hours)"
         ]
         assert len(await self._records(db_session, member)) == 1
 
@@ -345,7 +345,7 @@ class TestAlreadyRecordedOnConfirm:
         held = await self._confirm(db_session, officer, [row])
         assert (held.imported, held.skipped) == (0, 1)
         assert held.notices == [
-            "Row 1 skipped: needs review. Already recorded for 2019-05-01 "
+            "Row 1 skipped: needs review. Already recorded for 5/1/2019 "
             "with 2 hours; this row has 3"
         ]
 
@@ -581,7 +581,7 @@ class TestRecheckAfterCourseMapping(_ConfirmSteps):
 
         assert rechecked.duplicate_reason is None
         assert rechecked.review_reason == (
-            "Already recorded for 2019-05-01 with 2 hours; this row has 3"
+            "Already recorded for 5/1/2019 with 2 hours; this row has 3"
         )
         rechecked.import_anyway = True
         result = await self._confirm(db_session, officer, [rechecked], [mapping])
@@ -600,7 +600,7 @@ class TestRecheckAfterCourseMapping(_ConfirmSteps):
 
         (rechecked,) = (await self._recheck(db_session, officer, [row], [mapping])).rows
 
-        assert rechecked.duplicate_reason == "Already recorded for 2019-05-01 (3 hours)"
+        assert rechecked.duplicate_reason == "Already recorded for 5/1/2019 (3 hours)"
         assert rechecked.review_reason is None
 
     async def test_an_approval_given_for_another_reason_is_withdrawn(
