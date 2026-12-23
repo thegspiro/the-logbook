@@ -20,6 +20,7 @@ from app.mcp.tools._common import (
 )
 from app.models.training import TrainingRecord, TrainingStatus
 from app.services.training_service import TrainingService
+from app.utils.certification_currency import not_renewed
 from app.utils.org_timezone import resolve_org_today
 from app.utils.sql_ordering import nulls_last_desc
 
@@ -62,7 +63,8 @@ def register(server: Any) -> None:
         offset: int = 0,
     ) -> dict:
         """Certifications expiring within ``days_ahead`` days, including ones
-        already expired, oldest expiry first, with the member's name. Paged:
+        already expired, oldest expiry first, with the member's name. A
+        certificate the member has since renewed is left out. Paged:
         ``total`` counts every matching record, so a long-established
         department's expired history is read a page at a time."""
         days_ahead = max(1, min(days_ahead, 730))
@@ -78,6 +80,7 @@ def register(server: Any) -> None:
             TrainingRecord.status == TrainingStatus.COMPLETED,
             TrainingRecord.expiration_date.isnot(None),
             TrainingRecord.expiration_date <= cutoff,
+            not_renewed(),
         )
         total = (
             await db.execute(

@@ -35,6 +35,13 @@ export interface CSVImportResponse {
   errors: CSVImportRowError[];
 }
 
+export interface BulkAddAttendeesResult {
+  created_count: number;
+  /** Members left alone because they had already answered. */
+  skipped_count: number;
+  errors: Array<{ user_id: string; error: string }>;
+}
+
 export const eventService = {
   /**
    * Get all events with optional filtering
@@ -51,6 +58,8 @@ export const eventService = {
       mandatory_only?: boolean;
       /** A series' first event: lists that series alone. */
       recurrence_series_id?: string;
+      /** Most recent first, to page back through past events. */
+      newest_first?: boolean;
       skip?: number;
       limit?: number;
     },
@@ -498,15 +507,11 @@ export const eventService = {
   /**
    * Bulk-add multiple attendees to an event (manager action)
    */
-  async bulkAddAttendees(
-    eventId: string,
-    userIds: string[],
-    status?: string
-  ): Promise<{ created_count: number; errors: Array<{ user_id: string; error: string }> }> {
-    const response = await api.post<{ created_count: number; errors: Array<{ user_id: string; error: string }> }>(
-      `/events/${eventId}/bulk-add-attendees`,
-      { user_ids: userIds, status: status || 'going' }
-    );
+  async bulkAddAttendees(eventId: string, userIds: string[], status?: string): Promise<BulkAddAttendeesResult> {
+    const response = await api.post<BulkAddAttendeesResult>(`/events/${eventId}/bulk-add-attendees`, {
+      user_ids: userIds,
+      status: status || 'going',
+    });
     return response.data;
   },
 
@@ -2264,6 +2269,18 @@ export interface InventoryTransferRequest {
   immediate: boolean;
 }
 
+export interface InventoryTransferResponse {
+  item_id: string;
+  old_record_id: string;
+  /** Null when the item was quarantined instead of handed on. */
+  new_record_id: string | null;
+  old_holder_id: string;
+  new_holder_id: string;
+  holding_type: 'assignment' | 'checkout';
+  /** Returned poor or damaged, so it went to maintenance and not to the new holder. */
+  quarantined: boolean;
+}
+
 export interface DistributeItemsResponse {
   user_id: string;
   total_scanned: number;
@@ -2606,6 +2623,40 @@ export interface InventoryLot {
   recalled?: boolean;
 }
 
+/** Why an on-hand count changed (backend StockMovementReason). */
+export type StockMovementReason =
+  | 'item_added'
+  | 'lot_added'
+  | 'received'
+  | 'corrected'
+  | 'lot_deleted'
+  | 'moved_to_lots'
+  | 'issued'
+  | 'returned'
+  | 'deployed'
+  | 'other';
+
+/** One change to an on-hand count. No `lot_id` means the item's own count. */
+export interface StockMovement {
+  id: string;
+  lot_id?: string | null;
+  lot_number?: string | null;
+  reason: StockMovementReason;
+  quantity_before: number;
+  quantity_after: number;
+  member_name?: string | null;
+  actor_name?: string | null;
+  detail?: string | null;
+  moved_at: string;
+}
+
+export interface StockMovementPage {
+  items: StockMovement[];
+  total: number;
+  skip: number;
+  limit: number;
+}
+
 export interface InventoryLotCreate {
   lot_number?: string | undefined;
   expiration_date?: string | undefined;
@@ -2624,6 +2675,8 @@ export interface InventoryLotUpdate {
   lot_number?: string | null | undefined;
   expiration_date?: string | null | undefined;
   quantity?: number | undefined;
+  /** The count the editor loaded; required with `quantity`. The server answers 409 when the lot has changed since. */
+  expected_quantity?: number | undefined;
   received_date?: string | undefined;
   notes?: string | undefined;
 }

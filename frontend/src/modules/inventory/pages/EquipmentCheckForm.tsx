@@ -80,6 +80,7 @@ import {
   normalizeCheckType,
   canRecordReplacementDate,
   soonestExpiration,
+  withLotAboard,
   submitterMaySwap,
   passFloor,
   targetQuantity,
@@ -122,6 +123,7 @@ import {
   saveEquipmentCheckDraft,
   type EquipmentCheckDraftIdentity,
 } from '../../../utils/equipmentCheckDrafts';
+import { draftShiftId } from '../../../utils/equipmentCheckDraftKey';
 import { displayNameOf } from '../../../utils/memberName';
 // ============================================================================
 // Types
@@ -130,6 +132,12 @@ import { displayNameOf } from '../../../utils/memberName';
 interface EquipmentCheckFormProps {
   shiftId?: string | undefined;
   template: EquipmentCheckTemplate;
+  /**
+   * The truck being checked, for a checklist several trucks share. Its counts,
+   * lots and last check are that truck's alone. A checklist written for one
+   * truck names its own, which wins.
+   */
+  apparatusId?: string | undefined;
   onComplete?: () => void;
   onBack?: () => void;
   previewMode?: boolean;
@@ -300,9 +308,24 @@ function getExpirationStatus(item: CheckTemplateItem, today: string): 'ok' | 'ex
  * item is effectively failed even when its persisted answer is absent (or
  * stale). Keeping that derivation out of state also lets a corrected lot make
  * the original answer visible again immediately.
+ *
+ * "Not on truck" does not answer a required item (EC2-23): the server refuses
+ * it, so a draft holding one, from before the item was made required, leaves
+ * the item to be answered again.
  */
 function getEffectiveStatus(item: CheckTemplateItem, result: ItemResult | undefined, today: string): CheckItemStatus {
-  return getExpirationStatus(item, today) === 'expired' ? 'fail' : (result?.status ?? 'not_checked');
+  if (getExpirationStatus(item, today) === 'expired') return 'fail';
+  const status = result?.status ?? 'not_checked';
+  if (status === 'pass' && needsUnitDate(item, result)) return 'not_checked';
+  return item.isRequired && status === 'not_applicable' ? 'not_checked' : status;
+}
+
+/**
+ * A Date line with no date to check, until the crew gives the one on the unit.
+ * The server refuses a pass on it: nothing would say the unit is in date.
+ */
+function needsUnitDate(item: CheckTemplateItem, result: ItemResult | undefined): boolean {
+  return canRecordReplacementDate(item) && !item.expirationDate && !result?.expirationFound;
 }
 
 /**
@@ -391,9 +414,36 @@ const CHECK_TYPE_ICONS: Partial<Record<CheckType, React.ElementType>> = {
 // Component
 // ============================================================================
 
+/**
+ * Ask again for the lines a saved seal cleared whose stock has moved since.
+ *
+ * A lot put aboard while the draft waited means the container was opened, and
+ * filing the count the seal carried would take that lot off the truck again.
+ */
+function reopenRestockedLines(
+  compartment: CheckTemplateCompartment,
+  seals: Record<string, SealState>,
+  results: Record<string, ItemResult>
+): void {
+  const seal = seals[compartment.id];
+  if (!seal?.cleared || !seal.clearedItemIds) return;
+  const moved = new Set<string>();
+  for (const item of compartment.items) {
+    const saved = results[item.id];
+    if (!saved || !seal.clearedItemIds.includes(item.id)) continue;
+    const aboard = item.checkType === 'count' ? item.quantityOnTruck : null;
+    if (!item.hasExpiration && (aboard == null || aboard === saved.quantityFound)) continue;
+    moved.add(item.id);
+    results[item.id] = { ...saved, status: 'not_checked', ...(aboard != null ? { quantityFound: aboard } : {}) };
+  }
+  if (moved.size === 0) return;
+  seals[compartment.id] = { ...seal, clearedItemIds: seal.clearedItemIds.filter((id) => !moved.has(id)) };
+}
+
 const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
   shiftId,
   template,
+  apparatusId,
   onComplete,
   onBack,
   previewMode,
@@ -401,6 +451,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
   shiftContext,
   experience = 'accordion',
 }) => {
+  const checkedApparatusId = template.apparatusId || apparatusId || undefined;
   // The form replaces the page it was opened from, so nothing kept focus and a
   // keyboard user was left at <body>. The heading takes it once, on first
   // render, which also announces which check has started.
@@ -712,8 +763,8 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
         return { ...item, hasExpiration: true, expirationDate: replaced, ...(lot ? { lotNumber: lot } : {}) };
       }
       const o = swapOverrides[item.id];
-      if (!o) return item;
-      return {
+      if (!o) return withLotAboard(item);
+      return withLotAboard({
         ...item,
         ...(o?.lotNumber !== undefined ? { lotNumber: o.lotNumber } : {}),
         ...(o?.expirationDate !== undefined ? { hasExpiration: true, expirationDate: o.expirationDate } : {}),
@@ -721,7 +772,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
         // aboard, so overriding only the scalar date left a replaced item
         // reading EXPIRED off the box that had just been taken off the truck.
         ...(o?.lotsAboard !== undefined ? { lotsAboard: o.lotsAboard } : {}),
-      };
+      });
     },
     [swapOverrides, results]
   );
@@ -810,7 +861,8 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
           1,
           // The lot id is sent when there is one to send; the disposition on
           // its own is what tells the server this is a replacement.
-          disposition ? { disposition, ...(replacedLot ? { deployedLotId: replacedLot.id } : {}) } : undefined
+          disposition ? { disposition, ...(replacedLot ? { deployedLotId: replacedLot.id } : {}) } : undefined,
+          checkedApparatusId
         );
         setSwapOverrides((prev) => ({
           ...prev,
@@ -849,7 +901,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
         setSwapping(false);
       }
     },
-    [swapTarget, updateResult, replacedLot, disposition, isReplacement]
+    [swapTarget, updateResult, replacedLot, disposition, isReplacement, checkedApparatusId]
   );
 
   const toggleNotes = useCallback((itemId: string) => {
@@ -926,11 +978,12 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
     return {
       organizationId: user.organization_id,
       userId: user.id,
-      shiftId: shiftId ?? 'standalone',
+      // Two trucks checked off one shared checklist are two drafts.
+      shiftId: draftShiftId(shiftId, template.apparatusId ? undefined : apparatusId),
       templateId: template.id,
       templateRevision: String(template.contentRevision),
     };
-  }, [shiftId, template.contentRevision, template.id, user]);
+  }, [apparatusId, shiftId, template.apparatusId, template.contentRevision, template.id, user]);
   const [draftReady, setDraftReady] = useState(false);
   // What the last draft write actually did. The sweep's save chip reports this
   // rather than connectivity: the draft goes to IndexedDB, which can be
@@ -1048,6 +1101,9 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
           }
           setRevisionNotice({ restored: Object.keys(restoredResults).length, changed });
         }
+        for (const compartment of compartments) {
+          reopenRestockedLines(compartment, restoredSeals, restoredResults);
+        }
         setResults(restoredResults);
         if (Object.keys(restoredSeals).length > 0) setSeals(restoredSeals);
         if (parsed.overallNotes) setOverallNotes(parsed.overallNotes);
@@ -1070,7 +1126,15 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [activeItemDefinitions, activeSealDefinitions, draftIdentity, previewMode, template.contentRevision, totalItems]);
+  }, [
+    activeItemDefinitions,
+    activeSealDefinitions,
+    compartments,
+    draftIdentity,
+    previewMode,
+    template.contentRevision,
+    totalItems,
+  ]);
 
   const buildDraftContents = useCallback(
     () => ({
@@ -1086,8 +1150,19 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
       itemDefinitions: activeItemDefinitions,
       sealDefinitions: activeSealDefinitions,
       submissionKey: submissionKeyRef.current,
+      apparatusId,
+      apparatusName: shiftContext?.apparatusName,
     }),
-    [activeItemDefinitions, activeSealDefinitions, overallNotes, results, seals, template.contentRevision]
+    [
+      activeItemDefinitions,
+      activeSealDefinitions,
+      apparatusId,
+      overallNotes,
+      results,
+      seals,
+      shiftContext?.apparatusName,
+      template.contentRevision,
+    ]
   );
 
   useEffect(() => {
@@ -1129,7 +1204,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
     if (previewMode) return;
     let cancelled = false;
     equipmentCheckService
-      .getLastCheckResults(template.id, template.apparatusId)
+      .getLastCheckResults(template.id, checkedApparatusId)
       .then((data) => {
         if (cancelled) return;
         setLastCheckData(data);
@@ -1171,7 +1246,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [template.id, template.apparatusId, previewMode]);
+  }, [template.id, checkedApparatusId, previewMode]);
 
   // --------------------------------------------------------------------------
   // Previous seals — what each sealed bag's tag read at the last count
@@ -1184,7 +1259,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
     if (!compartments.some((comp) => comp.isSealed)) return;
     let cancelled = false;
     equipmentCheckService
-      .getLastCheckSeals(template.id, template.apparatusId)
+      .getLastCheckSeals(template.id, checkedApparatusId)
       .then((data) => {
         if (!cancelled) setLastSeals(data);
       })
@@ -1196,7 +1271,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [template.id, template.apparatusId, previewMode]);
+  }, [template.id, checkedApparatusId, previewMode]);
 
   // --------------------------------------------------------------------------
   // Pre-populate from existing incomplete check (resume flow)
@@ -1210,13 +1285,20 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
       .then((record) => {
         if (cancelled) return;
         const seed: Record<string, ItemResult> = {};
+        const lines = new Map(allItems.map((line) => [line.id, line]));
         for (const item of record.items) {
           if (!item.templateItemId) continue;
+          // A date on record came from this check or a later one, so it stands.
+          const line = lines.get(item.templateItemId);
+          const undated = line !== undefined && canRecordReplacementDate(line) && !line.expirationDate;
           seed[item.templateItemId] = {
             status: item.status,
             quantityFound: item.quantityFound,
             levelReading: item.levelReading,
             notes: item.notes,
+            ...(undated && item.expirationFound
+              ? { expirationFound: item.expirationFound, lotFound: item.lotFound || undefined }
+              : {}),
           };
         }
         // A draft only exists after the last submit (a successful submit
@@ -1244,7 +1326,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [existingCheckId, previewMode]);
+  }, [existingCheckId, previewMode, allItems]);
 
   // --------------------------------------------------------------------------
   // Unsaved changes warning
@@ -1397,8 +1479,9 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
       const next = { ...prev };
       for (const item of items) {
         const existing = next[item.id];
+        if (needsUnitDate(item, existing)) continue;
         const par = targetQuantity(item);
-        const floor = passFloor(item.requiredQuantity, item.criticalMinimumQuantity);
+        const floor = passFloor(item);
         const shown = existing?.quantityFound;
         const patch: Partial<ItemResult> = { status: 'pass' };
         if (item.checkType === 'count' && (par != null || floor != null)) {
@@ -1458,10 +1541,20 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
         const next = { ...prev };
         for (const item of checkableIn(compartment)) {
           const existing = next[item.id];
+          if (needsUnitDate(item, existing)) continue;
           const patch: Partial<ItemResult> = { status: 'pass' };
           if (item.checkType === 'count') {
             const required = targetQuantity(item);
-            if (required != null) patch.quantityFound = required;
+            const floor = passFloor(item);
+            if (required != null) {
+              patch.quantityFound = required;
+            } else if (floor != null) {
+              // No par to raise it to, so the shown count is judged as it
+              // stands, and with none shown the crew still has to count.
+              const shown = existing?.quantityFound;
+              if (shown == null) continue;
+              patch.status = shown < floor ? 'fail' : 'pass';
+            }
           }
           next[item.id] = { status: 'not_checked', ...existing, ...patch };
         }
@@ -1482,6 +1575,15 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
   // Tamper seals
   // --------------------------------------------------------------------------
 
+  /** A count with a bar to meet and no earlier number to judge it by. */
+  const needsFirstCount = useCallback(
+    (item: CheckTemplateItem) =>
+      (targetQuantity(item) != null || passFloor(item) != null) &&
+      item.quantityOnTruck == null &&
+      lastCheckData?.[item.id]?.quantity_found == null,
+    [lastCheckData]
+  );
+
   /**
    * Positions an intact seal can answer for.
    *
@@ -1489,8 +1591,11 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
    * all settled by the seal. A date on a box inside it is not: it passes while
    * the bag sits shut, which is exactly why the crew still has to read it.
    * Readings — a cylinder's pressure — move the same way.
+   *
+   * Nor can it answer for a count nobody has carried forward: the seal says
+   * "as last counted", and there is no last count. That row stays in view.
    */
-  const sealClearableIn = useCallback(
+  const sealCanClear = useCallback(
     (compartment: CheckTemplateCompartment) =>
       checkableIn(compartment).filter(
         (item) =>
@@ -1499,9 +1604,21 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
           // count": `level` is excluded because a pressure reading moves while
           // the bag sits shut, and an expiring item is excluded whatever its
           // type, because a seal proves unchanged, not full.
-          (item.checkType === 'function' || item.checkType === 'count')
+          (item.checkType === 'function' || (item.checkType === 'count' && !needsFirstCount(item)))
       ),
-    [checkableIn]
+    [checkableIn, needsFirstCount]
+  );
+
+  /** What the seal has cleared, or would if it were confirmed now. */
+  const sealClearableIn = useCallback(
+    (compartment: CheckTemplateCompartment) => {
+      const seal = seals[compartment.id];
+      const clearedIds = seal?.cleared ? seal.clearedItemIds : undefined;
+      if (!clearedIds) return sealCanClear(compartment);
+      // A lot swapped in since then brings a date, which no seal answers for.
+      return checkableIn(compartment).filter((item) => clearedIds.includes(item.id) && !item.hasExpiration);
+    },
+    [checkableIn, sealCanClear, seals]
   );
 
   /** True while the seal is standing in for this compartment's contents count. */
@@ -1532,13 +1649,20 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
    */
   const confirmSealIntact = useCallback(
     (compartment: CheckTemplateCompartment, sealNumber: string, clearContents: boolean) => {
+      const cleared = clearContents ? sealCanClear(compartment) : [];
       setSeals((prev) => ({
         ...prev,
-        [compartment.id]: { sealNumber, intact: true, confirmed: true, cleared: clearContents },
+        [compartment.id]: {
+          sealNumber,
+          intact: true,
+          confirmed: true,
+          cleared: clearContents,
+          ...(clearContents ? { clearedItemIds: cleared.map((item) => item.id) } : {}),
+        },
       }));
-      if (clearContents) acceptShownCounts(sealClearableIn(compartment));
+      acceptShownCounts(cleared);
     },
-    [acceptShownCounts, sealClearableIn]
+    [acceptShownCounts, sealCanClear]
   );
 
   const reportSealBroken = useCallback((compartment: CheckTemplateCompartment, sealNumber: string) => {
@@ -1947,6 +2071,14 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
   }, [compartments, sealClearableIn, seals]);
 
   const handleSubmit = async () => {
+    // Submit is greyed out for this on the list; the guided sweep's own finish
+    // screen calls straight in here.
+    if (!allRequiredChecked) {
+      toast.error(
+        `${unansweredRequiredCount} required item${unansweredRequiredCount === 1 ? '' : 's'} still to answer before you can submit.`
+      );
+      return;
+    }
     if (failuresMissingNoteCount > 0) {
       toast.error("Add a note to each failed item saying what's wrong.");
       return;
@@ -1971,6 +2103,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
     const submittedSeals = buildSubmissionSeals();
     const answers = {
       template_id: template.id,
+      content_revision: template.contentRevision,
       check_timing: template.checkTiming,
       items,
       seals: submittedSeals,
@@ -2028,7 +2161,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
       } else {
         const payload: StandaloneEquipmentCheckCreate = {
           ...basePayload,
-          apparatus_id: template.apparatusId || undefined,
+          apparatus_id: checkedApparatusId,
         };
         checkResult = await equipmentCheckService.submitStandaloneCheck(payload);
       }
@@ -2199,12 +2332,14 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
      * It is not offered for an expired item: the department's own record says
      * the unit aboard is out of date, and that verdict is the server's to make
      * (see `_compute_check_status`), not something an answer here can retire.
+     * Nor for a required item, which has to be passed or failed: one that is
+     * missing is a failure.
      */
     const showFailureOptions =
       effectiveStatus === 'fail' || effectiveStatus === 'not_applicable' || effectiveStatus === 'out_of_service';
 
     const notApplicableButton =
-      isExpired || !showFailureOptions ? null : (
+      isExpired || item.isRequired || !showFailureOptions ? null : (
         <button
           type="button"
           data-action="not_applicable"
@@ -2246,6 +2381,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
 
     // Every item carries the same four labels, so the group names the item and
     // aria-pressed says which answer is held — the colour alone did both.
+    const cannotPass = isExpired || needsUnitDate(item, result);
     const passFailButtons = (
       <div className="flex items-stretch gap-2">
         <div className="grid flex-1 grid-cols-2 gap-2" role="group" aria-label={item.name}>
@@ -2254,12 +2390,13 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
             data-action="pass"
             aria-pressed={effectiveStatus === 'pass'}
             onClick={() => updateResultAndAdvance(item.id, { status: 'pass' })}
-            disabled={isExpired}
+            disabled={cannotPass}
+            title={cannotPass && !isExpired ? 'Add the date on the unit first' : undefined}
             className={`flex min-h-[48px] flex-1 items-center justify-center gap-1.5 rounded-lg px-4 py-3 text-sm font-medium transition-colors ${
               effectiveStatus === 'pass'
                 ? 'bg-green-800 text-white'
                 : 'border-theme-surface-border text-theme-text-muted border hover:border-green-800 hover:text-green-800'
-            } ${isExpired ? 'cursor-not-allowed opacity-50' : ''}`}
+            } ${cannotPass ? 'cursor-not-allowed opacity-50' : ''}`}
           >
             <CheckCircle className="h-4 w-4" />
             Pass
@@ -2332,7 +2469,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
       case 'count': {
         // Par sets the restock; Min to Pass (or Critical Min) sets the verdict.
         const par = targetQuantity(item);
-        const floor = passFloor(item.requiredQuantity, item.criticalMinimumQuantity);
+        const floor = passFloor(item);
         const criticalMin = item.criticalMinimumQuantity;
         const currentQty = result?.quantityFound ?? 0;
         const isAtPar = par == null || currentQty >= par;
@@ -2456,8 +2593,9 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
             </div>
             {/* A counter cannot express "this is not on this apparatus": zero is
                 a shortfall, which the server force-fails. The answer clears the
-                count, because there is no number to record. */}
-            {!isExpired && (
+                count, because there is no number to record. A required item is
+                never answered this way: zero is its answer. */}
+            {!isExpired && !item.isRequired && (
               <button
                 type="button"
                 data-action="not_applicable"
@@ -2549,10 +2687,14 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
               </div>
             )}
             {/* A line nothing else tracks has no swap, so the crew dates the
-                unit they put in instead. Offered once the date matters, and
-                kept open after, when the line already reads the new date. */}
+                unit they put in instead. Offered once the date matters or
+                when there is none on record, and kept open after, when the
+                line already reads the new date. */}
             {canRecordReplacementDate(item) &&
-              (expirationStatus === 'expired' || expirationStatus === 'expiring_soon' || result?.expirationFound) && (
+              (expirationStatus === null ||
+                expirationStatus === 'expired' ||
+                expirationStatus === 'expiring_soon' ||
+                result?.expirationFound) && (
                 <ReplacementDateFields
                   item={item}
                   answer={result}

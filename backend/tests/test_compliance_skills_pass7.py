@@ -17,6 +17,7 @@ from fastapi import HTTPException
 from sqlalchemy.exc import IntegrityError
 
 from app.api.v1.endpoints import skills_testing as endpoint
+from app.models.user import UserStatus
 from app.schemas.skills_testing import (
     SkillTestCancelRequest,
     SkillTestCreate,
@@ -303,7 +304,14 @@ class TestConcurrentOfflineReplay:
             result_viewer_positions=None,
         )
         test_id = uuid4()
-        candidate = N(id=str(uuid4()), first_name="N", last_name="B", username="nb")
+        candidate = N(
+            id=str(uuid4()),
+            first_name="N",
+            last_name="B",
+            username="nb",
+            status=UserStatus.ACTIVE,
+            deleted_at=None,
+        )
         payload = SkillTestCreate(
             id=test_id,
             template_id=UUID(template.id),

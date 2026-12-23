@@ -27,12 +27,20 @@ import type {
 } from '../../../modules/inventory/types/equipmentCheck';
 import { describeCount, isChecklistSubmitted } from '../../../modules/inventory/types/equipmentCheck';
 import type { ActiveChecklistRecord } from '../services/equipmentCheckApi';
-import { calendarDaysFromToday, formatDate, formatTime, toLocalISODate } from '../../../utils/dateFormatting';
+import {
+  calendarDaysFromToday,
+  formatDate,
+  formatDateTime,
+  formatTime,
+  toLocalISODate,
+} from '../../../utils/dateFormatting';
 import { dayHeading } from '../utils/dayHeading';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { useAuthStore } from '../../../stores/authStore';
 import { lazyWithRetry } from '../../../utils/lazyWithRetry';
+import { listStartedDrafts, startedDraftRevision, type StartedDraft } from '../../../utils/equipmentCheckDrafts';
+import { draftShiftId } from '../../../utils/equipmentCheckDraftKey';
 import { crewVisibleTemplates } from './equipmentCheckTemplates';
 
 import { useConfirm } from '../../../contexts/ConfirmContext';
@@ -45,6 +53,16 @@ const EquipmentCheckForm = lazyWithRetry(() => import('./EquipmentCheckForm'));
 // ---------------------------------------------------------------------------
 
 type ActiveChecklist = ActiveChecklistRecord;
+
+interface TruckOption {
+  id: string;
+  name: string;
+}
+
+/** A check answered in part on this device whose checklist is not listed. */
+interface UnlistedDraft extends StartedDraft {
+  template: EquipmentCheckTemplate;
+}
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -151,7 +169,7 @@ function groupRuns<T>(items: T[], keyOf: (item: T) => string): { key: string; it
 export const MyChecklistsPage: React.FC = () => {
   const { confirm } = useConfirm();
   const timezone = useTimezone();
-  const { checkPermission } = useAuthStore();
+  const { checkPermission, user } = useAuthStore();
   // The links this gates all open the checklist admin console, whose route
   // requires `inventory.check_manage`. It used to accept `scheduling.manage`
   // too, from when they pointed at a signpost card inside Scheduling Settings —
@@ -177,6 +195,7 @@ export const MyChecklistsPage: React.FC = () => {
   const [activeTemplate, setActiveTemplate] = useState<EquipmentCheckTemplate | null>(null);
   const [activeShiftId, setActiveShiftId] = useState<string | null>(null);
   const [activeCheckId, setActiveCheckId] = useState<string | null>(null);
+  const [activeApparatusId, setActiveApparatusId] = useState<string | null>(null);
   const [activeShiftContext, setActiveShiftContext] = useState<
     { apparatusName?: string; shiftDate?: string; checkTiming?: string } | undefined
   >(undefined);
@@ -188,6 +207,12 @@ export const MyChecklistsPage: React.FC = () => {
   useOverlaySurface(showTemplatePicker);
   const [availableTemplates, setAvailableTemplates] = useState<EquipmentCheckTemplate[]>([]);
   const [templatesLoading, setTemplatesLoading] = useState(false);
+  // A shared checklist picked outside a shift, waiting for its truck: nothing
+  // but the member can say which one they are standing at.
+  const [truckChoice, setTruckChoice] = useState<{ template: EquipmentCheckTemplate; trucks: TruckOption[] } | null>(
+    null
+  );
+  const [trucksLoading, setTrucksLoading] = useState(false);
 
   // Selected history detail
   const [selectedCheck, setSelectedCheck] = useState<ShiftEquipmentCheckRecord | null>(null);
@@ -238,6 +263,80 @@ export const MyChecklistsPage: React.FC = () => {
   useEffect(() => {
     void fetchActiveChecklists();
   }, [fetchActiveChecklists]);
+
+  // A check already begun, here or saved part-way on the server, reopens on the
+  // checklist version it began on: an edit made since does not change its
+  // questions (owner decision 2026-12-15). The device's draft wins, because it
+  // holds answers the server has not seen.
+  const loadChecklist = useCallback(
+    async (
+      templateId: string,
+      shiftId: string | null,
+      apparatusId: string | undefined,
+      savedRevision?: number | null
+    ) => {
+      const draftRevision = user
+        ? await startedDraftRevision({
+            organizationId: user.organization_id,
+            userId: user.id,
+            shiftId: draftShiftId(shiftId, apparatusId),
+            templateId,
+          })
+        : undefined;
+      return equipmentCheckService.getEquipmentCheckTemplate(
+        templateId,
+        apparatusId,
+        draftRevision ?? savedRevision ?? undefined
+      );
+    },
+    [user]
+  );
+
+  // The list above holds published checklists only, so a check begun on this
+  // device drops out of it while an officer is editing the checklist. It still
+  // reopens and files on the version it began on, and needs a way back in.
+  const [unlistedDrafts, setUnlistedDrafts] = useState<UnlistedDraft[]>([]);
+
+  useEffect(() => {
+    if (loading || activeLoadFailed || !user) return;
+    let cancelled = false;
+    const find = async (): Promise<UnlistedDraft[]> => {
+      const listed = new Set(activeChecklists.map((c) => `${c.shiftId}|${c.templateId}`));
+      const drafts = await listStartedDrafts({ organizationId: user.organization_id, userId: user.id });
+      const found = await Promise.all(
+        drafts
+          .filter((draft) => !listed.has(`${draft.shiftId}|${draft.templateId}`))
+          .map(async (draft) => {
+            try {
+              return { ...draft, template: await loadChecklist(draft.templateId, draft.shiftId, draft.apparatusId) };
+            } catch {
+              // The checklist is gone, or no longer this member's to fill.
+              return null;
+            }
+          })
+      );
+      return found.filter((draft): draft is UnlistedDraft => draft !== null);
+    };
+    find()
+      .then((drafts) => {
+        if (!cancelled) setUnlistedDrafts(drafts);
+      })
+      .catch(() => {
+        // The device store cannot be read, so there is nothing to offer.
+        if (!cancelled) setUnlistedDrafts([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeChecklists, activeLoadFailed, loadChecklist, loading, user]);
+
+  const handleContinueDraft = (draft: UnlistedDraft) => {
+    setActiveTemplate(draft.template);
+    setActiveShiftId(draft.shiftId);
+    setActiveApparatusId(draft.apparatusId ?? null);
+    setActiveCheckId(null);
+    setActiveShiftContext(draft.apparatusName ? { apparatusName: draft.apparatusName } : undefined);
+  };
 
   // History is filtered client-side, so it is fetched once when the panel
   // opens — not on every keystroke in the search box.
@@ -294,23 +393,32 @@ export const MyChecklistsPage: React.FC = () => {
   // Handlers
   // ------------------------------------------------------------------
 
-  const handleStartCheck = useCallback(async (checklist: ActiveChecklist) => {
-    try {
-      const template = await equipmentCheckService.getEquipmentCheckTemplate(checklist.templateId);
-      setActiveTemplate(template);
-      setActiveShiftId(checklist.shiftId);
-      setActiveCheckId(checklist.checkId || null);
-      // The open checklist keeps saying which shift it belongs to; without this
-      // two trucks on one template produce the same screen.
-      setActiveShiftContext({
-        apparatusName: checklist.apparatusName,
-        shiftDate: checklist.shiftDate,
-        checkTiming: checklist.checkTiming,
-      });
-    } catch (err: unknown) {
-      toast.error(getErrorMessage(err, 'Failed to load check template'));
-    }
-  }, []);
+  const handleStartCheck = useCallback(
+    async (checklist: ActiveChecklist) => {
+      try {
+        const template = await loadChecklist(
+          checklist.templateId,
+          checklist.shiftId,
+          checklist.apparatusId || undefined,
+          checklist.checkId ? checklist.templateRevision : undefined
+        );
+        setActiveTemplate(template);
+        setActiveApparatusId(checklist.apparatusId || null);
+        setActiveShiftId(checklist.shiftId);
+        setActiveCheckId(checklist.checkId || null);
+        // The open checklist keeps saying which shift it belongs to; without this
+        // two trucks on one template produce the same screen.
+        setActiveShiftContext({
+          apparatusName: checklist.apparatusName,
+          shiftDate: checklist.shiftDate,
+          checkTiming: checklist.checkTiming,
+        });
+      } catch (err: unknown) {
+        toast.error(getErrorMessage(err, 'Failed to load check template'));
+      }
+    },
+    [loadChecklist]
+  );
 
   // No toast here: the form has already said how the check ended — submitted,
   // saved offline, or queued for sync — and only it knows which. A second
@@ -320,6 +428,7 @@ export const MyChecklistsPage: React.FC = () => {
     setActiveTemplate(null);
     setActiveShiftId(null);
     setActiveCheckId(null);
+    setActiveApparatusId(null);
     setActiveShiftContext(undefined);
     void fetchActiveChecklists();
     if (showHistory) {
@@ -341,11 +450,13 @@ export const MyChecklistsPage: React.FC = () => {
     setActiveTemplate(null);
     setActiveShiftId(null);
     setActiveCheckId(null);
+    setActiveApparatusId(null);
     setActiveShiftContext(undefined);
   }, [confirm]);
 
   const handleOpenTemplatePicker = useCallback(async () => {
     setShowTemplatePicker(true);
+    setTruckChoice(null);
     setTemplatesLoading(true);
     try {
       const templates = await equipmentCheckService.getEquipmentCheckTemplates();
@@ -357,16 +468,45 @@ export const MyChecklistsPage: React.FC = () => {
     }
   }, []);
 
-  const handleStartStandaloneCheck = useCallback(async (templateId: string) => {
-    try {
-      const template = await equipmentCheckService.getEquipmentCheckTemplate(templateId);
-      setActiveTemplate(template);
-      setActiveShiftId(null);
-      setShowTemplatePicker(false);
-    } catch (err: unknown) {
-      toast.error(getErrorMessage(err, 'Failed to load check template'));
-    }
-  }, []);
+  const handleStartStandaloneCheck = useCallback(
+    async (templateId: string, truck?: TruckOption) => {
+      try {
+        const template = await loadChecklist(templateId, null, truck?.id);
+        setActiveTemplate(template);
+        setActiveShiftId(null);
+        setActiveApparatusId(truck?.id ?? null);
+        // Which truck a shared checklist was opened for shows on the check.
+        setActiveShiftContext(truck ? { apparatusName: truck.name } : undefined);
+        setShowTemplatePicker(false);
+      } catch (err: unknown) {
+        toast.error(getErrorMessage(err, 'Failed to load check template'));
+      }
+    },
+    [loadChecklist]
+  );
+
+  const handlePickTemplate = useCallback(
+    async (template: EquipmentCheckTemplate) => {
+      if (template.apparatusId) {
+        await handleStartStandaloneCheck(template.id);
+        return;
+      }
+      setTrucksLoading(true);
+      try {
+        const trucks = await equipmentCheckService.getTemplateApparatus(template.id);
+        if (trucks.length === 0) {
+          await handleStartStandaloneCheck(template.id);
+        } else {
+          setTruckChoice({ template, trucks });
+        }
+      } catch (err: unknown) {
+        toast.error(getErrorMessage(err, 'Failed to load apparatus'));
+      } finally {
+        setTrucksLoading(false);
+      }
+    },
+    [handleStartStandaloneCheck]
+  );
 
   const handleViewCheckDetail = useCallback(async (checkId: string) => {
     try {
@@ -377,21 +517,26 @@ export const MyChecklistsPage: React.FC = () => {
     }
   }, []);
 
-  const handleResumeCheck = useCallback(async (check: ShiftEquipmentCheckRecord) => {
+  const handleResumeCheck = async (check: ShiftEquipmentCheckRecord) => {
     if (!check.templateId) {
       toast.error('Cannot resume: no template associated with this check');
       return;
     }
     try {
-      const template = await equipmentCheckService.getEquipmentCheckTemplate(check.templateId);
+      // A check on a truck known only to scheduling carries no apparatus of its
+      // own; the open checklist it belongs to names it.
+      const truckId =
+        check.apparatusId || activeChecklists.find((c) => c.checkId === check.id)?.apparatusId || undefined;
+      const template = await loadChecklist(check.templateId, check.shiftId || null, truckId, check.templateRevision);
       setActiveTemplate(template);
+      setActiveApparatusId(truckId ?? null);
       setActiveShiftId(check.shiftId || null);
       setActiveCheckId(check.id);
       setSelectedCheck(null);
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Failed to load check template'));
     }
-  }, []);
+  };
 
   // ------------------------------------------------------------------
   // Render: Equipment check form
@@ -409,6 +554,7 @@ export const MyChecklistsPage: React.FC = () => {
         <EquipmentCheckForm
           shiftId={activeShiftId || undefined}
           template={activeTemplate}
+          apparatusId={activeApparatusId || undefined}
           onComplete={handleComplete}
           onBack={() => void handleBack()}
           existingCheckId={activeCheckId || undefined}
@@ -718,6 +864,37 @@ export const MyChecklistsPage: React.FC = () => {
         )}
       </section>
 
+      {unlistedDrafts.length > 0 && (
+        <section aria-labelledby="unfinished-heading">
+          <h2 id="unfinished-heading" className="text-theme-text-primary mb-1 text-base font-semibold">
+            Unfinished on this device
+          </h2>
+          <ul className="border-theme-surface-border bg-theme-surface divide-theme-surface-border divide-y overflow-hidden rounded-lg border">
+            {unlistedDrafts.map((draft) => (
+              <li
+                key={`${draft.shiftId ?? ''}-${draft.templateId}-${draft.apparatusId ?? ''}`}
+                className="flex items-center gap-3 px-3 py-2.5"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="text-theme-text-primary text-sm font-semibold break-words">{draft.template.name}</p>
+                  <p className="text-theme-text-secondary mt-0.5 text-xs">
+                    {draft.apparatusName ? `${draft.apparatusName} · ` : ''}Last answered{' '}
+                    {formatDateTime(new Date(draft.updatedAt), timezone)}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleContinueDraft(draft)}
+                  className="touch:min-h-11 shrink-0 rounded-lg bg-red-800 px-3 py-1.5 text-xs font-medium whitespace-nowrap text-white transition-colors hover:bg-red-900"
+                >
+                  Continue checklist
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {/* ============================================================= */}
       {/* Completed-checklist history, by day                            */}
       {/* ============================================================= */}
@@ -846,7 +1023,9 @@ export const MyChecklistsPage: React.FC = () => {
                 over the end of the template list. */}
             <DialogPanel onClose={() => setShowTemplatePicker(false)} className="relative w-full max-w-md">
               <div className="border-theme-surface-border flex items-center justify-between border-b px-4 py-3">
-                <h2 className="text-theme-text-primary text-base font-semibold">Pick a checklist</h2>
+                <h2 className="text-theme-text-primary text-base font-semibold">
+                  {truckChoice ? 'Which apparatus?' : 'Pick a checklist'}
+                </h2>
                 <button
                   data-dialog-close
                   onClick={() => setShowTemplatePicker(false)}
@@ -857,10 +1036,35 @@ export const MyChecklistsPage: React.FC = () => {
                 </button>
               </div>
               <div className="p-4">
-                {templatesLoading ? (
+                {templatesLoading || trucksLoading ? (
                   <div className="flex items-center justify-center py-8" role="status" aria-live="polite">
                     <Loader2 className="text-theme-text-muted h-5 w-5 animate-spin" />
-                    <span className="text-theme-text-muted ml-2 text-sm">Loading templates...</span>
+                    <span className="text-theme-text-muted ml-2 text-sm">
+                      {trucksLoading ? 'Loading apparatus...' : 'Loading templates...'}
+                    </span>
+                  </div>
+                ) : truckChoice ? (
+                  <div className="space-y-2">
+                    <p className="text-theme-text-muted text-sm">
+                      {truckChoice.template.name} is a shared checklist. Counts, lots and dates are kept for each
+                      apparatus.
+                    </p>
+                    {truckChoice.trucks.map((truck) => (
+                      <button
+                        key={truck.id}
+                        onClick={() => void handleStartStandaloneCheck(truckChoice.template.id, truck)}
+                        className="btn-secondary flex w-full items-center gap-3 py-3 text-left"
+                      >
+                        <Truck className="h-4 w-4 shrink-0 text-blue-600" aria-hidden="true" />
+                        <span className="min-w-0 truncate text-sm font-medium">{truck.name}</span>
+                      </button>
+                    ))}
+                    <button
+                      onClick={() => void handleStartStandaloneCheck(truckChoice.template.id)}
+                      className="btn-secondary w-full py-3 text-left text-sm"
+                    >
+                      Not on an apparatus
+                    </button>
                   </div>
                 ) : availableTemplates.length === 0 ? (
                   <div className="py-8 text-center">
@@ -881,7 +1085,7 @@ export const MyChecklistsPage: React.FC = () => {
                     {availableTemplates.map((tmpl) => (
                       <button
                         key={tmpl.id}
-                        onClick={() => void handleStartStandaloneCheck(tmpl.id)}
+                        onClick={() => void handlePickTemplate(tmpl)}
                         className="btn-secondary group flex w-full items-center gap-3 py-3 text-left"
                       >
                         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-500/10">

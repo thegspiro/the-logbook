@@ -209,6 +209,8 @@ async def _complete(db, ids, source_type):
     assert row["completed_at"] is not None
     enrollment = await _enrollment(db, ids)
     assert enrollment["status"] == "completed"
+    # The completion emails the member; these tests are about the reopening.
+    EmailService.send_email.reset_mock()
     return row
 
 

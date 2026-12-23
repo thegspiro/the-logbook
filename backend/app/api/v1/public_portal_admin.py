@@ -11,7 +11,6 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from loguru import logger
 from sqlalchemy import and_, case, desc, func, or_, select
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
@@ -43,6 +42,7 @@ from app.schemas.public_portal import (
     PublicPortalDataWhitelistUpdate,
     PublicPortalUsageStats,
 )
+from app.utils.org_locks import FIRST_USE_DEFAULTS, lock_organization_scope
 from app.utils.sql_search import LIKE_ESCAPE_CHAR, like_pattern
 
 router = APIRouter(prefix="/public-portal", tags=["public-portal-admin"])
@@ -67,6 +67,34 @@ def _api_key_audit_data(api_key: PublicPortalAPIKey) -> dict[str, Any]:
 # ============================================================================
 
 
+async def _portal_config(
+    db: AsyncSession, organization_id: str, *, lock: bool = False
+) -> PublicPortalConfig | None:
+    query = select(PublicPortalConfig).where(
+        PublicPortalConfig.organization_id == organization_id
+    )
+    if lock:
+        query = query.with_for_update()
+    config: PublicPortalConfig | None = (await db.execute(query)).scalar_one_or_none()
+    return config
+
+
+async def _portal_config_for_creation(
+    db: AsyncSession, organization_id: str
+) -> PublicPortalConfig | None:
+    """The configuration, or None once this request alone may create it.
+
+    A department has one configuration, enforced by a unique key, so two first
+    requests that both found none answered the second with a 500. None is
+    returned holding the department's lock, which the caller's commit releases.
+    """
+    config = await _portal_config(db, organization_id)
+    if config is None:
+        await lock_organization_scope(db, organization_id, FIRST_USE_DEFAULTS)
+        config = await _portal_config(db, organization_id, lock=True)
+    return config
+
+
 @router.get("/config", response_model=PublicPortalConfigResponse)
 async def get_portal_config(
     current_user: User = Depends(require_permission("settings.manage")),
@@ -79,13 +107,7 @@ async def get_portal_config(
 
     **Requires permission: settings.manage**
     """
-    # Get or create config
-    result = await db.execute(
-        select(PublicPortalConfig).where(
-            PublicPortalConfig.organization_id == str(current_user.organization_id)
-        )
-    )
-    config = result.scalar_one_or_none()
+    config = await _portal_config_for_creation(db, str(current_user.organization_id))
 
     if not config:
         # Create default config
@@ -117,13 +139,9 @@ async def create_portal_config(
 
     **Requires permission: settings.manage**
     """
-    # Check if config already exists
-    result = await db.execute(
-        select(PublicPortalConfig).where(
-            PublicPortalConfig.organization_id == str(current_user.organization_id)
-        )
+    existing_config = await _portal_config_for_creation(
+        db, str(current_user.organization_id)
     )
-    existing_config = result.scalar_one_or_none()
 
     if existing_config:
         # Update existing config
@@ -723,34 +741,31 @@ async def _ensure_catalogue_rows(db: AsyncSession, organization_id: str) -> None
     after this runs is the same. An existing row is never touched, so a field
     an administrator has enabled stays enabled.
     """
-    result = await db.execute(
-        select(PublicPortalConfig).where(
-            PublicPortalConfig.organization_id == organization_id
-        )
-    )
-    config = result.scalar_one_or_none()
+    config = await _portal_config(db, organization_id)
     if not config:
         # config_id is NOT NULL. The screen's own config tab creates the
         # configuration; until it exists there is nothing to attach rows to.
         return
 
-    present_result = await db.execute(
-        select(
-            PublicPortalDataWhitelist.data_category,
-            PublicPortalDataWhitelist.field_name,
-        ).where(PublicPortalDataWhitelist.organization_id == organization_id)
-    )
-    present = {(row[0], row[1]) for row in present_result.all()}
-
-    missing = [
-        field
-        for field in PUBLIC_PORTAL_FIELDS
-        if (field.category, field.name) not in present
-    ]
-    if not missing:
+    present_query = select(
+        PublicPortalDataWhitelist.data_category,
+        PublicPortalDataWhitelist.field_name,
+    ).where(PublicPortalDataWhitelist.organization_id == organization_id)
+    present = {(row[0], row[1]) for row in (await db.execute(present_query)).all()}
+    if all((field.category, field.name) in present for field in PUBLIC_PORTAL_FIELDS):
         return
 
-    for field in missing:
+    # Two administrators opening the screen at once both find the same rows
+    # missing. The second waits here and finds them created.
+    await lock_organization_scope(db, organization_id, FIRST_USE_DEFAULTS)
+    present = {
+        (row[0], row[1])
+        for row in (await db.execute(present_query.with_for_update())).all()
+    }
+
+    for field in PUBLIC_PORTAL_FIELDS:
+        if (field.category, field.name) in present:
+            continue
         db.add(
             PublicPortalDataWhitelist(
                 organization_id=organization_id,
@@ -761,14 +776,9 @@ async def _ensure_catalogue_rows(db: AsyncSession, organization_id: str) -> None
             )
         )
 
-    try:
-        await db.commit()
-    except IntegrityError:
-        # Two administrators opening the screen at once both find the same
-        # rows missing. idx_whitelist_unique rejects the second insert, which
-        # is the right outcome: the rows exist either way, so roll back and
-        # read them below.
-        await db.rollback()
+    # Also when nothing was missing after the wait: the read that follows would
+    # otherwise answer from the snapshot taken before the rows existed.
+    await db.commit()
 
 
 @router.get("/whitelist", response_model=list[PublicPortalDataWhitelistResponse])

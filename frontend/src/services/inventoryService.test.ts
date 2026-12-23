@@ -24,6 +24,9 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
+/** Every stock change carries one, so the server can make it once (retryKey.test.ts). */
+const A_KEY = expect.any(String) as string;
+
 describe('inventoryService', () => {
   // ── Categories ──────────────────────────────────────────────────────
 
@@ -451,6 +454,7 @@ describe('inventoryService', () => {
         quantity: 1,
         issue_reason: undefined,
         override_allowance: false,
+        idempotency_key: A_KEY,
       });
       expect(result).toEqual(response);
     });
@@ -465,6 +469,7 @@ describe('inventoryService', () => {
         quantity: 5,
         issue_reason: 'Annual resupply',
         override_allowance: false,
+        idempotency_key: A_KEY,
       });
     });
 
@@ -478,6 +483,7 @@ describe('inventoryService', () => {
         quantity: 2,
         issue_reason: undefined,
         override_allowance: true,
+        idempotency_key: A_KEY,
       });
     });
   });
@@ -496,6 +502,7 @@ describe('inventoryService', () => {
         return_condition: 'good',
         return_notes: undefined,
         quantity_returned: 2,
+        idempotency_key: A_KEY,
       });
       expect(result).toEqual(response);
     });
@@ -572,7 +579,7 @@ describe('inventoryService', () => {
 
       const result = await inventoryService.distributeItems(data as never);
 
-      expect(mockPost).toHaveBeenCalledWith('/inventory/distribute-items', data);
+      expect(mockPost).toHaveBeenCalledWith('/inventory/distribute-items', { ...data, idempotency_key: A_KEY });
       expect(result).toEqual(response);
     });
   });
@@ -585,7 +592,7 @@ describe('inventoryService', () => {
 
       const result = await inventoryService.batchReturn(data as never);
 
-      expect(mockPost).toHaveBeenCalledWith('/inventory/batch-return', data);
+      expect(mockPost).toHaveBeenCalledWith('/inventory/batch-return', { ...data, idempotency_key: A_KEY });
       expect(result).toEqual(response);
     });
   });
@@ -766,7 +773,7 @@ describe('inventoryService', () => {
 
       const result = await inventoryService.issueKitToMember('k1', 'u1');
 
-      expect(mockPost).toHaveBeenCalledWith('/inventory/kits/k1/issue/u1');
+      expect(mockPost).toHaveBeenCalledWith('/inventory/kits/k1/issue/u1', { idempotency_key: A_KEY });
       expect(result).toEqual(response);
     });
 
@@ -777,6 +784,7 @@ describe('inventoryService', () => {
 
       expect(mockPost).toHaveBeenCalledWith('/inventory/kits/k1/issue/u1', {
         selections: { 'line-1': 'item-xl' },
+        idempotency_key: A_KEY,
       });
     });
   });
@@ -1002,6 +1010,11 @@ describe('inventoryService', () => {
 
       expect(mockGet).toHaveBeenCalledWith('/inventory/items/item-1/lots');
       expect(result).toEqual(lots);
+
+      // After a conflict the cached count is the one that was just refused.
+      mockGet.mockResolvedValueOnce({ data: lots });
+      await inventoryService.getItemLots('item-1', { fresh: true });
+      expect(mockGet).toHaveBeenLastCalledWith('/inventory/items/item-1/lots', { _skipCache: true });
     });
 
     it('addItemLot POSTs the lot payload', async () => {
@@ -1010,7 +1023,7 @@ describe('inventoryService', () => {
 
       await inventoryService.addItemLot('item-1', data);
 
-      expect(mockPost).toHaveBeenCalledWith('/inventory/items/item-1/lots', data);
+      expect(mockPost).toHaveBeenCalledWith('/inventory/items/item-1/lots', { ...data, idempotency_key: A_KEY });
     });
 
     it('updateItemLot PATCHes the lot', async () => {

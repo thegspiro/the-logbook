@@ -151,6 +151,35 @@ async def test_a_new_frequency_adds_the_periods_the_old_one_did_not_have(
     assert (await _report_dates(db_session, application.id))[-1] == date(2028, 1, 1)
 
 
+@pytest.mark.parametrize("retitled", [False, True])
+async def test_only_the_grantors_own_report_covers_a_due_date(
+    db_session, dept, retitled
+):
+    """An officer's performance report due the same day is a different one."""
+    dates = {**DATES, "reporting_frequency": "quarterly"}
+    application = await _create(dept, **{**dates, "grant_end_date": date(2027, 6, 30)})
+    if retitled:
+        first = (await _tasks(db_session, application.id))["Performance Report #1"]
+        first.title = "Spring report to FEMA"
+    db_session.add(
+        GrantComplianceTask(
+            application_id=application.id,
+            task_type="performance_report",
+            title="Board progress briefing",
+            due_date=date(2027, 7, 1),
+            created_by=dept.user_id,
+        )
+    )
+    await db_session.flush()
+
+    await _update(dept, application, grant_end_date=date(2027, 7, 31))
+    await _update(dept, application, reporting_frequency="monthly")
+
+    by_date = await _report_dates(db_session, application.id)
+    assert by_date.count(date(2027, 7, 1)) == 2
+    assert by_date.count(date(2027, 4, 1)) == 1
+
+
 async def test_moving_the_start_date_does_not_add_the_reports_again(db_session, dept):
     application = await _create(dept, **DATES)
     await _update(dept, application, grant_start_date=date(2027, 1, 15))

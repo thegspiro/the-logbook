@@ -7,7 +7,9 @@ Viewing is anonymous; submission policy is enforced from each form's settings.
 Security measures:
 - Rate limiting per IP (10 submissions per minute, 60 views per minute)
 - Honeypot field detection for bot filtering
-- Input sanitization on all submitted data (HTML escape, length limits, type validation)
+- Input sanitization on all submitted data (control characters, length limits, type
+  validation). Answers are stored as typed; every screen, email and export that
+  shows one escapes it for its own format
 - Slug validation to prevent path traversal
 """
 
