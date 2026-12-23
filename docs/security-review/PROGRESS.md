@@ -16,12 +16,15 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
-**No security-review PR is open at the start of this iteration.** Re-verified
-fresh via `gh api "repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`
+**[PR #5745](https://github.com/thegspiro/the-logbook/pull/5745)** —
+`claude/security-review-equipment-check-shifts-p22`, open, not yet CI-checked
+at the time of this note.
+
+Re-verified fresh via `gh api "repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`
 (paginated through all 148, then 150+ open PRs across this watchdog's two
 back-to-back iterations), filtered to `claude/security-review-*` heads: zero
-results both times. Watchdog pickup again — the dedicated
-`/loop 30m /security-review` session is unreachable.
+results both times, immediately before this PR was opened. Watchdog pickup
+again — the dedicated `/loop 30m /security-review` session is unreachable.
 
 This iteration worked **14 (Equipment check & shifts), pass 22** — the
 largest real delta this file has reviewed (807 commits, 2,025 insertions
