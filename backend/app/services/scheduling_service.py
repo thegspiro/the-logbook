@@ -11716,8 +11716,8 @@ class SchedulingService:
                 .where(User.id.in_(missing_prep))
                 .where(User.organization_id == str(organization_id))
             )
-            for row in prep_users.all():
-                _entry(row)
+            for prep_user in prep_users.all():
+                _entry(prep_user)
         for uid, prep_minutes in prep.items():
             prep_entry = members.get(uid)
             if prep_entry is None:
@@ -11748,8 +11748,8 @@ class SchedulingService:
                 .where(User.id.in_(missing))
                 .where(User.organization_id == str(organization_id))
             )
-            for row in user_rows.all():
-                _entry(row)
+            for external_user in user_rows.all():
+                _entry(external_user)
         for uid, totals in external.items():
             external_entry = members.get(uid)
             if external_entry is None:

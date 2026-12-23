@@ -40,6 +40,7 @@ from app.core.audit import log_audit_event
 from app.core.database import get_db
 from app.core.error_codes import CodedHTTPException, ErrorCode
 from app.core.event_audience import audience_fields
+from app.core.permissions import position_mirrors_rank
 from app.core.security_middleware import get_client_ip, public_rate_limit
 from app.core.utils import generate_uuid, safe_error_detail
 from app.models.event import (
@@ -1445,11 +1446,22 @@ async def list_fallback_position_options(
     **Requires permission: events.manage**
     """
     result = await db.execute(
-        select(Position.id, Position.name, Position.slug)
+        select(Position.id, Position.name, Position.slug, Position.is_system)
         .where(Position.organization_id == str(current_user.organization_id))
         .order_by(Position.name)
     )
-    return [{"id": r.id, "name": r.name, "slug": r.slug} for r in result.all()]
+    # mirrors_rank lets a restricted meeting's picker leave the seeded rank
+    # mirrors out: a member carries the rank, not the mirrored position, and
+    # the audience matches positions held.
+    return [
+        {
+            "id": r.id,
+            "name": r.name,
+            "slug": r.slug,
+            "mirrors_rank": position_mirrors_rank(r.slug, r.is_system),
+        }
+        for r in result.all()
+    ]
 
 
 @router.get("/settings/feedback-forms")

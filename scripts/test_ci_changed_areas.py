@@ -40,6 +40,22 @@ class Classification(unittest.TestCase):
         ]
         assert classify(paths) == NOTHING
 
+    def test_the_aws_cdk_app_runs_none_of_the_gated_suites(self):
+        # The ungated aws-cdk job tests it on every run.
+        assert (
+            classify(
+                [
+                    "infrastructure/aws/lib/logbook-stack.ts",
+                    "infrastructure/aws/test/config.test.ts",
+                ]
+            )
+            == NOTHING
+        )
+
+    def test_the_rest_of_infrastructure_is_not_the_aws_cdk_app(self):
+        assert classify(["infrastructure/nginx/nginx.conf"]) == EVERYTHING
+        assert classify(["infrastructure/aws-other/x.ts"]) == EVERYTHING
+
     def test_a_docs_site_lookalike_is_not_the_docs_site(self):
         assert classify(["docs-sites/x.py"]) == EVERYTHING
 

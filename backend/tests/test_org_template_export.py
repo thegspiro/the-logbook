@@ -165,3 +165,35 @@ async def test_export_unknown_org_raises(db_session):
     except ValueError:
         return
     raise AssertionError("Expected ValueError for unknown organization")
+
+
+async def test_restricted_template_link_and_positions_are_not_exported(db_session):
+    """A restricted template's meeting link can carry its join passcode, and
+    its positions are this installation's ids inside JSON, which an import
+    would not remap; both are written as null."""
+    org = await _make_org(db_session, "Echo FD")
+    position_id = str(uuid.uuid4())
+    link = "https://meet.example.org/board?pwd=secret"
+    template = EventTemplate(
+        id=str(uuid.uuid4()),
+        organization_id=org.id,
+        name="Board meeting",
+        event_type=EventType.BUSINESS_MEETING,
+        is_restricted=True,
+        audience_position_ids=[position_id],
+        attendance_mode="virtual",
+        virtual_meeting_url=link,
+    )
+    db_session.add(template)
+    await db_session.flush()
+
+    zip_bytes, _, _ = await OrgTemplateService(db_session).export_template(org.id)
+    data, _ = await _read_archive(zip_bytes)
+
+    exported = next(r for r in data["event_templates"] if r["name"] == "Board meeting")
+    assert exported["virtual_meeting_url"] is None
+    assert exported["audience_position_ids"] is None
+    assert exported["is_restricted"] is True
+    raw = json.dumps(data)
+    assert "secret" not in raw
+    assert position_id not in raw

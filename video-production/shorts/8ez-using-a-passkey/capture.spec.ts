@@ -30,6 +30,8 @@ import { SCALE, SCREEN, ZONE, centre, prepare, recordShots, settle, tap, zoneDay
 
 const TODAY = zoneDay(0);
 const NOW = zoned(TODAY, 9, 15);
+/** The card's en-US short date for TODAY, e.g. 12/22/2026; the capture runs on whatever day it is. */
+const SHOWN_DAY = `${TODAY.getUTCMonth() + 1}/${TODAY.getUTCDate()}/${TODAY.getUTCFullYear()}`;
 
 const PERMISSIONS = ['members.view', 'organization.view', 'events.view', 'training.view', 'scheduling.view'];
 const ME_USER = { ...TEST_USER, permissions: PERMISSIONS };
@@ -364,7 +366,7 @@ test('capture 8ez-using-a-passkey', async ({ page }) => {
     await shot(
       'listed',
       async () => {
-        await expect(row.getByText('Syncs across your devices · Added 12/19/2026', { exact: true })).toBeVisible();
+        await expect(row.getByText(`Syncs across your devices · Added ${SHOWN_DAY}`, { exact: true })).toBeVisible();
         await centre(page, row);
         await page.waitForTimeout(800);
         await centre(page, main.getByText('10 recovery codes left'));
@@ -409,7 +411,7 @@ test('capture 8ez-using-a-passkey', async ({ page }) => {
     });
 
     await shot('back', async () => {
-      const used = row.getByText('Syncs across your devices · Added 12/19/2026 · Last used 12/19/2026', {
+      const used = row.getByText(`Syncs across your devices · Added ${SHOWN_DAY} · Last used ${SHOWN_DAY}`, {
         exact: true,
       });
       await expect(used).toBeVisible();
