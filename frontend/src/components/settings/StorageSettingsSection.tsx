@@ -369,18 +369,18 @@ const StorageSettingsSection: React.FC<StorageSettingsSectionProps> = ({
           <p className="text-theme-text-primary text-sm font-medium">Local Storage</p>
           <div>
             <label htmlFor="storage-local-path" className="text-theme-text-muted mb-1 block text-xs">
-              Storage Path (optional)
+              Storage Path (not used yet)
             </label>
             <input
               id="storage-local-path"
               type="text"
               value={storageSettings.local_storage_path || ''}
               onChange={(e) => onStorageSettingsChange((s) => ({ ...s, local_storage_path: e.target.value }))}
-              placeholder="/var/data/uploads (defaults to server upload directory)"
               className="form-input"
             />
             <p className="text-theme-text-muted mt-1 text-xs">
-              Files are stored on the server. Ensure adequate disk space and a backup strategy.
+              Leave blank. The server keeps files in its own upload folder (the uploads volume in Docker). To put them
+              somewhere else, mount that volume there. Include it in your backups.
             </p>
           </div>
         </div>

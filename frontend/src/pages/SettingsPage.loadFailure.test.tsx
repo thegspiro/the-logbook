@@ -92,4 +92,31 @@ describe('SettingsPage when the settings cannot be loaded', () => {
     expect(await screen.findByRole('button', { name: AUTH_SAVE })).toBeInTheDocument();
     expect(screen.queryByText(/settings could not be loaded/i)).not.toBeInTheDocument();
   });
+
+  // The modules read as switched off, "0 / 12 enabled", and the profile as a
+  // department with no name whose fields took no typing.
+  it.each([
+    ['modules', /modules could not be loaded/i, /\d+ \/ \d+ enabled/],
+    ['general', /profile could not be loaded/i, 'Department Name'],
+  ] as const)('says so on the %s section rather than showing it empty', async (tab, notice, emptyState) => {
+    mockGetProfile.mockRejectedValueOnce(new Error('Server error'));
+    mockGetEnabledModules.mockRejectedValueOnce(new Error('Server error'));
+    const user = userEvent.setup();
+    openSection(tab);
+
+    expect(await screen.findByText(notice)).toBeInTheDocument();
+    expect(screen.queryByText(emptyState)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findByText(emptyState)).toBeInTheDocument();
+    expect(screen.queryByText(notice)).not.toBeInTheDocument();
+  });
+
+  it('shows the timezone the department has, even one the list does not offer', async () => {
+    mockGetProfile.mockResolvedValue({ name: 'Station 12', timezone: 'America/Boise' });
+    openSection('general');
+
+    expect(await screen.findByLabelText('Timezone')).toHaveValue('America/Boise');
+  });
 });

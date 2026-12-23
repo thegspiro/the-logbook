@@ -30,8 +30,8 @@ const AuthSettingsSection: React.FC<AuthSettingsSectionProps> = ({
       <div className="border-theme-accent-blue/20 bg-theme-accent-blue-muted flex items-start gap-3 rounded-lg border p-4">
         <Info className="text-theme-accent-blue mt-0.5 h-5 w-5 shrink-0" />
         <p className="text-theme-text-secondary text-sm">
-          First set during onboarding. Changing the provider changes how every member signs in, so set up the new
-          provider before you switch.
+          First set during onboarding. Choosing a single sign-on provider adds its button to the sign-in page once the
+          server is set up for it. From then on members reset their password with that provider, not here.
         </p>
       </div>
 
