@@ -337,7 +337,7 @@ whenever that service is up.
 Configure in `.env`:
 
 ```bash
-BACKUP_TIME=02:00            # Daily run time, UTC HH:MM
+BACKUP_TIME=02:00            # Daily run time, HH:MM in the container's TZ
 BACKUP_RETENTION_DAYS=30     # Prune archives older than this
 VERIFY_EVERY_N_BACKUPS=7     # Automated restore-drill cadence; 0 disables
 ```

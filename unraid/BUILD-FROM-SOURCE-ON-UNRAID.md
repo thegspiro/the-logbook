@@ -1,13 +1,14 @@
 # Building The Logbook from Source on Unraid
 
-This guide shows you how to build and run The Logbook directly on Unraid **without needing to push images to GitHub**. This is the fastest way to get started!
+This guide builds and runs The Logbook on Unraid from a clone of the
+repository. The [setup script](./QUICK-START.md) does the same work with fewer
+steps; choose this layout when you want `./unraid/update.sh` to handle updates.
 
 ## Why Build from Source?
 
-- ✅ **No GitHub Container Registry needed** - Build directly on Unraid
-- ✅ **No token/authentication required** - Everything is local
-- ✅ **Fastest way to test** - No waiting for image uploads/downloads
-- ✅ **Full control** - Modify code and rebuild anytime
+- **Updates by script**: `./unraid/update.sh` takes a database dump, rebuilds and
+  checks the result. It works with this layout only.
+- **Full control**: change the code and rebuild whenever you like.
 
 ## Prerequisites
 
@@ -81,6 +82,7 @@ nano .env
 # Run these commands and copy the output:
 openssl rand -hex 32  # For SECRET_KEY
 openssl rand -hex 32  # For ENCRYPTION_KEY
+openssl rand -hex 16  # For ENCRYPTION_SALT (set once; never change it)
 openssl rand -base64 32 | tr -d "=+/" | cut -c1-25  # For MYSQL_ROOT_PASSWORD
 openssl rand -base64 32 | tr -d "=+/" | cut -c1-25  # For DB_PASSWORD
 openssl rand -base64 32 | tr -d "=+/" | cut -c1-25  # For REDIS_PASSWORD
@@ -88,16 +90,16 @@ openssl rand -base64 32 | tr -d "=+/" | cut -c1-25  # For REDIS_PASSWORD
 # 2. Back in nano, update these lines:
 SECRET_KEY=paste_your_generated_secret_key_here
 ENCRYPTION_KEY=paste_your_generated_encryption_key_here
+ENCRYPTION_SALT=paste_your_generated_salt_here
 MYSQL_ROOT_PASSWORD=paste_first_password_here
 DB_PASSWORD=paste_second_password_here
 REDIS_PASSWORD=paste_third_password_here
 
-# 3. Update your Unraid IP address:
-ALLOWED_ORIGINS=http://YOUR-UNRAID-IP:7880
-# Example: ALLOWED_ORIGINS=http://192.168.1.100:7880
+# 3. Set both to the public HTTPS address of your reverse proxy. The stack
+#    runs in production mode, and members cannot sign in over plain HTTP:
+ALLOWED_ORIGINS=https://logbook.yourdomain.com
+FRONTEND_URL=https://logbook.yourdomain.com
 
-# Find your IP with:
-# ip addr show | grep "inet " | grep -v 127.0.0.1
 
 # 4. Set timezone (optional):
 TZ=America/New_York  # Change to your timezone
@@ -110,7 +112,7 @@ TZ=America/New_York  # Change to your timezone
 
 ```bash
 # Make sure you don't have any "CHANGE_ME" values
-cat .env | grep "CHANGE_ME"
+grep "=CHANGE_ME" .env
 # This should return nothing (no output)
 
 # Make sure SECRET_KEY is set
@@ -196,11 +198,7 @@ docker compose up -d
 # Watch the logs to verify startup
 docker compose logs -f
 
-# Wait for these messages:
-# ✓ Database connection successful
-# ✓ Redis connected
-# ✓ Server started on port 3001
-# ✓ nginx started
+# Wait for "✓ Redis connected" and "Server started on port 3001"
 
 # Press Ctrl+C to stop watching logs (containers keep running)
 ```
@@ -233,10 +231,11 @@ curl http://localhost:7880
 
 ## Step 9: Access The Logbook
 
-1. **Open your web browser**
-2. **Go to**: `http://YOUR-UNRAID-IP:7880`
-   - Example: `http://192.168.1.100:7880`
-
+1. **Point your HTTPS reverse proxy** (SWAG, Nginx Proxy Manager or a
+   Cloudflare Tunnel) at `http://YOUR-UNRAID-IP:7880`. See
+   [HTTPS with Reverse Proxy](../docs/deployment/unraid.md#https-with-reverse-proxy).
+2. **Open** `https://logbook.yourdomain.com`. The plain `http://` address shows
+   the page, but signing in there fails.
 3. **Complete Initial Setup:**
    - Create admin account
    - Set up organization details
@@ -359,7 +358,7 @@ ls -lh /mnt/user/backups/the-logbook/
 
 ```bash
 # Access MySQL shell
-docker compose exec logbook-db mysql -u root -p
+docker compose exec db mysql -u root -p
 # Enter MYSQL_ROOT_PASSWORD from .env
 
 # Inside MySQL:
@@ -492,8 +491,8 @@ gains nothing over this layout and stops `./unraid/update.sh` from running.
 
 ## Summary
 
-✅ **Built locally** - No GitHub Container Registry needed
-✅ **Running on Unraid** - Accessible at `http://YOUR-IP:7880`
+✅ **Built locally** - No image registry needed
+✅ **Running on Unraid** - Reached through your HTTPS reverse proxy, which forwards to port 7880
 ✅ **Auto-starts on boot** - `restart: unless-stopped` policy
 ✅ **Auto-backups** - Daily at 2 AM to `/mnt/user/backups/`
 ✅ **All data persisted** - Survives container restarts

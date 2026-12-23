@@ -165,7 +165,7 @@ afterwards. Do not use them as a description of how it works now.
 | Meeting quorum config                         | [TROUBLESHOOTING.md](./TROUBLESHOOTING.md#meeting-configuring-quorum)                                                                                    |
 | Peer skill eval sign-offs                     | [TROUBLESHOOTING.md](./TROUBLESHOOTING.md#training-configuring-peer-skill-evaluation-sign-offs)                                                          |
 | Skills testing / evaluations                  | [SKILLS_TESTING_FEATURE.md](./SKILLS_TESTING_FEATURE.md) and [Skills Testing Guide](./training/09-skills-testing.md)                                     |
-| Skills testing without signal                 | [SKILLS_TESTING_FEATURE.md](./SKILLS_TESTING_FEATURE.md#7-working-without-a-signal), [design record](./SKILLS_TESTING_OFFLINE_PLAN.md)                   |
+| Skills testing without signal                 | [SKILLS_TESTING_FEATURE.md](./SKILLS_TESTING_FEATURE.md#7-offline--pwa-considerations), [design record](./SKILLS_TESTING_OFFLINE_PLAN.md)                |
 | Cert expiration alerts                        | [TROUBLESHOOTING.md](./TROUBLESHOOTING.md#training-certification-expiration-alert-pipeline)                                                              |
 | Training calendar / booking                   | [TROUBLESHOOTING.md](./TROUBLESHOOTING.md#training-calendar-integration--double-booking-prevention)                                                      |
 | Recruit school / multi-class course           | [TRAINING_PROGRAMS.md](./TRAINING_PROGRAMS.md#multi-class-courses--cohorts) and [Training Guide](./training/02-training.md#multi-class-courses--cohorts) |
