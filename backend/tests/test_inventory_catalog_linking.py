@@ -172,6 +172,11 @@ class TestLinkableItems:
         linkable = await self._linkable(service, mock_db, items)
         assert [i.id for i in linkable] == ["a"]
 
+    async def test_statements_are_words_not_stock(self, service, mock_db):
+        items = [_item(id="a"), _item(id="b", check_type="text", name="Read first")]
+        linkable = await self._linkable(service, mock_db, items)
+        assert [i.id for i in linkable] == ["a"]
+
     async def test_a_blank_name_cannot_be_matched_against_anything(
         self, service, mock_db
     ):

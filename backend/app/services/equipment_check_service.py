@@ -5354,9 +5354,9 @@ class EquipmentCheckService:
     # Catalog Linking (template setup)
     # ------------------------------------------------------------------
 
-    # A header is a caption, not a thing on the truck, and a check position
+    # A header or statement is words, not a thing on the truck, and a position
     # with no name cannot be matched against anything.
-    _UNLINKABLE_CHECK_TYPES = frozenset({"header"})
+    _UNLINKABLE_CHECK_TYPES = frozenset({"header", "text"})
 
     async def _get_template_row(
         self, template_id: str, organization_id: str
@@ -7266,12 +7266,12 @@ class EquipmentCheckService:
         """Return a sample CSV string for template import."""
         lines = [
             "Compartment,Item Name,Check Type,Expected Quantity,"
-            "Critical Minimum,Level Unit",
-            "Cab & Exterior,Lights & emergency warning system," "functional,,",
-            "Cab & Exterior,Tire condition & pressure,pass_fail,,",
-            "Engine Compartment,Oil level,level,,,quarts",
-            "Medical Supplies,Tourniquets,quantity,4,2,",
-            "Medical Supplies,Gauze / bandages,quantity,10,6,",
-            "Medical Supplies,Nasal cannulas,quantity,8,4,",
+            "Critical Minimum,Min Level,Level Unit",
+            "Cab & Exterior,Lights & emergency warning system,function,,,,",
+            "Cab & Exterior,Tire condition & pressure,function,,,,",
+            "Engine Compartment,Oil level,level,,,5,quarts",
+            "Medical Supplies,Tourniquets,count,4,2,,",
+            "Medical Supplies,Gauze / bandages,count,10,6,,",
+            "Medical Supplies,Nasal cannulas,count,8,4,,",
         ]
         return "\n".join(lines)

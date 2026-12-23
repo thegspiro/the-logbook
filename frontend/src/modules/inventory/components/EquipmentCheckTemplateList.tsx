@@ -30,6 +30,7 @@ import type { EquipmentCheckTemplate } from '../types/equipmentCheck';
 import { TEMPLATE_TYPE_LABELS, type TemplateType } from '../types/equipmentCheck';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { CloneChecklistDialog } from './CloneChecklistDialog';
+import { apparatusTypeLabel } from '../pages/equipmentCheckPresets';
 
 import { useConfirm } from '../../../contexts/ConfirmContext';
 // ─── Helpers ────────────────────────────────────────────────────────────────
@@ -289,8 +290,8 @@ export const EquipmentCheckTemplateList: React.FC = () => {
                   </div>
                   <div className="text-theme-text-muted mt-1 flex items-center gap-3 text-xs">
                     {template.apparatusType && (
-                      <span className="flex items-center gap-0.5 capitalize">
-                        <Truck className="h-3 w-3" /> {template.apparatusType}
+                      <span className="flex items-center gap-0.5">
+                        <Truck className="h-3 w-3" /> {apparatusTypeLabel(template.apparatusType)}
                       </span>
                     )}
                     <span className="flex items-center gap-0.5">
