@@ -6010,7 +6010,15 @@ const routes = ({
       open_ended_shift_cushion_hours: 12,
     }),
   ],
-  ['**/api/v1/scheduling/summary**', () => ({ hours_worked_this_month: 24 })],
+  [
+    '**/api/v1/scheduling/summary**',
+    () => ({
+      shifts_scheduled: 42,
+      shifts_scheduled_this_week: 7,
+      shifts_scheduled_this_month: 18,
+      hours_worked_this_month: 24,
+    }),
+  ],
   ['**/api/v1/scheduling/reports**', () => ({ reports: [], total: 0 })],
   [
     '**/api/v1/scheduling/reports/member-hours**',

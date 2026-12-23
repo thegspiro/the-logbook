@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { json, signIn, TEST_USER } from './helpers';
 import { TABLE_FIT_VIEWPORTS, expectTableFitsItsCard } from './tableFit';
@@ -125,6 +125,32 @@ async function openPipeline(page: Page) {
     if (path.endsWith('/stats')) return void route.fulfill(json(stats));
     if (path.endsWith('/pipelines/pipeline-1')) return void route.fulfill(json(pipeline));
     if (path.endsWith('/pipelines')) return void route.fulfill(json(pipelineList));
+    if (path.endsWith('/prospects/prospect-active-0'))
+      return void route.fulfill(
+        json({
+          ...prospects('active')[0],
+          mobile: null,
+          address_street: null,
+          address_city: 'Oakville',
+          address_state: 'IL',
+          address_zip: null,
+          date_of_birth: null,
+          notes: null,
+          step_progress: pipeline.steps.map((s) => ({
+            id: `progress-${s.id}`,
+            prospect_id: 'prospect-active-0',
+            step_id: s.id,
+            step: s,
+            status: s.sort_order === 1 ? 'completed' : s.sort_order === 2 ? 'in_progress' : 'pending',
+            completed_at: s.sort_order === 1 ? '2026-04-01T12:00:00Z' : null,
+            completed_by: null,
+            notes: null,
+            action_result: null,
+            created_at: '2026-03-14T15:30:00Z',
+            updated_at: '2026-04-01T12:00:00Z',
+          })),
+        })
+      );
     if (path.endsWith('/prospects')) {
       const items = prospects(url.searchParams.get('status') ?? 'active');
       return void route.fulfill(json({ items, total: items.length, limit: 25, offset: 0 }));
@@ -179,3 +205,20 @@ for (const { tab, header } of ARCHIVE_TABS) {
     }
   });
 }
+
+// Screen-reader-only text inside the scrolling middle of the dialog was placed
+// against the panel around it, so the panel itself could be scrolled: the
+// header slid off the top with blank space below them.
+test('applicant details dialog scrolls only its content, never its header', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 640 });
+  await openPipeline(page);
+  await page.getByText('Alexandra Ayala-Montgomery').locator('visible=true').first().click();
+
+  const dialog = page.getByRole('dialog', { name: 'Applicant details' });
+  await expect(dialog.getByRole('heading', { name: 'Stage History' })).toBeAttached();
+  const panel = dialog.locator('.modal-panel-scroll');
+  await panel.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+
+  expect(await panel.evaluate((el) => el.scrollTop)).toBe(0);
+  await expect(dialog.getByRole('heading', { name: 'Alexandra Ayala-Montgomery' })).toBeInViewport();
+});
