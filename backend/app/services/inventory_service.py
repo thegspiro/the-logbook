@@ -9102,7 +9102,7 @@ class InventoryService:
         period_start = None
         if allowance.period_type == "annual":
             period_start = await self._allowance_year_start(organization_id)
-        # "career" and "one_time" count all time
+        # "career" and "one_time" have no start date
 
         # Get items in this category
         cat_items = await self.db.execute(
@@ -9128,6 +9128,9 @@ class InventoryService:
             ItemIssuance.organization_id == str(organization_id),
             ItemIssuance.user_id == str(user_id),
             ItemIssuance.item_id.in_(item_ids),
+            # Owner decision 2026-12-23: a returned unit gives its place back.
+            # A partial return already lowers quantity_issued on the open row.
+            ItemIssuance.is_returned.is_(False),
         )
         if period_start:
             issued_q = issued_q.where(ItemIssuance.issued_at >= period_start)
@@ -15341,6 +15344,7 @@ class InventoryService:
                     .where(ItemIssuance.organization_id == organization_id)
                     .where(ItemIssuance.user_id.in_(uids))
                     .where(ItemIssuance.item_id.in_(item_ids))
+                    .where(ItemIssuance.is_returned.is_(False))
                     .group_by(ItemIssuance.user_id)
                 )
                 if allowance.period_type == "annual":
