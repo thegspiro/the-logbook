@@ -689,6 +689,10 @@ class InventoryNfcService:
                 item = None
             if item is not None and item.active:
                 held = (item, held_item_tag_id)
+        # The crew set this item down on the next shelf they tapped. Without
+        # it that tap still belongs to the item: reading it as "open this
+        # shelf" would send everything tapped afterwards there.
+        held_is_gone = bool(held_item_id) and held is None
 
         results: List[Dict[str, Any]] = []
         for index, tap in enumerate(taps):
@@ -730,6 +734,19 @@ class InventoryNfcService:
                         )
                     )
                     held = None
+                elif held_is_gone:
+                    held_is_gone = False
+                    results.append(
+                        {
+                            "index": index,
+                            "outcome": "refused",
+                            "storage_area_name": area.name,
+                            "message": (
+                                "The item being held is no longer in the "
+                                "active inventory, so it was not put away."
+                            ),
+                        }
+                    )
                 else:
                     shelf = area
                     results.append(
@@ -1218,7 +1235,8 @@ class InventoryNfcService:
             raise InventoryNfcTagNotFound("This tag is not linked to anything.")
         if tag.status != InventoryNfcTagStatus.ACTIVE:
             raise InventoryNfcTagNotFound(
-                "This tag is marked lost. Mark it found before using it."
+                "This tag is marked lost. A quartermaster has to mark it found "
+                "before it can be used."
             )
         return tag
 

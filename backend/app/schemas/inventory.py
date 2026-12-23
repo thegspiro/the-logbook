@@ -2694,7 +2694,7 @@ class ReorderRequestUpdate(BaseModel):
 class ReorderTransitionRequest(BaseModel):
     """A normal workflow transition. expected_version prevents stale writes."""
 
-    action: Literal["approve", "mark_ordered", "cancel"]
+    action: Literal["approve", "mark_ordered", "cancel", "close_short"]
     expected_version: int = Field(..., ge=1, le=INT32_MAX)
     vendor_id: Optional[UUID] = None
     vendor: Optional[str] = Field(None, max_length=255)
@@ -3277,6 +3277,8 @@ class ImpactPlannerRequestSizesResponse(BaseModel):
     """Summary of a request-sizes run from an impact plan."""
 
     notified_count: int
+    # Asked in the last week, so not asked again by this run.
+    already_asked_count: int = 0
     members: List[ImpactPlannerNotifiedMember]
 
 

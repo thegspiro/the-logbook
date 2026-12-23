@@ -191,6 +191,34 @@ describe('ReorderRequestsPage', () => {
   // W41-5: receiving needs a linked item, and nothing on this page set one.
   // Forms review F-8: the visible "Inventory item" text was not tied to the
   // picker's input, whose only name was a placeholder that vanishes on typing.
+  it('closes a partly received order the supplier will not finish', async () => {
+    const user = userEvent.setup();
+    mockGetReorderRequests.mockResolvedValue([
+      makeReq({
+        status: 'partially_received',
+        quantity_requested: 10,
+        quantity_received: 7,
+        quantity_outstanding: 3,
+        version: 4,
+      }),
+    ]);
+    mockTransitionReorderRequest.mockResolvedValue({});
+    renderWithRouter(<ReorderRequestsPage />);
+
+    await user.click(await screen.findByRole('button', { name: 'Close short' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent('7 of 10 arrived. Close the order without the other 3?');
+    await user.click(within(dialog).getByRole('button', { name: 'Close short' }));
+
+    await waitFor(() =>
+      expect(mockTransitionReorderRequest).toHaveBeenCalledWith(expect.any(String), {
+        action: 'close_short',
+        expected_version: 4,
+      })
+    );
+    expect(mockToastSuccess).toHaveBeenCalledWith('Order closed');
+  });
+
   it('names the inventory item picker by its label', async () => {
     renderWithRouter(<ReorderRequestsPage />);
     await userEvent.click(await screen.findByRole('button', { name: /New Request/i }));
@@ -742,7 +770,7 @@ describe('ReorderRequestsPage — failed, empty and overtaken searches', () => {
     await screen.findAllByText('SCBA Cylinders');
 
     mockGetReorderRequests.mockResolvedValue([]);
-    await user.type(screen.getByLabelText('Search by item name...'), 'zzz');
+    await user.type(screen.getByLabelText('Search by item, vendor or order number'), 'zzz');
     expect(await screen.findByText('No reorder requests match these filters')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Create First Request' })).not.toBeInTheDocument();
   });
@@ -761,11 +789,11 @@ describe('ReorderRequestsPage — failed, empty and overtaken searches', () => {
     renderWithRouter(<ReorderRequestsPage />);
     await screen.findAllByText('SCBA Cylinders');
 
-    await user.type(screen.getByLabelText('Search by item name...'), 's');
+    await user.type(screen.getByLabelText('Search by item, vendor or order number'), 's');
     await waitFor(() =>
       expect(mockGetReorderRequests).toHaveBeenLastCalledWith(expect.objectContaining({ search: 's' }))
     );
-    await user.type(screen.getByLabelText('Search by item name...'), 'a');
+    await user.type(screen.getByLabelText('Search by item, vendor or order number'), 'a');
     await screen.findAllByText('Saw Blades');
 
     await act(async () => {

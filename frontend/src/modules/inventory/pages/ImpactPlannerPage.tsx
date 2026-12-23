@@ -345,7 +345,12 @@ const ImpactPlannerPage: React.FC = () => {
     try {
       const res = await inventoryService.requestMemberSizes(lastRequest);
       setSizesRequested(res);
-      toast.success(`Requested sizes from ${res.notified_count} member${res.notified_count === 1 ? '' : 's'}`);
+      const already = res.already_asked_count ?? 0;
+      toast.success(
+        `Requested sizes from ${res.notified_count} member${res.notified_count === 1 ? '' : 's'}${
+          already > 0 ? `, ${already} already asked in the last week` : ''
+        }`
+      );
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Failed to request sizes'));
     } finally {
@@ -691,6 +696,8 @@ const ImpactPlannerPage: React.FC = () => {
                       <span className="flex shrink-0 items-center gap-1.5 text-sm text-green-700 dark:text-green-400">
                         <CheckCircle2 className="h-4 w-4" />
                         Requested from {sizesRequested.notified_count}
+                        {(sizesRequested.already_asked_count ?? 0) > 0 &&
+                          `, ${sizesRequested.already_asked_count ?? 0} asked in the last week`}
                       </span>
                     ) : (
                       <button

@@ -116,6 +116,11 @@ class TestCreateAssignsABarcode:
         generator = AsyncMock(return_value="SA-000001")
         with (
             patch.object(InventoryService, "next_storage_area_barcode", generator),
+            patch.object(
+                InventoryService,
+                "storage_area_barcode_in_use",
+                AsyncMock(return_value=False),
+            ),
             patch("app.api.v1.endpoints.inventory.log_audit_event", AsyncMock()),
         ):
             response = await create_storage_area(
