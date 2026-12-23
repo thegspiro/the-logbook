@@ -340,6 +340,7 @@ class TestOfficerNoticesAreNotDoubled:
                 SimpleNamespace(slug="training_officer"),
                 SimpleNamespace(slug="compliance_officer"),
             ],
+            email=None,
         )
         db = MagicMock()
         db.execute = AsyncMock(

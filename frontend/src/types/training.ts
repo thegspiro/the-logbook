@@ -3185,7 +3185,6 @@ export interface AnnualComplianceReport {
     tasks_expired: number;
   };
   instructor_summary: {
-    total_qualified: number;
     active_instructors: number;
     active_qualifications: number;
     expiring_qualifications: number;

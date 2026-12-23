@@ -7,7 +7,14 @@ Pydantic request/response schemas for compliance config endpoints.
 from datetime import datetime
 from typing import Annotated, Any, List, Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    EmailStr,
+    Field,
+    field_validator,
+    model_validator,
+)
 from pydantic.alias_generators import to_camel
 
 from app.models.event import EventType
@@ -20,6 +27,11 @@ from app.utils.compliance_profiles import ordered_profiles
 # Mirrors ``LeaveMonthRule`` in app/models/compliance_config.py.
 LeaveMonthRuleValue = Literal["full_month", "proportional", "half"]
 
+ThresholdType = Literal["percentage", "all_required"]
+AutoReportFrequency = Literal["none", "monthly", "quarterly", "yearly"]
+# The two periods admin_hours_service grades an hours requirement over.
+AdminHoursFrequency = Literal["annual", "quarterly"]
+
 # =============================================================================
 # Admin Hours Requirement (embedded in ComplianceProfile)
 # =============================================================================
@@ -30,10 +42,7 @@ class AdminHoursRequirementItem(BaseModel):
 
     category_id: str
     required_hours: float = Field(..., gt=0, le=FLOAT32_MAX)
-    frequency: str = Field(
-        "annual",
-        description="annual, biannual, or quarterly",
-    )
+    frequency: AdminHoursFrequency = "annual"
 
 
 # =============================================================================
@@ -255,10 +264,7 @@ class MonthlyEmailsSettings(BaseModel):
 class ComplianceConfigBase(BaseModel):
     """Shared fields for compliance config."""
 
-    threshold_type: str = Field(
-        "percentage",
-        description="percentage or all_required",
-    )
+    threshold_type: ThresholdType = "percentage"
     compliant_threshold: float = Field(100.0, ge=0, le=100)
     at_risk_threshold: float = Field(75.0, ge=0, le=100)
     grace_period_days: int = Field(0, ge=0, le=365)
@@ -285,10 +291,7 @@ class ComplianceConfigBase(BaseModel):
             "the share of its days on leave) or half (15+ days excuses half)."
         ),
     )
-    auto_report_frequency: str = Field(
-        "none",
-        description="none, monthly, quarterly, or yearly",
-    )
+    auto_report_frequency: AutoReportFrequency = "none"
     report_email_recipients: Optional[List[str]] = None
     report_day_of_month: Optional[int] = Field(1, ge=1, le=28)
     notify_non_compliant_members: bool = False
@@ -311,6 +314,7 @@ class ComplianceConfigCreate(ComplianceConfigBase):
     # Request-only: ComplianceConfigResponse inherits the base, and a stored
     # list from before the 30-day limit must still serialize.
     notify_days_before_deadline: Optional[List[ReminderLeadDays]] = None
+    report_email_recipients: Optional[List[EmailStr]] = None
     # The page's first save goes through initialize; without this field the
     # settings were dropped there and every email stayed off.
     monthly_emails: Optional[MonthlyEmailsSettings] = None
@@ -319,15 +323,15 @@ class ComplianceConfigCreate(ComplianceConfigBase):
 class ComplianceConfigUpdate(BaseModel):
     """Schema for updating compliance config."""
 
-    threshold_type: Optional[str] = None
+    threshold_type: Optional[ThresholdType] = None
     compliant_threshold: Optional[float] = Field(None, ge=0, le=100)
     at_risk_threshold: Optional[float] = Field(None, ge=0, le=100)
     grace_period_days: Optional[int] = Field(None, ge=0, le=365)
     include_current_month: Optional[bool] = None
     count_excluded_month: Optional[bool] = None
     leave_month_rule: Optional[LeaveMonthRuleValue] = None
-    auto_report_frequency: Optional[str] = None
-    report_email_recipients: Optional[List[str]] = None
+    auto_report_frequency: Optional[AutoReportFrequency] = None
+    report_email_recipients: Optional[List[EmailStr]] = None
     report_day_of_month: Optional[int] = Field(None, ge=1, le=28)
     notify_non_compliant_members: Optional[bool] = None
     notify_days_before_deadline: Optional[List[ReminderLeadDays]] = None
@@ -402,7 +406,7 @@ class ComplianceReportGenerate(BaseModel):
         False,
         description="Email the report to configured recipients",
     )
-    additional_recipients: Optional[List[str]] = None
+    additional_recipients: Optional[List[EmailStr]] = None
 
     @model_validator(mode="after")
     def _monthly_needs_a_month(self) -> "ComplianceReportGenerate":
