@@ -16,7 +16,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import toast from 'react-hot-toast';
 import { Download, Printer } from 'lucide-react';
-import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
+import { FinancePageHeader } from '../hub/FinancePageHeader';
 import { EmptyState } from '@/components/ux/EmptyState';
 import { useTimezone } from '@/hooks/useTimezone';
 import { formatCurrency } from '@/utils/currencyFormatting';
@@ -1672,7 +1672,7 @@ const FinanceReportsPage: React.FC = () => {
 
   return (
     <div className="space-y-4">
-      <AdminPageHeader title="Finance reports" className="print:hidden" />
+      <FinancePageHeader title="Finance reports" className="print:hidden" />
 
       {/* Eleven reports do not fit a phone's width: the strip scrolls sideways, and
           the marker declares that intentional to the mobile presentation sweep. */}

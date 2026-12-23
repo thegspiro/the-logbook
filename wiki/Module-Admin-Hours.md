@@ -532,8 +532,10 @@ category is the crew's only".
 
 App-review B15 pass 6. Four open decisions from the same pass are in
 `docs/KNOWN_LIMITATIONS.md` → "Admin Hours — Decisions From App Review B15
-Pass 6": a member can still edit an auto-closed or force-closed entry and
-remove its note; a category with no session limit and no approval approves a
+Pass 6": a member could edit an auto-closed or force-closed entry and
+remove its note (fixed 2026-12-22: `system_note` is a column of its own, and a
+member's time edit on an entry not typed by hand sets
+`times_changed_by_member`); a category with no session limit and no approval approves a
 session of any length; bulk approval skips the approver's own entries without
 saying so (fixed 2026-12-06, #4998); and a retired category cannot be reactivated from the screen.
 

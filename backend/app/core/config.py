@@ -389,6 +389,17 @@ class Settings(BaseSettings):
     # endpoint; S3_ALLOW_PRIVATE_ENDPOINT above still decides whether one on a
     # private address or plain HTTP may be reached.
     S3_ALLOWED_ENDPOINTS: str = ""
+    # Buckets a department may reach with this server's own AWS credentials
+    # (on ECS, the task's IAM role) by leaving both access-key fields blank in
+    # File Storage settings, comma-separated. Owner decision 2026-12-21: an
+    # AWS deployment uses the task role rather than a long-lived access key
+    # typed into a screen. Empty, the default, turns this off, and keys stay
+    # required. Only Amazon S3's own endpoints are used this way: the server's
+    # credentials are never signed for a custom endpoint, which would hand
+    # them to whoever runs it. The IAM policy still decides what the role may
+    # touch; this list is what stops a department administrator from aiming
+    # the server's credentials at some other bucket the role can reach.
+    S3_ROLE_BUCKETS: str = ""
     # Comma-separated IP addresses/CIDRs containing operator-approved label
     # printers. Empty disables direct network printing. This is deliberately a
     # platform setting rather than tenant-managed configuration: organization
@@ -975,6 +986,14 @@ class Settings(BaseSettings):
                 continue
             endpoints.append(text)
         return endpoints
+
+    def get_s3_role_buckets(self) -> set[str]:
+        """The bucket names listed in S3_ROLE_BUCKETS, trimmed."""
+        return {
+            entry.strip()
+            for entry in (self.S3_ROLE_BUCKETS or "").split(",")
+            if entry.strip()
+        }
 
     def get_trusted_proxy_ips(self) -> set:
         """Get trusted proxy IPs as a set (raw entries; may include CIDRs)."""

@@ -20,6 +20,7 @@ const ADMIN_PERMISSIONS = [
   'users.view_consents',
   'prospective_members.manage',
   'medical_screening.view',
+  'medical_screening.approve_gap',
   'medical_screening.manage',
   'events.manage',
   'training.manage',
@@ -63,6 +64,7 @@ const PAGES: [string, string][] = [
   ['/members/admin/waivers', 'Waivers'],
   ['/members/admin/reporting-lines', 'Reporting Lines'],
   ['/medical-screening', 'Medical Screening'],
+  ['/medical-screening/first-annuals', 'First Annual Approvals'],
   ['/events/admin', 'Events Administration'],
   ['/training/admin', 'Training Administration'],
   ['/scheduling/admin', 'Scheduling Administration'],
@@ -94,9 +96,10 @@ const PAGES: [string, string][] = [
   ['/elections/settings', 'Election Settings'],
   ['/minutes/settings', 'Minutes Settings'],
   ['/facilities/settings', 'Facility Settings'],
-  ['/finance/settings', 'Finance Settings'],
-  ['/finance/settings/approval-chains', 'Approval Chains'],
-  ['/finance/settings/quickbooks', 'QuickBooks Export'],
+  ['/finance/settings', 'Finance Administration'],
+  ['/finance/settings/approval-chains', 'Finance Administration'],
+  ['/finance/settings/reimbursement-types', 'Finance Administration'],
+  ['/finance/settings/quickbooks', 'Finance Administration'],
   ['/history/settings', 'Titles and Clearance'],
   // Record and tertiary pages below the menu's pages (owner rule, 2026-12-14):
   // the record's name is the title, and the trail leads back to its list.
@@ -137,13 +140,15 @@ const PAGES: [string, string][] = [
   [`/events/${RECORD_ID}/analytics`, 'QR Code Analytics'],
   ['/reports/evaluations', 'Templates & periods'],
   [`/reports/evaluations/templates/${RECORD_ID}`, 'Evaluation template'],
-  ['/finance', 'Finance'],
-  ['/finance/budgets', 'Budgets'],
-  ['/finance/budget-requests/review', 'Budget requests'],
-  ['/finance/budget-amendments', 'Budget amendments awaiting confirmation'],
-  ['/finance/approvals', 'Approvals'],
-  ['/finance/reports', 'Finance reports'],
-  ['/finance/dues', 'Dues'],
+  // Finance's officer pages are drawn inside Finance Administration (owner
+  // decision, 2026-12-22), so they carry the hub's title like Scheduling's.
+  ['/finance', 'Finance Administration'],
+  ['/finance/budgets', 'Finance Administration'],
+  ['/finance/budget-requests/review', 'Finance Administration'],
+  ['/finance/budget-amendments', 'Finance Administration'],
+  ['/finance/approvals', 'Finance Administration'],
+  ['/finance/reports', 'Finance Administration'],
+  ['/finance/dues', 'Finance Administration'],
 ];
 
 const shotDir = process.env.ADMIN_HEADER_SHOTS;

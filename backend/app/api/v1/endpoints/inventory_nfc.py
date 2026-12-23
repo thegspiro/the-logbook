@@ -935,22 +935,28 @@ async def create_inventory_nfc_audit(
     current_user: User = Depends(require_permission("inventory.manage")),
 ):
     """Record a shelf audit: compare the items tapped with the items recorded
-    there. Reports only — nothing is moved and nothing is marked lost."""
+    there. Reports only — nothing is moved and nothing is marked lost.
+
+    Sending the same ``client_submission_id`` again returns the audit already
+    saved, whether the first send came here or through the offline replay."""
     org_id = str(current_user.organization_id)
     await require_inventory_nfc(db, org_id)
     service = InventoryNfcService(db)
     try:
-        audit = await service.create_audit(
+        audit, created = await service.create_audit_once(
             organization_id=org_id,
             storage_area_id=data.storage_area_id,
             tapped=[(t.item_id, t.tag_id) for t in data.tapped],
             audited_by=str(current_user.id),
+            client_submission_id=data.client_submission_id,
         )
     except LookupError as e:
         raise HTTPException(status_code=404, detail=str(e))
     except ValueError as e:
         raise HTTPException(status_code=400, detail=safe_error_detail(e))
 
+    if not created:
+        return audit
     await log_audit_event(
         db=db,
         event_type="inventory_nfc_shelf_audited",

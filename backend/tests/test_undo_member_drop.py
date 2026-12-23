@@ -124,7 +124,7 @@ async def test_undo_can_restore_another_status(db_session):
     assert member.status == UserStatus.LEAVE
 
 
-async def test_undo_will_not_launder_a_suspension(db_session):
+async def test_undo_does_not_restore_a_suspension(db_session):
     org = await _org(db_session)
     officer = await _user(db_session, org)
     member, _ = await _dropped(db_session, org)

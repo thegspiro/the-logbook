@@ -758,7 +758,7 @@ class IPSecurityService:
                 db=db,
                 exception_id=exception.id,
                 action="expired",
-                performed_by="system",
+                performed_by=None,
                 details={"valid_until": exception.valid_until.isoformat()},
             )
 
@@ -778,7 +778,7 @@ class IPSecurityService:
         db: AsyncSession,
         exception_id: str,
         action: str,
-        performed_by: str,
+        performed_by: Optional[str],
         ip_address: Optional[str] = None,
         details: Optional[Dict[str, Any]] = None,
     ) -> IPExceptionAuditLog:

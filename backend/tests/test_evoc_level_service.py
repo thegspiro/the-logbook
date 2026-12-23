@@ -373,7 +373,8 @@ class TestSeedDefaults:
     """
 
     async def test_seeds_full_ladder_when_org_has_none(self):
-        db = _db([_count(0)])
+        # Counted, then locked, then counted again under the lock.
+        db = _db([_count(0), MagicMock(), _count(0)])
         levels = await EvocLevelService(db).seed_defaults("org-1")
 
         assert [level.level_number for level in levels] == [1, 2, 3, 4]

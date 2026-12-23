@@ -7,7 +7,7 @@ fields, submissions, integrations, and public access.
 
 import enum
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Any, Optional
 
 from sqlalchemy import (
@@ -330,8 +330,13 @@ class FormSubmission(Base):
         nullable=True,
         index=True,
     )
+    # Set here as well as by the server: MySQL cannot return a server default
+    # from an INSERT, so reading it back would be a lazy load, which an async
+    # session refuses.
     submitted_at: Mapped[Optional[datetime]] = mapped_column(
-        DateTime(timezone=True), server_default=func.now()
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(),
     )
 
     # Data stored as JSON for flexibility

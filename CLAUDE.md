@@ -446,6 +446,13 @@ Vitest runs as two shards. Neither is held to the coverage floor on its own:
 `vitest.config.ts` to the whole suite, so a coverage failure is reported by
 that job and not by a shard.
 
+Backend Integration Tests runs as three shards per database engine. pytest's
+`--shard INDEX/TOTAL` option (`backend/tests/conftest.py`, with the rule in
+`backend/tests/shard_support.py`) gives each test file to one leg by a hash of
+its path. To reproduce a leg locally, run the same command with the same
+`--shard`. `tests/test_shard_support.py` fails if the legs in `ci.yml` name
+different totals, since a file no leg selects is never run and nothing fails.
+
 The two unit suites are never skipped because they read across the tree:
 backend unit tests parse frontend sources, and Vitest reads `backend/`, `wiki/`
 and root Markdown. **Do not add an `if:` or a `paths` filter to a job in

@@ -18,7 +18,7 @@ import { formatCurrencyWhole } from '@/utils/currencyFormatting';
 import { SkeletonPage } from '@/components/ux/Skeleton';
 import { EmptyState } from '@/components/ux/EmptyState';
 import type { Budget } from '../types';
-import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
+import { FinancePageHeader } from '../hub/FinancePageHeader';
 import { StatGrid } from '@/components/ux/StatGrid';
 
 /** Station filter value for lines with no station. */
@@ -205,7 +205,7 @@ const BudgetsPage: React.FC = () => {
   if (isLoading && budgets.length === 0) {
     return (
       <div className="space-y-6">
-        <AdminPageHeader title="Budgets" description="Budgeted, spent, and encumbered amounts by category" />
+        <FinancePageHeader title="Budgets" description="Budgeted, spent, and encumbered amounts by category" />
         <SkeletonPage rows={6} />
       </div>
     );
@@ -213,7 +213,7 @@ const BudgetsPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <AdminPageHeader
+      <FinancePageHeader
         title="Budgets"
         description="Budgeted, spent, and encumbered amounts by category"
         actions={

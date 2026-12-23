@@ -443,10 +443,13 @@ PUT    /api/v1/email-templates/footers   # Replaces the library whole
 `GET` returns the built-in library until the department saves one of its own,
 together with a live per-footer **usage count**, so the screen can say "3
 templates use this" before one is deleted. A template's `footer_key` of NULL
-counts toward the library's `default_key`. `PUT` takes
-`{ default_key, footers }` (1–12 footers, unique keys, and `default_key` must
-name one of them) and replaces the library **whole** — a per-footer save could
-leave `default_key` naming a footer the same request deleted.
+counts toward the library's `default_key`. `GET` also returns a `version`.
+`PUT` takes `{ version, default_key, footers }`, where `version` is the one
+the edit started from: a `PUT` after someone else's save returns `409` and
+changes nothing _(#5573)_. It takes 1–12 footers with unique keys, and
+`default_key` must name one of them. It replaces the library **whole** — a
+per-footer save could leave `default_key` naming a footer the same request
+deleted.
 
 ---
 

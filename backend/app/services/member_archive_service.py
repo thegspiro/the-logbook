@@ -34,6 +34,7 @@ from app.services.email_policy import (
     department_required_kinds,
     member_receives_email,
 )
+from app.services.history_member_sync import HistoryMemberSync
 from app.services.ip_security_service import ip_security_service
 from app.services.member_service_history_service import MemberServiceHistoryService
 from app.services.nfc_card_status_sync import sync_cards_with_member_status
@@ -338,6 +339,9 @@ async def reactivate_member(
         reactivated_by,
         previous_service_end=previous_service_end,
         today=today,
+    )
+    await HistoryMemberSync(db).member_returned(
+        member, rejoin_date or today, reactivated_by
     )
 
     now = datetime.now(timezone.utc)

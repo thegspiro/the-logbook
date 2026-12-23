@@ -10,7 +10,9 @@ import {
   submitterMaySwap,
   targetQuantity,
   isBelowCriticalMinimum,
+  withLotAboard,
 } from './equipmentCheck';
+import type { CheckTemplateItem } from './equipmentCheck';
 
 describe('containerTypeLabel', () => {
   it('maps known preset keys to their display label', () => {
@@ -223,5 +225,32 @@ describe('canRecordReplacementDate', () => {
       })
     ).toBe(false);
     expect(canRecordReplacementDate({ checkType: 'count' })).toBe(false);
+  });
+});
+
+describe('withLotAboard', () => {
+  const line = { id: 'i1', name: 'Epinephrine', checkType: 'expiry' } as CheckTemplateItem;
+  const lot = (id: string, expirationDate?: string) => ({
+    id,
+    lotNumber: `LOT-${id}`,
+    quantity: 1,
+    isExpired: false,
+    ...(expirationDate ? { expirationDate } : {}),
+  });
+
+  it('reads the number and date from the soonest lot, whatever the order', () => {
+    const shown = withLotAboard({ ...line, lotsAboard: [lot('A'), lot('B', '2027-06-30'), lot('C', '2026-11-30')] });
+    expect(shown).toMatchObject({ lotNumber: 'LOT-C', expirationDate: '2026-11-30', hasExpiration: true });
+  });
+
+  it("drops the line's own pair, which a lot has replaced", () => {
+    const shown = withLotAboard({ ...line, lotNumber: 'TYPED', expirationDate: '2020-01-01', lotsAboard: [lot('A')] });
+    expect(shown.lotNumber).toBe('LOT-A');
+    expect(shown.expirationDate).toBeUndefined();
+  });
+
+  it('leaves a line with no lots as it is', () => {
+    const typed = { ...line, lotNumber: 'TYPED', expirationDate: '2020-01-01' };
+    expect(withLotAboard(typed)).toBe(typed);
   });
 });

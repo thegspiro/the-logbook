@@ -474,7 +474,7 @@ screen at **Members → Administration → Settings**. The other five:
 Each section has its own page address, so you can send an officer straight to
 the one they need.
 
-![Members Administration → Settings with its five sections across the top and Operational Ranks open](./images/20-05-members-settings-ranks.png)
+![Members Administration → Settings with its eight sections across the top and Operational Ranks open](./images/20-05-members-settings-ranks.png)
 
 > **Important.** Opening the screen needs permission to manage members, but
 > that does not save every section. Contact Visibility and Membership IDs need
@@ -679,17 +679,17 @@ that position changes what the rank grants _(2026-12-22)_.
 
 ### Default Positions
 
-Setup creates 31 built-in positions (fewer for an EMS-only department; see
+Setup creates 33 built-in positions (fewer for an EMS-only department; see
 [What the department type decides](#what-the-department-type-decides)). You can
 edit them, and add your own. The full list, with each position's description
 and permissions, is on the **Role Management** screen.
 
-| Group                    | Positions                                                                                                                                                                                                                                                                                                                      |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Operational ladder**   | Chief, Deputy Chief, Assistant Chief, Captain, Lieutenant, Engineer / Driver Operator, Firefighter, EMT                                                                                                                                                                                                                        |
-| **System**               | IT Manager (the System Owner, with full access), Member (held by everyone)                                                                                                                                                                                                                                                     |
-| **Leadership and board** | President, Vice President, Treasurer, Secretary, Assistant Secretary, Board of Directors                                                                                                                                                                                                                                       |
-| **Officer roles**        | Quartermaster, EMS Supply Officer, Apparatus Officer, Facilities Manager, Safety Officer, Compliance Officer, Training Officer, Scheduling Officer, Membership Coordinator, Assistant Membership Coordinator, Communications Officer / PIO, Community Outreach Manager, Fundraising Chair, Historian, Meeting Hall Coordinator |
+| Group                    | Positions                                                                                                                                                                                                                                                                                                                                                                               |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Operational ladder**   | Chief, Deputy Chief, Assistant Chief, Captain, Lieutenant, Engineer / Driver Operator, Firefighter, EMT                                                                                                                                                                                                                                                                                 |
+| **System**               | IT Manager (the System Owner, with full access), Member (held by everyone)                                                                                                                                                                                                                                                                                                              |
+| **Leadership and board** | President, Vice President, Treasurer, Secretary, Assistant Secretary, Board of Directors                                                                                                                                                                                                                                                                                                |
+| **Officer roles**        | Quartermaster, EMS Supply Officer, Apparatus Officer, Facilities Manager, Safety Officer, Compliance Officer, Training Officer, Scheduling Officer, Membership Coordinator, Assistant Membership Coordinator, Communications Officer / PIO, Community Outreach Manager, Youth Firesetter Interventionist, Physicals Coordinator, Fundraising Chair, Historian, Meeting Hall Coordinator |
 
 ### Managing Permissions
 
@@ -1067,7 +1067,7 @@ now.
 | **Fleet / Apparatus Status**            | Operations |            | Vehicle status, inspection due dates, mileage, and open work orders                                                                                         |
 | **Inventory Status**                    | Operations |            | Stock levels, assigned equipment, and low-stock alerts                                                                                                      |
 | **Hours by Position**                   | Operations | ✓          | Each member's credited shift hours, shifts, and calls by the seat they held, with time on other departments' apparatus                                      |
-| **Incident / Call Volume**              | Operations | ✓          | Call volume trends, incident type breakdown, and peak activity                                                                                              |
+| **Incident / Call Volume**              | Operations | ✓          | Call volume trends, incident type breakdown, and peak activity. Calls taken from shift reports count once the report is approved                            |
 | **Pipeline Overview**                   | Member     | ✓          | Applicants in the prospective member pipeline, by stage, year, and referral source                                                                          |
 
 **Event Attendance grades attendance as the events dashboard does**
@@ -1125,11 +1125,7 @@ add a **Target** column. Because it lists every member's attendance, the card
 appears only for officers with **View compliance records** or **Manage
 compliance records**.
 
-> **Screenshot needed**: `08-209-event-attendance-requirements-report` — the
-> Event Attendance Requirements report for the current year: the Requirements,
-> Members, Met and Not Met cards, and rows for several members on Community
-> outreach reading "1 of 3" In progress and "3 of 3" Met, with the counted
-> events listed.
+![The Event Attendance Requirements report for the year: the Requirements, Members, Met and Not Met cards, and rows for members on Community outreach, such as 1 of 3 In progress and 3 of 3 Met, each with the events that counted](./images/08-209-event-attendance-requirements-report.png)
 
 > **Important: two reports measure training-program progress, not
 > compliance.** **Program Requirement Progress** and the **Program Progress by
@@ -1239,17 +1235,13 @@ status beside it (expired, expiring soon), which uses the department's
 expiring-soon window. It used to turn amber at a fixed 30 days whatever the
 department's setting.
 
-**Two figures to read with care** _(2026-12-03)_:
+**How two figures are counted** _(2026-12-03)_:
 
-- **Certification Expiration** lists every completed record, not just each
-  member's latest. A member who renewed CPR has the old record listed as
-  expired beside the new valid one, and is counted in **Expired** although
-  current. **Total Certifications** also counts every completed course that
-  has no expiry date, not only certificates. The Training dashboard and
-  compliance read only the latest record. (RPT2-59 in
-  `docs/KNOWN_LIMITATIONS.md`.) The owner decided on 2026-12-16 that the
-  report and member stats will count only the latest record per member and
-  course, certificates only; that is not built yet.
+- **Certification Expiration** lists each member's current certificates only
+  _(2026-12-22)_. A renewed certificate's old record is left out, and an
+  ordinary class with no expiry date is not counted as a certificate. Member
+  statistics count the same way. Before, a member who renewed CPR was counted
+  in **Expired** although current.
 - ~~**Department Overview**'s **Avg Hrs/Member** adds the hours of members who
   have since left and divides by current members only, so it reads high when
   people have left during the period. (RPT2-60.)~~ _(Fixed 2026-12-15.)_
@@ -1280,12 +1272,9 @@ department's setting.
      cover the report on screen even if you have since changed the
      dates;
    - **Compare** shows the previous period of the same length below the
-     report. It
-     is not offered on a report opened with **Run** from Saved reports
-     _(2026-11-28)_: there it compared against the page's own dates, not the
-     saved report's period. The owner decided on 2026-12-16 that **Compare**
-     will be offered on a saved run too, using the period the server reports
-     for it (RPT2-36); that is not built yet.
+     report. On a report opened with **Run** from Saved reports
+     _(2026-12-22)_ it compares with the period before the one that run
+     covered, keeping the saved report's own filters;
      _(2026-12-05)_ Compare uses the period the open report was run for. A
      report run with the start or end date left blank has no previous period
      of the same length, so **Compare** is greyed out with the note "Compare
@@ -1398,7 +1387,7 @@ every time, because most downloads are working copies nobody signs, and the
 member's training history, the training **Member Records** export and the
 equipment-check compliance and failure reports.
 
-![The report's Add signature lines to PDF checkbox is checked alongside the CSV and PDF export buttons](./images/08-130-report-signature-lines.png)
+![The report's Add signature lines to PDF checkbox is checked alongside the CSV, Excel and PDF export buttons](./images/08-130-report-signature-lines.png)
 
 ![The report PDF shows Prepared by, Reviewed by and Approved by signature and date lines](./images/08-126-report-pdf-signature-block.png)
 
@@ -1509,25 +1498,17 @@ A scheduled report is emailed once per due date, even when an
 administrator runs the scheduled task by hand while the automatic run is
 going _(2026-12-05)_; before, it could arrive twice.
 
-**If an email fails** _(2026-10-25)_, the next daily run sends it again; a
-scheduled report is only marked as sent once the mail is accepted. A report that
+**If an email fails** _(2026-12-22)_, the people it did not reach are sent it
+again every hour, up to three times. Those who already have it are not sent a
+second copy. After that it waits for its next scheduled date. A report that
 can never send (its owner lost access, no allowed recipient) is settled rather
 than retried. A compliance report that was stored but never emailed goes out on a
 rerun the same day. When you email a compliance report by hand and nothing goes
 out, the dialog now says why (nobody reached, or no recipient) instead of a
 generic "Failed to email report".
 
-> **Check it yourself — a partly failed send is not retried** (RPT2-62 in
-> `docs/KNOWN_LIMITATIONS.md`). "If an email
-> fails" above means the whole send. When the mail goes out to some recipients
-> but the email service reports others failed, the schedule still moves on to
-> its next date, and those recipients get nothing until the next period. If a
-> recipient says a scheduled report never arrived, this may be why: it will not
-> be sent again.
-> Also, the **Last 30 days** period of a scheduled report covers 31 days
-> (today and the 30 before it). The owner decided on 2026-12-16 that failed
-> recipients will be retried hourly, up to three times, and that **Last 30
-> days** will cover 30 whole days; neither is built yet.
+**Last 30 days** covers 30 whole days, today included. Before 2026-12-22 a
+scheduled report covered 31.
 
 **What the email contains:** a summary — the report's totals and figures and an
 **Open saved reports** link. It never contains a list of members. The full
@@ -2173,7 +2154,7 @@ Campaigns are listed soonest to end first, up to 24.
 _(2026-12-09)_ **Each listed campaign has a page of its own.** Its name on
 the Support page is a link, and its card ends with **More about** and the
 campaign's name. The campaign's page, at `/support/` followed by words from
-its name, repeats the name, description and chosen figures, shows the
+its name (or the address chosen before it was first listed), repeats the name, description and chosen figures, shows the
 **Give with …** buttons, and is the only place approved donor names are
 printed (under **With thanks to**). The Support page itself no longer lists
 names; a count of gifts still shows on both. The page's address is fixed when
@@ -2471,13 +2452,15 @@ same days.
   **Max hours per session** are set on each category in the **Categories** tab.
 - **Export CSV** on the **All Entries** tab ends with a **Source** column
   _(2026-11-19)_: **Imported** for an entry the Historical Data Import wrote,
-  **The Logbook** for the rest.
+  **The Logbook** for the rest. After it come **System Note** and
+  **Times Changed By Member** _(2026-12-22)_, described below.
 
 > **What if a member forgets to clock out?** A session that runs past its
 > category's **Max hours per session** is closed for the member. Every 30
 > minutes, The Logbook caps a forgotten clock-in at the limit, sets it to
 > **Pending Review** and notes "Auto-closed: exceeded \_N_h session limit" on the
-> entry. Each one is recorded in the audit log — the member, the entry, the
+> entry. The note is kept apart from the description, so the member cannot edit
+> or remove it _(2026-12-22)_. Each one is recorded in the audit log — the member, the entry, the
 > capped times, and whether the regular check or an officer's **Close Stale
 > Sessions** (Categories tab) closed it — so a disputed session can be looked
 > up.
@@ -2523,6 +2506,18 @@ percentage you have typed but not yet saved. If the rules cannot be loaded,
 the tab shows the error with **Try again**.
 
 ![Admin Hours Review Rules: Let an approver approve their own entries, off, and the percentage a corrected event entry may grow before it goes back for review, 25](./images/08-109-admin-hours-review-rules.png)
+
+**What The Logbook did to an entry** _(2026-12-22)_. **Pending Review**, **All
+Entries** and the member's own list show, apart from the description:
+
+- how a session was closed for the member: at its category's limit, or
+  "Session ended by admin" when an officer ended it
+- **Times changed by member**, when the member changed the start or end of a
+  session they did not type in by hand (a QR code or an ID card station, for example).
+  Its hours are then the member's statement, not the clock's. The mark stays
+  even if the times are put back. An officer's own correction does not set it.
+
+Notes written into a description before this update stay where they are.
 
 **Reviewing entries on Pending Review** _(2026-12-06)_:
 
@@ -2602,17 +2597,16 @@ Pinning and persistence do different jobs:
   notifications instead of being pushed off the five rows. A pinned message
   that is not persistent still drops off once the member has read it.
 - **Persistence** keeps a message in the list after it has been read. It stays
-  until a manager clears it with the ✕ beside it, which takes it down for
-  everyone. The ✕ appears only on persistent messages, and only for officers
-  who manage notification rules. It asks **Clear this message for everyone?**
-  first _(2026-11-28)_. Before, officers with only **settings.manage** also
-  saw the ✕, and it failed for them. Ordinary members cannot clear a
-  persistent message.
+  until the member clears it with the ✕ beside it _(2026-12-22)_. That clears
+  it from their own dashboard and nobody else's; it stays on their **Messages**
+  page. Before, only officers who manage notification rules had the ✕, and it
+  took the message down for everyone. To do that now, delete the message under
+  **Department Messages**.
 
 A message that needs acknowledging is not in this list while it waits. It sits
 in the dashboard's **Needs you** panel with an **Acknowledge** button.
 
-![My Updates on the dashboard: a pinned announcement and a standing order badged Persistent above the unread notifications, with the clear control only a manager sees](./images/19-28-station-board-messages.png)
+![My Updates on the dashboard: a pinned announcement and a standing order badged Persistent above the unread notifications, with the ✕ that clears it from your own dashboard](./images/19-28-station-board-messages.png)
 
 ![The dashboard's My Updates feed — unread rows dotted amber, the unread count in the header, and Older Items linking to the full inbox](./images/08-60-dashboard-notification-cards.png)
 
@@ -2627,7 +2621,7 @@ require acknowledgement with a report of who has not acknowledged, can be
 scheduled, and can be edited after posting.
 
 1. Open **Department Messages** and select **New message**.
-2. Enter the title and body, and set the priority and audience. _(2026-10-18)_ An audience of **By status → Probationary** or **Retired** now matches a member on either their membership status or their account status, so a new member added as a probationary member is included without an admin changing the account status. Active, Leave and Inactive still match the account status only.
+2. Enter the title and body, and set the priority and audience. _(2026-10-18)_ An audience of **By status → Probationary** matches a member on either their membership status or their account status, so a new member added as a probationary member is included without an admin changing the account status. **Active** matches the account status only.
 3. Optionally tick **Keep in inbox after it is read** (persistent) or **Require
    acknowledgment**, or set a send time.
 4. Members see it in the app, and **every message is also emailed**. A member
@@ -2686,6 +2680,11 @@ notifications sent to you. Its **channel filter** narrows the list:
 | Email  | Only emails                          |
 | In-App | Only in-app notifications (the bell) |
 
+An email is listed for every member it was sent or copied to. If your email
+address changes later, the emails you were already sent stay in your log.
+Medical screening notices are left out on purpose, as they are from the
+department's email history.
+
 Text messages are not recorded in the Send Log, so there is no text-message
 filter.
 
@@ -2701,12 +2700,12 @@ notification is what the member reads.
 The Notifications page has four tabs, and each has its own link, so you can send
 a colleague straight to one:
 
-| Tab                    | Who sees it                                                                |
-| ---------------------- | -------------------------------------------------------------------------- |
-| **My Notifications**   | Everyone                                                                   |
-| **Notification Rules** | Officers who can view notification rules                                   |
-| **Email Templates**    | Officers with **settings.manage**. It points to the Email Templates screen |
-| **Send Log**           | Everyone (each member sees their own deliveries)                           |
+| Tab                    | Who sees it                                                                                                    |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------- |
+| **My Notifications**   | Everyone                                                                                                       |
+| **Notification Rules** | Officers who can view notification rules                                                                       |
+| **Email Templates**    | Officers with **settings.manage** or **organization.update_settings**. It points to the Email Templates screen |
+| **Send Log**           | Everyone (each member sees their own deliveries)                                                               |
 
 A link to a tab you do not have permission for opens a tab you can see instead.
 
@@ -2990,6 +2989,11 @@ says "Too many addresses for one scheduled email. Split the recipients across
 more than one." under that field, and nothing is queued. Schedule the same
 email twice, each with half the list _(2026-12-11)_.
 
+A scheduled email goes out at most once _(2026-12-22)_. While it is being sent
+it reads **Sending** and can no longer be cancelled. If the server stops in the
+middle, it is marked **Failed** about an hour later with a note that it may or
+may not have gone out. Check with a recipient before you schedule another.
+
 ### The email design
 
 Every email uses one design:
@@ -3239,8 +3243,8 @@ every email your department sends looks in a mail app set to dark mode:
 
 - The choice saves as soon as you pick it ("Email appearance saved"); there is
   no **Save** button.
-- Changing it needs **settings.manage**, which the Email Templates page
-  itself requires, so anyone who can open the page can change it.
+- Changing it needs **settings.manage** or **organization.update_settings**, the
+  same as opening the Email Templates page.
 - It applies to every email, test sends and the template preview included.
   Under **Always light** the preview has no **Light** / **Dark** switch. An
   open template's preview renders again as soon as the choice saves, so you
@@ -3294,9 +3298,12 @@ read-only.
 _(2026-12-02)_ If the library cannot be loaded, the tab says "The footers
 could not be loaded, so they cannot be edited yet." with **Try again**, and
 shows no editor. Because a save replaces the whole library, editing a half
-loaded one would erase the footers it missed. **Check it yourself (MSG2-25,
-open):** for the same reason, two administrators saving footers at the same
-time overwrite each other. Agree who edits them.
+loaded one would erase the footers it missed.
+
+If someone else saves the footers while you are editing them, your save is
+refused and the tab says so _(#5573)_. Your changes stay on the screen. Copy
+any wording you want to keep, press **Load the latest**, and make your changes
+again.
 
 Every footer save is recorded in the audit log as `email_footers_updated`,
 with which footers existed and which was the default before and after. The
@@ -3508,7 +3515,10 @@ What it counts:
   it, including messages sent to them as an ordinary member. The report
   shows who received a message, not why.
 - **In-app subject lines** are listed only for notifications whose subject is
-  fixed wording, a count or a date, such as shift and stock reminders. Where a
+  fixed wording, a count or a date, such as shift and stock reminders, and for
+  those that carry an event's or a department message's title. The title of a
+  restricted event, or of a message sent only to chosen members, is left out
+  and counted in a note. Where a
   subject can name a member or quote a record (an archived member, an action
   item, a training submission), the notification still shows its count,
   recipients and positions, and reads "Subject lines are not shown for this
@@ -3520,12 +3530,7 @@ Opening the tab is recorded in the audit log (`recipient_report_viewed`).
 
 ![Email recipients by position, with the Fire Chief row open to show messages received by its holder](./images/08-184-email-recipients-by-position.png)
 
-> **Screenshot needed**: `08-210-inapp-recipients-subjects-hidden` — the
-> Recipients tab on **In-app notifications**, **By message**, with two rows
-> open: a shift reminder listing its subject lines, and an archived-member (or
-> action-item) notification showing its count, recipients and positions with
-> "Subject lines are not shown for this notification because they can name a
-> member or quote a record." in place of the list.
+![Recipients on In-app notifications, By message: a Shift Reminder row above an open Member Archived row, which shows its count, position and recipient and says its subject lines are not shown because they can name a member or quote a record](./images/08-210-inapp-recipients-subjects-hidden.png)
 
 | What if …?                                                  | What happens                                                                                                                                                                     |
 | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -3991,11 +3996,11 @@ day.
 its duration: **Expires** and a date while it counts, **Expired** and a date
 once that passes. A lapsed approval reads **Expired** straight away, and
 **Revoke** is no longer offered on it. Before, it read **Approved** until the
-next daily check, with **Revoke** still showing. The page works this out
-itself because the daily check that should mark lapsed approvals expired has
-a fault and marks none (SEC7-6). The address is still refused once the
-end date passes; only the stored record lags. The project owner approved the
-fix on 2026-12-15; it is not built yet.
+next daily check, with **Revoke** still showing. The daily check also marks
+lapsed approvals expired in the stored record and adds an **expired** line to
+the exception's history with no member named, because no person did it
+_(2026-12-22; it had a fault before and marked none)_. The address is refused
+from the moment the end date passes either way.
 
 **My IP Exceptions** _(2026-12-01)_. If a member's list cannot be loaded, the
 page says _"Your IP exceptions could not be loaded."_ with the reason and a
@@ -4128,17 +4133,11 @@ hours from that moment, so a restart at 15:00 moved the morning reminders to
 > _(2026-12-06)_. A failed run for your department appears on the
 > [Error Monitor](#error-monitoring) as **Scheduled task**.
 
-> **Check it yourself (CI2-11, decided, not yet built).** The owner decided
-> on 2026-12-16 that each daily task's last-run day will be recorded beside
-> the scheduler claim, so a restart does not repeat it. Until then, the
-> server does not remember that a
-> daily task already ran today, so a restart (an update, for example) runs
-> again every daily task whose time has passed, even those that ran on time
-> that morning. Most notices record what they sent and are not sent twice, but
-> the low-stock alert is: quartermasters can get the 07:00 low-stock email and
-> bell notice a second time on a day the server was restarted. A restart
-> between midnight and 00:30 (department time), before the first daily task,
-> repeats nothing.
+> **A restart does not repeat a daily task** _(#5573)_. The server records the
+> day each daily, weekly and monthly task last ran, so restarting it at 15:00
+> no longer sends the 07:00 low-stock email again. A task that has not run yet
+> today still catches up. The record is kept in Redis: if Redis is cleared or
+> cannot be reached, today's passed tasks run again, as they did before.
 
 ---
 
@@ -4507,13 +4506,7 @@ example "Community outreach: 3 events / year", with ", quarterly reminders"
 when they are on. A profile can hold up to 20. The trash button beside one
 removes it when you save.
 
-> **Screenshot needed**: `08-207-event-attendance-requirement-editor` — the
-> profile form's **Required Event Attendance** section with one requirement
-> filled in: Name "Community outreach", Events 3, Per year, Periods start on
-> January 1, Scale by the time left in the period with its note, Public
-> Education ticked under Events that count, and Email quarterly reminders
-> ticked. Below the form, the profile card's green "Community outreach: 3
-> events / year, quarterly reminders" tag.
+![Edit Profile with Required Event Attendance filled in: Community outreach, 3 events per year from January 1, scaled by the time left in the period, Public Education ticked and Email quarterly reminders ticked. The profile's card below carries the green tag Community outreach: 3 events / year, quarterly reminders](./images/08-207-event-attendance-requirement-editor.png)
 
 **What counts.** A member's validated check-in counts: they checked in, or an
 officer recorded their check-in, at an event of a ticked type or category that
@@ -4537,10 +4530,7 @@ not be loaded it says so, with **Try again**. Officers with **View compliance
 records** or **Manage compliance records** see the same card on any member's
 profile. Other members cannot.
 
-> **Screenshot needed**: `08-208-member-event-attendance-card` — a member's
-> profile page with the **Event Attendance Requirements** card: Community
-> outreach, "2 of 3 events", the amber bar, the period's dates and In progress,
-> with **Events that counted (2)** opened to two linked events.
+![A member's Event Attendance Requirements card: Community outreach at 2 of 3 events with an amber bar, the period's dates and In progress, and Events that counted (2) open on two linked events](./images/08-208-member-event-attendance-card.png)
 
 **Quarterly reminders.** With **Email quarterly reminders** ticked, in the
 first week of each quarter each member who owes the requirement and has not
@@ -4946,7 +4936,7 @@ spreadsheet import did most of the data entry.
 | The Reports menu is missing                                                                                                                                                                    | You need **reports.view**, and the **Reports & Analytics** module must be on                                                                                                                                                                                                       |
 | Cannot assign a position to a member                                                                                                                                                           | You need permission to manage members, and you cannot give a position that carries more access than you hold                                                                                                                                                                       |
 | A role change is refused                                                                                                                                                                       | The message names the reason. You cannot edit a position holding access you do not have, or remove the last position that can manage members                                                                                                                                       |
-| Email Templates is missing                                                                                                                                                                     | It is under **Administration > Forms & Comms > Email Templates** and needs **settings.manage**                                                                                                                                                                                     |
+| Email Templates is missing                                                                                                                                                                     | It is under **Administration > Forms & Comms > Email Templates** and needs **settings.manage** or **organization.update_settings**                                                                                                                                                 |
 | **Send Test to Me** fails                                                                                                                                                                      | The department's email settings are missing or wrong. The message gives the reason. Check **Settings → Email** and use **Test Connection**                                                                                                                                         |
 | Emails stopped going out                                                                                                                                                                       | **First check Settings → Email** for a section that is turned on but incomplete: when turned on, it is the only route email takes. Complete it or turn it off. For Gmail or Microsoft 365, choose that platform, enter an app password, and select **Test Connection**             |
 | Emailed links open "localhost" or will not load                                                                                                                                                | Check the [email link address](#the-email-link-address)                                                                                                                                                                                                                            |

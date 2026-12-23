@@ -152,6 +152,13 @@ describe('KnowledgeTestsTab', () => {
     ]);
   });
 
+  it('writes one question and one attempt in the singular', async () => {
+    list.mockResolvedValue([detail({ active_question_count: 1, attempt_count: 1 })]);
+    renderWithRouter(<KnowledgeTestsTab />);
+
+    expect(await screen.findByText('1 active question · 1 attempt · pass at 70%')).toBeInTheDocument();
+  });
+
   it('creates a test omitting blank settings, then opens its editor', async () => {
     const user = userEvent.setup();
     renderWithRouter(<KnowledgeTestsTab />);

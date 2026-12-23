@@ -102,11 +102,13 @@ describe('ChecklistsAdminPage related links', () => {
     expect(screen.getByRole('link', { name: /Check log/i })).toHaveAttribute('href', '/inventory/checklists/log');
   });
 
-  it('opens the fleet board to a scheduling officer without check_view', () => {
+  // The board's data needs check_view, so a schedule officer without it opened
+  // a page that could only fail (EC2-36). The log has its own grants.
+  it('does not offer the fleet board to a scheduling officer without check_view', () => {
     grant('inventory.check_manage', 'scheduling.manage');
     renderWithRouter(<ChecklistsAdminPage />);
 
-    expect(screen.getByRole('link', { name: /Fleet readiness/i })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Fleet readiness/i })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Check log/i })).toBeInTheDocument();
   });
 

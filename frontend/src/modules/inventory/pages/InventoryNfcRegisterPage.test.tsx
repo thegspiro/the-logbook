@@ -16,6 +16,8 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithRouter } from '../../../test/utils';
+import toast from 'react-hot-toast';
+import { updateInBatches } from '../../../utils/bulkUpdate';
 import { InventoryNfcRegisterPage } from './InventoryNfcRegisterPage';
 import type { InventoryNfcRegisterTag } from '../types/nfc';
 
@@ -32,6 +34,10 @@ const { service, granted } = vi.hoisted(() => ({
   },
 }));
 
+vi.mock('../../../utils/bulkUpdate', async (importActual) => {
+  const actual = await importActual<typeof import('../../../utils/bulkUpdate')>();
+  return { ...actual, updateInBatches: vi.fn(actual.updateInBatches) };
+});
 vi.mock('../../../services/api', () => ({ inventoryService: service }));
 vi.mock('../../../stores/authStore', () => ({
   useAuthStore: (select: (state: { checkPermission: (p: string) => boolean }) => unknown) =>
@@ -81,6 +87,8 @@ const rowFor = (name: string) => screen.getByRole('row', { name: new RegExp(name
 describe('InventoryNfcRegisterPage', () => {
   beforeEach(() => {
     for (const fn of Object.values(service)) fn.mockReset();
+    vi.mocked(toast.error).mockReset();
+    vi.mocked(toast.success).mockReset();
     granted.permissions = new Set(['inventory.manage']);
     service.getNfcSettings.mockResolvedValue({ enabled: true });
     service.getNfcRegister.mockResolvedValue({ items: TAGS, total: 2 });
@@ -151,6 +159,54 @@ describe('InventoryNfcRegisterPage', () => {
     const bar = screen.getByRole('region', { name: 'Actions for selected tags' });
     await user.click(within(bar).getByRole('button', { name: 'Mark found' }));
     await waitFor(() => expect(service.bulkUpdateNfcTagStatus).toHaveBeenLastCalledWith(['tag-1', 'tag-2'], 'active'));
+  });
+
+  // A selection carries across pages, so five full pages pass the server's
+  // limit. The limit itself is tested with updateInBatches; a one-tag batch
+  // here shows the page goes through it without rendering 201 rows.
+  it('sends a selection in batches, and keeps it when a later batch fails', async () => {
+    vi.mocked(updateInBatches).mockImplementationOnce(async (ids, send) => {
+      const first = await send(ids.slice(0, 1));
+      return { ...first, error: new Error('Server unavailable') };
+    });
+    const user = userEvent.setup();
+    renderWithRouter(<InventoryNfcRegisterPage />);
+
+    await user.click(await screen.findByLabelText('Select every tag shown'));
+    const bar = screen.getByRole('region', { name: 'Actions for selected tags' });
+    await user.click(within(bar).getByRole('button', { name: 'Mark found' }));
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Server unavailable'));
+    expect(toast.success).toHaveBeenCalledWith('1 tag back in service');
+    expect(service.bulkUpdateNfcTagStatus).toHaveBeenCalledWith(['tag-1'], 'active');
+    await waitFor(() => expect(service.getNfcRegister).toHaveBeenCalledTimes(2));
+    expect(screen.getByText('2 selected')).toBeInTheDocument();
+  });
+
+  // Marking every tag on the last page lost empties that page under an Active
+  // filter, and the page controls hide once one page is left.
+  it('goes back to the last page that still has tags when the one shown empties', async () => {
+    const user = userEvent.setup();
+    let changed = false;
+    service.bulkUpdateNfcTagStatus.mockImplementation(() => {
+      changed = true;
+      return Promise.resolve({ updated: [TAGS[0]], failed: [] });
+    });
+    service.getNfcRegister.mockImplementation((_filters: unknown, _limit: number, offset: number) => {
+      if (offset === 0)
+        return Promise.resolve({ items: [tag({ target_name: 'Helmet 40' })], total: changed ? 50 : 51 });
+      return Promise.resolve(changed ? { items: [], total: 50 } : { items: [TAGS[0]], total: 51 });
+    });
+    renderWithRouter(<InventoryNfcRegisterPage />);
+    await screen.findByText('Helmet 40');
+    await user.click(screen.getByRole('button', { name: /next page/i }));
+    await screen.findByText('Helmet 12');
+
+    await user.click(screen.getByRole('button', { name: 'Mark lost: tag …1180' }));
+
+    expect(await screen.findByText('Helmet 40')).toBeInTheDocument();
+    expect(service.getNfcRegister).toHaveBeenLastCalledWith(expect.anything(), 50, 0);
+    expect(screen.queryByText('No NFC tags linked yet')).not.toBeInTheDocument();
   });
 
   it('asks before unlinking, and keeps the tag when told to', async () => {

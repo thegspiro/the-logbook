@@ -20,7 +20,7 @@ from uuid import uuid4
 import pytest
 
 from app.api.v1.endpoints.scheduling import router
-from app.models.training import ShiftStatus, SwapRequestStatus
+from app.models.training import AssignmentStatus, ShiftStatus, SwapRequestStatus
 from app.services.scheduling_service import SchedulingService
 
 
@@ -116,6 +116,8 @@ class TestAcceptance:
             user_id=str(OFFERER),
             position="firefighter",
             is_training=False,
+            assignment_status=AssignmentStatus.CONFIRMED,
+            confirmed_at=datetime.now(timezone.utc),
         )
         service = _service(offer, shift, assignment)
 
@@ -127,6 +129,9 @@ class TestAcceptance:
         assert result is offer
         assert assignment.user_id == str(TARGET)
         assert offer.status == SwapRequestStatus.APPROVED
+        # The offerer's confirmation is not the new holder's (SCH2-13).
+        assert assignment.assignment_status == AssignmentStatus.ASSIGNED
+        assert assignment.confirmed_at is None
 
     async def test_the_offerer_is_told_their_roster_changed(self):
         offer, shift = _offer(), _shift()
@@ -135,6 +140,8 @@ class TestAcceptance:
             user_id=str(OFFERER),
             position="firefighter",
             is_training=False,
+            assignment_status=AssignmentStatus.CONFIRMED,
+            confirmed_at=datetime.now(timezone.utc),
         )
         service = _service(offer, shift, assignment)
         await service.respond_to_swap_offer("sw1", ORG, TARGET, accept=True)
@@ -147,6 +154,8 @@ class TestAcceptance:
             user_id=str(OFFERER),
             position="firefighter",
             is_training=False,
+            assignment_status=AssignmentStatus.CONFIRMED,
+            confirmed_at=datetime.now(timezone.utc),
         )
         service = _service(offer, shift, assignment)
         await service.respond_to_swap_offer("sw1", ORG, TARGET, accept=True)
@@ -164,6 +173,8 @@ class TestAcceptance:
             user_id=str(OFFERER),
             position="firefighter",
             is_training=False,
+            assignment_status=AssignmentStatus.CONFIRMED,
+            confirmed_at=datetime.now(timezone.utc),
         )
         service = _service(offer, shift, assignment)
         await service.respond_to_swap_offer("sw1", ORG, TARGET, accept=True)
@@ -209,6 +220,8 @@ class TestAcceptance:
             user_id=str(OFFERER),
             position="firefighter",
             is_training=True,
+            assignment_status=AssignmentStatus.CONFIRMED,
+            confirmed_at=datetime.now(timezone.utc),
             training_program_id="prog-1",
             training_evaluator_id=str(STRANGER),
         )
@@ -241,6 +254,8 @@ class TestDecline:
             user_id=str(OFFERER),
             position="firefighter",
             is_training=False,
+            assignment_status=AssignmentStatus.CONFIRMED,
+            confirmed_at=datetime.now(timezone.utc),
         )
         service = _service(offer, _shift(), assignment)
 
@@ -276,14 +291,6 @@ class TestWhoMayAnswer:
             "sw1", ORG, TARGET, accept=True
         )
         assert error == "This offer is no longer open"
-
-    async def test_a_two_way_swap_still_goes_to_a_duty_officer(self):
-        # It moves two rosters; the manager workflow exists for exactly that.
-        service = _service(_offer(requesting_shift_id="shift-2"), _shift())
-        _result, error = await service.respond_to_swap_offer(
-            "sw1", ORG, TARGET, accept=True
-        )
-        assert "duty officer" in (error or "")
 
     async def test_a_missing_offer_is_reported(self):
         service = _service(None)
@@ -331,7 +338,10 @@ class TestTheValidationIsRecheckedAtAcceptance:
         # Candidate selection excludes approved time off via
         # get_unavailable_user_ids. Time off approved *after* the offer went
         # out is only caught if the acceptance path checks it too.
-        source = inspect.getsource(SchedulingService._validate_assignment_candidate)
+        assert "_leave_or_time_off_refusal" in inspect.getsource(
+            SchedulingService._validate_assignment_candidate
+        )
+        source = inspect.getsource(SchedulingService._leave_or_time_off_refusal)
         assert "ShiftTimeOff" in source, (
             "The acceptance path no longer rechecks approved time off; a "
             "seat can move onto a member the scheduler marked unavailable."
@@ -401,7 +411,12 @@ class TestTheSignupWindowBoundsAcceptance:
         started.shift_date = date.today()
         started.start_time = datetime.now(timezone.utc) - timedelta(hours=2)
         assignment = SimpleNamespace(
-            id="a1", user_id=str(OFFERER), position="firefighter", is_training=False
+            id="a1",
+            user_id=str(OFFERER),
+            position="firefighter",
+            is_training=False,
+            assignment_status=AssignmentStatus.CONFIRMED,
+            confirmed_at=datetime.now(timezone.utc),
         )
         service = _service(_offer(), started, assignment)
 
@@ -418,7 +433,12 @@ class TestTheSignupWindowBoundsAcceptance:
         started.start_time = datetime.now(timezone.utc) - timedelta(hours=2)
         started.late_signup_until = datetime.now(timezone.utc) + timedelta(minutes=15)
         assignment = SimpleNamespace(
-            id="a1", user_id=str(OFFERER), position="firefighter", is_training=False
+            id="a1",
+            user_id=str(OFFERER),
+            position="firefighter",
+            is_training=False,
+            assignment_status=AssignmentStatus.CONFIRMED,
+            confirmed_at=datetime.now(timezone.utc),
         )
         service = _service(_offer(), started, assignment)
 

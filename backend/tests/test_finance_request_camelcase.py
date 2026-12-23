@@ -26,6 +26,7 @@ from app.schemas.finance import (
     ApprovalActionRequest,
     ApprovalChainCreate,
     ApprovalChainStepCreate,
+    ApprovalChainStepOrder,
     ApprovalChainStepUpdate,
     ApprovalChainUpdate,
     ApprovalEmailResendRequest,
@@ -72,6 +73,10 @@ from app.schemas.finance import (
     ReimbursementCheckCreate,
     ReimbursementReportCreate,
     ScreeningCostSettingsUpdate,
+    ScreeningInvoiceBase,
+    ScreeningInvoiceChargesUpdate,
+    ScreeningInvoiceCreate,
+    ScreeningInvoiceUpdate,
     ShareLineReceiptRequest,
     ShortfallCheckRequest,
 )
@@ -189,6 +194,7 @@ SNAKE_BODIES: dict[type[BaseModel], dict] = {
     },
     ApprovalChainStepCreate: dict(_STEP),
     ApprovalChainStepUpdate: dict(_STEP),
+    ApprovalChainStepOrder: {"step_ids": ["step-2", "step-1"]},
     ApprovalChainCreate: {
         "name": "Large purchases",
         "description": "Over 500",
@@ -377,6 +383,30 @@ SNAKE_BODIES: dict[type[BaseModel], dict] = {
         "bell_notices": True,
     },
     ScreeningCostSettingsUpdate: {"budget_category_id": "cat-1"},
+    ScreeningInvoiceBase: {
+        "vendor_name": "Valley Occupational Health",
+        "invoice_number": "INV-1",
+        "invoice_date": "2026-12-01",
+        "amount": "300.00",
+        "notes": "n",
+    },
+    ScreeningInvoiceCreate: {
+        "vendor_name": "Valley Occupational Health",
+        "invoice_number": "INV-1",
+        "invoice_date": "2026-12-01",
+        "amount": "300.00",
+        "notes": "n",
+    },
+    ScreeningInvoiceUpdate: {
+        "vendor_name": "Valley Occupational Health",
+        "invoice_number": "INV-1",
+        "invoice_date": "2026-12-01",
+        "amount": "300.00",
+        "notes": "n",
+        "status": "paid",
+        "paid_on": "2026-12-10",
+    },
+    ScreeningInvoiceChargesUpdate: {"charge_ids": ["c-1", "c-2"]},
     ShortfallCheckRequest: {"amount": "125.50"},
 }
 

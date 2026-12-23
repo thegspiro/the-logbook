@@ -66,6 +66,7 @@ def _target(rank=None):
         member_status=None,
         membership_type="active",
         membership_type_changed_at=None,
+        emergency_contacts=None,
         status=UserStatus.ACTIVE,
         status_changed_at=None,
         status_change_reason=None,

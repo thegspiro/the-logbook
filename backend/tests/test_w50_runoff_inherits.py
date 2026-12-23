@@ -201,12 +201,12 @@ async def test_eliminate_lowest_reruns_a_two_way_tie_between_both(
     assert names == ["A", "B"]
 
 
-async def test_a_failed_quorum_keeps_the_leader_on_the_runoff_ballot(
+async def test_a_failed_quorum_creates_no_runoff(
     db_session: AsyncSession,
 ):
-    """A failed quorum clears the winners but not a last-seat tie. The runoff
-    field is the tie and everyone above it, so the vote leader is not
-    dropped from the ballot when the tied group outnumbers the seats."""
+    """Owner decision (ELEC2-20): a runoff settles a tie or a missing majority.
+    A failed quorum clears the winners, but the vote was not valid, so nothing
+    is left for a second round to settle, tied or not."""
     org_id = _uid()
     users = [_uid() for _ in range(3)]
     election_id = _uid()
@@ -285,25 +285,16 @@ async def test_a_failed_quorum_keeps_the_leader_on_the_runoff_ballot(
 
     _, err = await svc.close_election(uuid.UUID(election_id), uuid.UUID(org_id))
     assert err is None
-    runoff = (
-        await db_session.execute(
-            select(Election)
-            .where(Election.parent_election_id == election_id)
-            .where(Election.is_runoff.is_(True))
-        )
-    ).scalar_one()
-    names = (
+    runoffs = (
         (
             await db_session.execute(
-                select(Candidate.name)
-                .where(Candidate.election_id == runoff.id)
-                .order_by(Candidate.name)
+                select(Election.id).where(Election.parent_election_id == election_id)
             )
         )
         .scalars()
         .all()
     )
-    assert names == ["A", "B", "C", "D"]
+    assert runoffs == []
 
 
 async def test_a_ranked_tie_without_positions_reruns_only_the_finalists(

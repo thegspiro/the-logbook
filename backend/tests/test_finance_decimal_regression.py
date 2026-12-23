@@ -46,7 +46,7 @@ def test_repeated_decimal_payments_add_without_binary_drift() -> None:
         status=DuesStatus.PENDING,
     )
 
-    _apply_payment_totals(dues)
+    _apply_payment_totals(dues, datetime(2026, 1, 3, tzinfo=timezone.utc))
 
     assert dues.amount_paid == Decimal("0.30")
     assert dues.status == DuesStatus.PAID

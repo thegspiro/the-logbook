@@ -17,7 +17,12 @@ from sqlalchemy import func, select, text
 from starlette.requests import Request
 
 from app.api.v1.endpoints import integrations as int_ep
-from app.models.integration import Integration, IntegrationSyncLog
+from app.models.integration import (
+    CALENDAR_SYNC_FAILED,
+    CalendarSyncMapping,
+    Integration,
+    IntegrationSyncLog,
+)
 from app.services.integration_health import (
     MAX_SYNC_HISTORY,
     health_state,
@@ -534,6 +539,37 @@ class TestCalendarConnectionTestKeepsRefreshedTokens:
         assert out["success"] is False
         await db_session.refresh(integ)
         assert integ.get_secret("refresh_token") == "refresh-2"
+
+    @pytest.mark.parametrize("fail", [False, True])
+    async def test_only_a_retry_that_connects_resets_the_backoff(
+        self, db_session, fail
+    ):
+        """INT2-13: Retry Sync tries the failed events at the next pass."""
+        org_id = await _org(db_session)
+        admin = await _admin(db_session, org_id)
+        integ = await self._calendar(db_session, org_id)
+        waiting = CalendarSyncMapping(
+            organization_id=org_id,
+            integration_id=integ.id,
+            event_id=str(uuid.uuid4()),
+            status=CALENDAR_SYNC_FAILED,
+            attempt_count=9,
+            next_attempt_at=datetime.now(timezone.utc) + timedelta(hours=6),
+        )
+        db_session.add(waiting)
+        await db_session.flush()
+
+        with patch(
+            "app.services.calendar_sync_service.default_service_factory",
+            return_value=_TokenRotatingCalendar(fail=fail),
+        ):
+            await int_ep.retry_integration_sync(
+                integ.id, _request(), db=db_session, current_user=admin
+            )
+
+        await db_session.refresh(waiting)
+        assert waiting.attempt_count == (9 if fail else 0)
+        assert (waiting.next_attempt_at is None) is not fail
 
     async def test_a_disconnect_during_the_test_is_not_undone(self, db_session):
         org_id = await _org(db_session)

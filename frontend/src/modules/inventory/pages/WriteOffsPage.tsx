@@ -9,8 +9,9 @@ import { FileX, RefreshCw, Check, XCircle, Loader2, Filter, AlertTriangle } from
 import { FloatingActionButton } from '../../../components/ux/FloatingActionButton';
 import { inventoryService } from '../../../services/api';
 import type { WriteOffRequestItem } from '../types';
-import { REQUEST_STATUS_BADGES } from '../types';
+import { getStatusLabel, getWriteOffReasonLabel, REQUEST_STATUS_BADGES } from '../types';
 import { getErrorMessage } from '../../../utils/errorHandling';
+import { useAuthStore } from '../../../stores/authStore';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { useDeepLinkedRecord } from '../../../hooks/useDeepLinkedRecord';
 import { formatDate } from '../../../utils/dateFormatting';
@@ -37,6 +38,7 @@ const REVIEW_FIELDS: Record<ReviewField, ServerFieldSpec & { id: string }> = {
 
 const WriteOffsPage: React.FC = () => {
   const tz = useTimezone();
+  const currentUserId = useAuthStore((s) => s.user?.id);
   const [writeOffs, setWriteOffs] = useState<WriteOffRequestItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState('pending');
@@ -96,6 +98,10 @@ const WriteOffsPage: React.FC = () => {
     (writeOff) => writeOff.id,
     (writeOff) => setReviewModal({ open: true, item: writeOff })
   );
+
+  // The server refuses it: approval needs a second person. Denying your own
+  // request is how it is withdrawn, so that stays.
+  const isOwnRequest = Boolean(currentUserId && reviewModal.item?.requested_by === currentUserId);
 
   const showReviewErrors = (next: Partial<Record<ReviewField, string>>) => {
     setReviewErrors(next);
@@ -222,8 +228,8 @@ const WriteOffsPage: React.FC = () => {
                       </span>
                     </div>
                     <p className="text-theme-text-muted text-xs">
-                      Reason: {wo.reason} &middot; Requested by {wo.requester_name ?? 'Unknown'} on{' '}
-                      {fmtDate(wo.created_at)}
+                      Reason: {getWriteOffReasonLabel(wo.reason)} &middot; Requested by {wo.requester_name ?? 'Unknown'}{' '}
+                      on {fmtDate(wo.created_at)}
                     </p>
                     {wo.description && <p className="text-theme-text-secondary mt-1 text-xs">{wo.description}</p>}
                     {(wo.item_serial_number || wo.item_asset_tag) && (
@@ -319,8 +325,13 @@ const WriteOffsPage: React.FC = () => {
                   </strong>
                   . It will close {reviewModal.item.active_assignment_count || 0} active assignment(s),{' '}
                   {reviewModal.item.active_checkout_count || 0} checkout(s), and{' '}
-                  {reviewModal.item.active_issuance_count || 0} issuance(s).
+                  {reviewModal.item.active_issuance_count || 0} issuance(s), and the item leaves the active inventory.
                 </p>
+                {isOwnRequest && (
+                  <p className="mt-2 font-semibold">
+                    You filed this request, so another officer has to approve it. You can deny it to withdraw it.
+                  </p>
+                )}
               </div>
 
               <dl className="grid grid-cols-1 gap-x-4 gap-y-2 text-sm sm:grid-cols-2">
@@ -331,7 +342,7 @@ const WriteOffsPage: React.FC = () => {
                 <div>
                   <dt className="text-theme-text-muted">Current status</dt>
                   <dd className="text-theme-text-primary font-medium">
-                    {reviewModal.item.current_status || 'Unknown'}
+                    {reviewModal.item.current_status ? getStatusLabel(reviewModal.item.current_status) : 'Unknown'}
                   </dd>
                 </div>
                 <div>
@@ -358,7 +369,7 @@ const WriteOffsPage: React.FC = () => {
                 </div>
               </dl>
               <div className="text-theme-text-secondary text-sm">
-                <p>Reason: {reviewModal.item.reason}</p>
+                <p>Reason: {getWriteOffReasonLabel(reviewModal.item.reason)}</p>
                 <p>Description: {reviewModal.item.description}</p>
               </div>
 
@@ -429,7 +440,7 @@ const WriteOffsPage: React.FC = () => {
                   onClick={() => {
                     void handleReview('approved');
                   }}
-                  disabled={submitting}
+                  disabled={submitting || isOwnRequest}
                   className="btn-danger btn-md flex items-center justify-center gap-1.5 disabled:opacity-50"
                 >
                   <Check className="h-4 w-4" />

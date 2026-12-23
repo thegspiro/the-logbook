@@ -42,7 +42,7 @@ import { useHasCrew } from '../../hooks/useHasCrew';
 import { leaveRequestNavLabel, useLeaveRequestNav } from '../../hooks/useLeaveRequestNav';
 import { useHoursBoardNav } from '../../hooks/useHoursBoardNav';
 import { useWaiverAttention } from '../../hooks/useWaiverAttention';
-import { SCREENING_INFO_PATH } from '../../modules/medical-screening/paths';
+import { FIRST_ANNUALS_PATH, SCREENING_INFO_PATH } from '../../modules/medical-screening/paths';
 import { INTEGRATIONS_ENTRY_PERMISSIONS } from '../../modules/integrations/routes';
 
 interface TopNavigationProps {
@@ -357,7 +357,12 @@ export const TopNavigation: React.FC<TopNavigationProps> = ({ departmentName, lo
                       label: 'Medical Screening',
                       path: '/medical-screening',
                       permission: 'medical_screening.view',
-                      excludePrefixes: [SCREENING_INFO_PATH],
+                      excludePrefixes: [SCREENING_INFO_PATH, FIRST_ANNUALS_PATH],
+                    },
+                    {
+                      label: 'First Annual Approvals',
+                      path: '/medical-screening/first-annuals',
+                      permission: 'medical_screening.approve_gap',
                     },
                   ]
                 : []),
@@ -389,7 +394,11 @@ export const TopNavigation: React.FC<TopNavigationProps> = ({ departmentName, lo
               { label: 'Admin Hours', path: '/admin-hours/manage', permission: 'admin_hours.manage' },
               DIV,
               // The Forms & Comms group from SideNavigation, with the same gates.
-              { label: 'Email Templates', path: '/communications/email-templates', permission: 'settings.manage' },
+              {
+                label: 'Email Templates',
+                path: '/communications/email-templates',
+                anyPermission: ['settings.manage', 'organization.update_settings'],
+              },
               {
                 label: 'Member Emails & Texts',
                 path: '/communications/member-emails',

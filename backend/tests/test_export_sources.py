@@ -192,8 +192,8 @@ class TestAdminHoursExports:
 
         rows = _rows(await AdminHoursService(db_session).export_entries_csv(org_id))
 
-        assert rows[0][-3:] == ["Approved By", "Description", "Source"]
-        assert sorted((r[6], r[-1]) for r in rows[1:]) == [
+        assert rows[0][8:11] == ["Approved By", "Description", "Source"]
+        assert sorted((r[6], r[10]) for r in rows[1:]) == [
             ("import", "Imported"),
             ("manual", "The Logbook"),
         ]
