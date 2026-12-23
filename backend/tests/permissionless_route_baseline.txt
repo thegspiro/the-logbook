@@ -231,6 +231,12 @@ app/api/v1/endpoints/events.py::list_missed_mandatory_events
 app/api/v1/endpoints/events.py::rsvp_to_series
 app/api/v1/endpoints/events.py::self_check_in
 app/api/v1/endpoints/events.py::transfer_event
+
+# Added 2026-12-23: the rooms restricted meetings hold, for a member outside
+# their audience. Any member may read it (owner decision, 2026-12-19): the
+# service filters to the caller's organization and selects only the start, the
+# end and the room name, never a title, organizer, description or id.
+app/api/v1/endpoints/events.py::list_busy_blocks
 # Attendance tools (2026-10-27): each handler calls
 # _authorize_attendance_manager before anything else, which admits
 # events.manage, training.manage on a Training event, or the event's organizer
