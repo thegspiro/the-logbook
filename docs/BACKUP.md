@@ -15,8 +15,9 @@ from a total loss. Business-continuity alignment context (ISO 22301) lives in
 | `config/`         | `.env.example`, `docker-compose.yml`, and a **sanitized** `.env` template  | Values are stripped — see the warning below                    |
 
 Uploads are read from `/app/uploads` inside the running backend container
-(`intranet-backend`, or `logbook-backend` on Unraid; set `BACKEND_CONTAINER`
-in `.env` for any other name), which reaches the `uploads` volume or the
+(`intranet-backend`, or `logbook-backend` on Unraid; an install with
+`LOGBOOK_CONTAINER_PREFIX` in `.env` uses only its own `<prefix>-backend` and
+`<prefix>-mysql`; set `BACKEND_CONTAINER` for any other name), which reaches the `uploads` volume or the
 Unraid appdata bind mount. On a traditional install with no backend container
 they are read from `uploads/` in the install directory. If neither exists the
 backup still completes, but prints a warning that uploaded files were **not**
@@ -74,8 +75,8 @@ Options: `--import-certificate FILE` to use a certificate whose private key
 you made elsewhere (recommended if you have an offline machine);
 `--private-key-out FILE` to write the private key to a path outside
 `backup-keys/` instead of printing it; `--drill-key-only` for no certificate
-(not recommended); `--force` to replace keys (archives made with the old keys
-need the old keys).
+(not recommended); `--force` to replace keys. Archives made with the old keys
+need the old keys, so those are kept beside the new ones as `*.old.<date>`.
 
 ### What a backup looks like
 
@@ -119,7 +120,8 @@ conversion off with `BACKUP_ENCRYPT_EXISTING=false`, or run it by hand with
 ./scripts/verify_backup.sh X.tar.gz.enc --private-key /path/to/private.pem
 ```
 
-Plaintext archives restore as before.
+Plaintext archives restore as before. A restore first drops every table now in
+the database, including any that a newer release added after the backup.
 
 ### Offsite copies
 

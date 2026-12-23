@@ -84,12 +84,14 @@ run_backup() {
     echo "[backup] $(date -Is) starting $name"
     # MYSQL_PWD keeps the password out of the process list;
     # --no-tablespaces avoids needing the PROCESS privilege (app user).
+    # --column-statistics=0: a MariaDB server (docker-compose.arm.yml) does not
+    # have the table this image's client otherwise reads, and the dump fails.
     if ! MYSQL_PWD="$DB_PASSWORD" mysqldump \
         -h"$DB_HOST" -P"$DB_PORT" -u"$DB_USER" \
         ${DB_TLS_ARGS[@]+"${DB_TLS_ARGS[@]}"} \
         --ignore-table="${DB_NAME}.sessions" "$DB_NAME" \
         --single-transaction --quick --lock-tables=false \
-        --routines --triggers --no-tablespaces \
+        --routines --triggers --no-tablespaces --column-statistics=0 \
         > "$work/database.sql"; then
         echo "[backup] ERROR: mysqldump failed — nothing published, nothing pruned" >&2
         rm -rf "$workroot"
@@ -104,7 +106,7 @@ run_backup() {
         -h"$DB_HOST" -P"$DB_PORT" -u"$DB_USER" \
         ${DB_TLS_ARGS[@]+"${DB_TLS_ARGS[@]}"} \
         --single-transaction --quick --lock-tables=false --no-tablespaces \
-        --no-data --set-gtid-purged=OFF "$DB_NAME" sessions >> "$work/database.sql"; then
+        --no-data --set-gtid-purged=OFF --column-statistics=0 "$DB_NAME" sessions >> "$work/database.sql"; then
         echo "[backup] ERROR: dumping the sessions schema failed — nothing published, nothing pruned" >&2
         rm -rf "$workroot"
         return 1
@@ -116,14 +118,14 @@ run_backup() {
     fi
 
     if [[ -d /uploads ]]; then
-        if ! tar -czf "$work/uploads.tar.gz" -C / uploads; then
+        if ! bk_archive_folder / uploads "$work/uploads.tar.gz"; then
             echo "[backup] ERROR: archiving /uploads failed — aborting run" >&2
             rm -rf "$workroot"
             return 1
         fi
     fi
     if [[ -d /audit_archives ]]; then
-        if ! tar -czf "$work/audit_archives.tar.gz" -C / audit_archives; then
+        if ! bk_archive_folder / audit_archives "$work/audit_archives.tar.gz"; then
             echo "[backup] ERROR: archiving /audit_archives failed — aborting run" >&2
             rm -rf "$workroot"
             return 1

@@ -33,7 +33,8 @@
 #   --private-key-out FILE    write the generated private key here instead of
 #                             printing it. Must be outside the keys directory.
 #   --force                   replace existing keys. Backups made with the old
-#                             keys stay readable only with the old keys.
+#                             keys stay readable only with the old keys, which
+#                             are kept beside the new ones as *.old.<date>.
 #   --yes                     skip the "have you saved it" confirmation
 # ============================================
 
@@ -61,7 +62,7 @@ while [[ $# -gt 0 ]]; do
         --private-key-out) PRIVATE_KEY_OUT="${2:?--private-key-out needs a file}"; shift 2 ;;
         --force) FORCE=true; shift ;;
         --yes) ASSUME_YES=true; shift ;;
-        -h|--help) sed -n '2,41p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '2,/^set -euo/{/^#/p;}' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) die "Unknown option: $1" ;;
     esac
 done
@@ -69,11 +70,11 @@ done
 command -v openssl >/dev/null 2>&1 || die "openssl is required"
 [[ "$DRILL_ONLY" == "true" && -n "$IMPORT_CERT" ]] && die "--drill-key-only and --import-certificate are exclusive"
 
-DRILL_FILE="$KEYS_DIR/backup-drill.key"
-CERT_FILE="$KEYS_DIR/backup-recipient.pem"
+LIVE_DRILL_FILE="$KEYS_DIR/backup-drill.key"
+LIVE_CERT_FILE="$KEYS_DIR/backup-recipient.pem"
 
 if [[ "$FORCE" != "true" ]]; then
-    for existing in "$DRILL_FILE" "$CERT_FILE"; do
+    for existing in "$LIVE_DRILL_FILE" "$LIVE_CERT_FILE"; do
         [[ -e "$existing" ]] && die "$existing already exists. Replacing keys makes backups made with them unreadable without them; pass --force if you mean it."
     done
 fi
@@ -100,31 +101,34 @@ umask 077
 mkdir -p "$KEYS_DIR"
 chmod 700 "$KEYS_DIR"
 
+# The new keys are made apart from the ones in use and moved into place at the
+# end, so a replacement that is not confirmed leaves the current keys alone.
+staging="$(mktemp -d "$KEYS_DIR/.new.XXXXXX")"
+trap 'rm -rf "$staging"' EXIT
+DRILL_FILE="$staging/backup-drill.key"
+CERT_FILE="$staging/backup-recipient.pem"
+
 NEW_PRIVATE_KEY=""
 openssl rand -hex 32 > "$DRILL_FILE"
 chmod 600 "$DRILL_FILE"
 
-if [[ "$DRILL_ONLY" == "true" ]]; then
-    rm -f "$CERT_FILE"
-elif [[ -n "$IMPORT_CERT" ]]; then
+if [[ -n "$IMPORT_CERT" ]]; then
     cp "$IMPORT_CERT" "$CERT_FILE"
     chmod 644 "$CERT_FILE"
-else
-    scratch="$(mktemp -d)"
-    trap 'rm -rf "$scratch"' EXIT
+elif [[ "$DRILL_ONLY" != "true" ]]; then
     openssl req -x509 -newkey rsa:4096 -nodes -sha256 -days 3650 \
-        -keyout "$scratch/private.pem" -out "$CERT_FILE" \
+        -keyout "$staging/private.pem" -out "$CERT_FILE" \
         -subj "/CN=The Logbook backup recipient" 2>/dev/null
     chmod 644 "$CERT_FILE"
-    NEW_PRIVATE_KEY="$(cat "$scratch/private.pem")"
+    NEW_PRIVATE_KEY="$(cat "$staging/private.pem")"
 fi
 
 fingerprint() { openssl dgst -sha256 -r "$1" | cut -c1-16; }
 
 echo
-echo "✓ Drill key written to $DRILL_FILE (fingerprint $(fingerprint "$DRILL_FILE"))"
+echo "✓ Drill key made for $LIVE_DRILL_FILE (fingerprint $(fingerprint "$DRILL_FILE"))"
 if [[ "$DRILL_ONLY" != "true" ]]; then
-    echo "✓ Certificate written to $CERT_FILE (SHA-256 $(openssl x509 -in "$CERT_FILE" -noout -fingerprint -sha256 | cut -d= -f2))"
+    echo "✓ Certificate made for $LIVE_CERT_FILE (SHA-256 $(openssl x509 -in "$CERT_FILE" -noout -fingerprint -sha256 | cut -d= -f2))"
 fi
 
 if [[ -n "$NEW_PRIVATE_KEY" ]]; then
@@ -142,7 +146,8 @@ if [[ -n "$NEW_PRIVATE_KEY" ]]; then
 fi
 
 echo
-echo "Also store a copy of $DRILL_FILE somewhere other than this server."
+echo "Also store a copy of the drill key somewhere other than this server."
+[[ "$ASSUME_YES" == "true" ]] || echo "Drill key: $(cat "$DRILL_FILE")"
 echo "Keep ENCRYPTION_KEY and ENCRYPTION_SALT stored separately too: a restored"
 echo "database cannot decrypt its encrypted fields without them."
 
@@ -150,10 +155,18 @@ if [[ "$ASSUME_YES" != "true" ]]; then
     echo
     read -r -p "Type SAVED once the private key and drill key are stored safely: " answer
     if [[ "$answer" != "SAVED" ]]; then
-        rm -f "$DRILL_FILE" "$CERT_FILE"
         [[ -n "$PRIVATE_KEY_OUT" ]] && rm -f "$PRIVATE_KEY_OUT"
-        die "Not confirmed: the new keys were removed. Run this again when you are ready."
+        die "Not confirmed: the new keys were removed and nothing else changed. Run this again when you are ready."
     fi
 fi
+
+stamp="$(date +%Y%m%d_%H%M%S)"
+for existing in "$LIVE_DRILL_FILE" "$LIVE_CERT_FILE"; do
+    [[ -e "$existing" ]] || continue
+    mv "$existing" "$existing.old.$stamp"
+    echo "✓ Kept the previous key as $existing.old.$stamp, for backups made with it"
+done
+mv "$DRILL_FILE" "$LIVE_DRILL_FILE"
+[[ "$DRILL_ONLY" == "true" ]] || mv "$CERT_FILE" "$LIVE_CERT_FILE"
 
 echo "✓ Done. Backups from the next run on are encrypted; plaintext archives already on disk are encrypted then."
