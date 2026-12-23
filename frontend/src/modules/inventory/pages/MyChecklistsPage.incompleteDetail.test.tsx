@@ -10,6 +10,13 @@ import { MyChecklistsPage } from './MyChecklistsPage';
 
 const mockGetHistory = vi.fn();
 const mockGetCheck = vi.fn();
+const auth = vi.hoisted(() => ({ userId: 'user-1', manages: false }));
+vi.mock('../../../stores/authStore', () => ({
+  useAuthStore: () => ({
+    user: { id: auth.userId, organization_id: 'org-1' },
+    checkPermission: (permission: string) => auth.manages && permission === 'inventory.check_manage',
+  }),
+}));
 
 vi.mock('@/modules/inventory/services/equipmentCheckApi', () => ({
   equipmentCheckService: {
@@ -38,6 +45,8 @@ const record = {
 
 describe('MyChecklistsPage opening an incomplete check', () => {
   beforeEach(() => {
+    auth.userId = 'user-1';
+    auth.manages = false;
     mockGetHistory.mockReset();
     mockGetHistory.mockResolvedValue([record]);
     mockGetCheck.mockReset();
@@ -53,6 +62,25 @@ describe('MyChecklistsPage opening an incomplete check', () => {
 
     expect(await screen.findByRole('heading', { name: 'Checklist in progress' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Completed checklist' })).not.toBeInTheDocument();
+  });
+
+  // The server answers "not found" to anyone but the member who started the
+  // check and the officers who manage checks.
+  it.each([
+    ['the member who started it', 'user-1', false, true],
+    ['an officer who manages checks', 'user-2', true, true],
+    ['another member', 'user-2', false, false],
+  ])('offers to resume it to %s only when the server would accept it', async (_who, userId, manages, offered) => {
+    auth.userId = userId;
+    auth.manages = manages;
+    const user = userEvent.setup();
+    renderWithRouter(<MyChecklistsPage />);
+    await user.click(await screen.findByRole('button', { name: /Completed checklists/ }));
+    await user.click(await screen.findByRole('button', { name: /Start of shift|Equipment check/i }));
+    await screen.findByRole('heading', { name: 'Checklist in progress' });
+
+    expect(screen.queryAllByRole('button', { name: 'Resume Check' })).toHaveLength(offered ? 1 : 0);
+    expect(screen.queryAllByText(/or an officer who manages checks can finish/)).toHaveLength(offered ? 0 : 1);
   });
 
   it('shows a failed item’s recorded reason in a completed checklist', async () => {

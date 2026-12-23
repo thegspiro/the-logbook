@@ -526,6 +526,8 @@ export const MyChecklistsPage: React.FC = () => {
     }
   }, []);
 
+  const canResume = canManage || (selectedCheck?.checkedBy !== undefined && selectedCheck.checkedBy === user?.id);
+
   const handleResumeCheck = async (check: ShiftEquipmentCheckRecord) => {
     if (!check.templateId) {
       toast.error('Cannot resume: no template associated with this check');
@@ -534,13 +536,18 @@ export const MyChecklistsPage: React.FC = () => {
     try {
       // A check on a truck known only to scheduling carries no apparatus of its
       // own; the open checklist it belongs to names it.
-      const truckId =
-        check.apparatusId || activeChecklists.find((c) => c.checkId === check.id)?.apparatusId || undefined;
+      const open = activeChecklists.find((c) => c.checkId === check.id);
+      const truckId = check.apparatusId || open?.apparatusId || undefined;
       const template = await loadChecklist(check.templateId, check.shiftId || null, truckId, check.templateRevision);
       setActiveTemplate(template);
       setActiveApparatusId(truckId ?? null);
       setActiveShiftId(check.shiftId || null);
       setActiveCheckId(check.id);
+      setActiveShiftContext(
+        open
+          ? { apparatusName: open.apparatusName, shiftDate: open.shiftDate, checkTiming: open.checkTiming }
+          : undefined
+      );
       setSelectedCheck(null);
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Failed to load check template'));
@@ -663,7 +670,16 @@ export const MyChecklistsPage: React.FC = () => {
             </div>
           )}
 
-          {selectedCheck.overallStatus === 'incomplete' && (
+          {/* The server takes the rest only from the member who started the
+              check, or from an officer who manages checks. */}
+          {selectedCheck.overallStatus === 'incomplete' && !canResume && (
+            <p className="text-theme-text-muted border-theme-surface-border mt-4 border-t pt-4 text-center text-xs">
+              {selectedCheck.completedItems}/{selectedCheck.totalItems} items completed. Only{' '}
+              {selectedCheck.checkedByName ?? 'the member who started it'} or an officer who manages checks can finish
+              this one.
+            </p>
+          )}
+          {selectedCheck.overallStatus === 'incomplete' && canResume && (
             <div className="border-theme-surface-border mt-4 border-t pt-4">
               <button
                 onClick={() => void handleResumeCheck(selectedCheck)}
