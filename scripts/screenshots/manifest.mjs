@@ -22862,9 +22862,6 @@ export const SHOTS = [
   },
   {
     id: "04-31-guest-check-in-settings",
-    // Same blank-create-form false positive as 04-05; the guest sign-in
-    // toggles this pictures render set.
-    allowEmptyState: true,
     doc: "04-events-meetings.md",
     line: 139,
     anchor: "The Check-In Settings section of the Edit Event form",
@@ -22932,10 +22929,6 @@ export const SHOTS = [
   },
   {
     id: "04-34-guest-prospect-card",
-    // "No documents yet" is the drawer's Documents section for a guest who
-    // has uploaded nothing — correct for a sign-in made at a kiosk minutes
-    // ago. The Linked Events panel this pictures is populated.
-    allowEmptyState: true,
     doc: "04-events-meetings.md",
     line: 177,
     anchor: "The prospective-members board showing a card created",
@@ -24924,6 +24917,11 @@ export const SHOTS = [
     alt: "The pre-finalization checklist with attendance hours, call count, pass-down notes and the Finalize Shift button",
     route: "/scheduling",
     prepare: async (page) => {
+      // Set back for the reason given on 03-45-finalize-checklist: earlier
+      // shots leave the department on count-only, which replaces this checklist
+      // with the three-step wizard.
+      await setCallTracking("detailed")(page);
+      await page.reload({ waitUntil: "domcontentloaded" });
       // An engine shift specifically. Equipment-check templates resolve by
       // apparatus type, and the demo department writes its checklists for
       // engines — on a ladder or brush shift the pre-finalization modal has no
@@ -28288,21 +28286,6 @@ export const SHOTS = [
       await page.waitForTimeout(600);
     },
   },
-  // 15-13-application-status has no entry, on purpose.
-  //
-  // The public application-status page is addressed by a per-applicant
-  // `status_token`. This shot used to read that token from the prospect detail
-  // response; a security fix then removed the field from every response,
-  // because it is the credential behind that page and was leaking into the
-  // kanban board as well. The tokens still exist — every applicant has one —
-  // but no supported interface hands one out: it reaches the applicant only in
-  // the email the system sends them, and this environment runs no mail catcher.
-  //
-  // The committed `15-13-application-status.png` predates that fix and remains
-  // a true picture of the page, so the guide keeps it. It simply cannot be
-  // refreshed from here, and an entry that fails on every run is noise rather
-  // than a finding. Restoring it means giving the seeder a way to surface a
-  // status URL, or reading it out of a mail catcher the way an applicant would.
   {
     id: "09-41-template-read-only-view",
     doc: "09-skills-testing.md",
@@ -29853,7 +29836,7 @@ export const SHOTS = [
       "/training/skills-testing/tests?limit=200",
       (id) => `/training/skills-testing/print/scorecard?id=${id}`,
       "tests",
-      // Pinned to the 78% fixture. This shot and 09-24 are a pair -- the same
+      // Pinned to the 78% fixture. This shot and 09-23 are a pair -- the same
       // record under two accounts -- and both matched "any validated pass"
       // until the deduction fixture gave them a second one to choose from,
       // with nothing making the two halves agree on which.
