@@ -388,6 +388,7 @@ export function mapProspectToApplicant(data: BackendProspectResponse): Applicant
     last_name: data.last_name,
     email: data.email,
     phone: data.phone || undefined,
+    mobile: data.mobile || undefined,
     date_of_birth: data.date_of_birth || undefined,
     // Any one part is worth showing: an applicant who gave only a city (or a
     // street with no city) still has an address on file.

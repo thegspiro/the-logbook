@@ -91,6 +91,10 @@ function makeProspectResponse(stepProgress: BackendStepProgressResponse[]): Back
 }
 
 describe('mapProspectToApplicant', () => {
+  it('carries the mobile number, which the edit form would otherwise show blank and save as cleared', () => {
+    expect(mapProspectToApplicant({ ...makeProspectResponse([]), mobile: '703-555-0142' }).mobile).toBe('703-555-0142');
+  });
+
   it('preserves current-stage requirements for advance guidance', () => {
     const response = makeProspectResponse([]);
     response.current_step = {
