@@ -3,7 +3,7 @@
 How uploaded files are stored, named and protected, and the phased plan for
 making that consistent across modules. Opened 2026-10-08.
 
-## Where things stood
+## Where things stood before this work
 
 A survey on 2026-10-08 found every upload path written independently:
 
@@ -212,7 +212,7 @@ to local disk regardless (`docs/KNOWN_LIMITATIONS.md`, CI3-33-4).
 | 8     | Decision 31, step 3 of 3: moving existing files into a bucket, rewrap on S3, backup notice                                                      | done (#3567) |
 | 9     | Decision 32, step 1 of 3: the connection test, status, migration and rewrap made platform-neutral (S3 unchanged)                                | done (#3611) |
 | 10    | Decision 32, step 2 of 3: the Google Drive backend (service account, Shared Drive) and its settings                                             | done (#3623) |
-| 11    | Decision 32, step 3 of 3: the migration command renamed for every platform, and the Shared Drive backup documentation                           | this change  |
+| 11    | Decision 32, step 3 of 3: the migration command renamed for every platform, and the Shared Drive backup documentation                           | done         |
 
 ### Phase 1 — what changed
 
@@ -312,8 +312,9 @@ keeps the earlier file, since it may be what an approver saw.
 document, serve back with a descriptive name, delete with the file.
 
 Not done here: a screen for setting a custom folder's rights (decision 22, since built: decision 27);
-facility files still upload through `/documents/upload`, which needs
-`documents.manage` on top of the facility grant.
+facility files still uploaded through `/documents/upload`, which needs
+`documents.manage` on top of the facility grant (since built, 2026-10-16:
+`POST /facilities/{id}/photos/upload` and `/facilities/{id}/documents/upload`).
 
 ### Phase 4 — what changed
 
@@ -510,9 +511,8 @@ table above).
 
 ### Found in passing, not in this change
 
-- `GET /events?include_drafts=true` returns draft events to any member. The
-  flag is honoured without a permission check. Belongs with the events
-  module, not file storage.
+- `GET /events?include_drafts=true` returned draft events to any member. Fixed
+  since in the events module: only an officer who may see drafts gets them.
 - Two found by the 2026-10-11 audit for Phase 5, recorded in
   `docs/KNOWN_LIMITATIONS.md` ("File Storage — Folder Rights Phase 3 Left
   Open"): files in the `documents` area were stored flat under

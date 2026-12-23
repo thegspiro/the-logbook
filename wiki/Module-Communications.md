@@ -544,9 +544,9 @@ substitution pass: a `{{organization_name}}` sitting inside an already-substitut
   and for the same reason: rendering is synchronous and already receives the
   organization, so it needs no extra query on any send path.
 
-> **All five tabs on this page are addressable** as of 2026-08-11:
+> **Every tab on this page is addressable** as of 2026-08-11:
 > `?tab=templates`, `?tab=footers`, `?tab=officers`, `?tab=scheduled`,
-> `?tab=history`. They were plain component state, so the footer library — the
+> `?tab=history`, `?tab=recipients`. They were plain component state, so the footer library — the
 > tab a colleague is most likely to be pointed at — could not be linked, and the
 > screenshot harness could only ever capture the default. Same fix as the
 > Notifications page took on 2026-08-10, and for the same two reasons.
@@ -925,10 +925,12 @@ fails is left to the hourly `PendingFileDeletionSweep`, and the delete answers
 **Every member email is on one list.** `app/services/email_policy.py` classes
 each email to a member's account as **required** (account and security,
 election ballots, department messages, leaving the department, store receipts,
-skills test results, overdue equipment) or **optional** (event and training
+skills test results, overdue equipment, performance evaluations, training
+record changes, the weekly security report) or **optional** (event and training
 reminders, shift notices, equipment and inventory updates, store announcements,
-your store balance,
-volunteer calls, election notices, suggestion box, and officer duty emails).
+your store balance, dues and finance requests, severe weather, action items,
+minutes for review, the monthly training summary, volunteer calls, election
+notices, suggestion box, and officer duty emails).
 Senders ask the policy instead of reading preferences themselves, so **Email
 Notifications** off now stops every optional email — before, it stopped some
 and not others.
@@ -937,7 +939,7 @@ and not others.
   (**Emails you can turn off**) and a list of **Always emailed to you**. The
   old **Event Reminders** / **Training Reminders** switches are gone; choices
   made with them are still honoured.
-- **Leadership** opens **Communications → Member Emails & Texts**
+- **Leadership** opens **Administration → Forms & Comms → Member Emails & Texts**
   (`/communications/member-emails`) to see every email, whether members can
   turn it off, and which alerts may be texted. With `settings.manage` or
   `organization.update_settings` they can switch **Require for every member**
@@ -968,7 +970,7 @@ opens the inbox. `GET /api/v1/notifications/my/unread-by-category` and
 <!-- video: 03-admin-19-recipients.mp4 -->
 <!-- /video -->
 
-**Administration → Email Templates → Recipients**
+**Administration → Forms & Comms → Email Templates → Recipients**
 (`/communications/email-templates?tab=recipients`, `settings.manage`) answers
 "why is the Chief getting so many messages". It is read-only, and it reads the
 delivery logs rather than the rules each sender uses to pick its recipients, so

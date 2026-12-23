@@ -2056,8 +2056,8 @@ covers compartment tags as well.
 
 ### Identifying a member by their ID card
 
-If your department issues NFC ID cards (**Settings → Integrations → NFC ID
-Cards**), the **Scan Member ID** window on the inventory screens also shows
+If your department issues NFC ID cards (the **NFC ID Cards**
+integration), the **Scan Member ID** window on the inventory screens also shows
 **Or tap their ID card**. Select it and hold the member's card to the phone. A
 card marked lost, or one belonging to an inactive member, is refused with the
 reason.

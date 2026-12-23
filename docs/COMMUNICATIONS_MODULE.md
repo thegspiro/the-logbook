@@ -518,9 +518,27 @@ reading preferences themselves; every sender call site also passes
 `department_required_kinds(org)`, a required argument so a sender cannot
 forget it.
 
-| Required (always sent)                                                                                                                      | Optional (on by default)                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Account and security, election ballots, department messages, leaving the department, store receipts, skills test results, overdue equipment | Event reminders, off the waitlist (`event_waitlist`, 2026-10-11), event changes and cancellations (`event_changes`), training and certification reminders, shift notices, equipment and inventory updates, store announcements, your store balance (`store_balance`, 2026-11-22), volunteer calls, election notices, suggestion box; officer duty emails (event, scheduling, training, election administration, quartermaster, membership and store administration) |
+**Required (always sent):** account and security, the weekly security report
+(officers), election ballots, department messages, leaving the department,
+store receipts, skills test results, overdue equipment, your performance
+evaluations and changes to your training record.
+
+**Optional, for every member (on by default):**
+event reminders, off the waitlist (`event_waitlist`), event changes and
+cancellations (`event_changes`), training and certification reminders, shift
+notices, equipment and inventory updates, store announcements, your store
+balance, volunteer calls, election notices, suggestion box, next year's budget
+requests, your purchase, expense and check requests, your dues, severe weather
+alerts, monthly training summary, event attendance requirement reminders,
+action items from meetings and minutes, and meeting minutes circulated for
+review.
+
+**Optional, for officers:** event officer duties, scheduling officer duties,
+history clearance, evaluation duties, training officer duties, the monthly
+training officer report, the Chief's training escalation, election
+administration, quartermaster duties, membership and store administration,
+secretary duties, finance duties, document folder access, and grants and
+fundraising reminders.
 
 **Order of decision for one member and one kind:** required by the system or
 by the department → sent; master switch (`email_notifications`) off → not sent;

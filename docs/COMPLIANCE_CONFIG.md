@@ -26,11 +26,14 @@ The Compliance Requirements Configuration module allows organizations to define 
 | `at_risk_threshold`            | `75.0`        | Percentage below which a member is at-risk                                                                                                                                                                                                                                            |
 | `grace_period_days`            | `0`           | Days after deadline before marking non-compliant                                                                                                                                                                                                                                      |
 | `include_current_month`        | `true`        | Evaluation-period boundary. `true` counts the in-progress current month; `false` evaluates as of the **end of the previous month** so members are not flagged non-compliant mid-month before they have had a chance to train. See "Evaluation Period (`include_current_month`)" below |
+| `count_excluded_month`         | `false`       | With the current month excluded, whether training dated in it counts now (`true`) or waits until the month closes (`false`)                                                                                                                                                           |
+| `leave_month_rule`             | `full_month`  | How a month partly covered by leave or a training waiver reduces a target: `full_month` excuses the whole month, `proportional` takes off the share of its days on leave, `half` halves it from 15 days on leave                                                                      |
 | `auto_report_frequency`        | `none`        | Automatic report scheduling: `monthly`, `quarterly`, `yearly`, `none`                                                                                                                                                                                                                 |
 | `report_email_recipients`      | `[]`          | JSON array of email addresses for report delivery                                                                                                                                                                                                                                     |
 | `report_day_of_month`          | `1`           | Day of month for scheduled reports                                                                                                                                                                                                                                                    |
 | `notify_non_compliant_members` | `false`       | Email a member when their standing becomes `non_compliant`, listing what is unmet (daily `compliance_member_notices` task; once per unmet set)                                                                                                                                        |
 | `notify_days_before_deadline`  | `[30, 14, 7]` | JSON array of days before an unmet requirement's deadline to email the member a reminder (daily `compliance_member_notices` task; the most urgent begun window, once per deadline and offset)                                                                                         |
+| `monthly_emails`               | `null`        | Settings for the three monthly training emails (member summary, officer report, Chief's escalation). `null` means all three are off                                                                                                                                                   |
 
 ---
 
@@ -319,11 +322,13 @@ The daily `compliance_auto_reports` task generates a period's report on its conf
 | `grace_period_days`            | `Integer`                 | Default: 0                                                                                                                                                                                                    |
 | `include_current_month`        | `Boolean`                 | NOT NULL, default `true`. When `false`, evaluation stops at the end of the previous month (migration `20260503_0001`)                                                                                         |
 | `count_excluded_month`         | `Boolean`                 | NOT NULL, default `false`. With the current month excluded, whether credit dated in it counts now (`true`) or waits for month-end (`false`); nothing after today counts either way (migration `952e0f6eb47e`) |
+| `leave_month_rule`             | `String(20)`              | NOT NULL, default `full_month`. `full_month`, `proportional` or `half`                                                                                                                                        |
 | `auto_report_frequency`        | `ReportFrequency`         | `monthly`, `quarterly`, `yearly`, `none`                                                                                                                                                                      |
-| `report_email_recipients`      | `JSON`                    | Array of email addresses                                                                                                                                                                                      |
+| `report_email_recipients`      | `EncryptedJSON`           | Array of email addresses, stored encrypted                                                                                                                                                                    |
 | `report_day_of_month`          | `Integer`                 | 1-28                                                                                                                                                                                                          |
 | `notify_non_compliant_members` | `Boolean`                 | Default: false                                                                                                                                                                                                |
 | `notify_days_before_deadline`  | `JSON`                    | Array of day counts                                                                                                                                                                                           |
+| `monthly_emails`               | `JSON`                    | Nullable. The three monthly training emails; NULL means all off                                                                                                                                               |
 | `updated_by`                   | `String(36)`              | FK to users                                                                                                                                                                                                   |
 
 ### `compliance_profiles` Table
@@ -458,6 +463,5 @@ Profiles tab; the requirements and report lists degrade to empty.
 
 ---
 
-**Document Version**: 1.2
-**Last Updated**: 2026-10-04
+**Last Updated**: 2026-12-23
 **Maintainer**: Development Team

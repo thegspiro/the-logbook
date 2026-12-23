@@ -27,7 +27,7 @@ and [Compliance Configuration](Compliance-Configuration).
 | **ISO 22301**                           | Business continuity                          | Backup, restore and drill tooling — see [Backup & Recovery](Backup-Recovery). Single-node: no high-availability architecture                  |
 | **ISO/IEC 27701 / privacy law**         | Personal data and data-subject rights        | Data export, anonymization, consent tracking, editable privacy and terms pages — see [Privacy & Data Rights](Security-Privacy)                |
 | **ISO 8601**                            | Date and time interchange                    | UTC storage, ISO 8601 on the wire, local-time display                                                                                         |
-| **WCAG 2.x / Section 508**              | Accessibility                                | Substantial ARIA coverage, high-contrast mode, tested contrast; automated axe coverage is partial                                             |
+| **WCAG 2.x / Section 508**              | Accessibility                                | Substantial ARIA coverage, high-contrast mode, tested contrast; axe checks in CI; VPAT to do                                                  |
 | **NFPA standards**                      | Fire-service operations                      | Apparatus NFPA compliance tracking; training certifications reference NFPA standards                                                          |
 | **ISO PPC** (Insurance Services Office) | Fire-insurance grading                       | Readiness scoring in the compliance-officer module. This "ISO" is unrelated to ISO/IEC standards                                              |
 
@@ -85,7 +85,6 @@ Tracked openly in the reference and in
 
 - **SAML and LDAP sign-in** are not implemented. `LDAP_ENABLED` exists in
   configuration and gates nothing.
-- **Backend static typing** (mypy) is not a blocking CI gate.
 - **Accessibility:** a keyboard-navigation audit of the heaviest screens
   (scheduling grid, form builder) and a VPAT remain to be done.
 - **High availability:** the deployment model is a single node; continuity
