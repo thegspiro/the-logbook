@@ -55,7 +55,7 @@ const gapLabel = (offset: number, previousOffset: number | null): string => {
   const gap = offset - previousOffset;
   if (gap === 0) return 'Same day';
   if (gap === 1) return 'Next day';
-  if (gap < 0) return `${Math.abs(gap)} days earlier`;
+  if (gap < 0) return gap === -1 ? '1 day earlier' : `${Math.abs(gap)} days earlier`;
   return `${gap} days later`;
 };
 
@@ -90,7 +90,7 @@ const ClassRowForm: React.FC<ClassRowFormProps & ClassRowFormModeProps> = (props
   const [title, setTitle] = useState(initial?.title ?? '');
   const [sectionName, setSectionName] = useState(initial?.section_name ?? '');
   const [dayOffset, setDayOffset] = useState(String(initial?.day_offset ?? 0));
-  const [startTime, setStartTime] = useState(initial?.start_time ?? '19:00');
+  const [startTime, setStartTime] = useState(initial ? (initial.start_time ?? '') : '19:00');
   const [durationMinutes, setDurationMinutes] = useState(String(initial?.duration_minutes ?? 180));
   const [creditHours, setCreditHours] = useState(initial?.credit_hours != null ? String(initial.credit_hours) : '');
   const [countsTowardCert, setCountsTowardCert] = useState(initial?.counts_toward_certification ?? true);
@@ -177,7 +177,7 @@ const ClassRowForm: React.FC<ClassRowFormProps & ClassRowFormModeProps> = (props
           {selectedCourse && (
             <p className="text-theme-text-muted mt-1 text-xs">
               {selectedCourse.credit_hours != null
-                ? `${selectedCourse.credit_hours} credit hours`
+                ? `${selectedCourse.credit_hours} credit hour${selectedCourse.credit_hours === 1 ? '' : 's'}`
                 : 'No credit hours set on this course'}
               {selectedCourse.active === false && ' — archived'}
             </p>
@@ -238,6 +238,7 @@ const ClassRowForm: React.FC<ClassRowFormProps & ClassRowFormModeProps> = (props
             onChange={(e) => setStartTime(e.target.value)}
             className="form-input"
           >
+            <option value="">The cohort&rsquo;s default start time</option>
             {TIME_OPTIONS.map((t) => (
               <option key={t} value={t}>
                 {t}
@@ -501,7 +502,7 @@ export const CourseSyllabusBuilder: React.FC<CourseSyllabusBuilderProps> = ({ co
             {classes.length === 0
               ? 'No classes yet — add the subjects this course covers.'
               : `${classes.length} class${classes.length === 1 ? '' : 'es'} over ${spanDays} day${spanDays === 1 ? '' : 's'}` +
-                (totalCreditHours > 0 ? ` · ${totalCreditHours} credit hours` : '')}
+                (totalCreditHours > 0 ? ` · ${totalCreditHours} credit hour${totalCreditHours === 1 ? '' : 's'}` : '')}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -585,7 +586,7 @@ export const CourseSyllabusBuilder: React.FC<CourseSyllabusBuilderProps> = ({ co
               </select>
             </div>
             <button type="button" onClick={() => void handleAutofill()} disabled={submitting} className="btn-primary">
-              Apply to all {classes.length} classes
+              {classes.length === 1 ? 'Apply to the class' : `Apply to all ${classes.length} classes`}
             </button>
           </div>
         </div>
@@ -682,7 +683,11 @@ export const CourseSyllabusBuilder: React.FC<CourseSyllabusBuilderProps> = ({ co
                         {item.start_time} · {formatDuration(item.duration_minutes)}
                       </span>
                     )}
-                    {item.credit_hours != null && <span>{item.credit_hours} credits</span>}
+                    {item.credit_hours != null && (
+                      <span>
+                        {item.credit_hours} credit{item.credit_hours === 1 ? '' : 's'}
+                      </span>
+                    )}
                     {item.instructor && <span>{item.instructor}</span>}
                     {item.location_id && (
                       <span>{locations.find((loc) => loc.id === item.location_id)?.name ?? 'Room set'}</span>

@@ -28,11 +28,11 @@ from uuid import UUID
 from zoneinfo import ZoneInfo
 
 from loguru import logger
-from sqlalchemy import case, func, select
+from sqlalchemy import ColumnElement, and_, case, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.event_audience import INCLUDE_RESTRICTED, conflict_titles
-from app.models.event import Event, EventRSVP
+from app.models.event import Event, EventRSVP, RSVPStatus
 from app.models.location import Location
 from app.models.training import (
     CohortClassStatus,
@@ -43,6 +43,7 @@ from app.models.training import (
     CourseCohort,
     CourseCohortClass,
     CourseCohortMember,
+    EnrollmentStatus,
     MissedClassResolution,
     ProgramEnrollment,
     ProgramPhase,
@@ -70,6 +71,7 @@ from app.schemas.course_cohort import (
 from app.schemas.event import EventUpdate
 from app.schemas.training_program import ProgramEnrollmentCreate
 from app.schemas.training_session import TrainingSessionCreate
+from app.services.attendance_waiver_service import add_months
 from app.services.event_audience_service import hidden_event_ids
 from app.services.event_service import (
     EventService,
@@ -130,6 +132,57 @@ def _as_utc(value: datetime) -> datetime:
     return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
 
 
+def shown_class_status(
+    cohort_class: CourseCohortClass, now: datetime
+) -> CohortClassStatus:
+    """The status a screen shows. Nothing stores "completed" when a class is
+    held, so one still marked scheduled after it ended reads as completed."""
+    if (
+        cohort_class.status == CohortClassStatus.SCHEDULED
+        and _as_utc(cohort_class.scheduled_end) <= now
+    ):
+        return CohortClassStatus.COMPLETED
+    return cohort_class.status
+
+
+def shown_cohort_status(
+    cohort: CourseCohort,
+    first_start: Optional[datetime],
+    last_end: Optional[datetime],
+    now: datetime,
+) -> CohortStatus:
+    """The status a screen shows: a running cohort's follows its classes, for
+    the same reason. A draft, cancelled or closed one is what was set."""
+    if cohort.status not in (CohortStatus.SCHEDULED, CohortStatus.IN_PROGRESS):
+        return cohort.status
+    if first_start is None or last_end is None:
+        return cohort.status
+    if _as_utc(last_end) <= now:
+        return CohortStatus.COMPLETED
+    if _as_utc(first_start) <= now:
+        return CohortStatus.IN_PROGRESS
+    return CohortStatus.SCHEDULED
+
+
+def _shown_cohort_status_clause(
+    wanted: CohortStatus, first_start: Any, last_end: Any, now: datetime
+) -> ColumnElement[bool]:
+    """``shown_cohort_status(...) == wanted`` in SQL, for the list's filter."""
+    stored = CourseCohort.status == wanted
+    if wanted in (CohortStatus.DRAFT, CohortStatus.CANCELLED):
+        return stored
+    running = CourseCohort.status.in_(
+        [CohortStatus.SCHEDULED, CohortStatus.IN_PROGRESS]
+    )
+    if wanted == CohortStatus.COMPLETED:
+        return or_(stored, and_(running, last_end <= now))
+    if wanted == CohortStatus.IN_PROGRESS:
+        begun = and_(running, first_start <= now, last_end > now)
+    else:
+        begun = and_(running, first_start > now)
+    return or_(begun, and_(stored, first_start.is_(None)))
+
+
 def _counts_toward_certification(value: Optional[bool]) -> bool:
     """Resolve the certification flag, treating an unset value as "counts".
 
@@ -146,6 +199,9 @@ class CourseCohortService:
 
     def __init__(self, db: AsyncSession):
         self.db = db
+        # Enrolled by this call and not yet told: the notice waits for the
+        # transaction that enrolls them to commit.
+        self._new_enrollment_ids: List[str] = []
 
     # ── lookups (all org-scoped) ─────────────────────────────────────
 
@@ -317,6 +373,8 @@ class CourseCohortService:
 
             override = overrides.get(str(course_class.id))
             if override and override.scheduled_start:
+                # The officer's own date, so nothing was moved for them.
+                roll_warning = None
                 start_utc = override.scheduled_start
                 end_utc = override.scheduled_end or (
                     start_utc + timedelta(minutes=course_class.duration_minutes or 60)
@@ -568,7 +626,7 @@ class CourseCohortService:
                 cohort_class.training_session_id = session.id
                 cohort_class.event_id = session.event_id
 
-        member_warnings = await self._add_members(
+        _, member_warnings = await self._add_members(
             cohort=cohort,
             user_ids=list(data.member_user_ids or []),
             organization_id=organization_id,
@@ -580,8 +638,30 @@ class CourseCohortService:
         warnings.extend(member_warnings)
 
         await self.db.commit()
+        await self._announce_enrollments(organization_id)
         await self.db.refresh(cohort)
         return cohort, warnings
+
+    @staticmethod
+    def _class_credit_hours(
+        cohort_class: CourseCohortClass, class_course: Optional[TrainingCourse]
+    ) -> float:
+        """What a class credits: its own figure, else its course's (credit
+        hours, then length), else its scheduled length. One rule for the class
+        attended and the class credited to a late joiner."""
+        from app.services.training_session_service import (
+            course_blank_credit,
+            scheduled_hours,
+        )
+
+        hours = cohort_class.credit_hours
+        if hours is None:
+            hours = course_blank_credit(class_course)
+        if hours is None:
+            hours = scheduled_hours(
+                cohort_class.scheduled_start, cohort_class.scheduled_end
+            )
+        return float(hours)
 
     async def _create_session_for_class(
         self,
@@ -606,17 +686,14 @@ class CourseCohortService:
             if class_course and class_course.training_type
             else "continuing_education"
         )
-        credit_hours = cohort_class.credit_hours
-        if credit_hours is None and class_course is not None:
-            credit_hours = class_course.credit_hours
-        if credit_hours is None:
-            # Fall back to the scheduled duration so attendance still credits
-            # something sensible rather than zero hours.
-            span = cohort_class.scheduled_end - cohort_class.scheduled_start
-            credit_hours = round(span.total_seconds() / 3600.0, 2)
+        credit_hours = self._class_credit_hours(cohort_class, class_course)
 
+        # Event titles stop at 200 characters. The class's own title is the
+        # part that tells one event from the next, so the cohort's name gives.
+        room = max(0, 198 - len(cohort_class.title))
+        title = f"{cohort.name[:room].rstrip()}: {cohort_class.title}"[:200]
         payload = TrainingSessionCreate(
-            title=f"{cohort.name}: {cohort_class.title}",
+            title=title if room else cohort_class.title[:200],
             description=cohort_class.description,
             location_id=cohort_class.location_id,
             location=cohort_class.location,
@@ -731,6 +808,7 @@ class CourseCohortService:
             payload=payload,
             organization_id=organization_id,
             created_by=created_by,
+            commit=False,
         )
         if error or program is None:
             raise ValueError(error or "Could not build the training pipeline")
@@ -838,7 +916,7 @@ class CourseCohortService:
         if not cohort_class:
             raise ValueError("Class not found")
         if cohort_class.status == CohortClassStatus.CANCELLED:
-            raise ValueError("This class is cancelled — restore it before moving it")
+            raise ValueError("This class is cancelled, so it cannot be moved")
         await self._refuse_private_events([cohort_class])
 
         if data.instructor_id:
@@ -853,9 +931,30 @@ class CourseCohortService:
         cohort_class.scheduled_start = data.scheduled_start
         cohort_class.scheduled_end = data.scheduled_end
         if data.instructor_id:
+            instructor = await self.db.scalar(
+                select(User).where(
+                    User.id == str(data.instructor_id),
+                    User.organization_id == str(organization_id),
+                )
+            )
             cohort_class.instructor_id = str(data.instructor_id)
-        if data.location_id:
+            cohort_class.instructor = instructor.display_name if instructor else None
+            if cohort_class.training_session_id:
+                # Attendance is credited from the session, so its records name
+                # whoever the session names.
+                session = await self.db.scalar(
+                    select(TrainingSession).where(
+                        TrainingSession.id == cohort_class.training_session_id,
+                        TrainingSession.organization_id == str(organization_id),
+                    )
+                )
+                if session is not None:
+                    session.instructor_id = cohort_class.instructor_id
+                    session.instructor = cohort_class.instructor
+        if data.location_id and str(data.location_id) != str(cohort_class.location_id):
             cohort_class.location_id = str(data.location_id)
+            # Typed for the old room.
+            cohort_class.location = None
 
         await self._sync_event(cohort_class, organization_id, actor_id)
         await self.db.commit()
@@ -913,15 +1012,21 @@ class CourseCohortService:
         )
         if not cohort_class:
             raise ValueError("Class not found")
+        if cohort_class.status == CohortClassStatus.CANCELLED:
+            raise ValueError("This class is already cancelled")
         await self._refuse_private_events([cohort_class])
+        events = await self._class_events([cohort_class], organization_id)
 
         cohort_class.status = CohortClassStatus.CANCELLED
         cohort_class.cancellation_reason = reason
 
-        if cohort_class.event_id:
-            event_service = EventService(self.db)
-            await event_service.cancel_event(
-                event_id=cohort_class.event_id,
+        # An event somebody already cancelled from the calendar is in the
+        # state this asks for; cancel_event would refuse it.
+        for event in events.values():
+            if event.is_cancelled:
+                continue
+            await EventService(self.db).cancel_event(
+                event_id=event.id,
                 organization_id=organization_id,
                 reason=reason,
                 send_notifications=False,
@@ -1305,20 +1410,13 @@ class CourseCohortService:
         data: CohortMemberAdd,
         organization_id: UUID | str,
         actor_id: UUID | str,
-    ) -> Tuple[int, List[str]]:
+    ) -> Tuple[List[str], List[str]]:
         """Add members to the roster, enrol them, and invite them to classes."""
         cohort = await self.get_cohort(cohort_id, organization_id)
         if not cohort:
             raise ValueError("Cohort not found")
 
-        before_result = await self.db.execute(
-            select(func.count(CourseCohortMember.id)).where(
-                CourseCohortMember.cohort_id == str(cohort_id)
-            )
-        )
-        before = before_result.scalar() or 0
-
-        warnings = await self._add_members(
+        added, warnings = await self._add_members(
             cohort=cohort,
             user_ids=list(data.user_ids),
             organization_id=organization_id,
@@ -1328,13 +1426,8 @@ class CourseCohortService:
             future_only=True,
         )
         await self.db.commit()
-
-        after_result = await self.db.execute(
-            select(func.count(CourseCohortMember.id)).where(
-                CourseCohortMember.cohort_id == str(cohort_id)
-            )
-        )
-        return (after_result.scalar() or 0) - before, warnings
+        await self._announce_enrollments(organization_id)
+        return added, warnings
 
     async def _add_members(
         self,
@@ -1345,8 +1438,12 @@ class CourseCohortService:
         enroll_in_program: bool,
         invite_to_events: bool,
         future_only: bool,
-    ) -> List[str]:
+    ) -> Tuple[List[str], List[str]]:
         """Roster addition shared by generation and later add-member calls.
+
+        Returns the ids put on the roster and any warnings. A member withdrawn
+        earlier is put back on it, on their old row; what they missed while
+        away is then theirs to make up, like any other late joiner's.
 
         A member who cannot be enrolled (unmet prerequisite, for example) is
         still added to the roster and reported as a warning — the officer knows
@@ -1356,7 +1453,7 @@ class CourseCohortService:
         the enroll picker and bulk enrollment.
         """
         if not user_ids:
-            return []
+            return [], []
 
         warnings: List[str] = []
 
@@ -1369,11 +1466,12 @@ class CourseCohortService:
         valid_users = {u.id: u for u in user_result.scalars().all()}
 
         existing_result = await self.db.execute(
-            select(CourseCohortMember.user_id).where(
-                CourseCohortMember.cohort_id == cohort.id
-            )
+            select(CourseCohortMember).where(CourseCohortMember.cohort_id == cohort.id)
         )
-        existing = set(existing_result.scalars().all())
+        rows = {str(m.user_id): m for m in existing_result.scalars().all()}
+        existing = {
+            uid for uid, m in rows.items() if m.status != CohortMemberStatus.WITHDRAWN
+        }
 
         missing_prereqs: Dict[str, List[str]] = {}
         if enroll_in_program and cohort.program_id:
@@ -1384,7 +1482,7 @@ class CourseCohortService:
             )
 
         added: List[str] = []
-        for user_id in user_ids:
+        for user_id in dict.fromkeys(user_ids):
             key = str(user_id)
             if key not in valid_users:
                 warnings.append("A selected member is not in this organization.")
@@ -1395,7 +1493,10 @@ class CourseCohortService:
             # organization, a former one is skipped with a warning rather than
             # failing the whole generation.
             if not valid_users[key].is_active:
-                warnings.append("A selected member is no longer a current member.")
+                warnings.append(
+                    f"{valid_users[key].display_name} is no longer a current member, "
+                    "so they were not added."
+                )
                 continue
 
             enrollment_id: Optional[str] = None
@@ -1408,8 +1509,17 @@ class CourseCohortService:
                     missing_prerequisites=missing_prereqs.get(key),
                 )
                 if enroll_error:
-                    name = valid_users[key].username or key
-                    warnings.append(f"{name}: {enroll_error}")
+                    warnings.append(f"{valid_users[key].display_name}: {enroll_error}")
+
+            withdrawn = rows.get(key)
+            if withdrawn is not None:
+                withdrawn.status = CohortMemberStatus.ACTIVE
+                withdrawn.withdrawn_at = None
+                withdrawn.added_at = datetime.now(timezone.utc)
+                withdrawn.added_by = str(actor_id)
+                withdrawn.enrollment_id = enrollment_id or withdrawn.enrollment_id
+                added.append(key)
+                continue
 
             self.db.add(
                 CourseCohortMember(
@@ -1448,7 +1558,7 @@ class CourseCohortService:
                 organization_id=organization_id,
             )
 
-        return warnings
+        return added, warnings
 
     async def _missing_prerequisites(
         self,
@@ -1483,9 +1593,10 @@ class CourseCohortService:
     ) -> Tuple[Optional[str], Optional[str]]:
         """Enrol one member, reusing the existing enrollment rules.
 
-        An existing active enrollment is reused rather than duplicated, so a
-        member added to a second cohort of the same course keeps one progress
-        record. Otherwise a member with ``missing_prerequisites`` is not
+        An open enrollment (active or on hold) is reused rather than
+        duplicated, so a member added to a second cohort of the same course
+        keeps one progress record. A closed one is history: attendance does not
+        advance it, so the member is enrolled again. Otherwise a member with ``missing_prerequisites`` is not
         enrolled, and the names come back as the reason.
         """
         from app.services.training_program_service import TrainingProgramService
@@ -1494,11 +1605,21 @@ class CourseCohortService:
             select(ProgramEnrollment).where(
                 ProgramEnrollment.user_id == str(user_id),
                 ProgramEnrollment.program_id == str(program_id),
+                ProgramEnrollment.organization_id == str(organization_id),
+                ProgramEnrollment.status.in_(
+                    [EnrollmentStatus.ACTIVE, EnrollmentStatus.ON_HOLD]
+                ),
             )
         )
-        found = existing.scalars().first()
-        if found:
-            return found.id, None
+        open_enrollments = list(existing.scalars().all())
+        for found in open_enrollments:
+            if found.status == EnrollmentStatus.ACTIVE:
+                return found.id, None
+        if open_enrollments:
+            return open_enrollments[0].id, (
+                "their enrollment in the pipeline is on hold, so attendance does "
+                "not count toward it until it is resumed"
+            )
 
         if missing_prerequisites:
             return None, (
@@ -1508,20 +1629,34 @@ class CourseCohortService:
 
         service = TrainingProgramService(self.db)
         try:
-            enrollment, error = await service.enroll_member(
-                enrollment_data=ProgramEnrollmentCreate(
-                    user_id=user_id, program_id=UUID(str(program_id))
-                ),
-                organization_id=organization_id,
-                enrolled_by=actor_id,
-            )
+            # Its own savepoint: one member the database refuses must not
+            # poison the transaction the rest of the cohort is written in.
+            async with self.db.begin_nested():
+                enrollment, error = await service.enroll_member(
+                    enrollment_data=ProgramEnrollmentCreate(
+                        user_id=user_id, program_id=UUID(str(program_id))
+                    ),
+                    organization_id=organization_id,
+                    enrolled_by=actor_id,
+                    commit=False,
+                )
         except Exception as exc:  # noqa: BLE001 - reported, never fatal
             logger.warning(f"Cohort enrollment failed for {user_id}: {exc}")
             return None, "could not be enrolled in the pipeline"
 
         if error or enrollment is None:
             return None, error or "could not be enrolled in the pipeline"
+        self._new_enrollment_ids.append(str(enrollment.id))
         return enrollment.id, None
+
+    async def _announce_enrollments(self, organization_id: UUID | str) -> None:
+        """Tell the members enrolled here, once the cohort is saved."""
+        from app.services.training_program_service import TrainingProgramService
+
+        enrolled, self._new_enrollment_ids = self._new_enrollment_ids, []
+        service = TrainingProgramService(self.db)
+        for enrollment_id in enrolled:
+            await service.announce_enrollment(enrollment_id, organization_id)
 
     async def _invite_roster_to_class_events(
         self,
@@ -1557,8 +1692,6 @@ class CourseCohortService:
         that method commits per call, and generation must stay in one
         transaction. Existing RSVPs are left alone, keeping this idempotent.
         """
-        from app.models.event import RSVPStatus
-
         event_ids = [c.event_id for c in cohort_classes if c.event_id]
         if not event_ids or not user_ids:
             return
@@ -1869,10 +2002,7 @@ class CourseCohortService:
         )
         tz = await resolve_scheduling_timezone(self.db, organization_id)
         class_date = local_date(cohort_class.scheduled_start, tz)
-        hours = cohort_class.credit_hours
-        if hours is None:
-            duration = cohort_class.scheduled_end - cohort_class.scheduled_start
-            hours = round(duration.total_seconds() / 3600, 2)
+        hours = self._class_credit_hours(cohort_class, course)
 
         record = TrainingRecord(
             organization_id=str(organization_id),
@@ -1886,6 +2016,11 @@ class CourseCohortService:
                 else TrainingType.CONTINUING_EDUCATION
             ),
             completion_date=class_date,
+            expiration_date=(
+                add_months(class_date, course.expiration_months)
+                if course and course.expiration_months
+                else None
+            ),
             hours_completed=hours,
             credit_hours=hours,
             status=TrainingStatus.COMPLETED,
@@ -2128,14 +2263,44 @@ class CourseCohortService:
         limit: int = 100,
     ) -> List[Dict[str, Any]]:
         """Cohort list view, with the counts the list page needs."""
-        query = select(CourseCohort, TrainingCourse.name).outerjoin(
-            TrainingCourse, CourseCohort.course_id == TrainingCourse.id
+        query = (
+            select(CourseCohort, TrainingCourse.name, TrainingProgram.name)
+            .outerjoin(
+                TrainingCourse,
+                (CourseCohort.course_id == TrainingCourse.id)
+                & (TrainingCourse.organization_id == str(organization_id)),
+            )
+            .outerjoin(
+                TrainingProgram,
+                (CourseCohort.program_id == TrainingProgram.id)
+                & (TrainingProgram.organization_id == str(organization_id)),
+            )
         )
         query = query.where(CourseCohort.organization_id == str(organization_id))
         if course_id:
             query = query.where(CourseCohort.course_id == str(course_id))
         if status:
-            query = query.where(CourseCohort.status == CohortStatus(status))
+            held = (
+                select(
+                    CourseCohortClass.cohort_id,
+                    func.min(CourseCohortClass.scheduled_start).label("first_start"),
+                    func.max(CourseCohortClass.scheduled_end).label("last_end"),
+                )
+                .where(
+                    CourseCohortClass.organization_id == str(organization_id),
+                    CourseCohortClass.status != CohortClassStatus.CANCELLED,
+                )
+                .group_by(CourseCohortClass.cohort_id)
+                .subquery()
+            )
+            query = query.outerjoin(held, held.c.cohort_id == CourseCohort.id).where(
+                _shown_cohort_status_clause(
+                    CohortStatus(status),
+                    held.c.first_start,
+                    held.c.last_end,
+                    datetime.now(timezone.utc),
+                )
+            )
 
         result = await self.db.execute(
             query.order_by(CourseCohort.start_date.desc()).offset(skip).limit(limit)
@@ -2143,9 +2308,16 @@ class CourseCohortService:
         rows = result.all()
         tz = await resolve_scheduling_timezone(self.db, organization_id)
         cohorts: List[Dict[str, Any]] = []
-        for cohort, course_name in rows:
+        for cohort, course_name, program_name in rows:
             counts = await self._cohort_counts(cohort.id, organization_id, tz=tz)
-            cohorts.append({"cohort": cohort, "course_name": course_name, **counts})
+            cohorts.append(
+                {
+                    "cohort": cohort,
+                    "course_name": course_name,
+                    "program_name": program_name,
+                    **counts,
+                }
+            )
         return cohorts
 
     async def _cohort_counts(
@@ -2156,7 +2328,8 @@ class CourseCohortService:
         tz: ZoneInfo,
         include_member_count: bool = True,
     ) -> Dict[str, Any]:
-        """Class/member counts and the cohort's last class date.
+        """Class/member counts, when the cohort's classes begin and end, and
+        its last class date. A cancelled class is none of them: it is not held.
 
         The last class date is its day on the department's calendar: an
         evening class's UTC start is already the next day.
@@ -2165,12 +2338,15 @@ class CourseCohortService:
             select(
                 func.count(CourseCohortClass.id),
                 func.max(CourseCohortClass.scheduled_start),
+                func.min(CourseCohortClass.scheduled_start),
+                func.max(CourseCohortClass.scheduled_end),
             ).where(
                 CourseCohortClass.cohort_id == cohort_id,
                 CourseCohortClass.organization_id == str(organization_id),
+                CourseCohortClass.status != CohortClassStatus.CANCELLED,
             )
         )
-        class_count, last_start = class_result.one()
+        class_count, last_start, first_start, last_end = class_result.one()
 
         member_count = 0
         if include_member_count:
@@ -2186,6 +2362,40 @@ class CourseCohortService:
             "class_count": class_count or 0,
             "member_count": member_count,
             "end_date": local_date(last_start, tz) if last_start else None,
+            "first_start": first_start,
+            "last_end": last_end,
+        }
+
+    async def class_course_name(
+        self, cohort_class: CourseCohortClass, organization_id: UUID | str
+    ) -> Optional[str]:
+        if not cohort_class.class_course_id:
+            return None
+        course = await self._get_course(cohort_class.class_course_id, organization_id)
+        return course.name if course else None
+
+    async def cohort_summary(
+        self, cohort: CourseCohort, organization_id: UUID | str
+    ) -> Dict[str, Any]:
+        """The names and counts the cohort's response carries beside its row."""
+        course = await self._get_course(str(cohort.course_id), organization_id)
+        program_name = None
+        if cohort.program_id:
+            program_name = await self.db.scalar(
+                select(TrainingProgram.name).where(
+                    TrainingProgram.id == cohort.program_id,
+                    TrainingProgram.organization_id == str(organization_id),
+                )
+            )
+        counts = await self._cohort_counts(
+            cohort.id,
+            organization_id,
+            tz=await resolve_scheduling_timezone(self.db, organization_id),
+        )
+        return {
+            "course_name": course.name if course else None,
+            "program_name": program_name,
+            **counts,
         }
 
     async def get_cohort_detail(
@@ -2232,7 +2442,7 @@ class CourseCohortService:
             rsvp_result = await self.db.execute(
                 select(
                     EventRSVP.event_id,
-                    func.count(EventRSVP.id),
+                    func.sum(case((EventRSVP.status == RSVPStatus.GOING, 1), else_=0)),
                     func.sum(case((EventRSVP.checked_in.is_(True), 1), else_=0)),
                 )
                 .where(
@@ -2320,9 +2530,18 @@ class CourseCohortService:
     ) -> List[Dict[str, Any]]:
         """Cohorts a member is on the roster for — their 'my classes' view."""
         result = await self.db.execute(
-            select(CourseCohort, TrainingCourse.name)
+            select(CourseCohort, TrainingCourse.name, TrainingProgram.name)
             .join(CourseCohortMember, CourseCohortMember.cohort_id == CourseCohort.id)
-            .outerjoin(TrainingCourse, CourseCohort.course_id == TrainingCourse.id)
+            .outerjoin(
+                TrainingCourse,
+                (CourseCohort.course_id == TrainingCourse.id)
+                & (TrainingCourse.organization_id == str(organization_id)),
+            )
+            .outerjoin(
+                TrainingProgram,
+                (CourseCohort.program_id == TrainingProgram.id)
+                & (TrainingProgram.organization_id == str(organization_id)),
+            )
             .where(
                 CourseCohortMember.user_id == str(user_id),
                 CourseCohortMember.status == CohortMemberStatus.ACTIVE,
@@ -2332,11 +2551,18 @@ class CourseCohortService:
         )
         cohorts = []
         tz = await resolve_scheduling_timezone(self.db, organization_id)
-        for cohort, course_name in result.all():
+        for cohort, course_name, program_name in result.all():
             counts = await self._cohort_counts(
                 cohort.id, organization_id, tz=tz, include_member_count=False
             )
-            cohorts.append({"cohort": cohort, "course_name": course_name, **counts})
+            cohorts.append(
+                {
+                    "cohort": cohort,
+                    "course_name": course_name,
+                    "program_name": program_name,
+                    **counts,
+                }
+            )
         return cohorts
 
     async def is_roster_member(

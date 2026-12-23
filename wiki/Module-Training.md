@@ -2152,7 +2152,7 @@ The write paths behind them refuse a **newly chosen** former member with a 400
 instructor qualification create, `POST /shift-completion/batch` with no
 linked shift, and the lead instructor on training-event create/edit and
 `POST /training/sessions` / `/recurring`. Cohort generation skips a former
-member with the warning "A selected member is no longer a current member."
+member with the warning that names them ("Pat Smith is no longer a current member, so they were not added.")
 A batch linked to a scheduled shift and cohorts generated from class templates
 are not checked, because a member who worked the shift or was named on the
 template may have left since.

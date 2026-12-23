@@ -188,8 +188,11 @@ def prorated_target(
         return required, False
     if proration == "fixed_percent":
         percent = int(requirement.get("proration_percent") or 100)
-        return max(1, -(-required * percent // 100)), percent < 100
+        target = max(1, -(-required * percent // 100))
+        return target, target < required
     total = (period_end - period_start).days + 1
     remaining = (period_end - joined).days + 1
     # Integer ceiling: a float division can land a hair above a whole number.
-    return max(1, -(-required * remaining // total)), True
+    target = max(1, -(-required * remaining // total))
+    # Rounded up to the full count, nothing was reduced.
+    return target, target < required

@@ -69,6 +69,39 @@ def _to_response(
     )
 
 
+async def _audit_syllabus_change(
+    db: AsyncSession,
+    current_user: User,
+    course_id: UUID,
+    action: str,
+    **details: str,
+) -> None:
+    await log_audit_event(
+        db=db,
+        event_type="course_syllabus_updated",
+        event_category="training",
+        severity="info",
+        event_data={"course_id": str(course_id), "action": action, **details},
+        user_id=str(current_user.id),
+        username=current_user.username,
+    )
+
+
+async def _one_with_course(
+    service: CourseSyllabusService,
+    course_id: UUID,
+    class_id: UUID | str,
+    current_user: User,
+) -> CourseClassResponse:
+    """One class as the list returns it, with its catalog course's name and
+    whether that course is archived: the builder replaces its row with this."""
+    rows = await service.list_classes(course_id, current_user.organization_id)
+    for course_class, class_course in rows:
+        if str(course_class.id) == str(class_id):
+            return _to_response(course_class, class_course)
+    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Class not found")
+
+
 @router.get("/{course_id}/classes", response_model=List[CourseClassResponse])
 async def list_course_classes(
     course_id: UUID,
@@ -141,7 +174,7 @@ async def add_course_class(
         user_id=str(current_user.id),
         username=current_user.username,
     )
-    return _to_response(course_class)
+    return await _one_with_course(service, course_id, course_class.id, current_user)
 
 
 @router.patch("/{course_id}/classes/{class_id}", response_model=CourseClassResponse)
@@ -160,21 +193,26 @@ async def update_course_class(
     """
     service = CourseSyllabusService(db)
     try:
-        course_class = await service.update_class(
+        await service.update_class(
             class_id=class_id,
             data=data,
             organization_id=current_user.organization_id,
+            course_id=course_id,
         )
     except ValueError as e:
         raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(e)
+            status_code=(
+                status.HTTP_404_NOT_FOUND
+                if str(e) == "Class not found"
+                else status.HTTP_400_BAD_REQUEST
+            ),
+            detail=safe_error_detail(e),
         )
 
-    if str(course_class.course_id) != str(course_id):
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Class not found"
-        )
-    return _to_response(course_class)
+    await _audit_syllabus_change(
+        db, current_user, course_id, "class_updated", class_id=str(class_id)
+    )
+    return await _one_with_course(service, course_id, class_id, current_user)
 
 
 @router.delete(
@@ -197,7 +235,9 @@ async def delete_course_class(
     """
     service = CourseSyllabusService(db)
     try:
-        await service.delete_class(class_id, current_user.organization_id)
+        await service.delete_class(
+            class_id, current_user.organization_id, expected_course_id=course_id
+        )
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail=safe_error_detail(e)
@@ -231,7 +271,7 @@ async def reorder_course_classes(
     """
     service = CourseSyllabusService(db)
     try:
-        rows = await service.reorder_classes(
+        await service.reorder_classes(
             course_id=course_id,
             class_ids=data.class_ids,
             organization_id=current_user.organization_id,
@@ -240,7 +280,9 @@ async def reorder_course_classes(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(e)
         )
-    return [_to_response(c) for c in rows]
+    await _audit_syllabus_change(db, current_user, course_id, "classes_reordered")
+    rows = await service.list_classes(course_id, current_user.organization_id)
+    return [_to_response(c, lc) for c, lc in rows]
 
 
 @router.post("/{course_id}/classes/autofill", response_model=List[CourseClassResponse])
@@ -261,7 +303,7 @@ async def autofill_course_class_offsets(
     """
     service = CourseSyllabusService(db)
     try:
-        rows = await service.autofill_offsets(
+        await service.autofill_offsets(
             course_id=course_id,
             data=data,
             organization_id=current_user.organization_id,
@@ -270,4 +312,8 @@ async def autofill_course_class_offsets(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(e)
         )
-    return [_to_response(c) for c in rows]
+    await _audit_syllabus_change(
+        db, current_user, course_id, "dates_filled_from_pattern"
+    )
+    rows = await service.list_classes(course_id, current_user.organization_id)
+    return [_to_response(c, lc) for c, lc in rows]

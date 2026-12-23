@@ -55,15 +55,20 @@ class CourseSyllabusService:
         return training_course
 
     async def _get_class(
-        self, class_id: UUID, organization_id: UUID | str
+        self,
+        class_id: UUID,
+        organization_id: UUID | str,
+        course_id: Optional[UUID] = None,
     ) -> Optional[CourseClass]:
-        """Fetch a syllabus row, always scoped to the caller's organization."""
-        result = await self.db.execute(
-            select(CourseClass).where(
-                CourseClass.id == str(class_id),
-                CourseClass.organization_id == str(organization_id),
-            )
-        )
+        """Fetch a syllabus row, always scoped to the caller's organization,
+        and to one course when the caller names it."""
+        conditions = [
+            CourseClass.id == str(class_id),
+            CourseClass.organization_id == str(organization_id),
+        ]
+        if course_id is not None:
+            conditions.append(CourseClass.course_id == str(course_id))
+        result = await self.db.execute(select(CourseClass).where(*conditions))
         course_class: Optional[CourseClass] = result.scalar_one_or_none()
         return course_class
 
@@ -141,8 +146,8 @@ class CourseSyllabusService:
     ) -> CourseClass:
         """Append (or insert) a class on the syllabus.
 
-        Defaults title, credit hours, and duration from the linked catalog
-        course so the officer only fills in what differs.
+        Defaults the title and credit hours from the linked catalog course,
+        so the officer only fills in what differs.
         """
         course = await self._get_course(course_id, organization_id)
         if not course:
@@ -241,10 +246,14 @@ class CourseSyllabusService:
         await self.db.flush()
 
     async def update_class(
-        self, class_id: UUID, data: CourseClassUpdate, organization_id: UUID | str
+        self,
+        class_id: UUID,
+        data: CourseClassUpdate,
+        organization_id: UUID | str,
+        course_id: Optional[UUID] = None,
     ) -> CourseClass:
         """Patch a syllabus row."""
-        course_class = await self._get_class(class_id, organization_id)
+        course_class = await self._get_class(class_id, organization_id, course_id)
         if not course_class:
             raise ValueError("Class not found")
 
@@ -275,13 +284,20 @@ class CourseSyllabusService:
         await self.db.refresh(course_class)
         return course_class
 
-    async def delete_class(self, class_id: UUID, organization_id: UUID | str) -> None:
+    async def delete_class(
+        self,
+        class_id: UUID,
+        organization_id: UUID | str,
+        expected_course_id: Optional[UUID] = None,
+    ) -> None:
         """Remove a syllabus row and close the gap in the ordering.
 
         Already-generated cohorts are unaffected: their ``course_class_id``
         is SET NULL, so the cohort keeps its own record of the class.
         """
-        course_class = await self._get_class(class_id, organization_id)
+        course_class = await self._get_class(
+            class_id, organization_id, expected_course_id
+        )
         if not course_class:
             raise ValueError("Class not found")
 

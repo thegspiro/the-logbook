@@ -442,7 +442,7 @@ export const QualificationsSection: React.FC<QualificationsSectionProps> = ({
                       type="text"
                       className="form-input"
                       maxLength={2000}
-                      placeholder="e.g. State licence number, reciprocity"
+                      placeholder="e.g. State license number, reciprocity"
                       value={draft.notes}
                       onChange={(e) => setDraft({ ...draft, notes: e.target.value })}
                     />

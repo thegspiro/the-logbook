@@ -31,7 +31,7 @@ import type { EventFormModel } from '../event-form/useEventFormModel';
 import { MONTHS, ORDINALS, RECURRENCE_PATTERNS, WEEKDAYS } from '../event-form/eventFormConstants';
 import { linkedAttendanceLabel } from '../../hooks/useRetiredAttendanceRequirements';
 import type { TrainingDetailsForm } from './trainingDetailsModel';
-import { creditHoursFromCourse, effectiveCreditHours } from './trainingDetailsModel';
+import { creditHoursFromCourse, effectiveCreditHours, monthsLabel } from './trainingDetailsModel';
 
 /** On a series edit: the occurrence being edited and its series' first, as ISO instants. */
 export interface SeriesOccurrence {
@@ -248,9 +248,9 @@ export const TrainingReviewStep: React.FC<TrainingReviewStepProps> = ({
   };
 
   const expiryLabel = (value: TrainingDetailsForm): string => {
-    if (value.expiration_months.trim()) return `${value.expiration_months.trim()} months`;
+    if (value.expiration_months.trim()) return monthsLabel(value.expiration_months.trim());
     const fromCourse = courseOf(value)?.expiration_months;
-    return fromCourse ? `${fromCourse} months (from the course)` : '—';
+    return fromCourse ? `${monthsLabel(fromCourse)} (from the course)` : '—';
   };
 
   const creditLabel = (value: TrainingDetailsForm, hours = effectiveCreditHours(value, durationHours)): string => {
