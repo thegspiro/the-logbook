@@ -4,18 +4,7 @@
  */
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import toast from 'react-hot-toast';
-import {
-  RefreshCw,
-  Search,
-  Plus,
-  Package,
-  Truck,
-  CheckCircle,
-  Clock,
-  XCircle,
-  AlertTriangle,
-  DollarSign,
-} from 'lucide-react';
+import { RefreshCw, Search, Plus, Package, Truck, CheckCircle, Clock, XCircle, AlertTriangle } from 'lucide-react';
 import { inventoryService } from '../../../services/api';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { useTimezone } from '../../../hooks/useTimezone';
@@ -1088,7 +1077,6 @@ export const ReorderRequestsPage: React.FC = () => {
           </div>
           <div className="card-secondary p-3 text-center">
             <p className="text-theme-text-primary text-2xl font-bold">
-              <DollarSign className="-mt-0.5 inline h-4 w-4" />
               {stats.totalEstCost > 0 ? formatCurrency(stats.totalEstCost) : '—'}
             </p>
             <p className="text-theme-text-muted text-xs">Est. Outstanding</p>

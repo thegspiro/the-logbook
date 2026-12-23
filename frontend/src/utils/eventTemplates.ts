@@ -56,6 +56,13 @@ export function templateToInitialData(template: EventTemplate, tz: string): Part
     // The lead its volunteers arrive by. The form sends it only for a type
     // that can open a signup sheet.
     volunteer_setup_minutes: template.default_volunteer_setup_minutes || undefined,
+    // A restricted template's meeting (owner decision 2026-12-19). Positions
+    // only: members added or left out belong to one date. The form sends only
+    // positions the department still has.
+    is_restricted: Boolean(template.is_restricted),
+    audience_position_ids: template.is_restricted ? [...(template.audience_position_ids ?? [])] : [],
+    attendance_mode: template.attendance_mode || 'in_person',
+    virtual_meeting_url: template.virtual_meeting_url || undefined,
   };
 }
 
