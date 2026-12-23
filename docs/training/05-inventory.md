@@ -316,6 +316,10 @@ purchase and warranty details, and notes.
 
 ![The Add Item form for a Structural PPE item: Serial # and Inspection Interval (days) marked required by the category, and the line under Tracking Type describing Individual tracking](./images/05-05-item-form-modal.png)
 
+When you change the count of a pool item, the form checks that nobody issued or
+received any while it was open. If they did, it says how many there are now and
+saves nothing. Open the item again to change the count.
+
 The form shows what the category requires:
 
 - If the category requires serial numbers, **Serial #** is marked required.
@@ -1610,8 +1614,9 @@ Needs the **Manage gear, uniforms and equipment** permission.
 
 1. Go to the item list.
 2. Select **Add Several**.
-3. Paste or type one item per line. A name alone is enough. Add `| quantity |
-unit` after it to set those too.
+3. Paste or type one item per line. A **Counted** line needs how many are on
+   hand after the name, as in `Gauze Pads | 24`, and can have a unit after
+   that. A **Serialized** line is one unit, so it takes a name alone.
 4. Choose a **category** and a **tracking** type for the whole list. They apply
    to every line, so paste one kind of thing at a time. **Counted** suits
    anything a checklist counts: a bracket holds four gauze, not gauze #7.

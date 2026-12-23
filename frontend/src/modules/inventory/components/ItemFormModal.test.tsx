@@ -2,7 +2,7 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render as rtlRender, screen, waitFor, within, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { InventoryCategory, InventoryItem, InventoryVendor } from '../types';
+import type { InventoryCategory, InventoryItem, InventoryVendor, StorageAreaResponse } from '../types';
 
 const mockCreateItem = vi.fn();
 const mockUpdateItem = vi.fn();
@@ -41,9 +41,8 @@ import { ConfirmProvider } from '../../../contexts/ConfirmContext';
 // needs the app shell's ConfirmProvider.
 const render = (ui: React.ReactElement) => rtlRender(ui, { wrapper: ConfirmProvider });
 
-// The Condition control renders only for item types whose ITEM_TYPE_FIELDS
-// include `inspection_interval_days` — ppe alone — so these tests need a PPE
-// category selected for the dropdown to exist at all.
+// PPE carries every maintenance field, so the Condition control shows for it
+// however the item is tracked.
 const ppeCategory: InventoryCategory = {
   id: 'cat-ppe',
   organization_id: 'org-1',
@@ -542,18 +541,52 @@ describe('ItemFormModal', () => {
       await user.click(screen.getByRole('switch', { name: /Generate Sizes & Styles/i }));
     };
 
-    it('sends the chosen tracking type with the variants', async () => {
-      // SizeVariantCreate defaults tracking_type to pool; the select stayed on
-      // screen but its choice never left the browser.
+    it('offers no tracking type for variants, which are always counted', async () => {
+      // The server makes every variant a pool item whatever is sent, so
+      // "Individual" chosen here was never what was created.
       const user = userEvent.setup();
       await openGenerator(user);
 
-      await user.selectOptions(screen.getByRole('combobox', { name: 'Tracking Type' }), 'individual');
+      expect(screen.queryByRole('combobox', { name: 'Tracking Type' })).not.toBeInTheDocument();
+      expect(screen.getByText(/Each one is a pool item/)).toBeInTheDocument();
       await user.click(screen.getByRole('button', { name: 'M' }));
       await user.click(screen.getByRole('button', { name: /Create 1 Item/ }));
 
       await waitFor(() => expect(mockCreateSizeVariants).toHaveBeenCalledTimes(1));
-      expect(mockCreateSizeVariants.mock.calls[0]?.[0]).toMatchObject({ sizes: ['m'], tracking_type: 'individual' });
+      expect(mockCreateSizeVariants.mock.calls[0]?.[0]).toMatchObject({ sizes: ['m'], tracking_type: 'pool' });
+    });
+
+    it('says which variants were already in inventory', async () => {
+      mockCreateSizeVariants.mockResolvedValue({ created_count: 1, skipped_count: 2, items: [] });
+      const user = userEvent.setup();
+      await openGenerator(user);
+      await user.click(screen.getByRole('button', { name: 'M' }));
+      await user.click(screen.getByRole('button', { name: /Create 1 Item/ }));
+
+      await waitFor(() =>
+        expect(mockToastSuccess).toHaveBeenCalledWith('Created 1 variant item. 2 already in inventory and left alone.')
+      );
+    });
+
+    it('stays open and says so when every variant already exists', async () => {
+      mockCreateSizeVariants.mockResolvedValue({ created_count: 0, skipped_count: 1, items: [] });
+      const user = userEvent.setup();
+      await openGenerator(user);
+      await user.click(screen.getByRole('button', { name: 'M' }));
+      await user.click(screen.getByRole('button', { name: /Create 1 Item/ }));
+
+      expect(await screen.findByText(/Nothing to create/)).toBeInTheDocument();
+      expect(mockToastSuccess).not.toHaveBeenCalled();
+      expect(baseProps.onSaved).not.toHaveBeenCalled();
+    });
+
+    it('counts a color typed twice once, as the server does', async () => {
+      const user = userEvent.setup();
+      await openGenerator(user);
+      await user.type(screen.getByLabelText(/Colors/), 'Navy, navy');
+      await user.click(screen.getByRole('button', { name: 'M' }));
+
+      expect(screen.getByRole('button', { name: /Create 1 Item/ })).toBeInTheDocument();
     });
 
     it('hides the fields variant generation cannot save, and keeps them for one item', async () => {
@@ -574,7 +607,6 @@ describe('ItemFormModal', () => {
       await user.click(screen.getByRole('switch', { name: /Generate Sizes & Styles/i }));
 
       for (const label of unsupported) expect(screen.queryByLabelText(label)).not.toBeInTheDocument();
-      expect(screen.getByRole('combobox', { name: 'Tracking Type' })).toBeInTheDocument();
       expect(screen.getByLabelText('Purchase Price')).toBeInTheDocument();
       expect(screen.getByLabelText('Replacement Cost')).toBeInTheDocument();
     });
@@ -751,6 +783,82 @@ describe('ItemFormModal', () => {
     });
   });
 
+  it('creates a pool item with the quantity box emptied as none on hand', async () => {
+    const user = userEvent.setup();
+    render(<ItemFormModal {...baseProps} isOpen />);
+    await user.type(nameInput(), 'Gloves');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Tracking Type' }), 'pool');
+    await user.clear(screen.getByRole('spinbutton', { name: 'Quantity' }));
+    await user.click(screen.getByRole('button', { name: 'Create' }));
+
+    await waitFor(() => expect(mockCreateItem).toHaveBeenCalledWith(expect.objectContaining({ quantity: 0 })));
+  });
+
+  it('offers and saves manufacturer and model number', async () => {
+    const user = userEvent.setup();
+    render(<ItemFormModal {...ppeProps} isOpen editItem={makeItem({ category_id: 'cat-ppe', manufacturer: 'MSA' })} />);
+
+    const maker = screen.getByRole('textbox', { name: 'Manufacturer' });
+    expect(maker).toHaveValue('MSA');
+    await user.clear(maker);
+    await user.type(screen.getByRole('textbox', { name: 'Model #' }), 'G1');
+    await user.click(screen.getByRole('button', { name: 'Update' }));
+
+    await waitFor(() => expect(mockUpdateItem).toHaveBeenCalledTimes(1));
+    expect(mockUpdateItem.mock.calls[0]?.[1]).toMatchObject({ manufacturer: null, model_number: 'G1' });
+  });
+
+  it('offers the serial number and interval a category requires whatever its type', () => {
+    // A uniform category has neither field of its own; the server refused the
+    // item for a field the form did not show.
+    const uniform = {
+      ...ppeCategory,
+      id: 'cat-uni',
+      item_type: 'uniform' as const,
+      requires_serial_number: true,
+      requires_maintenance: true,
+    };
+    render(
+      <ItemFormModal {...baseProps} categories={[uniform]} isOpen editItem={makeItem({ category_id: 'cat-uni' })} />
+    );
+
+    expect(screen.getByRole('textbox', { name: 'Serial #' })).toBeInTheDocument();
+    expect(screen.getByRole('spinbutton', { name: 'Inspection Interval (days)' })).toBeInTheDocument();
+  });
+
+  it('keeps showing the linked vendor when the vendor list does not load', async () => {
+    mockGetVendors.mockRejectedValue(new Error('Network Error'));
+    const user = userEvent.setup();
+    render(<ItemFormModal {...baseProps} isOpen editItem={makeItem({ vendor_id: 'v-9', vendor_name: 'Galls' })} />);
+    await user.click(screen.getByRole('button', { name: /Financial/ }));
+
+    expect(await screen.findByLabelText('Vendor')).toHaveDisplayValue('Galls');
+  });
+
+  it('lists a shelf whose room comes from the rack it is in', async () => {
+    const area = (id: string, over: Partial<StorageAreaResponse>): StorageAreaResponse =>
+      ({ id, name: id, parent_id: null, location_id: null, ...over }) as StorageAreaResponse;
+    render(
+      <ItemFormModal
+        {...baseProps}
+        locations={[
+          { id: 'room-1', organization_id: 'org-1', name: 'Supply', is_active: true, created_at: '', updated_at: '' },
+        ]}
+        storageAreas={[
+          area('Rack', { location_id: 'room-1' }),
+          area('Shelf', { parent_id: 'Rack' }),
+          area('Other', { location_id: 'room-2' }),
+        ]}
+        isOpen
+        editItem={makeItem({ location_id: 'room-1', storage_area_id: 'Shelf' })}
+      />
+    );
+
+    const select = await screen.findByLabelText('Storage Area');
+    expect(select).toHaveValue('Shelf');
+    expect(within(select).queryByRole('option', { name: /Other/ })).not.toBeInTheDocument();
+  });
+
   it('links a new item to the picked vendor', async () => {
     const user = userEvent.setup();
     mockGetVendors.mockResolvedValue([makeVendor()]);
@@ -870,7 +978,20 @@ describe('ItemFormModal', () => {
       await user.click(screen.getByRole('button', { name: 'Update' }));
 
       await waitFor(() => expect(mockUpdateItem).toHaveBeenCalledTimes(1));
-      expect(mockUpdateItem.mock.calls[0]?.[1]).toMatchObject({ quantity: 7 });
+      expect(mockUpdateItem.mock.calls[0]?.[1]).toMatchObject({ quantity: 7, expected_quantity: 3 });
+    });
+
+    it('leaves out a count nobody changed, which would undo an issue made meanwhile', async () => {
+      const user = userEvent.setup();
+      render(<ItemFormModal {...baseProps} isOpen editItem={makeItem({ tracking_type: 'pool', quantity: 3 })} />);
+
+      await user.type(nameInput(), ' Mk2');
+      await user.click(screen.getByRole('button', { name: 'Update' }));
+
+      await waitFor(() => expect(mockUpdateItem).toHaveBeenCalledTimes(1));
+      const payload = mockUpdateItem.mock.calls[0]?.[1] as Record<string, unknown>;
+      expect(payload.quantity).toBeUndefined();
+      expect(payload.expected_quantity).toBeUndefined();
     });
   });
 
@@ -1058,7 +1179,7 @@ describe('ItemFormModal', () => {
 
       await user.type(nameInput(), 'Dept Polo');
       await user.click(screen.getByRole('switch', { name: /Generate Sizes & Styles/i }));
-      await user.click(screen.getByRole('button', { name: /Create 0 Items/ }));
+      await user.click(screen.getByRole('button', { name: 'Create Items' }));
 
       const sizes = screen.getByRole('group', { name: 'Sizes' });
       expect(sizes).toHaveAccessibleDescription('Select at least one size.');

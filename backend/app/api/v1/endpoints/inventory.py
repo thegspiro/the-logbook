@@ -2326,7 +2326,11 @@ async def update_item(
         severity="info",
         event_data={
             "item_id": str(item_id),
-            "fields_updated": list(update_data.model_dump(exclude_unset=True).keys()),
+            "fields_updated": list(
+                update_data.model_dump(
+                    exclude_unset=True, exclude={"expected_quantity"}
+                ).keys()
+            ),
         },
         user_id=str(current_user.id),
         username=current_user.username,

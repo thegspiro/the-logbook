@@ -118,14 +118,28 @@ const BulkAddItemsModal: React.FC<BulkAddItemsModalProps> = ({ isOpen, onClose, 
       showErrors({ list: `Item ${String(tooLong + 1)}: ${what} characters. Shorten it and add again.` });
       return;
     }
+    // The server refuses a counted line with nothing on hand, and stores a
+    // serialized one as a single record whatever number follows it.
+    const miscounted = parsed.findIndex((line) =>
+      trackingType === 'pool' ? !line.quantity : (line.quantity ?? 1) !== 1
+    );
+    const wrong = parsed[miscounted];
+    if (wrong) {
+      const where = `Item ${String(miscounted + 1)}, ${wrong.name}`;
+      showErrors({
+        list:
+          trackingType === 'pool'
+            ? `${where}: add how many are on hand, such as “${wrong.name} | 24”. Add an item with none on hand by itself, from Add Item.`
+            : `${where}: a serialized item is one record per unit. Remove the quantity and add a line for each unit, or choose Counted.`,
+      });
+      return;
+    }
     setSaving(true);
     try {
       const entries: InventoryItemBulkEntry[] = parsed.map((line) => ({
         name: line.name,
         tracking_type: trackingType,
-        // Pool items must carry a count; an unstated one is zero on hand,
-        // not one, because nothing has been received yet.
-        quantity: line.quantity ?? (trackingType === 'pool' ? 0 : 1),
+        quantity: line.quantity ?? 1,
         // `||` not `??`: an empty select is '' and must not reach the API.
         ...(categoryId || undefined ? { category_id: categoryId } : {}),
         ...(line.unitOfMeasure ? { unit_of_measure: line.unitOfMeasure } : {}),
@@ -231,8 +245,9 @@ const BulkAddItemsModal: React.FC<BulkAddItemsModalProps> = ({ isOpen, onClose, 
           error={errors.list}
           hint={
             <>
-              Add <code className="font-mono">| quantity | unit</code> after a name to set those too. Names already in
-              your inventory are skipped.
+              Counted items need how many are on hand after the name: <code className="font-mono">| quantity</code>,
+              then <code className="font-mono">| unit</code> if you want one. Names already in your inventory are
+              skipped.
             </>
           }
         >
@@ -241,7 +256,9 @@ const BulkAddItemsModal: React.FC<BulkAddItemsModalProps> = ({ isOpen, onClose, 
               {...field}
               className="form-input font-mono text-sm"
               rows={10}
-              placeholder={'Gauze Pads, 4x4 Sterile\nNitrile Gloves, Large\nOropharyngeal Airway Set | 2 | Set'}
+              placeholder={
+                'Gauze Pads, 4x4 Sterile | 24\nNitrile Gloves, Large | 10 | Box\nOropharyngeal Airway Set | 2 | Set'
+              }
               value={text}
               onChange={(e) => {
                 setText(e.target.value);
@@ -283,7 +300,10 @@ const BulkAddItemsModal: React.FC<BulkAddItemsModalProps> = ({ isOpen, onClose, 
                 {...field}
                 className="form-input"
                 value={trackingType}
-                onChange={(e) => setTrackingType(e.target.value === 'individual' ? 'individual' : 'pool')}
+                onChange={(e) => {
+                  setTrackingType(e.target.value === 'individual' ? 'individual' : 'pool');
+                  clearError('list');
+                }}
               >
                 <option value="pool">Counted (consumables, supplies)</option>
                 <option value="individual">Serialized (one record per unit)</option>

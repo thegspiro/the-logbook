@@ -556,6 +556,23 @@ describe('MedicalItemFormModal', () => {
       expect(payload.name).toBe('Gauze pads');
     });
 
+    it('leaves out a count nobody changed, which would undo a draw made meanwhile', async () => {
+      renderWithRouter(
+        <MedicalItemFormModal
+          categories={[category]}
+          categoriesError={null}
+          item={existing}
+          onClose={vi.fn()}
+          onSaved={vi.fn()}
+        />
+      );
+
+      await userEvent.setup().click(screen.getByRole('button', { name: 'Save changes' }));
+
+      expect(mockUpdateItem).toHaveBeenCalledTimes(1);
+      expect(mockUpdateItem.mock.calls[0]?.[1]).not.toHaveProperty('quantity');
+    });
+
     it('still sends a typed count, zero included', async () => {
       renderWithRouter(
         <MedicalItemFormModal
@@ -573,7 +590,10 @@ describe('MedicalItemFormModal', () => {
       await user.type(onHand, '0');
       await user.click(screen.getByRole('button', { name: 'Save changes' }));
 
-      expect(mockUpdateItem).toHaveBeenCalledWith('item-7', expect.objectContaining({ quantity: 0 }));
+      expect(mockUpdateItem).toHaveBeenCalledWith(
+        'item-7',
+        expect.objectContaining({ quantity: 0, expected_quantity: 12 })
+      );
     });
   });
 });

@@ -130,6 +130,7 @@ export const SizePreferencesModal: React.FC<SizePreferencesModalProps> = ({ isOp
         // yet", so a blank, save-ready form. Falling through would read fields
         // off null and land in the load-failure branch, which blocks Save.
         setForm(EMPTY);
+        setBaseline(EMPTY);
         setDetailsPrefilled(false);
         return;
       }
@@ -171,6 +172,11 @@ export const SizePreferencesModal: React.FC<SizePreferencesModalProps> = ({ isOp
   useEffect(() => {
     if (!isOpen) return;
     clearSizeErrors();
+    // The dialog stays mounted between members: a load that fails must not
+    // leave the last member's sizes on screen under this one's name.
+    setForm(EMPTY);
+    setBaseline(EMPTY);
+    setDetailsPrefilled(false);
     void load();
   }, [isOpen, load, clearSizeErrors]);
 
