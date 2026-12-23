@@ -217,6 +217,9 @@ class TestChartShape:
 
         assert _names(by_title["Fire Chief"]) == ["Admin User"]
         assert _names(by_title["Chaplain"]) == ["Rev. J. Alvarez"]
+        # Said on its own as well, so the editor can send it back unchanged.
+        assert by_title["Fire Chief"]["holders"][0]["display_name"] is None
+        assert by_title["Chaplain"]["holders"][0]["display_name"] == "Rev. J. Alvarez"
 
     async def test_a_seat_with_nobody_in_it_reports_no_holder(
         self, db_session: AsyncSession, setup_org_and_admin

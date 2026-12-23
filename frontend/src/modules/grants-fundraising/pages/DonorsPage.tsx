@@ -14,6 +14,7 @@ import { fundraisingService } from '../services/api';
 import type { Donor, DonorType } from '../types';
 import { formatDate } from '../../../utils/dateFormatting';
 import { formatCurrency } from '@/utils/currencyFormatting';
+import { phoneHref } from '@/utils/phoneHref';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { useAuthStore } from '../../../stores/authStore';
 import { FIELD_ERROR_CLASS, FormField } from '../../../components/ux/FormField';
@@ -682,7 +683,7 @@ export const DonorsPage: React.FC = () => {
                         )}
                         {donor.phone && (
                           <a
-                            href={`tel:${donor.phone}`}
+                            href={phoneHref(donor.phone)}
                             className="text-theme-text-secondary hover:bg-theme-surface-hover hover:text-theme-text-primary touch-target-phone rounded p-1 transition-colors"
                             title="Call"
                             aria-label={`Call ${personName(donor) || donor.companyName || 'donor'}`}

@@ -228,7 +228,7 @@ describe('ImportMembers', () => {
 
     await waitFor(() => {
       expect(mockToast).toHaveBeenCalledWith(
-        'Importing without 26 optional column(s): middleName, membershipNumber, username, dateOfBirth and 22 more',
+        'Importing without 26 optional columns: middleName, membershipNumber, username, dateOfBirth and 22 more',
         { icon: '⚠️' }
       );
     });
@@ -544,10 +544,18 @@ describe('ImportMembers', () => {
     await uploadCsv('firstName,lastName,email,certifications,notes\nJohn,Doe,john@example.com,EMT-B,none');
 
     await waitFor(() => {
-      expect(mockToast).toHaveBeenCalledWith('Ignoring 2 unrecognized column(s): certifications, notes', {
+      expect(mockToast).toHaveBeenCalledWith('Ignoring 2 unrecognized columns: certifications, notes', {
         icon: '⚠️',
       });
     });
+  });
+
+  it('counts one ignored column and one refused row as one', async () => {
+    renderWithRouter(<ImportMembers />);
+    await uploadCsv('firstName,lastName,email,notes\nJohn,Doe,not-an-email,none');
+
+    expect(await screen.findByText('1 row will not be imported')).toBeInTheDocument();
+    expect(mockToast).toHaveBeenCalledWith('Ignoring 1 unrecognized column: notes', { icon: '⚠️' });
   });
 
   it('does not call a recognized column unrecognized', async () => {

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import axios from 'axios';
 
+import { LoadFailedNotice } from '../../components/training/LoadFailedNotice';
 import LegalSections from './LegalSections';
 import { PRIVACY_POLICY_SECTIONS, TERMS_OF_SERVICE_SECTIONS } from './legalContent';
 import LegalMarkup from './LegalMarkup';
@@ -38,21 +39,29 @@ const LegalPage: React.FC = () => {
   const location = useLocation();
   const isPrivacy = location.pathname.startsWith('/privacy');
   const [legal, setLegal] = useState<LegalTextResponse | null>(null);
+  // The built-in text is shown only once it is known to be the text in force:
+  // drawn while the request was out, or after it failed, it told a visitor the
+  // department had published wording it had not.
+  const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
+    setStatus('loading');
     axios
       .get<LegalTextResponse>('/api/public/v1/legal')
       .then((res) => {
-        if (!cancelled) setLegal(res.data);
+        if (cancelled) return;
+        setLegal(res.data);
+        setStatus('ready');
       })
       .catch(() => {
-        // Defaults render fine without the endpoint.
+        if (!cancelled) setStatus('failed');
       });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [attempt]);
 
   const orgName = legal?.organizationName || 'the department';
   const customText = isPrivacy ? legal?.privacyPolicy : legal?.termsOfService;
@@ -87,12 +96,29 @@ const LegalPage: React.FC = () => {
         </nav>
 
         <h1 className="text-theme-text-primary mt-6 text-3xl font-extrabold">{title}</h1>
-        {lastUpdated ? <p className="text-theme-text-muted mt-2 text-xs">Last updated: {lastUpdated}</p> : null}
-
-        {customText ? (
-          <LegalMarkup text={customText} className="mt-4" />
+        {status === 'loading' ? (
+          <p className="text-theme-text-secondary mt-4 text-sm" role="status">
+            Loading…
+          </p>
         ) : (
-          <LegalSections sections={isPrivacy ? PRIVACY_POLICY_SECTIONS : TERMS_OF_SERVICE_SECTIONS} orgName={orgName} />
+          <>
+            {status === 'failed' ? (
+              <LoadFailedNotice
+                className="mt-4"
+                message="The department's own text could not be loaded. If it has published one, that text applies instead of the standard text below."
+                onRetry={() => setAttempt((n) => n + 1)}
+              />
+            ) : null}
+            {lastUpdated ? <p className="text-theme-text-muted mt-2 text-xs">Last updated: {lastUpdated}</p> : null}
+            {customText ? (
+              <LegalMarkup text={customText} className="mt-4" />
+            ) : (
+              <LegalSections
+                sections={isPrivacy ? PRIVACY_POLICY_SECTIONS : TERMS_OF_SERVICE_SECTIONS}
+                orgName={orgName}
+              />
+            )}
+          </>
         )}
 
         <footer className="border-theme-surface-border mt-12 border-t pt-4">

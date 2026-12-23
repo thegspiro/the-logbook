@@ -223,6 +223,11 @@ def _get_user_permissions(user: User) -> Set[str]:
     return perms
 
 
+def member_folder_name(user: User) -> str:
+    """What a member's personal folder is called: "Last, First"."""
+    return f"{user.last_name}, {user.first_name}"
+
+
 def _get_user_position_ids(user: User) -> Set[str]:
     """The ids of a user's positions, which a folder's allowed_roles holds.
 
@@ -2578,7 +2583,7 @@ class DocumentsService:
         )
 
         if not member_folder:
-            folder_name = f"{user.last_name}, {user.first_name}"
+            folder_name = member_folder_name(user)
             member_folder = DocumentFolder(
                 organization_id=organization_id,
                 parent_id=members_root.id,

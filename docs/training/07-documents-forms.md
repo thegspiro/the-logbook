@@ -85,7 +85,9 @@ shows:
   folder it searches that folder. At the top level, open a folder (or All
   Documents) first.
 
-Long lists show 1 to _n_ of the total, with **Load more** for the rest.
+Long lists show 1 to _n_ of the total, with **Load more** for the rest. If the
+next page does not load, the documents already listed stay and the button reads
+**Try again**.
 
 **If a folder will not load, you stay in it** _(2026-11-30)_. A dropped
 connection or a server problem shows the reason where the folders would be,
@@ -153,8 +155,14 @@ part of The Logbook that made it files into it. You can still change its
 description and who can open it, but its built-in access always applies too.
 
 A folder card marked **Document managers only** opens only to officers who can
-manage documents. One marked **Specific roles only** opens only to members in
-the positions chosen for it.
+manage documents. One marked **Specific positions only** opens only to members
+in the positions chosen for it. One marked **Needs a permission** opens only to
+members with one of the permissions it asks for, such as an apparatus right for
+the apparatus folders. A folder can carry two of these.
+
+A member's personal folder, and the folder of an apparatus, facility or event,
+takes a new name when that record is renamed _(2026-12-23)_. A folder somebody
+renamed by hand keeps the name they gave it.
 
 ### Creating Folders
 
@@ -211,10 +219,13 @@ settings:
   moved inside itself. If a level of folders cannot be loaded, the list says
   "The folders here could not be loaded." with **Try again** _(2026-11-30;
   before, it read "No folders here.", as if there were nowhere to move it)_.
+  A level with more than 100 folders has **Show more folders** at its foot.
 - **Delete folder…** — asks first, naming what goes with it: the documents in
   it and how many subfolders, with everything inside them. The files are
   deleted too, and it cannot be undone. **Delete folder and contents**
   confirms; **Keep it** backs out.
+
+Closing the window with changes you have not saved asks first _(2026-12-23)_.
 
 ![Manage folder shows the Move list's load failure and a Try again button](./images/07-53-move-folder-load-failed.png)
 

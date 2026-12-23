@@ -452,4 +452,18 @@ describe('LegalDocumentsPage', () => {
       expect(screen.queryByRole('img')).not.toBeInTheDocument();
     });
   });
+
+  it('dates a proposal by when it was proposed, and says when it was changed since', async () => {
+    const edited = { ...draft, updatedAt: '2026-08-25T12:00:00Z' };
+    const base = overview();
+    mockGetOverview.mockResolvedValue({
+      ...base,
+      documents: base.documents.map((doc, index) => (index === 0 ? { ...doc, drafts: [edited], draftsTotal: 1 } : doc)),
+    });
+    renderWithRouter(<LegalDocumentsPage />);
+
+    await screen.findByText('Dana Reyes proposed this');
+    expect(screen.getByText(/^Tuesday, August 18, 2026/)).toBeInTheDocument();
+    expect(screen.getByText(/^Changed on Tuesday, August 25, 2026/)).toBeInTheDocument();
+  });
 });

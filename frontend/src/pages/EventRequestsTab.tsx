@@ -70,6 +70,7 @@ import { positionLabel } from '../modules/scheduling/utils/positionLabels';
 import { asArray, expectArray } from '../utils/asArray';
 import { copyToClipboard } from '../utils/clipboard';
 import { displayNameOf } from '../utils/memberName';
+import { phoneHref } from '../utils/phoneHref';
 import { isActiveAccount } from '../constants/enums';
 import { useAuthStore } from '../stores/authStore';
 import RequestApparatusCrewSection from './event-requests/RequestApparatusCrewSection';
@@ -1687,7 +1688,7 @@ const EventRequestsTab: React.FC<EventRequestsTabProps> = ({ requestId, onReques
                     )}
                     {detail.contact_phone && (
                       <a
-                        href={`tel:${detail.contact_phone}`}
+                        href={phoneHref(detail.contact_phone)}
                         className="flex min-h-11 items-center gap-1 text-blue-700 hover:underline dark:text-blue-400"
                       >
                         <Phone className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />

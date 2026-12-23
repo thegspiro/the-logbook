@@ -171,7 +171,9 @@ describe('ApplicantDocumentsSection', () => {
       mockGetDocuments.mockResolvedValue([{ ...document, document_type: 'background check' }]);
       renderWithRouter(<ApplicantDocumentsSection applicant={onDocumentStage} tz="America/New_York" />);
 
-      expect(await screen.findByRole('button', { name: /Replace the Background Check document/ })).toBeInTheDocument();
+      expect(
+        await screen.findByRole('button', { name: /Upload another Background Check document/ })
+      ).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /Upload the Photo ID document/ })).toBeInTheDocument();
     });
 
@@ -184,7 +186,9 @@ describe('ApplicantDocumentsSection', () => {
 
       await screen.findByRole('link', { name: /Membership Application\.pdf/ });
       expect(screen.getByRole('button', { name: /Upload the Background Check document/ })).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: /Replace the Background Check document/ })).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('button', { name: /Upload another Background Check document/ })
+      ).not.toBeInTheDocument();
     });
 
     it('keeps the single generic control on a stage that names no types', async () => {
@@ -229,5 +233,17 @@ describe('ApplicantDocumentsSection switching applicant', () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(screen.queryByRole('link', { name: /Membership Application\.pdf/ })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Second Applicant\.pdf/ })).toBeInTheDocument();
+  });
+
+  it('says the documents could not be loaded, rather than that there are none', async () => {
+    mockGetDocuments.mockRejectedValueOnce(new Error('down'));
+    const user = userEvent.setup();
+    renderWithRouter(<ApplicantDocumentsSection applicant={applicant} tz="America/New_York" />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Could not load the documents/);
+    expect(screen.queryByText(/No documents yet/)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('link', { name: /Membership Application\.pdf/ })).toBeInTheDocument();
   });
 });

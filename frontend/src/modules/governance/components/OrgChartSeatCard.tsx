@@ -13,6 +13,7 @@ import {
   UserPlus,
 } from 'lucide-react';
 
+import { phoneHref } from '../../../utils/phoneHref';
 import type { OrgChartNode } from '../types/orgChart';
 
 export interface SeatCardHandlers {
@@ -205,7 +206,7 @@ export const OrgChartSeatCard: React.FC<OrgChartSeatCardProps> = ({
           {node.contactPhone ? (
             <a
               className="text-theme-accent-red mobile-touch-target justify-start gap-1.5"
-              href={`tel:${node.contactPhone}`}
+              href={phoneHref(node.contactPhone)}
             >
               <Phone className="h-4 w-4 shrink-0" aria-hidden="true" />
               {node.contactPhone}

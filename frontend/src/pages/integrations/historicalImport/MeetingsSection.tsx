@@ -176,8 +176,8 @@ const MeetingsSection: React.FC<MeetingsSectionProps> = ({ detail }) => {
         <>
           {preview.result && (
             <p role="status" className="alert-success text-sm">
-              {formatNumber(preview.result.meetings_created ?? 0)} meetings created,{' '}
-              {formatNumber(preview.result.present ?? 0)} attendances recorded.
+              {countOf(preview.result.meetings_created ?? 0, 'meeting')} created,{' '}
+              {countOf(preview.result.present ?? 0, 'attendance')} recorded.
             </p>
           )}
 

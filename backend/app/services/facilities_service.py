@@ -84,6 +84,7 @@ from app.services.location_service import (
     LocationService,
     save_system_named_location,
 )
+from app.services.module_documents import rename_record_folder
 from app.utils.model_updates import apply_updates
 from app.utils.org_locks import FIRST_USE_DEFAULTS, lock_organization_scope
 from app.utils.org_scoping import assert_in_org
@@ -1206,6 +1207,7 @@ class FacilitiesService:
             if status_changed:
                 self._refuse_retired(new_status, "facility status")
 
+        old_name = facility.display_name
         update_data = facility_data.model_dump(exclude_unset=True)
         carried = any(
             field in update_data and update_data[field] != getattr(facility, field)
@@ -1214,6 +1216,13 @@ class FacilitiesService:
         apply_updates(facility, update_data)
         if carried:
             await self._resync_facility_locations(facility, organization_id)
+        await rename_record_folder(
+            self.db,
+            str(organization_id),
+            old_name,
+            facility.display_name,
+            slug=f"facility-{facility.id}",
+        )
 
         await self._commit_facility_number(facility_data.facility_number)
         await self.db.refresh(facility)

@@ -82,7 +82,7 @@ const preview = (overrides: Partial<MeetingPreview> = {}): MeetingPreview => ({
   ...overrides,
 });
 
-const openSection = async () => {
+const openSection = async (found = /23 meetings/) => {
   const user = userEvent.setup();
   render(
     <ConfirmProvider>
@@ -90,7 +90,7 @@ const openSection = async () => {
     </ConfirmProvider>
   );
   await user.click(screen.getByRole('button', { name: 'Set up meetings' }));
-  await screen.findByText(/23 meetings/);
+  await screen.findByText(found);
   return user;
 };
 
@@ -120,6 +120,14 @@ describe('MeetingsSection', () => {
     const table = screen.getByRole('table', { name: 'Meetings attended by member' });
     expect(within(table).getByText('Alice Ng')).toBeInTheDocument();
     expect(within(table).getByText('20')).toBeInTheDocument();
+  });
+
+  it('counts one of a thing as one', async () => {
+    mockPreview.mockResolvedValue(preview({ qualifying_dates: 1, meeting_rows: 1, meeting_dates: 1, skipped_rows: 1 }));
+    await openSection(/^1 meeting$/);
+    expect(await screen.findByText('1 meeting')).toBeInTheDocument();
+    expect(screen.getByText(/from 1 meeting row on 1 date\./)).toBeInTheDocument();
+    expect(screen.getByText(/1 meeting row names someone not/)).toBeInTheDocument();
   });
 
   it('switching to the schedule shows its controls and saves the mode', async () => {

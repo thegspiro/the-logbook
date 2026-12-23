@@ -385,4 +385,46 @@ describe('FolderManageDialog', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('shut you out');
     expect(onChanged).not.toHaveBeenCalled();
   });
+
+  it('lists the folders past the first hundred in Move', async () => {
+    const many = Array.from({ length: 101 }, (_, i) => folder({ id: `m-${i}`, name: `Folder ${i}` }));
+    mockGetFolders.mockImplementation((params: { skip?: number }) =>
+      Promise.resolve({
+        folders: params.skip ? many.slice(100) : many.slice(0, 100),
+        total: 101,
+        skip: params.skip ?? 0,
+        limit: 100,
+      })
+    );
+    const user = userEvent.setup();
+    renderDialog(folder());
+
+    await screen.findByRole('button', { name: 'Folder 99' });
+    expect(screen.queryByRole('button', { name: 'Folder 100' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Show more folders' }));
+
+    expect(await screen.findByRole('button', { name: 'Folder 100' })).toBeInTheDocument();
+    expect(mockGetFolders).toHaveBeenLastCalledWith({ skip: 100, limit: 100 });
+    expect(screen.queryByRole('button', { name: 'Show more folders' })).not.toBeInTheDocument();
+  });
+
+  it('asks before Cancel drops a change, and not when nothing changed', async () => {
+    const onClose = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <ConfirmProvider>
+        <FolderManageDialog folder={folder()} onClose={onClose} onChanged={onChanged} />
+      </ConfirmProvider>
+    );
+
+    await user.type(screen.getByLabelText('Description'), ' for engine crews');
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(onClose).not.toHaveBeenCalled();
+    await user.click(await screen.findByRole('button', { name: 'Keep editing' }));
+
+    await user.clear(screen.getByLabelText('Description'));
+    await user.type(screen.getByLabelText('Description'), 'Standard operating procedures');
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
 });
