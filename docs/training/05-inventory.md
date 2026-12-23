@@ -1358,7 +1358,9 @@ receive in a period. For example, "3 job shirts per year per firefighter".
 When you issue a **pool** item, The Logbook checks the member's remaining
 allowance for that category. Only pool items in the category count.
 
-- The member's **highest-ranking position** decides which allowance applies. A
+- The member's **highest-ranking position** decides which allowance applies.
+  Their rank counts as the position of the same name, so an allowance for
+  Lieutenant applies to a member whose rank is Lieutenant. A
   position-specific allowance wins over the all-members one. If that position
   has no allowance, the all-members one applies, or no limit if there is none.
   An allowance on a lower position the member also holds is not used.
