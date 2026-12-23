@@ -122,7 +122,8 @@ when none needs attention.
 GET    /api/v1/scheduling/apparatus          # List basic apparatus
 POST   /api/v1/scheduling/apparatus          # Create basic apparatus
 PATCH  /api/v1/scheduling/apparatus/{id}     # Update basic apparatus
-DELETE /api/v1/scheduling/apparatus/{id}     # Delete basic apparatus
+DELETE /api/v1/scheduling/apparatus/{id}     # Delete basic apparatus (deactivated instead if in use)
+POST   /api/v1/scheduling/apparatus/{id}/reactivate  # Bring a deactivated one back
 ```
 
 ---

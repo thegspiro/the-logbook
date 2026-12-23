@@ -4962,7 +4962,7 @@ spreadsheet import did most of the data entry.
 | Equipment Check Reports are missing                                                                                                                                                            | You need **inventory.check_view** ("View equipment check templates and results") and the Inventory module. At least one check must have been submitted                                                                                                                             |
 | A dialog will not close                                                                                                                                                                        | Dialogs close with **Escape** or their close button (✕), not by selecting outside them. This stops a stray tap from throwing away what you typed                                                                                                                                   |
 | Times show in the wrong timezone                                                                                                                                                               | Check **Settings → Organization → Profile → Timezone**                                                                                                                                                                                                                             |
-| A scheduling admin bookmark opens the dashboard                                                                                                                                                | Scheduling setup pages are under **Administration > Scheduling Administration**. Open them from there and update the bookmark                                                                                                                                                      |
+| A scheduling admin bookmark shows **Page not found**                                                                                                                                           | Scheduling setup pages are under **Administration > Scheduling Administration**. Open them from there and update the bookmark                                                                                                                                                      |
 
 ---
 
@@ -4978,7 +4978,7 @@ have moved, been renamed or work differently.
   at them.
 - **Scheduling setup** — settings, templates, patterns, reports, platoons and
   qualifications — is under **Administration → Scheduling Administration**. Old addresses
-  for those pages open the dashboard instead of an error. Open them from the menu
+  for those pages show **Page not found**. Open them from the menu
   and update the link.
 - **"Analytics"** in Organization Settings is **QR Code Analytics**. It shows
   QR check-in figures only.

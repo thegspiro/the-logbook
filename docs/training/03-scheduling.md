@@ -1287,7 +1287,8 @@ At or after the scheduled end, it checks you out without asking.
 
 ![Shift Check-In on a phone during a shift: the Check out early? dialog saying when the shift runs until, with Stay checked in and Check out now](./images/03-114-check-out-early.png)
 
-> **What if I forget to check out?** Anyone still checked in is checked out
+> **What if I forget to check out?** You get a reminder when the shift ends.
+> Thirty minutes later, anyone still checked in is checked out
 > automatically at the shift's end time. The close-out checklist warns the
 > officer about this.
 
@@ -3483,7 +3484,8 @@ and the change, for example `18 → 24`. Choose **Keep the counts** or **Yes,
 they are full**. A compartment already at par does not ask.
 
 The status always comes from the number. Confirming 18 of 24 files a
-**failure**.
+**failure** if the item's Min to Pass or Critical Min is above 18. Otherwise it
+passes and asks for 6 more.
 
 ![The Set All to Par confirmation, naming each item it would raise and by how much](./images/03-71-set-all-to-par-confirm.png)
 
@@ -3510,8 +3512,9 @@ Three rules keep this safe:
   because they change while the bag is shut. The card lists them under
   **Still needs eyes on**.
 - **A seal proves the bag is unchanged, not full.** It carries the last counts
-  forward. A bag that was three short last time is still three short, and that
-  is filed as a failure.
+  forward. A bag that was three short last time is still three short: the
+  shortage goes on the restock list, and is filed as a failure if the count is
+  below the item's minimum.
 - **A bag inside a bag gets its own card.** A broken outer seal says nothing
   about an intact inner one.
 
@@ -3611,7 +3614,8 @@ still get the end-of-shift reminder.
 The Logbook marks some items failed whatever you selected:
 
 - an item whose expiry date on record has passed;
-- a count below its par.
+- a count below its **Min to Pass** or **Critical Min**. A count short of par
+  only goes on the restock list.
 
 **The truck's deficiency flag.** When a fully answered check has any failure,
 the truck is flagged with a **Deficiency** badge. The flag clears only when a
@@ -4210,7 +4214,7 @@ and re-adds nothing to shifts.
 | **Name**                                                             | Required, for example "Day Shift A"                                                                                                                      |
 | **Description**                                                      | Optional                                                                                                                                                 |
 | **Category**                                                         | **Standard**, **Specialty Vehicle** or **Event / Special**                                                                                               |
-| Vehicle                                                              | Optional. A vehicle type loads that type's default seats from your settings. The template sets the vehicle _type_ only; the specific vehicle is picked on each shift                                 |
+| Vehicle                                                              | Optional. Choose one of your department's vehicles, and its seats and minimum crew load from it. A department with no vehicles set up chooses a vehicle type instead, which loads that type's default seats from your settings |
 | Start and end times                                                  | The shift's hours. The length is worked out for you; you type it only for a shift longer than a day                                                      |
 | Colour                                                               | How the template's shifts are tinted                                                                                                                     |
 | **Smallest crew that can run**                                       | Required. Below this number the shift is flagged as running short                                                                                        |
@@ -4426,7 +4430,7 @@ A platoon pattern repeats a fixed on/off cycle:
 | --------- | ------------------------------------- | ------------------ | ------------ | -------------------- |
 | **24/48** | 1 day (24 hours)                      | 2 days             | 3 days       | about 56             |
 | **48/96** | 2 days (48 hours)                     | 4 days             | 6 days       | about 56             |
-| **Kelly** | 1 on, 1 off, 1 on, 1 off, 1 on, 4 off | (built into cycle) | 9 days       | about 49             |
+| **Kelly** | 1 on, 1 off, 1 on, 1 off, 1 on, 4 off | (built into cycle) | 9 days       | about 56             |
 
 **How the cycle works.** For a 24/48 rotation with three platoons (A, B, C):
 
@@ -4456,8 +4460,8 @@ platoons, and The Logbook works out the rest.
 - A member on approved time off or leave is left off the shifts in that time.
 
 > **What if a departed member shows on future shifts?** They were put there
-> before they left. Generate the affected dates again, or remove them from
-> those shifts.
+> before they left. Remove them from those shifts. Generating the dates again
+> changes nothing, because dates already on the schedule are skipped.
 
 > **What if a pattern shows no platoons where you expect some?** Its platoon
 > list could not be read. Open the pattern and save it again.
@@ -4863,7 +4867,7 @@ Platoons are off unless you turn them on.
 5. To take members out of their platoon, tick them and select **Clear
    platoon**.
 
-You can also change members one at a time under **Settings → Platoons**,
+You can also change members one at a time under **Settings → Platoon Rosters**,
 which lists members with a platoon drop-down beside each, and a **Save**
 button.
 
@@ -5331,7 +5335,8 @@ see [Seats that need medical clearance](#seats-that-need-medical-clearance-2026-
 
 ### Permission Model
 
-Scheduling uses two permissions. On the Role Management screen:
+Two permissions cover most of an officer's work here. On the Role Management
+screen:
 
 | Permission                   | Lets you                                                                    | Usually held by                   |
 | ---------------------------- | --------------------------------------------------------------------------- | --------------------------------- |
@@ -5717,7 +5722,7 @@ assigned, time off is approved, shifts are generated, and staffing is checked.
 | Attendance hours are missing                                         | The member needs both a check-in and a check-out. If they never checked in, the officer can add hours at close-out                                                                             |
 | Shift hours do not appear in training compliance, or look wrong      | Hours come from attendance. A shift with no check-in and check-out adds no hours. Check the attendance times on the shift                                                                      |
 | Generated shifts do not appear on the calendar                       | Move the calendar to the dates you generated. Also see "Some dates got no shift" under [Edge Cases](#edge-cases)                                                                                |
-| The platoon rotation seems a day off                                 | Platoon A starts on the pattern's **Start Date**, then B the next day, then C. If the wrong platoon is on day 1, the pattern's start date is wrong. Delete the pattern (its shifts stay), and create it again with the right start date |
+| The platoon rotation seems a day off                                 | Platoon A starts on the pattern's **Start Date**, then B the next day, then C. If the wrong platoon is on day 1, the pattern's start date is wrong. Delete the shifts it made that have not happened yet, delete the pattern (deleting a pattern leaves its shifts), and create it again with the right start date |
 | A staffing warning on a fully staffed shift                          | A member whose assignment is still pending does not count toward staffing. Check every member on the crew is assigned or confirmed                                                            |
 | A swap request is stuck on pending                                   | It depends on the kind. An open swap waits for an eligible member to pick it up. A Specific Shift or exchange waits for an officer. An offer to a named member waits for that member or an officer. See [Shift Swap Requests](#shift-swap-requests) |
 | A swap is still pending after the member left the shift              | It should not be. Removing, declining, reassigning or cancelling the seat cancels its swaps and tells both members. Refresh the page                                                           |
@@ -5729,7 +5734,7 @@ assigned, time off is approved, shifts are generated, and staffing is checked.
 | "Too many requests" or a similar message when signing up             | You sent too many requests in a short time. Wait a minute and try again                                                                                                                         |
 | You need to change a shift's times                                   | Officers who can manage schedules can edit start and end times, apparatus, colour and notes from the shift detail panel                                                                         |
 | You need to change a member's position on a shift                    | Change it directly on the shift's crew list. You do not need to remove and re-add them                                                                                                          |
-| You can see assignment controls but get "Access Denied" or an error  | Editing the shift needs **Manage schedules**. Adding members to it needs **Assign members to shifts** (or **Manage schedules**). The shift's own shift officer can manage its crew. Ask your administrator |
+| You can see assignment controls but get "Access Denied" or an error  | Editing the shift needs **Manage schedules**. Adding members to it needs **Assign members to shifts**; **Manage schedules** alone is not enough. The shift's own shift officer can manage its crew. Ask your administrator |
 | An equipment check template does not appear for the shift            | The template must be assigned to the shift's apparatus (or its type), and your position must match one of the template's positions                                                             |
 | An equipment check fails an item that works                          | Check the item's expiration date. Expired items fail automatically, whatever result you enter                                                                                                   |
 | The apparatus shows a deficiency badge although a check passed       | A later full check must pass every item to clear it. A partial check does not clear it                                                                                                          |
@@ -5739,7 +5744,6 @@ assigned, time off is approved, shifts are generated, and staffing is checked.
 | You get too many scheduling emails                                   | Shift reminders and assignment emails are the **Shift notices** kind. An officer's "a member declined a shift" and "shift drafts finalized" emails are **Scheduling officer duties**. You can switch a kind off and still get the in-app notice, unless your department has made it required |
 | You cannot write the apparatus NFC tag from the shift panel          | Writing the tag needs the **Write NFC shift check-in tags for apparatus** permission. Printing the QR card does not                                                                             |
 | You use a screen reader and the buttons sound alike                  | Each row's buttons name their shift or member, such as "Sign up for shift on Sun, Oct 4, 7:00 AM (E-1)" or "Approve swap for _name_"                                                            |
-| The app footer prints on the check-in sheet and the printed shift report | A known problem, not yet fixed. It does not affect the content                                                                                                                              |
 
 ---
 
@@ -5908,9 +5912,11 @@ For April, the report shows (simplified):
 | FF Yamada     | 8               | 10        | Compliant |
 | FF Schmidt    | **4** (leave)   | 5         | Compliant |
 
-FF Schmidt was on a two-week leave of absence (April 1–14). His requirement
-was reduced from 8 to 4 shifts to match. He worked 5 shifts in the rest of the
-month, so he is Compliant. See
+FF Schmidt was on a leave of absence from April 1 to 15. This department's
+**Months on leave** setting is **15-day rule: half**, which excuses half of a
+month once leave covers 15 days of it, so the requirement was reduced from 8 shifts to 4. FF Schmidt worked 5
+shifts in the rest of the month and is Compliant. (Under the default setting,
+any day of leave excuses the whole month.) See
 [Leave of Absence Adjustments](#leave-of-absence-adjustments).
 
 > **Tip.** These numbers feed the Training module's Compliance Matrix too.
@@ -5928,16 +5934,15 @@ have moved, been renamed or work differently.
 
 - **Scheduling setup moved.** Settings, templates, patterns, reports,
   platoons and "who can fill what" are under **Administration → Scheduling
-  Administration**, not tabs on the scheduling page. Six old addresses for those pages
-  open the dashboard instead of an error, so a bookmark or SOP link can look as
-  if it worked while showing the wrong page. Open the page from the menu and
-  update the link.
+  Administration**, not tabs on the scheduling page. The old addresses for those
+  pages show **Page not found**. Open the page from the menu and update any
+  bookmark or SOP link.
 - **Equipment checks are part of Inventory.** The **Equipment Checks** tab and
   the **Supply** tile on the scheduling page are gone. Crews use **Operations →
   My Checklists**; officers use **Operations → Fleet Readiness** and
   **Inventory Administration → Equipment Checklists**. The supply worklist is
   **Inventory Administration → Expiring on Apparatus**. Old links to the equipment pages
-  land on the dashboard.
+  show **Page not found**.
 - **Checklist settings** (prompting crews at shift start and end, and how long
   the check-in link works) are at **Inventory Administration → Equipment Checklists →
   Checklist settings**.
@@ -5951,8 +5956,8 @@ have moved, been renamed or work differently.
 - **The Hours cards** read **This month / This year / All time**.
 - **The dashboard's "My Upcoming Shifts" panel** is part of the **Next 30
   Days** list.
-- **The checklist builder was rebuilt.** Item types are four: Function, Count,
-  Level and Expiry. "Text" is a read-only statement. Nesting a location uses
+- **The checklist builder was rebuilt.** Item types are five: Function, Count,
+  Level, Expiry and Present. "Text" is a read-only statement. Nesting a location uses
   the **indent** button.
 
 ### Works differently now

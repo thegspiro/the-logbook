@@ -4332,7 +4332,7 @@ have moved, been renamed or work differently.
 - **The Department Store console is inside Inventory Administration.** Old
   bookmarks to the store's admin page are forwarded there.
 - **Equipment checklists are part of Inventory**, not Shift Scheduling. Old
-  scheduling equipment-check addresses open the dashboard instead. See
+  scheduling equipment-check addresses show **Page not found**. See
   [Shifts & Scheduling → Equipment Checks](./03-scheduling.md#equipment-checks).
 - **Checklist settings moved** from Scheduling settings to **Equipment
   Checklists → Checklist settings**. The values carried over.
