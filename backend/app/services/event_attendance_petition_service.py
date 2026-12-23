@@ -479,12 +479,18 @@ class EventAttendancePetitionService:
         if check_out_at > now:
             raise ValueError("Check-out time cannot be in the future")
 
+        # A locking read: a check-in recorded while this request waited for the
+        # event's row is newer than this transaction's snapshot, and missing it
+        # would insert the member's RSVP a second time.
         rsvp = (
             await self.db.execute(
-                select(EventRSVP).where(
+                select(EventRSVP)
+                .where(
                     EventRSVP.event_id == str(event.id),
                     EventRSVP.user_id == str(petition.user_id),
                 )
+                .with_for_update()
+                .execution_options(populate_existing=True)
             )
         ).scalar_one_or_none()
         earlier = rsvp.status if rsvp is not None else None

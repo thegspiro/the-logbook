@@ -223,6 +223,7 @@ class CrrMemberOption(UTCResponseBase):
 
 class CrrFormOptionsResponse(UTCResponseBase):
     activity_types: List[CrrActivityTypeResponse]
+    retired_activity_types: List[CrrActivityTypeResponse]
     tags: List[CrrTagResponse]
     default_city: Optional[str] = None
     default_state: Optional[str] = None

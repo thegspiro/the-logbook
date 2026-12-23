@@ -24,6 +24,7 @@ import {
   withType,
   type CrrActivityFormValues,
 } from './crrActivityForm';
+import { useZipPlace } from './useZipPlace';
 import { CrrRepeatVisitNotice } from './CrrRepeatVisits';
 
 interface CrrActivityDialogProps {
@@ -58,6 +59,7 @@ const CrrActivityDialog: React.FC<CrrActivityDialogProps> = ({
   const [values, setValues] = useState<CrrActivityFormValues>(() =>
     initialValues(options, timezone, currentUserId, startAt())
   );
+  const { reset: resetPlace, lookUp: lookUpPlace, settled } = useZipPlace(setValues);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Earlier visits to the home typed in (owner decisions, 2026-11-29): only
@@ -70,11 +72,12 @@ const CrrActivityDialog: React.FC<CrrActivityDialogProps> = ({
   useEffect(() => {
     if (isOpen) {
       setValues(initialValues(options, timezone, currentUserId, startAt()));
+      resetPlace({ city: options.default_city ?? '', state: options.default_state ?? '' });
       setError(null);
       setRepeat(null);
       latestCheck.current += 1;
     }
-  }, [isOpen, options, timezone, currentUserId, startAt]);
+  }, [isOpen, options, timezone, currentUserId, startAt, resetPlace]);
 
   const activityType = useMemo(
     () => options.activity_types.find((t) => t.id === values.activityTypeId),
@@ -84,21 +87,8 @@ const CrrActivityDialog: React.FC<CrrActivityDialogProps> = ({
   const set = <K extends keyof CrrActivityFormValues>(key: K, value: CrrActivityFormValues[K]) =>
     setValues((current) => ({ ...current, [key]: value }));
 
-  const lookUpZip = async () => {
-    const zip = values.zipCode.trim();
-    if (!options.zip_lookup_enabled || !/^\d{5}(-\d{4})?$/.test(zip)) return;
-    try {
-      const place = await crrService.lookupZip(zip);
-      // A city or state the recorder typed themselves is kept; only the
-      // department's defaults (or nothing) are replaced.
-      setValues((current) => ({
-        ...current,
-        city: !current.city || current.city === (options.default_city ?? '') ? place.city : current.city,
-        state: !current.state || current.state === (options.default_state ?? '') ? place.state : current.state,
-      }));
-    } catch {
-      // Not in the data: the recorder types the city.
-    }
+  const lookUpZip = () => {
+    if (options.zip_lookup_enabled) lookUpPlace(values.zipCode);
   };
 
   const checkRepeat = async (street: string, zip: string) => {
@@ -118,14 +108,14 @@ const CrrActivityDialog: React.FC<CrrActivityDialogProps> = ({
   };
 
   const submit = async () => {
-    const { payload, error: invalid } = buildCreatePayload(values, timezone, eventId);
-    if (!payload) {
-      setError(invalid);
-      return;
-    }
     setSaving(true);
     setError(null);
     try {
+      const { payload, error: invalid } = buildCreatePayload(await settled(values), timezone, eventId);
+      if (!payload) {
+        setError(invalid);
+        return;
+      }
       const saved = await crrService.createActivity(payload);
       toast.success(`Recorded ${saved.activity_type_name}.`);
       onSaved(saved);
@@ -283,7 +273,7 @@ const CrrActivityDialog: React.FC<CrrActivityDialogProps> = ({
                 value={values.zipCode}
                 onChange={(e) => set('zipCode', e.target.value)}
                 onBlur={() => {
-                  void lookUpZip();
+                  lookUpZip();
                   if (values.hasResidentDetails) void checkRepeat(values.streetAddress, values.zipCode);
                 }}
                 aria-describedby={options.zip_lookup_enabled ? 'crr-zip-credit' : undefined}

@@ -20,6 +20,7 @@ from app.api.v1.endpoints import crr as crr_endpoints
 from app.api.v1.endpoints import events as events_endpoints
 from app.api.v1.endpoints.crr import (
     create_activity,
+    create_activity_type,
     delete_activity,
     get_catalogue,
     get_form_options,
@@ -43,6 +44,7 @@ from app.models.event import Event, EventType
 from app.models.user import Organization, User, UserStatus
 from app.schemas.crr import (
     CrrActivityCreate,
+    CrrActivityTypeCreate,
     CrrActivityTypeUpdate,
     CrrActivityUpdate,
     CrrMeasureUpdate,
@@ -1240,3 +1242,75 @@ class TestRepeatVisits:
             if isinstance(d.call, PermissionChecker)
         ]
         assert checker.required_permissions == ["crr.view_contact"]
+
+
+class TestAnActivityOfARetiredType:
+    async def test_its_counts_are_offered_for_editing_but_not_for_new_ones(
+        self, db_session, dept, grants
+    ):
+        """The edit form reads a type's counts from the form options. Without
+        the retired type it sent none, and the save erased every one."""
+        _, (recorder, *_) = dept
+        grants[str(recorder.id)] = {"events.manage"}
+        smoke = _type(await _catalogue(db_session, recorder), "smoke_alarm_install")
+        measure = smoke.measures[0]
+        activity = await _record(
+            db_session, recorder, activity_type_id=smoke.id, counts={measure.id: 7}
+        )
+        await update_activity_type(
+            type_id=smoke.id,
+            body=CrrActivityTypeUpdate(is_active=False),
+            db=db_session,
+            current_user=recorder,
+        )
+
+        options = await get_form_options(db=db_session, current_user=recorder)
+
+        assert smoke.id not in {t.id for t in options.activity_types}
+        retired = next(t for t in options.retired_activity_types if t.id == smoke.id)
+        assert measure.id in {m.id for m in retired.measures}
+        # What the form sends back: the counts it was offered, one changed.
+        saved = await update_activity(
+            activity_id=activity.id,
+            body=CrrActivityUpdate(counts={measure.id: 8}),
+            db=db_session,
+            current_user=recorder,
+        )
+        assert {c.measure_id: c.quantity for c in saved.counts} == {measure.id: 8}
+
+
+class TestWhenAnActivityHappened:
+    async def test_one_that_has_not_happened_is_refused(self, db_session, dept, grants):
+        _, (recorder, *_) = dept
+        grants[str(recorder.id)] = {"events.manage"}
+        smoke = _type(await _catalogue(db_session, recorder), "smoke_alarm_install")
+
+        with pytest.raises(HTTPException) as refused:
+            await _record(
+                db_session,
+                recorder,
+                activity_type_id=smoke.id,
+                occurred_at=NOW + timedelta(days=1),
+            )
+
+        assert refused.value.status_code == 400
+        assert "before it has happened" in refused.value.detail
+
+
+async def test_a_new_type_is_audited_by_its_id(db_session, dept):
+    _, (manager, *_) = dept
+    created = await create_activity_type(
+        body=CrrActivityTypeCreate(name="Hydrant walk"),
+        db=db_session,
+        current_user=manager,
+    )
+
+    rows = (
+        await db_session.execute(
+            text(
+                "SELECT event_data FROM audit_logs "
+                "WHERE event_type = 'crr.catalogue.type_created'"
+            )
+        )
+    ).scalars()
+    assert any(created.id in str(row) for row in rows)

@@ -108,6 +108,10 @@ export const buildCreatePayload = (values: CrrActivityFormValues, timezone: stri
   if (!values.activityTypeId) return { payload: null, error: 'Choose an activity type.' };
   const occurredAt = localToUTC(values.occurredAt, timezone);
   if (!occurredAt) return { payload: null, error: 'Enter when it happened.' };
+  // The server refuses it too: the log is of what was done, and credits its hours at once.
+  if (Date.parse(occurredAt) > Date.now()) {
+    return { payload: null, error: 'An activity cannot be recorded before it has happened.' };
+  }
   if (values.zipCode.trim() && !/^\d{5}(-\d{4})?$/.test(values.zipCode.trim())) {
     return { payload: null, error: 'Enter a five-digit ZIP code.' };
   }

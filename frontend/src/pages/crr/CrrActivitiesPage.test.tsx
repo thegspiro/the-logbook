@@ -39,6 +39,7 @@ import type { CurrentUser } from '../../types/auth';
 import CrrActivitiesPage from './CrrActivitiesPage';
 
 const options: CrrFormOptions = {
+  retired_activity_types: [],
   activity_types: [
     {
       id: 't-smoke',
@@ -371,6 +372,85 @@ describe('CrrActivitiesPage', () => {
         'role',
         'status'
       );
+    });
+  });
+
+  it('saves the place of the ZIP code just typed, though its lookup is still running', async () => {
+    const user = userEvent.setup();
+    let answer: (place: unknown) => void = () => undefined;
+    lookupZip.mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      })
+    );
+    createActivity.mockResolvedValue(activity({ id: 'new' }));
+    renderPage();
+
+    await user.click(await screen.findByRole('button', { name: 'Log a CRR activity' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Log a CRR activity' });
+    await user.selectOptions(within(dialog).getByLabelText(/Activity type/), 't-smoke');
+    await user.type(within(dialog).getByLabelText('ZIP code'), '90210');
+    // Straight from the ZIP box to Save.
+    await user.click(within(dialog).getByRole('button', { name: 'Record activity' }));
+    answer({ zip_code: '90210', city: 'Beverly Hills', state: 'CA', county: 'Los Angeles' });
+
+    await vi.waitFor(() => expect(createActivity).toHaveBeenCalled());
+    expect(createActivity.mock.calls[0]?.[0]).toMatchObject({ zip_code: '90210', city: 'Beverly Hills', state: 'CA' });
+  });
+
+  it('replaces the place of a ZIP code that was corrected', async () => {
+    const user = userEvent.setup();
+    lookupZip.mockImplementation((zip: string) =>
+      Promise.resolve(
+        zip === '90210'
+          ? { zip_code: zip, city: 'Beverly Hills', state: 'CA', county: 'Los Angeles' }
+          : { zip_code: zip, city: 'Arlington', state: 'VA', county: 'Arlington' }
+      )
+    );
+    renderPage();
+
+    await user.click(await screen.findByRole('button', { name: 'Log a CRR activity' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Log a CRR activity' });
+    const zip = within(dialog).getByLabelText('ZIP code');
+    await user.type(zip, '90210');
+    await user.tab();
+    await within(dialog).findByDisplayValue('Beverly Hills');
+    await user.clear(zip);
+    await user.type(zip, '22201');
+    await user.tab();
+
+    expect(await within(dialog).findByDisplayValue('Arlington')).toBeInTheDocument();
+    expect(within(dialog).getByDisplayValue('VA')).toBeInTheDocument();
+  });
+
+  describe('a retired activity type', () => {
+    beforeEach(() => {
+      getFormOptions.mockResolvedValue({
+        ...structuredClone(options),
+        activity_types: [],
+        retired_activity_types: structuredClone(options.activity_types),
+      });
+    });
+
+    it('can still be filtered on, and says it is retired', async () => {
+      renderPage();
+
+      expect(await screen.findByRole('option', { name: 'Smoke alarm install (retired)' })).toBeInTheDocument();
+    });
+
+    it('keeps its counts when one of its activities is edited', async () => {
+      const user = userEvent.setup();
+      updateActivity.mockResolvedValue(activity({}));
+      renderPage();
+
+      const button = await screen.findByRole('button', { name: 'Edit this Smoke alarm install activity' });
+      await vi.waitFor(() => expect(button).toBeEnabled());
+      await user.click(button);
+      const dialog = await screen.findByRole('dialog', { name: 'Edit Smoke alarm install' });
+      expect(within(dialog).getByLabelText('Alarms installed')).toHaveValue(3);
+      await user.click(within(dialog).getByRole('button', { name: 'Save changes' }));
+
+      expect(updateActivity).toHaveBeenCalledWith('a1', expect.objectContaining({ counts: { 'm-alarms': 3 } }));
     });
   });
 

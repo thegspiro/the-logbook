@@ -3,9 +3,9 @@
 The activity types and their counts are the ones the owner confirmed. Each
 department gets its own copy, which it can rename, extend or retire.
 
-Juvenile firesetter intervention is deliberately absent: the owner made it a
-separate option shown as "coming soon", which the settings screen draws itself
-without storing anything (pitfall #19).
+Juvenile firesetter intervention is deliberately absent: its cases concern
+minors, so they are kept apart from CRR activities, behind a permission of
+their own (``services/youth_firesetter_service.py``).
 """
 
 from typing import NamedTuple

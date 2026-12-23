@@ -64,6 +64,8 @@ export interface CrrActivityTypeUpdate {
 
 export interface CrrFormOptions {
   activity_types: CrrActivityType[];
+  /** Not offered for new activities; what was recorded under them is still edited and found. */
+  retired_activity_types: CrrActivityType[];
   tags: CrrTag[];
   default_city: string | null;
   default_state: string | null;
