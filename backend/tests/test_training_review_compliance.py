@@ -11,6 +11,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
+from fastapi import BackgroundTasks
 from pydantic import ValidationError
 
 from app.schemas.compliance_config import (
@@ -19,6 +20,7 @@ from app.schemas.compliance_config import (
     ComplianceConfigUpdate,
     ComplianceReportGenerate,
 )
+from app.schemas.training import TrainingRecordUpdate
 from app.services import cert_alert_service as alerts
 from app.services import email_templates_monthly_training as tpl
 from app.services.cert_alert_service import CertAlertService, run_daily_cert_alerts
@@ -128,6 +130,8 @@ def alert_run(monkeypatch):
             alert_30_sent_at=None,
             alert_7_sent_at=None,
             escalation_sent_at=None,
+            escalation_in_app_sent_at=None,
+            escalation_email_attempts=0,
         )
         member = SimpleNamespace(
             id="u1",
@@ -442,3 +446,75 @@ class TestReportFiguresFromTheDatabase:
         assert [c["hours"] for c in report["admin_hours_by_category"]] == [2.5, 2.5]
         assert [c["entries"] for c in report["admin_hours_by_category"]] == [2, 2]
         assert report["total_admin_hours"] == 5.0
+
+
+@pytest.mark.integration
+class TestRemindersFollowACorrectedExpiry:
+    """A record keeps one stamp per reminder. Correcting the expiry date left
+    the old date's stamps in place, so the new date was never reminded about."""
+
+    async def _correct(self, db_session, monkeypatch, **changes):
+        from app.api.v1.endpoints import training as endpoints
+        from app.models.training import TrainingRecord, TrainingStatus, TrainingType
+
+        monkeypatch.setattr(endpoints, "log_audit_event", AsyncMock())
+        org = await _department(db_session)
+        member = await _person(db_session, org)
+        sent = datetime(2026, 1, 5, tzinfo=timezone.utc)
+        record = TrainingRecord(
+            organization_id=org.id,
+            user_id=member.id,
+            course_name="CPR",
+            training_type=TrainingType.CERTIFICATION,
+            status=TrainingStatus.COMPLETED,
+            completion_date=date(2024, 1, 1),
+            expiration_date=date(2026, 1, 1),
+            hours_completed=4,
+            alert_90_sent_at=sent,
+            alert_60_sent_at=sent,
+            alert_30_sent_at=sent,
+            alert_7_sent_at=sent,
+            escalation_sent_at=sent,
+            escalation_in_app_sent_at=sent,
+            escalation_email_attempts=4,
+        )
+        db_session.add(record)
+        await db_session.flush()
+
+        await endpoints.update_record(
+            uuid.UUID(record.id),
+            TrainingRecordUpdate(**changes),
+            BackgroundTasks(),
+            None,
+            db_session,
+            SimpleNamespace(
+                id=member.id, organization_id=org.id, username=member.username
+            ),
+        )
+        await db_session.refresh(record)
+        return [
+            record.alert_90_sent_at,
+            record.alert_60_sent_at,
+            record.alert_30_sent_at,
+            record.alert_7_sent_at,
+            record.escalation_sent_at,
+            record.escalation_in_app_sent_at,
+            record.escalation_email_attempts or None,
+        ]
+
+    async def test_a_new_date_starts_the_reminders_again(self, db_session, monkeypatch):
+        stamps = await self._correct(
+            db_session, monkeypatch, expiration_date=date(2028, 1, 1)
+        )
+
+        assert stamps == [None] * 7
+
+    async def test_the_same_date_leaves_them_sent(self, db_session, monkeypatch):
+        stamps = await self._correct(
+            db_session,
+            monkeypatch,
+            expiration_date=date(2026, 1, 1),
+            hours_completed=5,
+        )
+
+        assert None not in stamps
