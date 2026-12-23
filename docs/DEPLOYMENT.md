@@ -199,10 +199,13 @@ found; it does not add package sources itself.
 
 **Also needs Node.js 22.22.1 or newer with npm 10 or newer** — the script builds the
 frontend with `npm run build`, and `frontend/package.json` declares those
-engines. The script installs the distribution's `nodejs` and `npm` packages
-without checking their versions, and most distributions ship an older pair, so
-install a current Node.js first (for example from NodeSource or with `nvm`) and
-confirm with `node --version` and `npm --version`.
+engines. The script checks the versions before it installs anything and stops
+if they are too old; most distributions ship an older pair, so install a current
+Node.js first (for example from NodeSource or with `nvm`).
+
+The script also sets up ClamAV, which scans uploads, `ffmpeg`, which History
+audio and video need, and a Redis password. Uploaded files are kept in
+`/app/uploads`, the same fixed path the Docker image uses.
 
 **Steps:**
 
@@ -644,50 +647,32 @@ There is no need to run Alembic separately during a normal Docker upgrade.
 
 ### Traditional Deployment
 
-Note the ordering below: `alembic upgrade head` runs while the _old_ backend is
-still serving. That is fine for ordinary migrations, but a revision that adds a
-uniqueness constraint can be beaten to it by a write from the still-running old
-code. Migrations here are written so that such a failure is safe — nothing is
-dropped, the revision does not move, and the schema is left exactly as it was —
-so the fix is simply to retry with the backend stopped:
-
-```bash
-sudo systemctl stop logbook-backend
-alembic upgrade head
-sudo systemctl start logbook-backend
-```
-
-Stop the backend first, rather than retrying, for an upgrade that crosses
-`d3cdca675759` (2026-12-06). It replaces every stored session token with its
-SHA-256 digest. An old backend still serving after it runs cannot find any
-session (so members are signed out), and the raw tokens it writes for each new
-sign-in or refresh are never matched by the new backend, so those members are
-signed out again once it takes over.
-
-Stop it first, too, for an upgrade that crosses `585c20727398` (2026-12-09).
-It encrypts every youth firesetter case's age. A case the old backend saves
-after the backfill has read the table keeps a plaintext age until it is next
-saved under the new backend.
+Stop the backend before updating its code. It applies database migrations
+itself as it starts, with the settings systemd gives it, so there is no need to
+run Alembic by hand. (Run by hand in `backend/`, Alembic does not see the
+settings in the install folder's `.env`.) An old backend left running while a
+migration works can also write rows the new version cannot read.
 
 If the backend will not start after an upgrade because of a schema or
 migration error, do not delete the database to "fix" it: follow
 [Recover from a failed upgrade](./BACKUP.md#recover-from-a-failed-upgrade).
 
 ```bash
-# Pull latest code
+# Take a backup, then stop the backend and pull the latest code
+./scripts/backup.sh
+sudo systemctl stop logbook-backend
 git pull
 
-# Update backend
-cd backend
-source venv/bin/activate
-pip install -r requirements.txt
-alembic upgrade head
-sudo systemctl restart logbook-backend
+# Update the backend's packages
+backend/venv/bin/pip install -r backend/requirements.txt
 
-# Update frontend
-cd ../frontend
-npm install
-npm run build
+# Rebuild the frontend. The lockfile is at the repository root.
+npm ci
+npm run build:frontend
+
+# Start the backend; it migrates the database first
+sudo systemctl start logbook-backend
+curl -s http://localhost:3001/health
 ```
 
 ---

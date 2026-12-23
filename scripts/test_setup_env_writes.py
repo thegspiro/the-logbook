@@ -18,19 +18,19 @@ class FillTemplateTests(unittest.TestCase):
     def test_a_setting_missing_from_the_template_is_added(self):
         text = setup_env.fill_template("A=1\n", {"A": "2", "B": "3"})
 
-        self.assertEqual(_values(text), {"A": "2", "B": "3"})
+        assert _values(text) == {"A": "2", "B": "3"}
 
     def test_a_comment_that_mentions_a_setting_is_left_alone(self):
         text = setup_env.fill_template("# KEY=make one\nKEY=old\n", {"KEY": "new"})
 
-        self.assertEqual(text, "# KEY=make one\nKEY=new\n")
+        assert text == "# KEY=make one\nKEY=new\n"
 
     def test_values_compose_would_cut_short_are_quoted(self):
         quote = setup_env.quote_env_value
 
-        self.assertEqual(quote("plain-value_1"), "plain-value_1")
-        self.assertEqual(quote("pa$$word # 1"), "'pa$$word # 1'")
-        self.assertEqual(quote("it's $5"), '"it\'s \\$5"')
+        assert quote("plain-value_1") == "plain-value_1"
+        assert quote("pa$$word # 1") == "'pa$$word # 1'"
+        assert quote("it's $5") == '"it\'s \\$5"'
 
 
 class WizardTests(unittest.TestCase):
@@ -38,13 +38,11 @@ class WizardTests(unittest.TestCase):
         text, _ = _run_wizard([("Environment", "production")])
         values = _values(text)
 
-        self.assertEqual(
-            values["COMPOSE_FILE"], "docker-compose.yml:docker-compose.prod.yml"
-        )
-        self.assertEqual(values["ENABLE_DOCS"], "false")
+        assert values["COMPOSE_FILE"] == "docker-compose.yml:docker-compose.prod.yml"
+        assert values["ENABLE_DOCS"] == "false"
         # What the services are called on Compose's network.
-        self.assertEqual(values["DB_HOST"], "mysql")
-        self.assertEqual(values["REDIS_HOST"], "redis")
+        assert values["DB_HOST"] == "mysql"
+        assert values["REDIS_HOST"] == "redis"
 
     def test_unraid_asks_for_the_https_address(self):
         text, _ = _run_wizard(
@@ -56,8 +54,8 @@ class WizardTests(unittest.TestCase):
         )
         values = _values(text)
 
-        self.assertEqual(values["ALLOWED_ORIGINS"], "https://logbook.example.org")
-        self.assertEqual(values["FRONTEND_URL"], "https://logbook.example.org")
+        assert values["ALLOWED_ORIGINS"] == "https://logbook.example.org"
+        assert values["FRONTEND_URL"] == "https://logbook.example.org"
 
 
 class PrivateFileTests(unittest.TestCase):
@@ -71,8 +69,8 @@ class PrivateFileTests(unittest.TestCase):
             path.chmod(0o644)
             setup_env.write_private(path, "SECRET=1\n")
 
-            self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o600)
-            self.assertEqual(path.read_text(), "SECRET=1\n")
+            assert stat.S_IMODE(path.stat().st_mode) == 0o600
+            assert path.read_text() == "SECRET=1\n"
 
 
 if __name__ == "__main__":

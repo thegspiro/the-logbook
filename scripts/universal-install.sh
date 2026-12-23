@@ -4,7 +4,7 @@
 # THE LOGBOOK - UNIVERSAL INSTALLATION SCRIPT
 # ============================================
 # Works on: Linux (Debian/Ubuntu, RHEL/CentOS/Fedora, Alpine, Arch), macOS, WSL
-# Architectures: x86_64, ARM64 (Apple Silicon, Raspberry Pi), ARMv7
+# Architectures: x86_64, ARM64 (Apple Silicon, Raspberry Pi 4/5)
 #
 # Usage (the public URL is required):
 #   curl -sSL https://raw.githubusercontent.com/thegspiro/the-logbook/main/scripts/universal-install.sh \
@@ -15,8 +15,8 @@
 #                                                       # Address used in emailed links
 #   ./scripts/universal-install.sh --profile minimal    # Low memory (3GB RAM; see below)
 #   ./scripts/universal-install.sh --profile standard   # Default (4GB RAM)
-#   ./scripts/universal-install.sh --profile full       # All features (8GB+ RAM)
-#   ./scripts/universal-install.sh --arm                # Force ARM configuration
+#   ./scripts/universal-install.sh --profile full       # Adds Elasticsearch and MinIO (8GB+ RAM)
+#   ./scripts/universal-install.sh --arm                # Build ARM64 images on another CPU
 #   ./scripts/universal-install.sh --no-docker          # Skip Docker installation
 #   ./scripts/universal-install.sh --help               # Show help
 #
@@ -41,7 +41,8 @@ NC='\033[0m'
 PROFILE="standard"
 INSTALL_DOCKER=true
 FORCE_ARM=false
-INSTALL_DIR="${INSTALL_DIR:-$(pwd)}"
+# Empty means "not chosen": resolve_install_dir picks the folder.
+INSTALL_DIR="${INSTALL_DIR:-}"
 # The address members open the site at. Every link the app emails is built
 # from it (FRONTEND_URL). Taken as a flag or environment variable rather than a
 # prompt because this script is commonly run as `curl ... | bash`, where stdin
@@ -211,6 +212,11 @@ reconcile_allowed_origins() {
     log_info "Added $origin to ALLOWED_ORIGINS in your .env"
 }
 
+# A container or a minimal server often has root and no sudo.
+if [[ $EUID -eq 0 ]] && ! command -v sudo > /dev/null 2>&1; then
+    sudo() { "$@"; }
+fi
+
 print_banner() {
     echo -e "${CYAN}"
     echo "╔════════════════════════════════════════════════════════════╗"
@@ -239,7 +245,7 @@ detect_os() {
             ubuntu|debian|raspbian|pop|linuxmint|elementary)
                 OS_FAMILY="debian"
                 ;;
-            fedora|centos|rhel|rocky|almalinux|amazon)
+            fedora|centos|rhel|rocky|almalinux)
                 OS_FAMILY="rhel"
                 ;;
             alpine)
@@ -273,8 +279,9 @@ detect_architecture() {
             IS_ARM=true
             ;;
         armv7l|armhf)
-            DOCKER_ARCH="arm/v7"
-            IS_ARM=true
+            log_error "32-bit ARM ($ARCH) is not supported: the malware scanner every"
+            log_error "installation runs is not published for it. Use a 64-bit system."
+            exit 1
             ;;
         *)
             log_warning "Unknown architecture: $ARCH, defaulting to amd64"
@@ -312,9 +319,11 @@ detect_memory() {
 
     # Auto-select profile based on memory if not explicitly set
     if [[ "$PROFILE" == "auto" ]]; then
-        if [[ $TOTAL_MEM_GB -lt 2 ]]; then
+        # TOTAL_MEM_GB is rounded down, and a machine sold as 8GB reports a
+        # little under 8.
+        if [[ $TOTAL_MEM_GB -lt 3 ]]; then
             PROFILE="minimal"
-        elif [[ $TOTAL_MEM_GB -lt 6 ]]; then
+        elif [[ $TOTAL_MEM_GB -lt 7 ]]; then
             PROFILE="standard"
         else
             PROFILE="full"
@@ -345,7 +354,25 @@ check_requirements() {
 # Docker Installation (Platform-specific)
 # ============================================
 
+# Prints "<distribution> <codename>" for Docker's apt repository. It has one for
+# Ubuntu, Debian and Raspbian only, so a derivative (Mint, Pop!_OS, elementary)
+# uses the release it is built on.
+docker_apt_source() (
+    ID="" VERSION_CODENAME="" UBUNTU_CODENAME="" DEBIAN_CODENAME=""
+    # shellcheck source=/dev/null
+    . "${1:-/etc/os-release}"
+    if [[ -n "$UBUNTU_CODENAME" ]]; then
+        echo "ubuntu $UBUNTU_CODENAME"
+    elif [[ "$ID" == "raspbian" ]]; then
+        echo "raspbian $VERSION_CODENAME"
+    else
+        echo "debian ${DEBIAN_CODENAME:-$VERSION_CODENAME}"
+    fi
+)
+
 install_docker_debian() {
+    local distribution codename
+    read -r distribution codename <<< "$(docker_apt_source)"
     log_info "Installing Docker on Debian/Ubuntu..."
 
     sudo apt-get update
@@ -353,34 +380,37 @@ install_docker_debian() {
         apt-transport-https \
         ca-certificates \
         curl \
-        gnupg \
-        lsb-release
+        gnupg
 
     # Add Docker GPG key
     sudo mkdir -p /etc/apt/keyrings
-    curl -fsSL https://download.docker.com/linux/$OS/gpg | sudo gpg --dearmor -o /etc/apt/keyrings/docker.gpg 2>/dev/null || true
+    curl -fsSL "https://download.docker.com/linux/$distribution/gpg" | sudo gpg --dearmor --yes -o /etc/apt/keyrings/docker.gpg
 
     # Add repository
-    echo "deb [arch=$DOCKER_ARCH signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/$OS $(lsb_release -cs) stable" | \
+    echo "deb [arch=$DOCKER_ARCH signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/$distribution $codename stable" | \
         sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
 
     sudo apt-get update
     sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 
-    sudo usermod -aG docker $USER
+    sudo usermod -aG docker "${USER:-$(id -un)}"
     log_success "Docker installed successfully"
 }
 
 install_docker_rhel() {
     log_info "Installing Docker on RHEL/Fedora..."
 
+    # Rocky and AlmaLinux are rebuilds of the release CentOS's packages are for.
+    local distribution="centos"
+    case "$OS" in fedora|rhel) distribution="$OS" ;; esac
+
     sudo dnf -y install dnf-plugins-core
-    sudo dnf config-manager --add-repo https://download.docker.com/linux/fedora/docker-ce.repo
+    sudo dnf config-manager --add-repo "https://download.docker.com/linux/$distribution/docker-ce.repo"
     sudo dnf install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 
     sudo systemctl start docker
     sudo systemctl enable docker
-    sudo usermod -aG docker $USER
+    sudo usermod -aG docker "${USER:-$(id -un)}"
 
     log_success "Docker installed successfully"
 }
@@ -391,7 +421,7 @@ install_docker_alpine() {
     sudo apk add --no-cache docker docker-cli-compose
     sudo rc-update add docker boot
     sudo service docker start
-    sudo addgroup $USER docker
+    sudo addgroup "${USER:-$(id -un)}" docker
 
     log_success "Docker installed successfully"
 }
@@ -402,7 +432,7 @@ install_docker_arch() {
     sudo pacman -S --noconfirm docker docker-compose
     sudo systemctl start docker
     sudo systemctl enable docker
-    sudo usermod -aG docker $USER
+    sudo usermod -aG docker "${USER:-$(id -un)}"
 
     log_success "Docker installed successfully"
 }
@@ -447,6 +477,28 @@ install_docker() {
             exit 1
             ;;
     esac
+}
+
+# Joining the docker group takes effect at the next login, so in the shell that
+# just installed Docker its commands still fail. Run them through sudo then.
+require_docker() {
+    local docker_bin
+    if ! docker_bin="$(command -v docker)"; then
+        log_error "Docker is not installed. Install it, or run this again without --no-docker."
+        return 1
+    fi
+    DOCKER_BIN="$docker_bin"
+    if docker info > /dev/null 2>&1; then
+        return 0
+    fi
+    if [[ "$OSTYPE" != "darwin"* ]] && sudo "$DOCKER_BIN" info > /dev/null 2>&1; then
+        docker() { sudo env ${DOCKER_DEFAULT_PLATFORM:+"DOCKER_DEFAULT_PLATFORM=$DOCKER_DEFAULT_PLATFORM"} "$DOCKER_BIN" "$@"; }
+        log_info "Using sudo for Docker until you log out and back in"
+        return 0
+    fi
+    log_error "Docker is not running. Start it (on macOS, open Docker Desktop), then run"
+    log_error "this installer again."
+    return 1
 }
 
 install_git() {
@@ -550,20 +602,14 @@ EOF
         minimal)
             MYSQL_BUFFER="128M"
             MYSQL_MAX_CONN="100"
-            REDIS_MAXMEM="64mb"
-            BACKEND_WORKERS="1"
             ;;
         standard)
             MYSQL_BUFFER="256M"
             MYSQL_MAX_CONN="200"
-            REDIS_MAXMEM="128mb"
-            BACKEND_WORKERS="2"
             ;;
         full)
             MYSQL_BUFFER="512M"
             MYSQL_MAX_CONN="500"
-            REDIS_MAXMEM="256mb"
-            BACKEND_WORKERS="4"
             ;;
     esac
 
@@ -593,7 +639,7 @@ DB_PASSWORD=$DB_PASSWORD
 DB_HOST=mysql
 DB_PORT=3306
 
-# Resource tuning
+# Resource tuning (read by docker-compose.prod.yml)
 MYSQL_BUFFER_POOL_SIZE=$MYSQL_BUFFER
 MYSQL_MAX_CONNECTIONS=$MYSQL_MAX_CONN
 
@@ -603,7 +649,6 @@ MYSQL_MAX_CONNECTIONS=$MYSQL_MAX_CONN
 REDIS_HOST=redis
 REDIS_PORT=6379
 REDIS_PASSWORD=$REDIS_PASSWORD
-REDIS_MAXMEMORY=$REDIS_MAXMEM
 
 # ============================================
 # APPLICATION
@@ -612,7 +657,6 @@ APP_NAME=The Logbook
 VERSION=1.0.0
 ENVIRONMENT=production
 DEBUG=false
-BACKEND_WORKERS=$BACKEND_WORKERS
 
 # Pin the production compose override so every bare \`docker compose ...\` command
 # in this directory (start, update, logs, restart) layers docker-compose.prod.yml
@@ -648,12 +692,6 @@ FRONTEND_PORT=3000
 BACKEND_PORT=3001
 
 # ============================================
-# PROFILE SETTINGS
-# ============================================
-PROFILE=$PROFILE
-IS_ARM=$IS_ARM
-
-# ============================================
 # TIMEZONE
 # ============================================
 TZ=${TZ:-UTC}
@@ -663,13 +701,6 @@ TZ=${TZ:-UTC}
 # ============================================
 # Modules are enabled per organization at runtime (organization settings →
 # enabled_modules); there are no MODULE_*_ENABLED deployment flags.
-
-# ============================================
-# OPTIONAL SERVICES (Profile: $PROFILE)
-# ============================================
-ENABLE_ELASTICSEARCH=false
-ENABLE_MINIO=false
-ENABLE_MAILHOG=false
 EOF
 
     # The file holds every secret the installation has, the encryption key
@@ -680,6 +711,39 @@ EOF
     log_warning "not terminate TLS, so DB/cache traffic on the internal Docker network is"
     log_warning "NOT encrypted. If you use external data services, enable DB_SSL/REDIS_SSL"
     log_warning "(+ CA certs) and set SECURITY_REQUIRE_TLS=true."
+}
+
+random_password() {
+    head -c 32 /dev/urandom | base64 | tr -d "=+/\n" | cut -c1-24
+}
+
+# The full profile's services are recorded in .env, so the plain
+# `docker compose` commands printed at the end include them too, and each gets
+# a password: neither has a default one. Values already there are kept.
+enable_full_profile() {
+    local env_file="$INSTALL_DIR/.env" profiles tmp name
+    [[ "$PROFILE" == "full" ]] || return 0
+    profiles=$(sed -n 's/^[[:space:]]*COMPOSE_PROFILES=//p' "$env_file" | tail -n 1)
+    for name in with-search with-s3; do
+        case ",$profiles," in
+            *",$name,"*) ;;
+            *) profiles="${profiles:+$profiles,}$name" ;;
+        esac
+    done
+    tmp=$(mktemp)
+    grep -vE '^[[:space:]]*COMPOSE_PROFILES=' "$env_file" > "$tmp" || true
+    printf 'COMPOSE_PROFILES=%s\n' "$profiles" >> "$tmp"
+    for name in ELASTIC_PASSWORD MINIO_ROOT_USER MINIO_ROOT_PASSWORD; do
+        if ! grep -qE "^[[:space:]]*$name=." "$tmp"; then
+            if [[ "$name" == "MINIO_ROOT_USER" ]]; then
+                echo "$name=logbook" >> "$tmp"
+            else
+                echo "$name=$(random_password)" >> "$tmp"
+            fi
+        fi
+    done
+    cat "$tmp" > "$env_file"
+    rm -f "$tmp"
 }
 
 # ============================================
@@ -733,26 +797,12 @@ select_compose_file() {
     # the environment, so the selection holds even for a preserved .env that
     # never had the key. The .env pin (see create_env_file) exists only for the
     # operator's later bare `docker compose ...` commands.
-    COMPOSE_PROFILES=""
-
-    # Use ARM-optimized images if on ARM
-    if [[ "$IS_ARM" == "true" ]]; then
-        log_info "Using ARM-compatible configuration"
+    # A native ARM host already picks its own images. Forcing the platform is
+    # only for --arm on another kind of machine.
+    if [[ "$FORCE_ARM" == "true" && "$DOCKER_ARCH" != "arm64" ]]; then
+        log_info "Building for ARM (--arm)"
         export DOCKER_DEFAULT_PLATFORM="linux/arm64"
     fi
-
-    # Add profiles based on user selection
-    case "$PROFILE" in
-        minimal)
-            # No optional services
-            ;;
-        standard)
-            # Default services only
-            ;;
-        full)
-            COMPOSE_PROFILES="--profile with-search --profile with-s3"
-            ;;
-    esac
 
     # The -f list above is authoritative and ignores COMPOSE_FILE, so an
     # operator who opted into the bundled proxy there would otherwise get
@@ -764,12 +814,31 @@ select_compose_file() {
         PROXY_MODE=true
     fi
 
-    log_info "Compose files: ${COMPOSE_FILE_ARGS[*]}, Profiles: ${COMPOSE_PROFILES:-none}"
+    log_info "Compose files: ${COMPOSE_FILE_ARGS[*]}, Profile: $PROFILE"
 }
 
 # ============================================
 # Installation
 # ============================================
+
+# The one-line command runs in whatever folder the shell is in, often a home
+# folder, and git only clones into an empty one.
+resolve_install_dir() {
+    local chosen="$INSTALL_DIR"
+    INSTALL_DIR="${chosen:-$(pwd)}"
+    if [[ -f "$INSTALL_DIR/docker-compose.yml" ]] || [[ -z "$(ls -A "$INSTALL_DIR" 2>/dev/null)" ]]; then
+        return 0
+    fi
+    if [[ -z "$chosen" && "$INSTALL_DIR" != */the-logbook ]]; then
+        INSTALL_DIR="$INSTALL_DIR/the-logbook"
+        if [[ -f "$INSTALL_DIR/docker-compose.yml" ]] || [[ -z "$(ls -A "$INSTALL_DIR" 2>/dev/null)" ]]; then
+            return 0
+        fi
+    fi
+    log_error "$INSTALL_DIR has other files in it. Choose an empty or new folder"
+    log_error "with --dir <path>."
+    return 1
+}
 
 clone_or_update_repo() {
     if [[ -f "$INSTALL_DIR/docker-compose.yml" ]]; then
@@ -788,13 +857,8 @@ start_services() {
 
     cd "$INSTALL_DIR"
 
-    # Build and start. COMPOSE_PROFILES is an intentionally word-split string of
-    # `--profile x` flags; the compose file selection is an array so paths stay
-    # intact regardless of what .env holds.
-    # shellcheck disable=SC2086
-    docker compose "${COMPOSE_FILE_ARGS[@]}" $COMPOSE_PROFILES build
-    # shellcheck disable=SC2086
-    docker compose "${COMPOSE_FILE_ARGS[@]}" $COMPOSE_PROFILES up -d
+    docker compose "${COMPOSE_FILE_ARGS[@]}" build
+    docker compose "${COMPOSE_FILE_ARGS[@]}" up -d
 
     log_success "Services started"
 }
@@ -835,7 +899,10 @@ print_success_message() {
     if [[ "$PROXY_MODE" == "true" ]]; then
         echo -e "  Frontend:  ${GREEN}https://<your domain>${NC} (through the bundled nginx; port 3000 is not published)"
     else
-        echo -e "  Frontend:  ${GREEN}http://localhost:3000${NC}"
+        echo -e "  On this machine: ${GREEN}http://localhost:3000${NC}"
+        echo -e "  For members:     ${GREEN}$(sed -n 's/^[[:space:]]*FRONTEND_URL=//p' "$INSTALL_DIR/.env" | tail -n 1)${NC}"
+        echo "  The members' address works once an HTTPS reverse proxy in front of port"
+        echo "  3000 answers on it; signing in needs HTTPS. See docs/DEPLOYMENT.md."
     fi
     echo -e "  The backend and its API docs are not published in the production configuration."
     echo
@@ -872,14 +939,15 @@ USAGE:
 
 OPTIONS:
     --profile <name>    Resource profile: minimal, standard (default), full, auto
-                        - minimal: 3GB RAM (Raspberry Pi, small VPS)
+                        - minimal: 3GB RAM (small VPS)
                         - standard: 4GB RAM (typical deployment)
-                        - full: 8GB+ RAM (all features including search)
+                        - full: 8GB+ RAM (also starts Elasticsearch and MinIO)
                         - auto: Auto-detect based on available memory
 
-    --arm               Force ARM configuration (auto-detected normally)
+    --arm               Build ARM64 images on another kind of machine
     --no-docker         Skip Docker installation
-    --dir <path>        Installation directory (default: current directory)
+    --dir <path>        Installation directory (default: the current directory when
+                        it is empty or a checkout, otherwise ./the-logbook)
     --public-url <url>  Required. Address members open the site at (for
                         example https://logbook.example.org). Written to
                         FRONTEND_URL, which every link in outgoing email is
@@ -894,10 +962,10 @@ EXAMPLES:
     # Standard installation
     $0 --public-url https://logbook.example.org
 
-    # Minimal profile for Raspberry Pi
+    # Minimal profile for a small server
     $0 --public-url https://logbook.example.org --profile minimal
 
-    # Full installation with all features
+    # With the Elasticsearch and MinIO services
     $0 --public-url https://logbook.example.org --profile full
 
     # Custom directory
@@ -907,10 +975,10 @@ EXAMPLES:
     $0 --public-url http://192.168.1.50:3000
 
 SUPPORTED PLATFORMS:
-    - Linux: Ubuntu, Debian, Fedora, CentOS, RHEL, Alpine, Arch
+    - Linux: Ubuntu, Debian, Fedora, CentOS, RHEL, Rocky, AlmaLinux, Alpine, Arch
     - macOS: Intel and Apple Silicon
     - Windows: WSL2 (Windows Subsystem for Linux)
-    - Architectures: x86_64, ARM64, ARMv7
+    - Architectures: x86_64, ARM64
 
 For more information: https://github.com/thegspiro/the-logbook
 EOF
@@ -924,6 +992,13 @@ parse_args() {
     while [[ $# -gt 0 ]]; do
         case "$1" in
             --profile)
+                case "${2:-}" in
+                    minimal|standard|full|auto) ;;
+                    *)
+                        log_error "--profile must be minimal, standard, full or auto (got: ${2:-nothing})"
+                        exit 1
+                        ;;
+                esac
                 PROFILE="$2"
                 shift 2
                 ;;
@@ -936,6 +1011,10 @@ parse_args() {
                 shift
                 ;;
             --dir)
+                if [[ $# -lt 2 || -z "$2" ]]; then
+                    log_error "--dir needs a folder, for example --dir /opt/the-logbook"
+                    exit 1
+                fi
                 INSTALL_DIR="$2"
                 shift 2
                 ;;
@@ -962,6 +1041,7 @@ parse_args() {
 
 main() {
     parse_args "$@"
+    resolve_install_dir || exit 1
 
     # Validated before anything is installed, so a mistyped address fails fast.
     PUBLIC_URL="${PUBLIC_URL%/}"
@@ -982,11 +1062,13 @@ main() {
     if [[ "$INSTALL_DOCKER" == "true" ]]; then
         install_docker
     fi
+    require_docker || exit 1
     install_git
 
     # Setup
     clone_or_update_repo
     create_env_file
+    enable_full_profile
     select_compose_file
 
     # Start
