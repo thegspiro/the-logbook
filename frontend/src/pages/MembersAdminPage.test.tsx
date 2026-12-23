@@ -441,6 +441,71 @@ describe('MembersAdminPage — the base Member position (workflow review W11-9)'
   });
 });
 
+describe('MembersAdminPage — positions the officer cannot give', () => {
+  const treasurerRole = {
+    ...memberRole,
+    id: 'role-treasurer',
+    name: 'Treasurer',
+    slug: 'treasurer',
+    can_assign: false,
+  };
+  const holder = {
+    ...member,
+    id: 'user-2',
+    username: 'holder',
+    first_name: 'Robin',
+    last_name: 'Quill',
+    full_name: 'Robin Quill',
+    roles: [memberRole, treasurerRole],
+  };
+
+  beforeEach(() => {
+    vi.mocked(userService.getUsersWithRoles).mockReset();
+    vi.mocked(userService.getUsersWithRoles).mockResolvedValue([member, holder] as never);
+    vi.mocked(roleService.getRoles).mockReset();
+    vi.mocked(roleService.getRoles).mockResolvedValue([memberRole, treasurerRole] as never);
+    vi.mocked(locationsService.getLocations).mockReset();
+    vi.mocked(locationsService.getLocations).mockResolvedValue([] as never);
+  });
+
+  it('cannot be ticked for a member without it, and says why', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<MembersAdminPage />);
+    await user.click(await screen.findByRole('button', { name: 'Manage positions for Jordan Avery' }));
+
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('checkbox', { name: /Treasurer/ })).toBeDisabled();
+    expect(within(dialog).getByText('You cannot give this: it grants access you do not have.')).toBeInTheDocument();
+  });
+
+  it('can still be taken off a member who holds it', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<MembersAdminPage />);
+    await user.click(await screen.findByRole('button', { name: 'Manage positions for Robin Quill' }));
+
+    const box = within(await screen.findByRole('dialog')).getByRole('checkbox', { name: /Treasurer/ });
+    expect(box).toBeEnabled();
+    await user.click(box);
+    expect(box).not.toBeChecked();
+    expect(box).toBeEnabled();
+  });
+
+  it('lets the position be emptied from View by Position, but not filled', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<MembersAdminPage />);
+    await user.click(await screen.findByRole('button', { name: 'View by Position' }));
+    const buttons = await screen.findAllByRole('button', { name: 'Manage Members' });
+    await user.click(buttons[1] as HTMLElement);
+
+    const dialog = await screen.findByRole('dialog');
+    expect(
+      within(dialog).getByText(/You can take members out of this position but not add anyone/)
+    ).toBeInTheDocument();
+    expect(within(dialog).getByRole('checkbox', { name: /Jordan Avery/ })).toBeDisabled();
+    expect(within(dialog).getByRole('checkbox', { name: /Robin Quill/ })).toBeEnabled();
+  });
+});
+
 describe('MembersAdminPage — positions that mirror a rank', () => {
   // The seeded Firefighter *position* beside the Firefighter *rank*: the
   // same word in two columns, and offered in two pickers.

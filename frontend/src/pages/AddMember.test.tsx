@@ -808,6 +808,19 @@ describe('AddMember — the position dropdown', () => {
 
   // The seeded Firefighter position sat in this dropdown beside the
   // Firefighter rank in the one above it, and the two did not agree.
+  // Choosing one sent a request the server refused, and raised a security alert.
+  it('lists a position the officer cannot give, but not as a choice', async () => {
+    mockGetRoles.mockResolvedValue([
+      { id: 'role-secretary', name: 'Secretary', slug: 'secretary', can_assign: true },
+      { id: 'role-treasurer', name: 'Treasurer', slug: 'treasurer', can_assign: false },
+    ]);
+    renderWithRouter(<AddMember />);
+
+    const position = screen.getByRole('combobox', { name: 'Position' });
+    expect(await within(position).findByRole('option', { name: 'Secretary' })).toBeEnabled();
+    expect(within(position).getByRole('option', { name: 'Treasurer (grants access you do not have)' })).toBeDisabled();
+  });
+
   it('leaves out the positions that mirror a rank, and says where a rank goes', async () => {
     mockGetRoles.mockResolvedValue([
       { id: 'role-member', name: 'Member', slug: 'member', mirrors_rank: false },

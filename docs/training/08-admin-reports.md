@@ -352,7 +352,7 @@ The **Profile**, **Contact** and **Addresses** sections hold:
   [The department's timezone is the clock](#the-departments-timezone-is-the-clock).
 - **Contact information** (phone, fax, email, website)
 - **Mailing and physical addresses**, with a **Same as mailing address** option
-- **Logo** — upload a PNG or JPG of up to 2 MB, or **Remove logo** (shown
+- **Logo** — upload a PNG or JPG of up to 5 MB, or **Remove logo** (shown
   only while a logo is set). WebP and SVG are refused _(2026-12-13)_
 - **Navigation Layout** (under **Profile**) — **Left sidebar**, the default, or
   **Top bar**

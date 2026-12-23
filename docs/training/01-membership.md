@@ -2585,8 +2585,10 @@ When you drop a member, The Logbook automatically:
    member, the reason they left and their home address. The report gives the
    drop's **Effective date** and a return deadline counted from it, so a drop
    entered late can show a deadline that has already passed.
-2. **Emails the report** to the member, and to anyone your drop-notification
-   settings copy in.
+2. **Emails the report** to the member, and copies the people chosen under
+   **Members Administration → Settings → Leaving Members**: the holders of the
+   ticked positions (the Quartermaster and the Chief to begin with) and any
+   addresses added there.
 3. **Opens a departure clearance** to track what is still out.
 4. **Archives the member** once every item is returned **and** the departure
    clearance is completed.

@@ -40,6 +40,7 @@ from app.api.dependencies import (
     require_permission,
     require_stepup,
     retained_user_permissions,
+    within_grant_ceiling,
 )
 from app.core.audit import log_audit_event
 from app.core.config import settings
@@ -477,8 +478,8 @@ async def create_member(
                 detail={
                     "message": (
                         f"An archived member with this email already exists: "
-                        f"{existing_user.display_name}. Use the reactivation endpoint "
-                        f"to restore their account instead of creating a duplicate."
+                        f"{existing_user.display_name}. Reactivate them from "
+                        "Former Members instead of adding them again."
                     ),
                     "existing_user_id": str(existing_user.id),
                     "existing_member_name": existing_user.display_name,
@@ -1283,20 +1284,17 @@ async def _enforce_role_grant_ceiling(
     """
     caller_perms = _collect_user_permissions(current_user)
     for role in roles:
-        for perm in role.permissions or []:
-            if not _has_permission(perm, caller_perms):
-                if report:
-                    await report_privilege_escalation_attempt(
-                        db, str(current_user.id), f"role:{role.id}", ip_address
-                    )
-                raise HTTPException(
-                    status_code=status.HTTP_403_FORBIDDEN,
-                    detail=detail
-                    or (
-                        "You cannot assign a role that grants permissions "
-                        "beyond your own."
-                    ),
-                )
+        if within_grant_ceiling(role.permissions, caller_perms):
+            continue
+        if report:
+            await report_privilege_escalation_attempt(
+                db, str(current_user.id), f"role:{role.id}", ip_address
+            )
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=detail
+            or "You cannot assign a role that grants permissions beyond your own.",
+        )
 
 
 async def _canonical_rank_or_400(

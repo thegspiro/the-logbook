@@ -467,7 +467,11 @@ class TestMembershipTypeChange:
             await self._run(member, "not-a-real-standing")
 
         assert exc.value.status_code == 400
-        assert "not-a-real-standing" in exc.value.detail
+        # Plain words for the officer, not the list of stored values.
+        assert exc.value.detail == (
+            "That membership tier is not on the department's list. It may have "
+            "been removed; reload the page and choose another."
+        )
 
     async def test_an_ordinary_tier_change_leaves_the_rank_alone(self):
         member = _target(rank="captain", membership_type="probationary")

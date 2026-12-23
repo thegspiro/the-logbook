@@ -4,7 +4,7 @@ import { Upload, Download, FileText, CheckCircle, AlertTriangle, ArrowRight } fr
 import toast from 'react-hot-toast';
 import { CSVMemberRow } from '../types/member';
 import { userService, roleService, organizationService } from '../services/api';
-import { mirrorsRank } from '../utils/positions';
+import { canAssign, CANNOT_ASSIGN_REASON, mirrorsRank } from '../utils/positions';
 import { getErrorMessage } from '@/utils/errorHandling';
 import { buildCsv, downloadCsv } from '../utils/csv';
 import { displayNameOf } from '../utils/memberName';
@@ -608,6 +608,9 @@ const indexExistingMembers = (
  * which means the role column is skipped rather than failing every row.
  * `rankNamedRoles` holds the seeded positions that mirror a rank (Chief,
  * Captain, Firefighter, ...), which a CSV must put in the rank column instead.
+ * `unassignableRoles` holds the positions the uploader may not give out. The
+ * server refuses those and reports each attempt to the security log, so a file
+ * naming one would raise an alert per row.
  * `existing` is null when the roster could not be loaded, which likewise skips
  * the collision check rather than blocking the import on it.
  */
@@ -617,6 +620,7 @@ const runPreflight = (
   headers: string[],
   knownRoles: Set<string> | null,
   rankNamedRoles: Set<string>,
+  unassignableRoles: Set<string>,
   existing: ExistingMembers | null
 ): Preflight => {
   const dataRecords = records.slice(1).filter((record) => !isBlankRow(record.cells));
@@ -660,6 +664,10 @@ const runPreflight = (
 
     if (data.role && rankNamedRoles.has(data.role.toLowerCase())) {
       reasons.push(`role "${data.role}" is a rank — put it in the rank column instead`);
+    } else if (data.role && unassignableRoles.has(data.role.toLowerCase())) {
+      reasons.push(
+        `role "${data.role}" ${CANNOT_ASSIGN_REASON}, so you cannot give it to a member — clear the role column and ask an administrator to assign it`
+      );
     } else if (knownRoles && data.role && !knownRoles.has(data.role.toLowerCase())) {
       reasons.push(
         `role "${data.role}" does not match any role configured under Roles — create it there, or clear the role column and use rank instead`
@@ -869,13 +877,17 @@ const ImportMembers: React.FC = () => {
       // A position that mirrors a rank is never assigned from the role column:
       // the row is reported so the uploader moves the word to the rank column.
       const rankNamedRoles = new Set<string>();
+      const unassignableRoles = new Set<string>();
       if (headers.includes('role')) {
         try {
           const roles = await roleService.getRoles();
           roles.forEach((role) => {
             const key = role.name.trim().toLowerCase();
             if (mirrorsRank(role)) rankNamedRoles.add(key);
-            else resolvedRoleIds.set(key, role.id);
+            else {
+              resolvedRoleIds.set(key, role.id);
+              if (!canAssign(role)) unassignableRoles.add(key);
+            }
           });
           // An empty list means roles are not configured yet, which the import
           // treats as "skip the column" rather than "every row is wrong".
@@ -904,7 +916,7 @@ const ImportMembers: React.FC = () => {
         );
       }
 
-      const report = runPreflight(records, headerRow, headers, knownRoles, rankNamedRoles, existing);
+      const report = runPreflight(records, headerRow, headers, knownRoles, rankNamedRoles, unassignableRoles, existing);
       setPreflight(report);
 
       if (report.invalid.length === 0) {

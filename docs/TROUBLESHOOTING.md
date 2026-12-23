@@ -2915,14 +2915,14 @@ compliance matrix.
 
 **Causes**:
 
-1. The CC roles are not configured in organization settings
-2. The user with that role has no email address
+1. Their position is not chosen under **Leaving Members**
+2. The member holding that position has no email address
 3. Email sending is disabled for the organization
 
 **Solutions**:
 
-- Check `Organization Settings > member_drop_notifications > cc_roles` — default is `["admin", "quartermaster", "chief"]`
-- Add specific emails to `cc_emails` list for users who should always receive copies
+- Check **Members Administration → Settings → Leaving Members → Copy these positions**. The Quartermaster and the Chief are chosen to begin with
+- Add an address under **Copy these addresses** for anyone who should always receive a copy
 - Verify email service is enabled: `Organization Settings > email_service > enabled`
 
 #### Drop Notification: Personal Email Not Included
@@ -2932,12 +2932,12 @@ compliance matrix.
 **Causes**:
 
 1. The member has no `personal_email` on file
-2. The `include_personal_email` setting is disabled
+2. **Also send to the member's personal email** is off under **Leaving Members**
 
 **Solutions**:
 
 - Ensure the member's profile has a `personal_email` value set
-- Check `Organization Settings > member_drop_notifications > include_personal_email` is `true`
+- Check **Members Administration → Settings → Leaving Members → Also send to the member's personal email** is on
 
 #### Drop Notification: Customizing the Email Template
 

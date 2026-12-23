@@ -20,7 +20,7 @@ All configuration is stored in **Organization Settings** and can be changed at a
 
 ## Quick Start
 
-1. Go to **Settings > Organization Settings** and configure the `member_drop_notifications` section
+1. Go to **Members Administration → Settings → Leaving Members** (`/members/admin/settings/leaving`) and choose who is copied
 2. Go to **Communications → Email Templates** and customize the **Member Dropped** template
 3. When dropping a member via `PATCH /api/v1/users/{user_id}/status`, check **Send property return email**
 
@@ -28,32 +28,31 @@ All configuration is stored in **Organization Settings** and can be changed at a
 
 ## Organization Settings
 
-Drop notification behavior is controlled by the `member_drop_notifications` key in your organization settings JSON. Update it via:
+Set these on **Members Administration → Settings → Leaving Members**. Each change saves as it is made. They are stored under the `member_drop_notifications` key of the organization settings, and the screen reads and writes them through:
 
 ```
-PATCH /api/v1/organization/settings
+GET   /api/v1/organization/settings/member-drop-notifications
+PATCH /api/v1/organization/settings/member-drop-notifications
 ```
+
+The `PATCH` writes the whole section: a field left out goes back to its default.
 
 ### Configuration Fields
 
-| Field                    | Type       | Default                               | Description                                                                                                   |
-| ------------------------ | ---------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `cc_roles`               | `string[]` | `["admin", "quartermaster", "chief"]` | Role names whose holders are automatically CC'd on every drop notification                                    |
-| `cc_emails`              | `string[]` | `[]`                                  | Additional static email addresses always CC'd (e.g., a shared HR mailbox)                                     |
-| `include_personal_email` | `boolean`  | `true`                                | Also send the notification to the member's `personal_email` if one is on file                                 |
-| `use_custom_template`    | `boolean`  | `false`                               | Use the organization's customized MEMBER_DROPPED email template instead of the default property return letter |
+| Field                    | Type       | Default                         | Description                                                                    |
+| ------------------------ | ---------- | ------------------------------- | ------------------------------------------------------------------------------ |
+| `cc_roles`               | `string[]` | the Quartermaster and the Chief | Position slugs whose holders are automatically CC'd on every drop notification |
+| `cc_emails`              | `string[]` | `[]`                            | Additional static email addresses always CC'd (e.g., a shared HR mailbox)      |
+| `include_personal_email` | `boolean`  | `true`                          | Also send the notification to the member's `personal_email` if one is on file  |
 
 ### Example: Update Drop Notification Settings
 
 ```json
-PATCH /api/v1/organization/settings
+PATCH /api/v1/organization/settings/member-drop-notifications
 {
-  "member_drop_notifications": {
-    "cc_roles": ["admin", "quartermaster", "chief", "secretary"],
-    "cc_emails": ["hr@example.com", "records@example.com"],
-    "include_personal_email": true,
-    "use_custom_template": true
-  }
+  "cc_roles": ["quartermaster", "fire_chief", "secretary"],
+  "cc_emails": ["hr@example.com", "records@example.com"],
+  "include_personal_email": true
 }
 ```
 
@@ -61,8 +60,8 @@ PATCH /api/v1/organization/settings
 
 When a drop notification is sent, the system:
 
-1. Loads `cc_roles` from organization settings (default: `["admin", "quartermaster", "chief"]`)
-2. Queries all **active** users in the organization who hold any of those roles
+1. Loads `cc_roles` from organization settings (default: the Quartermaster and the Chief)
+2. Finds the department's current members (active and probationary) who hold any of those positions
 3. Collects their email addresses (excluding the dropped member themselves)
 4. Merges in any addresses from the `cc_emails` static list
 5. Passes the combined list as the `Cc` header on the outbound email
@@ -71,11 +70,10 @@ CC recipients can see each other in the email headers. If you need invisible rec
 
 ### Permissions Required
 
-| Action                       | Required Permission                                                    |
-| ---------------------------- | ---------------------------------------------------------------------- |
-| Read organization settings   | Any authenticated user                                                 |
-| Update organization settings | `settings.manage_contact_visibility` or `organization.update_settings` |
-| Manage email templates       | `settings.manage_email_templates` or `organization.edit_settings`      |
+| Action                      | Required Permission                                                   |
+| --------------------------- | --------------------------------------------------------------------- |
+| See or change who is copied | `members.manage`, `settings.manage` or `organization.update_settings` |
+| Manage email templates      | `settings.manage_email_templates` or `organization.edit_settings`     |
 
 ---
 
@@ -238,19 +236,19 @@ When `PATCH /api/v1/users/{user_id}/status` is called with `send_property_return
 
 ### CC Recipients Not Receiving Email
 
-| Check                       | How                                                                              |
-| --------------------------- | -------------------------------------------------------------------------------- |
-| CC roles configured?        | `GET /api/v1/organization/settings` — check `member_drop_notifications.cc_roles` |
-| Users have those roles?     | Verify role assignments in the Members section                                   |
-| Users have email addresses? | Check member profiles for populated email field                                  |
-| Email service enabled?      | `organization.settings.email_service.enabled` must be `true`                     |
+| Check                       | How                                                          |
+| --------------------------- | ------------------------------------------------------------ |
+| CC roles configured?        | **Members Administration → Settings → Leaving Members**      |
+| Users have those roles?     | Verify role assignments in the Members section               |
+| Users have email addresses? | Check member profiles for populated email field              |
+| Email service enabled?      | `organization.settings.email_service.enabled` must be `true` |
 
 ### Personal Email Not Included
 
-| Check                   | How                                                               |
-| ----------------------- | ----------------------------------------------------------------- |
-| Personal email on file? | Check member profile for `personal_email` field                   |
-| Setting enabled?        | `member_drop_notifications.include_personal_email` must be `true` |
+| Check                   | How                                                                               |
+| ----------------------- | --------------------------------------------------------------------------------- |
+| Personal email on file? | Check member profile for `personal_email` field                                   |
+| Setting enabled?        | **Also send to the member's personal email** must be on under **Leaving Members** |
 
 ### Template Not Rendering Variables
 

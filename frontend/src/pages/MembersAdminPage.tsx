@@ -43,7 +43,7 @@ import {
   getErrorMessage,
   getLoadFailureMessage,
 } from '../utils/errorHandling';
-import { isCommittee, mirrorsRank, withoutRankMirrors } from '../utils/positions';
+import { canAssign, CANNOT_ASSIGN_REASON, isCommittee, mirrorsRank, withoutRankMirrors } from '../utils/positions';
 import { Modal } from '../components/Modal';
 import { DeleteMemberModal } from '../components/DeleteMemberModal';
 import { useRanks } from '../hooks/useRanks';
@@ -447,6 +447,11 @@ export const MembersAdminPage: React.FC<MembersAdminPageProps> = ({ population =
   const offeredPositions = roles
     .filter((role) => !mirrorsRank(role) || !!selectedUser?.roles.some((held) => held.id === role.id))
     .sort((a, b) => Number(isCommittee(a)) - Number(isCommittee(b)));
+
+  // A held position can always be unticked, and ticked again before saving:
+  // only one the member does not hold yet is a grant the server would refuse.
+  const isBeyondGrant = (user: Pick<UserWithRoles, 'roles'>, role: Role) =>
+    !canAssign(role) && !user.roles.some((held) => held.id === role.id);
 
   const handleToggleRole = (roleId: string) => {
     setSelectedRoleIds((prev) => (prev.includes(roleId) ? prev.filter((id) => id !== roleId) : [...prev, roleId]));
@@ -1426,8 +1431,8 @@ export const MembersAdminPage: React.FC<MembersAdminPageProps> = ({ population =
                   // somehow lacks it) can still be given it back.
                   disabled={
                     !!selectedUser &&
-                    isLockedBasePosition(selectedUser, role) &&
-                    selectedUser.roles.some((r) => r.id === role.id)
+                    (isBeyondGrant(selectedUser, role) ||
+                      (isLockedBasePosition(selectedUser, role) && selectedUser.roles.some((r) => r.id === role.id)))
                   }
                   className="form-checkbox border-theme-surface-border mt-1"
                 />
@@ -1457,6 +1462,11 @@ export const MembersAdminPage: React.FC<MembersAdminPageProps> = ({ population =
                     </p>
                   ) : (
                     role.description && <p className="text-theme-text-muted mt-1 text-xs">{role.description}</p>
+                  )}
+                  {!!selectedUser && isBeyondGrant(selectedUser, role) && (
+                    <p className="text-theme-text-muted mt-1 text-xs">
+                      You cannot give this: it {CANNOT_ASSIGN_REASON}.
+                    </p>
                   )}
                 </div>
               </label>
@@ -1498,7 +1508,11 @@ export const MembersAdminPage: React.FC<MembersAdminPageProps> = ({ population =
             </>
           }
         >
-          <p className="text-theme-text-muted mb-4 text-sm">Select the members to assign to this position</p>
+          <p className="text-theme-text-muted mb-4 text-sm">
+            {selectedRole && !canAssign(selectedRole)
+              ? `You can take members out of this position but not add anyone: it ${CANNOT_ASSIGN_REASON}.`
+              : 'Select the members to assign to this position'}
+          </p>
 
           {error && (
             <div
@@ -1521,8 +1535,8 @@ export const MembersAdminPage: React.FC<MembersAdminPageProps> = ({ population =
                   onChange={() => handleToggleUser(user.id)}
                   disabled={
                     !!selectedRole &&
-                    isLockedBasePosition(user, selectedRole) &&
-                    user.roles.some((r) => r.id === selectedRole.id)
+                    (isBeyondGrant(user, selectedRole) ||
+                      (isLockedBasePosition(user, selectedRole) && user.roles.some((r) => r.id === selectedRole.id)))
                   }
                   className="form-checkbox border-theme-surface-border mt-1"
                 />

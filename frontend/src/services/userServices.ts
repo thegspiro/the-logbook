@@ -592,6 +592,24 @@ export const organizationService = {
     return response.data;
   },
 
+  async getMemberDropNotifications(): Promise<import('../types/user').MemberDropNotificationSettings> {
+    const response = await api.get<import('../types/user').MemberDropNotificationSettings>(
+      '/organization/settings/member-drop-notifications'
+    );
+    return response.data;
+  },
+
+  /** Every field is sent on every save; the server writes the whole section. */
+  async updateMemberDropNotifications(
+    settings: import('../types/user').MemberDropNotificationSettings
+  ): Promise<import('../types/user').MemberDropNotificationSettings> {
+    const response = await api.patch<import('../types/user').MemberDropNotificationSettings>(
+      '/organization/settings/member-drop-notifications',
+      settings
+    );
+    return response.data;
+  },
+
   /**
    * Update contact information settings (secretary only)
    */
