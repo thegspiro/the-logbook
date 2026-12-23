@@ -1,0 +1,75 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/20-community-outreach-manager-guide.md — EPISODE 2",
+  "series": "The Community Outreach Manager's Guide",
+  "chapter": "Episode 2",
+  "title": "Open the Door to Requests",
+  "callout": "One form for the public. One name on every request.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Switch it on",
+      "say": "Right now, requests reach you by voicemail, by email, and by a sticky note on the station fridge."
+    },
+    {
+      "id": "settings",
+      "say": "Let's give the public one form instead. You set it up once."
+    },
+    {
+      "id": "accept",
+      "say": "Go to Settings, then Public Requests, and turn on Accept Public Requests. It's off until you say so."
+    },
+    {
+      "id": "types",
+      "section": "What people can ask for",
+      "say": "Next, Types and roles. These are the things people can ask you for. Station tours and fire safety demos are already on the list, along with a few others."
+    },
+    {
+      "id": "roles",
+      "say": "For each one, choose Set roles and say who it usually takes. Two tour guides for a station tour, say."
+    },
+    {
+      "id": "essential",
+      "say": "Tick Essential for the seats you can't go without."
+    },
+    {
+      "id": "later",
+      "say": "Later on, that fills in your signup sheet for you."
+    },
+    {
+      "id": "coordinator",
+      "section": "Who gets it",
+      "say": "Then Handling. Pick a Default Coordinator. Don't skip this one. Without it, a new request arrives with nobody's name on it. The requester gets their email, but nobody on your team does."
+    },
+    {
+      "id": "lead",
+      "say": "Minimum Lead Time is how much warning you'd like. It starts at three weeks. A request with less notice still comes through. It's just marked as short notice, so you can decide."
+    },
+    {
+      "id": "form",
+      "section": "Make the form",
+      "say": "Last, Request form. Tap Generate Event Request Form, and The Logbook builds it for you."
+    },
+    {
+      "id": "draft",
+      "say": "It starts as a draft, so the public can't see it yet."
+    },
+    {
+      "id": "publish",
+      "say": "Publishing it happens in Forms, and your position doesn't come with that permission. Ask whoever looks after Forms to read it over and publish it."
+    },
+    {
+      "id": "share",
+      "say": "Then copy the link, and put it on your website, your social pages, and that sticky note on the fridge."
+    }
+  ]
+}

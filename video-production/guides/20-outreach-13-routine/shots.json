@@ -1,0 +1,79 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/20-community-outreach-manager-guide.md — EPISODE 13",
+  "series": "The Community Outreach Manager's Guide",
+  "chapter": "Episode 13",
+  "title": "Your Weekly, Monthly and Yearly Routine",
+  "callout": "Weekly: reply, staff, close out.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Every week",
+      "say": "That's the whole job. Now let's shrink it down to something that fits around your actual job."
+    },
+    {
+      "id": "weekly",
+      "say": "Once a week, open the Overview, and clear three cards."
+    },
+    {
+      "id": "cards",
+      "say": "Answer anyone who's waiting. Fill the empty seats. Close out what's finished."
+    },
+    {
+      "id": "fifteen",
+      "say": "Most weeks, that's fifteen minutes and one phone call."
+    },
+    {
+      "id": "monthly",
+      "section": "Every month",
+      "say": "Once a month, look a little wider. Read the feedback, and follow up on anything low."
+    },
+    {
+      "id": "logged",
+      "say": "Check that the prevention work got logged, because people forget."
+    },
+    {
+      "id": "goals",
+      "say": "Then see how your goals are doing, and print a summary for the monthly meeting."
+    },
+    {
+      "id": "yearly",
+      "section": "Every year",
+      "say": "Once a year, set new goals."
+    },
+    {
+      "id": "offer",
+      "say": "Look over the kinds of visits you offer, and the roles each one needs."
+    },
+    {
+      "id": "emails",
+      "say": "Fix the email that still mentions the old parking lot."
+    },
+    {
+      "id": "october",
+      "say": "And start on Fire Prevention Week in the summer, because every school in town will ask for the same Tuesday."
+    },
+    {
+      "id": "handover",
+      "section": "Handing it over",
+      "say": "One day somebody else will take this on. They'll find every school you visited, what you handed out, and what you'd do differently."
+    },
+    {
+      "id": "coordinator",
+      "say": "Before you go, change the Default Coordinator to them, and pass along any requests that still have your name on them."
+    },
+    {
+      "id": "thanks",
+      "say": "Somewhere in town there's a smoke alarm on a ceiling because of you. Good work."
+    }
+  ]
+}

@@ -383,7 +383,7 @@ export const CardRosterTab: React.FC<CardRosterTabProps> = ({ onShowTaps, refres
         }}
         title={selected.size === 1 ? 'Revoke this card?' : `Revoke ${selected.size} cards?`}
         message="A revoked card stops working for good. The record stays on each member's history."
-        label="Reason (optional)"
+        label="Reason"
         required={false}
         placeholder="Member left the department"
         confirmLabel="Revoke"

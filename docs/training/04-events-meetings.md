@@ -1194,6 +1194,9 @@ The second appears only once the first is ticked. A
 <!-- video: 04-chief-21-guest-qr.mp4 -->
 <!-- /video -->
 
+<!-- video: 20-outreach-07-open-house.mp4 -->
+<!-- /video -->
+
 The second code used to exist only on a room's kiosk display, so an event held
 at an outside venue had no guest code at all. An event now has its own. Anyone
 with **events.manage** sees **Guest check-in QR code** on the event's QR page
@@ -2157,6 +2160,9 @@ credited automatically.
 <!-- video: 19-events-04-repeat.mp4 -->
 <!-- /video -->
 
+<!-- video: 20-outreach-07-open-house.mp4 -->
+<!-- /video -->
+
 A template saves the settings you use again and again — title, type,
 location, time, length, description and reminders.
 
@@ -2387,6 +2393,9 @@ the events list. On any occurrence's page:
 ---
 
 ## Apparatus Events: Crews Without Shifts
+
+<!-- video: 20-outreach-08-engine.mp4 -->
+<!-- /video -->
 
 _(2026-11-16)_ Some outreach puts an apparatus on the road with a named crew
 but is **not a shift**: a Santamobile run (Driver, Navigator, Santa, Elves), a
@@ -4382,6 +4391,9 @@ minutes for that event (see [Meeting Minutes](#creating-minutes-from-a-meeting-o
 
 ## Public Outreach Request Pipeline
 
+<!-- video: 20-outreach-13-routine.mp4 -->
+<!-- /video -->
+
 The **Public Outreach Request Pipeline** lets people in your community ask
 your department for an event — a fire-safety talk, a station tour, a school
 visit, a CPR class. Your department controls the workflow, who handles it,
@@ -4407,6 +4419,12 @@ scheduling and communication.
    on the event's page.
 
 ### Setting Up Public Requests
+
+<!-- video: 20-outreach-02-requests-open.mp4 -->
+<!-- /video -->
+
+<!-- video: 20-outreach-03-emails.mp4 -->
+<!-- /video -->
 
 **Who can do this:** officers who can manage events.
 
@@ -4465,10 +4483,21 @@ scheduling and communication.
      `{{organization_name}}` and `{{outreach_type}}`. Type them with double
      curly braces and no spaces.
    - The event's date and time are printed in your department's time zone.
-   - A template can also have a trigger (for example "7 days before event")
-     to send itself.
+   - A template can also have a trigger (for example "Request scheduled" or
+     "7 days before event") to send itself. It replaces the built-in email for
+     that stage, and only goes out while that stage's automatic email is on. If
+     two templates share a stage, the newest is sent.
+   - On a declined request, `{{decline_reason}}` adds the reason. On a
+     postponed one, `{{message}}` adds the note. The built-in email shows these
+     by itself; your own template shows them only if you add them.
 
 ### Managing Requests
+
+<!-- video: 20-outreach-04-answer.mp4 -->
+<!-- /video -->
+
+<!-- video: 20-outreach-05-calendar.mp4 -->
+<!-- /video -->
 
 Requests arrive on the **Outreach Requests** tab of Events Administration. _(2026-11-08)_
 The tab is a triage list grouped by what needs doing next:
@@ -4716,6 +4745,9 @@ How it differs from a public submission:
 <!-- video: 8fh-outreach-volunteers-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 20-outreach-06-volunteers.mp4 -->
+<!-- /video -->
+
 **Who can do this:** officers who can manage events.
 
 An outreach event you put on the calendar yourself — a **Public Education**,
@@ -4839,6 +4871,9 @@ built yet.
 
 ### Outreach Goals
 
+<!-- video: 20-outreach-12-impact.mp4 -->
+<!-- /video -->
+
 **Who can do this:** officers who can manage events.
 
 **Events Administration → Settings → Outreach Goals** sets targets for the calendar
@@ -4918,6 +4953,9 @@ its records concern children, so they are kept on their own page,
 ![CRR Catalogue lists Smoke alarm install, the counts and tags it uses, its Admin Hours category, and the link to Youth Firesetter Cases](./images/04-111-crr-catalogue.png)
 
 ### CRR Activities
+
+<!-- video: 20-outreach-09-prevention.mp4 -->
+<!-- /video -->
 
 **Who can do this:** members of the Community Outreach Team and anyone who can
 manage events. Only the Community Outreach Manager, the chiefs, the president
@@ -5302,6 +5340,9 @@ go through.
 
 ### The Outreach Overview
 
+<!-- video: 20-outreach-01-home.mp4 -->
+<!-- /video -->
+
 **Who can do this:** officers who can manage events — usually the Community
 Outreach Manager.
 
@@ -5347,6 +5388,9 @@ events.
 ![Outreach Overview shows a request waiting for a reply, an event short of volunteers, the month calendar and annual figures](./images/04-108-outreach-overview.png)
 
 ### Measuring Outreach: Outreach Impact
+
+<!-- video: 20-outreach-12-impact.mp4 -->
+<!-- /video -->
 
 **Who can do this:** officers who can manage events.
 
@@ -5443,6 +5487,9 @@ in a table with its **Target**, what it **Reached** and its **Status**.
 ![Outreach Impact shows smoke alarm visits and their year-over-year change, the Fire risk, and a street map with two ZIP circles](./images/04-113-crr-impact-map.png)
 
 #### Recording a guest headcount
+
+<!-- video: 20-outreach-10-close-out.mp4 -->
+<!-- /video -->
 
 For an event where guests did not sign in one by one — an assembly, a block
 party — open the event's **Staffing & outreach** tab, select **Record
@@ -5552,6 +5599,9 @@ whoever runs the department's social media still has to act on it.
 ![The Materials handed out card on Outreach Impact for this year: each item recorded at an event's close-out with the total handed out](./images/04-107-materials-handed-out.png)
 
 #### Feedback from requesters
+
+<!-- video: 20-outreach-11-feedback.mp4 -->
+<!-- /video -->
 
 **Who can do this:** officers who can manage events.
 

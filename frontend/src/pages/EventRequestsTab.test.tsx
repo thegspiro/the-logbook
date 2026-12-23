@@ -821,7 +821,7 @@ describe('EventRequestsTab emailing the status link', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Email the status link?' });
     expect(within(dialog).getByText(/pat@example\.com/)).toBeInTheDocument();
     expect(emailStatusLink).not.toHaveBeenCalled();
-    await user.type(within(dialog).getByLabelText(/Note/), 'See you soon.');
+    await user.type(within(dialog).getByLabelText('Note (optional)'), 'See you soon.');
     getRequest.mockResolvedValue({ ...WITH_LINK, status_link_sent_at: '2026-12-12T15:00:00Z', activity_log: [] });
     await user.click(within(dialog).getByRole('button', { name: 'Send link' }));
 
