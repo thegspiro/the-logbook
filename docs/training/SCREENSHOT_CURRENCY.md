@@ -1,5 +1,24 @@
 # Screenshot currency
 
+## Captured 2026-12-23: Finance Administration, and the last placeholder
+
+#5536 put the finance officer pages inside Finance Administration, and #5537
+changed the event template form. Every finance officer picture and the event
+template pictures were retaken and compared. **No placeholder is open in any
+guide.**
+
+- **New:** `11-43-cover-approvals`. The pending cover is served, because the
+  demo's budget lines have no owner to ask.
+- **Replaced:** `04-09-event-templates`, `11-01-finance-dashboard`,
+  `11-02-fiscal-year-settings`, `11-05-budget-detail`,
+  `11-06-approval-chains`, `11-15-dues-management`,
+  `11-21-approvals-admin-view`, `11-24-category-charge-access`,
+  `11-29-approval-chain-range-refused`, `11-32-approval-chains-load-failed`,
+  `11-33-quickbooks-export-load-failed`, `11-38-screening-costs-report`.
+- **Retaken and unchanged:** the other guide 11 pictures of officer pages,
+  which are dialogs or cards cropped from the page, and `04-46`, `04-47`,
+  `04-167`, `04-168`, `04-187`.
+
 ## Captured 2026-12-22: the missing screenshots, and the ones the app outgrew
 
 Every open placeholder in the guides was captured except
@@ -33,8 +52,6 @@ the screen is about to change again.
 
 | Waiting on | Images |
 | --- | --- |
-| #5536, finance hub | Create `11-43-cover-approvals`; retake `11-01-finance-dashboard`, `11-02`, `11-05`, `11-06`, `11-15`, `11-21`, `11-22`, `11-32`, `11-33` and any other officer finance page (Budgets, Dues, Approvals, Fiscal Years, Reports, QuickBooks, Reimbursement Types) |
-| #5537, restricted event templates | `04-09-event-templates` and the other template form shots |
 | #5557, applicant uploads | `15-05`, `15-08`, `15-14`, `15-15`, `20-14` |
 | #5556, inventory request emails | The notification type lists in guide 07, and `08-34` if it gains a row |
 | #5562, scheduling labels and the medical form | Check the scheduling board shots and `13-05-add-requirement` |
@@ -111,8 +128,8 @@ row are still open.
 ## Queued by the December 20 – 21 documentation pass
 
 Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-20--21-2026).
-Nothing was captured by this pass; the rows were filled on 2026-12-22 except
-`11-43`. Ids were allocated per
+Nothing was captured by this pass; the rows were filled on 2026-12-22 and
+2026-12-23. Ids were allocated per
 guide above the highest in use and none collide. Restricted events (#5478)
 have no screen yet, so no capture is queued for them.
 
@@ -121,7 +138,7 @@ have no screen yet, so no capture is queued for them.
 | 01 | Members roster as a membership manager: the **Former** tile and the current-only status filter (#5492) | Captured 2026-12-22: `01-114-roster-former-tile` |
 | 03 | Shift History Import **Columns & time zone** on a draft uploaded before a zone correction: the warning and **Re-read in** _zone_ (#5498) | Captured 2026-12-22: `03-651-history-import-stale-zone` |
 | 11 | New purchase request over its grant line: the shortfall warning and **Cover the difference from** (#5494) | Captured 2026-12-22: `11-42-grant-cover-picker` |
-| 11 | **Approvals → Cover approvals** as a budget-line owner who only raises requests (#5494, #5497) | Create `11-43-cover-approvals`, after #5536 |
+| 11 | **Approvals → Cover approvals** as a budget-line owner who only raises requests (#5494, #5497) | Captured 2026-12-23: `11-43-cover-approvals` |
 | 11 | A covered request's detail page: **Covered by** and the grant / cover split (#5494) | Captured 2026-12-22: `11-44-covered-request-detail` |
 | 13 | Edit record dialog with the **Visit cost** box: **This visit's cost**, **Who paid the clinic**, **Save cost** (#5443) | Captured 2026-12-22: `13-52-record-visit-cost` |
 | 16 | Historical Data Import upload form naming the department's zone, with no picker (#5484) | Captured 2026-12-22: `16-40-historical-import-upload-zone` |
@@ -130,7 +147,7 @@ have no screen yet, so no capture is queued for them.
 | wiki | `wiki/images/history-import-columns.png` shows the "Times in the file are in" picker (#5498) | Replaced 2026-12-22: `history-import-columns.png` |
 | 14 | A ranked template applied to a supermajority draft, now refused (#5482); reshoot on a Majority draft or show the refusal | Replaced 2026-12-22: `19-26-ballot-template-settings-after`, `19-45-voting-method-after` |
 | 01 | The roster's tiles changed: no Retired tile, **Former** for managers (#5492) | Replaced 2026-12-22: `01-01-member-directory` |
-| 11 | An approvals administrator with a pending cover sees **Cover approvals** above the table (#5494) | Check `11-21-approvals-admin-view` |
+| 11 | An approvals administrator with a pending cover sees **Cover approvals** above the table (#5494) | Replaced 2026-12-23: `11-21-approvals-admin-view` |
 | 11 | The by-requirement table may show **Not linked to a requirement** (#5443) | Checked 2026-12-22: `11-38-screening-costs-report` |
 | 13 | Requirement cost section text unchanged; the requirement form's "Nothing is charged from them yet" is now stale copy (#5443) | Checked 2026-12-22: `13-51-requirement-cost-section` |
 

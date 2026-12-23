@@ -117,19 +117,25 @@ The **Finance** menu shows what you can use:
 | **Reimbursement Requests** | Everyone. Members who only raise requests see **My Reimbursement Requests** |
 | **Approvals**              | Approvers, and budget-line owners asked to cover a grant overrun            |
 
-**Budgets**, **Settings** (fiscal years and budget categories), **Approval
-Chains**, **Reports**, **Dues** and **QuickBooks Export** open from the
-dashboard's **Quick Links**. _(2026-11-27)_ The dashboard shows **Settings**
-and **QuickBooks Export** only to a finance manager, and **Approval Chains**
-only to an approvals administrator. Before, every viewer saw all three and met
-**Access Denied** on opening one.
+_(2026-12-22)_ A finance officer's pages are drawn inside **Finance
+Administration**, with a row of area cards at the top. An officer is anyone who
+is a finance viewer, finance manager, approver, budget reviewer or approvals
+administrator. The pages keep their addresses, so old links and bookmarks still
+work. Each card opens one area, and a second row lists that area's pages:
 
-_(2026-12-14)_ The officer pages of Finance (the dashboard, **Budgets**,
-**Budget requests** review, amendments, **Approvals**, **Reports** and
-**Dues**) open under the Administration header: the trail starts **⌂ ›
-Administration**, then the ADMINISTRATION label and the page title, with no
-page icon. Screens a member uses for their own requests keep their own
-header.
+| Area          | Pages                                                                                                                                    |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| **Overview**  | **Dashboard**; for a finance manager who is also a viewer, **Headline Metrics**                                                          |
+| **Budgets**   | **Budgets**, **Budget Requests**, **Amendments**                                                                                         |
+| **Approvals** | **Approvals**                                                                                                                            |
+| **Dues**      | **Dues**                                                                                                                                 |
+| **Reports**   | **Finance Reports**                                                                                                                      |
+| **Settings**  | **Fiscal Years & Categories** (this guide's **Finance > Settings**), **Approval Chains**, **Reimbursement Types**, **QuickBooks Export** |
+
+You see only the areas and pages your permissions open. A finance manager also
+sees the headline figures and what needs a decision above every page. A member
+who only raises requests, or who owns a budget line, does not see Finance
+Administration; their pages keep their own header.
 
 _(2026-11-27)_ **When a finance page cannot load.** A purchase request,
 expense report or check request that fails to load now shows the reason with a
@@ -158,23 +164,24 @@ those.
 
 ## Finance Dashboard
 
-Open **Finance** to view the department-wide financial dashboard.
+Open **Finance**, or **Overview** in Finance Administration, to view the
+department-wide financial dashboard.
 
 The dashboard provides a high-level summary of your department's financial health:
 
 - **Budget Health** -- **Total Budgeted**, **Spent**, **Encumbered** and **Remaining**, and the percent used, across all budgets in the active fiscal year
-- **Pending Approvals** -- How many requests across the department are waiting on an approval step. For an approver, the card opens the [Approvals](#approving-and-denying-requests) screen
+- **Pending Approvals** -- How many requests across the department are waiting on an approval step
 - **Pending Purchase Requests**, **Pending Expense Reports**, **Pending Check Requests** and **Pending Reimbursement Requests** -- how many of each are waiting for approval
 - **Dues Collection** -- the percentage of expected dues collected
 
-Below the cards, **Quick Links** open each area. For approvers, the list starts
-with an **Approvals** link ("Approve or deny requests waiting on a step"). It is
-hidden from everyone else, because the page behind it would only show them
-Access Denied. **Reimbursement Requests** opens the request list; a finance
-manager also sees **Reimbursement Types** ("The kinds of reimbursement members
-may ask for, and their rules").
+_(2026-12-22)_ A finance manager finds the totals in the headline figures above
+the area cards; other viewers see them as cards on the dashboard, where an
+approver's **Pending Approvals** card opens the
+[Approvals](#approving-and-denying-requests) screen. Under **Requests**, the
+dashboard links to the four request lists. Every other finance page opens from
+the area cards, which replaced the dashboard's **Quick Links**.
 
-![The Finance dashboard: four summary figures, Budget Health bars, the counts awaiting approval and Quick Links](./images/11-01-finance-dashboard.png)
+![The Finance dashboard inside Finance Administration: the headline figures and area cards, Budget Health bars, the requests pending by type, and links to the four request lists](./images/11-01-finance-dashboard.png)
 
 > **Hint:** The dashboard automatically scopes to the active fiscal year. If no fiscal year is active, the budget health section displays zeroes. Set up your fiscal year first (see [Fiscal Years](#fiscal-years)).
 
@@ -982,7 +989,7 @@ As a request moves through its approval chain, each step has a status:
 <!-- /video -->
 
 **Finance > Approvals**, also reached from the
-dashboard's **Pending Approvals** card and its **Approvals** quick link, lists
+**Approvals** card in Finance Administration, lists
 the requests waiting on an approval step you can act on — one row per request,
 showing **Request**, **Type**, **Requested by**, **Amount**, **Step**,
 **Waiting on** and **Submitted**, with **Approve** and **Deny** buttons.
@@ -1080,11 +1087,7 @@ If an approver opens it, the panel reads _"This request is waiting for the
 owner of (line) to approve covering what its grant line cannot pay. It can be
 approved once they have."_ and offers only **Deny**.
 
-> **Screenshot needed**: `11-43-cover-approvals` — at 1280px, as a budget-line
-> owner who holds only the permission to raise requests, **Finance > Approvals**
-> showing the **Cover approvals** heading and its text, and one card with the
-> request title link, _Purchase request · PR-…_, _Requested by …_, the amount,
-> and **Approve** and **Deny**.
+![Approvals as a budget-line owner who only raises requests: Cover approvals, what approving and denying do, and one card with the request's title, number, requester and full amount, and Approve and Deny](./images/11-43-cover-approvals.png)
 
 ### When No Approval Chain Applies
 
@@ -1770,7 +1773,7 @@ the budget year as other request numbers are.
 
 **Required Permission:** finance manager
 
-Open **Finance**, then the **Reimbursement Types** quick link. Each type is a
+Open **Finance**, then **Settings** and **Reimbursement Types**. Each type is a
 card showing what it is **Paid from**, who it is **Approved by**, its
 **Costs** and **Documents**, any limits, and how many requests were filed
 under it. Select **Add type** and fill in:
@@ -2097,7 +2100,7 @@ Things to know:
 
 **Required Permission:** finance viewer (to view), finance manager (to create schedules and manage payments)
 
-Open **Finance > Dues** (from the dashboard's Quick Links) to manage member dues
+Open **Finance > Dues** (the **Dues** area card) to manage member dues
 and assessments: annual dues, quarterly assessments, equipment fees, or any
 other recurring charge.
 
@@ -2417,8 +2420,7 @@ them required. No text messages are sent about dues.
 
 ## Board Reports
 
-Open **Finance > Reports** (or the **Reports** quick link on the
-dashboard). You need to be a finance viewer. The reports sit on tabs across the top:
+Open **Finance > Reports** (the **Reports** area card). You need to be a finance viewer. The reports sit on tabs across the top:
 
 - **Budget vs actual** -- every budget line for a fiscal year: its original
   amount, confirmed amendments, the amended budget, what has been spent, what
