@@ -702,7 +702,7 @@ const TrainingProgramsPage: React.FC<{ embedded?: boolean }> = ({ embedded = fal
                                           : 'bg-theme-surface-secondary text-theme-text-muted'
                                     }`}
                                   >
-                                    {req.source}
+                                    {enumLabel(req.source)}
                                   </span>
                                   {req.registry_name && (
                                     <span className="rounded-sm bg-purple-500/20 px-2 py-1 text-xs text-purple-700 dark:text-purple-400">
