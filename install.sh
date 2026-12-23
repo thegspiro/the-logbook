@@ -15,8 +15,9 @@
 #   ./install.sh --help          # Show help
 #
 # Requirements:
-#   - Ubuntu 20.04+ or Debian 11+ (--traditional also needs Python 3.13+:
-#     Debian 13 / Ubuntu 25.04+ ship it; older releases must install it first)
+#   - Ubuntu 20.04+ or Debian 11+ (--traditional also needs Python 3.13+,
+#     which Debian 13 / Ubuntu 25.04+ ship, and Node.js 22.22.1+ with npm 10+;
+#     install what the release does not have first)
 #   - Sudo privileges
 #   - Internet connection
 # ============================================
@@ -379,6 +380,16 @@ check_os() {
 # Installation Methods
 # ============================================
 
+# Joining the docker group takes effect at the next login, so in the shell that
+# just installed Docker its commands still fail. Run them through sudo then.
+use_sudo_for_docker_if_needed() {
+    DOCKER_BIN="$(command -v docker)"
+    if ! docker info >/dev/null 2>&1 && sudo "$DOCKER_BIN" info >/dev/null 2>&1; then
+        docker() { sudo "$DOCKER_BIN" "$@"; }
+        print_info "Using sudo for Docker until you log out and back in"
+    fi
+}
+
 install_docker() {
     print_header "Installing Docker"
 
@@ -400,11 +411,13 @@ install_docker() {
 
         # Add Docker GPG key
         sudo mkdir -p /etc/apt/keyrings
-        curl -fsSL https://download.docker.com/linux/ubuntu/gpg | sudo gpg --dearmor -o /etc/apt/keyrings/docker.gpg
+        # check_os has read /etc/os-release and allows only the two IDs Docker
+        # publishes a repository for.
+        curl -fsSL "https://download.docker.com/linux/$ID/gpg" | sudo gpg --yes --dearmor -o /etc/apt/keyrings/docker.gpg
 
         # Add Docker repository
         echo \
-          "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu \
+          "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/$ID \
           $(lsb_release -cs) stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
 
         # Install Docker
@@ -412,7 +425,7 @@ install_docker() {
         sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 
         # Add current user to docker group
-        sudo usermod -aG docker $USER
+        sudo usermod -aG docker "$USER"
 
         print_success "Docker installed successfully"
         print_warning "You may need to log out and back in for group changes to take effect"
@@ -422,17 +435,39 @@ install_docker() {
 install_docker_compose() {
     print_header "Installing Docker Compose"
 
-    if command -v docker compose &> /dev/null; then
+    if docker compose version &> /dev/null; then
         print_success "Docker Compose already installed"
     else
         print_info "Installing Docker Compose..."
 
-        # Install Docker Compose plugin
+        # Docker's own repository calls it docker-compose-plugin; Ubuntu's,
+        # which a docker.io install comes from, calls it docker-compose-v2.
         sudo apt-get update
-        sudo apt-get install -y docker-compose-plugin
+        sudo apt-get install -y docker-compose-plugin \
+            || sudo apt-get install -y docker-compose-v2
+        if ! docker compose version &> /dev/null; then
+            print_error "Docker Compose could not be installed. See https://docs.docker.com/compose/install/"
+            exit 1
+        fi
 
         print_success "Docker Compose installed successfully"
     fi
+}
+
+# The secrets in a replaced .env still open the data made with them, so it is
+# kept beside the new one.
+keep_old_env() {
+    local kept
+    kept="$SCRIPT_DIR/.env.old.$(date +%Y%m%d_%H%M%S)"
+    cp "$SCRIPT_DIR/.env" "$kept"
+    chmod 600 "$kept"
+    print_warning "The previous settings are in $kept. An existing database and"
+    print_warning "existing files can be opened only with the passwords and keys in it."
+}
+
+# Sets $1 to $2 on its own line only, leaving comments that mention it alone.
+replace_env_value() {
+    sed -i "s|^$1=.*|$1=$2|" "$SCRIPT_DIR/.env"
 }
 
 setup_environment() {
@@ -440,8 +475,15 @@ setup_environment() {
 
     if [[ -f "$SCRIPT_DIR/.env" ]]; then
         print_warning ".env file already exists"
-        read -p "Do you want to overwrite it? (y/N): " -n 1 -r
-        echo
+        local REPLY=""
+        # With no terminal there is nobody to ask, and keeping it is the answer
+        # that loses nothing.
+        if [[ -t 0 ]]; then
+            print_warning "Overwriting it makes new passwords and a new encryption key. A"
+            print_warning "database you already have will not open with them."
+            read -p "Do you want to overwrite it? (y/N): " -n 1 -r
+            echo
+        fi
         if [[ ! $REPLY =~ ^[Yy]$ ]]; then
             print_info "Keeping existing .env file"
             # The deployment below is safe either way — it passes -f for both
@@ -483,12 +525,13 @@ EOF
             fi
             prompt_public_url
             reconcile_frontend_url "$SCRIPT_DIR/.env" || exit 1
+            reconcile_allowed_origins "$SCRIPT_DIR/.env" || exit 1
             if [[ -n "$DEPARTMENT" ]]; then
-                reconcile_allowed_origins "$SCRIPT_DIR/.env" || exit 1
                 configure_department "$SCRIPT_DIR/.env" || exit 1
             fi
             return
         fi
+        keep_old_env
     fi
 
     print_info "Copying .env.example to .env..."
@@ -501,31 +544,31 @@ EOF
 
     # Generate SECRET_KEY (64 characters)
     SECRET_KEY=$(openssl rand -hex 32)
-    sed -i "s|SECRET_KEY=.*|SECRET_KEY=$SECRET_KEY|" "$SCRIPT_DIR/.env"
+    replace_env_value SECRET_KEY "$SECRET_KEY"
 
     # Generate ENCRYPTION_KEY (32 bytes hex = 64 characters)
     ENCRYPTION_KEY=$(openssl rand -hex 32)
-    sed -i "s|ENCRYPTION_KEY=.*|ENCRYPTION_KEY=$ENCRYPTION_KEY|" "$SCRIPT_DIR/.env"
+    replace_env_value ENCRYPTION_KEY "$ENCRYPTION_KEY"
 
     # Generate ENCRYPTION_SALT (16 bytes hex = 32 characters)
     ENCRYPTION_SALT=$(openssl rand -hex 16)
-    sed -i "s|ENCRYPTION_SALT=.*|ENCRYPTION_SALT=$ENCRYPTION_SALT|" "$SCRIPT_DIR/.env"
+    replace_env_value ENCRYPTION_SALT "$ENCRYPTION_SALT"
 
     # Generate DB_PASSWORD
     DB_PASSWORD=$(openssl rand -base64 32 | tr -d "=+/" | cut -c1-25)
-    sed -i "s|DB_PASSWORD=.*|DB_PASSWORD=$DB_PASSWORD|" "$SCRIPT_DIR/.env"
+    replace_env_value DB_PASSWORD "$DB_PASSWORD"
 
     # Generate MYSQL_ROOT_PASSWORD
     MYSQL_ROOT_PASSWORD=$(openssl rand -base64 32 | tr -d "=+/" | cut -c1-25)
-    sed -i "s|MYSQL_ROOT_PASSWORD=.*|MYSQL_ROOT_PASSWORD=$MYSQL_ROOT_PASSWORD|" "$SCRIPT_DIR/.env"
+    replace_env_value MYSQL_ROOT_PASSWORD "$MYSQL_ROOT_PASSWORD"
 
     # Generate REDIS_PASSWORD
     REDIS_PASSWORD=$(openssl rand -base64 32 | tr -d "=+/" | cut -c1-25)
-    sed -i "s|REDIS_PASSWORD=.*|REDIS_PASSWORD=$REDIS_PASSWORD|" "$SCRIPT_DIR/.env"
+    replace_env_value REDIS_PASSWORD "$REDIS_PASSWORD"
 
     # Set environment to production
-    sed -i "s|ENVIRONMENT=.*|ENVIRONMENT=production|" "$SCRIPT_DIR/.env"
-    sed -i "s|DEBUG=.*|DEBUG=false|" "$SCRIPT_DIR/.env"
+    replace_env_value ENVIRONMENT production
+    replace_env_value DEBUG false
 
     # Pin the production compose override in .env so that every bare
     # `docker compose ...` invocation (this installer AND the management
@@ -633,6 +676,22 @@ require_proxy_certificates() {
     return 0
 }
 
+# The backend image's own health check (backend/Dockerfile).
+HEALTH_PROBE="import requests; r = requests.get('http://localhost:3001/health', timeout=5); exit(0 if r.status_code == 200 else 1)"
+
+# Runs the command in the arguments until it succeeds, for up to ten minutes.
+wait_until_ready() {
+    local attempt
+    for ((attempt = 0; attempt < 120; attempt++)); do
+        if "$@" >/dev/null 2>&1; then
+            print_success "The backend is ready"
+            return 0
+        fi
+        sleep 5
+    done
+    return 1
+}
+
 docker_deployment() {
     print_header "Docker Deployment"
 
@@ -675,6 +734,7 @@ docker_deployment() {
     fi
 
     # Build images
+    use_sudo_for_docker_if_needed
     docker compose $COMPOSE_FILES build
 
     # Start services
@@ -682,13 +742,12 @@ docker_deployment() {
 
     print_success "Docker containers started"
 
-    # Wait for services to be healthy
-    print_info "Waiting for services to be ready..."
-    sleep 10
-
-    # Run database migrations
-    print_info "Running database migrations..."
-    docker compose $COMPOSE_FILES exec -T backend alembic upgrade head
+    # The backend builds and migrates its own database as it starts. Running
+    # Alembic here as well would only compete with it for the migration lock.
+    print_info "Waiting for the backend to be ready (the first start takes a few minutes)..."
+    if ! wait_until_ready docker compose $COMPOSE_FILES exec -T backend python -c "$HEALTH_PROBE"; then
+        print_warning "The backend is not ready yet. Check it with: docker compose logs -f backend"
+    fi
 
     print_success "Installation complete!"
     if [[ "$proxy_mode" == "true" ]]; then
@@ -704,7 +763,8 @@ docker_deployment() {
         print_info "  sudo ./scripts/setup-ssl.sh $host <admin-email> --docker --port $port"
         print_info "Then open https://$host to run the onboarding wizard (docs/DEPARTMENT_INSTALLS.md)."
     else
-        print_info "Access the application at: http://localhost:3000"
+        print_info "The application listens on http://localhost:3000. Put HTTPS in front of"
+        print_info "it (step 2 below), then open $(env_value "$SCRIPT_DIR/.env" FRONTEND_URL)"
     fi
     print_info "(The backend sits behind the frontend/reverse proxy and is not"
     print_info " published to the host in the production configuration.)"
@@ -734,6 +794,69 @@ find_backend_python() {
     return 1
 }
 
+# frontend/package.json's engines. No supported release packages a Node.js
+# this new, and the build fails partway on an older one.
+FRONTEND_NODE_MIN="22.22.1"
+
+require_frontend_node() {
+    local found="none" npm_found="none"
+    if command -v node >/dev/null 2>&1; then found="$(node --version)"; found="${found#v}"; fi
+    if command -v npm >/dev/null 2>&1; then npm_found="$(npm --version)"; fi
+    if [[ "$found" != "none" && "$npm_found" != "none" ]] \
+        && [[ "$(printf '%s\n' "$FRONTEND_NODE_MIN" "$found" | sort -V | head -n 1)" == "$FRONTEND_NODE_MIN" ]] \
+        && (( ${npm_found%%.*} >= 10 )); then
+        return 0
+    fi
+    print_error "Building the screens needs Node.js $FRONTEND_NODE_MIN or newer with npm 10 or newer"
+    print_error "(found: Node.js $found, npm $npm_found). Install a current Node.js, for example"
+    print_error "from https://nodejs.org or NodeSource, and run this again, or use:"
+    print_error "./install.sh --docker"
+    return 1
+}
+
+# .env.example is written for Compose. On the host the services are on this
+# machine rather than under their container names, and systemd passes an inline
+# comment on as part of the value, which the backend then refuses.
+adapt_env_for_host() {
+    local env_file="$1" key
+    sed -i -E '/^[[:space:]]*[A-Za-z_][A-Za-z0-9_]*=[^"'"'"']*$/ s/[[:space:]]+#.*$//' "$env_file"
+    for key in DB_HOST REDIS_HOST CLAMAV_HOST; do
+        case "$(env_value "$env_file" "$key")" in
+            ""|mysql|db|redis|clamav) set_env_value "$env_file" "$key" localhost ;;
+        esac
+    done
+}
+
+# The backend sends every upload to clamd over TCP and refuses the upload when
+# it cannot; the packaged clamd listens on a Unix socket only. Its socket is
+# opened by systemd, so the port has to be named there as well.
+configure_clamd() {
+    local conf=/etc/clamav/clamd.conf
+    sudo sed -i -E '/^(TCPSocket|TCPAddr|StreamMaxLength)[[:space:]]/d' "$conf"
+    # The same limit as docker-compose.yml: above the largest accepted upload.
+    printf 'TCPSocket 3310\nTCPAddr 127.0.0.1\nStreamMaxLength 60M\n' | sudo tee -a "$conf" > /dev/null
+    sudo mkdir -p /etc/systemd/system/clamav-daemon.socket.d
+    printf '[Socket]\nListenStream=\nListenStream=/run/clamav/clamd.ctl\nListenStream=127.0.0.1:3310\n' \
+        | sudo tee /etc/systemd/system/clamav-daemon.socket.d/logbook.conf > /dev/null
+    sudo systemctl daemon-reload
+    # clamd does not start without signatures, and nothing starts it once the
+    # background updater has fetched them.
+    sudo systemctl stop clamav-freshclam
+    sudo freshclam || print_warning "Virus signatures could not be downloaded; uploads are refused until they are"
+    sudo systemctl start clamav-freshclam
+    sudo systemctl stop clamav-daemon.service clamav-daemon.socket
+    sudo systemctl enable --now clamav-daemon.socket clamav-daemon.service \
+        || print_warning "ClamAV did not start; uploads are refused until it does (sudo systemctl status clamav-daemon)"
+}
+
+# The packaged Redis has no password; production refuses to run without one.
+configure_redis_password() {
+    local conf=/etc/redis/redis.conf
+    sudo sed -i -E '/^requirepass[[:space:]]/d' "$conf"
+    printf 'requirepass %s\n' "$1" | sudo tee -a "$conf" > /dev/null
+    sudo systemctl restart redis-server
+}
+
 traditional_deployment() {
     print_header "Traditional Server Deployment"
 
@@ -757,22 +880,35 @@ traditional_deployment() {
     else
         venv_pkg="${python_bin}-venv"
     fi
+    require_frontend_node || exit 1
 
     print_info "Installing system dependencies..."
     sudo apt-get update
+    # Debian packages MariaDB in MySQL's place, under this name.
+    local database_pkg=mysql-server
+    apt-cache show mysql-server >/dev/null 2>&1 || database_pkg=default-mysql-server
     sudo apt-get install -y \
         python3-pip \
         "$venv_pkg" \
-        mysql-server \
+        "$database_pkg" \
         redis-server \
         nginx \
         certbot \
         python3-certbot-nginx \
-        git \
-        nodejs \
-        npm
+        clamav-daemon \
+        clamav-freshclam \
+        curl \
+        git
+    # Without its recommended desktop packages; needed for History audio/video.
+    sudo apt-get install -y --no-install-recommends ffmpeg
 
     setup_environment
+    local env_file="$SCRIPT_DIR/.env"
+    adapt_env_for_host "$env_file"
+    configure_redis_password "$(env_value "$env_file" REDIS_PASSWORD)"
+    configure_clamd
+    # Uploaded files are kept at this fixed path, as in the container.
+    sudo install -d -m 750 -o "$USER" /app /app/uploads
 
     # Setup Python virtual environment
     print_info "Setting up Python virtual environment..."
@@ -784,20 +920,26 @@ traditional_deployment() {
 
     # Setup database
     print_info "Setting up MySQL database..."
-    sudo mysql -e "CREATE DATABASE IF NOT EXISTS intranet_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
-    sudo mysql -e "CREATE USER IF NOT EXISTS 'intranet_user'@'localhost' IDENTIFIED BY '$(grep DB_PASSWORD "$SCRIPT_DIR/.env" | cut -d'=' -f2)';"
-    sudo mysql -e "GRANT ALL PRIVILEGES ON intranet_db.* TO 'intranet_user'@'localhost';"
-    sudo mysql -e "FLUSH PRIVILEGES;"
-
-    # Run migrations
-    print_info "Running database migrations..."
-    alembic upgrade head
+    local db_client=mysql db_name db_user db_password
+    command -v mysql >/dev/null 2>&1 || db_client=mariadb
+    db_name="$(env_value "$env_file" DB_NAME)"
+    db_user="$(env_value "$env_file" DB_USER)"
+    db_password="$(env_value "$env_file" DB_PASSWORD)"
+    # ALTER USER as well: a user left by an earlier install keeps its old
+    # password, and .env holds the new one.
+    sudo "$db_client" <<EOF
+CREATE DATABASE IF NOT EXISTS \`$db_name\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER IF NOT EXISTS '$db_user'@'localhost' IDENTIFIED BY '$db_password';
+ALTER USER '$db_user'@'localhost' IDENTIFIED BY '$db_password';
+GRANT ALL PRIVILEGES ON \`$db_name\`.* TO '$db_user'@'localhost';
+FLUSH PRIVILEGES;
+EOF
 
     # Setup frontend
     print_info "Building frontend..."
-    cd "$SCRIPT_DIR/frontend"
-    npm install
-    npm run build
+    cd "$SCRIPT_DIR"
+    npm ci
+    npm run build --workspace frontend
 
     # Setup systemd services
     print_info "Setting up systemd services..."
@@ -806,15 +948,15 @@ traditional_deployment() {
     sudo tee /etc/systemd/system/logbook-backend.service > /dev/null <<EOF
 [Unit]
 Description=The Logbook Backend API
-After=network.target mysql.service redis.service
+After=network.target mysql.service mariadb.service redis-server.service clamav-daemon.service
 
 [Service]
 Type=simple
 User=$USER
 WorkingDirectory=$SCRIPT_DIR/backend
-Environment="PATH=$SCRIPT_DIR/backend/venv/bin"
+Environment="PATH=$SCRIPT_DIR/backend/venv/bin:/usr/local/bin:/usr/bin:/bin"
 EnvironmentFile=$SCRIPT_DIR/.env
-ExecStart=$SCRIPT_DIR/backend/venv/bin/uvicorn main:app --host 0.0.0.0 --port 3001
+ExecStart=$SCRIPT_DIR/backend/venv/bin/uvicorn main:app --host 127.0.0.1 --port 3001
 Restart=always
 RestartSec=10
 # The HEIC decoder runs in a child process that makes itself the kernel's
@@ -828,7 +970,14 @@ EOF
     # Start services
     sudo systemctl daemon-reload
     sudo systemctl enable logbook-backend
-    sudo systemctl start logbook-backend
+    sudo systemctl restart logbook-backend
+
+    # The backend builds and migrates its own database as it starts.
+    print_info "Waiting for the backend to be ready (the first start takes a few minutes)..."
+    if ! wait_until_ready curl -fsS http://127.0.0.1:3001/health; then
+        print_error "The backend did not become ready. See: sudo journalctl -u logbook-backend"
+        exit 1
+    fi
 
     print_success "Installation complete!"
     print_warning "\nNext steps:"
@@ -922,7 +1071,10 @@ main() {
         validate_public_url "$PUBLIC_URL" || exit 1
     fi
     case "${1:-}" in
-        --help|-h) ;;
+        --help|-h)
+            show_help
+            exit 0
+            ;;
         *) require_public_url || exit 1 ;;
     esac
     validate_department_args || exit 1
@@ -969,9 +1121,6 @@ main() {
                 ;;
             --traditional)
                 traditional_deployment
-                ;;
-            --help|-h)
-                show_help
                 ;;
             *)
                 print_error "Unknown option: $1"

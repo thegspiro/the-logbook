@@ -31,10 +31,14 @@ Run inside the backend container so it uses the app's DB configuration:
     docker exec -it intranet-backend python scripts/reset_login_lockout.py <username> --set-password 'NewP@ssw0rd!2026'
 
 The identifier matches either username or email.
+
+Give --set-password or --verify-password no value to be asked for it: a password
+on the command line is kept in the shell's history.
 """
 
 import argparse
 import asyncio
+import getpass
 import os
 import sys
 
@@ -44,6 +48,8 @@ from datetime import datetime, timezone  # noqa: E402
 
 from sqlalchemy import or_, select  # noqa: E402
 
+from app.core.audit import log_audit_event  # noqa: E402
+from app.core.breached_password import check_password_not_breached  # noqa: E402
 from app.core.database import (  # noqa: E402
     async_session_factory,
     database_manager,
@@ -51,13 +57,33 @@ from app.core.database import (  # noqa: E402
 from app.core.security import (  # noqa: E402
     email_fingerprints,
     hash_password,
+    validate_password_strength,
     verify_password,
 )
 from app.models.user import Organization, User  # noqa: E402
+from app.services.auth_service import (  # noqa: E402
+    AuthService,
+    _save_password_to_history,
+)
 
 
 def _fmt(value) -> str:
     return "—" if value is None else str(value)
+
+
+async def _audit(db, user: User, event_type: str) -> None:
+    await log_audit_event(
+        db=db,
+        event_type=event_type,
+        event_category="user_management",
+        severity="warning",
+        event_data={
+            "target_user_id": str(user.id),
+            "target_username": user.username,
+            "applied_by": "scripts/reset_login_lockout.py",
+        },
+        organization_id=str(user.organization_id),
+    )
 
 
 async def _run(
@@ -170,17 +196,33 @@ async def _run(
 
         changed = False
         if new_password:
+            # The same rules and effects as an administrator's reset in the app.
+            is_valid, problem = validate_password_strength(new_password)
+            if is_valid:
+                is_valid, problem = await check_password_not_breached(new_password)
+            if not is_valid:
+                print(f"\n>> Password NOT changed: {problem}")
+                return 1
+            if user.password_hash:
+                await _save_password_to_history(db, str(user.id), user.password_hash)
+            auth = AuthService(db)
+            await auth._revoke_all_user_sessions(str(user.id))
+            await auth._revoke_mcp_connections(str(user.id))
             user.password_hash = hash_password(new_password)
             user.password_changed_at = now
+            user.password_expiry_notified_at = None
             user.must_change_password = False
             user.failed_login_attempts = 0
             user.locked_until = None
             changed = True
+            await _audit(db, user, "admin_password_reset")
             print("\n>> Password reset. Lockout + must-change-password cleared.")
+            print("   Every device the member was signed in on is signed out.")
         elif unlock:
             user.failed_login_attempts = 0
             user.locked_until = None
             changed = True
+            await _audit(db, user, "account_lockout_cleared")
             print("\n>> Lockout cleared (failed attempts reset, unlocked).")
 
         if changed:
@@ -209,15 +251,24 @@ def main() -> int:
         "--set-password",
         dest="new_password",
         metavar="PASSWORD",
+        nargs="?",
+        const="",
         help="Set a new password (also unlocks and clears must-change-password)",
     )
     parser.add_argument(
         "--verify-password",
         dest="verify_password",
         metavar="PASSWORD",
+        nargs="?",
+        const="",
         help="Check whether this password matches the stored hash (no changes)",
     )
     args = parser.parse_args()
+    # An empty value means the option was given without one.
+    if args.new_password == "":
+        args.new_password = getpass.getpass("New password: ")
+    if args.verify_password == "":
+        args.verify_password = getpass.getpass("Password to check: ")
 
     async def _main() -> int:
         # Standalone script: initialize the DB engine (the app normally does

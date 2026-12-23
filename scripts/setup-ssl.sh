@@ -171,7 +171,7 @@ main() {
         case "$1" in
             --docker) mode="docker" ;;
             --traditional) mode="traditional" ;;
-            --port) port="${2:-}"; shift ;;
+            --port) [[ $# -ge 2 ]] || { usage; exit 1; }; port="$2"; shift ;;
             --port=*) port="${1#--port=}" ;;
             -*) usage; exit 1 ;;
             *) positional+=("$1") ;;
@@ -193,7 +193,6 @@ main() {
         exit 1
     fi
 
-    # Check if running as root or with sudo
     local site="logbook"
     if [[ -n "$port" ]]; then
         if [[ ! "$port" =~ ^[0-9]+$ ]] || (( port < 1024 || port > 65535 )); then
@@ -208,6 +207,7 @@ main() {
         site="logbook-$DOMAIN"
     fi
 
+    # Everything from here on changes the host.
     if [[ $EUID -ne 0 ]]; then
         print_error "This script must be run with sudo"
         exit 1
@@ -347,11 +347,10 @@ EOF
     print_info "Certificate will auto-renew before expiration"
 
     # Security recommendations
+    echo -e "\n${BLUE}========================================${NC}"
+    echo -e "${BLUE}Security Recommendations${NC}"
+    echo -e "${BLUE}========================================${NC}"
     cat <<EOF
-
-${BLUE}========================================${NC}
-${BLUE}Security Recommendations${NC}
-${BLUE}========================================${NC}
 
 1. Test your SSL configuration:
    https://www.ssllabs.com/ssltest/analyze.html?d=$DOMAIN

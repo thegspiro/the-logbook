@@ -12,10 +12,13 @@ Options:
     --help      Show this help message
 """
 
+import os
 import re
 import secrets
 import sys
+from datetime import datetime
 from pathlib import Path
+from urllib.parse import urlsplit
 
 
 def generate_secret_key():
@@ -71,6 +74,58 @@ def get_backup_time():
         print("Enter a 24-hour time such as 02:00 or 23:30.")
 
 
+def get_https_address():
+    """Ask for the address members open the site on until it is an https:// one."""
+    while True:
+        value = get_user_input("HTTPS address (e.g. https://logbook.yourdept.org)")
+        parts = urlsplit(value)
+        if parts.scheme == "https" and parts.hostname:
+            return value.rstrip("/")
+        print("Enter the full address, starting with https://.")
+
+
+def quote_env_value(value):
+    """Quote a value that Docker Compose would otherwise read differently.
+
+    Unquoted, `$` starts a variable and ` #` a comment, so a mail password
+    holding either would be cut short without any error.
+    """
+    if re.fullmatch(r"[\w./:@%+,=-]*", value) or value == "The Logbook":
+        return value
+    if "'" not in value:
+        return f"'{value}'"
+    escaped = value.replace("\\", "\\\\").replace('"', '\\"').replace("$", "\\$")
+    return f'"{escaped}"'
+
+
+def fill_template(template, config):
+    """Return the template with each setting's own line replaced.
+
+    A setting the template has no line for is added at the end, so nothing the
+    person answered is lost.
+    """
+    remaining = dict(config)
+    lines = []
+    for line in template.splitlines():
+        key = line.split("=", 1)[0]
+        if "=" in line and key in config:
+            line = f"{key}={quote_env_value(config[key])}"
+            remaining.pop(key, None)
+        lines.append(line)
+    if remaining:
+        lines += ["", "# Added by scripts/setup-env.py"]
+        lines += [f"{key}={quote_env_value(value)}" for key, value in remaining.items()]
+    return "\n".join(lines) + "\n"
+
+
+def write_private(path, text):
+    """Write a file only its owner can read: it holds every secret."""
+    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(descriptor, "w") as handle:
+        os.fchmod(handle.fileno(), 0o600)
+        handle.write(text)
+
+
 def main():
     """Main setup function"""
     print("=" * 60)
@@ -100,11 +155,15 @@ def main():
         response = get_user_input(
             f"\n⚠️  {env_file} already exists. Overwrite? (yes/no)",
             default="no",
-            required=True
+            required=True,
         )
         if response.lower() not in ["yes", "y"]:
             print("\n❌ Setup cancelled. Existing .env file preserved.")
             sys.exit(0)
+
+    if not example_file.exists():
+        print(f"❌ Error: {example_file} not found!")
+        sys.exit(1)
 
     print("\n📝 This wizard will help you configure The Logbook.")
     print("   Press Enter to use default values shown in brackets.\n")
@@ -126,7 +185,7 @@ def main():
     config["APP_NAME"] = get_user_input("Application name", default="The Logbook")
     config["ENVIRONMENT"] = get_user_input(
         "Environment (development/staging/production)",
-        default="production" if is_unraid else "development"
+        default="production" if is_unraid else "development",
     )
     config["DEBUG"] = "false" if config["ENVIRONMENT"] == "production" else "true"
     print()
@@ -135,28 +194,14 @@ def main():
     print("🗄️  Database Settings:")
     config["DB_NAME"] = get_user_input("Database name", default="the_logbook")
     config["DB_USER"] = get_user_input("Database user", default="logbook_user")
-    config["DB_HOST"] = get_user_input(
-        "Database host",
-        default="db" if is_unraid else "localhost"
-    )
-    config["DB_PORT"] = get_user_input("Database port", default="3306")
-    print()
-
-    # Redis configuration
-    print("📦 Redis Settings:")
-    config["REDIS_HOST"] = get_user_input(
-        "Redis host",
-        default="redis" if is_unraid else "localhost"
-    )
-    config["REDIS_PORT"] = get_user_input("Redis port", default="6379")
     print()
 
     # Network configuration
     print("🌐 Network Settings:")
     if is_unraid:
-        print("   Enter your Unraid server IP address (e.g., 192.168.1.10)")
-        unraid_ip = get_user_input("Unraid IP address", required=True)
-        config["ALLOWED_ORIGINS"] = f"http://{unraid_ip}:7880"
+        print("   Signing in works over HTTPS only. Enter the address your reverse")
+        print("   proxy answers on; it forwards to this server's port 7880.")
+        config["ALLOWED_ORIGINS"] = get_https_address()
         config["FRONTEND_PORT"] = "7880"
         config["BACKEND_PORT"] = "7881"
         config["PUID"] = get_user_input("User ID (PUID)", default="99")
@@ -164,7 +209,7 @@ def main():
     else:
         origins = get_user_input(
             "Allowed origins (comma-separated)",
-            default="http://localhost:3000,http://127.0.0.1:3000"
+            default="http://localhost:3000,http://127.0.0.1:3000",
         )
         config["ALLOWED_ORIGINS"] = origins
         config["FRONTEND_PORT"] = get_user_input("Frontend port", default="3000")
@@ -176,9 +221,7 @@ def main():
     first_origin = config["ALLOWED_ORIGINS"].split(",")[0].strip()
     print("   The address members open the site on, used for links in emails")
     print("   (e.g. https://logbook.yourdept.org).")
-    config["FRONTEND_URL"] = get_user_input(
-        "Public site address", default=first_origin
-    )
+    config["FRONTEND_URL"] = get_user_input("Public site address", default=first_origin)
     print()
 
     # Timezone
@@ -191,11 +234,10 @@ def main():
 
     # Email configuration
     print("📧 Email Configuration (optional):")
-    email_enabled = get_user_input(
-        "Enable email notifications? (yes/no)",
-        default="no"
+    email_enabled = get_user_input("Enable email notifications? (yes/no)", default="no")
+    config["EMAIL_ENABLED"] = (
+        "true" if email_enabled.lower() in ["yes", "y"] else "false"
     )
-    config["EMAIL_ENABLED"] = "true" if email_enabled.lower() in ["yes", "y"] else "false"
 
     if config["EMAIL_ENABLED"] == "true":
         config["SMTP_HOST"] = get_user_input("SMTP host", default="smtp.gmail.com")
@@ -203,8 +245,7 @@ def main():
         config["SMTP_USER"] = get_user_input("SMTP username/email", required=True)
         config["SMTP_PASSWORD"] = get_user_input("SMTP password", required=True)
         config["SMTP_FROM_EMAIL"] = get_user_input(
-            "From email address",
-            default=config["SMTP_USER"]
+            "From email address", default=config["SMTP_USER"]
         )
     else:
         config["SMTP_HOST"] = "smtp.gmail.com"
@@ -218,60 +259,40 @@ def main():
     print("💾 Backup Settings:")
     config["BACKUP_TIME"] = get_backup_time()
     config["BACKUP_RETENTION_DAYS"] = get_user_input(
-        "Backup retention days",
-        default="30"
+        "Backup retention days", default="30"
     )
     print()
 
     # Monitoring
     print("📊 Monitoring:")
     config["LOG_LEVEL"] = get_user_input(
-        "Log level (DEBUG/INFO/WARNING/ERROR/CRITICAL)",
-        default="INFO"
+        "Log level (DEBUG/INFO/WARNING/ERROR/CRITICAL)", default="INFO"
     )
     config["ENABLE_DOCS"] = get_user_input(
         "Enable API documentation? (true/false)",
-        default="true"
+        default="false" if config["ENVIRONMENT"] == "production" else "true",
     )
     print()
+
+    if config["ENVIRONMENT"] == "production" and not is_unraid:
+        # docker-compose.yml alone is the development stack. The bundled MySQL
+        # and Redis have no TLS, and the production stack does not start until
+        # that is said outright (docs/DEPLOYMENT.md).
+        config["COMPOSE_FILE"] = "docker-compose.yml:docker-compose.prod.yml"
+        config["SECURITY_REQUIRE_TLS"] = "false"
 
     # Write configuration file
     print("💾 Writing configuration file...")
 
-    # Read the template
-    if not example_file.exists():
-        print(f"❌ Error: {example_file} not found!")
-        sys.exit(1)
+    output = fill_template(example_file.read_text(), config)
 
-    template = example_file.read_text()
+    if env_file.exists():
+        # The old secrets still open the data that was made with them.
+        kept = env_file.with_name(f".env.old.{datetime.now():%Y%m%d_%H%M%S}")
+        write_private(kept, env_file.read_text())
+        print(f"   ✓ Previous settings kept in {kept}")
 
-    # Replace placeholders
-    output = template
-    for key, value in config.items():
-        # Handle different placeholder formats
-        placeholders = [
-            f"{key}=CHANGE_ME",
-            f"{key}=change_me",
-            f"{key}=your-",
-            f"{key}=",
-        ]
-
-        for placeholder in placeholders:
-            if placeholder in output:
-                # Find the line and replace just the value part
-                lines = output.split('\n')
-                new_lines = []
-                for line in lines:
-                    if line.startswith(key + "=") and not line.startswith("#"):
-                        new_lines.append(f"{key}={value}")
-                    else:
-                        new_lines.append(line)
-                output = '\n'.join(new_lines)
-                break
-
-    # Write the file
-    env_file.parent.mkdir(parents=True, exist_ok=True)
-    env_file.write_text(output)
+    write_private(env_file, output)
 
     print(f"   ✓ Configuration written to {env_file}\n")
 
@@ -292,27 +313,28 @@ def main():
         print("   1. Review your configuration:")
         print(f"      nano {env_file}")
         print()
-        print("   2. Start the application:")
+        print("   2. Put it beside docker-compose.yml, and start the application:")
+        print(f"      cp {env_file} /mnt/user/appdata/the-logbook/.env")
         print("      cd /mnt/user/appdata/the-logbook")
-        print("      docker-compose up -d")
+        print("      docker compose up -d")
         print()
         print("   3. Check the logs:")
-        print("      docker-compose logs -f")
+        print("      docker compose logs -f")
         print()
         print("   4. Access the application:")
-        print(f"      http://{config.get('ALLOWED_ORIGINS', 'YOUR-IP').split(':')[1].replace('//', '')}:7880")
+        print(f"      {config['FRONTEND_URL']}")
     else:
         print("   1. Review your configuration:")
         print(f"      cat {env_file}")
         print()
         print("   2. Start the application:")
-        print("      docker-compose up -d")
+        print("      docker compose up -d")
         print()
         print("   3. Check the logs:")
-        print("      docker-compose logs -f")
+        print("      docker compose logs -f")
         print()
         print("   4. Access the application:")
-        print("      http://localhost:3000")
+        print(f"      {config['FRONTEND_URL']}")
     print()
     print("📖 For more information:")
     print("   • Documentation: README.md")

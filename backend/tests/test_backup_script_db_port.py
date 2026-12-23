@@ -180,9 +180,11 @@ class TestRestoreUsesDbPort:
         result = _run(env, f'restore_backup "{archive}"', stdin="yes\n")
 
         assert result.returncode == 0, result.stderr + result.stdout
-        [args] = _calls(env, "mysql")
-        assert "-P25060" in args
-        assert "-hprivate-db.example.internal" in args
+        calls = _calls(env, "mysql")
+        assert len(calls) == 2  # list the current tables, then load the dump
+        for args in calls:
+            assert "-P25060" in args
+            assert "-hprivate-db.example.internal" in args
         statements = (Path(env["TMP_ROOT"]) / "restore.sql").read_text().splitlines()
         assert "INSERT INTO sessions VALUES ('old-test-token');" in statements
         assert statements[-2:] == ["DELETE FROM `sessions`;", "COMMIT;"]

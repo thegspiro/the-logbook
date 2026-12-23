@@ -338,9 +338,8 @@ jobs:
       - name: Install Python dependencies
         run: pip install -r requirements.txt
 
-      # A ratchet, not a zero-error gate: the backend still carries errors from
-      # before mypy was enforced. Fails only when the count rises above
-      # mypy-baseline.txt; see scripts/mypy_ratchet.py.
+      # Fails when the count rises above mypy-baseline.txt, which is 0; see
+      # scripts/mypy_ratchet.py.
       - name: mypy error-count ratchet
         run: python scripts/mypy_ratchet.py
 
@@ -1304,7 +1303,7 @@ jobs:
       - name: Run E2E tests
         run: npx playwright test --project=chromium ${{ matrix.leg.select }}
 
-      # Named per leg: five legs uploading `playwright-report` would collide,
+      # Named per leg: legs uploading `playwright-report` would collide,
       # and upload-artifact refuses a duplicate name rather than merging.
       - name: Upload Playwright report
         if: failure()

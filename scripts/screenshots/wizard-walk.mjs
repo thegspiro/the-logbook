@@ -44,6 +44,10 @@ import { promisify } from "node:util";
 const run = promisify(execFile);
 const BASE = process.env.SCREENSHOT_BASE_URL || "http://localhost:3000";
 const OUT = "docs/training/images";
+const pw = process.env.SCREENSHOT_ADMIN_PASSWORD;
+if (!pw) {
+  throw new Error("SCREENSHOT_ADMIN_PASSWORD must be set");
+}
 const CHROMIUM =
   process.env.PLAYWRIGHT_CHROMIUM_PATH || "/opt/pw-browsers/chromium";
 
@@ -179,7 +183,6 @@ try {
 
   // ---- Step 2: administrator account ---------------------------------------
   await page.waitForTimeout(2000);
-  const pw = process.env.SCREENSHOT_ADMIN_PASSWORD;
   const set = async (sel, value) => {
     const el = page.locator(sel).first();
     if (await el.count()) await el.fill(value);

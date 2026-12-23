@@ -204,6 +204,21 @@ bk_decrypt_file() {
     mv "$tmp_out" "$out"
 }
 
+# bk_archive_folder PARENT NAME OUT
+# Archives PARENT/NAME as OUT. tar exits 1 when a file changed while it was
+# being read, which a running application does all day; the archive is complete
+# and only that file may be mid-write. Failing on it would lose the whole
+# night's backup. 2 and above are real failures.
+bk_archive_folder() {
+    local parent="$1" name="$2" out="$3" rc=0
+    tar -czf "$out" -C "$parent" "$name" || rc=$?
+    if [[ "$rc" -eq 1 ]]; then
+        echo "[backup] WARNING: a file under $parent/$name changed while it was being archived" >&2
+        return 0
+    fi
+    return "$rc"
+}
+
 # True for a file this library wrote.
 bk_is_encrypted_archive() { [[ "$1" == *.tar.gz.enc ]]; }
 

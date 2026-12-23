@@ -351,7 +351,8 @@ class TestCombinedDockerfile:
             target,
             PUBLIC_SITE_CONTAINER_PORT,
         ]
-        assert f"[PORT:{web_ui[0].get('Default')}]" in _template().findtext("WebUI")
+        # Unraid looks up the host port from the CONTAINER port named here.
+        assert f"[PORT:{target}]" in _template().findtext("WebUI")
 
     def test_template_maps_the_web_interface_and_the_public_website_only(self):
         """The API listens on loopback only; a mapping to 3001 would publish
