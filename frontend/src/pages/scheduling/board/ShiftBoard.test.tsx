@@ -447,6 +447,19 @@ describe('offers waiting on the member', () => {
     expect((await screen.findAllByText(/Dana Ruiz offered you this seat/i)).length).toBeGreaterThan(0);
   });
 
+  // An exchange is answered on the Requests tab: "Take the shift" would hide
+  // that the member gives one of their own in return.
+  it('leaves an exchange asked of the member off the seat list', async () => {
+    const user = userEvent.setup();
+    mockMyOffers.mockResolvedValue([{ ...OFFER, requesting_shift_id: 'shift-mine' }]);
+    renderBoard();
+    await screen.findByText(/open seats this month/i);
+    await user.click(grid().getByRole('gridcell', { name: /Tuesday, August 25/ }));
+
+    await screen.findAllByRole('button', { name: /take a seat on this shift/i });
+    expect(screen.queryByText(/offered you this seat/i)).not.toBeInTheDocument();
+  });
+
   it('accepts through the member path, then re-reads the roster', async () => {
     const user = userEvent.setup();
     mockMyOffers.mockResolvedValue([OFFER]);

@@ -16,7 +16,7 @@ Pinned:
 
 import importlib.util
 import uuid
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from pathlib import Path
 from types import SimpleNamespace
@@ -46,8 +46,11 @@ from app.services.fundraising_service import FundraisingService
 from app.services.public_site_fundraising import (
     campaign_slug,
     goal_view,
+    website_goal,
+    website_goal_paths,
     website_goals,
 )
+from app.utils.org_timezone import resolve_org_today
 
 MODULE_ON = {"modules": {"_user_configured": True, "grants": True}}
 MODULE_OFF = {"modules": {"_user_configured": True, "grants": False}}
@@ -162,7 +165,9 @@ class TestWhatOneCampaignSays:
         [
             ("public_show_goal", {"goal": "$25,000"}),
             ("public_show_raised", {"raised": "$18,400"}),
-            ("public_show_progress", {"percent": 73, "bar": 73}),
+            # The share alone would give a hidden goal away beside the raised
+            # amount, so it waits for the goal.
+            ("public_show_progress", {}),
         ],
     )
     def test_each_choice_shows_its_own_figure_and_no_other(self, chosen, shown):
@@ -241,6 +246,36 @@ class TestFourThingsMustAllBeOn:
         await _campaign(db_session, org_id, status=status, **ALL_FIGURES)
         assert "A new engine" not in await _support(db_session)
 
+    @pytest.mark.parametrize(
+        ("starts_in", "ends_in", "listed"),
+        [
+            (0, 0, True),
+            (-30, None, True),
+            (-30, -1, False),
+            (1, 30, False),
+        ],
+        ids=["its only day", "no end date", "ended yesterday", "starts tomorrow"],
+    )
+    async def test_a_campaign_is_listed_only_within_its_dates(
+        self, db_session, starts_in, ends_in, listed
+    ):
+        org_id = await _department(db_session)
+        today = await resolve_org_today(db_session, org_id)
+        await _campaign(
+            db_session,
+            org_id,
+            start_date=today + timedelta(days=starts_in),
+            end_date=None if ends_in is None else today + timedelta(days=ends_in),
+        )
+        goals = await website_goals(db_session, org_id, frozenset({"grants"}))
+        assert bool(goals) is listed
+        page = await website_goal(
+            db_session, org_id, frozenset({"grants"}), "a-new-engine"
+        )
+        assert (page is not None) is listed
+        paths = await website_goal_paths(db_session, org_id, frozenset({"grants"}))
+        assert bool(paths) is listed
+
     async def test_a_deleted_campaign_is_not_listed(self, db_session):
         org_id = await _department(db_session)
         await _campaign(db_session, org_id, active=False, **ALL_FIGURES)
@@ -277,11 +312,12 @@ class TestWhatThePagePrints:
         assert "18,400" not in body
         assert "<progress" not in body
 
-    async def test_the_share_alone_gives_no_amount(self, db_session):
+    async def test_the_share_is_not_shown_while_the_goal_is_hidden(self, db_session):
         org_id = await _department(db_session)
         await _campaign(db_session, org_id, public_show_progress=True)
         body = await _support(db_session)
-        assert "73% of the goal" in body
+        assert "of the goal" not in body
+        assert "<progress" not in body
         assert "$" not in body
 
     async def test_a_name_and_description_are_escaped(self, db_session):

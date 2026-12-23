@@ -3,18 +3,25 @@
  * per visit, prices for particular positions, and how often the clinic bills.
  * A create omits what is blank; an edit clears it with null.
  */
-import { describe, it, expect, vi } from 'vitest';
-import { screen } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../../test/utils';
+
+const listPositions = vi.fn<() => Promise<ScreeningPosition[]>>();
+vi.mock('../services/api', () => ({
+  medicalScreeningService: { listPositions: () => listPositions() },
+}));
+
 import { ScreeningRequirementForm } from './ScreeningRequirementForm';
-import type { ScreeningRequirement } from '../types';
+import type { ScreeningPosition, ScreeningRequirement } from '../types';
 
 const priced: ScreeningRequirement = {
   id: 'req-1',
   organization_id: 'org-1',
   name: 'Annual Physical',
   screening_type: 'physical_exam',
+  due_basis: 'after_visit',
   frequency_months: 12,
   is_active: true,
   grace_period_days: 30,
@@ -26,11 +33,29 @@ const priced: ScreeningRequirement = {
   updated_at: '2026-01-01T00:00:00Z',
 };
 
+const positions: ScreeningPosition[] = [
+  { id: 'pos-driver', name: 'Driver', slug: 'driver' },
+  { id: 'pos-ems', name: 'EMS', slug: 'ems' },
+  { id: 'pos-ff', name: 'Interior Firefighter', slug: 'interior_firefighter' },
+];
+
 const renderForm = (requirement: ScreeningRequirement | null, onSave = vi.fn().mockResolvedValue(undefined)) => {
   renderWithRouter(<ScreeningRequirementForm requirement={requirement} onSave={onSave} onClose={vi.fn()} />);
 };
 
+/** Choose a row's position once the department's list has loaded. */
+const choosePosition = async (user: ReturnType<typeof userEvent.setup>, row: number, name: string) => {
+  const field = screen.getByLabelText(`Position ${row}`);
+  await waitFor(() => expect(field).toBeEnabled());
+  await user.selectOptions(field, name);
+};
+
 describe('ScreeningRequirementForm — cost', () => {
+  beforeEach(() => {
+    listPositions.mockReset();
+    listPositions.mockResolvedValue(positions);
+  });
+
   it('creates a priced requirement with a position price and its billing', async () => {
     const user = userEvent.setup();
     const onSave = vi.fn().mockResolvedValue(undefined);
@@ -39,7 +64,7 @@ describe('ScreeningRequirementForm — cost', () => {
     await user.type(screen.getByLabelText('Name *'), 'Physical');
     await user.type(screen.getByLabelText(/^Cost per visit/), '$1,150.5');
     await user.click(screen.getByRole('button', { name: 'Add a position price' }));
-    await user.type(screen.getByLabelText('Position 1'), ' EMS ');
+    await choosePosition(user, 1, 'EMS');
     await user.type(screen.getByLabelText('Price for position 1'), '80');
     await user.selectOptions(screen.getByLabelText(/^Billing/), 'monthly');
     await user.click(screen.getByRole('button', { name: 'Add Requirement' }));
@@ -47,7 +72,7 @@ describe('ScreeningRequirementForm — cost', () => {
     expect(onSave).toHaveBeenCalledWith(
       expect.objectContaining({
         standard_cost: '1150.50',
-        position_costs: [{ position: 'EMS', cost: '80.00' }],
+        position_costs: [{ position_id: 'pos-ems', position: 'EMS', cost: '80.00' }],
         billing_cadence: 'monthly',
       })
     );
@@ -83,7 +108,7 @@ describe('ScreeningRequirementForm — cost', () => {
     renderForm(priced, onSave);
 
     expect(screen.getByLabelText(/^Cost per visit/)).toHaveValue('150.00');
-    expect(screen.getByLabelText('Position 1')).toHaveValue('Interior Firefighter');
+    expect(screen.getByLabelText('Position 1')).toHaveDisplayValue('Interior Firefighter');
     expect(screen.getByLabelText(/^Billing/)).toHaveValue('quarterly');
 
     await user.clear(screen.getByLabelText(/^Cost per visit/));
@@ -121,26 +146,25 @@ describe('ScreeningRequirementForm — cost', () => {
     await user.click(screen.getByRole('button', { name: 'Add Requirement' }));
 
     expect(onSave).not.toHaveBeenCalled();
-    expect(screen.getByRole('alert')).toHaveTextContent('Name the position each price is for, or remove the row.');
+    expect(screen.getByRole('alert')).toHaveTextContent('Choose the position each price is for, or remove the row.');
   });
 
-  it('refuses a position priced twice', async () => {
+  it('does not offer a position that already has a price', async () => {
     const user = userEvent.setup();
-    const onSave = vi.fn().mockResolvedValue(undefined);
-    renderForm(priced, onSave);
+    renderForm(priced);
 
     await user.click(screen.getByRole('button', { name: 'Add a position price' }));
-    await user.type(screen.getByLabelText('Position 2'), 'interior firefighter');
-    await user.type(screen.getByLabelText('Price for position 2'), '1');
-    await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+    const second = screen.getByLabelText('Position 2');
+    await waitFor(() => expect(second).toBeEnabled());
 
-    expect(screen.getByText('interior firefighter is priced more than once.')).toBeInTheDocument();
-    // An edit saves the other fields and leaves the refused one as stored.
-    const payload = onSave.mock.calls[0]?.[0] as Record<string, unknown> | undefined;
-    expect(payload?.position_costs).toBeUndefined();
+    expect(
+      within(second)
+        .getAllByRole('option')
+        .map((o) => o.textContent)
+    ).toEqual(['Choose a position…', 'Driver', 'EMS']);
   });
 
-  it('resends an untouched price with its position id, and a retyped one without', async () => {
+  it('sends each price with the id of the position it is for', async () => {
     const user = userEvent.setup();
     const onSave = vi.fn().mockResolvedValue(undefined);
     renderForm(
@@ -151,22 +175,20 @@ describe('ScreeningRequirementForm — cost', () => {
       onSave
     );
 
-    const second = screen.getByLabelText('Position 2');
-    await user.clear(second);
-    await user.type(second, 'Driver');
+    await choosePosition(user, 2, 'Driver');
     await user.click(screen.getByRole('button', { name: 'Save Changes' }));
 
     expect(onSave).toHaveBeenCalledWith(
       expect.objectContaining({
         position_costs: [
           { position_id: 'pos-ff', position: 'Interior Firefighter', cost: '425.50' },
-          { position: 'Driver', cost: '80.00' },
+          { position_id: 'pos-driver', position: 'Driver', cost: '80.00' },
         ],
       })
     );
   });
 
-  it('marks a price whose position was removed, and sends a retyped one by name', async () => {
+  it('marks a price whose position was removed, and saves it once repointed', async () => {
     const user = userEvent.setup();
     const onSave = vi.fn().mockResolvedValue(undefined);
     renderForm(
@@ -177,18 +199,18 @@ describe('ScreeningRequirementForm — cost', () => {
       onSave
     );
 
-    const field = screen.getByLabelText('Position 1');
-    expect(field).toHaveAccessibleDescription(
-      'Hazmat is no longer a position. Remove this price, or type the position it is for.'
+    expect(screen.getByLabelText('Position 1')).toHaveAccessibleDescription(
+      'Hazmat is no longer a position. Remove this price, or choose the position it is for.'
     );
 
-    await user.clear(field);
-    await user.type(field, 'Driver');
+    await choosePosition(user, 1, 'Driver');
     expect(screen.queryByText(/is no longer a position/)).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Save Changes' }));
 
     expect(onSave).toHaveBeenCalledWith(
-      expect.objectContaining({ position_costs: [{ position: 'Driver', cost: '60.00' }] })
+      expect.objectContaining({
+        position_costs: [{ position_id: 'pos-driver', position: 'Driver', cost: '60.00' }],
+      })
     );
   });
 
@@ -199,7 +221,7 @@ describe('ScreeningRequirementForm — cost', () => {
       .mockRejectedValueOnce({
         response: {
           status: 422,
-          data: { detail: [{ field: 'position_costs.1.position', message: "No position named 'EMSS'" }] },
+          data: { detail: [{ field: 'position_costs.1.position', message: "'EMS' is no longer a position" }] },
         },
       })
       .mockResolvedValue(undefined);
@@ -208,11 +230,11 @@ describe('ScreeningRequirementForm — cost', () => {
     await user.clear(screen.getByLabelText(/^Cost per visit/));
     await user.type(screen.getByLabelText(/^Cost per visit/), '175');
     await user.click(screen.getByRole('button', { name: 'Add a position price' }));
-    await user.type(screen.getByLabelText('Position 2'), 'EMSS');
+    await choosePosition(user, 2, 'EMS');
     await user.type(screen.getByLabelText('Price for position 2'), '90');
     await user.click(screen.getByRole('button', { name: 'Save Changes' }));
 
-    expect(await screen.findByText(/No position named 'EMSS'/)).toBeInTheDocument();
+    expect(await screen.findByText(/'EMS' is no longer a position/)).toBeInTheDocument();
     expect(onSave).toHaveBeenCalledTimes(2);
     const retry = onSave.mock.calls[1]?.[0] as Record<string, unknown>;
     expect(retry.standard_cost).toBe('175.00');
@@ -224,17 +246,17 @@ describe('ScreeningRequirementForm — cost', () => {
     const onSave = vi.fn().mockRejectedValue({
       response: {
         status: 422,
-        data: { detail: [{ field: 'position_costs.0.position', message: "No position named 'Nobody'" }] },
+        data: { detail: [{ field: 'position_costs.0.position', message: "'EMS' is no longer a position" }] },
       },
     });
     renderWithRouter(<ScreeningRequirementForm requirement={null} onSave={onSave} onClose={vi.fn()} />);
 
     await user.type(screen.getByLabelText('Name *'), 'Physical');
     await user.click(screen.getByRole('button', { name: 'Add a position price' }));
-    await user.type(screen.getByLabelText('Position 1'), 'Nobody');
+    await choosePosition(user, 1, 'EMS');
     await user.type(screen.getByLabelText('Price for position 1'), '1');
     await user.click(screen.getByRole('button', { name: 'Add Requirement' }));
 
-    expect(await screen.findByText(/No position named 'Nobody'/)).toBeInTheDocument();
+    expect(await screen.findByText(/'EMS' is no longer a position/)).toBeInTheDocument();
   });
 });

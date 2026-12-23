@@ -56,13 +56,41 @@ os.environ.setdefault("ENCRYPTION_KEY", "test-encryption-key-" + "y" * 44)
 # configuration in a *later* module fails with "failed to locate a name". Doing
 # it here — like the app does at startup — makes mapper resolution independent of
 # test collection order.
-import app.models  # noqa: E402,F401
+import app.models  # noqa: F401
 from app.core.database import database_manager
 from app.services import file_storage_service as _file_storage_service
 from tests.patch_leak_guard import find_leaks
 from tests.patch_leak_guard import install as _install_patch_leak_guard
+from tests.shard_support import parse_shard, split_items
 
 configure_mappers()
+
+
+def pytest_addoption(parser: pytest.Parser) -> None:
+    parser.addoption(
+        "--shard",
+        default=None,
+        metavar="INDEX/TOTAL",
+        help="Run only the test files that fall on shard INDEX of TOTAL "
+        "(see tests/shard_support.py). CI's integration job passes this.",
+    )
+
+
+def pytest_collection_modifyitems(
+    config: pytest.Config, items: list[pytest.Item]
+) -> None:
+    shard = config.getoption("--shard")
+    if shard is None:
+        return
+    try:
+        index, total = parse_shard(shard)
+    except ValueError as error:
+        raise pytest.UsageError(str(error)) from error
+    kept, dropped = split_items(items, [item.nodeid for item in items], index, total)
+    if dropped:
+        config.hook.pytest_deselected(items=dropped)
+        items[:] = kept
+
 
 # Point FileStorageService at a scratch directory for the whole run, at import
 # time rather than in a fixture: test modules build expected paths from

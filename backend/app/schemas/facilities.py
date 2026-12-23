@@ -708,6 +708,9 @@ class FacilityMaintenanceCreate(FacilityMaintenanceBase):
 
 
 class FacilityMaintenanceUpdate(BaseModel):
+    # Moves the record to another facility in the organization (FAC2-8). A
+    # system of the old facility has to be changed or cleared in the same save.
+    facility_id: Optional[str] = None
     maintenance_type_id: Optional[str] = None
     system_id: Optional[str] = None
 
@@ -870,6 +873,8 @@ class FacilityInspectionCreate(FacilityInspectionBase):
 
 
 class FacilityInspectionUpdate(BaseModel):
+    # Moves the record to another facility in the organization (FAC2-8).
+    facility_id: Optional[str] = None
     inspection_type: Optional[InspectionTypeEnum] = None
     title: Optional[str] = Field(None, min_length=1, max_length=300)
     description: Optional[str] = None

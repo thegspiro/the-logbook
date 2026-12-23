@@ -11,6 +11,7 @@ const mockReviewSwapRequest = vi.fn();
 const mockReviewTimeOff = vi.fn();
 const mockGetOpenSwaps = vi.fn();
 const mockCancelTimeOff = vi.fn();
+const mockRespondToSwapOffer = vi.fn();
 
 vi.mock('../../modules/scheduling/services/api', () => ({
   schedulingService: {
@@ -19,6 +20,7 @@ vi.mock('../../modules/scheduling/services/api', () => ({
     reviewSwapRequest: (...args: unknown[]) => mockReviewSwapRequest(...args) as unknown,
     reviewTimeOff: (...args: unknown[]) => mockReviewTimeOff(...args) as unknown,
     getOpenSwaps: (...args: unknown[]) => mockGetOpenSwaps(...args) as unknown,
+    respondToSwapOffer: (...args: unknown[]) => mockRespondToSwapOffer(...args) as unknown,
     pickUpOpenSwap: vi.fn().mockResolvedValue({}),
     cancelSwapRequest: vi.fn().mockResolvedValue(undefined),
     cancelTimeOff: (...args: unknown[]) => mockCancelTimeOff(...args) as unknown,
@@ -62,6 +64,7 @@ describe('RequestsTab', () => {
     mockGetTimeOffRequests.mockReset();
     mockReviewSwapRequest.mockReset();
     mockReviewTimeOff.mockReset();
+    mockRespondToSwapOffer.mockReset();
     mockCheckPermission.mockReset();
     mockCheckPermission.mockReturnValue(false);
     mockGetOpenSwaps.mockReset();
@@ -673,6 +676,77 @@ describe('RequestsTab cancelling a request', () => {
 
     await waitFor(() => expect(mockCancelTimeOff).toHaveBeenCalledTimes(1));
     expect(mockCancelTimeOff).toHaveBeenCalledWith('to-1');
+  });
+
+  // Owner decision 2026-12-16 (SCH2-87): the named colleague answers an
+  // exchange first, and only then does an officer.
+  describe('an exchange waiting on the colleague it names', () => {
+    beforeEach(() => {
+      mockGetSwapRequests.mockReset();
+      mockGetTimeOffRequests.mockReset();
+      mockGetTimeOffRequests.mockResolvedValue({ items: [], total: 0, skip: 0, limit: 20 });
+      mockGetOpenSwaps.mockReset();
+      mockGetOpenSwaps.mockResolvedValue([]);
+      mockRespondToSwapOffer.mockReset();
+      mockCheckPermission.mockReset();
+      mockCheckPermission.mockReturnValue(false);
+      window.history.replaceState({}, '', '/scheduling?tab=requests');
+    });
+
+    const exchange = {
+      id: 'swap-9',
+      requesting_user_id: 'user-2',
+      requesting_user_name: 'Dana Reyes',
+      target_user_id: 'user-1',
+      target_user_name: 'Test User',
+      offering_shift_id: 'shift-1',
+      offering_shift_date: '2026-03-01',
+      requesting_shift_id: 'shift-2',
+      requesting_shift_date: '2026-03-05',
+      status: 'pending',
+      awaiting_target: true,
+      created_at: '2026-02-25T00:00:00Z',
+    };
+    const show = (overrides: object = {}) => {
+      mockGetSwapRequests.mockResolvedValue({ items: [{ ...exchange, ...overrides }], total: 1, skip: 0, limit: 20 });
+      renderWithRouter(<RequestsTab />);
+    };
+
+    it.each([
+      ['Accept', true],
+      ['Decline', false],
+    ])('lets the colleague %s it', async (label, accept) => {
+      mockRespondToSwapOffer.mockResolvedValue({});
+      show();
+
+      await userEvent.click(await screen.findByRole('button', { name: `${label} the exchange with Dana Reyes` }));
+
+      expect(mockRespondToSwapOffer).toHaveBeenCalledWith('swap-9', accept);
+    });
+
+    it('gives an officer nothing to decide until the colleague accepts', async () => {
+      mockCheckPermission.mockReturnValue(true);
+      show({ target_user_id: 'user-3', target_user_name: 'Lee Park', requesting_user_id: 'user-1' });
+
+      expect(await screen.findByText('Waiting for Lee Park to accept.')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Approve swap/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Deny swap/ })).not.toBeInTheDocument();
+    });
+
+    it('offers the officer the decision once both agree', async () => {
+      mockCheckPermission.mockReturnValue(true);
+      show({ target_user_id: 'user-3', awaiting_target: false });
+
+      expect(await screen.findByRole('button', { name: /Approve swap/ })).toBeInTheDocument();
+      expect(screen.getByText('Both members agreed. Waiting on an officer.')).toBeInTheDocument();
+    });
+
+    it('lets a colleague who accepted still decline, and not accept again', async () => {
+      show({ awaiting_target: false });
+
+      expect(await screen.findByRole('button', { name: /Decline the exchange/ })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Accept the exchange/ })).not.toBeInTheDocument();
+    });
   });
 });
 

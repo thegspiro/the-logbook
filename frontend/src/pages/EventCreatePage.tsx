@@ -35,6 +35,9 @@ export const EventCreatePage: React.FC = () => {
   // The Events list's "Use template" opens this tab with ?template=<id>.
   const [searchParams] = useSearchParams();
   const requestedTemplateId = searchParams.get('template');
+  // A template starts the form afresh, so a link to one waits for it: shown
+  // before then, the form lost whatever had been typed (EV2-40).
+  const [awaitingTemplate, setAwaitingTemplate] = useState(Boolean(requestedTemplateId));
 
   useEffect(() => {
     void eventService
@@ -73,6 +76,9 @@ export const EventCreatePage: React.FC = () => {
       })
       .catch(() => {
         // Templates are optional — silently ignore fetch errors
+      })
+      .finally(() => {
+        if (!cancelled) setAwaitingTemplate(false);
       });
     return () => {
       cancelled = true;
@@ -154,21 +160,27 @@ export const EventCreatePage: React.FC = () => {
         )}
 
         {/* A template starts the form afresh from its values. */}
-        <EventComposer
-          key={selectedTemplateId || 'no-template'}
-          initialData={templateInitialData}
-          initialTraining={templateInitialTraining}
-          onSubmit={handleSubmit}
-          onSubmitRecurring={handleSubmitRecurring}
-          onCancel={handleCancel}
-          submitLabel="Create Event"
-          isSubmitting={isSubmitting}
-          userEvents={userEvents}
-          trainingSubmitLabel="Create Event"
-          trainingRecurringSubmitLabel="Create Recurring Events"
-          trainingRecurringSubmitShortLabel="Create events"
-          onFirstStepChange={setOnFirstStep}
-        />
+        {awaitingTemplate ? (
+          <p className="text-theme-text-secondary" role="status">
+            Loading the template...
+          </p>
+        ) : (
+          <EventComposer
+            key={selectedTemplateId || 'no-template'}
+            initialData={templateInitialData}
+            initialTraining={templateInitialTraining}
+            onSubmit={handleSubmit}
+            onSubmitRecurring={handleSubmitRecurring}
+            onCancel={handleCancel}
+            submitLabel="Create Event"
+            isSubmitting={isSubmitting}
+            userEvents={userEvents}
+            trainingSubmitLabel="Create Event"
+            trainingRecurringSubmitLabel="Create Recurring Events"
+            trainingRecurringSubmitShortLabel="Create events"
+            onFirstStepChange={setOnFirstStep}
+          />
+        )}
       </div>
     </div>
   );

@@ -260,6 +260,23 @@ export const RequestsTab: React.FC = () => {
     }
   };
 
+  /** The named colleague's own answer to an exchange, before an officer's. */
+  const handleAnswerExchange = async (id: string, accept: boolean) => {
+    if (quickReviewingRef.current.has(id)) return;
+    quickReviewingRef.current.add(id);
+    setQuickReviewing(id);
+    try {
+      await schedulingService.respondToSwapOffer(id, accept);
+      toast.success(accept ? 'Accepted. An officer decides it next.' : 'Exchange declined');
+      void loadData();
+    } catch (err) {
+      toast.error(getErrorMessage(err, 'Could not answer that exchange'));
+    } finally {
+      quickReviewingRef.current.delete(id);
+      setQuickReviewing(null);
+    }
+  };
+
   const handleCancel = async (type: 'swap' | 'timeoff', id: string) => {
     // Same guard as quick review: a double tap sent two cancels, and the
     // second answered with an error after the success toast.
@@ -373,6 +390,9 @@ export const RequestsTab: React.FC = () => {
             <div className="space-y-3">
               {visibleSwapRequests.map((req) => {
                 const statusColor = REQUEST_STATUS_COLORS[req.status] || REQUEST_STATUS_COLORS.pending;
+                const isExchange = Boolean(req.requesting_shift_id && req.target_user_id);
+                const askedOfMe =
+                  isExchange && req.status === RequestStatus.PENDING && req.target_user_id === currentUser?.id;
                 return (
                   <div key={req.id} className="card p-4 sm:p-5">
                     <div className="flex items-start justify-between gap-3 sm:items-center">
@@ -430,6 +450,15 @@ export const RequestsTab: React.FC = () => {
                               <> {' \u2192 '} Open to any member cleared for the seat</>
                             )}
                           </p>
+                          {isExchange && req.status === RequestStatus.PENDING && (
+                            <p className="text-theme-text-secondary mt-1 text-xs font-medium">
+                              {!req.awaiting_target
+                                ? 'Both members agreed. Waiting on an officer.'
+                                : askedOfMe
+                                  ? 'Waiting on your answer. If you accept, an officer decides it.'
+                                  : `Waiting for ${req.target_user_name || 'the other member'} to accept.`}
+                            </p>
+                          )}
                           {req.reason && (
                             <p className="text-theme-text-secondary mt-1 line-clamp-2 text-xs">{req.reason}</p>
                           )}
@@ -437,7 +466,35 @@ export const RequestsTab: React.FC = () => {
                         </div>
                       </div>
                       <div className="flex shrink-0 flex-wrap items-center gap-1">
-                        {canManage && req.status === RequestStatus.PENDING && (
+                        {askedOfMe && (
+                          <>
+                            {req.awaiting_target && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  void handleAnswerExchange(req.id, true);
+                                }}
+                                disabled={quickReviewing === req.id}
+                                className="touch:min-h-11 inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-green-700 transition-colors hover:bg-green-500/10 dark:text-green-400 dark:hover:bg-green-500/20"
+                                aria-label={`Accept the exchange with ${req.requesting_user_name || 'member'}`}
+                              >
+                                <Check className="h-3.5 w-3.5" /> Accept
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                void handleAnswerExchange(req.id, false);
+                              }}
+                              disabled={quickReviewing === req.id}
+                              className="touch:min-h-11 inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-red-600 transition-colors hover:bg-red-500/10 dark:text-red-400 dark:hover:bg-red-500/20"
+                              aria-label={`Decline the exchange with ${req.requesting_user_name || 'member'}`}
+                            >
+                              <X className="h-3.5 w-3.5" /> Decline
+                            </button>
+                          </>
+                        )}
+                        {canManage && !askedOfMe && !req.awaiting_target && req.status === RequestStatus.PENDING && (
                           <>
                             {/* An open swap names nobody to move the seat to, so
                               there is nothing to approve: an eligible member

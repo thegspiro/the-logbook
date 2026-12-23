@@ -15,7 +15,7 @@ a program created for itself keeps its own ledger.
 """
 
 import uuid
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 
 import pytest
 from sqlalchemy import select
@@ -359,6 +359,61 @@ class TestNobodyMarksALinkedRequirementOffInTheProgram:
             )
         )
         assert credits.scalars().all() == []
+
+
+class TestAnExemptTier:
+    """TR2-6: a tier exempt from training is graded on none of it."""
+
+    async def test_it_owes_the_program_nothing_until_the_tier_changes(self, db_session):
+        d = await _Driver(db_session).build()
+        d.org.settings = {
+            "membership_tiers": {
+                "tiers": [
+                    {"id": "active", "sort_order": 0},
+                    {
+                        "id": "life",
+                        "sort_order": 1,
+                        "benefits": {"training_exempt": True},
+                    },
+                ]
+            }
+        }
+        d.member.membership_type = "life"
+        await db_session.flush()
+
+        exempt = _row(await d.progress(), d.hazmat)
+        assert exempt.status == RequirementProgressStatus.COMPLETED
+        assert exempt.progress_percentage == 100
+        # The program's own requirement is still its own ledger.
+        driving = _row(await d.progress(), d.driving)
+        assert driving.status == RequirementProgressStatus.NOT_STARTED
+
+        d.member.membership_type = "active"
+        await db_session.flush()
+        graded = _row(await d.progress(), d.hazmat)
+        assert graded.status == RequirementProgressStatus.IN_PROGRESS
+        assert graded.progress_value == 4.0
+
+
+class TestAMemberWhoHasLeft:
+    @pytest.mark.parametrize("status", [UserStatus.RETIRED, UserStatus.ACTIVE])
+    async def test_opening_their_enrollment_does_not_expire_or_reset_it(
+        self, db_session, status
+    ):
+        d = await _Driver(db_session).build()
+        d.program.recert_enabled = True
+        d.program.recert_interval_months = 12
+        d.enrollment.next_recert_reset_at = d.today - timedelta(days=1)
+        d.enrollment.target_completion_date = d.today - timedelta(days=1)
+        d.member.status = status
+        await db_session.flush()
+        service = TrainingProgramService(db_session)
+
+        changed = status == UserStatus.ACTIVE
+        assert await service.auto_expire_if_overdue(d.enrollment) is changed
+        d.enrollment.status = EnrollmentStatus.ACTIVE
+        await db_session.flush()
+        assert await service.auto_reset_if_due(d.enrollment) is changed
 
 
 class TestWhatStaysOnTheLedger:

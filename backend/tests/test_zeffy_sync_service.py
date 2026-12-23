@@ -44,6 +44,7 @@ from app.models.zeffy import (
     ZeffyPayment,
     ZeffyPaymentState,
 )
+from app.services.fundraising_service import FundraisingService
 from app.services.integration_services.zeffy_service import ZeffyRateLimited
 from app.services.zeffy_sync_service import (
     AWAITING_NO_SUGGESTION,
@@ -370,6 +371,36 @@ class TestCampaignDonations:
         await db_session.refresh(campaign)
         assert campaign.current_amount == Decimal("0.00")
 
+    async def test_a_hand_correction_stands_until_zeffys_figure_changes(
+        self, db_session, org
+    ):
+        # GF2-27, owner decision 2026-12-16.
+        org_id, _ = org
+        campaign = await _campaign(db_session, org_id)
+        await _link(
+            db_session, org_id, ZeffyLinkTarget.FUNDRAISING_CAMPAIGN, campaign.id
+        )
+        service = ZeffySyncService(db_session)
+        await service.record_payment(org_id, "pay_1", zeffy_payment())
+        (donation,) = await _donations(db_session, org_id)
+        await FundraisingService(db_session).update_donation(
+            donation.id, org_id, {"payment_status": PaymentStatus.REFUNDED}
+        )
+
+        row = await service.record_payment(org_id, "pay_1", zeffy_payment())
+
+        assert row is not None
+        assert row.state == ZeffyPaymentState.APPLIED
+        await db_session.refresh(donation)
+        assert donation.payment_status == PaymentStatus.REFUNDED
+
+        await service.record_payment(
+            org_id, "pay_1", zeffy_payment(refunds=refunded(2000))
+        )
+        await db_session.refresh(donation)
+        assert donation.payment_status == PaymentStatus.COMPLETED
+        assert donation.amount == Decimal("30.00")
+
     async def test_a_payment_deleted_in_zeffy_is_taken_back(self, db_session, org):
         org_id, _ = org
         campaign = await _campaign(db_session, org_id)
@@ -694,8 +725,9 @@ class TestMembershipDues:
         org_id, officer_id = org
         member_id = await _member(db_session, org_id, "dana@fd.test")
         schedule, dues = await _dues(db_session, org_id, officer_id, member_id)
-        dues.status = DuesStatus.PAID
-        dues.amount_paid = dues.amount_due
+        due_date = dues.due_date
+        await db_session.delete(dues)
+        await db_session.flush()
         await _link(db_session, org_id, ZeffyLinkTarget.DUES_SCHEDULE, schedule.id)
         service = ZeffySyncService(db_session)
         await service.record_payment(
@@ -708,7 +740,7 @@ class TestMembershipDues:
             amount_due=Decimal("120.00"),
             amount_paid=Decimal("0.00"),
             status=DuesStatus.PENDING,
-            due_date=dues.due_date + timedelta(days=365),
+            due_date=due_date,
         )
         db_session.add(later)
         await db_session.flush()
@@ -1268,23 +1300,12 @@ class TestStaleSnapshots:
 
 
 class TestDuesSelection:
-    async def test_two_confirmations_settle_two_open_dues_rather_than_donating(
+    async def test_a_second_payment_finishes_the_dues_rather_than_donating(
         self, db_session, org
     ):
         org_id, officer_id = org
         member_id = await _member(db_session, org_id, "dana@fd.test")
-        schedule, first = await _dues(db_session, org_id, officer_id, member_id)
-        second = MemberDues(
-            organization_id=org_id,
-            dues_schedule_id=schedule.id,
-            user_id=member_id,
-            amount_due=Decimal("120.00"),
-            amount_paid=Decimal("0.00"),
-            status=DuesStatus.PENDING,
-            due_date=first.due_date + timedelta(days=365),
-        )
-        db_session.add(second)
-        await db_session.flush()
+        schedule, dues = await _dues(db_session, org_id, officer_id, member_id)
         await _link(db_session, org_id, ZeffyLinkTarget.DUES_SCHEDULE, schedule.id)
         service = ZeffySyncService(db_session)
 
@@ -1292,14 +1313,13 @@ class TestDuesSelection:
             await service.record_payment(
                 org_id,
                 payment_id,
-                zeffy_payment(payment_id, amount=12000, email="dana@fd.test"),
+                zeffy_payment(payment_id, amount=6000, email="dana@fd.test"),
             )
             await _confirm(service, org_id, member_id, officer_id, payment_id)
 
-        await db_session.refresh(first)
-        await db_session.refresh(second)
-        assert first.status == DuesStatus.PAID
-        assert second.status == DuesStatus.PAID
+        await db_session.refresh(dues)
+        assert dues.amount_paid == Decimal("120.00")
+        assert dues.status == DuesStatus.PAID
         assert await _donations(db_session, org_id) == []
 
     async def test_the_open_dues_are_chosen_with_a_locking_read(self, db_session, org):

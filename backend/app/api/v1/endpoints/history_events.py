@@ -180,11 +180,14 @@ def _entry_response(entry: Any, usage: int = 0) -> HistoryListEntryResponse:
 async def _list_entries(
     db: AsyncSession, user: User, kind: ListKind[EntryT], include_retired: bool
 ) -> list[HistoryListEntryResponse]:
-    rows = await HistoryListService(db, kind).list_entries(
+    service = HistoryListService(db, kind)
+    # Committed before the list is read: a first visit that waited for another
+    # one's starting list still cannot see it until its own transaction ends.
+    await service.ensure_defaults(str(user.organization_id))
+    await db.commit()
+    rows = await service.list_entries(
         str(user.organization_id), include_retired=include_retired
     )
-    # The first read may have created the starting list.
-    await db.commit()
     return [_entry_response(entry, usage) for entry, usage in rows]
 
 

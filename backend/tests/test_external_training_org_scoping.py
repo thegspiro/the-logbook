@@ -136,7 +136,7 @@ class TestTrainingRecordCategoryScoping:
             category_id=uuid4(),
         )
         with pytest.raises(HTTPException) as exc:
-            await create_record(record, MagicMock(), db, _user())
+            await create_record(record, db, _user())
         assert exc.value.status_code == 404
         assert "category" in exc.value.detail.lower()
         db.add.assert_not_called()
