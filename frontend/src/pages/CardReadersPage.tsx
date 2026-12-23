@@ -184,8 +184,8 @@ const CardReadersPage: React.FC = () => {
         <div className="alert-warning flex items-start gap-2">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <p className="text-sm">
-            NFC ID cards are turned off under Settings → Integrations, so no reader accepts taps and none can be turned
-            on. Readers can still be turned off, and taps recorded while cards were on are still listed.
+            NFC ID cards are turned off under Administration → Integrations, so no reader accepts taps and none can be
+            turned on. Readers can still be turned off, and taps recorded while cards were on are still listed.
           </p>
         </div>
       )}

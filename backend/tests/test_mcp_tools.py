@@ -242,7 +242,7 @@ class TestGating:
         self, server, org_with_members, tool, kwargs
     ):
         org_id, admin_id, _ = org_with_members
-        with pytest.raises(ToolError, match="Settings → Integrations"):
+        with pytest.raises(ToolError, match="Administration → Integrations"):
             await _call(server, _principal(org_id, admin_id), tool, **kwargs)
 
     async def test_list_tools_hides_gated_tools_for_a_read_only_principal(

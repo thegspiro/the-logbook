@@ -340,7 +340,7 @@ async def resolve_department_access(
     if row is None or not row.enabled or row.status != "connected":
         raise McpAuthError(
             "The Claude MCP integration is not enabled for this organization. "
-            "An administrator can turn it on under Settings → Integrations.",
+            "An administrator can turn it on under Administration → Integrations.",
             status=403,
         )
     config = parse_config(row.config)

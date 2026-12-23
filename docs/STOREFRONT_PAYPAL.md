@@ -52,7 +52,7 @@ Copy the **Webhook ID** PayPal assigns.
 
 ### 3. Connect it in the Logbook
 
-**Settings → Integrations → PayPal → Connect**, then fill in:
+**Administration → Integrations → PayPal → Connect**, then fill in:
 
 | Field                       | Notes                                                                                    |
 | --------------------------- | ---------------------------------------------------------------------------------------- |
