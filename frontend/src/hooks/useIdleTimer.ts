@@ -61,6 +61,36 @@ export function signalSessionSettingsChanged(): void {
   document.dispatchEvent(new CustomEvent(SESSION_SETTINGS_CHANGED_EVENT));
 }
 
+/**
+ * When the member last did something in any tab of this browser (epoch ms).
+ *
+ * Every tab runs its own idle timer but they share one session, so a tab left
+ * in the background used to sign the member out of the tab they were typing in.
+ */
+export const LAST_ACTIVITY_KEY = 'last_activity_at';
+/** Input fires many events a second; the other tabs need to hear of it this often. */
+const SHARE_ACTIVITY_INTERVAL_MS = 5_000;
+
+function shareActivity(at: number): void {
+  try {
+    localStorage.setItem(LAST_ACTIVITY_KEY, String(at));
+  } catch {
+    // Storage unavailable: each tab falls back to timing itself.
+  }
+}
+
+/** Milliseconds since any tab last shared activity, or Infinity if none has. */
+function sinceSharedActivity(): number {
+  try {
+    const at = Number(localStorage.getItem(LAST_ACTIVITY_KEY));
+    const elapsed = Date.now() - at;
+    // A time in the future is a clock that was set back, not recent activity.
+    return at > 0 && elapsed >= 0 ? elapsed : Infinity;
+  } catch {
+    return Infinity;
+  }
+}
+
 const WARNING_SECONDS = 60;
 /** How long before the absolute lifetime ends the member is told. */
 const CAP_WARNING_MS = 5 * 60 * 1000;
@@ -91,6 +121,7 @@ export function useIdleTimer() {
   const capWarningRef = useRef<ReturnType<typeof setTimeout>>(undefined);
   const capEndsAtRef = useRef<string | null | undefined>(undefined);
   const lastHeartbeatRef = useRef(0);
+  const lastSharedRef = useRef(0);
 
   // Keep mutable refs to latest values so resetTimers never needs to change identity
   const logoutRef = useRef(logout);
@@ -101,6 +132,8 @@ export function useIdleTimer() {
   useEffect(() => {
     navigateRef.current = navigate;
   }, [navigate]);
+
+  const resetTimersRef = useRef<(idleMs?: number) => void>(() => undefined);
 
   const performLogout = useCallback(async () => {
     toast.dismiss();
@@ -119,42 +152,55 @@ export function useIdleTimer() {
     void navigateRef.current('/login', { state: { reason: 'timeout' }, replace: true });
   }, []);
 
-  const resetTimers = useCallback(() => {
-    if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    if (warningRef.current) clearTimeout(warningRef.current);
+  /** `idleMs`: how much of the idle period has already passed, when it was spent in another tab. */
+  const resetTimers = useCallback(
+    (idleMs = 0) => {
+      if (timeoutRef.current) clearTimeout(timeoutRef.current);
+      if (warningRef.current) clearTimeout(warningRef.current);
 
-    // Dismiss any active warning toast
-    if (warningShownRef.current) {
-      toast.dismiss('idle-warning');
-      warningShownRef.current = false;
-    }
+      // Dismiss any active warning toast
+      if (warningShownRef.current) {
+        toast.dismiss('idle-warning');
+        warningShownRef.current = false;
+      }
 
-    const timeoutMs = timeoutMsRef.current;
-    const warningMs = Math.max(timeoutMs - WARNING_SECONDS * 1000, 0);
+      const timeoutMs = timeoutMsRef.current;
+      const warningMs = Math.max(timeoutMs - WARNING_SECONDS * 1000 - idleMs, 0);
 
-    warningRef.current = setTimeout(() => {
-      warningShownRef.current = true;
-      // Clear cached API data while the user is idle to reduce PII exposure window
-      clearCache();
-      toast(
-        'Your session will expire in 60 seconds due to inactivity. Move the mouse or press a key to stay logged in.',
-        {
-          id: 'idle-warning',
-          duration: WARNING_SECONDS * 1000,
-          icon: '\u26A0\uFE0F',
-          style: {
-            background: 'var(--toast-warning-bg)',
-            color: 'var(--toast-warning-text)',
-            fontWeight: '500',
-          },
-        }
+      warningRef.current = setTimeout(() => {
+        warningShownRef.current = true;
+        // Clear cached API data while the user is idle to reduce PII exposure window
+        clearCache();
+        toast(
+          'Your session will expire in 60 seconds due to inactivity. Move the mouse or press a key to stay logged in.',
+          {
+            id: 'idle-warning',
+            duration: WARNING_SECONDS * 1000,
+            icon: '\u26A0\uFE0F',
+            style: {
+              background: 'var(--toast-warning-bg)',
+              color: 'var(--toast-warning-text)',
+              fontWeight: '500',
+            },
+          }
+        );
+      }, warningMs);
+
+      timeoutRef.current = setTimeout(
+        () => {
+          // Asked once more here: a tab the browser had frozen runs this before
+          // it is told what happened in the others.
+          const idleElsewhereMs = sinceSharedActivity();
+          if (idleElsewhereMs < timeoutMsRef.current) resetTimersRef.current(idleElsewhereMs);
+          else void performLogout();
+        },
+        Math.max(timeoutMs - idleMs, 0)
       );
-    }, warningMs);
+    },
+    [performLogout]
+  );
 
-    timeoutRef.current = setTimeout(() => {
-      void performLogout();
-    }, timeoutMs);
-  }, [performLogout]);
+  resetTimersRef.current = resetTimers;
 
   // The absolute lifetime is enforced by the server whatever the browser does,
   // so the most this can do is give the member time to save their work.
@@ -221,6 +267,10 @@ export function useIdleTimer() {
     const handler = () => {
       resetTimers();
       const now = Date.now();
+      if (now - lastSharedRef.current >= SHARE_ACTIVITY_INTERVAL_MS) {
+        lastSharedRef.current = now;
+        shareActivity(now);
+      }
       const interval = Math.min(HEARTBEAT_INTERVAL_MS, timeoutMsRef.current / 3);
       if (now - lastHeartbeatRef.current < interval) return;
       lastHeartbeatRef.current = now;
@@ -230,6 +280,9 @@ export function useIdleTimer() {
         .getSessionSettings()
         .then(applySettings)
         .catch(() => undefined);
+    };
+    const otherTabActive = (event: StorageEvent) => {
+      if (event.key === LAST_ACTIVITY_KEY && event.newValue) resetTimers();
     };
     const settingsChanged = () => {
       void authService
@@ -245,6 +298,7 @@ export function useIdleTimer() {
     });
     document.addEventListener(USER_ACTIVITY_EVENT, handler, { passive: true });
     document.addEventListener(SESSION_SETTINGS_CHANGED_EVENT, settingsChanged);
+    window.addEventListener('storage', otherTabActive);
 
     return () => {
       ACTIVITY_EVENTS.forEach((event) => {
@@ -252,6 +306,7 @@ export function useIdleTimer() {
       });
       document.removeEventListener(USER_ACTIVITY_EVENT, handler);
       document.removeEventListener(SESSION_SETTINGS_CHANGED_EVENT, settingsChanged);
+      window.removeEventListener('storage', otherTabActive);
       if (timeoutRef.current) clearTimeout(timeoutRef.current);
       if (warningRef.current) clearTimeout(warningRef.current);
       if (capWarningRef.current) clearTimeout(capWarningRef.current);
