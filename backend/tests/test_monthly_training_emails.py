@@ -442,7 +442,8 @@ class TestTheSend:
             escalate_after_days=30,
         )
         db_session.add(req)
-        expired_on = AS_OF - timedelta(days=60)
+        # Out from the day after, so 60 days by the end of the month.
+        expired_on = AS_OF - timedelta(days=61)
         db_session.add(
             TrainingRecord(
                 id=str(uuid.uuid4()),

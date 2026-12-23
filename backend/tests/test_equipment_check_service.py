@@ -37,6 +37,9 @@ def mock_db():
     db.add = MagicMock()
     db.commit = AsyncMock()
     db.execute = AsyncMock()
+    # The checklist being edited is not published, so an edit has no shifts to
+    # record first; test_equipment_check_occasions.py covers one that is.
+    db.scalar = AsyncMock(return_value=None)
     return db
 
 
@@ -125,6 +128,20 @@ class TestCloneCompartment:
 
 
 class TestUpdateTemplateApparatusValidation:
+    @pytest.fixture(autouse=True)
+    def _what_an_edit_records(self, service):
+        # Covered against the database in test_equipment_check_occasions.py and
+        # test_truck_stock.py.
+        with (
+            patch.object(service, "_record_occasions", AsyncMock()),
+            patch(
+                "app.services.equipment_check_service.TruckStockService"
+                ".move_with_checklist",
+                AsyncMock(),
+            ),
+        ):
+            yield
+
     async def test_foreign_apparatus_rejected(self, service, mock_db):
         template = MagicMock(is_active=False)
         with (
@@ -939,13 +956,12 @@ class TestAuthoritativeCheckTiming:
             check_timing="start_of_shift",
             items=[item],
         )
-        check_result = MagicMock()
-        check_result.scalars.return_value.first.return_value = check
+        service._lock_check_with_items = AsyncMock(return_value=check)
         template_result = MagicMock()
         template_result.scalars.return_value.first.return_value = MagicMock(
             check_timing="end_of_shift"
         )
-        mock_db.execute.side_effect = [check_result, template_result]
+        mock_db.execute.side_effect = [template_result]
 
         with (
             patch.object(
@@ -1015,9 +1031,7 @@ class TestAuthoritativeCheckTiming:
             check_timing="start_of_shift",
             items=[item],
         )
-        check_result = MagicMock()
-        check_result.scalars.return_value.first.return_value = check
-        mock_db.execute.side_effect = [check_result]
+        service._lock_check_with_items = AsyncMock(return_value=check)
         notify = AsyncMock()
         flag = AsyncMock()
 
@@ -1091,9 +1105,7 @@ class TestCompletingADraftNamesWhoCountedShort:
             apparatus_id=None,
             items=[item],
         )
-        check_result = MagicMock()
-        check_result.scalars.return_value.first.return_value = check
-        mock_db.execute.side_effect = [check_result]
+        service._lock_check_with_items = AsyncMock(return_value=check)
         template_item = MagicMock(check_type="count", deployed_lots=[])
         reconcile = MagicMock()
 
@@ -2014,6 +2026,9 @@ class TestExpiryReadsTheEarliestLotAboard:
             has_expiration=True,
             expiration_date=date(2027, 6, 1),
             deployed_lots=[fresh, expired],
+            is_required=False,
+            required_quantity=None,
+            critical_minimum_quantity=None,
         )
         item = {"template_item_id": "ti-1", "status": "pass"}
 

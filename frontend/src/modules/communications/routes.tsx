@@ -33,7 +33,7 @@ export const getCommunicationsRoutes = () => {
       <Route
         path="/communications/email-templates"
         element={
-          <ProtectedRoute requiredPermission="settings.manage">
+          <ProtectedRoute requiredAnyPermission={['settings.manage', 'organization.update_settings']}>
             <Suspense fallback={null}>
               <EmailTemplatesPage />
             </Suspense>

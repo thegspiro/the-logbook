@@ -245,6 +245,9 @@ class CheckTemplateItemResponse(UTCResponseBase):
     # for a position that may hold three, and there is no way to tell whether
     # what is in the bag is what the record says.
     lots_aboard: List["DeployedLot"] = []
+    # On a checklist trucks share: some truck has its own date recorded here,
+    # so the line needs none of its own to be published.
+    dated_per_truck: bool = False
     has_expiration: bool
     expiration_date: Optional[date] = None
     expiration_warning_days: int
@@ -444,6 +447,10 @@ class EquipmentCheckTemplateUpdate(BaseModel):
     assigned_positions: Optional[List[str]] = None
     is_active: Optional[bool] = None
     sort_order: Optional[int] = Field(None, ge=INT32_MIN, le=INT32_MAX)
+    # Sent with ``is_active: false`` by the builder, whose save starts an edit
+    # rather than taking the checklist out of use: the supply views stay on
+    # the version last published (owner decision EC2-41).
+    draft_edit: Optional[bool] = None
 
 
 class EquipmentCheckTemplateResponse(UTCResponseBase):
@@ -543,6 +550,10 @@ class ShiftEquipmentCheckCreate(BaseModel):
     """Schema for submitting an equipment check tied to a shift."""
 
     template_id: str
+    # The content_revision of the checklist the crew was shown. A check started
+    # before the checklist was edited is filed against that version. Left out,
+    # the check is judged against the checklist as it stands.
+    content_revision: Optional[int] = Field(None, ge=1, le=INT32_MAX)
     items: List[CheckItemResultSubmit] = Field(..., min_length=1)
     seals: List[CheckSealSubmit] = Field(default_factory=list)
     notes: Optional[str] = None
@@ -554,6 +565,10 @@ class StandaloneEquipmentCheckCreate(BaseModel):
     """Schema for standalone equipment check (no shift)."""
 
     template_id: str
+    # The content_revision of the checklist the crew was shown. A check started
+    # before the checklist was edited is filed against that version. Left out,
+    # the check is judged against the checklist as it stands.
+    content_revision: Optional[int] = Field(None, ge=1, le=INT32_MAX)
     apparatus_id: Optional[str] = None
     items: List[CheckItemResultSubmit] = Field(..., min_length=1)
     seals: List[CheckSealSubmit] = Field(default_factory=list)
@@ -567,6 +582,10 @@ class StandaloneEquipmentCheckCreate(BaseModel):
 class EquipmentCheckCompleteItems(BaseModel):
     """Schema for completing remaining items on an incomplete check."""
 
+    # The content_revision of the checklist the crew was shown. A check started
+    # before the checklist was edited is filed against that version. Left out,
+    # the check is judged against the checklist as it stands.
+    content_revision: Optional[int] = Field(None, ge=1, le=INT32_MAX)
     items: List[CheckItemResultSubmit] = Field(..., min_length=1)
     seals: List[CheckSealSubmit] = Field(default_factory=list)
     notes: Optional[str] = None
@@ -623,6 +642,7 @@ class ShiftEquipmentCheckResponse(UTCResponseBase):
     organization_id: str
     shift_id: Optional[str] = None
     template_id: Optional[str] = None
+    template_revision: Optional[int] = None
     check_context: str = "shift_based"
     apparatus_id: Optional[str] = None
     checked_by: Optional[str] = None
@@ -1024,6 +1044,13 @@ class ApparatusInventoryCompartment(BaseModel):
     compartment_id: str
     compartment_name: str
     items: List[ApparatusInventoryItem] = []
+
+
+class ChecklistApparatusOption(BaseModel):
+    """One apparatus a shared checklist can be filled in for."""
+
+    id: str
+    name: str
 
 
 class ApparatusInventoryResponse(BaseModel):
@@ -1504,6 +1531,8 @@ class CheckLogEntry(UTCResponseBase):
     template_id: str
     template_name: str
     check_timing: str
+    # The checklist's revision this occasion is judged against (EC2-22).
+    template_revision: Optional[int] = None
     status: str
     checked_at: Optional[datetime] = None
     checked_by: Optional[str] = None

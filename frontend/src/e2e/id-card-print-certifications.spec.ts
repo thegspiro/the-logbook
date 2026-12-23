@@ -16,8 +16,8 @@ test('switching certifications on sends them with the print request', async ({ p
     route.fulfill(
       json({
         items: [
-          { name: 'Laura Adams', barcode_value: 'MB-1', subtitle: null },
-          { name: 'Ben Anderson', barcode_value: 'MB-2', subtitle: null },
+          { id: 'u1', name: 'Laura Adams', barcode_value: 'MB-1', subtitle: null },
+          { id: 'u2', name: 'Ben Anderson', barcode_value: 'MB-2', subtitle: null },
         ],
       })
     )

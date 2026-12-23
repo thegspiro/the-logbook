@@ -172,6 +172,7 @@ describe('InterviewPage for an interviewer holding an office', () => {
       required_count: 2,
       recorded_count: 1,
       required_recommendation: null,
+      recommended_count: null,
       recommendation_met: null,
       positions: [
         { position: 'fire_chief', label: 'Fire Chief', satisfied: true },
@@ -220,10 +221,28 @@ describe('InterviewPage for an interviewer holding an office', () => {
 
     const panel = await screen.findByRole('region', { name: 'Interview requirement' });
     expect(mocks.getInterviewRequirement).toHaveBeenCalledWith('app-1');
-    expect(panel).toHaveTextContent('1 of 2 interviews recorded');
+    expect(panel).toHaveTextContent('1 of 2 interviewers recorded');
     expect(panel).toHaveTextContent('Interview by Fire ChiefDone');
     expect(panel).toHaveTextContent('Interview by Board of DirectorsMissing');
     expect(panel).toHaveTextContent('In progress');
+  });
+
+  it('counts the interviewers who gave the required recommendation', async () => {
+    mocks.getInterviewRequirement.mockResolvedValue({
+      step_id: 'step-b',
+      required_count: 2,
+      recorded_count: 2,
+      required_recommendation: 'recommend',
+      recommended_count: 1,
+      recommendation_met: false,
+      positions: [],
+      complete: false,
+    });
+    renderWithRouter(<InterviewPage />);
+
+    const panel = await screen.findByRole('region', { name: 'Interview requirement' });
+    expect(panel).toHaveTextContent('2 of 2 interviewers recordedDone');
+    expect(panel).toHaveTextContent('1 of 2 with the required recommendationMissing');
   });
 
   it('re-reads the requirement after an interview is submitted', async () => {

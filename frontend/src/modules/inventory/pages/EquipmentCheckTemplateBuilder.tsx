@@ -322,6 +322,8 @@ interface ItemFormState {
   expirationDate: string;
   expirationWarningDays: string;
   imageUrl: string;
+  /** Read only. See `CheckTemplateItem.datedPerTruck`. */
+  datedPerTruck?: boolean | undefined;
 }
 
 /**
@@ -413,6 +415,7 @@ function itemFormFromResponse(created: CheckTemplateItem): ItemFormState {
     expirationDate: created.expirationDate ?? '',
     expirationWarningDays: String(created.expirationWarningDays ?? 30),
     imageUrl: created.imageUrl ?? '',
+    datedPerTruck: created.datedPerTruck,
   };
 }
 
@@ -506,10 +509,42 @@ function wasLegacyPresentCheck(item: ItemFormState): boolean {
 /**
  * A Date line with no date to check. Blocks publishing, as the server does: a
  * crew cannot confirm a date that is not on record. A line linked to
- * inventory is exempt, because its dates come from the lots aboard.
+ * inventory is exempt, because its dates come from the lots aboard, and so is
+ * a shared checklist's line that a truck has its own date for.
  */
 function dateLineMissingDate(item: ItemFormState): boolean {
-  return item.checkType === 'expiry' && !item.expirationDate.trim() && !item.inventoryItemId;
+  return item.checkType === 'expiry' && !item.expirationDate.trim() && !item.inventoryItemId && !item.datedPerTruck;
+}
+
+type StockEdits = Map<string, Partial<Pick<ItemFormState, 'lotNumber' | 'hasExpiration' | 'expirationDate'>>>;
+
+/**
+ * The form with the dates and lots the server now has on each item. Changing
+ * which truck a checklist covers moves that truck's own off the items or onto
+ * them, so the ones the form loaded beforehand belong to something else.
+ * `edits` were typed for the truck it now covers, and stand.
+ */
+function withSavedStock(
+  compartments: CompartmentFormState[],
+  saved: EquipmentCheckTemplate,
+  edits: StockEdits
+): CompartmentFormState[] {
+  const byId = new Map((saved.compartments ?? []).flatMap((c) => (c.items ?? []).map((item) => [item.id, item])));
+  return compartments.map((comp) => ({
+    ...comp,
+    items: comp.items.map((item) => {
+      const now = item.id ? byId.get(item.id) : undefined;
+      if (!now) return item;
+      return {
+        ...item,
+        lotNumber: now.lotNumber ?? '',
+        hasExpiration: now.hasExpiration,
+        expirationDate: now.expirationDate ?? '',
+        datedPerTruck: now.datedPerTruck,
+        ...edits.get(now.id),
+      };
+    }),
+  }));
 }
 
 function compartmentFormFromResponse(compartment: CheckTemplateCompartment): CompartmentFormState {
@@ -847,6 +882,14 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
   // Load existing template
   // ---------------------------------------------------------------------------
 
+  /** The truck the server has this checklist on; blank when trucks share it. */
+  const savedApparatusIdRef = useRef('');
+  /**
+   * Dates and lots typed since another truck was chosen, by item id. Until
+   * Save changes the truck the items still hold the old one's, so these wait.
+   */
+  const stockEditsRef = useRef<StockEdits>(new Map());
+
   const loadTemplate = useCallback(async (id: string) => {
     setLoading(true);
     try {
@@ -898,9 +941,12 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
             expirationDate: item.expirationDate ?? '',
             expirationWarningDays: String(item.expirationWarningDays ?? 30),
             imageUrl: item.imageUrl ?? '',
+            datedPerTruck: item.datedPerTruck,
           })),
         };
       });
+      savedApparatusIdRef.current = data.apparatusId ?? '';
+      stockEditsRef.current.clear();
       setCompartments(mapped);
       setExpandedCompartments(expanded);
       savedParentByIdRef.current = buildParentByIdMap(mapped);
@@ -2383,6 +2429,21 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
           : undefined;
       if (patch.imageUrl !== undefined) apiPatch.image_url = blankToNull(patch.imageUrl);
 
+      if (form.apparatusId !== savedApparatusIdRef.current) {
+        const { lotNumber, hasExpiration, expirationDate } = patch;
+        stockEditsRef.current.set(item.id, {
+          ...stockEditsRef.current.get(item.id),
+          ...(lotNumber !== undefined ? { lotNumber } : {}),
+          ...(hasExpiration !== undefined ? { hasExpiration } : {}),
+          ...(expirationDate !== undefined ? { expirationDate } : {}),
+        });
+        delete apiPatch.lot_number;
+        delete apiPatch.has_expiration;
+        delete apiPatch.expiration_date;
+      } else {
+        stockEditsRef.current.delete(item.id);
+      }
+
       if (Object.keys(apiPatch).length > 0) {
         // A catalog link is one deliberate click, not typing, so it has nothing
         // to gain from the debounce and something to lose: creating the item
@@ -2479,7 +2540,7 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
         if (comp.isHeader) continue;
         for (const item of comp.items) {
           // A dateless Date line is a blocker, not a warning; see dateLineMissingDate.
-          if (item.hasExpiration && !item.expirationDate.trim() && item.checkType !== 'expiry') {
+          if (item.hasExpiration && !item.expirationDate.trim() && !item.datedPerTruck && item.checkType !== 'expiry') {
             warnings.push(`"${item.name || 'Untitled'}" has expiration enabled but no date set.`);
           }
           const orderProblem = item.checkType === 'count' ? countOrderProblem(item) : null;
@@ -2509,13 +2570,13 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
         // An emptied group of items placed directly on the checklist is dropped
         // rather than saved: it has no heading to show it exists, so a crew
         // would never see it and an author would never find it.
-        const keptCompartments = compartments.filter((c) => !isEmptyInlineGroup(c));
+        let keptCompartments = compartments.filter((c) => !isEmptyInlineGroup(c));
         const compartmentPayloads: CheckTemplateCompartmentCreate[] = keptCompartments
           .filter((c) => !c.id) // Only include unsaved compartments in create payload
           .map(compartmentCreateFromForm);
 
         if (isEditing && templateId) {
-          await equipmentCheckService.updateEquipmentCheckTemplate(templateId, {
+          const saved = await equipmentCheckService.updateEquipmentCheckTemplate(templateId, {
             name: form.name.trim(),
             // Explicit nulls, not omissions: this is an update, and the backend
             // dumps it with exclude_unset. Omitting a cleared field left the old
@@ -2530,7 +2591,19 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
             apparatus_type: form.apparatusType || null,
             apparatus_id: form.apparatusId || null,
             is_active: false,
+            // The start of an edit, not taking the checklist out of use: the
+            // supply views stay on the published version until it is replaced.
+            draft_edit: true,
           });
+          if (form.apparatusId !== savedApparatusIdRef.current) {
+            // Into the form as well as this save: if a later request fails,
+            // the retry no longer changes the truck and sends what is shown.
+            savedApparatusIdRef.current = form.apparatusId;
+            const edits: StockEdits = new Map(stockEditsRef.current);
+            keptCompartments = withSavedStock(keptCompartments, saved, edits);
+            setCompartments((current) => withSavedStock(current, saved, edits));
+          }
+          stockEditsRef.current.clear();
 
           for (const comp of compartments) {
             if (comp.id && isEmptyInlineGroup(comp)) {

@@ -59,7 +59,9 @@ position on purpose.
    Create a category here if the department does not have one yet. Pick the
    columns that describe an entry, settle any member nothing matched, check the
    counts per category, and import. Entries arrive **approved** and marked
-   _Imported_, credited with their recorded hours.
+   _Imported_, credited with their recorded hours. A row over 1,000 hours is
+   listed for you to confirm before importing, and a row over 10,000 hours
+   stops the import until the file is corrected.
 6. **Download the log** at any time: one line per row with what became of it —
    imported, in review, skipped, or waiting for a later step.
 

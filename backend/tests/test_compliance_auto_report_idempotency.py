@@ -9,7 +9,7 @@ import uuid
 from datetime import date, datetime, timedelta, timezone
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 
 from app.models.compliance_config import ComplianceConfig, ComplianceReport
 from app.models.user import Organization, User, UserStatus
@@ -482,8 +482,15 @@ class TestTheNextDayRetry:
         assert await self._entry(result, org_id) is None
 
     async def test_a_manually_generated_report_is_never_retried(
-        self, db_session, mailer, not_the_report_day, logged
+        self, db_session, mailer, monkeypatch, logged
     ):
+        # Before the report day, so the run has no report of its own to send.
+        async def before_the_report_day(_db, _org_id):
+            return date(2026, 3, 10)
+
+        monkeypatch.setattr(
+            "app.utils.org_timezone.resolve_org_today", before_the_report_day
+        )
         org_id = await _org_with_config(db_session, ["chief@dept.org"])
         user = User(
             id=str(uuid.uuid4()),
@@ -556,3 +563,50 @@ class TestTheNextDayRetry:
         entry = await self._entry(result, org_id)
         assert entry["email"] == "failed"
         assert "resent" not in entry
+
+
+class TestCatchingUp:
+    """Owner decisions CS6-8 and CS8-5: a missed report is made later in the
+    month, and a quarterly one covers the quarter just ended."""
+
+    @pytest.mark.parametrize(
+        ("frequency", "today", "expected"),
+        [
+            ("monthly", date(2026, 3, 14), []),
+            ("monthly", date(2026, 3, 28), [("monthly", 2026, 2)]),
+            ("quarterly", date(2026, 4, 20), [("quarterly", 2026, 3)]),
+            ("quarterly", date(2026, 1, 31), [("quarterly", 2025, 12)]),
+            ("quarterly", date(2026, 5, 20), []),
+            ("yearly", date(2026, 1, 20), [("yearly", 2025, None)]),
+            ("yearly", date(2026, 2, 20), []),
+        ],
+    )
+    async def test_what_is_due(
+        self, db_session, generated, monkeypatch, frequency, today, expected
+    ):
+        org_id = await _org_with_config(db_session)
+        await db_session.execute(
+            update(ComplianceConfig)
+            .where(ComplianceConfig.organization_id == org_id)
+            .values(auto_report_frequency=frequency)
+        )
+        await db_session.commit()
+
+        async def on_the_day(_db, _org_id):
+            return today
+
+        monkeypatch.setattr("app.utils.org_timezone.resolve_org_today", on_the_day)
+
+        await st.run_compliance_auto_reports(db_session)
+        await st.run_compliance_auto_reports(db_session)
+
+        stored = (
+            await db_session.execute(
+                select(
+                    ComplianceReport.report_type,
+                    ComplianceReport.period_year,
+                    ComplianceReport.period_month,
+                ).where(ComplianceReport.organization_id == org_id)
+            )
+        ).all()
+        assert [tuple(row) for row in stored] == expected

@@ -27,6 +27,8 @@ DUE = datetime(2026, 11, 5)  # how MySQL hands back the stored UTC midnight
 
 def _item(**kw):
     return SimpleNamespace(
+        id="item-1",
+        assignment_emailed_to=None,
         description="Order hose",
         assignee_id="user-1",
         assignee_name="Pat",
@@ -131,7 +133,8 @@ class TestAssigneeEmail:
         member_result = MagicMock()
         member_result.scalars.return_value.all.return_value = [member]
         db = MagicMock()
-        db.execute = AsyncMock(side_effect=[org_result, member_result])
+        db.execute = AsyncMock(side_effect=[org_result, member_result, MagicMock()])
+        db.commit = AsyncMock()
 
         monkeypatch.setattr(
             minutes_notifications, "recipients_for", lambda members, *a: members

@@ -173,7 +173,7 @@ async def test_manager_can_read_any_organization_request_by_id():
     org_id, manager_id = uuid4(), uuid4()
     swap, leave = SimpleNamespace(id=uuid4()), SimpleNamespace(id=uuid4())
     service = _service()
-    service.get_swap_request_by_id = AsyncMock(return_value=swap)
+    service.get_swap_request_for_officer = AsyncMock(return_value=swap)
     service.get_time_off_by_id = AsyncMock(return_value=leave)
     with (
         patch.object(scheduling_ep, "SchedulingService", return_value=service),

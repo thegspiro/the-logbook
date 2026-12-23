@@ -9,7 +9,7 @@ import { json } from '../10-pipelines-01-progress/pipeline';
  * Completing Setup, on a landscape tablet.
  *
  * Oakville Fire Department has finished steps 1 to 10 as the earlier guides
- * left it: ten modules (02-setup-02), thirty-six positions (02-setup-03), two
+ * left it: ten modules (02-setup-02), thirty-seven positions (02-setup-03), two
  * stations and three units (02-setup-04), two IT contacts, SMTP email and
  * local storage (02-setup-05). Dana Whitfield, the System Owner, is signed in.
  * The draft and the session are planted off camera. The IT contacts are not
@@ -95,7 +95,7 @@ const MODULE_SETTINGS = {
 
 /**
  * 02-setup-03-positions: every fire department template position except the
- * meeting hall coordinator, plus the custom Chaplain — thirty-six in all.
+ * meeting hall coordinator, plus the custom Chaplain — thirty-seven in all.
  */
 const POSITION_IDS = [
   'it_manager',
@@ -122,6 +122,7 @@ const POSITION_IDS = [
   'scheduling_officer',
   'public_outreach',
   'youth_firesetter_interventionist',
+  'physicals_coordinator',
   'historian',
   'apparatus_officer',
   'membership_coordinator',
@@ -222,7 +223,7 @@ const item = (
   kind: options.kind ?? 'auto',
 });
 
-/** The rows behind the counts: two accounts, 36 positions, 3 units, 2 stations. */
+/** The rows behind the counts: two accounts, 37 positions, 3 units, 2 stations. */
 function checklist(acknowledged: ReadonlySet<string>) {
   const items: ChecklistItem[] = [
     item(
@@ -240,7 +241,7 @@ function checklist(acknowledged: ReadonlySet<string>) {
       'Verify role assignments and fine-tune permissions for each role in your department.',
       '/settings/roles',
       'essential',
-      36,
+      37,
       { done: true }
     ),
     item(
@@ -798,7 +799,7 @@ test('capture 02-setup-06-finish', async ({ page }) => {
       const entry = (label: string) =>
         summary.locator('dl > div').filter({ has: page.locator('dt', { hasText: label }) });
       await expect(entry('Modules enabled').locator('dd')).toHaveText('10');
-      await expect(entry('Positions defined').locator('dd')).toHaveText('36');
+      await expect(entry('Positions defined').locator('dd')).toHaveText('37');
       await expect(entry('Sign-in method').locator('dd')).toHaveText('Username & password');
       await expect(entry('Email platform').locator('dd')).toHaveText('SMTP');
       await expect(entry('File storage').locator('dd')).toHaveText('Local storage');
@@ -837,7 +838,7 @@ test('capture 02-setup-06-finish', async ({ page }) => {
       const members = card('Add Department Members');
       await expect(members).toContainText('2 items');
       await centre(page, members);
-      await expect(card('Review Roles & Permissions')).toContainText('36 items');
+      await expect(card('Review Roles & Permissions')).toContainText('37 items');
       await expect(card('Set Up Apparatus & Vehicles')).toContainText('3 items');
       await expect(card('Set Up Stations & Locations')).toContainText('2 items');
     });

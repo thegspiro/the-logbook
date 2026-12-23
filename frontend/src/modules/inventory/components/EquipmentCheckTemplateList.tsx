@@ -238,7 +238,7 @@ export const EquipmentCheckTemplateList: React.FC = () => {
             return (
               <div
                 key={template.id}
-                className={`flex items-start gap-2 rounded-lg border p-2.5 transition-colors sm:gap-3 sm:p-3 ${
+                className={`flex flex-wrap items-start gap-2 rounded-lg border p-2.5 transition-colors sm:flex-nowrap sm:gap-3 sm:p-3 ${
                   template.isActive
                     ? 'bg-theme-surface-hover/30 border-theme-surface-border'
                     : 'bg-theme-surface-hover/10 border-theme-surface-border/50 opacity-60'
@@ -263,8 +263,8 @@ export const EquipmentCheckTemplateList: React.FC = () => {
                   />
                 </button>
 
-                {/* Info */}
-                <div className="min-w-0 flex-1">
+                {/* Info: the rest of the switch's row on a phone, so the actions go under it. */}
+                <div className="min-w-0 flex-1 basis-[calc(100%-4rem)] sm:basis-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="text-theme-text-primary truncate text-sm font-medium">{template.name}</p>
                     {!template.isActive && (
@@ -287,7 +287,7 @@ export const EquipmentCheckTemplateList: React.FC = () => {
                       </span>
                     )}
                   </div>
-                  <div className="text-theme-text-muted mt-1 flex items-center gap-3 text-xs">
+                  <div className="text-theme-text-muted mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
                     {template.apparatusType && (
                       <span className="flex items-center gap-0.5 capitalize">
                         <Truck className="h-3 w-3" /> {template.apparatusType}
@@ -310,7 +310,7 @@ export const EquipmentCheckTemplateList: React.FC = () => {
                 </div>
 
                 {/* Actions */}
-                <div className="flex shrink-0 items-center gap-0.5">
+                <div className="ml-auto flex shrink-0 items-center gap-0.5">
                   <Link
                     to={`/inventory/admin/checklists/templates/${template.id}`}
                     className="text-theme-text-muted touch:min-h-[44px] touch:min-w-[44px] hover:bg-theme-surface-hover hover:text-theme-text-primary flex items-center justify-center rounded-md p-2 transition-colors sm:p-1.5"

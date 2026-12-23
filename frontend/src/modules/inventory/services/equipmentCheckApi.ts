@@ -60,6 +60,8 @@ import { normalizeCheckType } from '../types/equipmentCheck';
 export interface ActiveChecklistRecord {
   shiftId: string;
   shiftDate: string;
+  /** The shift's truck. Absent when the shift has none. */
+  apparatusId?: string | null;
   apparatusName: string;
   templateId: string;
   templateName: string;
@@ -68,6 +70,8 @@ export interface ActiveChecklistRecord {
   totalItems?: number;
   completedItems?: number;
   checkId?: string;
+  /** The checklist version a check saved part-way was begun on. */
+  templateRevision?: number | null;
   /** Unfiled and its shift has ended, as the server judged it. An overnight
    *  shift dated yesterday is not overdue until it ends, so never derive this
    *  from `shiftDate`. */
@@ -84,6 +88,13 @@ export interface ActiveChecklistRecord {
 // globally, which is why a second instance is safe built this way and only
 // this way.
 const api = createApiClient();
+
+/**
+ * Which truck a call is about. A checklist several trucks share keeps counts,
+ * lots and dates for each one, so the server refuses a change that does not
+ * say; on a checklist written for one truck it is ignored.
+ */
+const forTruck = (apparatusId?: string) => (apparatusId ? { params: { apparatus_id: apparatusId } } : undefined);
 
 /**
  * Settle every item's `checkType` to one of the four canonical values.
@@ -132,9 +143,32 @@ export const equipmentCheckService = {
     const response = await api.get<EquipmentCheckTemplate[]>('/equipment-checks/templates', { params });
     return asArray(response.data).map(normalizeTemplateCheckTypes);
   },
-  async getEquipmentCheckTemplate(templateId: string): Promise<EquipmentCheckTemplate> {
-    const response = await api.get<EquipmentCheckTemplate>(`/equipment-checks/templates/${templateId}`);
+  /**
+   * `apparatusId` is the truck being checked. `revision` asks for the checklist
+   * as it was at that version, to go on with a check started on it; the server
+   * sends the current one if it kept no copy.
+   */
+  async getEquipmentCheckTemplate(
+    templateId: string,
+    apparatusId?: string,
+    revision?: number
+  ): Promise<EquipmentCheckTemplate> {
+    const params = {
+      ...(apparatusId ? { apparatus_id: apparatusId } : {}),
+      ...(revision === undefined ? {} : { revision }),
+    };
+    const response = await api.get<EquipmentCheckTemplate>(
+      `/equipment-checks/templates/${templateId}`,
+      Object.keys(params).length > 0 ? { params } : undefined
+    );
     return normalizeTemplateCheckTypes(response.data);
+  },
+  /** The apparatus a shared checklist can be filled in for; empty for one written for a single truck. */
+  async getTemplateApparatus(templateId: string): Promise<{ id: string; name: string }[]> {
+    const response = await api.get<{ id: string; name: string }[]>(
+      `/equipment-checks/templates/${templateId}/apparatus`
+    );
+    return asArray(response.data);
   },
   async updateEquipmentCheckTemplate(
     templateId: string,
@@ -164,16 +198,28 @@ export const equipmentCheckService = {
     const response = await api.get<ApparatusInventory>(`/equipment-checks/apparatus/${apparatusId}/inventory`);
     return response.data;
   },
-  async reportItemUsed(templateItemId: string, note?: string, quantityUsed?: number): Promise<ItemRestockState> {
-    const response = await api.post<ItemRestockState>(`/equipment-checks/items/${templateItemId}/used`, {
-      // Create payload: a blank note is omitted rather than sent as "".
-      note: note?.trim() || undefined,
-      quantity_used: quantityUsed || undefined,
-    });
+  async reportItemUsed(
+    templateItemId: string,
+    note?: string,
+    quantityUsed?: number,
+    apparatusId?: string
+  ): Promise<ItemRestockState> {
+    const response = await api.post<ItemRestockState>(
+      `/equipment-checks/items/${templateItemId}/used`,
+      {
+        // Create payload: a blank note is omitted rather than sent as "".
+        note: note?.trim() || undefined,
+        quantity_used: quantityUsed || undefined,
+      },
+      forTruck(apparatusId)
+    );
     return response.data;
   },
-  async getItemDeployedLots(templateItemId: string): Promise<ItemDeployedLots> {
-    const response = await api.get<ItemDeployedLots>(`/equipment-checks/items/${templateItemId}/deployed-lots`);
+  async getItemDeployedLots(templateItemId: string, apparatusId?: string): Promise<ItemDeployedLots> {
+    const response = await api.get<ItemDeployedLots>(
+      `/equipment-checks/items/${templateItemId}/deployed-lots`,
+      forTruck(apparatusId)
+    );
     return response.data;
   },
   /**
@@ -186,25 +232,34 @@ export const equipmentCheckService = {
   async updateDeployedLot(
     templateItemId: string,
     deployedLotId: string,
-    changes: { quantity: number; lotNumber?: string | null; expirationDate?: string | null }
+    changes: { quantity: number; lotNumber?: string | null; expirationDate?: string | null },
+    apparatusId?: string
   ): Promise<ItemDeployedLots> {
     const body: Record<string, unknown> = { quantity: changes.quantity };
     if (changes.lotNumber !== undefined) body.lot_number = blankToNull(changes.lotNumber);
     if (changes.expirationDate !== undefined) body.expiration_date = blankToNull(changes.expirationDate);
     const response = await api.put<ItemDeployedLots>(
       `/equipment-checks/items/${templateItemId}/deployed-lots/${deployedLotId}`,
-      body
+      body,
+      forTruck(apparatusId)
     );
     return response.data;
   },
-  async setItemQuantity(templateItemId: string, quantity: number): Promise<ItemRestockState> {
-    const response = await api.put<ItemRestockState>(`/equipment-checks/items/${templateItemId}/quantity`, {
-      quantity,
-    });
+  async setItemQuantity(templateItemId: string, quantity: number, apparatusId?: string): Promise<ItemRestockState> {
+    const response = await api.put<ItemRestockState>(
+      `/equipment-checks/items/${templateItemId}/quantity`,
+      {
+        quantity,
+      },
+      forTruck(apparatusId)
+    );
     return response.data;
   },
-  async clearItemRestock(templateItemId: string): Promise<ItemRestockState> {
-    const response = await api.delete<ItemRestockState>(`/equipment-checks/items/${templateItemId}/used`);
+  async clearItemRestock(templateItemId: string, apparatusId?: string): Promise<ItemRestockState> {
+    const response = await api.delete<ItemRestockState>(
+      `/equipment-checks/items/${templateItemId}/used`,
+      forTruck(apparatusId)
+    );
     return response.data;
   },
   async getItemDeployments(inventoryItemId: string): Promise<ItemDeployment[]> {
@@ -224,18 +279,23 @@ export const equipmentCheckService = {
     templateItemId: string,
     inventoryLotId: string,
     quantity = 1,
-    replaced?: { disposition: ExpiredStockDisposition; deployedLotId?: string | undefined }
+    replaced?: { disposition: ExpiredStockDisposition; deployedLotId?: string | undefined },
+    apparatusId?: string
   ): Promise<LotSwapResult> {
-    const response = await api.post<LotSwapResult>(`/equipment-checks/items/${templateItemId}/swap`, {
-      inventory_lot_id: inventoryLotId,
-      quantity,
-      ...(replaced
-        ? {
-            disposition: replaced.disposition,
-            ...(replaced.deployedLotId ? { replaced_deployed_lot_id: replaced.deployedLotId } : {}),
-          }
-        : {}),
-    });
+    const response = await api.post<LotSwapResult>(
+      `/equipment-checks/items/${templateItemId}/swap`,
+      {
+        inventory_lot_id: inventoryLotId,
+        quantity,
+        ...(replaced
+          ? {
+              disposition: replaced.disposition,
+              ...(replaced.deployedLotId ? { replaced_deployed_lot_id: replaced.deployedLotId } : {}),
+            }
+          : {}),
+      },
+      forTruck(apparatusId)
+    );
     return response.data;
   },
 

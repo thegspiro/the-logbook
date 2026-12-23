@@ -10,7 +10,14 @@ from datetime import datetime
 from typing import Any, Dict, List, Optional
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    EmailStr,
+    Field,
+    ValidationInfo,
+    field_validator,
+)
 
 from app.models.forms import (
     APPLICANT_FIELDS,
@@ -24,6 +31,9 @@ from app.schemas.base import SUBMISSION_KEY_PATTERN, UTCResponseBase
 from app.schemas.column_bounds import INT32_MAX, INT32_MIN
 
 _response_config = ConfigDict(from_attributes=True)
+
+# Each address gets its own copy of every submission's email.
+MAX_NOTIFICATION_EMAILS = 20
 
 # category / status / field_type / target_module / integration_type map to strict
 # MySQL ENUM columns, but were typed as free str and inserted raw (create_form/
@@ -254,7 +264,6 @@ class FormBase(BaseModel):
     allow_multiple_submissions: bool = True
     require_authentication: bool = True
     notify_on_submission: bool = False
-    notification_emails: Optional[List[str]] = None
     is_public: bool = False
     allow_embed: bool = False
 
@@ -274,6 +283,9 @@ class FormCreate(FormBase):
     instead of requiring a separate FormIntegration record.
     """
 
+    notification_emails: Optional[List[EmailStr]] = Field(
+        None, max_length=MAX_NOTIFICATION_EMAILS
+    )
     fields: Optional[List[FormFieldCreate]] = None
     integration_type: Optional[str] = None
 
@@ -292,7 +304,9 @@ class FormUpdate(BaseModel):
     allow_multiple_submissions: Optional[bool] = None
     require_authentication: Optional[bool] = None
     notify_on_submission: Optional[bool] = None
-    notification_emails: Optional[List[str]] = None
+    notification_emails: Optional[List[EmailStr]] = Field(
+        None, max_length=MAX_NOTIFICATION_EMAILS
+    )
     is_public: Optional[bool] = None
     allow_embed: Optional[bool] = None
     integration_type: Optional[str] = None
@@ -315,6 +329,8 @@ class FormUpdate(BaseModel):
 
 class FormResponse(FormBase):
     """Schema for form response"""
+
+    notification_emails: Optional[List[str]] = None
 
     id: UUID
     organization_id: UUID

@@ -112,6 +112,21 @@ describe('MinutesPage meeting controls', () => {
     expect(screen.queryByText('u-7f3c')).not.toBeInTheDocument();
   });
 
+  it('marks a waiver the figures do not use, because the member was there', async () => {
+    granted = new Set(['meetings.manage']);
+    mockGetWaivers.mockResolvedValue([
+      { attendee_id: 'a-1', user_id: 'u-1', member_name: 'Jordan Avery', superseded_by: 'attended' },
+      { attendee_id: 'a-2', user_id: 'u-2', member_name: 'Riley Chen', superseded_by: null },
+    ]);
+    const user = userEvent.setup();
+    await renderPage();
+
+    await user.click(screen.getByRole('button', { name: /Attendance Waivers/ }));
+
+    expect(await screen.findByText('Not used: attended')).toBeInTheDocument();
+    expect(screen.getAllByText('Waived')).toHaveLength(1);
+  });
+
   it('does not offer meeting writes to a member who may only manage minutes', async () => {
     granted = new Set(['minutes.manage']);
     await renderPage();

@@ -14,7 +14,7 @@ from sqlalchemy import select, text
 from app.models.event import EventRSVP, RSVPStatus
 from app.models.notification import NotificationLog
 from app.schemas.event import EventCreate
-from app.services.event_service import EventService
+from app.services.event_service import ALREADY_ANSWERED, EventService
 
 pytestmark = pytest.mark.integration
 
@@ -133,38 +133,25 @@ async def test_the_seat_goes_to_the_member_already_waiting(db_session):
     assert await _told_a_seat_opened(db_session, org) == {blair}
 
 
-async def test_a_batch_fills_the_seats_from_the_waitlist_it_ends_with(db_session):
-    """Alex is Going and Blair waiting; both are set to Not going in one
-    batch. Promoting after Alex's row confirmed Blair and told them so, just
-    before Blair's own row took it back."""
+async def test_adding_many_changes_nobody_who_has_answered(db_session):
+    """Declining is an answer: "Add all" once turned every Not going into Going."""
     org = await _org(db_session)
     officer = await _member(db_session, org, "Officer")
     alex = await _member(db_session, org, "Alex")
     blair = await _member(db_session, org, "Blair")
-    casey = await _member(db_session, org, "Casey")
     event_id = await _one_seat_dinner(db_session, org, officer)
     service = EventService(db_session)
-    await service.manager_add_attendee(event_id, alex, org, officer, status="going")
-    for waiting in (blair, casey):
-        await service.manager_add_attendee(
-            event_id, waiting, org, officer, status="waitlisted"
-        )
+    await service.manager_add_attendee(event_id, alex, org, officer, status="not_going")
 
-    changed = []
-    for member in (alex, blair):
-        rsvp, error = await service.manager_add_attendee(
-            event_id,
-            member,
-            org,
-            officer,
-            status="not_going",
-            fill_freed_seats=False,
-        )
-        assert error is None
-        changed.append(rsvp)
-    assert any(rsvp.freed_seats for rsvp in changed)
-    await service.fill_freed_seats(event_id, org, moved=changed)
+    outcomes = {
+        member: (
+            await service.manager_add_attendee(
+                event_id, member, org, officer, status="going", skip_existing=True
+            )
+        )[1]
+        for member in (alex, blair)
+    }
 
-    assert await _answer(db_session, event_id, blair) == RSVPStatus.NOT_GOING
-    assert await _answer(db_session, event_id, casey) == RSVPStatus.GOING
-    assert await _told_a_seat_opened(db_session, org) == {casey}
+    assert outcomes == {alex: ALREADY_ANSWERED, blair: None}
+    assert await _answer(db_session, event_id, alex) == RSVPStatus.NOT_GOING
+    assert await _answer(db_session, event_id, blair) == RSVPStatus.GOING

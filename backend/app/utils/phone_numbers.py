@@ -18,7 +18,7 @@ number.
 """
 
 import re
-from typing import Optional
+from typing import Iterable, Optional
 
 _EXTENSION = re.compile(r"\s*(?:ext\.?|x|#)\s*\d{1,6}\s*$", re.IGNORECASE)
 _NUMBER_BODY = re.compile(r"^\+?[\d\s\-.()]+$")
@@ -58,6 +58,20 @@ def validate_member_phone(
         return None
     if stored is not None and cleaned == stored.strip():
         return stored
+    if not is_valid_member_phone(cleaned):
+        raise ValueError(INVALID_PHONE_MESSAGE)
+    return cleaned
+
+
+def validate_contact_phone(value: str, stored: Iterable[str] = ()) -> str:
+    """The same rule for an emergency contact, whose number is required.
+
+    ``stored`` holds the numbers already on the member's contacts: contacts are
+    saved as a whole list, so one sent back unchanged is not a new write.
+    """
+    cleaned = value.strip()
+    if cleaned and cleaned in {number.strip() for number in stored}:
+        return cleaned
     if not is_valid_member_phone(cleaned):
         raise ValueError(INVALID_PHONE_MESSAGE)
     return cleaned

@@ -33,6 +33,7 @@ class TestSubmissionObservationValidation:
             "name": "Oxygen cylinder",
             "_check_compartment_name": "Medical",
             "check_type": check_type,
+            "is_required": False,
             "required_quantity": None,
             "expected_quantity": None,
             "critical_minimum_quantity": None,

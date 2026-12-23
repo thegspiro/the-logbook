@@ -232,6 +232,21 @@ describe('HistoryPersonPage', () => {
     });
   });
 
+  it('says when a record was started because the member left', async () => {
+    mockGetPerson.mockResolvedValue(fullView({ added_on_departure: true }));
+    renderPage();
+
+    expect(await screen.findByText(/Started automatically when this member left the department/)).toBeInTheDocument();
+  });
+
+  it('says nothing about it on a record somebody has worked on', async () => {
+    mockGetPerson.mockResolvedValue(fullView({ added_on_departure: false }));
+    renderPage();
+
+    expect(await screen.findByText('Historian only')).toBeInTheDocument();
+    expect(screen.queryByText(/Started automatically/)).not.toBeInTheDocument();
+  });
+
   it('shows the Historian the research fields', async () => {
     mockGetPerson.mockResolvedValue(fullView());
     renderPage();

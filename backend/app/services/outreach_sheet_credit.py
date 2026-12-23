@@ -135,16 +135,16 @@ def _mirror(rsvp: EventRSVP, event: Event, sheet: _SheetTime) -> bool:
             changed = True
         return changed
 
-    # Credit runs from the scheduled start, as it does for any check-in
+    # Credit runs from the event's start, as it does for any check-in
     # (EventService._credited_check_in_time): the stored duration has to match
     # the window the ledger entry records.
     # For a volunteer that is the arrival time when the event has a setup
     # time (owner decision, 2026-12-17): the sheet starts then, and they are
     # working from then.
-    scheduled_start = credited_from(event, rsvp)
+    starts_at = credited_from(event, rsvp)
     counted_from = (
-        max(sheet.checked_in_at, scheduled_start)
-        if scheduled_start is not None
+        max(sheet.checked_in_at, starts_at)
+        if starts_at is not None
         else sheet.checked_in_at
     )
     # And to the event's end, as for a late event tap-out
