@@ -212,6 +212,23 @@ describe('CourseLibraryPage course form', () => {
     }
   });
 
+  it('keeps showing a category that has been retired since it was chosen', async () => {
+    mockGetCategories.mockResolvedValue([
+      { id: 'cat-1', name: 'Wildland', active: false },
+      { id: 'cat-2', name: 'Rescue', active: false },
+      { id: 'cat-3', name: 'EMS', active: true },
+    ]);
+    const user = userEvent.setup();
+    await renderPage();
+    expect(await screen.findByText('Wildland')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Edit Fire Officer I' }));
+
+    expect(screen.getByRole('button', { name: 'Wildland (retired)', pressed: true })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'EMS', pressed: false })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Rescue/ })).not.toBeInTheDocument();
+  });
+
   it('says how Duration and Credit Hours differ', async () => {
     const user = userEvent.setup();
     await renderPage();

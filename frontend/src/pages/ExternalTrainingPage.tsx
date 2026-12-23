@@ -1543,6 +1543,10 @@ const MappingsModal: React.FC<MappingsModalProps> = ({ isOpen, onClose, provider
                               {category.name}
                             </option>
                           ))}
+                          {mapping.internal_category_id &&
+                            !internalCategories.some((c) => c.id === mapping.internal_category_id) && (
+                              <option value={mapping.internal_category_id}>Retired category</option>
+                            )}
                         </select>
                       </div>
                     </div>

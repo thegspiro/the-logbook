@@ -129,6 +129,15 @@ describe('ExternalTrainingPage — category mappings', () => {
     expect(await screen.findByRole('option', { name: 'Fireground Operations' })).toBeInTheDocument();
   });
 
+  it('says when a mapping points at a retired category', async () => {
+    mockGetCategoryMappings.mockResolvedValue([{ ...unmapped, internal_category_id: 'cat-gone', is_mapped: true }]);
+    await openMappings();
+
+    expect(await screen.findByLabelText('Internal category for Hazardous Materials Awareness')).toHaveDisplayValue(
+      'Retired category'
+    );
+  });
+
   it('saves the mapping the officer picks', async () => {
     await openMappings();
 
