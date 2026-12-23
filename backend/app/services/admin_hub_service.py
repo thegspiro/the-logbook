@@ -230,8 +230,6 @@ class ModuleSpec:
     default_metrics: tuple[str, str, str] = field(default=("", "", ""))
     #: Module that must be enabled for the page's data to exist at all.
     requires_module: Optional[str] = None
-    #: Additional permission required to resolve this module's attention queue.
-    attention_permission: Optional[str] = None
     #: Attention items gated on a permission of their own, whoever may see the
     #: queue above: (permission, resolver).
     extra_attention: tuple[tuple[str, AttentionResolver], ...] = ()
@@ -567,7 +565,15 @@ async def _members_long_gap_attention(ctx: MetricContext) -> list[AdminAttention
     ]
 
 
-async def _members_attention(ctx: MetricContext) -> list[AdminAttentionItem]:
+async def _members_screening_attention(
+    ctx: MetricContext,
+) -> list[AdminAttentionItem]:
+    """The screening rows, whose counts are medical data.
+
+    Gated on medical_screening.view by ``extra_attention``, apart from the rest
+    of the queue: gating all of it hid stalled applications from membership
+    officers.
+    """
     items: list[AdminAttentionItem] = []
 
     # Screening work is only work if the department runs the module. The
@@ -630,6 +636,11 @@ async def _members_attention(ctx: MetricContext) -> list[AdminAttentionItem]:
                 )
             )
 
+    return items
+
+
+async def _members_attention(ctx: MetricContext) -> list[AdminAttentionItem]:
+    items: list[AdminAttentionItem] = []
     if "prospective_members" in ctx.enabled_modules:
         cutoff = ctx.local_midnight - timedelta(days=PROSPECT_SLA_DAYS)
         stalled_count, oldest_applied = await _count_and_oldest(
@@ -2718,8 +2729,8 @@ MODULE_REGISTRY: dict[str, ModuleSpec] = {
         permission="members.manage",
         default_metrics=("active_members", "probationary_members", "inactive_members"),
         attention=_members_attention,
-        attention_permission="medical_screening.view",
         extra_attention=(
+            ("medical_screening.view", _members_screening_attention),
             ("medical_screening.approve_gap", _members_long_gap_attention),
         ),
         metrics=(
@@ -3110,12 +3121,7 @@ class AdminHubService:
         ctx = await self._context(user)
 
         try:
-            attention = (
-                await spec.attention(ctx)
-                if spec.attention_permission is None
-                or user_has_permission(user, spec.attention_permission)
-                else []
-            )
+            attention = await spec.attention(ctx)
             for permission, resolve in spec.extra_attention:
                 if user_has_permission(user, permission):
                     attention.extend(await resolve(ctx))
