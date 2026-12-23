@@ -2162,6 +2162,9 @@ async def get_active_shift_for_apparatus(
             detail="No active shift found for this apparatus",
         )
     shift_dict = {c.name: getattr(shift, c.name) for c in shift.__table__.columns}
+    # The handoff is for the crew (get_shift_handoff checks the roster); this
+    # is open to any member holding the apparatus's tag.
+    shift_dict.pop("pass_down_notes", None)
     apparatus_ids = [shift.apparatus_id] if shift.apparatus_id else []
     apparatus_map = await service._get_apparatus_map(
         current_user.organization_id, apparatus_ids
@@ -3502,7 +3505,10 @@ async def delete_assignment(
     service = SchedulingService(db)
     await _authorize_assignment_management(service, current_user, assignment_id)
     success, error = await service.delete_assignment(
-        assignment_id, current_user.organization_id, actor=_roster_actor(current_user)
+        assignment_id,
+        current_user.organization_id,
+        actor=_roster_actor(current_user),
+        removed_by=current_user.id,
     )
     if not success:
         raise HTTPException(
@@ -4602,6 +4608,7 @@ async def withdraw_from_shift(
         UUID(user_assignment.id),
         current_user.organization_id,
         actor=_roster_actor(current_user),
+        removed_by=current_user.id,
     )
     if not success:
         raise HTTPException(
@@ -4718,7 +4725,9 @@ async def _withdraw_member(
     mine = next((a for a in assignments if str(a.user_id) == str(user_id)), None)
     if not mine:
         return False, "Not assigned"
-    return await service.delete_assignment(UUID(mine.id), organization_id, actor=actor)
+    return await service.delete_assignment(
+        UUID(mine.id), organization_id, actor=actor, removed_by=user_id
+    )
 
 
 @router.get("/standing-shifts/preview", response_model=StandingShiftPreviewResponse)

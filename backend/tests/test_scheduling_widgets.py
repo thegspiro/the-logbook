@@ -16,6 +16,13 @@ def _rows(items):
     return result
 
 
+def _nothing():
+    """The queries after the roster: no requests waiting, no backlog."""
+    result = _rows([])
+    result.scalar.return_value = 0
+    return result
+
+
 def test_day_bounds_follow_dst_instead_of_assuming_24_hours():
     spring_start, spring_end = organization_window(
         "America/New_York", date(2026, 3, 8), date(2026, 3, 8)
@@ -63,7 +70,13 @@ async def test_overnight_shift_counts_for_today_and_finalized_shift_is_closed():
         user_id="user-1",
         assignment_status="assigned",
     )
-    db.execute = AsyncMock(side_effect=[_rows([overnight]), _rows([assignment])])
+    db.execute = AsyncMock(
+        side_effect=[
+            _rows([overnight]),
+            _rows([assignment]),
+            *(_nothing() for _ in range(5)),
+        ]
+    )
     result = await SchedulingWidgetService(db).summarize(
         "org-1", date(2026, 8, 21), date(2026, 8, 21)
     )
@@ -134,7 +147,13 @@ async def test_a_trainee_does_not_fill_a_crew_gap():
         position="training:driver",
         assignment_status="confirmed",
     )
-    db.execute = AsyncMock(side_effect=[_rows([shift]), _rows([crew, trainee])])
+    db.execute = AsyncMock(
+        side_effect=[
+            _rows([shift]),
+            _rows([crew, trainee]),
+            *(_nothing() for _ in range(5)),
+        ]
+    )
     result = await SchedulingWidgetService(db).summarize(
         "org-1", date(2099, 8, 20), date(2099, 8, 27)
     )
