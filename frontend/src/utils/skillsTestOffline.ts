@@ -27,7 +27,7 @@
  */
 
 import type { AxiosInstance } from 'axios';
-import { isNetworkError, toAppError, getErrorMessage } from './errorHandling';
+import { isNetworkError, isNonRetryableHttpError, toAppError, getErrorMessage } from './errorHandling';
 import { currentQueueOwner, isOwnedByCurrentMember, requireQueueOwner } from './offlineQueueOwner';
 import type { SentScoring } from './skillsTestScoring';
 import type { SkillTemplate, SkillTest, SkillTestUpdate } from '../types/skillsTesting';
@@ -320,6 +320,7 @@ function axiosTransport(axios: AxiosInstance): SkillsTransport {
     get: async (path) => (await axios.get<SkillTest>(path)).data,
     isNetworkError,
     statusOf: (err) => toAppError(err).status ?? null,
+    isRefusal: isNonRetryableHttpError,
     messageOf: (err, fallback) => getErrorMessage(err, fallback),
   };
 }

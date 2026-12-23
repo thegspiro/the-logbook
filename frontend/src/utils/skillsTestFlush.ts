@@ -34,6 +34,8 @@ export interface SkillsTransport {
   isNetworkError: (error: unknown) => boolean;
   /** The HTTP status the server answered with, when it answered. */
   statusOf: (error: unknown) => number | null;
+  /** The server refused this evaluation for good, rather than failing or asking for a new sign-in. */
+  isRefusal: (error: unknown) => boolean;
   messageOf: (error: unknown, fallback: string) => string;
 }
 
@@ -70,7 +72,7 @@ async function markFailedOrRetry(
   // and none of these counts as a try.
   if (status !== null && NOT_A_REFUSAL.includes(status)) return { kind: 'offline' };
   const message = ctx.transport.messageOf(err, 'The server refused this evaluation');
-  const permanent = status !== null && status >= 400 && status < 500;
+  const permanent = ctx.transport.isRefusal(err);
   let failedNow = permanent;
   await mutate(ctx, entry.testId, (existing) => {
     if (!existing) return undefined;

@@ -595,6 +595,15 @@ describe('errorHandling', () => {
       expect(isNonRetryableHttpError({ response: { status: 425 } })).toBe(false);
       expect(isNonRetryableHttpError({ response: { status: 429 } })).toBe(false);
     });
+
+    it('treats an ended session as about the session, not the payload', () => {
+      // An expired sign-in, or a spent CSRF token, is refused before the server
+      // reads the body: the same request is accepted after the next sign-in.
+      expect(isNonRetryableHttpError({ response: { status: 401 } })).toBe(false);
+      expect(isNonRetryableHttpError({ response: { status: 403, data: { code: 'LB-AUTH-008' } } })).toBe(false);
+      expect(isNonRetryableHttpError({ response: { status: 403, data: { code: 'LB-AUTH-009' } } })).toBe(false);
+      expect(isNonRetryableHttpError({ response: { status: 403, data: { code: 'LB-PERM-001' } } })).toBe(true);
+    });
   });
   describe('getActionFailureMessage', () => {
     const http = (status: number, data: Record<string, unknown> = {}) => ({ response: { status, data } });

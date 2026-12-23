@@ -99,7 +99,7 @@ describe('genericOfflineQueue', () => {
       expect((await getGenericItem(item.id))?.retries).toBe(0);
     });
 
-    it.each([502, 503, 504, 429, 408])(
+    it.each([502, 503, 504, 429, 408, 401])(
       'keeps an item the server answers with a retryable %i, however often',
       async (status) => {
         // A deploy or a restart answers 502/503 for minutes, and every app

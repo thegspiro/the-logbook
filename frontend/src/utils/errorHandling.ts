@@ -388,14 +388,24 @@ export function isNetworkError(error: unknown): boolean {
  * unchanged payload cannot reasonably succeed. Transport failures, 5xx
  * responses, and request-timeout/rate-limit statuses are deliberately retained
  * for a later attempt by offline queues.
+ *
+ * So are a 401 and a refused CSRF token: both are answered before the server
+ * reads the request body, so they say the session has to be renewed, not that
+ * the entry is wrong. Counting them let a session that ended mid-drain use up
+ * a queued item's attempts and delete the only copy.
  */
 export function isNonRetryableHttpError(error: unknown): boolean {
   if (typeof error !== 'object' || error === null || !('response' in error)) return false;
 
-  const status = (error as { response?: { status?: unknown } }).response?.status;
-  return (
-    typeof status === 'number' && status >= 400 && status < 500 && status !== 408 && status !== 425 && status !== 429
-  );
+  const response = (error as { response?: { status?: unknown; data?: { code?: unknown } | null } | null }).response;
+  const status = response?.status;
+  if (typeof status !== 'number' || status < 400 || status >= 500) return false;
+  if (status === 401 || status === 408 || status === 425 || status === 429) return false;
+  return !(status === 403 && isCsrfRefusalCode(response?.data?.code));
+}
+
+function isCsrfRefusalCode(code: unknown): boolean {
+  return code === 'LB-AUTH-008' || code === 'LB-AUTH-009';
 }
 
 export function shouldEndSessionAfterRefreshFailure(error: unknown): boolean {
@@ -413,8 +423,7 @@ export function shouldEndSessionAfterRefreshFailure(error: unknown): boolean {
   if (!response && isAxiosError && transportCode !== 'ERR_CANCELED' && isNetworkError(error)) return true;
   if (response?.status === 401) return true;
   // CSRF is checked before refresh credentials; its 403 does not prove expiry.
-  const code = response?.data?.code;
-  return response?.status === 403 && code !== 'LB-AUTH-008' && code !== 'LB-AUTH-009';
+  return response?.status === 403 && !isCsrfRefusalCode(response.data?.code);
 }
 
 /**
