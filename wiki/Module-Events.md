@@ -266,6 +266,14 @@ removed from is left out, and a meeting they attended stays on their record
 after they leave the audience. It names positions only, never a meeting's
 title.
 
+**Training credit.** A restricted meeting that gives training credit still
+credits every attendee. A reader outside its audience sees "Private meeting"
+in place of the record's name, and no code, instructor or notes, on the
+training records list, the Training Summary and Certification Expiration
+reports, the incomplete records list and the Claude tools. The member's own
+record always shows in full, and an officer's edit through the mask leaves the
+stored name alone.
+
 **Counted but masked as "Private meeting".** A restricted event still holds
 its room and apparatus; conflict messages name it "Private meeting" to anyone
 without `events.manage`, its own organizer included. Admin-hours entries

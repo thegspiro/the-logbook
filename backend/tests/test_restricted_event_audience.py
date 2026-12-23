@@ -4523,3 +4523,176 @@ class TestMandatoryCountsOnlyAgainstTheAudience:
         await self._held_and_missed(db_session, department)
 
         assert await self._missed(db_session, department, who, ["events.view"]) == []
+
+
+class TestTrainingRecordsHideAPrivateMeetingsName:
+    """Training credit from a restricted meeting counts for everyone, but a
+    reader outside its audience sees "Private meeting" where the record copied
+    the meeting's name. The member's own record always keeps it, and the
+    stored name is never changed by the mask."""
+
+    async def _credit(self, db_session, department):
+        from app.models.training import TrainingRecord, TrainingStatus, TrainingType
+
+        records = []
+        for event_id, name in (
+            (department.restricted_id, BOARD_MEETING),
+            (None, OPEN_DRILL),
+        ):
+            record = TrainingRecord(
+                organization_id=department.org_id,
+                user_id=department.people["trustee"],
+                course_name=name,
+                course_code="BRD-1" if event_id else None,
+                instructor="Chair",
+                notes="Budget",
+                training_type=TrainingType.CONTINUING_EDUCATION,
+                status=TrainingStatus.COMPLETED,
+                hours_completed=1.0,
+                source_event_id=event_id,
+            )
+            db_session.add(record)
+            records.append(record)
+        await db_session.flush()
+        return records
+
+    async def _listed(self, db_session, department, who, permissions):
+        from fastapi import Response
+
+        from app.api.v1.endpoints import training as training_ep
+
+        caller = _caller(department.org_id, department.people[who], permissions)
+        with as_viewer(caller):
+            rows = await training_ep.list_records(
+                Response(),
+                user_id=uuid.UUID(department.people["trustee"]),
+                status=None,
+                start_date=None,
+                end_date=None,
+                skip=0,
+                limit=100,
+                db=db_session,
+                current_user=caller,
+            )
+        return {r.source_event_id is not None: r for r in rows}
+
+    async def test_an_officer_outside_the_audience_sees_the_mask(
+        self, db_session, department
+    ):
+        await self._credit(db_session, department)
+
+        rows = await self._listed(
+            db_session, department, "outsider", ["training.manage"]
+        )
+
+        assert rows[True].course_name == PRIVATE_MEETING_TITLE
+        assert rows[True].course_code is None
+        assert rows[True].instructor is None
+        assert rows[True].notes is None
+        assert rows[True].hours_completed == 1.0
+        assert rows[False].course_name == OPEN_DRILL
+
+    async def test_the_audience_and_the_member_see_the_name(
+        self, db_session, department
+    ):
+        await self._credit(db_session, department)
+        # The trustee is removed from the date: their own record still
+        # carries the meeting's name.
+        db_session.add(
+            EventAudienceEntry(
+                organization_id=department.org_id,
+                event_id=department.restricted_id,
+                kind=AudienceEntryKind.MEMBER_REMOVED.value,
+                user_id=department.people["trustee"],
+            )
+        )
+        await db_session.flush()
+
+        by_organizer = await self._listed(
+            db_session, department, "organizer", ["training.manage"]
+        )
+        by_member = await self._listed(
+            db_session, department, "trustee", ["events.view"]
+        )
+
+        assert by_organizer[True].course_name == BOARD_MEETING
+        assert by_member[True].course_name == BOARD_MEETING
+
+    async def test_an_edit_through_the_mask_keeps_the_stored_name(
+        self, db_session, department
+    ):
+        from fastapi import BackgroundTasks
+
+        from app.api.v1.endpoints import training as training_ep
+        from app.schemas.training import TrainingRecordUpdate
+
+        board, _ = await self._credit(db_session, department)
+        caller = _caller(
+            department.org_id, department.people["outsider"], ["training.manage"]
+        )
+        with as_viewer(caller):
+            saved = await training_ep.update_record(
+                uuid.UUID(board.id),
+                TrainingRecordUpdate(
+                    course_name=PRIVATE_MEETING_TITLE,
+                    instructor=None,
+                    notes=None,
+                    hours_completed=2.0,
+                ),
+                BackgroundTasks(),
+                reason=None,
+                db=db_session,
+                current_user=caller,
+            )
+
+        await db_session.refresh(board)
+        assert board.course_name == BOARD_MEETING
+        assert board.instructor == "Chair"
+        assert board.notes == "Budget"
+        assert board.hours_completed == 2.0
+        assert saved.course_name == PRIVATE_MEETING_TITLE
+
+    async def test_the_training_summary_report_files_it_under_the_mask(
+        self, db_session, department
+    ):
+        from app.services.reports_service import ReportsService
+
+        board, drill = await self._credit(db_session, department)
+        for record in (board, drill):
+            record.completion_date = department.start.date() - timedelta(days=30)
+        await db_session.flush()
+        report = {}
+        for who in ("outsider", "trustee"):
+            caller = _caller(
+                department.org_id, department.people[who], ["reports.view"]
+            )
+            with as_viewer(caller):
+                built = await ReportsService(db_session)._generate_training_summary(
+                    uuid.UUID(department.org_id)
+                )
+            report[who] = sorted(c["course_name"] for c in built["course_breakdown"])
+
+        assert report["outsider"] == sorted([OPEN_DRILL, PRIVATE_MEETING_TITLE])
+        # Records with no library course share one line, named after the
+        # first of them; the audience's line is never the mask.
+        assert PRIVATE_MEETING_TITLE not in report["trustee"]
+
+    async def test_the_incomplete_records_list_shows_the_mask(
+        self, db_session, department
+    ):
+        from app.services.compliance_officer_service import RecordCompletenessService
+
+        board, _ = await self._credit(db_session, department)
+        board.instructor = None
+        await db_session.flush()
+        caller = _caller(
+            department.org_id, department.people["outsider"], ["training.manage"]
+        )
+        with as_viewer(caller):
+            listed = await RecordCompletenessService(db_session).get_incomplete_records(
+                department.org_id
+            )
+
+        assert [r["course_name"] for r in listed if r["id"] == board.id] == [
+            PRIVATE_MEETING_TITLE
+        ]

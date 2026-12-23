@@ -1274,6 +1274,16 @@ guides describe each as it is. Each was read from the code, not run.
   posts or emails already sent (only calendar sync deletes). **Owner check:**
   confirm both are intended for now.
   ✅ **Owner decision 2026-12-22: both confirmed as intended for now.**
+- **Training records from a restricted meeting show "Private meeting" on the
+  main screens only** (2026-12-23). The records list and an edit of a record,
+  the Training Summary and Certification Expiration reports, the incomplete
+  records list and the Claude tools mask the name, code, instructor and notes
+  for a reader outside the audience; the member's own record and the stored
+  values are untouched. Chosen by the project coordinator on the owner's
+  behalf, as the recommended option. Still showing the name: certificates and
+  transcripts, the member files export, the category hour breakdown, the
+  double-credit review, program exports, the monthly training report and
+  certification alert emails. **Owner check:** confirm, or ask for those too.
 - **A Historical Data Import uploaded before a time-zone correction cannot be
   re-read** (#5484, #5498). Its settings form no longer sends a zone
   (`HistoricalImportDetailPage.tsx`), and the shift batches it sends are exempt
