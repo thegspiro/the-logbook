@@ -1624,6 +1624,11 @@ export interface ItemVariantGroup {
   active: boolean;
   created_at: string;
   updated_at: string;
+  /** Active items in the group. On the list response only. */
+  item_count?: number | null;
+  /** How many of those have nothing on the shelf. On the list response only. */
+  out_of_stock_count?: number | null;
+  /** On the detail response only. */
   items?: InventoryItem[];
 }
 

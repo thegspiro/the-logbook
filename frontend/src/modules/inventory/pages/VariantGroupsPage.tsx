@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Ruler, Plus, Pencil, RefreshCw, Eye, EyeOff, Package, Tag, AlertTriangle } from 'lucide-react';
 import { inventoryService } from '../../../services/api';
 import type { ItemVariantGroup, ItemVariantGroupCreate, InventoryCategory, InventoryItem } from '../types';
-import { STANDARD_SIZES, styleAttributesLabel } from '../types';
+import { STANDARD_SIZES, sizeLabel, styleAttributesLabel } from '../types';
 import { useAuthStore } from '../../../stores/authStore';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { Modal } from '../../../components/Modal';
@@ -11,6 +11,7 @@ import { FIELD_ERROR_CLASS, FormField } from '../../../components/ux/FormField';
 import { useFieldErrors, type FieldErrors, type FieldSpecs } from '../../../hooks/useFieldErrors';
 import { VariantCapsules } from '../components/VariantCapsules';
 import { getDisplayName } from '../utils/variantHelpers';
+import { onHandQuantity } from '../utils/onHand';
 import toast from 'react-hot-toast';
 import { formCoercions } from '../../../utils/formValues';
 import { firstRefused, saveExceptRefused } from '../../../utils/saveExceptRefused';
@@ -66,6 +67,13 @@ const inputClass = 'form-input w-full';
 const selectClass = 'form-input w-full';
 const labelClass = 'form-label';
 
+/** Row and column for variants with no size, or no colour or style, on file. */
+const UNSPECIFIED = 'Unspecified';
+
+/** Units in stores. A serialized unit is one unit, and only while it is in. */
+const shelfUnits = (item: InventoryItem): number =>
+  item.tracking_type === 'individual' ? Number(item.status === 'available') : onHandQuantity(item);
+
 /**
  * Order sizes the way a quartermaster reads them.
  *
@@ -75,6 +83,7 @@ const labelClass = 'form-label';
  * numeric sizes (boot 10.5, waist 34) sort numerically after them.
  */
 const compareSizes = (a: string, b: string): number => {
+  if (a === UNSPECIFIED || b === UNSPECIFIED) return Number(a === UNSPECIFIED) - Number(b === UNSPECIFIED);
   const order = (size: string): number => STANDARD_SIZES.findIndex((s) => s.value === size.toLowerCase());
   const [ia, ib] = [order(a), order(b)];
   if (ia !== -1 && ib !== -1) return ia - ib;
@@ -90,47 +99,41 @@ const compareSizes = (a: string, b: string): number => {
 // column are hidden rather than showing through it.
 const PINNED_SIZE_CELL = 'bg-theme-surface-modal sticky left-0 z-10 shadow-[1px_0_0_var(--surface-border)]';
 
+const cellKey = (size: string, column: string): string => JSON.stringify([size, column]);
+
 const StockMatrix: React.FC<{ items: InventoryItem[] }> = ({ items }) => {
   const matrix = useMemo(() => {
     const sizes = new Set<string>();
     const columns = new Set<string>();
 
+    // The whole garment: two items in a group can share the primary
+    // `style` ("polo") and differ by fit, which would otherwise collapse two
+    // stock cells into one and double-count the on-hand number.
+    const styleOf = (it: InventoryItem) => styleAttributesLabel(it.style_attributes, it.style);
+    // Named beside the colour only when it tells two variants apart.
+    const mixedStyles = new Set(items.map(styleOf)).size > 1;
+    const sizeOf = (it: InventoryItem) => it.standard_size || it.size || UNSPECIFIED;
+    const columnOf = (it: InventoryItem) =>
+      [it.color, !it.color || mixedStyles ? styleOf(it) : ''].filter(Boolean).join(' · ') || UNSPECIFIED;
+
     for (const it of items) {
-      const sz = it.standard_size || it.size || '';
-      if (sz) sizes.add(sz);
-      // The whole garment: two items in a group can share the primary
-      // `style` ("polo") and differ by fit, which would otherwise collapse two
-      // stock cells into one and double-count the on-hand number.
-      const col = it.color || styleAttributesLabel(it.style_attributes, it.style);
-      if (col) columns.add(col);
+      sizes.add(sizeOf(it));
+      columns.add(columnOf(it));
     }
 
-    if (sizes.size === 0) return null;
+    if (sizes.size === 1 && sizes.has(UNSPECIFIED)) return null;
 
     const sizeList = Array.from(sizes).sort(compareSizes);
-    const colList = Array.from(columns).sort((a, b) => a.localeCompare(b));
-    if (colList.length === 0) colList.push('');
+    const colList = Array.from(columns).sort(
+      (a, b) => Number(a === UNSPECIFIED) - Number(b === UNSPECIFIED) || a.localeCompare(b)
+    );
 
-    const grid: Record<string, Record<string, { onHand: number; total: number }>> = {};
-    for (const sz of sizeList) {
-      grid[sz] = {};
-      for (const cl of colList) {
-        grid[sz][cl] = { onHand: 0, total: 0 };
-      }
-    }
-
+    // A pair with no entry is a size not kept in that colour, which is not the
+    // same as one that has run out.
+    const grid = new Map<string, number>();
     for (const it of items) {
-      const sz = it.standard_size || it.size || '';
-      if (!sz) continue;
-      const cl = it.color || styleAttributesLabel(it.style_attributes, it.style);
-      const key = colList.includes(cl) ? cl : (colList[0] ?? '');
-      const cell = grid[sz]?.[key];
-      if (cell) {
-        const issued = it.quantity_issued ?? 0;
-        const qty = it.quantity ?? 0;
-        cell.onHand += qty;
-        cell.total += qty + issued;
-      }
+      const key = cellKey(sizeOf(it), columnOf(it));
+      grid.set(key, (grid.get(key) ?? 0) + shelfUnits(it));
     }
 
     return { sizeList, colList, grid };
@@ -150,7 +153,7 @@ const StockMatrix: React.FC<{ items: InventoryItem[] }> = ({ items }) => {
               <VariantCapsules item={item} />
             </div>
             <span className="text-theme-text-muted ml-2 shrink-0 text-xs font-medium tabular-nums">
-              {item.quantity ?? 0} on hand
+              {shelfUnits(item)} on hand
             </span>
           </div>
         ))}
@@ -159,7 +162,7 @@ const StockMatrix: React.FC<{ items: InventoryItem[] }> = ({ items }) => {
   }
 
   const { sizeList, colList, grid } = matrix;
-  const hasColumns = colList.length > 1 || colList[0] !== '';
+  const hasColumns = colList.length > 1 || colList[0] !== UNSPECIFIED;
 
   // A size x colour grid is read across and down, so it keeps its columns on a
   // phone: it scrolls sideways inside the dialog, the cue says there is more,
@@ -179,14 +182,18 @@ const StockMatrix: React.FC<{ items: InventoryItem[] }> = ({ items }) => {
             {hasColumns ? (
               colList.map((col) => (
                 <th
-                  key={col || '_none'}
+                  key={col}
+                  scope="col"
                   className="text-theme-text-muted border-theme-surface-border border-b p-2 text-center text-xs font-medium"
                 >
-                  {col || 'Default'}
+                  {col}
                 </th>
               ))
             ) : (
-              <th className="text-theme-text-muted border-theme-surface-border border-b p-2 text-center text-xs font-medium">
+              <th
+                scope="col"
+                className="text-theme-text-muted border-theme-surface-border border-b p-2 text-center text-xs font-medium"
+              >
                 On Hand
               </th>
             )}
@@ -197,16 +204,22 @@ const StockMatrix: React.FC<{ items: InventoryItem[] }> = ({ items }) => {
             <tr key={sz} className="border-theme-surface-border border-b last:border-b-0">
               <th
                 scope="row"
-                className={`${PINNED_SIZE_CELL} text-theme-text-primary p-2 text-left text-xs font-medium uppercase`}
+                className={`${PINNED_SIZE_CELL} text-theme-text-primary p-2 text-left text-xs font-medium`}
               >
-                {sz}
+                {sizeLabel(sz)}
               </th>
               {colList.map((col) => {
-                const cell = grid[sz]?.[col];
-                const onHand = cell?.onHand ?? 0;
+                const onHand = grid.get(cellKey(sz, col));
+                if (onHand === undefined) {
+                  return (
+                    <td key={col} className="text-theme-text-muted p-2 text-center">
+                      <span aria-label="Not kept">–</span>
+                    </td>
+                  );
+                }
                 const isLow = onHand === 0;
                 return (
-                  <td key={col || '_none'} className="p-2 text-center tabular-nums">
+                  <td key={col} className="p-2 text-center tabular-nums">
                     <span
                       className={`inline-flex min-w-[2rem] items-center justify-center rounded px-1.5 py-0.5 text-xs font-semibold ${
                         isLow
@@ -515,22 +528,18 @@ const VariantGroupsPage: React.FC = () => {
                     {group.unit_of_measure}
                   </span>
                 )}
-                {group.items && (
+                {group.item_count != null && (
                   <span className="inline-flex items-center gap-1">
                     <Ruler className="h-3.5 w-3.5" />
-                    {group.items.length} variant{group.items.length !== 1 ? 's' : ''}
+                    {group.item_count} variant{group.item_count !== 1 ? 's' : ''}
                   </span>
                 )}
-                {group.items &&
-                  (() => {
-                    const outOfStock = group.items.filter((i) => (i.quantity ?? 0) === 0).length;
-                    return outOfStock > 0 ? (
-                      <span className="inline-flex items-center gap-1 text-red-600 dark:text-red-400">
-                        <AlertTriangle className="h-3.5 w-3.5" />
-                        {outOfStock} out of stock
-                      </span>
-                    ) : null;
-                  })()}
+                {(group.out_of_stock_count ?? 0) > 0 && (
+                  <span className="inline-flex items-center gap-1 text-red-700 dark:text-red-400">
+                    <AlertTriangle className="h-3.5 w-3.5" />
+                    {group.out_of_stock_count} out of stock
+                  </span>
+                )}
                 <div className="ml-auto flex shrink-0 items-center gap-1">
                   <button
                     onClick={() => void openDetailModal(group)}

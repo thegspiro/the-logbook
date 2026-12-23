@@ -2781,6 +2781,12 @@ class ItemVariantGroup(Base):
         "InventoryCategory", foreign_keys=[category_id]
     )
 
+    if TYPE_CHECKING:
+        # Unmapped: hung on a loaded row by InventoryService for
+        # ItemVariantGroupResponse to read (_attach_variant_counts).
+        item_count: int
+        out_of_stock_count: int
+
     __table_args__ = (
         Index("idx_variant_groups_org_active", "organization_id", "active"),
     )
