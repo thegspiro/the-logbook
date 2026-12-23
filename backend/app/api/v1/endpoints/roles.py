@@ -21,6 +21,7 @@ from app.api.dependencies import (
     get_current_user,
     require_permission,
     require_stepup,
+    within_grant_ceiling,
 )
 from app.core.audit import log_audit_event
 from app.core.database import get_db
@@ -197,6 +198,9 @@ async def list_roles(
     Get all roles for the organization
 
     Returns all roles including system roles and custom roles with user counts.
+    ``can_assign`` is whether the caller may give each one to a member: assigning
+    a role that grants more than the caller holds is refused, and reported as an
+    escalation attempt, so a picker leaves those out.
 
     **Authentication required**
 
@@ -207,6 +211,9 @@ async def list_roles(
         organization_id=str(current_user.organization_id),
         include_user_count=include_user_count,
     )
+    held = _collect_user_permissions(current_user)
+    for role in roles:
+        role["can_assign"] = within_grant_ceiling(role["permissions"], held)
 
     return roles
 

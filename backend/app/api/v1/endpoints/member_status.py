@@ -391,10 +391,9 @@ async def change_member_status(
     try:
         new_status = UserStatus(request.new_status)
     except ValueError:
-        valid = [s.value for s in UserStatus]
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Invalid status '{request.new_status}'. Valid values: {valid}",
+            detail="That is not a member status. Choose one from the list.",
         )
 
     # Load the target member, locked. The status check and the service-stint
@@ -1544,9 +1543,8 @@ async def change_membership_type(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=(
-                f"Invalid membership tier '{request.membership_type}'. "
-                f"Valid tiers: {valid_tier_ids}, "
-                f"or a membership class: {sorted(LEGACY_MEMBERSHIP_TYPES)}"
+                "That membership tier is not on the department's list. It may "
+                "have been removed; reload the page and choose another."
             ),
         )
 
@@ -1554,7 +1552,7 @@ async def change_membership_type(
     if previous_type == request.membership_type:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Member is already at tier '{request.membership_type}'",
+            detail="The member is already at that membership tier.",
         )
 
     now = datetime.now(timezone.utc)

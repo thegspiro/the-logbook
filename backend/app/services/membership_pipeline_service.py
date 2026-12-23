@@ -5294,8 +5294,8 @@ class MembershipPipelineService:
                     "message": (
                         f"A previously archived member matches this prospect: "
                         f"{match['name']} ({match['email']}). "
-                        f"Use POST /api/v1/users/{match['user_id']}/reactivate "
-                        f"to restore their account instead of creating a duplicate."
+                        "Reactivate them from Former Members instead of "
+                        "converting this application."
                     ),
                 }
             elif active_or_other:

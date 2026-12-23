@@ -311,6 +311,8 @@ export const ALL_ROUTES: RouteCheck[] = [
   { path: '/members/admin/settings/leave', maxSmallTargets: 0, maxTinyText: 0, permissions: ['members.manage'] },
   // Suspension: three switches, read from the organization settings fixture.
   { path: '/members/admin/settings/suspension', maxSmallTargets: 0, maxTinyText: 0, permissions: ['members.manage'] },
+  // Leaving members: the positions copied, the addresses and one switch.
+  { path: '/members/admin/settings/leaving', maxSmallTargets: 0, maxTinyText: 0, permissions: ['members.manage'] },
   // Hours board settings: one list, so the filter pickers render.
   { path: '/members/admin/settings/hours-board', maxSmallTargets: 0, maxTinyText: 0, permissions: ['members.manage'] },
   // EVOC needs a grant from another module entirely: the levels are served by

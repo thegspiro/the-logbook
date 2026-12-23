@@ -155,6 +155,10 @@ class RoleWithUserCount(RoleResponse):
     """Role response with user count"""
 
     user_count: int = 0
+    can_assign: bool = Field(
+        default=True,
+        description="Whether the caller may give this role to a member",
+    )
 
 
 class RoleUserItem(BaseModel):

@@ -83,9 +83,28 @@ describe('SettingsPage logo upload', () => {
     renderWithRouter(<SettingsPage />);
 
     await screen.findByRole('button', { name: /upload logo/i });
-    expect(screen.getByText('PNG or JPG. Max 2 MB.')).toBeInTheDocument();
+    expect(screen.getByText('PNG or JPG. Max 5 MB.')).toBeInTheDocument();
     expect(screen.queryByText(/SVG/)).not.toBeInTheDocument();
     expect(logoInput()).toHaveAttribute('accept', 'image/png,image/jpeg');
+  });
+
+  // Setup and the server both take 5 MB; this screen refused anything over 2.
+  it('takes the largest logo the server takes, and says no to a larger one', async () => {
+    const user = userEvent.setup();
+    mockUpdateProfile.mockResolvedValue(profile({ logo: CLEANED_LOGO }));
+    renderWithRouter(<SettingsPage />);
+    await screen.findByRole('button', { name: /upload logo/i });
+
+    const over = pngFile();
+    Object.defineProperty(over, 'size', { value: 5 * 1024 * 1024 + 1 });
+    await user.upload(logoInput(), over);
+    expect(mockToastError).toHaveBeenCalledWith('Logo must be 5 MB or smaller');
+    expect(mockUpdateProfile).not.toHaveBeenCalled();
+
+    const largest = pngFile();
+    Object.defineProperty(largest, 'size', { value: 5 * 1024 * 1024 });
+    await user.upload(logoInput(), largest);
+    await waitFor(() => expect(mockUpdateProfile).toHaveBeenCalledTimes(1));
   });
 
   it('keeps the stored logo and says why when the server refuses the image', async () => {

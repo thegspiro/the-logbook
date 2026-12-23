@@ -606,6 +606,16 @@ def _has_permission(required: str, user_permissions: set) -> bool:
     return permission_matches(required, user_permissions)
 
 
+def within_grant_ceiling(permissions: Iterable[str] | None, held: set) -> bool:
+    """Whether someone holding ``held`` may give out ``permissions``.
+
+    The rule for assigning a position: nobody grants what they do not have.
+    Shared by the check that refuses an assignment and the position list that
+    tells a screen which ones to offer, so the two cannot disagree.
+    """
+    return all(_has_permission(perm, held) for perm in permissions or [])
+
+
 def user_has_permission(user: User, permission: str) -> bool:
     """Return True if ``user``'s roles grant ``permission`` (wildcards honored).
 

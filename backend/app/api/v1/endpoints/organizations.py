@@ -63,6 +63,7 @@ from app.schemas.organization import (
     FormsSettings,
     ITTeamSettings,
     ITTeamUpdate,
+    MemberDropNotificationSettings,
     MembershipIdSettings,
     ModuleSettingsUpdate,
     OrganizationProfileUpdate,
@@ -1067,6 +1068,76 @@ async def update_suspension_settings(
         )
 
         return suspension_settings
+
+
+@router.get(
+    "/settings/member-drop-notifications",
+    response_model=MemberDropNotificationSettings,
+)
+async def get_member_drop_notification_settings(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(
+        require_permission(
+            "settings.manage", "organization.update_settings", "members.manage"
+        )
+    ),
+):
+    """
+    Who is copied on the property return email when a member leaves
+
+    Kept off the settings every member can read, because it lists addresses.
+
+    **Requires settings.manage, organization.update_settings or members.manage**
+    """
+    settings = await OrganizationService(db).get_organization_settings(
+        current_user.organization_id
+    )
+    return settings.member_drop_notifications
+
+
+@router.patch(
+    "/settings/member-drop-notifications",
+    response_model=MemberDropNotificationSettings,
+)
+async def update_member_drop_notification_settings(
+    drop_settings: MemberDropNotificationSettings,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(
+        require_permission(
+            "settings.manage", "organization.update_settings", "members.manage"
+        )
+    ),
+):
+    """
+    Update who is copied on the property return email when a member leaves
+
+    The whole section is written on every save, so an omitted field goes back
+    to its default rather than being left as it was.
+
+    **Requires settings.manage, organization.update_settings or members.manage**
+    """
+    org_service = OrganizationService(db)
+    settings_dict = {"member_drop_notifications": drop_settings.model_dump()}
+
+    async with handle_service_errors("Failed to update departure email settings"):
+        updated = await org_service.update_organization_settings(
+            current_user.organization_id, settings_dict
+        )
+        await log_audit_event(
+            db=db,
+            event_type="organization_settings_updated",
+            event_category="administration",
+            severity="warning",
+            event_data={
+                "settings_changed": ["member_drop_notifications"],
+                "cc_roles": drop_settings.cc_roles,
+                "cc_email_count": len(drop_settings.cc_emails),
+                "include_personal_email": drop_settings.include_personal_email,
+            },
+            user_id=str(current_user.id),
+            username=current_user.username,
+        )
+        return updated.member_drop_notifications
 
 
 @router.patch("/settings/forms", response_model=FormsSettings)

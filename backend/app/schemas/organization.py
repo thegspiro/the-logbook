@@ -815,10 +815,6 @@ class MemberDropNotificationSettings(BaseModel):
         default=True,
         description="Also send the drop notification to the member's personal email (if on file)",
     )
-    use_custom_template: bool = Field(
-        default=False,
-        description="Use the MEMBER_DROPPED email template instead of the default property return letter",
-    )
 
 
 class MembershipTierBenefits(BaseModel):

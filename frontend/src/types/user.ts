@@ -278,6 +278,14 @@ export interface AppearanceSettings {
   navigation_layout: 'top' | 'left';
 }
 
+/** Who gets the property return email when a member is dropped. */
+export interface MemberDropNotificationSettings {
+  /** Position slugs; whoever holds one when a member is dropped is copied. */
+  cc_roles: string[];
+  cc_emails: string[];
+  include_personal_email: boolean;
+}
+
 /**
  * What a suspension stops a member from doing. Every switch defaults to off,
  * which keeps a suspended member out of the app, events and shifts.

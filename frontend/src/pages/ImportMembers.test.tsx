@@ -979,6 +979,21 @@ describe('ImportMembers — a role column naming a rank', () => {
     expect(mockCreateMember).not.toHaveBeenCalled();
   });
 
+  it('reports a role the uploader cannot give out before the import, without sending it', async () => {
+    mockGetRoles.mockResolvedValue([
+      { id: 'role-1', name: 'Member', can_assign: true },
+      { id: 'role-2', name: 'Treasurer', can_assign: false },
+    ]);
+
+    renderWithRouter(<ImportMembers />);
+    await uploadCsv('firstName,lastName,email,role\nJohn,Doe,john@example.com,Treasurer');
+
+    expect(
+      await screen.findByText(/role "Treasurer" grants access you do not have, so you cannot give it to a member/)
+    ).toBeInTheDocument();
+    expect(mockCreateMember).not.toHaveBeenCalled();
+  });
+
   it('still resolves an ordinary role beside it', async () => {
     mockGetRoles.mockResolvedValue([
       { id: 'role-1', name: 'Member', mirrors_rank: false },
