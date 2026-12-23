@@ -139,6 +139,8 @@ def settle(
 
 def rule_sentence(rule: LeaveDecisionRule, approver_count: int) -> str:
     """The rule as the approvers' email states it."""
+    if approver_count == 1:
+        return "The one approver decides it."
     if rule == LeaveDecisionRule.ANY:
         return "The first approver to approve or deny it decides it."
     needed = approvals_needed(rule, approver_count)
@@ -768,6 +770,9 @@ class LeaveRequestService:
                         LeaveRequest.user_id == user_id,
                         LeaveRequest.status == LeaveRequestStatus.PENDING,
                     )
+                    # A locking read, so it sees a request committed while this
+                    # one waited its turn rather than an older snapshot.
+                    .with_for_update()
                 )
             )
             .scalars()
@@ -808,6 +813,13 @@ class LeaveRequestService:
                 "Your department does not take leave requests here. Ask the "
                 "officer who manages leave."
             )
+        # The overlap check below reads and then inserts, so two taps have to
+        # take turns; the member's row is what they share.
+        await self.db.execute(
+            select(User.id)
+            .where(User.id == str(member.id), User.organization_id == org_id)
+            .with_for_update()
+        )
         extends = await self._extension_target(
             org_id, str(member.id), data.start_date, data.end_date
         )

@@ -38,7 +38,14 @@ from app.api.dependencies import duty_holders
 from app.core.config import settings as app_settings
 from app.models.email_template import EmailTemplateType
 from app.models.leave_request import LeaveNoticeSend, LeaveRequest, LeaveRequestStatus
-from app.models.user import MemberLeaveOfAbsence, Organization, User
+from app.models.user import (
+    ACTIVE_ACCOUNT_STATUSES,
+    CURRENT_MEMBER_STATUSES,
+    MemberLeaveOfAbsence,
+    Organization,
+    User,
+    UserStatus,
+)
 from app.services.email_policy import (
     EmailKind,
     department_required_kinds,
@@ -56,7 +63,11 @@ from app.services.training_waiver_service import (
     get_leave_month_rule,
     month_waivers,
 )
-from app.utils.org_timezone import resolve_org_today
+from app.utils.org_timezone import (
+    local_date,
+    resolve_org_today,
+    scheduling_timezone,
+)
 
 KIND_END_REMINDER = "end_reminder"
 KIND_OPEN_ENDED_DIGEST = "open_ended_digest"
@@ -235,7 +246,10 @@ async def send_leave_ending_reminders(db: AsyncSession, org: Organization) -> in
                 select(User).where(
                     User.id == str(leave.user_id),
                     User.organization_id == org_id,
-                    User.is_active,
+                    # A member whose account is set to On Leave is the very one
+                    # this is for, although they cannot sign in.
+                    User.status.in_((*ACTIVE_ACCOUNT_STATUSES, UserStatus.LEAVE)),
+                    User.deleted_at.is_(None),
                 )
             )
         ).scalar_one_or_none()
@@ -308,6 +322,10 @@ async def send_open_ended_leave_digest(db: AsyncSession, org: Organization) -> i
                 MemberLeaveOfAbsence.end_date.is_(None),
                 MemberLeaveOfAbsence.start_date <= cutoff,
                 User.organization_id == org_id,
+                # A leave left open by a member who has since left the
+                # department needs nothing from the officers.
+                User.status.in_(CURRENT_MEMBER_STATUSES),
+                User.deleted_at.is_(None),
             )
             .order_by(MemberLeaveOfAbsence.start_date)
         )
@@ -678,6 +696,7 @@ async def send_request_reminders(db: AsyncSession, org: Organization) -> int:
     do nothing until the member answers.
     """
     org_id = str(org.id)
+    tz = scheduling_timezone(org)
     today = await resolve_org_today(db, org_id)
     waiting = (
         (
@@ -696,7 +715,7 @@ async def send_request_reminders(db: AsyncSession, org: Organization) -> int:
     service = LeaveRequestService(db)
     sent = 0
     for request in waiting:
-        created = request.created_at.date()
+        created = local_date(request.created_at, tz)
         number = reminder_number(created, today)
         if number == 0:
             continue
@@ -791,6 +810,7 @@ async def send_request_escalations(db: AsyncSession, org: Organization) -> int:
     limit = (await service.get_settings(org_id)).request_escalation_days
     if limit <= 0:
         return 0
+    tz = scheduling_timezone(org)
     today = await resolve_org_today(db, org_id)
     waiting = (
         (
@@ -808,7 +828,7 @@ async def send_request_escalations(db: AsyncSession, org: Organization) -> int:
     )
     sent = 0
     for request in waiting:
-        waited = (today - request.created_at.date()).days
+        waited = (today - local_date(request.created_at, tz)).days
         if waited < limit:
             continue
         recipients = await service.escalation_recipients(org_id, request)

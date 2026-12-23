@@ -130,6 +130,21 @@ def mapping_effect(event_type: Optional[str]) -> Dict[str, Any]:
     return {"in_effect": True, "not_in_effect_reason": None}
 
 
+def category_mapping_effect(
+    event_type: Optional[str], category_active: bool
+) -> Dict[str, Any]:
+    """``mapping_effect``, and whether the mapping's category is in use."""
+    effect = mapping_effect(event_type)
+    if effect["in_effect"] and not category_active:
+        return {
+            "in_effect": False,
+            "not_in_effect_reason": (
+                "Its Admin Hours category is switched off, so it credits nothing."
+            ),
+        }
+    return effect
+
+
 def _cap_over_limit(
     entry: "AdminHoursEntry", max_hours: Optional[float], now: datetime
 ) -> bool:
@@ -864,7 +879,12 @@ class AdminHoursService:
         total_result = await self.db.execute(count_query)
         total = total_result.scalar() or 0
 
-        query = query.order_by(AdminHoursEntry.clock_in_at.desc())
+        query = query.order_by(
+            # An event credits every attendee at one time, so the id settles which
+            # page a row falls on.
+            AdminHoursEntry.clock_in_at.desc(),
+            AdminHoursEntry.id,
+        )
         query = query.offset(skip).limit(limit)
 
         result = await self.db.execute(query)
@@ -953,7 +973,12 @@ class AdminHoursService:
         total_result = await self.db.execute(count_query)
         total = total_result.scalar() or 0
 
-        query = query.order_by(AdminHoursEntry.clock_in_at.desc())
+        query = query.order_by(
+            # An event credits every attendee at one time, so the id settles which
+            # page a row falls on.
+            AdminHoursEntry.clock_in_at.desc(),
+            AdminHoursEntry.id,
+        )
         query = query.offset(skip).limit(limit)
 
         result = await self.db.execute(query)
@@ -2014,7 +2039,7 @@ class AdminHoursService:
                 "percentage": mapping.percentage,
                 "is_active": mapping.is_active,
                 "created_at": mapping.created_at,
-                **mapping_effect(mapping.event_type),
+                **category_mapping_effect(mapping.event_type, bool(cat.is_active)),
             }
             for mapping, cat in rows
         ]
