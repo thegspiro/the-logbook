@@ -48,8 +48,13 @@ from app.core.database import database_manager
 from app.core.public_portal_fields import PUBLIC_PORTAL_FIELDS
 from app.models.user import User
 from app.schemas.public_portal import PublicPortalConfigCreate
+from app.schemas.scheduling_module_config import ShiftSettingsSchema
 from app.services.email_template_service import EmailTemplateService
 from app.services.facilities_service import FacilitiesService
+from app.services.scheduling_module_config_service import (
+    DEFAULT_SHIFT_SETTINGS,
+    SchedulingModuleConfigService,
+)
 
 pytestmark = [
     pytest.mark.integration,
@@ -231,6 +236,30 @@ async def test_the_training_module_settings_are_created_once(department):
     )
 
     assert len({c.id for c in configs}) == 1
+
+
+async def test_the_first_save_of_the_shift_settings_creates_one_row(department):
+    org_id, user_id = department
+    body = ShiftSettingsSchema(
+        **{**DEFAULT_SHIFT_SETTINGS, "default_duration_hours": 24}
+    )
+
+    saved = await _open_in_every_browser(
+        user_id,
+        lambda db, user: SchedulingModuleConfigService(db).update_settings(
+            user.organization_id, body, updated_by=user.id
+        ),
+    )
+
+    assert [s["default_duration_hours"] for s in saved] == [24] * _BROWSERS
+    assert (
+        await _count(
+            "SELECT COUNT(*) FROM scheduling_module_configs"
+            " WHERE organization_id = :o",
+            org_id,
+        )
+        == 1
+    )
 
 
 def _names(rows: list[Any], *fields: str) -> list[Any]:
