@@ -217,7 +217,7 @@ describe('UserSettingsPage', () => {
       await openPasswordTab(user);
 
       expect(screen.getByText('At least 12 characters')).toBeInTheDocument();
-      expect(screen.getByText('No runs like 123 or abc')).toBeInTheDocument();
+      expect(screen.getByText('No runs like 123, abc or qwerty')).toBeInTheDocument();
     });
 
     it('says which rules are met in text, not only by icon', async () => {
@@ -229,7 +229,7 @@ describe('UserSettingsPage', () => {
 
       const rule = (name: string) => screen.getAllByRole('listitem').find((li) => li.textContent?.endsWith(name));
       expect(rule('One number')).toHaveTextContent('Met: One number');
-      expect(rule('No runs like 123 or abc')).toHaveTextContent('Not met: No runs like 123 or abc');
+      expect(rule('No runs like 123, abc or qwerty')).toHaveTextContent('Not met: No runs like 123, abc or qwerty');
     });
 
     it('signs out and says why after a successful change', async () => {

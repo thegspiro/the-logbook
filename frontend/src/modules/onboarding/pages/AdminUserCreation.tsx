@@ -13,7 +13,7 @@ import { useApiRequest } from '../hooks';
 import { useOnboardingStore } from '../store';
 import { apiClient } from '../services/api-client';
 import { isValidEmail } from '../utils/validation';
-import { hasRepeatedCharacters, hasSequentialCharacters } from '../../../utils/passwordValidation';
+import { hasKeyboardPattern, hasRepeatedCharacters, hasSequentialCharacters } from '../../../utils/passwordValidation';
 import { nextStepName, nextStepPath } from '../config/steps';
 
 const SystemOwnerCreation: React.FC = () => {
@@ -78,7 +78,7 @@ const SystemOwnerCreation: React.FC = () => {
       lowercase: /[a-z]/.test(password),
       number: /[0-9]/.test(password),
       special: /[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]/.test(password),
-      noSequence: password.length > 0 && !hasSequentialCharacters(password),
+      noSequence: password.length > 0 && !hasSequentialCharacters(password) && !hasKeyboardPattern(password),
       noRepeat: password.length > 0 && !hasRepeatedCharacters(password),
     };
 
@@ -118,7 +118,7 @@ const SystemOwnerCreation: React.FC = () => {
         if (!passwordStrength.checks.lowercase) return 'Password must contain at least one lowercase letter';
         if (!passwordStrength.checks.number) return 'Password must contain at least one number';
         if (!passwordStrength.checks.special) return 'Password must contain at least one special character';
-        if (!passwordStrength.checks.noSequence) return "Password cannot contain a run like '123' or 'abc'";
+        if (!passwordStrength.checks.noSequence) return "Password cannot contain a run like '123', 'abc' or 'qwerty'";
         if (!passwordStrength.checks.noRepeat) return 'Password cannot repeat a character three times in a row';
         return '';
 
@@ -614,7 +614,7 @@ const SystemOwnerCreation: React.FC = () => {
                         passwordStrength.checks.noSequence ? 'text-theme-accent-green' : 'text-theme-text-muted'
                       }
                     >
-                      No runs like 123 or abc
+                      No runs like 123, abc or qwerty
                     </span>
                   </div>
                   <div className="flex items-center text-sm">

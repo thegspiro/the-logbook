@@ -229,7 +229,7 @@ describe('MembersAdminPage — Reset Password (workflow review W11)', () => {
     // W11-12: each rule says in text whether it is met; the ✓/○ is hidden.
     const rules = within(within(dialog).getByRole('list', { name: 'Password rules' })).getAllByRole('listitem');
     const rule = (name: string) => rules.find((li) => li.textContent?.endsWith(name));
-    expect(rule('No runs like 123 or abc')).toHaveTextContent('Not met: No runs like 123 or abc');
+    expect(rule('No runs like 123, abc or qwerty')).toHaveTextContent('Not met: No runs like 123, abc or qwerty');
     expect(rule('At least 12 characters')).toHaveTextContent('Met: At least 12 characters');
     expect(userService.adminResetPassword).not.toHaveBeenCalled();
   });

@@ -72,7 +72,7 @@ describe('ResetPasswordPage', () => {
     await user.type(await screen.findByLabelText(/^new password/i), 'x');
 
     expect(screen.getByText('At least 12 characters')).toBeInTheDocument();
-    expect(screen.getByText('No runs like 123 or abc')).toBeInTheDocument();
+    expect(screen.getByText('No runs like 123, abc or qwerty')).toBeInTheDocument();
     expect(screen.getByText('No character three times in a row')).toBeInTheDocument();
     expect(screen.queryByText(/at least 8 characters/i)).not.toBeInTheDocument();
   });
@@ -97,7 +97,7 @@ describe('ResetPasswordPage', () => {
 
     const rule = (name: string) => screen.getAllByRole('listitem').find((li) => li.textContent?.endsWith(name));
     expect(rule('At least 12 characters')).toHaveTextContent('Met: At least 12 characters');
-    expect(rule('No runs like 123 or abc')).toHaveTextContent('Not met: No runs like 123 or abc');
+    expect(rule('No runs like 123, abc or qwerty')).toHaveTextContent('Not met: No runs like 123, abc or qwerty');
   });
 
   // W03-11: two checks of the link could overlap (React re-runs the effect, or
