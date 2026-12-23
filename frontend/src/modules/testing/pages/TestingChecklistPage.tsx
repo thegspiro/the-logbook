@@ -152,7 +152,7 @@ export const TestingChecklistPage: React.FC = () => {
   // Searching or filtering opens whatever still matches: a tester who types a
   // path and sees only collapsed headings would reasonably conclude the page
   // is not in the list.
-  const isFiltering = search.trim() !== '' || statusFilter !== 'all';
+  const isFiltering = search.trim() !== '' || statusFilter !== 'all' || onlyOpenable || mismatchesOnly || staleOnly;
   const isGroupOpen = (id: string) => isFiltering || expanded.includes(id);
 
   // Only what is actually on screen: j/k must not walk into a collapsed group.
@@ -541,7 +541,7 @@ export const TestingChecklistPage: React.FC = () => {
           {expanded.length > 0 ? 'Collapse all' : 'Expand all'}
         </button>
 
-        {gateTally.mismatches > 0 && (
+        {(mismatchedPaths.size > 0 || mismatchesOnly) && (
           <button
             type="button"
             aria-pressed={mismatchesOnly}
@@ -553,11 +553,11 @@ export const TestingChecklistPage: React.FC = () => {
             }`}
           >
             <ShieldAlert className="h-4 w-4" aria-hidden="true" />
-            Gate mismatches ({gateTally.mismatches})
+            Gate mismatches ({mismatchedPaths.size})
           </button>
         )}
 
-        {staleCount > 0 && (
+        {(staleCount > 0 || staleOnly) && (
           <button
             type="button"
             aria-pressed={staleOnly}
@@ -658,6 +658,7 @@ export const TestingChecklistPage: React.FC = () => {
         defaultValue={suggestedRunLabel}
         confirmLabel="Start the run"
         minLength={1}
+        maxLength={120}
       />
 
       <p className="text-theme-text-muted -mt-2 text-xs">
@@ -667,7 +668,7 @@ export const TestingChecklistPage: React.FC = () => {
 
       {visibleGroups.length === 0 && (
         <p className="text-theme-text-secondary card p-6 text-center text-sm">
-          No page matches this filter. Clear the search or choose All.
+          No page matches. Clear the search, choose All, or switch off a filter that is on.
         </p>
       )}
 
