@@ -20,9 +20,12 @@ export const sanitizeInput = (input: string): string => {
  * Validate phone number format
  */
 export const isValidPhone = (phone: string): boolean => {
-  // International phone number format
-  const phoneRegex = /^[+]?[(]?[0-9]{1,4}[)]?[-\s.]?[(]?[0-9]{1,4}[)]?[-\s.]?[0-9]{1,9}$/;
-  return phoneRegex.test(phone.replace(/\s/g, ''));
+  // Counted, not matched against one layout: the grouping differs by country
+  // and by habit. No number in the world has more than 15 digits (E.164), and
+  // 7 is a local number without its area code.
+  if (!/^\s*\+?[0-9().\-\s]+$/.test(phone)) return false;
+  const digits = phone.replace(/\D/g, '').length;
+  return digits >= 7 && digits <= 15;
 };
 
 /**

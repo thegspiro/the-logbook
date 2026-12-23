@@ -20,6 +20,7 @@ EVALUATION_TEMPLATE_MATCHING = "evaluation_template_matching"
 INVENTORY_CATEGORY_NAMES = "inventory_category_names"
 CERT_ALERT_RUN = "cert_alert_run"
 KNOWLEDGE_TEST_EVIDENCE = "knowledge_test_evidence"
+MCP_CLIENTS = "mcp_clients"
 
 
 async def lock_organization_scope(

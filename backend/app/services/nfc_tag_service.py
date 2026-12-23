@@ -235,6 +235,10 @@ class NfcTagService:
             )
 
         status_changing = new_status is not None and new_status != tag.status
+        # Repeating the status a card already has, with no reason, must not
+        # erase the reason recorded when it was really changed.
+        if new_status == tag.status and updates.get("revoked_reason") is None:
+            updates = {k: v for k, v in updates.items() if k != "revoked_reason"}
         apply_updates(
             tag, updates, skip={"organization_id", "id", "user_id", "auto_suspended"}
         )
