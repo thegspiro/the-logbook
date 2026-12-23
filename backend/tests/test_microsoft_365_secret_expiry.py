@@ -180,7 +180,7 @@ class TestTheMorningEmail:
         assert kwargs["to_emails"] == [admin]
         assert kwargs["subject"] == "Microsoft 365 client secret needs replacing"
         assert "expires on" in kwargs["html_body"]
-        assert "in 30 day(s)" in kwargs["html_body"]
+        assert "in 30 days" in kwargs["html_body"]
         assert org.settings[SETTINGS_KEY][SECRET_WARNED_KEY].endswith(":30")
 
         _next_morning(org)
@@ -197,13 +197,13 @@ class TestTheMorningEmail:
         _next_morning(org)
         await db_session.commit()
         assert await send_google_workspace_attention_digest(db_session, org) == 1
-        assert "in 6 day(s)" in send_email.await_args.kwargs["html_body"]
+        assert "in 6 days." in send_email.await_args.kwargs["html_body"]
 
         _set_expiry(integration, org, 0)
         _next_morning(org)
         await db_session.commit()
         assert await send_google_workspace_attention_digest(db_session, org) == 1
-        assert "expired on" in send_email.await_args.kwargs["html_body"]
+        assert "expires today" in send_email.await_args.kwargs["html_body"]
 
         _next_morning(org)
         assert await send_google_workspace_attention_digest(db_session, org) == 0

@@ -20,6 +20,7 @@ const mockConnectIntegration = vi.fn();
 const mockDisconnectIntegration = vi.fn();
 const mockUpdateIntegration = vi.fn();
 const mockTestConnection = vi.fn();
+const mockSalesforcePullContacts = vi.fn();
 const mockSalesforceReadiness = vi.fn();
 const mockSalesforcePreviewMembers = vi.fn();
 const SALESFORCE_SIGN_IN = 'https://login.salesforce.com/services/oauth2/authorize?state=signed';
@@ -46,6 +47,7 @@ vi.mock('../services/api', () => ({
     disconnectIntegration: (...args: unknown[]) => mockDisconnectIntegration(...args) as unknown,
     updateIntegration: (...args: unknown[]) => mockUpdateIntegration(...args) as unknown,
     testConnection: (...args: unknown[]) => mockTestConnection(...args) as unknown,
+    salesforcePullContacts: (...args: unknown[]) => mockSalesforcePullContacts(...args) as unknown,
     salesforceReadiness: (...args: unknown[]) => mockSalesforceReadiness(...args) as unknown,
     salesforcePreviewMembers: (...args: unknown[]) => mockSalesforcePreviewMembers(...args) as unknown,
     startSalesforceConnect: (...args: unknown[]) => mockStartSalesforceConnect(...args) as unknown,
@@ -2972,5 +2974,164 @@ describe('IntegrationsPage — app review pass 9', () => {
 
     finishConnect({ ...(mockIntegrations[0] ?? {}), status: 'connected', enabled: true });
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Slack connected'));
+  });
+});
+
+describe('IntegrationsPage — what the cards promise and can change', () => {
+  const connected = (integration_type: string, name: string, config: Record<string, unknown> = {}) => ({
+    id: `int-${integration_type}`,
+    organization_id: 'org-1',
+    integration_type,
+    name,
+    description: 'A connected integration',
+    category: 'Messaging',
+    status: 'connected' as const,
+    config,
+    enabled: true,
+    contains_phi: false,
+    created_at: '2026-01-01T00:00:00Z',
+    updated_at: '2026-01-01T00:00:00Z',
+  });
+
+  const openSettings = async (name: string) => {
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(await screen.findByRole('button', { name: `${name} settings` }));
+    return { user, dialog: await screen.findByRole('dialog', { name: `${name} settings` }) };
+  };
+
+  beforeEach(() => {
+    mockCheckPermission.mockReset();
+    mockCheckPermission.mockReturnValue(true);
+    mockGetIntegrations.mockReset();
+    mockUpdateIntegration.mockReset();
+    mockSalesforcePullContacts.mockReset();
+    vi.mocked(toast.success).mockReset();
+    vi.mocked(toast.error).mockReset();
+  });
+
+  it('does not advertise what no integration does', async () => {
+    mockGetIntegrations.mockResolvedValue([
+      connected('slack', 'Slack'),
+      connected('discord', 'Discord'),
+      connected('salesforce', 'Salesforce'),
+      connected('calcom', 'Cal.com'),
+    ]);
+    renderPage();
+    await screen.findByTestId('integration-card-slack');
+
+    for (const claim of [
+      'Training reminders',
+      'Custom channels',
+      'Event reminders',
+      'Duty alerts',
+      'Donor management',
+      'Booking sync',
+    ]) {
+      expect(screen.queryByText(claim)).not.toBeInTheDocument();
+    }
+  });
+
+  it('changes the weather notices without disconnecting', async () => {
+    const weather = connected('nws-weather', 'NWS Weather Alerts', { zone_id: 'VAC059', notify_banner: true });
+    mockGetIntegrations.mockResolvedValue([weather]);
+    mockUpdateIntegration.mockResolvedValue(weather);
+    const { user, dialog } = await openSettings('NWS Weather Alerts');
+
+    await user.click(within(dialog).getByLabelText(/^Email when an alert is issued/));
+    await user.click(within(dialog).getByRole('button', { name: 'Save settings' }));
+
+    expect(mockUpdateIntegration).toHaveBeenCalledWith('int-nws-weather', {
+      zone_id: 'VAC059',
+      notify_banner: true,
+      notify_bell: true,
+      notify_email: true,
+    });
+  });
+
+  it.each([
+    ['slack', 'Slack'],
+    ['discord', 'Discord'],
+    ['microsoft-teams', 'Microsoft Teams'],
+  ])('replaces the %s webhook address without disconnecting', async (type, name) => {
+    mockGetIntegrations.mockResolvedValue([connected(type, name)]);
+    mockUpdateIntegration.mockResolvedValue(connected(type, name));
+    const { user, dialog } = await openSettings(name);
+
+    expect(within(dialog).getByText(/Leave it blank to keep the saved address/)).toBeInTheDocument();
+    await user.type(within(dialog).getByLabelText('Webhook URL'), 'https://hooks.example.com/new');
+    await user.click(within(dialog).getByRole('button', { name: 'Save settings' }));
+
+    expect(mockUpdateIntegration).toHaveBeenCalledWith(`int-${type}`, {
+      webhook_url: 'https://hooks.example.com/new',
+    });
+  });
+
+  it('takes the secret the Salesforce webhook is refused without', async () => {
+    const salesforce = connected('salesforce', 'Salesforce', { instance_url: 'https://acme.my.salesforce.com' });
+    mockGetIntegrations.mockResolvedValue([salesforce]);
+    mockUpdateIntegration.mockResolvedValue(salesforce);
+    const { user, dialog } = await openSettings('Salesforce');
+
+    expect(dialog).toHaveTextContent('/api/public/v1/webhooks/salesforce/int-salesforce');
+    await user.type(within(dialog).getByLabelText('Webhook Secret (optional)'), 's3cret');
+    await user.click(within(dialog).getByRole('button', { name: 'Save settings' }));
+
+    expect(mockUpdateIntegration).toHaveBeenCalledWith(
+      'int-salesforce',
+      expect.objectContaining({ webhook_secret: 's3cret' })
+    );
+  });
+
+  it('clears a PayPal webhook ID that was emptied', async () => {
+    const paypal = connected('paypal', 'PayPal', { environment: 'live', webhook_id: '8SR123' });
+    mockGetIntegrations.mockResolvedValue([paypal]);
+    mockUpdateIntegration.mockResolvedValue(paypal);
+    const { user, dialog } = await openSettings('PayPal');
+
+    await user.clear(within(dialog).getByLabelText('Webhook ID'));
+    await user.click(within(dialog).getByRole('button', { name: 'Save settings' }));
+
+    expect(mockUpdateIntegration).toHaveBeenCalledWith('int-paypal', expect.objectContaining({ webhook_id: '' }));
+  });
+
+  it.each([
+    [
+      { count: 1, inbound_enabled: true, updated: 1, unmatched: 0, failed: 0 },
+      'Pulled 1 contact: 1 member updated, 0 unmatched.',
+    ],
+    [
+      { count: 3, inbound_enabled: true, updated: 2, unmatched: 0, failed: 1 },
+      'Pulled 3 contacts: 2 members updated, 0 unmatched, 1 could not be applied.',
+    ],
+    [
+      { count: 1, inbound_enabled: false, updated: 0, unmatched: 0, failed: 0 },
+      'Pulled 1 contact but applied nothing. Set sync direction to Pull or Bidirectional to update members.',
+    ],
+    [
+      { count: 0, inbound_enabled: true, updated: 0, unmatched: 0, failed: 0 },
+      'No contacts have changed in Salesforce since the last pull.',
+    ],
+  ])('reports what a contact pull did: %o', async (result, message) => {
+    mockGetIntegrations.mockResolvedValue([connected('salesforce', 'Salesforce')]);
+    mockSalesforcePullContacts.mockResolvedValue(result);
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(await screen.findByRole('button', { name: 'Sync' }));
+    await user.click(screen.getByRole('button', { name: /Contacts . Members/ }));
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith(message));
+  });
+
+  it.each([
+    [0, 'Client secret expires today'],
+    [-1, 'Client secret expired'],
+  ])('says where the client secret stands at %i days', async (days, text) => {
+    mockGetIntegrations.mockResolvedValue([
+      { ...connected('microsoft-365', 'Microsoft 365'), credential_expiring: true, credential_days_left: days },
+    ]);
+    renderPage();
+
+    expect(await screen.findByText(text)).toBeInTheDocument();
   });
 });

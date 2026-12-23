@@ -33,7 +33,10 @@ from app.services.integration_services import calendar_oauth_common as common
 from app.services.integration_services import salesforce_oauth_service as oauth
 from app.services.integration_services.salesforce_sync_service import (
     event_to_dict,
+    events_for_salesforce,
     get_salesforce_sync_service,
+    pull_and_apply_contacts,
+    skip_own_contact_writes,
     training_record_to_dict,
     user_to_member_dict,
 )
@@ -173,7 +176,7 @@ async def push_members_to_salesforce(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("integrations.manage")),
 ):
-    """Push all active members to Salesforce as Contacts."""
+    """Push every member on file to Salesforce as Contacts, with their status."""
     org_id = str(current_user.organization_id)
     sync_service = await get_salesforce_sync_service(db, org_id)
     if not sync_service:
@@ -193,6 +196,7 @@ async def push_members_to_salesforce(
     counts = await sync_service.sync_all_members_to_salesforce(member_dicts)
 
     integration = await _get_sf_integration(db, org_id)
+    await skip_own_contact_writes(db, sync_service, integration)
     await _record_sync_success(
         db, integration, "salesforce_push_members", current_user, counts
     )
@@ -286,7 +290,10 @@ async def push_events_to_salesforce(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("integrations.manage")),
 ):
-    """Push all non-cancelled events to Salesforce."""
+    """Push published events to Salesforce.
+
+    Leaves out drafts, cancelled events and events with a restricted audience.
+    """
     org_id = str(current_user.organization_id)
     sync_service = await get_salesforce_sync_service(db, org_id)
     if not sync_service:
@@ -295,30 +302,10 @@ async def push_events_to_salesforce(
             detail="Salesforce integration is not connected",
         )
 
-    result = await db.execute(
-        select(Event).where(
-            Event.organization_id == org_id,
-            Event.is_cancelled.is_(False),
-            # A restricted meeting never leaves the department, whoever
-            # presses the button.
-            public_event_clause(),
-        )
+    events = (await db.execute(events_for_salesforce(org_id))).scalars().all()
+    counts = await sync_service.sync_all_events_to_salesforce(
+        [event_to_dict(event) for event in events]
     )
-    events = result.scalars().all()
-
-    created = 0
-    updated = 0
-    failed = 0
-    for event in events:
-        try:
-            sf_id = await sync_service.push_event(event_to_dict(event))
-            if sf_id:
-                created += 1
-            else:
-                failed += 1
-        except Exception:
-            logger.opt(exception=True).warning("Failed to push event {}", event.id)
-            failed += 1
 
     integration = await _get_sf_integration(db, org_id)
     await _record_sync_success(
@@ -326,7 +313,7 @@ async def push_events_to_salesforce(
         integration,
         "salesforce_push_events",
         current_user,
-        {"created": created, "updated": updated, "failed": failed},
+        counts,
     )
     await db.commit()
 
@@ -338,9 +325,7 @@ async def push_events_to_salesforce(
         {
             "user_id": current_user.id,
             "organization_id": org_id,
-            "created": created,
-            "updated": updated,
-            "failed": failed,
+            **counts,
         },
         user_id=str(current_user.id),
         username=current_user.username,
@@ -348,10 +333,12 @@ async def push_events_to_salesforce(
 
     return {
         "success": True,
-        "message": f"Synced {created + updated} events, {failed} failed",
-        "created": created,
-        "updated": updated,
-        "failed": failed,
+        "message": (
+            f"Synced {counts['created']} new, "
+            f"{counts['updated']} updated, "
+            f"{counts['failed']} failed"
+        ),
+        **counts,
     }
 
 
@@ -377,12 +364,8 @@ async def pull_contacts_from_salesforce(
         )
 
     integration = await _get_sf_integration(db, org_id)
-    contacts = await sync_service.pull_contacts(since=integration.last_sync_at)
-
-    counts = {"updated": 0, "unchanged": 0, "unmatched": 0, "failed": 0}
     inbound_enabled = sync_service.inbound_enabled
-    if inbound_enabled and contacts:
-        counts = await sync_service.sync_inbound_contacts(contacts)
+    contacts, counts = await pull_and_apply_contacts(db, sync_service, integration)
 
     await _record_sync_success(
         db,

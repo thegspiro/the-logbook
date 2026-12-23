@@ -57,7 +57,8 @@ async def test_zone(zone_id: str) -> str:
     """Test that a zone ID is valid by fetching alerts for it."""
     try:
         alerts = await fetch_active_alerts(zone_id)
-        return f"Zone {zone_id} is valid. {len(alerts)} active alert(s)."
+        noun = "alert" if len(alerts) == 1 else "alerts"
+        return f"Zone {zone_id} is valid. {len(alerts)} active {noun}."
     except Exception as e:
         # Don't interpolate the raw exception into the re-raised message —
         # the underlying httpx call can surface transport-level detail

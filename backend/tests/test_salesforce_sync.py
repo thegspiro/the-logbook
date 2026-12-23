@@ -783,6 +783,8 @@ def make_inbound_service(*, config=None, results=None):
     db = AsyncMock()
     if results is not None:
         db.execute = AsyncMock(side_effect=[FakeResult(r) for r in results])
+    # Synchronous on a real AsyncSession, returning a context manager.
+    db.begin_nested = MagicMock(return_value=AsyncMock())
     sf = AsyncMock()
     sf.skipped_fields = set()
     integration = make_integration(config=config or {})

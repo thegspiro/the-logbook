@@ -500,7 +500,7 @@ class TestAttentionDigest:
         assert "Unsent Member" in body
         # Not overdue yet: on screen, not in the email.
         assert "Back Member" not in body
-        assert "still have a working" in body
+        assert "1 departed member still has a working" in body
         assert f"/members/{m['gone'].id}" in body
         assert send_email.await_args.kwargs["subject"].startswith("3 Google")
 
