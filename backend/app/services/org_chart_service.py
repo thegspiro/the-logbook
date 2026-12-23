@@ -33,6 +33,7 @@ from app.models.operational_rank import OperationalRank
 from app.models.org_chart import OrgChartNode, OrgChartNodeHolder
 from app.models.user import (
     ACTIVE_ACCOUNT_STATUSES,
+    CURRENT_MEMBER_STATUSES,
     Position,
     User,
     user_positions,
@@ -132,6 +133,9 @@ class OrgChartService:
                 # membership indefinitely. Dropping them here resolves the seat
                 # as vacant, which is what it is.
                 User.deleted_at.is_(None),
+                # Dropping or retiring a member changes only the status.
+                # Somebody on leave stays listed: leadership named them here.
+                User.status.in_(CURRENT_MEMBER_STATUSES),
             )
         )
         return {str(u.id): _member_name(u) for u in result.scalars().all()}

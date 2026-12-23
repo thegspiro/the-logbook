@@ -142,6 +142,15 @@ def resolve_office(
     override_title = record.title if record else None
     override_email = record.email if record else None
     override_phone = record.phone if record else None
+    # The title, email and phone were typed for the member the row names. Once
+    # that member has left, they must not be signed under the name of whoever
+    # auto-detection finds in their place.
+    holder_left = (
+        record is not None and bool(record.user_id) and source != SOURCE_ASSIGNED
+    )
+    signed_title = None if holder_left else override_title
+    signed_email = None if holder_left else override_email
+    signed_phone = None if holder_left else override_phone
 
     return {
         "office_key": key,
@@ -151,11 +160,9 @@ def resolve_office(
         "position_slugs": slugs,
         "user_id": str(record.user_id) if record and record.user_id else None,
         "name": override_name or (_member_name(member) if member else ""),
-        "title": override_title or str(office["default_title"]),
-        "email": override_email
-        or (getattr(member, "email", "") or "" if member else ""),
-        "phone": override_phone
-        or (getattr(member, "phone", "") or "" if member else ""),
+        "title": signed_title or str(office["default_title"]),
+        "email": signed_email or (getattr(member, "email", "") or "" if member else ""),
+        "phone": signed_phone or (getattr(member, "phone", "") or "" if member else ""),
         "source": source,
         # The raw overrides are echoed back separately from the resolved
         # values so the admin form can round-trip an edit: without them it

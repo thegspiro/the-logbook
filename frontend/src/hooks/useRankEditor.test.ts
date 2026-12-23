@@ -60,6 +60,7 @@ vi.mock('react-hot-toast', () => ({
 }));
 
 import { useRankEditor } from './useRankEditor';
+import { invalidateRanksCache } from './useRanks';
 
 const rank = (over: Partial<Record<string, unknown>> = {}) => ({
   id: 'rank-1',
@@ -358,5 +359,68 @@ describe('useRankEditor seat eligibility', () => {
     expect(updateRank).toHaveBeenCalledTimes(1);
     expect(getRankLadder.mock.calls.length).toBeGreaterThan(loadsBefore);
     expect(result.current.ranks[0]?.eligible_positions).toEqual([]);
+  });
+});
+
+describe('useRankEditor keeping the ladder and its readers in step', () => {
+  beforeEach(() => {
+    installDefaults();
+    vi.mocked(invalidateRanksCache).mockReset();
+  });
+
+  // Deleting a rank leaves a gap in the stored order. Sending the row count
+  // put a new rank above the ones left, and a rank's order decides which
+  // restricted inventory its holders see.
+  it('adds a rank below the lowest one after a gap', async () => {
+    getRankLadder.mockResolvedValue([rank({ sort_order: 0 }), rank({ id: 'rank-9', sort_order: 6 })]);
+    const { result } = renderHook(() => useRankEditor());
+    await waitFor(() => expect(result.current.ranks).toHaveLength(2));
+
+    act(() => {
+      result.current.setRankForm({ rank_code: 'corporal', display_name: 'Corporal' });
+    });
+    await act(async () => {
+      await result.current.handleAddRank();
+    });
+
+    expect(createRank).toHaveBeenCalledWith(expect.objectContaining({ sort_order: 7 }));
+  });
+
+  it('does not rename a code stored with capitals when only the name changes', async () => {
+    const { result } = renderHook(() => useRankEditor());
+    act(() => {
+      result.current.setEditingRank(rank({ rank_code: 'Battalion Chief', is_built_in: false }));
+      result.current.setRankForm({ rank_code: 'Battalion Chief', display_name: 'Division Chief' });
+    });
+    await act(async () => {
+      await result.current.handleUpdateRank();
+    });
+
+    expect(updateRank).toHaveBeenCalledWith('rank-1', { display_name: 'Division Chief' });
+  });
+
+  it('has other screens read the ladder again after a move', async () => {
+    getRankLadder.mockResolvedValue([rank(), rank({ id: 'rank-2', sort_order: 1 })]);
+    const { result } = renderHook(() => useRankEditor());
+    await waitFor(() => expect(result.current.ranks).toHaveLength(2));
+    vi.mocked(invalidateRanksCache).mockClear();
+
+    await act(async () => {
+      await result.current.handleMoveRank(0, 'down');
+    });
+
+    expect(invalidateRanksCache).toHaveBeenCalled();
+  });
+
+  it('has other screens read the ladder again after a seat change', async () => {
+    const { result } = renderHook(() => useRankEditor());
+    await waitFor(() => expect(result.current.ranks).toHaveLength(1));
+    vi.mocked(invalidateRanksCache).mockClear();
+
+    await act(async () => {
+      await result.current.handleToggleEligiblePosition(rank(), 'driver');
+    });
+
+    expect(invalidateRanksCache).toHaveBeenCalled();
   });
 });

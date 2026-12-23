@@ -65,6 +65,14 @@ const renderSection = (
 
 const WARNING = /no default permissions/i;
 
+describe('RanksSettingsSection — the seats a rank holds', () => {
+  it("shows a department's own seat by the name it was given", () => {
+    renderSection([rank({ eligible_positions: ['rescue_tech'] })]);
+
+    expect(screen.getByText('Rescue Technician')).toBeInTheDocument();
+  });
+});
+
 describe('RanksSettingsSection — who is offered the reorder controls', () => {
   // Ordering did not move to `members.manage` with the rest of the ladder: a
   // rank's sort_order is read by the inventory rule as a seniority predicate,

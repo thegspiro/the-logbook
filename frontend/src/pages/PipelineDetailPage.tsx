@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { DialogPanel } from '../components/ux/DialogPanel';
 import { useParams, useNavigate, useSearchParams } from 'react-router';
 import toast from 'react-hot-toast';
@@ -50,6 +50,8 @@ import {
   completedByHandNote,
 } from '../components/training/markPipelineComplete';
 import { EditProgramModal, PhaseFormModal, RequirementFormModal, MilestoneFormModal } from './PipelineEditModals';
+import { REQUIREMENT_TYPE_LABELS } from '../constants/enums';
+import { countTargetFor } from '../utils/requirementTargets';
 import { enumLabel } from '../utils/displayValue';
 import { getErrorDetail, getErrorMessage } from '../utils/errorHandling';
 import { formatDate } from '../utils/dateFormatting';
@@ -181,7 +183,7 @@ const ReqTypeBadge: React.FC<{ type: string }> = ({ type }) => {
     <span
       className={`rounded-sm px-2 py-0.5 text-xs ${colors[type] || 'bg-theme-surface-secondary text-theme-text-muted'}`}
     >
-      {labels[type] || type}
+      {labels[type] ?? REQUIREMENT_TYPE_LABELS[type] ?? type}
     </span>
   );
 };
@@ -222,149 +224,148 @@ const RequirementList: React.FC<{
       <p className="text-theme-text-muted py-4 text-center text-sm">{emptyLabel}</p>
     ) : (
       <div className="space-y-2">
-        {links.map((pr, reqIndex) => (
-          <div key={pr.id} className="bg-theme-surface-secondary flex items-start justify-between gap-2 rounded-lg p-3">
-            <div className="flex min-w-0 items-start space-x-3">
-              <CheckCircle2 className="text-theme-text-muted mt-0.5 h-5 w-5" />
-              <div className="min-w-0">
-                <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <span className="text-theme-text-primary text-sm font-medium">
-                    {pr.requirement?.name || `Requirement ${pr.requirement_id.slice(0, 8)}`}
-                  </span>
-                  {pr.requirement?.requirement_type && <ReqTypeBadge type={pr.requirement.requirement_type} />}
-                  {pr.requirement?.active === false && <InactiveNotRequiredBadge />}
-                  {canManage ? (
-                    <button
-                      type="button"
-                      onClick={() => void onToggleRequired(pr)}
-                      disabled={savingReqId === pr.id}
-                      title={
-                        pr.is_required
-                          ? 'Required to finish — click to make optional'
-                          : 'Optional — click to make it required to finish'
-                      }
-                      className={`inline-flex min-h-6 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium transition-colors disabled:opacity-50 ${
-                        pr.is_required
-                          ? 'bg-red-500/15 text-red-700 hover:bg-red-500/25 dark:text-red-400'
-                          : 'bg-theme-surface text-theme-text-muted hover:bg-theme-surface-hover'
-                      }`}
-                    >
-                      {savingReqId === pr.id && <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />}
-                      {pr.is_required ? 'Required' : 'Optional'}
-                    </button>
-                  ) : (
-                    pr.is_required && <span className="text-xs text-red-700 dark:text-red-400">Required</span>
-                  )}
-                  {canManage ? (
-                    <button
-                      type="button"
-                      onClick={() => void onTogglePrerequisite(pr)}
-                      disabled={savingReqId === pr.id}
-                      title={
-                        pr.is_prerequisite
-                          ? 'Must be finished before the other items in this stage — click to unlock them'
-                          : 'Click to make members finish this before the other items in this stage'
-                      }
-                      className={`inline-flex min-h-6 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium transition-colors disabled:opacity-50 ${
-                        pr.is_prerequisite
-                          ? 'bg-amber-500/15 text-amber-800 hover:bg-amber-500/25 dark:text-amber-400'
-                          : 'bg-theme-surface text-theme-text-muted hover:bg-theme-surface-hover'
-                      }`}
-                    >
-                      <Lock className="h-3 w-3" aria-hidden="true" />
-                      {pr.is_prerequisite ? 'Do this first' : 'Any order'}
-                    </button>
-                  ) : (
-                    pr.is_prerequisite && (
-                      <span className="inline-flex items-center gap-1 text-xs text-amber-700 dark:text-amber-400">
-                        <Lock className="h-3 w-3" aria-hidden="true" />
-                        Do this first
-                      </span>
-                    )
-                  )}
-                </div>
-                {pr.requirement?.description && (
-                  <p className="text-theme-text-muted text-xs">{pr.requirement.description}</p>
-                )}
-                {pr.program_specific_description && (
-                  <p className="text-theme-text-secondary mt-1 text-xs italic">{pr.program_specific_description}</p>
-                )}
-                {(pr.custom_deadline_days != null || pr.notification_message) && (
-                  <div className="text-theme-text-muted mt-1 flex flex-wrap items-center gap-x-3 text-xs">
-                    {pr.custom_deadline_days != null && (
-                      <span>Due {pr.custom_deadline_days} days after enrollment</span>
+        {links.map((pr, reqIndex) => {
+          const target = pr.requirement ? countTargetFor(pr.requirement.requirement_type, pr.requirement) : null;
+          return (
+            <div
+              key={pr.id}
+              className="bg-theme-surface-secondary flex items-start justify-between gap-2 rounded-lg p-3"
+            >
+              <div className="flex min-w-0 items-start space-x-3">
+                <CheckCircle2 className="text-theme-text-muted mt-0.5 h-5 w-5" />
+                <div className="min-w-0">
+                  <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="text-theme-text-primary text-sm font-medium">
+                      {pr.requirement?.name || `Requirement ${pr.requirement_id.slice(0, 8)}`}
+                    </span>
+                    {pr.requirement?.requirement_type && <ReqTypeBadge type={pr.requirement.requirement_type} />}
+                    {pr.requirement?.active === false && <InactiveNotRequiredBadge />}
+                    {canManage ? (
+                      <button
+                        type="button"
+                        onClick={() => void onToggleRequired(pr)}
+                        disabled={savingReqId === pr.id}
+                        title={
+                          pr.is_required
+                            ? 'Required to finish — click to make optional'
+                            : 'Optional — click to make it required to finish'
+                        }
+                        className={`inline-flex min-h-6 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium transition-colors disabled:opacity-50 ${
+                          pr.is_required
+                            ? 'bg-red-500/15 text-red-700 hover:bg-red-500/25 dark:text-red-400'
+                            : 'bg-theme-surface text-theme-text-muted hover:bg-theme-surface-hover'
+                        }`}
+                      >
+                        {savingReqId === pr.id && <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />}
+                        {pr.is_required ? 'Required' : 'Optional'}
+                      </button>
+                    ) : (
+                      pr.is_required && <span className="text-xs text-red-700 dark:text-red-400">Required</span>
                     )}
-                    {pr.notification_message && <span>Completion message set</span>}
+                    {canManage ? (
+                      <button
+                        type="button"
+                        onClick={() => void onTogglePrerequisite(pr)}
+                        disabled={savingReqId === pr.id}
+                        title={
+                          pr.is_prerequisite
+                            ? 'Must be finished before the other items in this stage — click to unlock them'
+                            : 'Click to make members finish this before the other items in this stage'
+                        }
+                        className={`inline-flex min-h-6 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium transition-colors disabled:opacity-50 ${
+                          pr.is_prerequisite
+                            ? 'bg-amber-500/15 text-amber-800 hover:bg-amber-500/25 dark:text-amber-400'
+                            : 'bg-theme-surface text-theme-text-muted hover:bg-theme-surface-hover'
+                        }`}
+                      >
+                        <Lock className="h-3 w-3" aria-hidden="true" />
+                        {pr.is_prerequisite ? 'Do this first' : 'Any order'}
+                      </button>
+                    ) : (
+                      pr.is_prerequisite && (
+                        <span className="inline-flex items-center gap-1 text-xs text-amber-700 dark:text-amber-400">
+                          <Lock className="h-3 w-3" aria-hidden="true" />
+                          Do this first
+                        </span>
+                      )
+                    )}
                   </div>
-                )}
-                <div className="text-theme-text-muted mt-1 flex items-center space-x-3 text-xs">
-                  {pr.requirement?.required_hours && <span>{pr.requirement.required_hours}h required</span>}
-                  {pr.requirement?.required_shifts && (
-                    <span>
-                      {pr.requirement.required_shifts}{' '}
-                      {pr.requirement.requirement_type === 'evaluated_shifts' ? 'evaluated shifts' : 'shifts'}
-                    </span>
+                  {pr.requirement?.description && (
+                    <p className="text-theme-text-muted text-xs">{pr.requirement.description}</p>
                   )}
-                  {pr.requirement?.required_transports && <span>{pr.requirement.required_transports} transports</span>}
-                  {pr.requirement?.required_refusals && <span>{pr.requirement.required_refusals} refusals</span>}
-                  {pr.requirement?.requirement_type === 'evaluated_calls' && pr.requirement.required_calls && (
-                    <span>{pr.requirement.required_calls} evaluated calls</span>
+                  {pr.program_specific_description && (
+                    <p className="text-theme-text-secondary mt-1 text-xs italic">{pr.program_specific_description}</p>
                   )}
-                  {pr.requirement?.checklist_items && <span>{pr.requirement.checklist_items.length} items</span>}
-                  {pr.requirement?.recency_days != null && <span>within last {pr.requirement.recency_days}d</span>}
-                  {pr.requirement?.required_courses?.length ? (
-                    <span>
-                      {pr.requirement.required_courses.length} course
-                      {pr.requirement.required_courses.length === 1 ? '' : 's'} linked
-                    </span>
-                  ) : null}
+                  {(pr.custom_deadline_days != null || pr.notification_message) && (
+                    <div className="text-theme-text-muted mt-1 flex flex-wrap items-center gap-x-3 text-xs">
+                      {pr.custom_deadline_days != null && (
+                        <span>Due {pr.custom_deadline_days} days after enrollment</span>
+                      )}
+                      {pr.notification_message && <span>Completion message set</span>}
+                    </div>
+                  )}
+                  <div className="text-theme-text-muted mt-1 flex items-center space-x-3 text-xs">
+                    {target && (
+                      <span>
+                        {target.value} {target.unit}
+                      </span>
+                    )}
+                    {pr.requirement?.checklist_items && <span>{pr.requirement.checklist_items.length} items</span>}
+                    {pr.requirement?.recency_days != null && <span>within last {pr.requirement.recency_days}d</span>}
+                    {pr.requirement?.required_courses?.length ? (
+                      <span>
+                        {pr.requirement.required_courses.length} course
+                        {pr.requirement.required_courses.length === 1 ? '' : 's'} linked
+                      </span>
+                    ) : null}
+                  </div>
                 </div>
               </div>
+              {canManage && (
+                <div className="flex shrink-0 items-center gap-0.5">
+                  <button
+                    type="button"
+                    onClick={() => void onMove(pr, -1)}
+                    disabled={reqIndex === 0}
+                    title="Move up"
+                    aria-label="Move requirement up"
+                    className="text-theme-text-muted hover:text-theme-text-primary hover:bg-theme-surface rounded p-1 disabled:opacity-30 disabled:hover:bg-transparent"
+                  >
+                    <ArrowUp className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void onMove(pr, 1)}
+                    disabled={reqIndex === links.length - 1}
+                    title="Move down"
+                    aria-label="Move requirement down"
+                    className="text-theme-text-muted hover:text-theme-text-primary hover:bg-theme-surface rounded p-1 disabled:opacity-30 disabled:hover:bg-transparent"
+                  >
+                    <ArrowDown className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onEdit(pr)}
+                    title="Edit requirement"
+                    aria-label="Edit requirement"
+                    className="text-theme-text-muted hover:text-theme-text-primary hover:bg-theme-surface rounded p-1"
+                  >
+                    <Pencil className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onRemove(pr)}
+                    title="Remove requirement"
+                    aria-label="Remove requirement"
+                    className="text-theme-text-muted hover:bg-theme-surface rounded p-1 hover:text-red-600 dark:hover:text-red-400"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              )}
             </div>
-            {canManage && (
-              <div className="flex shrink-0 items-center gap-0.5">
-                <button
-                  type="button"
-                  onClick={() => void onMove(pr, -1)}
-                  disabled={reqIndex === 0}
-                  title="Move up"
-                  aria-label="Move requirement up"
-                  className="text-theme-text-muted hover:text-theme-text-primary hover:bg-theme-surface rounded p-1 disabled:opacity-30 disabled:hover:bg-transparent"
-                >
-                  <ArrowUp className="h-4 w-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void onMove(pr, 1)}
-                  disabled={reqIndex === links.length - 1}
-                  title="Move down"
-                  aria-label="Move requirement down"
-                  className="text-theme-text-muted hover:text-theme-text-primary hover:bg-theme-surface rounded p-1 disabled:opacity-30 disabled:hover:bg-transparent"
-                >
-                  <ArrowDown className="h-4 w-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onEdit(pr)}
-                  title="Edit requirement"
-                  aria-label="Edit requirement"
-                  className="text-theme-text-muted hover:text-theme-text-primary hover:bg-theme-surface rounded p-1"
-                >
-                  <Pencil className="h-4 w-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onRemove(pr)}
-                  title="Remove requirement"
-                  aria-label="Remove requirement"
-                  className="text-theme-text-muted hover:bg-theme-surface rounded p-1 hover:text-red-600 dark:hover:text-red-400"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              </div>
-            )}
-          </div>
-        ))}
+          );
+        })}
       </div>
     )}
     {canManage && (
@@ -687,17 +688,8 @@ const SCORED_TYPES = new Set(['knowledge_test']);
 
 function requirementTarget(req?: TrainingRequirementEnhanced): { value: number; label: string } | null {
   if (!req) return null;
-  if (req.requirement_type === 'hours' && req.required_hours) return { value: req.required_hours, label: 'hours' };
-  if (req.requirement_type === 'shifts' && req.required_shifts) return { value: req.required_shifts, label: 'shifts' };
-  if (req.requirement_type === 'calls' && req.required_calls) return { value: req.required_calls, label: 'calls' };
-  if (req.requirement_type === 'evaluated_shifts' && req.required_shifts)
-    return { value: req.required_shifts, label: 'evaluated shifts' };
-  if (req.requirement_type === 'transports' && req.required_transports)
-    return { value: req.required_transports, label: 'transports' };
-  if (req.requirement_type === 'refusals' && req.required_refusals)
-    return { value: req.required_refusals, label: 'refusals' };
-  if (req.requirement_type === 'evaluated_calls' && req.required_calls)
-    return { value: req.required_calls, label: 'evaluated calls' };
+  const counted = countTargetFor(req.requirement_type, req);
+  if (counted) return { value: counted.value, label: counted.unit };
   if (req.requirement_type === 'courses' && req.required_courses?.length)
     return { value: req.required_courses.length, label: 'courses' };
   return null;
@@ -762,7 +754,9 @@ const RequirementProgressRow: React.FC<{
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-theme-text-primary text-sm font-medium">{req?.name || 'Requirement'}</span>
           {req?.requirement_type && <ReqTypeBadge type={req.requirement_type} />}
-          {record.verified_by && (
+          {/* Every officer edit stamps verified_by, so the stamp alone does not
+              mean the requirement is finished. */}
+          {isDone && record.verified_by && (
             <span className="inline-flex items-center gap-1 text-xs text-green-700 dark:text-green-400">
               <BadgeCheck className="h-3.5 w-3.5" /> Verified
             </span>
@@ -994,25 +988,33 @@ const EnrollmentProgressModal: React.FC<{
   const [reopening, setReopening] = useState(false);
   const [newDeadline, setNewDeadline] = useState('');
 
+  // Only the latest read may answer. This dialog stays mounted between
+  // members, so a slow one would show the last member's progress under this
+  // one's name, with edits going to the last member.
+  const latestLoad = useRef(0);
+
   const load = useCallback(async () => {
     if (!enrollmentId) return;
+    const request = ++latestLoad.current;
     setLoading(true);
     setError(null);
     try {
       const result = await trainingProgramService.getEnrollmentProgress(enrollmentId);
-      setData(result);
+      if (request === latestLoad.current) setData(result);
     } catch (err: unknown) {
-      setError(getErrorMessage(err, 'Unable to load progress.'));
+      if (request === latestLoad.current) setError(getErrorMessage(err, 'Unable to load progress.'));
     } finally {
-      setLoading(false);
+      if (request === latestLoad.current) setLoading(false);
     }
   }, [enrollmentId]);
 
   useEffect(() => {
     if (isOpen && enrollmentId) void load();
     if (!isOpen) {
+      latestLoad.current += 1;
       setData(null);
       setError(null);
+      setLoading(false);
     }
   }, [isOpen, enrollmentId, load]);
 
@@ -1393,6 +1395,8 @@ const PipelineDetailPage: React.FC = () => {
   // for one — so an officer looking for the enrollments that ran out of time
   // had to read every row.
   const [enrollmentStatus, setEnrollmentStatus] = useState('');
+  const [enrolledCount, setEnrolledCount] = useState<number | null>(null);
+  const [enrollmentsFailed, setEnrollmentsFailed] = useState(false);
   const [loading, setLoading] = useState(true);
   // ?tab=enrollments is what the training notifications sent to a mentor link
   // to, so the tab has to be selectable from the URL.
@@ -1438,9 +1442,15 @@ const PipelineDetailPage: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [programId]);
 
+  // The program on screen. A read of the same one, after an edit, happens in
+  // place: a full-page spinner lost the officer's position and reopened every
+  // phase they had closed.
+  const shownProgramId = useRef<string | null>(null);
+
   const loadProgram = async () => {
     if (!programId) return;
-    setLoading(true);
+    const firstRead = shownProgramId.current !== programId;
+    if (firstRead) setLoading(true);
     try {
       const [programData, phasesData, reqsData] = await Promise.all([
         trainingProgramService.getProgram(programId),
@@ -1452,11 +1462,14 @@ const PipelineDetailPage: React.FC = () => {
       setProgramReqs(reqsData);
       setMilestones(programData.milestones ?? []);
 
-      // Expand all phases by default
-      setExpandedPhases(new Set(phasesData.map((p: ProgramPhase) => p.id)));
+      // Every phase starts open, a newly added one included.
+      const known = firstRead ? new Set<string>() : new Set(phases.map((p) => p.id));
+      const added = phasesData.filter((p) => !known.has(p.id)).map((p) => p.id);
+      setExpandedPhases((prev) => new Set([...(firstRead ? [] : prev), ...added]));
+      shownProgramId.current = programId;
     } catch (_error) {
       toast.error('Failed to load program');
-      void navigate('/training/programs');
+      if (firstRead) void navigate('/training/programs');
     } finally {
       setLoading(false);
     }
@@ -1464,15 +1477,29 @@ const PipelineDetailPage: React.FC = () => {
     void loadEnrollments();
   };
 
+  const latestEnrollments = useRef(0);
+
   const loadEnrollments = async () => {
     if (!programId || !canViewEnrollments) return;
+    const request = ++latestEnrollments.current;
     try {
-      const data = await trainingProgramService.getProgramEnrollments(programId, enrollmentStatus || undefined);
-      setEnrollments(data);
+      // The Enrolled figure is about the whole pipeline, so it is never read
+      // from the list the status filter narrowed.
+      const everyone = trainingProgramService.getProgramEnrollments(programId);
+      const [all, listed] = await Promise.all([
+        everyone,
+        enrollmentStatus ? trainingProgramService.getProgramEnrollments(programId, enrollmentStatus) : everyone,
+      ]);
+      if (request !== latestEnrollments.current) return;
+      setEnrollments(listed);
+      // Counted as the programs list counts it: withdrawn members are out.
+      setEnrolledCount(all.filter((e) => e.status !== 'withdrawn').length);
+      setEnrollmentsFailed(false);
     } catch {
-      // A plain member viewing this page may lack training.view_all/manage;
-      // degrade quietly rather than surfacing a permission error.
+      if (request !== latestEnrollments.current) return;
       setEnrollments([]);
+      setEnrolledCount(null);
+      setEnrollmentsFailed(true);
     }
   };
 
@@ -1934,12 +1961,12 @@ const PipelineDetailPage: React.FC = () => {
             </p>
           </div>
           {canViewEnrollments && (
-            <div className="bg-theme-surface rounded-lg p-4">
+            <div className="bg-theme-surface rounded-lg p-4" role="group" aria-label="Enrolled">
               <div className="text-theme-text-muted mb-1 flex items-center space-x-2">
                 <Users className="h-4 w-4" />
                 <span className="text-xs uppercase">Enrolled</span>
               </div>
-              <p className="text-theme-text-primary text-2xl font-bold">{enrollments.length}</p>
+              <p className="text-theme-text-primary text-2xl font-bold">{enrolledCount ?? '—'}</p>
             </div>
           )}
         </StatGrid>
@@ -2247,7 +2274,14 @@ const PipelineDetailPage: React.FC = () => {
                 ))}
               </select>
             </div>
-            {enrollments.length === 0 && enrollmentStatus ? (
+            {enrollmentsFailed ? (
+              <div className="bg-theme-surface rounded-lg py-12 text-center" role="alert">
+                <p className="text-theme-text-primary mb-4">The enrollments could not be loaded.</p>
+                <button type="button" onClick={() => void loadEnrollments()} className="btn-primary text-sm">
+                  Try again
+                </button>
+              </div>
+            ) : enrollments.length === 0 && enrollmentStatus ? (
               // Distinct from "nobody is enrolled": the filter is the reason
               // the list is empty, and the way out is to clear it.
               <div className="bg-theme-surface rounded-lg py-12 text-center">

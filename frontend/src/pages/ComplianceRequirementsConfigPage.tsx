@@ -45,7 +45,7 @@ import type { EventCategoryOption } from '../components/training/EventCountRequi
 import { describeEventCount, eventCountRequirementProblem } from '../utils/eventCountRequirements';
 import type { AdminHoursCategory } from '../modules/admin-hours/types';
 import { useConfirm } from '../contexts/ConfirmContext';
-import { LeaveMonthRule } from '../constants/enums';
+import { LeaveMonthRule, REQUIREMENT_TYPE_LABELS } from '../constants/enums';
 import type {
   AdminHoursRequirementItem,
   EventCountRequirementItem,
@@ -1354,7 +1354,7 @@ export default function ComplianceRequirementsConfigPage() {
                           />
                           <span className="text-theme-text-primary text-sm">{req.name}</span>
                           <span className="text-theme-text-secondary mt-0.5 text-xs">
-                            ({req.requirement_type}
+                            ({REQUIREMENT_TYPE_LABELS[req.requirement_type] ?? req.requirement_type}
                             {req.source ? ` · ${req.source}` : ''})
                           </span>
                         </label>
@@ -1386,7 +1386,9 @@ export default function ComplianceRequirementsConfigPage() {
                               onChange={() => toggleRequirement(req.id, profileOptionalReqs, setProfileOptionalReqs)}
                             />
                             <span className="text-theme-text-primary text-sm">{req.name}</span>
-                            <span className="text-theme-text-secondary text-xs">({req.requirement_type})</span>
+                            <span className="text-theme-text-secondary text-xs">
+                              ({REQUIREMENT_TYPE_LABELS[req.requirement_type] ?? req.requirement_type})
+                            </span>
                           </label>
                         ))}
                     </div>
