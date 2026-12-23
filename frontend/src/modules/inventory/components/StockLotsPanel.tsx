@@ -91,6 +91,7 @@ const StockLotsPanel: React.FC<StockLotsPanelProps> = ({ itemId, canManage }) =>
   // Moves on each saved change, so an open history shows it.
   const [savedChanges, setSavedChanges] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState<LotForm>(emptyForm);
   const [saving, setSaving] = useState(false);
@@ -118,7 +119,9 @@ const StockLotsPanel: React.FC<StockLotsPanelProps> = ({ itemId, canManage }) =>
         setLots(
           fresh ? await inventoryService.getItemLots(itemId, { fresh }) : await inventoryService.getItemLots(itemId)
         );
+        setLoadFailed(false);
       } catch (err: unknown) {
+        setLoadFailed(true);
         toast.error(getErrorMessage(err, 'Failed to load stock lots'));
       } finally {
         setLoading(false);
@@ -277,6 +280,18 @@ const StockLotsPanel: React.FC<StockLotsPanelProps> = ({ itemId, canManage }) =>
     return (
       <div className="flex items-center justify-center py-10" role="status" aria-live="polite">
         <Loader2 className="text-theme-text-muted h-6 w-6 animate-spin" />
+      </div>
+    );
+  }
+
+  // "No ready stock yet" would be a claim about the shelf, not about the load.
+  if (loadFailed) {
+    return (
+      <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">
+        <p className="text-theme-alert-danger-text text-sm">The stock lots could not be loaded.</p>
+        <button type="button" className="btn-secondary btn-sm" onClick={() => void load(true)}>
+          Try again
+        </button>
       </div>
     );
   }
