@@ -309,9 +309,14 @@ class TestQueue:
         db_session.add(schedule)
         await db_session.flush()
         future = datetime.now(timezone.utc) + timedelta(days=30)
-        # Two overdue bills for one member, and one not yet due, which is in
-        # neither the count nor the amount.
-        for due in (past, past, future):
+        # The due date itself may still be paid on, so it is not overdue yet.
+        # The department's zone is UTC.
+        due_today = datetime.now(timezone.utc).replace(
+            hour=0, minute=0, second=0, microsecond=0
+        )
+        # Two overdue bills for one member, one due today and one not yet due;
+        # the last two are in neither the count nor the amount.
+        for due in (past, past, due_today, future):
             db_session.add(
                 MemberDues(
                     organization_id=org_id,

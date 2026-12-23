@@ -144,7 +144,7 @@ from app.services.training_module_config_service import (
 )
 from app.utils.certification_currency import held_by_current_member, not_renewed
 from app.utils.duty_shifts import duty_shifts_only
-from app.utils.org_timezone import scheduling_timezone
+from app.utils.org_timezone import scheduling_timezone, timezone_named
 
 #: The always-on fourth slot. Reported by every module, chosen by none.
 ATTENTION_METRIC_KEY = "needs_attention"
@@ -2475,11 +2475,17 @@ async def _finance_overdue_dues(ctx: MetricContext) -> tuple[int, Decimal]:
         select(MemberDues).where(MemberDues.organization_id == ctx.organization_id)
     )
     now = datetime.now(timezone.utc)
+    tz = timezone_named(ctx.timezone_name)
     members: set[str] = set()
     owed = Decimal("0.00")
     for dues in result.scalars().all():
         status = effective_dues_status(
-            dues.status, dues.due_date, dues.amount_paid, dues.amount_due, now
+            dues.status,
+            dues.due_date,
+            dues.amount_paid,
+            dues.amount_due,
+            now,
+            tz,
         )
         if status != DuesStatus.OVERDUE:
             continue
