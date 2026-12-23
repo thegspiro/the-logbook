@@ -24,10 +24,11 @@ Run it before the users row is scrubbed or deleted: the names come from it.
 
 import re
 from dataclasses import dataclass
-from typing import List, Optional
+from typing import Any, List, Optional
 
 from sqlalchemy import String, delete, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import InstrumentedAttribute
 
 from app.models.notification import NotificationLog
 from app.models.user import User
@@ -73,18 +74,19 @@ def member_name_forms(user: User) -> List[str]:
     return sorted((f for f in forms if " " in f), key=len, reverse=True)
 
 
-def _subject_length() -> int:
+def bounded_length(column: "InstrumentedAttribute[Any]") -> int:
     # Read from the model so a widened column widens the cut with it.
-    column_type = NotificationLog.__table__.c.subject.type
+    column_type = column.type
     if not isinstance(column_type, String) or column_type.length is None:
-        raise RuntimeError("notification_logs.subject must be a bounded String")
+        raise RuntimeError(f"{column} must be a bounded String")
     return column_type.length
 
 
-_SUBJECT_LENGTH = _subject_length()
+_SUBJECT_LENGTH = bounded_length(NotificationLog.subject)
 
 
-def _replacer(forms: List[str]) -> "re.Pattern[str]":
+def name_pattern(forms: List[str]) -> "re.Pattern[str]":
+    """Matches any of *forms*, which must not be empty."""
     # Whole names only: "Jane Doe" is not replaced inside "Jane Doerr".
     alternatives = "|".join(re.escape(f) for f in forms)
     return re.compile(rf"(?<!\w)(?:{alternatives})(?!\w)", re.IGNORECASE)
@@ -130,7 +132,7 @@ async def erase_member_from_notifications(
         .scalars()
         .all()
     )
-    pattern = _replacer(forms)
+    pattern = name_pattern(forms)
     for row in rows:
         subject = pattern.sub(FORMER_MEMBER, row.subject) if row.subject else None
         # Senders cut a subject at exactly the column's length, and "Former

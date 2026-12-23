@@ -19,6 +19,7 @@ from fastapi import HTTPException
 
 from app.api.v1.endpoints import users as users_endpoint
 from app.models.user import UserStatus
+from app.services.contact_copy_erasure import ContactCopyErasure
 from app.services.instructor_erasure import InstructorErasure
 from app.services.member_documents import MemberDocumentErasure
 from app.services.member_files import FileRemoval, MemberFiles
@@ -140,6 +141,12 @@ class TestDeleteUserHard:
             users_endpoint,
             "erase_member_from_notifications",
             AsyncMock(return_value=NotificationErasure()),
+        )
+        # And the store orders and sent emails in test_contact_copy_erasure.py.
+        monkeypatch.setattr(
+            users_endpoint,
+            "erase_member_contact_copies",
+            AsyncMock(return_value=ContactCopyErasure()),
         )
         monkeypatch.setattr(
             users_endpoint,
