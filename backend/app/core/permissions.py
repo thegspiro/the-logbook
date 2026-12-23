@@ -1792,6 +1792,17 @@ OPERATIONAL_RANKS: dict[str, dict] = {
             ADMIN_ACCESS.name,
             APPARATUS_MANAGE_NFC_TAGS.name,
             LOCATIONS_MANAGE_NFC_TAGS.name,
+            # Held so that this office can assign the ones that carry them (owner
+            # decision, 2026-12-23): the grant ceilings compare permission names
+            # literally. tests/test_chief_and_president_assign_offices.py holds
+            # which offices stay out of reach, and why.
+            FACILITIES_VIEW.name,
+            REPORTS_MANAGE.name,
+            USERS_VIEW_CONSENTS.name,
+            SCHEDULING_ASSIGN_OUTREACH.name,
+            HISTORY_VIEW.name,
+            HISTORY_MANAGE.name,
+            HISTORY_PUBLISH.name,
         ],
     },
     "deputy_chief": {
@@ -2343,6 +2354,17 @@ DEFAULT_POSITIONS: dict[str, dict] = {
             ADMIN_ACCESS.name,
             APPARATUS_MANAGE_NFC_TAGS.name,
             LOCATIONS_MANAGE_NFC_TAGS.name,
+            # Held so that this office can assign the ones that carry them (owner
+            # decision, 2026-12-23): the grant ceilings compare permission names
+            # literally. tests/test_chief_and_president_assign_offices.py holds
+            # which offices stay out of reach, and why.
+            FACILITIES_VIEW_SENSITIVE.name,
+            INVENTORY_CHECK_VIEW.name,
+            USERS_VIEW_CONSENTS.name,
+            SCHEDULING_ASSIGN_OUTREACH.name,
+            HISTORY_VIEW.name,
+            HISTORY_MANAGE.name,
+            HISTORY_PUBLISH.name,
         ],
     },
     "vice_president": {

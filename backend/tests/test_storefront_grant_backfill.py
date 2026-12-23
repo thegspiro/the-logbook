@@ -87,6 +87,7 @@ _LATER_GRANTS = (
     _VERSIONS / "20261212_0510_e14ad4643db8_grant_scheduling_assign_to_outreach_.py",
     _VERSIONS / "20261212_1610_b7d2f4a91c35_narrow_outreach_assignment_to_sheets.py",
     _VERSIONS / "20261222_1700_8b2f6d1e94a7_screening_due_rules.py",
+    _VERSIONS / "20261223_1530_8e2d5c71a9f4_chief_and_president_assign_offices.py",
 )
 
 
@@ -121,12 +122,10 @@ def _pristine_registry_set(slug: str) -> set[str]:
     The names are translated back rather than the snapshot being respelled.
     """
     permissions = set(DEFAULT_POSITIONS[slug].get("permissions") or [])
-    for index, (path, permission) in enumerate(_LATER_REVOCATIONS):
-        revocation = _load_module(path, f"_later_revocation_{index}")
-        if slug in revocation._SLUGS:
-            permissions.add(permission)
     # The mirror case: a grant added later in the chain, with its own
-    # backfill, is not on the row this backfill meets.
+    # backfill, is not on the row this backfill meets. Undone before the
+    # revocations, which are all older: the Chief lost ``facilities.view`` in
+    # August and got it back in December.
     for index, path in enumerate(_LATER_GRANTS):
         grant = _load_module(path, f"_later_grant_{index}")
         if hasattr(grant, "_GRANTS"):
@@ -147,6 +146,10 @@ def _pristine_registry_set(slug: str) -> set[str]:
         for permission, slugs in getattr(grant, "_SLUG_GRANTS", ()):
             if slug in slugs:
                 permissions.discard(permission)
+    for index, (path, permission) in enumerate(_LATER_REVOCATIONS):
+        revocation = _load_module(path, f"_later_revocation_{index}")
+        if slug in revocation._SLUGS:
+            permissions.add(permission)
     return {_RENAMED_SINCE.get(p, p) for p in permissions}
 
 

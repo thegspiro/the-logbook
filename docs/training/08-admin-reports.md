@@ -706,6 +706,16 @@ and permissions, is on the **Role Management** screen.
 | **Officer roles**        | Quartermaster, EMS Supply Officer, Apparatus Officer, Facilities Manager, Safety Officer, Compliance Officer, Training Officer, Scheduling Officer, Membership Coordinator, Assistant Membership Coordinator, Communications Officer / PIO, Community Outreach Manager, Youth Firesetter Interventionist, Physicals Coordinator, Fundraising Chair, Historian, Meeting Hall Coordinator |
 | **Committees**           | Community Outreach Team, History Committee, Fundraising Committee, Membership Committee                                                                                                                                                                                                                                                                                                 |
 
+**Who can assign what** _(2026-12-23)_. You can only give a member a position
+whose every permission you hold yourself. As built in, the **Chief** and the
+**President** can assign every other office except three: **IT Manager** (full
+access), **Treasurer** (the department's money) and **Physicals Coordinator**
+(medical screenings). The President also cannot assign **Youth Firesetter
+Interventionist**. Ask the IT Manager to assign those. To make this possible
+both offices now also hold the History permissions, and the President sees
+sensitive facility details such as access codes. A rank is given in the
+member's **Rank** field, not as a position.
+
 ### Managing Permissions
 
 1. Select a position to see its permissions. Each permission shows its name
