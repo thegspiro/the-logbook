@@ -13,6 +13,7 @@ from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
+from loguru import logger
 from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -26,6 +27,7 @@ from app.core.database import database_manager, get_db
 from app.core.utils import ensure_found, handle_service_errors, safe_error_detail
 from app.models.user import (
     ACTIVE_ACCOUNT_STATUSES,
+    CURRENT_MEMBER_STATUSES,
     STATUS_FOLLOWS_MEMBERSHIP_REASON,
     Organization,
     User,
@@ -40,6 +42,9 @@ from app.services.admin_continuity_service import (
     assert_rank_change_retains_administrator,
     lock_administrator_continuity,
 )
+from app.services.event_service import EventService
+from app.services.history_member_sync import HistoryMemberSync
+from app.services.ip_security_service import ip_security_service
 from app.services.member_service_history_service import (
     MemberServiceHistoryService,
     effective_separation_at,
@@ -49,8 +54,11 @@ from app.services.member_shift_release_service import (
     release_future_shift_commitments,
     suspension_release_check,
 )
+from app.services.membership_tier_service import MembershipTierService
 from app.services.nfc_card_status_sync import sync_cards_with_member_status
+from app.services.rejoin_access_service import RemovedAccess, return_within_ceiling
 from app.services.suspension_policy import load_suspension_policy
+from app.utils.held_positions import holds_any_position
 from app.utils.membership import (
     LEGACY_MEMBERSHIP_TYPES,
     canonical_member_status,
@@ -205,6 +213,12 @@ class MemberStatusChangeRequest(RejoinServiceOptions):
     )
 
 
+PROPERTY_RETURN_LETTER_FAILED = (
+    "The status was changed, but the property return letter could not be "
+    "created or emailed. Contact the member about their department property."
+)
+
+
 class MemberStatusChangeResponse(BaseModel):
     """Response after a status change."""
 
@@ -214,6 +228,42 @@ class MemberStatusChangeResponse(BaseModel):
     property_return_report: dict[str, Any] | None = None
     document_id: str | None = None
     email_sent: bool | None = None
+    # The status change stands even when its paperwork could not be made.
+    property_return_error: str | None = None
+    #: A returning member's old rank and roles went beyond the officer's own
+    #: access, so they came back as a regular member without them.
+    access_removed: bool = False
+
+
+async def _limit_returning_access(
+    db: AsyncSession, member: User, officer: User
+) -> RemovedAccess | None:
+    try:
+        return await return_within_ceiling(db, member, officer)
+    except PermissionError as e:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail=safe_error_detail(e)
+        )
+
+
+async def _finish_removed_access(
+    db: AsyncSession, user_id: UUID, officer: User, removed: RemovedAccess
+) -> None:
+    """After the commit: settle meeting seats and record what was taken away."""
+    await EventService(db).settle_seats_after_position_changes()
+    await log_audit_event(
+        db=db,
+        event_type="member_access_removed_on_return",
+        event_category="user_management",
+        severity="warning",
+        event_data={
+            "target_user_id": str(user_id),
+            "rank_removed": removed.rank,
+            "roles_removed": removed.positions,
+        },
+        user_id=str(officer.id),
+        username=officer.username,
+    )
 
 
 async def _send_property_return_email(
@@ -230,8 +280,6 @@ async def _send_property_return_email(
     object. ``EmailService`` is constructed while the session is open so it
     caches the org SMTP config before the session closes. Never raises.
     """
-    from loguru import logger
-
     try:
         from app.services.email_service import EmailService
         from app.services.email_template_service import (
@@ -363,6 +411,14 @@ async def change_member_status(
     """
     Change a member's status.
 
+    A member who leaves (dropped or retired) gets a draft past-member record
+    in History, linked to their account, when that module is on; one who
+    returns has the new period of service added to it.
+
+    A member returning from dropped or retired whose old rank and roles go
+    beyond the caller's own access comes back without them, as a regular
+    member (`access_removed`).
+
     When the new status is `dropped_voluntary` or `dropped_involuntary`:
       1. A formal property-return report is generated listing all assigned items
       2. The report is saved to the Documents module (Reports folder)
@@ -375,10 +431,9 @@ async def change_member_status(
     try:
         new_status = UserStatus(request.new_status)
     except ValueError:
-        valid = [s.value for s in UserStatus]
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Invalid status '{request.new_status}'. Valid values: {valid}",
+            detail="That is not a member status. Choose one from the list.",
         )
 
     # Load the target member, locked. The status check and the service-stint
@@ -408,14 +463,16 @@ async def change_member_status(
     # A status change can take an account out of service (or put one back),
     # so it gets the same ceiling as deleting or resetting it: a member
     # manager may not change the status of someone holding permissions they
-    # lack.
-    await _enforce_account_reset_ceiling(
-        current_user,
-        member,
-        db,
-        action="member-status-change",
-        detail="You cannot change the status of a member with privileges beyond your own.",
-    )
+    # lack. A return is the exception: it goes ahead without the rank and
+    # positions that reach further (owner decision 2026-12-21), removed below.
+    if not is_separated(member.status) or is_separated(new_status):
+        await _enforce_account_reset_ceiling(
+            current_user,
+            member,
+            db,
+            action="member-status-change",
+            detail="You cannot change the status of a member with privileges beyond your own.",
+        )
 
     previous_status = (
         member.status.value
@@ -432,6 +489,15 @@ async def change_member_status(
 
     # Enforce the lifecycle state machine
     assert_transition_allowed(UserStatus(previous_status), new_status)
+
+    # Back into service on probation, if that is where their membership stands.
+    # A probationary member already in service is a different act: the officer
+    # is ending the probation, and that is honoured.
+    if (
+        new_status == UserStatus.ACTIVE
+        and UserStatus(previous_status) not in ACTIVE_ACCOUNT_STATUSES
+    ):
+        new_status = await MembershipTierService(db).status_on_return(member)
 
     # Every status outside ACTIVE_ACCOUNT_STATUSES fails the is_active check
     # that authentication requires, so this endpoint is the cheapest
@@ -461,6 +527,8 @@ async def change_member_status(
     service_credit = None
     today = await resolve_org_today(db, current_user.organization_id)
     separation_date = None
+    history_person_id = None
+    removed_access = None
     if not is_separated(previous) and is_separated(new_status):
         separation_date = request.separation_date or today
         if separation_date > today:
@@ -476,11 +544,15 @@ async def change_member_status(
                 str(current_user.id),
                 officer_dated=request.separation_date is not None,
             )
+            history_person_id = await HistoryMemberSync(db).member_left(
+                member, str(current_user.id)
+            )
         except ValueError as e:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(e)
             )
     elif is_separated(previous) and not is_separated(new_status):
+        removed_access = await _limit_returning_access(db, member, current_user)
         service_credit = request.service_credit or await history.get_rejoin_default(
             str(current_user.organization_id)
         )
@@ -492,6 +564,9 @@ async def change_member_status(
                 str(current_user.id),
                 previous_service_end=request.previous_service_end,
                 today=today,
+            )
+            await HistoryMemberSync(db).member_returned(
+                member, request.rejoin_date or today, str(current_user.id)
             )
         except ValueError as e:
             raise HTTPException(
@@ -514,8 +589,22 @@ async def change_member_status(
         performed_by_id=str(current_user.id),
         performed_by_username=current_user.username,
     )
+    closed_ip_exceptions = 0
+    if new_status not in CURRENT_MEMBER_STATUSES:
+        closed_ip_exceptions = (
+            await ip_security_service.close_exceptions_for_departed_member(
+                db,
+                user_id=str(member.id),
+                organization_id=str(current_user.organization_id),
+                performed_by=str(current_user.id),
+            )
+        )
     await db.commit()
+    if closed_ip_exceptions:
+        await ip_security_service.clear_exception_caches()
     await db.refresh(member)
+    if removed_access:
+        await _finish_removed_access(db, user_id, current_user, removed_access)
 
     # Audit log
     await log_audit_event(
@@ -535,6 +624,7 @@ async def change_member_status(
                 if separation_date
                 else {}
             ),
+            **({"history_person_id": history_person_id} if history_person_id else {}),
         },
         user_id=str(current_user.id),
         username=current_user.username,
@@ -575,6 +665,7 @@ async def change_member_status(
         user_id=str(user_id),
         previous_status=previous_status,
         new_status=new_status.value,
+        access_removed=removed_access is not None,
     )
 
     # --- Auto-generate property return report for drops ---
@@ -589,36 +680,47 @@ async def change_member_status(
         if separation_date is not None:
             dropped_at -= timedelta(days=(today - separation_date).days)
 
+        # Read now: the rollback below expires both rows.
+        organization_id = str(current_user.organization_id)
+        officer_id = str(current_user.id)
         prs = PropertyReturnService(db)
-        report_data, html_content = await prs.generate_report(
-            user_id=str(user_id),
-            organization_id=str(current_user.organization_id),
-            drop_type=new_status.value,
-            performed_by=str(current_user.id),
-            return_deadline_days=request.return_deadline_days,
-            custom_instructions=request.custom_instructions,
-            reason=request.reason,
-            effective_date=separation_date,
-        )
-
-        response.property_return_report = {
-            "member_name": report_data["member_name"],
-            "drop_type": report_data["drop_type_display"],
-            "item_count": report_data["item_count"],
-            "total_value": report_data["total_value"],
-            "return_deadline": report_data["return_deadline"],
-        }
-
-        # Save to documents
-        doc = await prs.save_as_document(
-            organization_id=str(current_user.organization_id),
-            member_name=member.full_name,
-            html_content=html_content,
-            created_by=str(current_user.id),
-            member_id=str(user_id),
-        )
-        if doc:
-            response.document_id = str(doc.id)
+        report_data = None
+        # The drop is already committed. An error here used to answer the whole
+        # request with a failure, so the officer was told a drop that had
+        # happened had not.
+        try:
+            report_data, html_content = await prs.generate_report(
+                user_id=str(user_id),
+                organization_id=organization_id,
+                drop_type=new_status.value,
+                performed_by=officer_id,
+                return_deadline_days=request.return_deadline_days,
+                custom_instructions=request.custom_instructions,
+                reason=request.reason,
+                effective_date=separation_date,
+            )
+            doc = await prs.save_as_document(
+                organization_id=organization_id,
+                member_name=member.full_name,
+                html_content=html_content,
+                created_by=officer_id,
+                member_id=str(user_id),
+            )
+        except Exception:
+            logger.exception("No property return letter for member {}", user_id)
+            await db.rollback()
+            report_data = None
+            response.property_return_error = PROPERTY_RETURN_LETTER_FAILED
+        else:
+            response.property_return_report = {
+                "member_name": report_data["member_name"],
+                "drop_type": report_data["drop_type_display"],
+                "item_count": report_data["item_count"],
+                "total_value": report_data["total_value"],
+                "return_deadline": report_data["return_deadline"],
+            }
+            if doc:
+                response.document_id = str(doc.id)
 
         # Auto-create departure clearance so items can be tracked and resolved
         try:
@@ -629,24 +731,24 @@ async def change_member_status(
             clearance_svc = DepartureClearanceService(db)
             _clearance, _cl_err = await clearance_svc.initiate_clearance(
                 user_id=str(user_id),
-                organization_id=str(current_user.organization_id),
-                initiated_by=str(current_user.id),
+                organization_id=organization_id,
+                initiated_by=officer_id,
                 departure_type=new_status.value,
                 return_deadline_days=request.return_deadline_days,
                 notes=f"Auto-created from status change to {new_status.value}",
                 counted_from=dropped_at,
             )
             if _cl_err:
-                from loguru import logger as _lg
-
-                _lg.warning(f"Could not auto-create departure clearance: {_cl_err}")
+                logger.warning(f"Could not auto-create departure clearance: {_cl_err}")
         except Exception as _e:
-            from loguru import logger as _lg
-
-            _lg.error(f"Failed to auto-create departure clearance: {_e}")
+            logger.error(f"Failed to auto-create departure clearance: {_e}")
 
         # Email the report to the member (with configurable CC and personal email)
-        if request.send_property_return_email and member.email:
+        if (
+            report_data is not None
+            and request.send_property_return_email
+            and member.email
+        ):
             org_result = await db.execute(
                 select(Organization).where(
                     Organization.id == current_user.organization_id
@@ -675,8 +777,7 @@ async def change_member_status(
                 )
                 cc_users = cc_users_result.scalars().all()
                 for u in cc_users:
-                    role_slugs = [r.slug for r in (u.roles or [])]
-                    if any(r in role_slugs for r in cc_role_names):
+                    if holds_any_position(u, cc_role_names):
                         if (
                             u.email
                             and u.email not in cc_emails
@@ -789,8 +890,11 @@ DROPPED_STATUSES = frozenset(
     {UserStatus.DROPPED_VOLUNTARY, UserStatus.DROPPED_INVOLUNTARY}
 )
 
-# Where an undone drop may put the member back. Suspended is left out on
-# purpose: undoing a drop must not launder an unresolved suspension.
+# Where an undone drop may put the member back. Suspended is left out: a
+# suspension is imposed by its own action, not restored by an undo. Leave stays
+# available whatever the member's status before the drop, a suspension
+# included, though a suspended member cannot be moved straight to leave (owner
+# decision ORU2-8, 2026-12-15).
 UNDO_DROP_RESTORE_STATUSES = frozenset(
     {
         UserStatus.ACTIVE,
@@ -860,6 +964,8 @@ async def _load_member(
         .where(User.id == str(user_id))
         .where(User.organization_id == organization_id)
         .where(User.deleted_at.is_(None))
+        # The privilege ceiling reads them.
+        .options(selectinload(User.positions))
     )
     if for_update:
         query = query.with_for_update().execution_options(populate_existing=True)
@@ -890,6 +996,7 @@ async def undo_member_drop(
     request: UndoDropRequest,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("members.manage")),
+    _stepup: User = Depends(require_stepup),
 ):
     """
     Undo a drop made by mistake (W15-3).
@@ -897,7 +1004,8 @@ async def undo_member_drop(
     Within a week of the drop's effective date, puts the member back in the status they should
     have (Active unless told otherwise) and reopens the service stint the drop
     closed, so their length of service runs on as if the drop had not
-    happened. Unlike a rejoin, no gap and no new stint are recorded. The
+    happened. Unlike a rejoin, no gap and no new stint are recorded. The History
+    record the drop started is removed, unless somebody has worked on it. The
     property return report and any departure clearance the drop created are
     left as they are, for the quartermaster to close.
 
@@ -919,6 +1027,15 @@ async def undo_member_drop(
     member = await _load_member(
         db, user_id, current_user.organization_id, for_update=True
     )
+    # Undoing a drop puts the member's grants back in service, so it carries
+    # the status route's ceiling (ORU2-5).
+    await _enforce_account_reset_ceiling(
+        current_user,
+        member,
+        db,
+        action="member-undo-drop",
+        detail="You cannot restore a member with privileges beyond your own.",
+    )
     availability = await _undo_drop_availability(db, member)
     if not availability.available:
         raise HTTPException(
@@ -926,8 +1043,12 @@ async def undo_member_drop(
         )
 
     dropped_as = UserStatus(member.status)
+    # First, while the closed stint still holds the date the drop wrote.
+    await HistoryMemberSync(db).drop_undone(member, str(current_user.id))
     await MemberServiceHistoryService(db).undo_separation(member, dropped_as)
 
+    if restore == UserStatus.ACTIVE:
+        restore = await MembershipTierService(db).status_on_return(member)
     member.status = restore
     member.status_changed_at = datetime.now(timezone.utc)
     member.status_change_reason = request.reason or "Drop undone"
@@ -1119,7 +1240,17 @@ async def archive_member(
         performed_by_id=str(current_user.id),
         performed_by_username=current_user.username,
     )
+    closed_ip_exceptions = (
+        await ip_security_service.close_exceptions_for_departed_member(
+            db,
+            user_id=str(member.id),
+            organization_id=str(current_user.organization_id),
+            performed_by=str(current_user.id),
+        )
+    )
     await db.commit()
+    if closed_ip_exceptions:
+        await ip_security_service.clear_exception_caches()
 
     # Audit log
     await log_audit_event(
@@ -1163,20 +1294,37 @@ async def reactivate_member(
     request: ReactivateMemberRequest,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("members.manage")),
+    _stepup: User = Depends(require_stepup),
 ):
     """
-    Reactivate an archived member, restoring them to ACTIVE status.
+    Reactivate an archived member, restoring them to ACTIVE status, or to
+    PROBATIONARY when they left while still on probation.
 
     Use this when a former member returns to the department and needs
     their account restored. The member's full profile history is
     preserved during archiving, so all prior data is still accessible.
 
+    Where their old rank and roles go beyond the caller's own access they
+    come back without them, as a regular member (`access_removed`).
+
     Requires `members.manage` permission.
     """
     from app.services.member_archive_service import reactivate_member as do_reactivate
 
+    member = await _load_member(
+        db, user_id, current_user.organization_id, for_update=True
+    )
+    # Removed in the same transaction the reactivation commits, under the row
+    # lock taken here. A member who turns out not to be archived is refused
+    # below, and nothing is saved.
+    removed_access = (
+        await _limit_returning_access(db, member, current_user)
+        if member.status == UserStatus.ARCHIVED
+        else None
+    )
+
     async with handle_service_errors("Failed to reactivate member"):
-        result = await do_reactivate(
+        outcome = await do_reactivate(
             db=db,
             user_id=str(user_id),
             organization_id=str(current_user.organization_id),
@@ -1187,7 +1335,9 @@ async def reactivate_member(
             previous_service_end=request.previous_service_end,
         )
 
-    return result
+    if removed_access:
+        await _finish_removed_access(db, user_id, current_user, removed_access)
+    return {**outcome, "access_removed": removed_access is not None}
 
 
 @router.get("/archived")
@@ -1442,9 +1592,8 @@ async def change_membership_type(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=(
-                f"Invalid membership tier '{request.membership_type}'. "
-                f"Valid tiers: {valid_tier_ids}, "
-                f"or a membership class: {sorted(LEGACY_MEMBERSHIP_TYPES)}"
+                "That membership tier is not on the department's list. It may "
+                "have been removed; reload the page and choose another."
             ),
         )
 
@@ -1452,7 +1601,7 @@ async def change_membership_type(
     if previous_type == request.membership_type:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Member is already at tier '{request.membership_type}'",
+            detail="The member is already at that membership tier.",
         )
 
     now = datetime.now(timezone.utc)
@@ -1491,8 +1640,6 @@ async def change_membership_type(
     # moved. The flush listener finds nothing left to do. The standing is
     # passed explicitly because the ladder column is filled at flush, so the
     # stored one is still the rung the member is leaving.
-    from app.services.membership_tier_service import MembershipTierService
-
     status_change = sync_account_status_with_membership(
         member,
         now=now,
@@ -1573,8 +1720,6 @@ async def advance_membership_tiers(
 
     Requires `members.manage` permission.
     """
-    from app.services.membership_tier_service import MembershipTierService
-
     service = MembershipTierService(db)
     result = await service.advance_all(
         organization_id=str(current_user.organization_id),

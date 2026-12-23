@@ -144,6 +144,7 @@ GET    /event-mappings                     # Event type -> category mappings
 POST   /event-mappings                     # M
 PATCH  /event-mappings/{mapping_id}        # M
 DELETE /event-mappings/{mapping_id}        # M
+GET    /settings                           # M  Review rules (changed through PATCH /organization/settings, settings.manage)
 POST   /seed-defaults                      # M  Seed the default categories
 ```
 
@@ -187,22 +188,24 @@ POST   /seed-defaults                      # M  Seed the default categories
 
 ### AdminHoursEntry
 
-| Field              | Type     | Description                                                           |
-| ------------------ | -------- | --------------------------------------------------------------------- |
-| `id`               | UUID     | Primary key                                                           |
-| `organization_id`  | UUID     | FK to organizations                                                   |
-| `user_id`          | UUID     | FK to users (member who worked)                                       |
-| `category_id`      | UUID     | FK to admin_hours_categories                                          |
-| `clock_in_at`      | DateTime | Start time (UTC)                                                      |
-| `clock_out_at`     | DateTime | End time (UTC; null while active)                                     |
-| `duration_minutes` | Integer  | Computed duration                                                     |
-| `description`      | Text     | Optional, from the member                                             |
-| `entry_method`     | Enum     | `qr_scan`, `nfc_station`, `manual`, `event_attendance`                |
-| `source_event_id`  | UUID     | The event an `event_attendance` entry came from                       |
-| `status`           | Enum     | `active`, `pending`, `approved`, `rejected`, `withdrawn` (2026-09-27) |
-| `approved_by`      | UUID     | FK to users — who approved or rejected                                |
-| `approved_at`      | DateTime | When                                                                  |
-| `rejection_reason` | Text     | Required on a rejection; cleared when the member resubmits            |
+| Field                    | Type     | Description                                                                      |
+| ------------------------ | -------- | -------------------------------------------------------------------------------- |
+| `id`                     | UUID     | Primary key                                                                      |
+| `organization_id`        | UUID     | FK to organizations                                                              |
+| `user_id`                | UUID     | FK to users (member who worked)                                                  |
+| `category_id`            | UUID     | FK to admin_hours_categories                                                     |
+| `clock_in_at`            | DateTime | Start time (UTC)                                                                 |
+| `clock_out_at`           | DateTime | End time (UTC; null while active)                                                |
+| `duration_minutes`       | Integer  | Computed duration                                                                |
+| `description`            | Text     | Optional, from the member                                                        |
+| `entry_method`           | Enum     | `qr_scan`, `nfc_station`, `manual`, `event_attendance`, `import`, `crr_activity` |
+| `source_event_id`        | UUID     | The event an `event_attendance` entry came from                                  |
+| `source_rsvp_id`         | UUID     | The RSVP behind an `event_attendance` entry                                      |
+| `source_crr_activity_id` | UUID     | The community risk reduction activity a `crr_activity` entry was credited from   |
+| `status`                 | Enum     | `active`, `pending`, `approved`, `rejected`, `withdrawn` (2026-09-27)            |
+| `approved_by`            | UUID     | FK to users — who approved or rejected                                           |
+| `approved_at`            | DateTime | When                                                                             |
+| `rejection_reason`       | Text     | Required on a rejection; cleared when the member resubmits                       |
 
 > **Corrected 2026-10-04.** These tables previously listed `auto_approve`,
 > `approval_threshold_minutes`, `clock_in`, `clock_out`, `entry_type`, `notes`,
@@ -222,21 +225,25 @@ frontend/src/modules/admin-hours/
 ├── types/                      # TypeScript types
 ├── services/                   # API service (axios)
 ├── store/                      # Zustand store + tests
-│   └── adminHoursStore.test.ts # 661-line test suite
+├── utils/                      # Entry method and status labels, times, durations
 ├── pages/
 │   ├── AdminHoursPage.tsx      # Personal hours view
-│   ├── AdminHoursManagePage.tsx # Admin management (thin orchestrator)
+│   ├── AdminHoursManagePage.tsx # Admin management (tabs)
 │   ├── AdminHoursQRCodePage.tsx # QR code generation
 │   └── AdminHoursClockInPage.tsx # QR scan landing page
-└── components/                 # Focused sub-components (decomposed 2026-03-02)
+└── components/                 # Tabs and shared form pieces
     ├── ActiveSessionsTab.tsx   # Active clock-in sessions
     ├── AllEntriesTab.tsx       # All entries with filters
     ├── CategoriesTab.tsx       # Category management
     ├── PendingReviewTab.tsx    # Approval queue
-    └── SummaryTab.tsx          # Summary dashboard
+    ├── ReviewRulesTab.tsx      # Who reviews, and the review rules
+    ├── SummaryTab.tsx          # Summary dashboard
+    ├── CategoryForm.tsx        # Create / edit a category
+    ├── MyEntryEditForm.tsx     # A member correcting their own entry
+    └── QuickDurationButtons.tsx
 ```
 
-The `AdminHoursManagePage` was decomposed from a 1,000+ line monolith into 5 focused tab components for better maintainability.
+`AdminHoursManagePage` renders one of the six `*Tab` components at a time.
 
 ---
 
@@ -532,8 +539,10 @@ category is the crew's only".
 
 App-review B15 pass 6. Four open decisions from the same pass are in
 `docs/KNOWN_LIMITATIONS.md` → "Admin Hours — Decisions From App Review B15
-Pass 6": a member can still edit an auto-closed or force-closed entry and
-remove its note; a category with no session limit and no approval approves a
+Pass 6": a member could edit an auto-closed or force-closed entry and
+remove its note (fixed 2026-12-22: `system_note` is a column of its own, and a
+member's time edit on an entry not typed by hand sets
+`times_changed_by_member`); a category with no session limit and no approval approves a
 session of any length; bulk approval skips the approver's own entries without
 saying so (fixed 2026-12-06, #4998); and a retired category cannot be reactivated from the screen.
 

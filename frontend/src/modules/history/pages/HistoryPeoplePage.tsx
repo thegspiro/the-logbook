@@ -223,12 +223,15 @@ export const HistoryPeoplePage: React.FC = () => {
                 </span>
               )}
               {canSeeDrafts && <PublicationBadge level={person.publication_level} />}
+              {person.added_on_departure && (
+                <span className="text-theme-text-secondary text-sm">Added when they left</span>
+              )}
             </li>
           ))}
         </ul>
       )}
 
-      {total > PAGE_SIZE && (
+      {(total > PAGE_SIZE || page > 1) && (
         <div className="mt-4">
           <Pagination currentPage={page} totalItems={total} pageSize={PAGE_SIZE} onPageChange={setPage} />
         </div>

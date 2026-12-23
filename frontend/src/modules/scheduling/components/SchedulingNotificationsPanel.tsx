@@ -395,7 +395,7 @@ export const SchedulingNotificationsPanel: React.FC = () => {
           {savingDecline && <Loader2 className="text-theme-text-muted h-3 w-3 animate-spin" />}
         </div>
         <p className="text-theme-text-muted mb-3 text-xs">
-          Alert specific roles when a member declines or drops a shift assignment.
+          Alert specific roles when a member declines or drops a shift, or when approved time off empties their seat.
         </p>
 
         {loadingDecline ? (

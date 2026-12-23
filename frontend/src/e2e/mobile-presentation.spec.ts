@@ -192,7 +192,25 @@ test.describe('mobile presentation', () => {
           wrongPage.push(`${route.path}: expected text "${route.expectText}" is not on the page`);
         }
 
-        const measure = async (): Promise<Measurement> => ({
+        // An error notice grows in from 60% of its size, so its 44px close
+        // button measures 26px while it does. Animations with no end, such as
+        // skeletons and spinners, are not waited for.
+        const settled = () =>
+          page
+            .waitForFunction(
+              () =>
+                !document
+                  .getAnimations()
+                  .some((a) => a.playState === 'running' && a.effect?.getComputedTiming().iterations !== Infinity),
+              undefined,
+              { timeout: 3_000 }
+            )
+            .catch(() => {});
+        const measure = async (): Promise<Measurement> => {
+          await settled();
+          return measureOnce();
+        };
+        const measureOnce = async (): Promise<Measurement> => ({
           ...(await measureGeometry()),
           spilledText: await page.evaluate(findSpilledText),
         });

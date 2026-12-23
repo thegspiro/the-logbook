@@ -42,10 +42,13 @@ requests, templates, analytics, and the public outreach request pipeline.
   [Recruitment Events and Prospect Provenance](#recruitment-events-and-prospect-provenance)
 - **Booking prevention** — the server refuses an event that double-books a
   location
-- **Restricted events** _(2026-12-20, #5478)_ — an event can be limited to
-  an audience of positions and named members; everyone else cannot see it,
-  and it never reaches a public or outside reader. API only for now. See
-  [Restricted Events](#restricted-events)
+- **Restricted events** _(2026-12-20, #5478; on the form since 2026-12-22,
+  #5524)_ — an event can be limited to an audience of positions and named
+  members; everyone else cannot see it, and it never reaches a public or
+  outside reader. See [Restricted Events](#restricted-events)
+- **Virtual and hybrid events** _(2026-12-22, #5524)_ — **How members attend**
+  on the event form takes a meeting link, shown as **Join the meeting** on the
+  event page. See [Attendance mode](#attendance-mode)
 - **Event attachments** — the event page's **Attachments** card (on
   **Overview**; one line reading "None yet" with **Attach file** until the
   first file, _2026-11-27_) uploads
@@ -82,8 +85,10 @@ requests, templates, analytics, and the public outreach request pipeline.
   check; the audit row records who reopened it. See
   [Training managers on Training events](#training-managers-on-training-events)
   See [Attendance Finalization and the Lock](#attendance-finalization-and-the-lock)
-- **Past events** — every member can switch the Events list to past events;
-  managers also get a **Past Events** tab in the Events admin hub
+- **Past events** — every member can switch the Events list to past events,
+  newest first and 100 at a time with **Load older events** (`newest_first`,
+  `skip` and `limit` on `GET /events`) _(2026-12-22)_; managers also get a
+  **Past Events** tab in the Events admin hub, paged the same way
 - **Attendee management** — add/remove attendees, bulk add, edit times and
   check members in directly from the event detail page
 - **Training integration** — events can generate training sessions for
@@ -171,11 +176,35 @@ default.
 ## Restricted Events
 
 _(2026-12-20, #5478; owner decisions of 2026-12-19)_ An event with
-`is_restricted` is seen only by its audience. **The event form has no control
-for it yet**: it is set through `POST /events`, `POST /events/recurring` and
-`PATCH /events/{id}`. Events made on the form are
-unrestricted, and every event that existed before migration `b44fd2e5aeb9` is
-unrestricted and in person.
+`is_restricted` is seen only by its audience. Events start unrestricted, and
+every event that existed before migration `b44fd2e5aeb9` is unrestricted and in
+person.
+
+**On the form** _(2026-12-22, #5524)_. **Who Can See It**
+(`event-form/sections/AudienceSection.tsx`) is on the single-page event form and
+at the end of the training-event form's **Event Details** step. **Only invited
+members** opens **Limit to these positions**, **Also invite** and **Leave
+out**. Only an `events.manage` holder gets the controls; any other editor (a
+training manager on a training event) sees a read-only note, and their save
+leaves out `is_restricted` and the lists. Positions come from
+`GET /events/settings/position-options` and members from `GET /users`, both
+loaded only once the box is ticked. A restricted event offers no
+**Volunteer Sign-Up** section. Unticking the box on an edit sends three empty
+lists, so an old audience does not come back.
+
+**This and all future events** (`utils/eventSeriesChanges.ts`) sends only what
+changed, so a later date's own invitations survive a list left unchanged. The
+two exceptions send every field in the group: opening a series up sends all
+three lists, and making it virtual sends the room clears.
+
+The position picker, here and on the template form, leaves out the seeded rank
+mirrors (`mirrors_rank` on each option, #5537): a member carries the rank, not
+the mirrored position, and the audience matches positions held. One already
+saved stays listed (`useAudienceChoices`). When a restricted series is edited,
+the scope choice says which lists replace later dates' own.
+
+**Not built yet:** the calendar draws no marker or busy block for a restricted
+event.
 
 **Who sees it** (`app/core/event_audience.py`, in this order):
 
@@ -254,16 +283,57 @@ with who is reading.
   requests or attached files. Deleting it would make them visible to the whole
   department. Cancel the meeting instead, or remove those first."
 
+- _(2026-12-21, #5513)_ Restricting an event with an applicant linked to it:
+  "Prospective members are linked to this event, so it cannot be made private:
+  their records name it for every applicant reviewer." Guest check-in at a
+  restricted event opens no applicant record.
+- _(2026-12-21)_ A **Going** answer from a member outside the audience, an
+  `events.manage` holder included: "Only the members this private meeting is
+  for can say they are coming. Add yourself to its audience first."
+- _(2026-12-21)_ A change (not a restatement) of the restriction or lists by an
+  editor without `events.manage`: "Only an events manager can change who a
+  private meeting is for."
+- _(2026-12-21)_ A **This and all future events** edit reaching a date the
+  editor cannot see: "This series includes dates you cannot see, so it can only
+  be edited by an event manager." Before, those dates were silently skipped.
+- _(2026-12-21)_ Moving, canceling, shifting or canceling a cohort whose change
+  would reach a restricted class the caller cannot see: "This includes a private
+  meeting you cannot see, so only an events manager can change it." A
+  restricted class takes no make-up session: "A class held as a private meeting
+  has no make-up session; credit it instead."
+
+**Seats** _(2026-12-21, #5513)_. Only the audience holds seats
+(`rsvp_holds_seat` in `app/core/event_audience.py`): the capacity shown, RSVP
+admission and waitlist promotion all count through it. An audience edit, an
+organizer transfer or a position change frees the seat of a member who leaves
+and admits the next in line. A member who comes back keeps their old **Going**
+seat if it fits, and otherwise joins the back of the waitlist. Checked-in
+members stay **Going**, and nothing moves on an event that has ended, been
+canceled or been finalized.
+
+**Also hidden from outsiders** _(2026-12-21)_: check-in analytics and their
+export. A member's own admin-hours list shows "Private meeting" once they leave
+the audience. Minutes tied to two restricted events reach only members of both
+audiences.
+
 **Series.** A new series gives every occurrence the lists sent. A rolling
 extension and a duplicate copy the restriction and the positions only; named
 additions and removals belong to the date they were saved on.
 
-**Attendance mode.** `attendance_mode` is `in_person` (default), `virtual` or
+### Attendance mode
+
+`attendance_mode` is `in_person` (default), `virtual` or
 `hybrid`. A virtual event with a room is refused: "A virtual meeting does not
 book a room. Choose hybrid to use both." `virtual_meeting_url` must be
 `https://` with a host ("The virtual meeting link must be an https://
-address"), max 500 characters; an in-person event drops it. Both are API only
-for now.
+address"), max 500 characters; an in-person event drops it.
+
+_(2026-12-22, #5524)_ **How members attend** in the form's **Location** section
+offers **In person**, **Virtual** and **Both** (`hybrid`), to every editor.
+**Virtual** hides the room and directions, and the save clears them. The form
+checks the link first: "Enter the meeting link as a full https:// address." The
+event page shows **Join the meeting** for a virtual or hybrid event with an
+`https://` link.
 
 ---
 
@@ -297,10 +367,13 @@ controls are labeled **Series end date**, **Date to skip**, **Start time** and
   and `RecurringTrainingSessionCreate`). Before, an ordinal of 0 or 6 made a
   single event and a mis-formatted skip date skipped nothing. The forms only
   ever sent valid values.
-- **The start date is always the first occurrence**, even when the pattern
-  does not fall on it; the pattern applies from the second. "Monthly, 2nd
-  Tuesday" started on a Wednesday creates that Wednesday first. Owner decision
-  pending (EV2-74 in `docs/KNOWN_LIMITATIONS.md`).
+- **The first occurrence is the first date that fits the pattern**, on or after
+  the chosen start _(2026-12-22, EV2-74)_. "Monthly, 2nd Tuesday" started on a
+  Wednesday creates the next 2nd Tuesday first; the Wednesday is not created.
+  A rolling extension keeps the pattern it already has.
+- **An event is at most 30 days long** _(2026-12-22, EV2-96)_:
+  `check_event_length` refuses a longer one on create, edit, series, postpone
+  and CSV import.
 - **Rolling series** (`rolling_recurrence`) keep a 12-month horizon: a daily
   scheduled task (`rolling_recurrence_extend`) generates further occurrences
   as the horizon approaches. Each new occurrence copies the **latest**
@@ -602,7 +675,7 @@ all read `getEventUrgency`, so they agree.
   member's pending request for that event as their own withdrawal
   (`EventService._withdraw_excuse_requests`, after the RSVP commits; a
   failure is logged and never undoes the RSVP); an approved request is left
-  alone. The form warns first: "Your request to be excused from this session
+  alone. A Maybe leaves the request pending too. On Going the form warns first: "Your request to be excused from this session
   will be withdrawn when you save." The list card's **Not Going** and the
   dashboard's **Can't** route through the same form (`useDeclineWithWaiver` →
   lazily loaded `DeclineWithWaiverFlow`); on any other event, or when
@@ -614,7 +687,7 @@ all read `getEventUrgency`, so they agree.
   an approved leave of absence" (`declineNoteDefault`, also used for a
   meeting refused with `on_leave`), **Ask to be excused** starts unticked,
   and no decline reminder is sent. A member left on Not going without a request is reminded once,
-  24 hours before the request deadline, by the 15-minute
+  and again if the event moves (MM7-10, 2026-12-22), 24 hours before the request deadline, by the 15-minute
   `attendance_waiver_decline_reminders` task — see
   `backend/app/docs/TRAINING_WAIVERS.md`, "Reminder after a decline".
 - **Declining a whole series** _(2026-12-05, #4973)_. With **Apply to all
@@ -634,8 +707,8 @@ all read `getEventUrgency`, so they agree.
   deadline, so the RSVP deadline does not end the chance to ask.
 - **On leave** _(2026-12-01, #4858)_. A member on an active leave of absence
   for the day of a training session or business meeting (or, for a session,
-  an active training waiver that is blanket or names a requirement the
-  session counts toward) sees an **On leave** badge instead of the RSVP
+  an active training waiver that is blanket or names every requirement the
+  session counts toward for them, _2026-12-22_) sees an **On leave** badge instead of the RSVP
   prompt: on the list card with a **Respond anyway** link, on the Dashboard
   timeline in place of **Going** / **Can't**, and on the event page beside a
   plain **Respond** button with no countdown. The event is never urgent or
@@ -644,7 +717,8 @@ all read `getEventUrgency`, so they agree.
   _(2026-12-02)_, but never **Missed**. **Remind Non-respondents** and a **Not
   responded** notification always leave them out. **All active members** and
   **Remind All Members** leave them out unless they answered **Going** or
-  **Maybe** _(2026-12-02; before, even then)_; the `going` audience reminds
+  **Maybe** _(2026-12-02; before, even then)_. Both also leave out anyone who
+  answered **Not Going** _(2026-12-22)_; the `going` audience reminds
   them as anyone else.
 - **`requires_rsvp` means "a response is expected", not "responses are
   permitted".** It drives the Required badge, the deadline and the
@@ -700,7 +774,11 @@ nobody new.
 - When seats open, waitlisted members are promoted in queue order; releasing
   several seats promotes several members. Removing an attendee does the same
   _(2026-11-27)_: removing a party of four used to promote one member.
-  Managers can promote manually (`POST /events/{id}/promote-waitlist`).
+  Managers can promote manually (`POST /events/{id}/promote-waitlist`); a
+  draft refuses it _(2026-12-22)_.
+- **A party with guests is passed over once the event stops taking guests**
+  _(2026-12-22, EV2-80)_. Promotion used to admit it. The member keeps their
+  place, and the event page tells them to remove their guests to move up.
 - A quick **Going** from a list card sends no `guest_count`, so the stored
   count is kept _(2026-11-27)_; it used to send 0 and release the member's
   guests' seats.
@@ -729,16 +807,23 @@ nobody new.
   #5317, EV2-90)_. `manager_add_attendee` (add-attendee and bulk add) now
   puts a member moved to the waitlist at the back of the queue, drops guests
   from a Not going or Maybe answer, and fills seats a Going member gave up,
-  passing over anyone the same request moved to the waitlist; bulk add fills
-  once after every row and ignores a member listed twice. The app sends only
-  `going` on both routes, so this is reachable by API only.
+  passing over anyone the same request moved to the waitlist. Since
+  2026-12-22 bulk add changes no existing answer, so only **Add attendee** can
+  do this, and the app sends only `going` there: it is reachable by API only.
 - **Being checked in makes the answer Going** _(2026-12-15, #5302, EV2-83)_.
   `check_in_attendee`, `self_check_in`, `manager_add_attendee` with
   `checked_in` and an override that sets a check-in time call
-  `_mark_present`, so a Maybe, Not going or waitlisted member who came is
+  `mark_present`, so a Maybe, Not going or waitlisted member who came is
   counted in the checked-in count and the attendance rate's denominator. A
-  waitlisted member checked in becomes Going even on a full event; the
-  owner's questions on that are open under EV2-83.
+  waitlisted member checked in becomes Going even on a full event.
+- **A check-in at a full event takes no seat** _(2026-12-22, EV2-83, migration
+  `f3a8d15c7e42`)_. `mark_present` runs under the event's row lock and sets
+  `event_rsvps.present_without_seat` when the member does not fit, dropping
+  their guests; `rsvp_seats` counts such a row as zero. The answer and guest
+  count it replaced are kept in `answer_before_check_in` and
+  `guests_before_check_in`, which `postpone_event` restores before it runs
+  `admit_from_waitlist`. Members checked in before the migration keep their
+  seats.
 
 ### Who's going
 
@@ -806,8 +891,9 @@ carries what the event's phase calls for, and **More** holds the rest:
   attendance is finalized). The old **Send Reminders** dropdown is gone.
 - A member, and an organizer or training manager without `events.manage`, has
   no More menu: **Add to Calendar**, and for the organizer pair **View QR
-  Code** and **Check In**, stay beside the title. A cancelled event has no
-  header actions.
+  Code** and **Check In**, stay beside the title. A cancelled event offers a
+  manager **Duplicate Event** and **Delete Event** only (no delete once
+  attendance is finalized) _(2026-12-22, EV2-14)_.
 
 **The summary strip and the tabs** _(2026-11-27)_. The sidebar's
 **Statistics** and **Event Information** cards are replaced by one summary
@@ -848,12 +934,14 @@ event, ignoring withdrawn and voided ones); the reason is never sent to the
 roster. The roster supports:
 
 - **Add attendee** (`POST /events/{id}/add-attendee`) and **bulk add**
-  (`POST /events/{id}/bulk-add-attendees`). When an add overwrites an existing
+  (`POST /events/{id}/bulk-add-attendees`). Bulk add leaves a member who has
+  already answered as they are and counts them in `skipped_count`
+  _(2026-12-22, EV2-11)_. When **Add attendee** overwrites an existing
   RSVP, the audit log records `event_attendee_overwritten` (severity
   `warning`); a normal add logs `event_attendee_added` (`info`).
-  _(2026-12-01, #4845)_ After check-in closes, **Add a member** adds the
-  member and then sets their times; when only the times are refused, the
-  error is shown and the list is refreshed so the member appears as Going.
+  _(2026-12-22, EV2-83)_ After check-in closes, **Add a member** adds the
+  member and sets their times in one write (`add_member` on the override), so
+  refused times add nobody and the member's earlier answer is kept.
 - **Check In**, **Edit Times** (manager override,
   `PATCH /events/{id}/rsvps/{user_id}/override`) and **Remove**
   (`DELETE /events/{id}/rsvps/{user_id}`).
@@ -950,7 +1038,9 @@ calculates durations for members who never checked out.
   `organizationTimezone` for local display of the window.
 - `POST /events/{id}/self-check-in` performs the member's own check-in (and
   check-out when required). The success screen reads "You're Checked In" (or
-  "You're Checked Out"), and shows a **Training Record** notice only when
+  "You're Checked Out"). After the event's end the page drops the check-out
+  button (`QRCheckInData.has_ended`) and the API refuses a check-out: the
+  attendance counts to the end _(2026-12-22, EV2-9)_. It shows a **Training Record** notice only when
   `QRCheckInData.records_training` is true — computed with the same test the
   training-record writer uses.
 
@@ -964,7 +1054,8 @@ scheduled start it was.
   column does not replace it; it saves the event's manager from comparing
   timestamps by eye.
 - **An early check-in is never credited as attendance.** Attendance credit
-  runs from the scheduled start. (A manager's override, by contrast, is taken
+  runs from the actual start when one is recorded, else the scheduled start
+  _(2026-12-22, EV2-84)_. (A manager's override, by contrast, is taken
   verbatim — see [Edit Times](#edit-times).)
 
 ### Manager check-in and monitoring
@@ -982,8 +1073,9 @@ scheduled start it was.
   (`GET /events/{id}/eligible-members`) and checks them in
   (`POST /events/{id}/check-in`); its buttons are named "Check in {name}", and
   it offers bulk add.
-- **An officer check-in after the scheduled start is stored at the scheduled
-  start** _(2026-11-17, #4395)_: the officer is vouching for attendance, so a
+- **An officer check-in after the start is stored at the event's start**
+  _(2026-11-17, #4395)_, the actual one when recorded _(2026-12-22)_; recording
+  a different start later moves it: the officer is vouching for attendance, so a
   member is not docked the minutes it took to reach their name. It is written
   as `checked_in_at`, not `override_check_in_at`, so the row is not marked
   "(times edited)". Self check-ins (QR, ID card, the member's own button) still
@@ -1010,10 +1102,8 @@ scheduled start it was.
   attendance.
 - **Record Times** (`POST /events/{id}/record-times`) records actual start and
   end times; recording the actual end triggers duration finalization. The
-  dialog pre-fills the scheduled end even on an event still running, so an
-  officer correcting only the start must clear it (EV2-13 in
-  `docs/KNOWN_LIMITATIONS.md`; the owner decided on 2026-12-16 to pre-fill
-  the end only once the event is over or has a recorded end, not yet built).
+  dialog pre-fills the end only once the event is over or has a recorded end
+  _(2026-12-22, EV2-13)_, so correcting a late start does not close check-in.
   _(2026-12-15, #5303)_ An actual start or end in the future is refused
   ("Actual times cannot be in the future"), and so is an actual end at or
   before the scheduled start when no actual start is recorded or sent
@@ -1438,9 +1528,15 @@ zero minutes, and clearing the check-in override beneath a stored check-out
 could reach the same state. When a request sets the check-out or clears the
 check-in and a check-out override would stand with no check-in override, the
 check-out is now compared with `_credited_tap_check_in_time` (the tap clamped
-forward to the scheduled start — the crediting rule, split out of
+forward to the event's start — the crediting rule, split out of
 `_credited_check_in_time`) and refused with 400 "Check-out must be after
 check-in" before anything is written.
+
+**Times that do not match the event** _(2026-12-22, EV2-98)_. Times off the
+event's day in the department's timezone, or longer than the event ran, answer
+409 with `{"warning_type": "correction_outside_event", "message": "…"}`. Repeat
+with `confirm_outside_event: true` to save. Approving an attendance request
+follows the same rule (`services/attendance_correction.py`).
 
 ---
 
@@ -1452,7 +1548,7 @@ check-in" before anything is written.
 A member with no check-in can ask to be marked present after the event. Stored
 in `event_attendance_petitions`, unique on `(event_id, user_id)` — one request
 per member per event, a double tap included. Responses are excluded from the
-client API cache (`/attendance-petitions` in `UNCACHEABLE_PREFIXES`).
+client API cache (`/attendance-petitions` in `UNCACHEABLE_SUBSTRINGS`).
 
 - **Eligibility is the server's** (`GET /events/{id}/attendance-petitions/mine`
   returns `can_request` and `unavailable_reason`):
@@ -1559,11 +1655,11 @@ Event and template forms persist the reminder schedule (`reminder_schedule`,
 multi-tier, e.g. 24 hours and 1 hour before) and the audience
 (`reminder_target`) separately:
 
-| `reminder_target` | Audience                                                                                                                                                             |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `going`           | Active members who RSVP'd Going or Maybe                                                                                                                             |
-| `all`             | All active members in the organization, less those on leave for a training session or business meeting who have not answered Going or Maybe (2026-12-01, 2026-12-02) |
-| `none`            | No reminders                                                                                                                                                         |
+| `reminder_target` | Audience                                                                                                                                                                                                           |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `going`           | Active members who RSVP'd Going or Maybe                                                                                                                                                                           |
+| `all`             | All active members in the organization, less those who answered Not Going (2026-12-22) and those on leave for a training session or business meeting who have not answered Going or Maybe (2026-12-01, 2026-12-02) |
+| `none`            | No reminders                                                                                                                                                                                                       |
 
 Optional events default to `going`; mandatory events default to `all` until an
 organizer makes an explicit choice. Email follows each recipient's
@@ -1730,6 +1826,15 @@ modal (`EventTemplateForm`), active toggle and delete confirmation.
   member is cleared, and a category, program, phase or requirement no longer
   active is dropped (`reconcileTemplateLinks`, against
   `useTrainingLinkageData`'s lists), each with a note on Training Info.
+- **A template carries a restricted or online meeting** _(2026-12-22, #5537)_:
+  `is_restricted`, `audience_position_ids`, `attendance_mode` and
+  `virtual_meeting_url` on `event_templates` (migration `4e54a410f5a1`; existing
+  templates stay open and in person). Positions only: members added or left out
+  belong to one date. `EventService._settle_template_audience` holds a template
+  to the event rules: positions in the department, no signup sheet when
+  restricted, no room when virtual, no link when in person. A deleted position is
+  left out when the template is read. The department template export blanks the
+  meeting link and the positions, so set both again after an import.
 - **An outreach template carries the volunteer signup sheet** _(owner request
   2026-12-11)_ in `event_templates.staffing_roles`, the same
   `[{role, count, essential}]` list an event keeps, checked against the
@@ -1819,10 +1924,22 @@ Administration → Community Outreach → Apparatus Events**
   waiting once a night starts or is cancelled. A request made after the night starts is
   refused (400, 2026-11-30). Editing or removing a night's crew re-reads its
   seats under the event lock, so a seat claimed meanwhile is not deleted.
-  A night whose apparatus was archived later can still be edited. Not
-  enforced yet: overlapping nights for one member, crew seats against the
-  RSVP count, and leaving a seat after the night (AP2-22 to AP2-25 in
-  `KNOWN_LIMITATIONS.md`).
+  A night whose apparatus was archived later can still be edited.
+  Since 2026-12-22 (AP2-22 to AP2-25):
+  - A seated member's RSVP is a volunteer RSVP (`is_volunteer`), so crew take
+    no attendee place. An attendee who joins the crew frees theirs, and the
+    waitlist moves up.
+  - A seat given up or cleared before the night is offered by email to the
+    event's waitlisted members who may sign up (Event waitlist emails). They
+    keep their place in line.
+  - A member cannot take a seat on two nights at the same time. A coordinator
+    assigning or approving gets 409 `seat_overlap` and can send it again with
+    `override_overlap`.
+  - The event page shows **You're on the crew: _seat_ on _unit_** in place of
+    the RSVP button, and an answer other than Going is refused while the
+    member holds the seat.
+  - Members take and give up seats until the night starts. After that only a
+    coordinator changes the crew.
 - **Message crew** on the crew card (`POST /apparatus-events/events/{id}/crew-message`,
   `apparatus_events.manage`) emails and bells the members seated on that
   night only, as a required Department messages email, never a text. Each send
@@ -1891,6 +2008,9 @@ opt-out applies. `GET /member-audience/options` and `POST
   cards (total events, RSVPs, check-ins, attendance rate, average check-in
   time), event type distribution chart, monthly trends chart and a top events
   table, with date range filtering (`GET /events/analytics/summary`).
+  _(2026-12-22, EV2-86)_ The check-in rate pools every check-in over every Going
+  answer across events that have ended (`pooled_check_in_rate`), and the average
+  check-in time leaves out times an officer entered.
   _(2026-12-18, #5423)_ `start_date` / `end_date` are calendar dates, read as
   whole days in the department's reporting time zone with an exclusive
   next-midnight end, as the reports do; the page used to send UTC instants,
@@ -2125,7 +2245,7 @@ event type is not on it.
   arrive** line. The starter templates carry 15 to 60 minutes. A signup-sheet
   volunteer is credited from the arrival time (`credited_from`, used by
   `EventService._credited_check_in_time` and `outreach_sheet_credit._mirror`);
-  any other early check-in is still clamped to the scheduled start.
+  any other early check-in is still clamped to the event's start.
   On an event with a setup time the sheet reminds every volunteer
   (`_reminded_by_event` returns no one), since only its reminder gives the
   arrival time. The field is not offered while creating a recurring series;
@@ -2414,16 +2534,17 @@ behind pace. The outreach figures count exactly what Outreach Impact counts.
 `SettingsLayout`: a section sidebar with descriptions on desktop and a
 scrollable tab strip on phones. A deep-linked Settings tab scrolls into view.
 
-| Section          | Holds                                                                                                                                                                                                            |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Visibility       | Event type visibility (primary filter categories)                                                                                                                                                                |
-| Categories       | Custom event categories (`{id, label, color}`)                                                                                                                                                                   |
-| Attendance       | Attendee visibility default; attendance-request fallback positions; mandatory event responses                                                                                                                    |
-| Hour Tracking    | Event → admin hours category mappings                                                                                                                                                                            |
-| Public Requests  | Five pages: **Overview** (Accept Public Requests, lead time), **Request form**, **Types & roles** (types, role presets, outreach roles), **Handling** (coordinator, checklist), **Emails** (triggers, templates) |
-| CRR Catalogue    | CRR activity types, their counts, risk and priority-population tags, each type's Admin Hours category, resident-detail retention                                                                                 |
-| Outreach Goals   | Yearly targets for events held, people reached, member hours or any CRR count; see [Outreach goals](#outreach-goals)                                                                                             |
-| Headline Metrics | The four cards at the top of the admin hub                                                                                                                                                                       |
+| Section            | Holds                                                                                                                                                                                                            |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Visibility         | Event type visibility (primary filter categories)                                                                                                                                                                |
+| Categories         | Custom event categories (`{id, label, color}`)                                                                                                                                                                   |
+| Attendance         | Attendee visibility default; attendance-request fallback positions; mandatory event responses                                                                                                                    |
+| Hour Tracking      | Event → admin hours category mappings                                                                                                                                                                            |
+| Public Requests    | Five pages: **Overview** (Accept Public Requests, lead time), **Request form**, **Types & roles** (types, role presets, outreach roles), **Handling** (coordinator, checklist), **Emails** (triggers, templates) |
+| Outreach Reminders | Reminders about roles still open before an outreach event, and about closing it out afterwards: on or off, and how many days                                                                                     |
+| CRR Catalogue      | CRR activity types, their counts, risk and priority-population tags, each type's Admin Hours category, resident-detail retention                                                                                 |
+| Outreach Goals     | Yearly targets for events held, people reached, member hours or any CRR count; see [Outreach goals](#outreach-goals)                                                                                             |
+| Headline Metrics   | The four cards at the top of the admin hub                                                                                                                                                                       |
 
 Settings are stored in `organization.settings.events`; nested JSON writes use
 `copy.deepcopy()` so changes persist.

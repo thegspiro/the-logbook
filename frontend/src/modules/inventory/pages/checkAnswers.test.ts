@@ -91,7 +91,7 @@ describe('levelAnswer', () => {
   });
 
   it('reads an emptied box as unread, not as zero', () => {
-    // Zero would report an empty cylinder and open a swap task for a gauge
+    // Zero would report an empty cylinder and file a fault for a gauge
     // nobody has looked at.
     expect(levelAnswer(item({ minLevel: 500 }), '')).toEqual({ levelReading: undefined, status: 'not_checked' });
   });

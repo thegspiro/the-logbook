@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useSubmitGuard } from '@/hooks/useSubmitGuard';
 import { DialogPanel } from '../components/ux/DialogPanel';
+import { copyToClipboard } from '@/utils/clipboard';
 import { getErrorMessage } from '@/utils/errorHandling';
 import { useFieldErrors, type FieldSpecs } from '@/hooks/useFieldErrors';
 import { FIELD_ERROR_CLASS, FormField } from '@/components/ux/FormField';
@@ -45,6 +46,7 @@ import {
   type FormIntegrationCreate,
 } from '../services/api';
 import { FormBuilder, FormRenderer, SubmissionViewer, FormResultsPanel } from '../components/forms';
+import { FormNotifySettings } from '../components/forms/FormNotifySettings';
 import { FormEmbedShare } from '../components/forms/FormEmbedShare';
 import { FormStatus, FieldType, FORM_STATUS_LABELS } from '../constants/enums';
 import {
@@ -517,11 +519,14 @@ const FormsPage: React.FC = () => {
     }
   };
 
-  const copyPublicUrl = (slug: string) => {
-    const url = `${window.location.origin}/f/${slug}`;
-    void navigator.clipboard.writeText(url);
-    setCopiedSlug(slug);
-    setTimeout(() => setCopiedSlug(null), 2000);
+  const copyPublicUrl = async (slug: string) => {
+    try {
+      await copyToClipboard(`${window.location.origin}/f/${slug}`);
+      setCopiedSlug(slug);
+      setTimeout(() => setCopiedSlug(null), 2000);
+    } catch {
+      toast.error('Could not copy the link. Open the form and copy its address instead.');
+    }
   };
 
   const getPublicUrl = (slug: string) => `${window.location.origin}/f/${slug}`;
@@ -843,7 +848,7 @@ const FormsPage: React.FC = () => {
                           {getPublicUrl(form.public_slug)}
                         </span>
                         <button
-                          onClick={() => copyPublicUrl(form.public_slug ?? '')}
+                          onClick={() => void copyPublicUrl(form.public_slug ?? '')}
                           className="shrink-0 text-cyan-700 transition-colors hover:text-cyan-700 dark:text-cyan-400 dark:hover:text-cyan-300"
                           aria-label="Copy public URL"
                         >
@@ -1235,6 +1240,11 @@ const FormsPage: React.FC = () => {
                       <span className="text-theme-text-muted mt-0.5 block text-xs">{ONE_PER_PERSON_HINT}</span>
                     </span>
                   </label>
+                  <FormNotifySettings
+                    key={editingForm.id}
+                    form={editingForm}
+                    onSaved={(savedSetting) => setEditingForm({ ...editingForm, ...savedSetting })}
+                  />
                   <div className="card-secondary p-6">
                     <FormBuilder formId={editingForm.id} />
                   </div>
@@ -1462,8 +1472,8 @@ const FormsPage: React.FC = () => {
                     const anonymousSubmissionsOpen = !form.require_authentication && form.allow_multiple_submissions;
                     return (
                       <div className="space-y-4">
-                        <div className="card-secondary flex items-center justify-between p-4">
-                          <div>
+                        <div className="card-secondary flex items-center justify-between gap-3 p-4">
+                          <div className="min-w-0">
                             <p className="text-theme-text-primary font-medium">Public Access</p>
                             <p className="text-theme-text-muted mt-0.5 text-xs">
                               {anonymousSubmissionsOpen
@@ -1476,9 +1486,7 @@ const FormsPage: React.FC = () => {
                               void handleTogglePublic(form);
                             }}
                             aria-label={form.is_public ? 'Disable public access' : 'Enable public access'}
-                            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                              form.is_public ? 'bg-cyan-600' : 'bg-theme-surface-hover'
-                            }`}
+                            className={`toggle-track-sm ${form.is_public ? 'bg-cyan-600' : 'bg-theme-surface-hover'}`}
                           >
                             <span className={`toggle-knob-sm ${form.is_public ? 'translate-x-6' : 'translate-x-1'}`} />
                           </button>
@@ -1528,7 +1536,7 @@ const FormsPage: React.FC = () => {
                                   aria-label="Public URL"
                                 />
                                 <button
-                                  onClick={() => copyPublicUrl(form.public_slug ?? '')}
+                                  onClick={() => void copyPublicUrl(form.public_slug ?? '')}
                                   className="rounded-lg bg-cyan-600/20 px-3 py-2 text-cyan-800 transition-colors hover:bg-cyan-600/30 dark:text-cyan-400"
                                   aria-label="Copy public URL"
                                 >

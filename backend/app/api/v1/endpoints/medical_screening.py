@@ -8,7 +8,7 @@ and compliance tracking for active members and prospective members.
 from typing import List, Optional
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from fastapi.exceptions import RequestValidationError
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -27,7 +27,7 @@ from app.models.user import User
 from app.schemas.medical_screening import (
     NARRATIVE_FIELDS,
     ComplianceRoster,
-    ComplianceStanding,
+    ComplianceRosterFilter,
     ComplianceSummary,
     ExpiringScreening,
     MedicalScreeningSettings,
@@ -36,10 +36,14 @@ from app.schemas.medical_screening import (
     MyScreeningComplete,
     MyScreeningCompleted,
     MyScreenings,
+    ScreeningBirthdaySet,
     ScreeningChargeResponse,
     ScreeningChargeUpdate,
     ScreeningInfoPageResponse,
     ScreeningInfoPageUpdate,
+    ScreeningLongGap,
+    ScreeningLongGapDecision,
+    ScreeningPosition,
     ScreeningRecordCreate,
     ScreeningRecordResponse,
     ScreeningRecordUpdate,
@@ -56,10 +60,15 @@ from app.schemas.medical_screening import (
 from app.services.medical_screening_service import (
     MedicalScreeningService,
     PositionCostError,
+    PositionScopeError,
 )
+from app.services.screening_birthdays import add_birthday
+from app.services.screening_due_rule import DueRuleError
 from app.services.screening_info_page_service import ScreeningInfoPageService
+from app.services.screening_long_gaps import list_long_gaps, set_long_gap
 from app.services.screening_member_view import get_member_view, set_member_view
 from app.services.screening_schedule_notice_service import (
+    NoticeOutcome,
     ScheduleState,
     ScreeningScheduleNotices,
 )
@@ -87,6 +96,24 @@ def _position_cost_refusal(exc: PositionCostError) -> RequestValidationError:
                 "type": "value_error",
             }
         ]
+    )
+
+
+def _position_scope_refusal(exc: PositionScopeError) -> RequestValidationError:
+    return RequestValidationError(
+        [
+            {
+                "loc": ("body", "applies_to_roles"),
+                "msg": str(exc),
+                "type": "value_error",
+            }
+        ]
+    )
+
+
+def _due_rule_refusal(exc: DueRuleError) -> RequestValidationError:
+    return RequestValidationError(
+        [{"loc": ("body", exc.field), "msg": str(exc), "type": "value_error"}]
     )
 
 
@@ -221,6 +248,10 @@ async def create_requirement(
         )
     except PositionCostError as exc:
         raise _position_cost_refusal(exc) from exc
+    except PositionScopeError as exc:
+        raise _position_scope_refusal(exc) from exc
+    except DueRuleError as exc:
+        raise _due_rule_refusal(exc) from exc
     except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -260,6 +291,10 @@ async def update_requirement(
         )
     except PositionCostError as exc:
         raise _position_cost_refusal(exc) from exc
+    except PositionScopeError as exc:
+        raise _position_scope_refusal(exc) from exc
+    except DueRuleError as exc:
+        raise _due_rule_refusal(exc) from exc
     except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -325,6 +360,7 @@ async def delete_requirement(
     response_model=List[ScreeningRecordResponse],
 )
 async def list_records(
+    response: Response,
     user_id: Optional[str] = Query(None),
     prospect_id: Optional[str] = Query(None),
     screening_type: Optional[str] = Query(None),
@@ -333,7 +369,10 @@ async def list_records(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("medical_screening.view")),
 ):
-    """List screening records with optional filters.
+    """List screening records with optional filters, a page at a time.
+
+    ``X-Total-Count`` carries the number of records matching the filters, so
+    a caller can tell a full page from the last one (MS2-19).
 
     The clinical narrative (``NARRATIVE_FIELDS``) is null unless the caller
     holds ``medical_screening.view_details`` or ``.manage`` (MS-14).
@@ -348,6 +387,14 @@ async def list_records(
         skip=pagination.skip,
         limit=pagination.limit,
     )
+    total = await service.count_records(
+        organization_id=current_user.organization_id,
+        user_id=user_id,
+        prospect_id=prospect_id,
+        screening_type=screening_type,
+        status=record_status,
+    )
+    response.headers["X-Total-Count"] = str(total)
     # Resolves the name fields the response schema promises (else the UI
     # shows "Unknown" for every row).
     await service.attach_record_names(current_user.organization_id, records)
@@ -378,23 +425,51 @@ async def list_records(
 
 
 @router.get(
+    "/positions",
+    response_model=List[ScreeningPosition],
+)
+async def list_positions(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("medical_screening.manage")),
+):
+    """The department's positions, for limiting or pricing a requirement.
+
+    Names only. Served here rather than through ``/roles`` because that list
+    needs positions.view, which whoever runs physicals need not hold.
+
+    **Requires permission: medical_screening.manage**
+    """
+    service = MedicalScreeningService(db)
+    return await service.list_positions(current_user.organization_id)
+
+
+@router.get(
     "/subjects",
     response_model=ScreeningSubjects,
 )
 async def list_subjects(
+    include_recorded: bool = Query(
+        False,
+        description=(
+            "Also name everyone who already has a record, closed applicants "
+            "and former members included"
+        ),
+    ),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("medical_screening.manage")),
 ):
     """Members and prospects a new screening record can be filed against.
 
-    Backs the member/prospect picker on the Add Record dialog. Names and ids
-    only, nothing about anyone's screenings, so it is not audit-logged the way
+    Backs the member/prospect picker on the Add Record dialog and, with
+    ``include_recorded``, the Records tab's Person filter. Names and ids only, nothing about anyone's screenings, so it is not audit-logged the way
     the PHI reads are.
 
     **Requires permission: medical_screening.manage**
     """
     service = MedicalScreeningService(db)
-    return await service.list_subjects(current_user.organization_id)
+    return await service.list_subjects(
+        current_user.organization_id, include_recorded=include_recorded
+    )
 
 
 @router.get(
@@ -539,6 +614,72 @@ async def update_record(
     return _record_response(record, can_view_narrative(current_user))
 
 
+#: Why a confirmation the officer asked for did not go.
+_RESEND_REFUSALS = {
+    NoticeOutcome.NOT_DUE: (
+        status.HTTP_409_CONFLICT,
+        "Only a screening scheduled for today or later has an appointment "
+        "email to send again.",
+    ),
+    NoticeOutcome.SWITCHED_OFF: (
+        status.HTTP_409_CONFLICT,
+        "The Medical Screening Scheduled email is switched off in Email Templates.",
+    ),
+    NoticeOutcome.NO_MEMBER: (
+        status.HTTP_409_CONFLICT,
+        "This person is no longer a current member or an open applicant, so "
+        "they were not emailed.",
+    ),
+    NoticeOutcome.OPTED_OUT: (
+        status.HTTP_409_CONFLICT,
+        "This person has no email address, or has turned these emails off, so "
+        "they were not emailed.",
+    ),
+    NoticeOutcome.FAILED: (
+        status.HTTP_502_BAD_GATEWAY,
+        "The email could not be sent. Check the department's email settings "
+        "and try again.",
+    ),
+}
+
+
+@router.post(
+    "/records/{record_id}/resend-notice",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+async def resend_schedule_notice(
+    record_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("medical_screening.manage")),
+):
+    """Email the appointment and its link again, without changing the record.
+
+    Requires ``medical_screening.manage``.
+    """
+    record = await MedicalScreeningService(db).get_record(
+        record_id, current_user.organization_id
+    )
+    if not record:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Screening record not found",
+        )
+    outcome = await ScreeningScheduleNotices(db).resend(record)
+    if outcome in _RESEND_REFUSALS:
+        code, detail = _RESEND_REFUSALS[outcome]
+        raise HTTPException(status_code=code, detail=detail)
+    await log_audit_event(
+        db=db,
+        event_type="medical_screening.schedule_notice_resent",
+        event_category="medical_screening",
+        severity="info",
+        event_data={"record_id": record_id},
+        user_id=str(current_user.id),
+        username=current_user.username,
+    )
+    await db.commit()
+
+
 @router.delete(
     "/records/{record_id}",
     status_code=status.HTTP_204_NO_CONTENT,
@@ -548,9 +689,17 @@ async def delete_record(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("medical_screening.manage")),
 ):
-    """Delete a screening record."""
+    """Delete a screening record.
+
+    **Requires permission: medical_screening.manage**
+
+    A visit a paid clinic invoice covers is refused with 400.
+    """
     service = MedicalScreeningService(db)
-    deleted = await service.delete_record(record_id, current_user.organization_id)
+    try:
+        deleted = await service.delete_record(record_id, current_user.organization_id)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=safe_error_detail(e))
     if not deleted:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -670,11 +819,12 @@ async def update_record_charge(
     response_model=ComplianceRoster,
 )
 async def get_compliance_roster(
-    standing: Optional[ComplianceStanding] = Query(
+    standing: Optional[ComplianceRosterFilter] = Query(
         None,
         description=(
             "Only rows with this standing: not_compliant (a requirement unmet — "
-            "expired or never recorded), expiring_soon, or compliant"
+            "expired or never recorded), expiring_soon or compliant; or rows "
+            "awaiting_result from the doctor, or with a missing_birthday"
         ),
     ),
     db: AsyncSession = Depends(get_db),
@@ -741,6 +891,109 @@ async def get_my_compliance(
         organization_id=current_user.organization_id,
         user_id=current_user.id,
     )
+
+
+@router.put("/birthdays", status_code=status.HTTP_204_NO_CONTENT)
+async def set_missing_birthday(
+    data: ScreeningBirthdaySet,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("medical_screening.manage")),
+):
+    """Add the birthday a birth-month requirement needs.
+
+    Owner decision 2026-12-22: the physicals coordinator adds a missing one.
+    Only a blank is filled; correcting a birthday stays with whoever edits
+    member profiles, so 400 when one is already on file.
+
+    **Requires permission: medical_screening.manage**
+    """
+    try:
+        await add_birthday(
+            db,
+            str(current_user.organization_id),
+            data.date_of_birth,
+            user_id=data.user_id,
+            prospect_id=data.prospect_id,
+        )
+    except LookupError:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Member or applicant not found",
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(exc)
+        )
+    # Who was given a birthday, never the date.
+    await log_audit_event(
+        db=db,
+        event_type="medical_screening.birthday_added",
+        event_category="medical_screening",
+        severity="info",
+        event_data={"user_id": data.user_id, "prospect_id": data.prospect_id},
+        user_id=str(current_user.id),
+        username=current_user.username,
+    )
+    await db.commit()
+
+
+@router.get("/long-gaps", response_model=List[ScreeningLongGap])
+async def get_long_gaps(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("medical_screening.approve_gap")),
+):
+    """New members whose first annual would fall more than 13 months after
+    their entry screening. Names and dates only.
+
+    **Requires permission: medical_screening.approve_gap**
+    """
+    gaps = await list_long_gaps(db, str(current_user.organization_id))
+    await _audit_phi_read(
+        db,
+        current_user,
+        "medical_screening.long_gaps_viewed",
+        {"record_ids": sorted(gap.record_id for gap in gaps)},
+    )
+    return gaps
+
+
+@router.put("/long-gaps/{record_id}", response_model=List[ScreeningLongGap])
+async def decide_long_gap(
+    record_id: str,
+    data: ScreeningLongGapDecision,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("medical_screening.approve_gap")),
+):
+    """Allow a first annual more than 13 months after the entry screening, or
+    withdraw that.
+
+    **Requires permission: medical_screening.approve_gap**
+    """
+    org_id = str(current_user.organization_id)
+    try:
+        await set_long_gap(
+            db, org_id, record_id, approved=data.approved, by=str(current_user.id)
+        )
+    except LookupError:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="That member is no longer on this list",
+        )
+    await log_audit_event(
+        db=db,
+        event_type=(
+            "medical_screening.long_gap_allowed"
+            if data.approved
+            else "medical_screening.long_gap_withdrawn"
+        ),
+        event_category="medical_screening",
+        severity="info",
+        event_data={"record_id": record_id},
+        user_id=str(current_user.id),
+        username=current_user.username,
+    )
+    await db.commit()
+    return await list_long_gaps(db, org_id)
 
 
 # --- The member's own physicals (owner, 2026-12-07) ---
@@ -838,11 +1091,17 @@ async def set_my_appointment(
         username=current_user.username,
     )
     await db.commit()
+    confirmation_sent: Optional[bool] = None
     if data.notify:
-        await ScreeningScheduleNotices(db).notify(saved.record, saved.before)
+        outcome = await ScreeningScheduleNotices(db).notify(saved.record, saved.before)
+        confirmation_sent = outcome in (
+            NoticeOutcome.SENT,
+            NoticeOutcome.ALREADY_SENT,
+        )
     else:
         await ScreeningScheduleNotices(db).withheld(saved.record, saved.before)
-    return await service.list_mine(org_id, str(current_user.id))
+    mine = await service.list_mine(org_id, str(current_user.id))
+    return mine.model_copy(update={"confirmation_sent": confirmation_sent})
 
 
 @router.post(
@@ -857,7 +1116,7 @@ async def complete_my_screening(
 ):
     """Mark the signed-in member's own screening done.
 
-    It counts toward compliance at once and is shown as self-recorded. With
+    It waits on the doctor's result and is shown as self-recorded. With
     ``hours_start`` and ``hours_end``, the time is claimed as a pending
     admin-hours entry in the department's category for physicals.
 

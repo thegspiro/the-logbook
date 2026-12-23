@@ -17,6 +17,8 @@ class SecurityAlertResolveRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     note: Optional[str] = Field(default=None, max_length=1000)
+    # Also resolve the other open alerts of the same type, member and address.
+    include_related: bool = False
 
     @field_validator("note")
     @classmethod

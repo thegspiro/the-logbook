@@ -220,12 +220,11 @@ describe('SchedulingAdminHub', () => {
 
   // The roster accepted the training grants for a while, which forced every
   // gate above it to widen to match. It is scheduling administration.
-  it('offers a training officer nothing beyond the Overview, the roster included', () => {
+  it('offers a training officer no area, the roster included', () => {
     grant('training.view_all', 'training.manage');
     renderWithRouter(<SchedulingAdminHub />);
 
-    expect(areaNames()).toEqual(['Overview']);
-    expect(stripHrefs('Overview')).toEqual(['/scheduling/admin']);
+    expect(areaNames()).toEqual([]);
     expect(screen.queryByRole('button', { name: 'Create Shift' })).not.toBeInTheDocument();
   });
 

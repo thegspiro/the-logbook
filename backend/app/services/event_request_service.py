@@ -30,7 +30,7 @@ from app.models.event_request import (
     EventRequestStatus,
 )
 from app.models.user import Organization, User
-from app.schemas.event import MAX_EVENT_DURATION_MINUTES
+from app.schemas.base import MAX_EVENT_DURATION_MINUTES
 from app.services.email_policy import (
     EmailKind,
     department_required_kinds,

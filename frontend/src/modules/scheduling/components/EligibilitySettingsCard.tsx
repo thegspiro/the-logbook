@@ -40,6 +40,9 @@ export const EligibilitySettingsCard: React.FC = () => {
   const [excludedTypes, setExcludedTypes] = useState<string[]>([]);
   const [openPositions, setOpenPositions] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
+  // Save writes both lists whole. After a failed load they are empty here, not
+  // in the department's settings, so nothing is offered to save.
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   // Seeded with what the settings cache holds now, then refreshed once the
   // department's own seats have landed — the same pattern as useRankEditor.
@@ -80,9 +83,10 @@ export const EligibilitySettingsCard: React.FC = () => {
       .then((data) => {
         setExcludedTypes(data.excluded_membership_types);
         setOpenPositions(data.open_positions);
+        setLoadError(null);
       })
       .catch((err: unknown) => {
-        toast.error(getErrorMessage(err, 'Failed to load eligibility settings'));
+        setLoadError(getErrorMessage(err, 'Failed to load eligibility settings'));
       })
       .finally(() => setLoading(false));
   }, []);
@@ -119,6 +123,17 @@ export const EligibilitySettingsCard: React.FC = () => {
     return (
       <div className="card-secondary flex items-center justify-center px-4 py-12 sm:px-5">
         <Loader2 className="text-theme-text-muted h-5 w-5 animate-spin" />
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">
+        <p>The position eligibility settings could not be loaded. {loadError}</p>
+        <button type="button" className="btn-secondary btn-sm" onClick={fetchSettings}>
+          Try again
+        </button>
       </div>
     );
   }

@@ -42,6 +42,8 @@ interface SchedulingState {
   templates: ShiftTemplateRecord[];
   templatesLoaded: boolean;
   templatesLoading: boolean;
+  /** Why the last load failed: `templates` is then empty for want of an answer. */
+  templatesError: string | null;
 
   apparatus: BasicApparatusRecord[];
   apparatusLoaded: boolean;
@@ -66,6 +68,8 @@ interface SchedulingState {
   // shift can be finalized. Used to tailor the finalize flow (awareness prompt
   // when off, enforcement when on).
   requireEndOfShiftChecks: boolean;
+  /** Outside-department shifts wait for an officer before they count. */
+  externalShiftsRequireApproval: boolean;
   /** 'detailed' | 'count_only' | 'off'. Defaults to 'detailed'. */
   callTrackingMode: string;
   /**
@@ -205,6 +209,7 @@ export const useSchedulingStore = create<SchedulingState>((set, get) => ({
   templates: [],
   templatesLoaded: false,
   templatesLoading: false,
+  templatesError: null,
 
   apparatus: [],
   apparatusLoaded: false,
@@ -218,6 +223,7 @@ export const useSchedulingStore = create<SchedulingState>((set, get) => ({
 
   platoonsEnabled: false,
   requireEndOfShiftChecks: false,
+  externalShiftsRequireApproval: false,
   callTrackingMode: 'detailed',
   callTypeLabels: {},
   callTypes: [],
@@ -250,6 +256,7 @@ export const useSchedulingStore = create<SchedulingState>((set, get) => ({
         set({
           platoonsEnabled: settings.platoons_enabled,
           requireEndOfShiftChecks: settings.require_end_of_shift_checks,
+          externalShiftsRequireApproval: settings.external_shifts_require_approval === true,
           // A missing setting means today's behaviour, never 'off'.
           callTrackingMode: settings.call_tracking?.mode || 'detailed',
           callTypeLabels: Object.fromEntries((settings.call_tracking?.call_types ?? []).map((t) => [t.slug, t.label])),
@@ -287,7 +294,7 @@ export const useSchedulingStore = create<SchedulingState>((set, get) => ({
 
   invalidateTemplates: () => {
     templatesGeneration += 1;
-    set({ templatesLoaded: false, templatesLoading: false });
+    set({ templatesLoaded: false, templatesLoading: false, templatesError: null });
   },
 
   resetSettings: () => {
@@ -304,6 +311,7 @@ export const useSchedulingStore = create<SchedulingState>((set, get) => ({
       templates: [],
       templatesLoaded: false,
       templatesLoading: false,
+      templatesError: null,
       apparatus: [],
       apparatusLoaded: false,
       shiftApparatus: [],
@@ -314,6 +322,7 @@ export const useSchedulingStore = create<SchedulingState>((set, get) => ({
       settingsLoaded: false,
       platoonsEnabled: false,
       requireEndOfShiftChecks: false,
+      externalShiftsRequireApproval: false,
       callTrackingMode: 'detailed',
       callTypeLabels: {},
       callTypes: [],
@@ -355,7 +364,7 @@ export const useSchedulingStore = create<SchedulingState>((set, get) => ({
     const generation = accountGeneration;
     const listGeneration = templatesGeneration;
     const current = () => generation === accountGeneration && listGeneration === templatesGeneration;
-    set({ templatesLoading: true });
+    set({ templatesLoading: true, templatesError: null });
     try {
       const templates = await schedulingService.getTemplates({
         active_only: true,
@@ -364,10 +373,12 @@ export const useSchedulingStore = create<SchedulingState>((set, get) => ({
       // No array guard needed here: schedulingService normalizes every
       // array-returning method at the boundary (see asArray there).
       set({ templates, templatesLoaded: true });
-    } catch {
+    } catch (err: unknown) {
       // Mark loaded even on error to prevent a retry loop — but not against
-      // an account that has since changed.
-      if (current()) set({ templatesLoaded: true });
+      // an account that has since changed. The error says it is no answer.
+      if (current()) {
+        set({ templatesLoaded: true, templatesError: getErrorMessage(err, 'Shift templates could not be loaded') });
+      }
     } finally {
       if (current()) set({ templatesLoading: false });
     }

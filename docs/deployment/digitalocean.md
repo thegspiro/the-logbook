@@ -380,11 +380,11 @@ The command prints the user's generated password; keep it for Step 6.
 
 The database must be **The Logbook's alone**:
 
-> **The backend empties any database it takes for new.** On start, a database
-> with no `alembic_version` table is treated as a fresh install: the backend
-> **drops every table in it** and builds the schema from the models
-> (`_fast_path_init` in `backend/main.py`). It cannot tell an empty database
-> from one holding someone else's data. So:
+> **The backend starts only on an empty database or its own.** A database with
+> no `alembic_version` row is taken for a fresh install, and the backend builds
+> its schema there from nothing. If any table in it already holds data, it
+> refuses to start and names the tables, and changes nothing. Tables that hold
+> no rows are dropped. So:
 >
 > - point `DB_NAME` only at the database created for The Logbook in Step 5 —
 >   never at `defaultdb`, at one another application uses, or at `mysql`,
@@ -393,12 +393,12 @@ The database must be **The Logbook's alone**:
 >   then start the backend; restore with `./scripts/backup.sh --restore`, as in
 >   [Moving an Existing Installation to DigitalOcean](#moving-an-existing-installation-to-digitalocean).
 >
-> The cluster's own backups (restored to a **new** cluster) are the way back if
-> this happens.
+> The cluster's own backups (restored to a **new** cluster) are the way back
+> from a mistaken restore.
 
 **Leave `sql_require_primary_key` on.** DigitalOcean's MySQL refuses to create
 a table without a primary key, which some applications trip over. Every table
-in this schema has one (all 356 in the current release), so nothing needs
+in this schema has one, so nothing needs
 changing. If a future upgrade's migration fails with "Unable to create or
 change a table without a primary key", report it as a bug in that migration
 rather than turning the setting off: primary keys are what row-based
@@ -810,8 +810,8 @@ entries rebuild themselves.
 ## Moving an Existing Installation to DigitalOcean
 
 Bring the data across with the repository's own backup and restore, never a
-hand-made dump: the backend empties a database that has no `alembic_version`
-table (see the warning in Method 2, Step 2).
+hand-made dump: the backend will not start on a database that holds data but
+no `alembic_version` row (see the warning in Method 2, Step 2).
 
 1. **On the old server**, make sure backup keys exist
    (`./scripts/backup-keygen.sh` if not), then take a fresh backup:
@@ -994,7 +994,7 @@ read every step.
 | Pitfall                                  | What happens                                                                                                                                                                                                                                                       | What to do                                                                                                                                                                                                                     |
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Mail ports blocked**                   | Ports 25, 465 and 587 are blocked on Droplets by default, so the app sends no email at all.                                                                                                                                                                        | A relay on another port, or ask support to lift the block ([Outbound Email](#outbound-email)).                                                                                                                                 |
-| **A database without `alembic_version`** | The backend drops every table in it on start, taking it for a fresh install.                                                                                                                                                                                       | A database for The Logbook alone — never `defaultdb`; restore with `./scripts/backup.sh --restore` ([Method 2, Step 2](#step-2-create-the-managed-mysql-cluster), [Moving](#moving-an-existing-installation-to-digitalocean)). |
+| **A database without `alembic_version`** | The backend refuses to start if any table in it holds data.                                                                                                                                                                                                        | A database for The Logbook alone — never `defaultdb`; restore with `./scripts/backup.sh --restore` ([Method 2, Step 2](#step-2-create-the-managed-mysql-cluster), [Moving](#moving-an-existing-installation-to-digitalocean)). |
 | **Backups never encrypted**              | Without `./scripts/backup-keygen.sh`, every archive is plaintext.                                                                                                                                                                                                  | Create the keys before the first backup; sync only `*.enc` files ([Backups](#backups)).                                                                                                                                        |
 | **A firewall with no outbound rules**    | Every outbound connection is refused: package installs, builds, certificates, backups.                                                                                                                                                                             | The outbound rules in [Method 1, Step 3](#step-3-create-the-cloud-firewall).                                                                                                                                                   |
 | **Managed clusters' ports**              | Neither cluster listens on 3306 or 6379.                                                                                                                                                                                                                           | The ports `doctl databases connection` prints, in `.env` ([Method 2, Step 6](#step-6-configure-env)). `./scripts/backup.sh` uses `DB_PORT` from `.env` too.                                                                    |

@@ -87,7 +87,7 @@ class NfcTagUpdate(BaseModel):
 
     label: Optional[str] = Field(None, max_length=100)
     status: Optional[NfcTagStatus] = None
-    revoked_reason: Optional[str] = None
+    revoked_reason: Optional[str] = Field(None, max_length=500)
 
 
 class NfcTagResponse(UTCResponseBase):

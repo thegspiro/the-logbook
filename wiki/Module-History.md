@@ -61,6 +61,26 @@ biography, family links, and memorial and line-of-duty details, each with its
 own visibility. Titles come from one managed list, so renaming a title
 corrects every record. **Honor Roll** lists the line-of-duty deaths.
 
+**Members who leave** _(2026-12-21)_. When a member is dropped or retires,
+History starts a draft record for them, linked to their account, with their
+name, badge number, rank and dates of service. It never says why they left. The
+Past Members list marks it **Added when they left** until you work on it, and
+nobody but the archive's keepers sees it until you publish it. If a record is
+already linked to that account, its service period is ended instead of a second
+record being started. Members who left before this date, or while History was
+off, are still added by hand with **Add person**.
+
+**Members who come back** _(2026-12-21)_. Whoever manages the membership brings
+them back from their profile: **Reactivate** for an archived member, **Change
+status** for a dropped or retired one, or **Undo drop** within a week of a drop
+made by mistake. With Reactivate and Change status, a member whose old rank and
+roles had more access than the person bringing them back returns as a regular
+member without them, and a chief gives back what they still need. Undo drop puts
+them back as they were, so it is refused where the member's access goes beyond
+the officer's own. Their history record stays and gains a new period of service.
+Undoing a drop removes the record it started, unless somebody has already
+worked on it.
+
 **Held-title dates** _(2026-11-21)_. Under **Edit periods of service and
 titles**, each title held now has optional **_Title_: held from** and
 **_Title_: held to** dates (partial and approximate like any other date). A

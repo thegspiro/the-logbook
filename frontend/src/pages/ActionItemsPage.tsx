@@ -472,7 +472,7 @@ const ActionItemsPage: React.FC = () => {
         <div className="rounded-lg border border-red-500/20 bg-red-500/10 p-4 text-red-700 dark:text-red-400">
           {error}
         </div>
-      ) : items.length === 0 ? (
+      ) : items.length === 0 && (data.total === 0 || page === 1) ? (
         <EmptyState
           icon={CheckCircle2}
           title={filtered ? 'No matching action items' : 'No action items'}

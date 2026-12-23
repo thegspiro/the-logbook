@@ -318,6 +318,42 @@ class TestWaivers:
         db.add.assert_not_called()
         db.commit.assert_not_awaited()
 
+    @pytest.mark.parametrize(
+        ("present", "on_leave", "expected"),
+        [
+            (False, False, None),
+            (True, False, "attended"),
+            (False, True, "on_leave"),
+            (True, True, "on_leave"),
+        ],
+    )
+    async def test_a_waiver_the_tally_does_not_count_says_why(
+        self, present, on_leave, expected
+    ):
+        held_on = date(2026, 1, 12)
+        waiver = SimpleNamespace(
+            id="att1",
+            user_id="u1",
+            present=present,
+            waiver_reason="Sick",
+            waiver_granted_by=None,
+            waiver_granted_at=None,
+        )
+        leaves = [_leave("u1", held_on, None)] if on_leave else []
+        db = MagicMock()
+        db.scalar = AsyncMock(return_value=held_on)
+        db.execute = AsyncMock(
+            side_effect=[
+                _scalars([waiver]),
+                MagicMock(scalars=MagicMock(return_value=leaves)),
+                _one(SimpleNamespace(display_name="Jane Smith")),
+            ]
+        )
+
+        (row,) = await AttendanceDashboardService(db).list_waivers("m1", "org-1")
+
+        assert row["superseded_by"] == expected
+
     async def test_list_waivers_resolves_names(self):
         waiver = SimpleNamespace(
             id="att1",
@@ -331,6 +367,7 @@ class TestWaivers:
         member = SimpleNamespace(full_name="Jane Smith", display_name="Janie Smith")
         grantor = SimpleNamespace(full_name="Robert Admin", display_name="Bob Admin")
         db = MagicMock()
+        db.scalar = AsyncMock(return_value=None)
         db.execute = AsyncMock(
             side_effect=[_scalars([waiver]), _one(member), _one(grantor)]
         )
@@ -370,6 +407,7 @@ class TestWaivers:
             return _one(grantor)
 
         db = MagicMock()
+        db.scalar = AsyncMock(return_value=None)
         db.execute = _execute
 
         await AttendanceDashboardService(db).list_waivers("m1", "org-1")

@@ -150,7 +150,8 @@ export const FleetBoardPage: React.FC = () => {
   }, [mine, tz]);
 
   const overdueCount = owed.filter(({ checklist }) => checklist.isOverdue).length;
-  const inProgress = mine.filter((c) => c.status === 'in_progress' || c.status === 'incomplete').length;
+  // Of the checks counted beside it, not of ones on later shifts.
+  const inProgress = owed.filter(({ checklist: { status } }) => ['in_progress', 'incomplete'].includes(status)).length;
 
   if (loading) {
     return (

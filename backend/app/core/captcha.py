@@ -57,6 +57,12 @@ _WIDGET_ORIGINS = {
 }
 
 
+# Read by nginx, which writes it into the policy of the pages that show a
+# challenge (frontend/nginx.conf). Those pages are static HTML it serves itself,
+# so this middleware's own policy never reaches them.
+CAPTCHA_ORIGINS_HEADER = "X-Captcha-Origins"
+
+
 def is_captcha_configured() -> bool:
     """True when CAPTCHA is enabled *and* usable.
 

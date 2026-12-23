@@ -23,13 +23,21 @@ DEVICE_OTHER = "other"
 # Crawlers, link-preview fetchers, uptime monitors and HTTP libraries. A chat
 # app fetching a preview of a pasted link is the common one, and counting it
 # would show clicks nobody made.
+#
+# "bot" counts only as crawlers write it: ahead of a version, a separator or
+# the page that explains the crawler. A phone model can end in the same three
+# letters (CUBOT), so a bare word does not count and that maker is left out by
+# name.
 _BOT = re.compile(
-    r"bot\b|bot/|crawl|spider|slurp|preview|facebookexternalhit|whatsapp/|"
+    r"(?<!cu)bot(?:[/;)\-]|\.html?\b|$)|crawl|spider|slurp|preview|facebookexternalhit|whatsapp/|"
     r"telegram|skypeuripreview|embedly|curl/|wget/|python-|go-http-client|"
     r"okhttp|java/|libwww|httpclient|headless|monitor|pingdom|lighthouse|"
     r"scrapy|feedfetcher|axios/|node-fetch|postman",
     re.IGNORECASE,
 )
+
+# A whole word: "Microsoft" contains "cros" too.
+_CROS = re.compile(r"\bcros\b")
 
 
 class UserAgentFamily(NamedTuple):
@@ -46,7 +54,7 @@ def _os(ua: str) -> str:
         return "Android"
     if "windows" in ua:
         return "Windows"
-    if "cros" in ua:
+    if _CROS.search(ua):
         return "ChromeOS"
     if "macintosh" in ua or "mac os x" in ua:
         return "macOS"
@@ -86,7 +94,7 @@ def _device(ua: str) -> str:
         or "macintosh" in ua
         or "x11" in ua
         or "linux" in ua
-        or "cros" in ua
+        or _CROS.search(ua)
     ):
         return DEVICE_DESKTOP
     return DEVICE_OTHER

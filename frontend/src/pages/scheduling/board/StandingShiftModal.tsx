@@ -8,7 +8,7 @@
  * count afterwards.
  */
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { Loader2 } from 'lucide-react';
 import { Modal } from '../../../components/Modal';
@@ -41,6 +41,8 @@ export interface StandingShiftModalProps {
   initialPeriod: StandingShiftPeriod;
   initialPosition: string;
   apparatusId?: string | undefined;
+  /** The unit's name: the series claims seats on that unit and no other. */
+  apparatusLabel?: string | undefined;
   /**
    * The date of the shift this was opened from — the series' anchor.
    *
@@ -62,6 +64,7 @@ export const StandingShiftModal: React.FC<StandingShiftModalProps> = ({
   initialPeriod,
   initialPosition,
   apparatusId,
+  apparatusLabel,
   anchorDate,
   timezone,
   onClose,
@@ -88,7 +91,12 @@ export const StandingShiftModal: React.FC<StandingShiftModalProps> = ({
 
   const endDateError = seriesEndError(seriesStart, endDate);
 
+  // The newest request wins. Answers can arrive out of order, and an older one
+  // would put another choice's dates and count on the button.
+  const latestPreview = useRef(0);
+
   const loadPreview = useCallback(() => {
+    const request = ++latestPreview.current;
     // An out-of-range date is refused by the picker's own message; asking the
     // server about it would replace that with a less specific 400.
     if (seriesEndError(seriesStart, endDate)) {
@@ -107,12 +115,17 @@ export const StandingShiftModal: React.FC<StandingShiftModalProps> = ({
         end_date: endDate,
         apparatus_id: apparatusId || undefined,
       })
-      .then(setPreview)
+      .then((result) => {
+        if (request === latestPreview.current) setPreview(result);
+      })
       .catch((err: unknown) => {
+        if (request !== latestPreview.current) return;
         setError(getErrorMessage(err, 'Could not work out which dates this covers.'));
         setPreview(null);
       })
-      .finally(() => setLoading(false));
+      .finally(() => {
+        if (request === latestPreview.current) setLoading(false);
+      });
   }, [apparatusId, endDate, pattern, period, seriesStart, weekday]);
 
   useEffect(() => loadPreview(), [loadPreview]);
@@ -121,6 +134,7 @@ export const StandingShiftModal: React.FC<StandingShiftModalProps> = ({
   const conflicts = preview?.conflict_count ?? 0;
   const missing = preview?.missing_count ?? 0;
   const dates = preview?.dates ?? [];
+  const full = dates.filter((entry) => entry.status === 'full').length;
   // A series with nothing to claim *today* is still worth storing: shift
   // creation reads active claims and seats the member on matching shifts as
   // they are generated, which is exactly the case for a member setting up
@@ -186,7 +200,8 @@ export const StandingShiftModal: React.FC<StandingShiftModalProps> = ({
       }
     >
       <p className="text-theme-text-secondary mb-4 text-[13px]">
-        Claim the same shift on a repeating schedule. You can still give up any single date.
+        Claim the same shift on a repeating schedule.
+        {apparatusLabel ? ` Only shifts on ${apparatusLabel} are claimed.` : ''} You can still give up any single date.
       </p>
 
       <div className="flex flex-col gap-4">
@@ -315,7 +330,7 @@ export const StandingShiftModal: React.FC<StandingShiftModalProps> = ({
                 )}
                 {dates.length === 0 && (
                   <span className="text-theme-text-muted text-xs">
-                    No {WEEKDAY_NAMES[weekday]}s left in the year on that schedule.
+                    No {WEEKDAY_NAMES[weekday]}s between these dates.
                   </span>
                 )}
               </div>
@@ -323,12 +338,12 @@ export const StandingShiftModal: React.FC<StandingShiftModalProps> = ({
               {dates.length > 0 && (
                 <p
                   className={`mt-2.5 text-xs font-semibold ${
-                    conflicts > 0 || missing > 0
+                    conflicts > 0 || missing > 0 || full > 0
                       ? 'text-amber-700 dark:text-amber-300'
                       : 'text-green-700 dark:text-green-400'
                   }`}
                 >
-                  {describeCoverage(claimable, conflicts, missing)}
+                  {describeCoverage(claimable, conflicts, missing, full)}
                 </p>
               )}
             </>
@@ -343,6 +358,7 @@ const PREVIEW_STATUS_TITLES: Record<string, string> = {
   available: 'Will be claimed',
   conflict: 'Skipped — you already hold a shift that day',
   already_yours: 'Already yours',
+  full: 'Skipped — every seat is taken',
   no_shift: 'No shift scheduled that day yet',
 };
 

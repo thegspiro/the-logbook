@@ -53,22 +53,18 @@ class SlackConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     webhook_url: str
-    channel: str = ""
-    event_types: List[str] = Field(default_factory=list)
 
 
 class DiscordConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     webhook_url: str
-    event_types: List[str] = Field(default_factory=list)
 
 
 class TeamsConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     webhook_url: str
-    channel_name: str = ""
 
 
 class NWSWeatherConfig(BaseModel):
@@ -100,13 +96,12 @@ class NEMSISConfig(BaseModel):
 
 
 # The events a Generic Webhook can be sent, keyed by the chat dispatch ``kind``
-# that raises each one (notification_dispatch). Owner decision 2026-10-29: the
-# same three the chat integrations receive, each one pickable in the webhook's
-# settings.
+# that raises each one (notification_dispatch): the same ones the chat
+# integrations receive, each pickable in the webhook's settings (owner decision
+# 2026-10-29). Training is not among them (INT2-15).
 WEBHOOK_EVENT_TYPES: Dict[str, str] = {
     "event": "event.created",
     "shift": "shift.created",
-    "training": "training.recorded",
 }
 
 
@@ -210,6 +205,10 @@ class ICalConfig(BaseModel):
     # Scheduled (non-cancelled) shifts are published alongside events only when
     # this is on: off is what every feed connected before it existed served.
     include_shifts: bool = False
+    # An outreach event carries the requester's name in its title and their
+    # address as its location. The feed's link can end up anywhere, so both are
+    # replaced as on the public calendar unless a department turns this on.
+    include_outreach_details: bool = False
 
     @field_validator("included_event_types")
     @classmethod
@@ -666,6 +665,9 @@ INTEGRATION_CONFIG_SCHEMAS: Dict[str, type[BaseModel]] = {
 # Fields in config that contain secrets and should be stored encrypted
 SECRET_CONFIG_KEYS = frozenset(
     {
+        # The generic webhook's address; the chat ones are "webhook_url". It
+        # often carries the receiving system's token (INT2-43).
+        "url",
         "webhook_url",
         "secret",
         "refresh_token",

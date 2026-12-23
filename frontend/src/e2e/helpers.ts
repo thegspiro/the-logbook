@@ -85,7 +85,7 @@ export const TEST_USER = {
     'users.view',
     'scheduling.view',
     'scheduling.manage',
-    'scheduling.reports',
+    'scheduling.report',
     'forms.view',
     'forms.manage',
     'prospective_members.view',
@@ -2161,6 +2161,41 @@ const CHECK_REQUESTS = (
   approvalSteps: [approvalStep('check_request', id, status === 'pending_approval' ? 'pending' : 'approved')],
 }));
 
+// A clinic invoice for screening visits, camel-cased like every finance
+// response: one open, short by a visit, one paid.
+const SCREENING_INVOICES = [
+  {
+    id: 'e2e-screening-invoice-1',
+    vendorName: 'Valley Occupational Health',
+    invoiceNumber: 'VOH-2026-118',
+    invoiceDate: '2026-11-30',
+    amount: '600.00',
+    status: 'open',
+    paidOn: null,
+    notes: null,
+    visitCount: 3,
+    matchedTotal: '450.00',
+    difference: '150.00',
+    unpricedVisits: 0,
+    createdAt: '2026-12-02T15:00:00Z',
+  },
+  {
+    id: 'e2e-screening-invoice-2',
+    vendorName: 'Valley Occupational Health',
+    invoiceNumber: 'VOH-2026-104',
+    invoiceDate: '2026-10-31',
+    amount: '300.00',
+    status: 'paid',
+    paidOn: '2026-11-10',
+    notes: null,
+    visitCount: 2,
+    matchedTotal: '300.00',
+    difference: '0.00',
+    unpricedVisits: 0,
+    createdAt: '2026-11-01T15:00:00Z',
+  },
+];
+
 const REIMBURSEMENT_TYPES = [
   {
     id: 'e2e-rt-emt',
@@ -4126,6 +4161,7 @@ const emailTemplatePreview = (request: Request) => {
 // The seeded library (services/email_footers.DEFAULT_FOOTERS): an installation
 // is never without it, so it does not honour `empty`.
 const EMAIL_FOOTERS = {
+  version: 'seeded-library',
   default_key: 'internal',
   footers: [
     {
@@ -4267,9 +4303,12 @@ const MEMBER_EMAIL_KINDS = [
   ),
   emailKind(
     'security_report',
-    'Weekly security report',
+    'Security report and critical alerts',
     true,
-    ['A weekly count of security alerts, application errors and audit log health, sent to the IT Manager'],
+    [
+      'A weekly count of security alerts, application errors and audit log health, sent to the IT Manager',
+      'A critical security alert, as soon as it is raised',
+    ],
     'Regular review of system activity is a HIPAA Security Rule requirement (164.308(a)(1)(ii)(D)); a report that can be switched off by its recipient is not a review the department can show.',
     { audience: 'officers' }
   ),
@@ -4822,6 +4861,32 @@ const leaveInProgress = () => ({
  * registers them in order and Playwright matches the last registration first,
  * so later entries win.
  */
+/** The Chief's list: one waiting and one allowed. */
+const SCREENING_LONG_GAPS = [
+  {
+    record_id: 'gap-1',
+    member_name: 'Alex Morgan',
+    requirement_name: 'Annual Physical',
+    entry_date: '2026-10-12',
+    standard_due_date: '2027-11-12',
+    extended_due_date: '2028-03-31',
+    approved: false,
+    approved_by_name: null,
+    approved_at: null,
+  },
+  {
+    record_id: 'gap-2',
+    member_name: 'Jamie Rivera',
+    requirement_name: 'Annual Physical',
+    entry_date: '2026-09-20',
+    standard_due_date: '2027-10-20',
+    extended_due_date: '2028-02-29',
+    approved: true,
+    approved_by_name: 'Robin Avery',
+    approved_at: '2026-11-02T15:00:00Z',
+  },
+];
+
 /** The physicals information page, filled in, for the member route. */
 const SCREENING_INFO_PAGE = {
   is_configured: true,
@@ -5540,6 +5605,7 @@ const routes = ({
   ['**/api/v1/finance/check-requests**', () => (empty ? [] : CHECK_REQUESTS)],
   ['**/api/v1/finance/reimbursement-types**', () => (empty ? [] : REIMBURSEMENT_TYPES)],
   ['**/api/v1/finance/reimbursement-requests**', () => (empty ? [] : REIMBURSEMENT_REQUESTS)],
+  ['**/api/v1/finance/screening-invoices**', () => (empty ? [] : SCREENING_INVOICES)],
   [
     '**/api/v1/finance/my-dues**',
     () =>
@@ -5954,6 +6020,13 @@ const routes = ({
     '**/api/v1/scheduling/platoons/overview',
     () => ({ platoons_enabled: platoonsEnabled, groups: empty ? [] : PLATOON_GROUPS }),
   ],
+  [
+    '**/api/v1/scheduling/eligibility/settings',
+    () => ({
+      excluded_membership_types: empty ? [] : ['administrative'],
+      open_positions: empty ? [] : ['probationary'],
+    }),
+  ],
   ['**/api/v1/scheduling/eligibility/roster?**', (request) => positionRoster(request, empty)],
   // The check-in screen. `/pre-shift-work/active` answers null for a member
   // with no session running; the catch-all's `{}` is truthy, so the page took
@@ -6057,6 +6130,16 @@ const routes = ({
         },
       ],
       member_counts: { active: 2 },
+    }),
+  ],
+  // Who is copied on the property return email. Without this the catch-all's
+  // `{}` reaches the Leaving Members section, which reads both lists.
+  [
+    '**/api/v1/organization/settings/member-drop-notifications',
+    () => ({
+      cc_roles: ['quartermaster'],
+      cc_emails: ['records@example.com'],
+      include_personal_email: true,
     }),
   ],
   // Leave settings with requests on and a vacant approver position, so the
@@ -6496,6 +6579,7 @@ const routes = ({
     () => (empty ? { isReviewer: false, openCount: 0, boxes: [] } : SUGGESTION_REVIEW_SUMMARY),
   ],
   ['**/api/v1/suggestions/admin/boxes', () => (empty ? [] : SUGGESTION_BOXES)],
+  ['**/api/v1/medical-screening/long-gaps', () => (empty ? [] : SCREENING_LONG_GAPS)],
   ['**/api/v1/medical-screening/info', () => (empty ? { is_configured: false } : SCREENING_INFO_PAGE)],
   ['**/api/v1/suggestions/admin/reviewer-options', () => SUGGESTION_REVIEWER_OPTIONS],
   ['**/api/v1/messages?**', (request) => departmentMessageList(request, empty)],
@@ -7036,6 +7120,7 @@ const PENDING_SIGN_OFFS: PendingSignOff[] = [
     step_id: 'step-interview',
     step_name: 'Interview',
     step_description: 'Panel interview with two officers; both sign once the interview is complete.',
+    requires_note: true,
     roles_to_sign: [{ role: 'interviewer', label: 'Interviewer' }],
     required_roles: [
       { role: 'interviewer', label: 'Interviewer', signed: false },
@@ -7050,6 +7135,7 @@ const PENDING_SIGN_OFFS: PendingSignOff[] = [
     step_id: 'step-background',
     step_name: 'Background Check and Driving Record Review',
     step_description: null,
+    requires_note: false,
     roles_to_sign: [{ role: 'case_manager', label: 'Case manager' }],
     required_roles: [{ role: 'case_manager', label: 'Case manager', signed: false }],
   },

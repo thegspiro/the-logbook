@@ -6,7 +6,7 @@ checkouts, maintenance, and reporting.
 """
 
 import re
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Iterable
 from datetime import datetime, timezone
 from typing import Annotated, Any, Dict, List, Optional
 from uuid import UUID
@@ -33,6 +33,7 @@ from app.api.dependencies import (
     _has_permission,
     get_current_user,
     require_permission,
+    user_has_permission,
 )
 from app.core.audit import log_audit_event
 from app.core.config import settings
@@ -187,6 +188,7 @@ from app.schemas.inventory import (
     ScanLookupResponse,
     SizeVariantCreate,
     SizeVariantCreateResponse,
+    StockMovementListResponse,
     StorageAreaCreate,
     StorageAreaResponse,
     StorageAreaScanHit,
@@ -207,9 +209,17 @@ from app.services.document_provenance import report_number_for
 from app.services.equipment_request_notifications import (
     send_equipment_request_notice,
 )
+from app.services.inventory_request_notifications import (
+    send_gear_request_submitted,
+    send_return_notice_submitted,
+)
 from app.services.inventory_service import (
     InventoryService,
+    IssuanceChargeChangedError,
+    LotHoldsUnitsError,
+    LotQuantityChangedError,
     LotReceivedAgainstReorderError,
+    StockRequestKeyReusedError,
     StorageAreaNotEmptyError,
     is_pool_without_stock,
 )
@@ -2293,6 +2303,7 @@ async def update_item(
         item_id=item_id,
         organization_id=current_user.organization_id,
         update_data=update_data.model_dump(exclude_unset=True),
+        updated_by=str(current_user.id),
     )
 
     if error or updated_item is None:
@@ -2572,6 +2583,7 @@ async def issue_from_pool(
         quantity=issuance_data.quantity,
         reason=issuance_data.issue_reason,
         override_allowance=issuance_data.override_allowance,
+        idempotency_key=issuance_data.idempotency_key,
     )
 
     if error:
@@ -2579,6 +2591,9 @@ async def issue_from_pool(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=sanitize_error_message(error),
         )
+
+    if service.repeated_request:
+        return issuance
 
     await log_audit_event(
         db=db,
@@ -2636,6 +2651,7 @@ async def return_to_pool(
         return_condition=return_condition,
         return_notes=return_data.return_notes,
         quantity_returned=return_data.quantity_returned,
+        idempotency_key=return_data.idempotency_key,
     )
 
     if error:
@@ -2643,6 +2659,9 @@ async def return_to_pool(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=sanitize_error_message(error),
         )
+
+    if service.repeated_request:
+        return {"message": "Items returned to pool successfully"}
 
     await log_audit_event(
         db=db,
@@ -3129,6 +3148,13 @@ async def get_item_maintenance_history(
     return responses
 
 
+def _hidden_item_types(user: User) -> Iterable[ItemType]:
+    """The item types a gear list leaves out for this caller."""
+    if user_has_permission(user, "inventory.view_medical"):
+        return ()
+    return MEDICAL_ITEM_TYPES
+
+
 @router.get("/maintenance/due", response_model=list[InventoryItemResponse])
 async def get_maintenance_due(
     days_ahead: int = Query(30, ge=1, le=365),
@@ -3138,6 +3164,8 @@ async def get_maintenance_due(
     """
     Get items with maintenance due within specified days
 
+    Medical items are listed only for a holder of inventory.view_medical.
+
     **Authentication required**
     **Requires permission: inventory.view**
     """
@@ -3145,6 +3173,7 @@ async def get_maintenance_due(
     items = await service.get_maintenance_due(
         organization_id=current_user.organization_id,
         days_ahead=days_ahead,
+        exclude_item_types=_hidden_item_types(current_user),
     )
     return items
 
@@ -3158,6 +3187,8 @@ async def get_never_inspected(
     """
     Get active items that need inspecting and have never been inspected
 
+    Medical items are listed only for a holder of inventory.view_medical.
+
     **Authentication required**
     **Requires permission: inventory.view**
     """
@@ -3165,6 +3196,7 @@ async def get_never_inspected(
     return await service.get_never_inspected(
         organization_id=current_user.organization_id,
         limit=limit,
+        exclude_item_types=_hidden_item_types(current_user),
     )
 
 
@@ -3837,6 +3869,7 @@ async def distribute_items_endpoint(
         performed_by=current_user.id,
         items=[item.model_dump() for item in request.items],
         reason=request.reason,
+        idempotency_key=request.idempotency_key,
     )
 
     if result["successful"] > 0:
@@ -3870,7 +3903,11 @@ async def transfer_inventory_item(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("inventory.manage")),
 ):
-    """Explicitly transfer custody; stale confirmations fail rather than overwrite."""
+    """Explicitly transfer custody; stale confirmations fail rather than overwrite.
+
+    An item returned poor or damaged is quarantined instead of handed on: the
+    response says ``quarantined`` and carries no ``new_record_id``.
+    """
     service = InventoryService(db)
     result, error = await service.transfer_item_holding(
         **request.model_dump(),
@@ -3910,6 +3947,7 @@ async def batch_return_items(
         performed_by=current_user.id,
         items=[item.model_dump() for item in request.items],
         notes=request.notes,
+        idempotency_key=request.idempotency_key,
     )
 
     if result["successful"] > 0:
@@ -4381,11 +4419,12 @@ async def get_requestable_catalog(
 @router.post("/requests", status_code=status.HTTP_201_CREATED)
 async def create_equipment_request(
     request_data: EquipmentRequestCreate,
+    background_tasks: BackgroundTasks,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
     """
-    Create an equipment request.
+    Create an equipment request, and tell the quartermaster.
 
     Any authenticated member can submit a request for checkout, issuance, or purchase.
     Items with a rank restriction will be validated against the requester's rank.
@@ -4513,6 +4552,10 @@ async def create_equipment_request(
         },
         user_id=str(current_user.id),
         username=current_user.username,
+    )
+
+    background_tasks.add_task(
+        send_gear_request_submitted, str(current_user.organization_id), str(req.id)
     )
 
     return {
@@ -5707,7 +5750,8 @@ async def create_write_off_request(
 
     Write-off reasons: lost, damaged_beyond_repair, obsolete, stolen, other.
     The request is created in 'pending' status and must be approved by a
-    supervisor before the item is retired from inventory.
+    supervisor before the item is retired from inventory. Refused for a pool
+    item, one already lost, stolen or retired, and one with a request pending.
 
     **Authentication required**
     **Requires permission: inventory.manage**
@@ -5776,7 +5820,8 @@ async def review_write_off_request(
     Approve or deny a write-off request.
 
     On approval, the item is automatically marked as lost/stolen or retired
-    depending on the write-off reason.
+    depending on the write-off reason, and leaves the active inventory. The
+    member who filed the request cannot approve it.
 
     **Authentication required**
     **Requires permission: inventory.manage**
@@ -6453,6 +6498,7 @@ async def bulk_issue_from_pool(
         targets=targets,
         organization_id=current_user.organization_id,
         issued_by=current_user.id,
+        idempotency_key=data.idempotency_key,
     )
 
     successful = sum(1 for r in results if r["success"])
@@ -6714,37 +6760,34 @@ async def update_issuance_charge(
     Record a cost-recovery charge on an issuance (for lost/damaged items).
 
     Set charge_status to "charged" to bill the member, or "waived" to forgive.
+    A charge needs an amount. Changing one already applied, including back to
+    "pending", needs a reason, which the audit log keeps, and the amount that
+    was on screen; if the charge has changed since, the answer is 409.
 
     **Authentication required**
     **Requires permission: inventory.manage**
     """
     service = InventoryService(db)
-    success, error = await service.update_issuance_charge(
-        issuance_id=issuance_id,
-        organization_id=current_user.organization_id,
-        charge_status=data.charge_status,
-        charge_amount=data.charge_amount,
-    )
+    try:
+        success, error = await service.update_issuance_charge(
+            issuance_id=issuance_id,
+            organization_id=current_user.organization_id,
+            charge_status=data.charge_status,
+            charge_amount=data.charge_amount,
+            reason=data.reason,
+            expected_amount=data.expected_amount,
+            actor=current_user,
+        )
+    except IssuanceChargeChangedError as e:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail=safe_error_detail(e)
+        )
 
     if not success:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=sanitize_error_message(error or "Unknown error"),
         )
-
-    await log_audit_event(
-        db=db,
-        event_type="inventory_issuance_charged",
-        event_category="inventory",
-        severity="info",
-        event_data={
-            "issuance_id": str(issuance_id),
-            "charge_status": data.charge_status,
-            "charge_amount": str(data.charge_amount) if data.charge_amount else None,
-        },
-        user_id=str(current_user.id),
-        username=current_user.username,
-    )
 
     # The org filter is redundant — update_issuance_charge above resolves the
     # issuance in-org and the handler 400s otherwise — and is here so the
@@ -6806,6 +6849,7 @@ async def get_charges(
 )
 async def create_return_request(
     data: ReturnRequestCreate,
+    background_tasks: BackgroundTasks,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -6813,7 +6857,7 @@ async def create_return_request(
     Submit a return request for quartermaster review.
 
     Members use this to declare intent to return equipment. The quartermaster
-    must approve before the actual return is processed.
+    is told, and must approve before the actual return is processed.
 
     **Authentication required**
     """
@@ -6849,6 +6893,12 @@ async def create_return_request(
         },
         user_id=str(current_user.id),
         username=current_user.username,
+    )
+
+    background_tasks.add_task(
+        send_return_notice_submitted,
+        str(current_user.organization_id),
+        str(request_obj.id),
     )
 
     # Build response with requester name
@@ -7649,35 +7699,35 @@ async def get_kit_issue_plan(
 async def issue_kit_to_member(
     kit_id: UUID,
     user_id: UUID,
-    body: Optional[KitIssueRequest] = None,
+    body: KitIssueRequest,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("inventory.manage")),
 ):
     """
     Issue all items in a kit to a member.
 
-    The optional body carries the quartermaster's size choices per line;
+    The body carries the quartermaster's size choices per line;
     lines left out are issued in the member's recorded size.
 
     **Authentication required**
     **Requires permission: inventory.manage**
     """
     service = InventoryService(db)
-    selections = (
-        {str(line): str(item) for line, item in body.selections.items()}
-        if body
-        else None
-    )
-    issuances, error = await service.issue_kit_to_member(
+    selections = {str(line): str(item) for line, item in body.selections.items()}
+    items_issued, error = await service.issue_kit_to_member(
         kit_id=kit_id,
         user_id=user_id,
         organization_id=current_user.organization_id,
         issued_by=UUID(current_user.id),
         selections=selections,
+        idempotency_key=body.idempotency_key,
     )
-    if error or issuances is None:
-        raise HTTPException(status_code=400, detail=sanitize_error_message(error or ""))
+    if error:
+        raise HTTPException(status_code=400, detail=sanitize_error_message(error))
     await db.commit()
+
+    if service.repeated_request:
+        return {"message": "Kit issued successfully", "items_issued": items_issued}
 
     await log_audit_event(
         db=db,
@@ -7688,13 +7738,13 @@ async def issue_kit_to_member(
             "resource_type": "equipment_kit",
             "resource_id": str(kit_id),
             "target_user_id": str(user_id),
-            "items_count": len(issuances),
+            "items_count": items_issued,
         },
         user_id=str(current_user.id),
         organization_id=str(current_user.organization_id),
     )
 
-    return {"message": "Kit issued successfully", "items_issued": len(issuances)}
+    return {"message": "Kit issued successfully", "items_issued": items_issued}
 
 
 # ============================================
@@ -7967,6 +8017,33 @@ async def list_item_lots(
     return await service.list_lots(item_id, str(current_user.organization_id))
 
 
+@router.get(
+    "/items/{item_id}/stock-movements",
+    response_model=StockMovementListResponse,
+)
+async def list_item_stock_movements(
+    item_id: str,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(25, ge=1, le=100),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("inventory.manage")),
+):
+    """
+    List every change to an item's on-hand stock, newest first
+
+    Names the members stock was issued to, so it is for inventory managers.
+
+    **Authentication required**
+    **Requires permission: inventory.manage**
+    """
+    service = InventoryService(db)
+    org_id = str(current_user.organization_id)
+    rows, total = await service.list_stock_movements(
+        item_id, org_id, skip=skip, limit=limit
+    )
+    return StockMovementListResponse(items=rows, total=total, skip=skip, limit=limit)
+
+
 @router.post(
     "/items/{item_id}/lots",
     response_model=InventoryLotResponse,
@@ -7980,12 +8057,16 @@ async def add_item_lot(
 ):
     """Add a ready-stock lot (lot number, expiration, quantity) to an item."""
     service = InventoryService(db)
-    lot = await service.add_lot(
-        item_id=item_id,
-        organization_id=str(current_user.organization_id),
-        data=data.model_dump(exclude_unset=True),
-        created_by=str(current_user.id),
-    )
+    try:
+        lot = await service.add_lot(
+            item_id=item_id,
+            organization_id=str(current_user.organization_id),
+            data=data.model_dump(exclude_unset=True, exclude={"idempotency_key"}),
+            created_by=str(current_user.id),
+            idempotency_key=data.idempotency_key,
+        )
+    except StockRequestKeyReusedError as e:
+        raise HTTPException(status_code=400, detail=safe_error_detail(e))
     if lot is None:
         raise HTTPException(status_code=404, detail="Item not found")
     return lot
@@ -8013,6 +8094,7 @@ async def add_lots_bulk(
             organization_id=str(current_user.organization_id),
             entries=[e.model_dump(exclude_unset=True) for e in data.entries],
             created_by=str(current_user.id),
+            idempotency_key=data.idempotency_key,
         )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=safe_error_detail(e))
@@ -8028,13 +8110,22 @@ async def update_item_lot(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("inventory.manage")),
 ):
-    """Update a stock lot (quantity, expiration, lot number, notes)."""
+    """Update a stock lot (quantity, expiration, lot number, notes).
+
+    A quantity is sent with ``expected_quantity``, the count it was loaded with;
+    409 when the lot has changed since.
+    """
     service = InventoryService(db)
     try:
         lot = await service.update_lot(
             lot_id=lot_id,
             organization_id=str(current_user.organization_id),
             data=data.model_dump(exclude_unset=True),
+            updated_by=str(current_user.id),
+        )
+    except LotQuantityChangedError as e:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail=safe_error_detail(e)
         )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=safe_error_detail(e))
@@ -8049,11 +8140,19 @@ async def delete_item_lot(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("inventory.manage")),
 ):
-    """Delete a stock lot. A lot received against a reorder is refused (409)."""
+    """Delete a stock lot.
+
+    Refused (409) while it holds units, or when it was received against a
+    reorder.
+    """
     service = InventoryService(db)
     try:
-        deleted = await service.delete_lot(lot_id, str(current_user.organization_id))
-    except LotReceivedAgainstReorderError as e:
+        deleted = await service.delete_lot(
+            lot_id,
+            str(current_user.organization_id),
+            deleted_by=str(current_user.id),
+        )
+    except (LotHoldsUnitsError, LotReceivedAgainstReorderError) as e:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail=safe_error_detail(e)
         )

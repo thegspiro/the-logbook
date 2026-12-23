@@ -98,7 +98,7 @@ class TestDuesList:
             ORG_ID, PaginationParams(skip=0, limit=100), status="overdue"
         )
 
-        sql = _sql(captured[0])
+        sql = _sql(captured[-1])
         assert "member_dues.status = 'overdue'" in sql
         assert "member_dues.status = 'pending'" in sql
         assert "member_dues.due_date <" in sql
@@ -112,7 +112,7 @@ class TestDuesList:
             ORG_ID, PaginationParams(skip=0, limit=100), status="pending"
         )
 
-        sql = _sql(captured[0])
+        sql = _sql(captured[-1])
         assert "member_dues.status = 'pending'" in sql
         assert "not (" in sql
         assert "member_dues.due_date <" in sql
@@ -155,15 +155,55 @@ class TestDuesSummary:
         assert summary["members_overdue"] == 1
         assert summary["total_outstanding"] == Decimal("80.00")
 
+    async def _summary(self, rows):
+        db = MagicMock()
+        result = MagicMock()
+        result.scalars.return_value.all.return_value = rows
+        db.execute = AsyncMock(return_value=result)
+        return await FinanceService(db).get_dues_summary(ORG_ID)
+
+    async def test_waived_money_leaves_the_collection_rate(self):
+        # Seven members paid and three were waived: nothing is left to
+        # collect, so the rate is 100% and not 70% (FIN2-5).
+        rows = [
+            _dues(status=DuesStatus.PAID, amount_paid=Decimal("100.00"))
+            for _ in range(7)
+        ] + [_dues(status=DuesStatus.WAIVED) for _ in range(3)]
+
+        summary = await self._summary(rows)
+
+        assert summary["total_expected"] == Decimal("1000.00")
+        assert summary["total_waived"] == Decimal("300.00")
+        assert summary["total_outstanding"] == Decimal("0.00")
+        assert summary["collection_rate"] == 100.0
+
+    async def test_a_part_payment_before_a_waiver_still_counts(self):
+        # $40 of $100 paid, the other $60 waived; a second member owes $100.
+        rows = [
+            _dues(status=DuesStatus.WAIVED, amount_paid=Decimal("40.00")),
+            _dues(),
+        ]
+
+        summary = await self._summary(rows)
+
+        assert summary["total_waived"] == Decimal("60.00")
+        # 40 collected of the 140 still expected.
+        assert summary["collection_rate"] == 28.57
+
+    async def test_everything_waived_reads_zero_not_an_error(self):
+        summary = await self._summary([_dues(status=DuesStatus.WAIVED)])
+
+        assert summary["collection_rate"] == 0
+
 
 class TestLedgerRecalculation:
     def test_nothing_paid_past_due_is_overdue_not_pending(self):
         # The unwaive path: a past-due record with an empty ledger.
         dues = _dues(status=DuesStatus.WAIVED)
-        _apply_payment_totals(dues)
+        _apply_payment_totals(dues, datetime.now(timezone.utc))
         assert dues.status == DuesStatus.OVERDUE
 
     def test_nothing_paid_before_due_date_is_pending(self):
         dues = _dues(due_date=datetime.now(timezone.utc) + timedelta(days=3))
-        _apply_payment_totals(dues)
+        _apply_payment_totals(dues, datetime.now(timezone.utc))
         assert dues.status == DuesStatus.PENDING

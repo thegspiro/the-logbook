@@ -7,14 +7,16 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 const mockGetUserWithRoles = vi.fn();
+const mockUpdateUserProfile = vi.fn();
 let routeUserId = 'u1';
 
 vi.mock('../services/api', () => ({
   userService: {
     getUserWithRoles: (...args: unknown[]) => mockGetUserWithRoles(...args) as unknown,
-    updateUserProfile: vi.fn(),
+    updateUserProfile: (...args: unknown[]) => mockUpdateUserProfile(...args) as unknown,
     changeMembershipType: vi.fn(),
     setComplianceExemption: vi.fn(),
   },
@@ -41,6 +43,7 @@ import { MemberAdminEditPage } from './MemberAdminEditPage';
 const member = (id: string, first: string, last: string) => ({
   id,
   username: first.toLowerCase(),
+  status: 'active',
   email: `${first.toLowerCase()}@dept.test`,
   first_name: first,
   last_name: last,
@@ -60,6 +63,7 @@ describe('MemberAdminEditPage moving from one member to another', () => {
   beforeEach(() => {
     routeUserId = 'u1';
     mockGetUserWithRoles.mockReset();
+    mockUpdateUserProfile.mockReset();
   });
 
   it('keeps the form of the member now shown when the previous member answers late', async () => {
@@ -79,6 +83,33 @@ describe('MemberAdminEditPage moving from one member to another', () => {
     await screen.findByDisplayValue('Rita');
 
     answerDana(member('u1', 'Dana', 'Reyes'));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(screen.getByDisplayValue('Rita')).toBeInTheDocument();
+    expect(screen.queryByDisplayValue('Dana')).not.toBeInTheDocument();
+  });
+
+  it('does not fill the next member in with a save that finishes late', async () => {
+    const user = userEvent.setup();
+    let finishSave: (value: unknown) => void = () => undefined;
+    mockUpdateUserProfile.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finishSave = resolve;
+        })
+    );
+    mockGetUserWithRoles.mockImplementation((id: string) =>
+      Promise.resolve(id === 'u2' ? member('u2', 'Rita', 'Roe') : member('u1', 'Dana', 'Reyes'))
+    );
+    const { rerender } = renderWithRouter(<MemberAdminEditPage />);
+    await screen.findByDisplayValue('Dana');
+    await user.type(screen.getByRole('textbox', { name: /middle name/i }), 'Jo');
+    await user.click(screen.getByRole('button', { name: /save/i }));
+
+    routeUserId = 'u2';
+    rerender(<MemberAdminEditPage />);
+    await screen.findByDisplayValue('Rita');
+    finishSave({});
     await new Promise((resolve) => setTimeout(resolve, 0));
 
     expect(screen.getByDisplayValue('Rita')).toBeInTheDocument();

@@ -25,6 +25,7 @@ while the old value stays in the database.
 
 from typing import Any, Iterable, Mapping
 
+from sqlalchemy import Column
 from sqlalchemy import inspect as sa_inspect
 from sqlalchemy.exc import NoInspectionAvailable
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -36,7 +37,7 @@ def _nullable_columns(instance: Any) -> dict[str, bool]:
     """Map attribute name -> whether the underlying column accepts NULL.
 
     Attributes that are not plain columns (relationships, association proxies,
-    hybrids) are absent from the result; callers treat those as always
+    hybrids, a ``column_property`` computed by a query) are absent from the result; callers treat those as always
     settable since there is no NOT NULL constraint to violate.
 
     An object with no mapper at all (a test double, a plain namespace) yields
@@ -48,7 +49,11 @@ def _nullable_columns(instance: Any) -> dict[str, bool]:
         mapper = sa_inspect(type(instance))
     except NoInspectionAvailable:
         return {}
-    return {key: bool(column.nullable) for key, column in mapper.columns.items()}
+    return {
+        key: bool(column.nullable)
+        for key, column in mapper.columns.items()
+        if isinstance(column, Column)
+    }
 
 
 def reject_null_for_required(

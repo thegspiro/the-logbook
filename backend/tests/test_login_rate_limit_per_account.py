@@ -223,6 +223,64 @@ class TestInMemoryFallback:
         assert (await _attempts(_address(), ["alice"] * 6))[-1] == 429
         assert await _attempts(_address(), ["alice"]) == [401]
 
+    async def test_one_address_cannot_fill_the_lockout_table(self, limiter_state):
+        """CI2-6: each typed username is a key with its own lockout, so one
+        address could hold about 150 and a few dozen could fill the table."""
+        cap = RateLimiter._MAX_LOCKOUTS_PER_GROUP
+        for name in range(cap + 5):
+            for _ in range(6):
+                limited, reason = limiter_state.is_rate_limited(
+                    f"login:203.0.113.5#user{name}", lockout_group="login:203.0.113.5"
+                )
+            assert limited is True
+
+        assert limiter_state._active_lockout_count == cap
+        assert reason == "Too many requests. Please try again later."
+
+        # Past the minute, one of the first ten is still locked out; a later
+        # one had only the sliding window, and it has passed.
+        later = time.time() + 120
+        with patch("app.core.security_middleware.time.time", return_value=later):
+            group = {"lockout_group": "login:203.0.113.5"}
+            assert limiter_state.is_rate_limited("login:203.0.113.5#user0", **group)[0]
+            assert not limiter_state.is_rate_limited(
+                f"login:203.0.113.5#user{cap}", **group
+            )[0]
+            # Another address is not held to this one's count.
+            for _ in range(6):
+                limited, reason = limiter_state.is_rate_limited(
+                    "login:203.0.113.6#user0", lockout_group="login:203.0.113.6"
+                )
+            assert "locked" in reason
+
+    async def test_the_wait_sent_back_is_the_one_that_applies(self, limiter_state):
+        """The sign-in page holds its form for as long as Retry-After says, so
+        a member refused by the minute alone must not be told half an hour."""
+        ip, cap = "203.0.113.5", RateLimiter._MAX_LOCKOUTS_PER_GROUP
+        for name in range(cap + 1):
+            for _ in range(6):
+                limiter_state.is_rate_limited(
+                    f"login:{ip}#user{name}", lockout_group=f"login:{ip}"
+                )
+        assert limiter_state.retry_after(f"login:{ip}#user0", 60) in range(1790, 1801)
+        assert limiter_state.retry_after(f"login:{ip}#user{cap}", 60) == 60
+
+    async def test_expired_lockouts_free_the_address(self, limiter_state):
+        key, group = "login:203.0.113.5#user0", "login:203.0.113.5"
+        for _ in range(6):
+            limiter_state.is_rate_limited(key, lockout_group=group)
+        assert group in limiter_state._group_lockouts
+
+        later = time.time() + 1801
+        with patch("app.core.security_middleware.time.time", return_value=later):
+            limiter_state.is_rate_limited("login:198.51.100.1")
+        assert limiter_state._group_lockouts == {}
+
+    async def test_the_sign_in_route_groups_by_address(self, limiter_state):
+        ip = _address()
+        assert (await _attempts(ip, ["alice"] * 6))[-1] == 429
+        assert list(limiter_state._group_lockouts) == [f"login:{ip}"]
+
 
 class TestWithRedis:
     async def test_a_sixth_member_at_the_same_address_is_not_refused(self, fake_redis):

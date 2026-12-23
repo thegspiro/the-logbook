@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import toast from 'react-hot-toast';
 import { renderWithRouter } from '../test/utils';
@@ -22,6 +22,7 @@ const mockUpdateProgram = vi.fn();
 const mockCreateProgramPhase = vi.fn();
 const mockDeleteProgramPhase = vi.fn();
 const mockDeleteProgram = vi.fn();
+const mockReorderPhases = vi.fn();
 const mockReopenEnrollment = vi.fn();
 const mockGetPrograms = vi.fn();
 const mockCompleteEnrollment = vi.fn();
@@ -58,6 +59,7 @@ vi.mock('../services/api', () => ({
     createProgramPhase: (...a: unknown[]) => mockCreateProgramPhase(...a) as unknown,
     deleteProgramPhase: (...a: unknown[]) => mockDeleteProgramPhase(...a) as unknown,
     deleteProgram: (...a: unknown[]) => mockDeleteProgram(...a) as unknown,
+    reorderProgramPhases: (...a: unknown[]) => mockReorderPhases(...a) as unknown,
     reopenEnrollment: (...a: unknown[]) => mockReopenEnrollment(...a) as unknown,
     getPrograms: (...a: unknown[]) => mockGetPrograms(...a) as unknown,
     completeEnrollment: (...a: unknown[]) => mockCompleteEnrollment(...a) as unknown,
@@ -271,6 +273,163 @@ describe('PipelineDetailPage — enrollment progress management', () => {
     await userEvent.click(screen.getByRole('button', { name: /Show all statuses/i }));
 
     expect(await screen.findByText('Jane Recruit')).toBeInTheDocument();
+  });
+
+  it('keeps the Enrolled figure when the list is filtered, and leaves withdrawn members out of it', async () => {
+    const rows = [
+      enrollment,
+      { ...enrollment, id: 'enr-2', user_id: 'user-10', user_name: 'Sam Active' },
+      { ...enrollment, id: 'enr-3', user_id: 'user-11', user_name: 'Lee Gone', status: 'withdrawn' },
+    ];
+    mockGetProgramEnrollments.mockImplementation((_id: string, status?: string) =>
+      Promise.resolve(status ? rows.filter((r) => r.status === status) : rows)
+    );
+    renderWithRouter(<PipelineDetailPage />);
+
+    const tile = await screen.findByRole('group', { name: 'Enrolled' });
+    await waitFor(() => expect(within(tile).getByText('2')).toBeInTheDocument());
+
+    await userEvent.click(screen.getByRole('tab', { name: /Enrollments/i }));
+    await userEvent.selectOptions(screen.getByLabelText('Status'), 'withdrawn');
+    await waitFor(() => expect(screen.queryByText('Sam Active')).not.toBeInTheDocument());
+
+    expect(screen.getByText('Lee Gone')).toBeInTheDocument();
+    expect(within(tile).getByText('2')).toBeInTheDocument();
+  });
+
+  it('says the enrollments could not be read rather than that nobody is enrolled', async () => {
+    mockGetProgramEnrollments.mockRejectedValue(new Error('down'));
+    renderWithRouter(<PipelineDetailPage />);
+
+    await userEvent.click(await screen.findByRole('tab', { name: /Enrollments/i }));
+    expect(await screen.findByText(/could not be loaded/i)).toBeInTheDocument();
+    expect(screen.queryByText(/No members enrolled yet/)).not.toBeInTheDocument();
+    const tile = screen.getByRole('group', { name: 'Enrolled' });
+    expect(within(tile).queryByText('0')).not.toBeInTheDocument();
+
+    mockGetProgramEnrollments.mockResolvedValue([enrollment]);
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('Jane Recruit')).toBeInTheDocument();
+  });
+
+  // Opening a second member while the first was still loading put the first
+  // member's progress under the second one's name, and the edits went to it.
+  it("never shows one member's progress under another's name", async () => {
+    mockGetProgramEnrollments.mockResolvedValue([
+      enrollment,
+      { ...enrollment, id: 'enr-2', user_id: 'user-10', user_name: 'Sam Second' },
+    ]);
+    const answer = (name: string) => ({
+      enrollment,
+      program,
+      requirement_progress: [{ ...certProgress, requirement: { ...certProgress.requirement, name } }],
+      completed_requirements: 0,
+      total_requirements: 1,
+      next_milestones: [],
+      is_behind_schedule: false,
+    });
+    let answerFirst: (value: unknown) => void = () => undefined;
+    mockGetEnrollmentProgress.mockImplementation((id: string) =>
+      id === 'enr-1' ? new Promise((resolve) => (answerFirst = resolve)) : Promise.resolve(answer('Second item'))
+    );
+    renderWithRouter(<PipelineDetailPage />);
+
+    await userEvent.click(await screen.findByRole('tab', { name: /Enrollments/i }));
+    await userEvent.click(await screen.findByRole('button', { name: /Manage progress for Jane Recruit/i }));
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Done' }));
+    await userEvent.click(screen.getByRole('button', { name: /Manage progress for Sam Second/i }));
+    expect(await screen.findByText('Second item')).toBeInTheDocument();
+
+    await act(async () => {
+      answerFirst(answer('First item'));
+      await Promise.resolve();
+    });
+
+    expect(screen.getByText('Second item')).toBeInTheDocument();
+    expect(screen.queryByText('First item')).not.toBeInTheDocument();
+  });
+
+  // Every officer edit stamps verified_by, so an item moved to "In progress"
+  // carried the Verified tick.
+  it('shows the Verified tick only on a finished requirement', async () => {
+    const progressWith = (status: string) => ({
+      enrollment,
+      program,
+      requirement_progress: [{ ...certProgress, status, verified_by: 'officer-1' }],
+      completed_requirements: 0,
+      total_requirements: 1,
+      next_milestones: [],
+      is_behind_schedule: false,
+    });
+    mockGetEnrollmentProgress.mockResolvedValue(progressWith('in_progress'));
+    renderWithRouter(<PipelineDetailPage />);
+    await userEvent.click(await screen.findByRole('tab', { name: /Enrollments/i }));
+    await userEvent.click(await screen.findByRole('button', { name: /Manage progress for Jane Recruit/i }));
+    const dialog = await screen.findByRole('dialog');
+    expect(await within(dialog).findByText('CPR Certification')).toBeInTheDocument();
+    expect(within(dialog).queryByText('Verified')).not.toBeInTheDocument();
+
+    mockGetEnrollmentProgress.mockResolvedValue(progressWith('completed'));
+    await userEvent.click(within(dialog).getByRole('button', { name: /Mark complete/i }));
+    expect(await within(dialog).findByText('Verified')).toBeInTheDocument();
+  });
+
+  it('names every requirement type and says how many a calls requirement needs', async () => {
+    const link = (id: string, requirement: Record<string, unknown>) => ({
+      id,
+      program_id: 'prog-1',
+      phase_id: null,
+      requirement_id: `req-${id}`,
+      is_required: true,
+      is_prerequisite: false,
+      sort_order: 0,
+      created_at: '2026-01-01T00:00:00Z',
+      requirement: { id: `req-${id}`, name: `Item ${id}`, ...requirement },
+    });
+    mockGetProgramRequirements.mockResolvedValue([
+      link('a', { requirement_type: 'calls', required_calls: 12 }),
+      link('b', { requirement_type: 'evaluated_shifts', required_shifts: 5 }),
+    ]);
+    renderWithRouter(<PipelineDetailPage />);
+
+    expect(await screen.findByText('12 calls')).toBeInTheDocument();
+    expect(screen.getByText('Evaluated shifts')).toBeInTheDocument();
+    expect(screen.queryByText('evaluated_shifts')).not.toBeInTheDocument();
+  });
+
+  // Every move and edit re-read the program behind a full-page spinner, which
+  // also opened every phase the officer had closed and lost their place.
+  it('keeps the page and its closed phases in place while it re-reads after an edit', async () => {
+    const phase = (id: string, number: number, name: string) => ({
+      id,
+      program_id: 'prog-1',
+      phase_number: number,
+      name,
+      requires_manual_advancement: false,
+      created_at: '2026-01-01T00:00:00Z',
+      updated_at: '2026-01-01T00:00:00Z',
+    });
+    mockGetProgramPhases.mockResolvedValue([phase('ph-1', 1, 'Orientation'), phase('ph-2', 2, 'Engine Ops')]);
+    mockReorderPhases.mockResolvedValue(undefined);
+    renderWithRouter(<PipelineDetailPage />);
+
+    const heading = await screen.findByRole('button', { name: /^Phase 1.*Orientation|^1.*Orientation|Orientation/ });
+    expect(heading).toHaveAttribute('aria-expanded', 'true');
+    await userEvent.click(heading);
+    expect(heading).toHaveAttribute('aria-expanded', 'false');
+
+    let finish: (value: unknown) => void = () => undefined;
+    mockGetProgram.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    const reads = mockGetProgram.mock.calls.length;
+    await userEvent.click(screen.getAllByRole('button', { name: 'Move phase down' })[0] as HTMLElement);
+    await waitFor(() => expect(mockGetProgram.mock.calls.length).toBeGreaterThan(reads));
+
+    expect(screen.queryByText('Loading pipeline...')).not.toBeInTheDocument();
+    await act(async () => {
+      finish(program);
+      await Promise.resolve();
+    });
+    expect(screen.getByRole('button', { name: /Orientation/ })).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('marks a non-numeric requirement complete via the progress modal', async () => {

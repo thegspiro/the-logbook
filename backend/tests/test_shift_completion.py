@@ -85,6 +85,17 @@ async def setup_training_org(db_session: AsyncSession):
 # ── Report CRUD Tests ────────────────────────────────────────────────
 
 
+async def _attended(db_session, d):
+    """Attendance for ``crew_1``: a report needs it once a shift is finalized."""
+    await db_session.execute(
+        text(
+            "INSERT INTO shift_attendance (id, shift_id, user_id, "
+            "duration_minutes) VALUES (:id, :sid, :uid, 720)"
+        ),
+        {"id": str(uuid.uuid4()), "sid": d["shift_id"], "uid": d["crew_1"]},
+    )
+
+
 class TestReportCreation:
 
     @pytest.mark.asyncio
@@ -1138,6 +1149,8 @@ class TestTrainingCreditReleaseBoundary:
         # Shift evaluation credit follows the review state; it has its own
         # tests against real tables in test_shift_evaluation_credit.py.
         service._sync_evaluation_credit = AsyncMock()
+        # Its own tests are in test_shift_report_release_notices.py.
+        service._announce_release = AsyncMock()
         return service, patch.object(
             TrainingModuleConfigService,
             "get_config",
@@ -1152,7 +1165,10 @@ class TestTrainingCreditReleaseBoundary:
         # is released (and credited) or held for review.
         org_id = uuid.uuid4()
         held = SimpleNamespace(
-            organization_id=str(org_id), officer_id="officer-1", review_status="draft"
+            organization_id=str(org_id),
+            officer_id="officer-1",
+            review_status="draft",
+            hours_on_shift=12.0,
         )
         service, config = self._service_for(held, review_required=True)
         with config:
@@ -1163,7 +1179,10 @@ class TestTrainingCreditReleaseBoundary:
         service._trigger_deferred_progress.assert_not_awaited()
 
         released = SimpleNamespace(
-            organization_id=str(org_id), officer_id="officer-1", review_status="draft"
+            organization_id=str(org_id),
+            officer_id="officer-1",
+            review_status="draft",
+            hours_on_shift=12.0,
         )
         service, config = self._service_for(released, review_required=False)
         with config:
@@ -1192,7 +1211,7 @@ class TestTrainingCreditReleaseBoundary:
         service.get_report = AsyncMock(return_value=report)
         service._lock_report_for_release = AsyncMock(return_value=report)
         service._trigger_deferred_progress = AsyncMock()
-        service._send_notification = AsyncMock()
+        service._announce_release = AsyncMock()
         service._sync_evaluation_credit = AsyncMock()
 
         await service.review_report("report-1", org_id, "approving-officer", "approved")
@@ -1665,7 +1684,9 @@ class TestNoSelfReports:
         )
         assert trainees == [d["crew_1"]]
 
-    async def _draft_for_training_slot(self, db_session, d, finalized_by):
+    async def _draft_for_training_slot(
+        self, db_session, d, finalized_by, attended=True
+    ):
         from app.services.scheduling_service import SchedulingService
 
         await db_session.execute(
@@ -1675,6 +1696,8 @@ class TestNoSelfReports:
             ),
             {"sid": d["shift_id"], "uid": d["crew_1"]},
         )
+        if attended:
+            await _attended(db_session, d)
         await db_session.flush()
         shift = SimpleNamespace(
             id=d["shift_id"],
@@ -1693,6 +1716,17 @@ class TestNoSelfReports:
     ):
         d = setup_shift_with_crew
         assert await self._draft_for_training_slot(db_session, d, d["officer_id"]) == 1
+
+    async def test_finalize_drafts_nothing_for_a_trainee_who_did_not_attend(
+        self, db_session, setup_shift_with_crew
+    ):
+        d = setup_shift_with_crew
+        assert (
+            await self._draft_for_training_slot(
+                db_session, d, d["officer_id"], attended=False
+            )
+            == 0
+        )
 
     async def test_finalize_skips_a_trainee_who_closed_out_their_own_shift(
         self, db_session, setup_shift_with_crew
@@ -1997,6 +2031,7 @@ class TestShiftOfficerAuthorship:
             ),
             {"sid": d["shift_id"], "uid": d["crew_1"], "ev": d["crew_2"]},
         )
+        await _attended(db_session, d)
         officer = (
             await db_session.execute(
                 text("SELECT shift_officer_id FROM shifts WHERE id = :id"),

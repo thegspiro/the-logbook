@@ -24,7 +24,7 @@ from app.core.constants import FOLDER_EVENTS, FOLDER_FACILITIES
 from app.core.error_codes import CodedValueError, ErrorCode
 from app.core.permissions import (
     get_all_permissions,
-    get_rank_default_permissions,
+    member_rank_permissions,
     permission_matches_any,
     permission_matches_any_write,
 )
@@ -33,7 +33,10 @@ from app.models.document import (
     FACILITY_ACCESS_PERMISSIONS,
     FACILITY_FOLDER_PERMISSIONS,
     FACILITY_SUB_FOLDERS,
+    FORM_DOCUMENT_SOURCE_TYPE,
     HISTORY_DOCUMENT_SOURCE_TYPE,
+    MODULE_OWNED_SOURCE_TYPES,
+    SENSITIVE_FORM_UPLOADS_FOLDER_PERMISSIONS,
     Document,
     DocumentFolder,
     DocumentStatus,
@@ -216,7 +219,7 @@ def _get_user_permissions(user: User) -> Set[str]:
     for role in user.roles:
         perms.update(role.permissions or [])
     if user.rank:
-        perms.update(get_rank_default_permissions(user.rank))
+        perms.update(member_rank_permissions(user))
     return perms
 
 
@@ -744,13 +747,15 @@ class DocumentsService:
         Access is governed by the document's containing folder — the same
         boundary the folder/document list enforces — so a direct by-id fetch
         cannot bypass a leadership-only, owner-only (a member's personal files),
-        or role-restricted folder. Documents with no folder are organization
-        level and visible to anyone holding documents.view. None should
+        or role-restricted folder. A document with no folder has lost the rule
+        that said who may read it, so only a full administrator reaches it, to
+        file it again (owner decision 2026-12-16, DOC2-13). None should
         exist: uploads and moves file into General Documents instead, and
-        migration dcb8a46ac50c filed the ones already there.
+        migration dcb8a46ac50c filed the ones already there. A folder deleted
+        in the database itself still leaves its documents unfiled.
         """
         if not document.folder_id:
-            return True
+            return self.reads_unfiled_documents(user)
         folder = await self.get_folder_by_id(document.folder_id, organization_id)
         if folder is None:
             # Fail closed: a document that references a folder we can't resolve
@@ -784,10 +789,19 @@ class DocumentsService:
         return await reachable_folder_ids(self.db, str(organization_id), blocked)
 
     @staticmethod
-    def _document_access_predicate(accessible_folder_ids: Optional[Set[str]]):
+    def reads_unfiled_documents(user: User) -> bool:
+        """Whether *user* may see a document that is in no folder."""
+        return _is_full_admin(_get_user_permissions(user))
+
+    @staticmethod
+    def _document_access_predicate(
+        accessible_folder_ids: Optional[Set[str]], include_unfiled: bool
+    ):
         """SQL predicate shared by browse and aggregate document queries."""
         if accessible_folder_ids is None:
             return None
+        if not include_unfiled:
+            return Document.folder_id.in_(accessible_folder_ids)
         return or_(
             Document.folder_id.in_(accessible_folder_ids),
             Document.folder_id.is_(None),
@@ -1465,12 +1479,13 @@ class DocumentsService:
             catalogued = await self.db.execute(
                 select(Document.id).where(
                     Document.id.in_(document_ids),
-                    Document.source_type == HISTORY_DOCUMENT_SOURCE_TYPE,
+                    Document.source_type.in_(MODULE_OWNED_SOURCE_TYPES),
                 )
             )
             if catalogued.scalars().first() is not None:
                 raise ValueError(
-                    "This folder contains a document catalogued in History. "
+                    "This folder contains a document catalogued in History or "
+                    "sent with a form response. "
                     "Delete it there."
                 )
 
@@ -1942,13 +1957,15 @@ class DocumentsService:
         accessible_folder_ids: Optional[Set[str]] = None,
         defer_content: bool = False,
         human_authored_only: bool = False,
+        include_unfiled: bool = False,
     ) -> Tuple[List[Document], int]:
         """Get documents with filtering and pagination.
 
         When *accessible_folder_ids* is provided, the result is restricted to
-        documents in those folders (or with no folder), so an unfiltered
-        listing can't leak documents from restricted folders. Pass None to
-        impose no folder restriction.
+        documents in those folders, so an unfiltered listing can't leak
+        documents from restricted folders. *include_unfiled* adds the ones in
+        no folder, for a caller ``reads_unfiled_documents`` admits. Pass None
+        to impose no folder restriction.
 
         *defer_content* leaves ``content_html`` (a LONGTEXT) unloaded, for a
         caller that renders metadata only; touching the attribute afterwards
@@ -1966,7 +1983,9 @@ class DocumentsService:
         if folder_id:
             query = query.where(Document.folder_id == str(folder_id))
 
-        access_predicate = self._document_access_predicate(accessible_folder_ids)
+        access_predicate = self._document_access_predicate(
+            accessible_folder_ids, include_unfiled
+        )
         if access_predicate is not None:
             query = query.where(access_predicate)
 
@@ -2168,6 +2187,10 @@ class DocumentsService:
             # Every deletion path ends here (the Documents screen, apparatus,
             # facilities), so History's documents are protected in one place.
             raise ValueError("This document is catalogued in History. Delete it there.")
+        if document.source_type == FORM_DOCUMENT_SOURCE_TYPE:
+            raise ValueError(
+                "This file belongs to a form response. Delete the response in Forms."
+            )
 
         file_path = document.file_path
         # A facility record can reference this document without a foreign
@@ -3356,6 +3379,94 @@ class DocumentsService:
         )
         return folder
 
+    FORM_UPLOADS_ROOT_SLUG = "form-uploads"
+    SENSITIVE_FORM_UPLOADS_SLUG = "sensitive-answers"
+
+    async def _form_uploads_folder(
+        self, organization_id: UUID | str, parent_id: Optional[str], *, lock: bool
+    ) -> Optional[DocumentFolder]:
+        """The Form Uploads root, or with *parent_id* its sensitive sub-folder."""
+        query = (
+            select(DocumentFolder)
+            .where(DocumentFolder.organization_id == str(organization_id))
+            .where(DocumentFolder.is_system.is_(True))
+            .order_by(DocumentFolder.id)
+            .limit(1)
+        )
+        if parent_id is None:
+            query = query.where(
+                DocumentFolder.slug == self.FORM_UPLOADS_ROOT_SLUG,
+                DocumentFolder.parent_id.is_(None),
+            )
+        else:
+            query = query.where(
+                DocumentFolder.slug == self.SENSITIVE_FORM_UPLOADS_SLUG,
+                DocumentFolder.parent_id == parent_id,
+            )
+        if lock:
+            query = query.with_for_update()
+        return (await self.db.execute(query)).scalar_one_or_none()
+
+    async def ensure_form_uploads_folder(
+        self, organization_id: UUID | str, *, sensitive: bool
+    ) -> DocumentFolder:
+        """The folder a form answer's file is filed in, created if missing.
+
+        Form Uploads/            (system, forms.manage)
+          └── Sensitive Answers/ (system, also sensitive_answers.view)
+
+        Same read-then-write shape as ``ensure_history_folder``: creation
+        happens under the organization row lock and re-checks there.
+        """
+
+        async def find(*, lock: bool) -> Optional[DocumentFolder]:
+            root = await self._form_uploads_folder(organization_id, None, lock=lock)
+            if root is None or not sensitive:
+                return root
+            return await self._form_uploads_folder(
+                organization_id, str(root.id), lock=lock
+            )
+
+        folder = await find(lock=False)
+        if folder is not None:
+            return folder
+        org = await self.db.scalar(
+            select(Organization)
+            .where(Organization.id == str(organization_id))
+            .with_for_update()
+        )
+        if org is None:
+            raise ValueError("Organization not found")
+        root = await self._form_uploads_folder(organization_id, None, lock=True)
+        if root is None:
+            root = DocumentFolder(
+                organization_id=str(organization_id),
+                **system_folder_fields(self.FORM_UPLOADS_ROOT_SLUG),
+            )
+            self.db.add(root)
+            await self.db.flush()
+        if not sensitive:
+            return root
+        folder = await self._form_uploads_folder(
+            organization_id, str(root.id), lock=True
+        )
+        if folder is None:
+            folder = DocumentFolder(
+                organization_id=str(organization_id),
+                parent_id=root.id,
+                name="Sensitive Answers",
+                slug=self.SENSITIVE_FORM_UPLOADS_SLUG,
+                description="Files sent with answers to sensitive questions",
+                icon="lock",
+                color="text-teal-400",
+                visibility=FolderVisibility.ORGANIZATION,
+                required_permissions=list(SENSITIVE_FORM_UPLOADS_FOLDER_PERMISSIONS),
+                is_system=True,
+            )
+            self.db.add(folder)
+            await self.db.flush()
+        return folder
+
     async def is_in_history_tree(
         self, folder: DocumentFolder, organization_id: UUID | str
     ) -> bool:
@@ -3537,7 +3648,9 @@ class DocumentsService:
     ) -> Dict[str, Any]:
         """Get statistics for the folders and active documents a caller can browse."""
         accessible_ids = await self.accessible_folder_ids(organization_id, current_user)
-        access_predicate = self._document_access_predicate(accessible_ids)
+        access_predicate = self._document_access_predicate(
+            accessible_ids, self.reads_unfiled_documents(current_user)
+        )
         # The department's month, bounded at its local midnight.
         tz = await resolve_scheduling_timezone(self.db, organization_id)
         month_start = local_day_start_utc(today_in(tz).replace(day=1), tz)

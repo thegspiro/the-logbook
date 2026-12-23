@@ -30,9 +30,8 @@ from app.services.member_service_history_service import (
     MemberServiceHistoryService,
 )
 from app.services.training_compliance import (
-    ComplianceGrading,
-    _load_compliance_config,
     evaluate_member_requirement_detail,
+    load_compliance_grading,
     load_graded_records,
     member_join_date,
 )
@@ -176,7 +175,7 @@ class MemberIdCardService:
     async def _organization(self, organization_id, for_update: bool = False):
         query = select(Organization).where(Organization.id == str(organization_id))
         if for_update:
-            query = query.with_for_update()
+            query = query.with_for_update().execution_options(populate_existing=True)
         org = await self.db.scalar(query)
         if org is None:
             raise ValueError("Organization not found")
@@ -249,9 +248,7 @@ class MemberIdCardService:
         if not requirements or not graded:
             return {}
         today = await resolve_org_today(self.db, org_id)
-        grading = ComplianceGrading.from_config(
-            await _load_compliance_config(self.db, org_id)
-        )
+        grading = await load_compliance_grading(self.db, org_id)
         records_by_user: Dict[str, list] = {}
         for record in await load_graded_records(
             self.db,
@@ -297,12 +294,15 @@ class MemberIdCardService:
         sides: Optional[str] = None,
         symbology: Optional[str] = None,
         certifications: Optional[bool] = None,
+        test_card: bool = False,
     ) -> Tuple[BytesIO, int]:
         """Render cards for *user_ids* in the caller's organization.
 
         Options left as ``None`` take the department's saved layout. Ids from
         another organization, or that do not exist, are skipped — the same
         as the label path — and only the cards actually rendered are counted.
+        With ``test_card`` only the first member found is rendered: the screen
+        cannot tell which of the selected ids no longer exist.
         """
         if not user_ids:
             raise ValueError("Select at least one member")
@@ -331,6 +331,8 @@ class MemberIdCardService:
         users = rows.all()
         if not users:
             raise ValueError("No members found to print ID cards for")
+        if test_card:
+            users = users[:1]
         await MemberBadgeService(self.db).ensure_codes(users)
 
         ranks = await self._rank_names(organization_id)

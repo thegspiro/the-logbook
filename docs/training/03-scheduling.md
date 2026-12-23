@@ -132,9 +132,9 @@ month**.
   Before, it read 3.
 - **Shifts on record (all dates)** still counts a cancelled shift: it is
   still on record.
-- All three counts include community outreach signup sheets, while the hours
-  figure covers duty shifts only. The owner decided on 2026-12-15 that the
-  three counts will cover duty shifts only; that is not built yet.
+- All four figures cover duty shifts only _(2026-12-22)_. A community
+  outreach signup sheet is not counted as a shift; before, the three counts
+  included signup sheets and the hours figure did not.
 
 ![Month calendar of shifts with the week and month view toggle](./images/03-44-month-calendar.png)
 
@@ -382,6 +382,10 @@ not only those in the seat's position _(2026-10-24)_.
   members qualified for yours. A driver can trade with another driver seat,
   but not with a firefighter who isn't cleared to drive. Giving your shift away
   without taking one back is not an exchange, so this limit doesn't apply.
+- **The other member answers first** _(2026-12-22)_. They select **Accept** or
+  **Decline** on the **Requests** tab. Officers see the exchange only once they
+  accept. Declining closes it, and they can still decline after accepting,
+  until an officer decides.
 - An exchange is refused when you submit it if it names a seat the other
   member doesn't hold, or a training seat. If nothing qualifies, the list says
   _"No upcoming seat you could exchange for. Both members must be qualified
@@ -414,6 +418,9 @@ not only those in the seat's position _(2026-10-24)_.
   training against another.
 - Approved time off is checked again when the member accepts, not only when
   the list was made.
+- **A seat that changes hands is unconfirmed** _(2026-12-22)_. After a swap, an
+  accepted offer or a pick-up, the seat reads **Assigned** until its new holder
+  selects **Confirm**. Before, it kept the last holder's confirmation.
 
 ### Seat limits and who may sit where
 
@@ -445,12 +452,28 @@ a seat is a safety question that doesn't go away when the shift ends.
 
 ### On the dashboard
 
-Officers who can manage schedules see seven staffing tiles on the dashboard's
+Officers who can manage schedules see six staffing tiles on the dashboard's
 **My Department** tab when Scheduling is turned on: Today's Staffing, Future
-Coverage Gaps, Open Slots, Pending Changes, Incomplete Closeouts, Workload
-Balance and Special Operations. Each opens the schedule already filtered to
-what it counted. Each tile remembers its own time range and filters, for each
-person.
+Coverage Gaps, Open Slots, Pending Changes, Incomplete Closeouts and Workload
+Balance. Each opens a scheduling tab already filtered to the tile's platoon and
+days _(2026-12-22)_. Each tile remembers its own time range and filters, for
+each person. _(2026-12-23)_ The Special Operations tile and the **Station**
+filter were removed, because no shift records either.
+
+A label above the list says what it is filtered to, such as **Filtered to
+Platoon A, next 14 days**, and **Clear** removes it. The days are counted from
+today, today included. On each tab:
+
+- **Schedule** and **Open Shifts** show only the shifts that match. Cancelled
+  shifts and outreach events are left off the calendar while it is filtered.
+  **Open Shifts** includes a shift that began yesterday and is still running.
+  **Today's Staffing** opens the schedule on today alone.
+- **Requests** shows swaps that give up or ask for a matching shift. Time off is
+  kept when it overlaps those days and, with a platoon chosen, when
+  the member is rostered on a matching shift in the dates asked for.
+- **Shift Reports** shows reports about matching shifts in every list. The
+  **Department** totals are not filtered, and **Submit All Drafts** is hidden
+  while a filter is on because it submits every draft.
 
 A trainee in a [training seat](#training-shifts-a-training-seat-for-the-driver-or-officer)
 does not fill a crew seat on Open Slots or Future Coverage Gaps _(2026-12-11;
@@ -763,7 +786,8 @@ toward a shift requirement. This applies to sheets worked before the change
 too, so a member's shift hours can drop on upgrade; their outreach hours
 appear in Admin Hours once the event is ended, or once an officer has
 [credited past outreach sheets](#crediting-past-outreach-sheets). Hours
-credit from the event's scheduled start, as any event check-in does, so set
+credit from the event's start (the actual start if one is recorded), as any
+event check-in does, so set
 an early arrival right with **Edit Times** on the event.
 
 You see **Signed up for shift**, and the shift appears on **My Shifts**,
@@ -800,9 +824,11 @@ officer knows. Only your own signup is let through. An officer still can't
 assign you, a standing claim won't seat you, and you can't take the seat by
 picking up an open swap or accepting a trade offer (the offer says _"You are
 on a leave of absence on this day. You can still decline so they know."_).
-Approved time off still stops your signup, and a leave that is created, or
-whose dates are changed, still takes you off the shifts it covers, including
-ones you signed up for yourself.
+Approved time off still stops your signup. A leave that is created takes you
+off the shifts it covers that have not started. _(2026-12-22)_ When a leave is
+extended or its dates are changed, you are taken off shifts only on the days
+newly added, and you are told which. Seats you already held during the leave,
+including ones you signed up for yourself, stay yours.
 
 ![The schedule board day panel explains that the member is on leave and can still take a seat](./images/03-159-signup-on-leave.png)
 
@@ -905,13 +931,11 @@ when it is approved; it simply stops being marked.
 - **Entries logged before your department switched approval on keep
   counting.**
 
-> **Check it yourself (SCH2-41, decided, not yet built).** Logging an outside
-> shift has no protection against a double submit. Tapping **Log shift**
-> twice, or a retry on a poor connection, can save two entries, and with
-> approval off both count. If your hours look doubled, check **All shifts**
-> for a duplicate entry and delete it. The owner decided on 2026-12-15 that a
-> retry will return the first entry, while two genuine shifts on one unit on
-> one day still log.
+**Saving again after a poor connection is safe** _(2026-12-22)_. If **Log
+shift** fails or seems to hang, select it again without changing anything: the
+shift is logged once. Changing the entry first makes it a new shift, so if the
+first one did go through, delete the extra from **All shifts**. Two real shifts
+on one unit on one day still log separately.
 
 **Shift evaluations** _(2026-11-02)_. If your department evaluates shifts on
 that agency's units and you are in a training program with an evaluation form,
@@ -1000,6 +1024,8 @@ You need to be able to manage schedules for both of these.
   close-out rules**. It is off unless you turn it on. With it on:
   - each new entry is **Awaiting approval** and counts toward nothing until
     an officer selects **Approve** on it ("Shift approved; it counts now").
+    _(2026-12-22)_ An officer cannot approve or restore their own outside
+    shift; another officer has to;
     **Reject** works on a waiting entry too;
   - every officer who can manage schedules gets a bell entry and an email,
     _"An outside shift is waiting for approval"_, naming the member, the hours,
@@ -1223,13 +1249,10 @@ A shift reminder carries the shift's full briefing: your crew by position, the
 apparatus, and the start-of-shift checklists assigned to it, or a line saying
 _"No equipment checklists are assigned for this shift."_
 
-> **Check it yourself (EC2-40, decided, not yet built).** The reminder goes
-> to everyone on the shift except those who declined or were cancelled, so a
-> member whose assignment is still pending, or who was marked a no-show, is
-> reminded and listed on the crew roster the others receive. Only assigned or
-> confirmed members can submit the shift's checks. The owner decided on
-> 2026-12-15 that pending members will still be reminded, and no-shows will
-> be neither reminded nor listed.
+The reminder goes to everyone on the shift except members who declined, were
+cancelled or were marked a no-show _(2026-12-22)_. The crew list in it leaves
+the same members out. A member whose assignment is still pending is reminded,
+but only assigned or confirmed members can submit the shift's checks.
 
 ![The notification inbox with a shift reminder expanded — the crew by position, the apparatus checklists, and a View Shift button — between collapsed cards showing only a summary line](./images/03-97-shift-reminder-expanded.png)
 
@@ -1287,9 +1310,16 @@ At or after the scheduled end, it checks you out without asking.
 
 ![Shift Check-In on a phone during a shift: the Check out early? dialog saying when the shift runs until, with Stay checked in and Check out now](./images/03-114-check-out-early.png)
 
-> **What if I forget to check out?** Anyone still checked in is checked out
+> **What if I forget to check out?** You get a reminder when the shift ends.
+> Thirty minutes later, anyone still checked in is checked out
 > automatically at the shift's end time. The close-out checklist warns the
 > officer about this.
+>
+> _(2026-12-22)_ If you check out yourself more than an hour after the shift
+> ended, your time counts to one hour after the end and no later, and the
+> screen says so. Before, every hour until you checked out was recorded: five
+> days late on a 12-hour shift read 120 hours. An officer can correct the
+> record if you really did stay longer.
 
 > **What if I never checked in?** The officer closing out the shift sees
 > **Add hours for members who didn't check in**. They enter a number of hours
@@ -1468,7 +1498,7 @@ Member credit is different again. A member who came on at 0300 was not on the
 
 ![Call Volume for a count-only department: Total Calls, Avg Calls/Day and Peak Calls, with no per-unit footnote](./images/03-82-call-volume-count-only.png)
 
-![The same department and period in detailed mode: the identical cards read Total Calls, Avg Calls/Day and Peak Calls, and the per-unit footnote is gone](./images/03-83-call-volume-detailed.png)
+![The same department and period in detailed mode: the cards read Member-Reported Calls, Avg Member-Reported/Day and Peak Member-Reported, with a note that a shift two members reported is counted once for each](./images/03-83-call-volume-detailed.png)
 
 In count-only mode the report cards read **Total Calls**, **Avg Calls/Day**
 and **Peak Calls**. When you log individual calls, they read **Member-Reported
@@ -1586,20 +1616,14 @@ To withdraw a pending request, select the **✕** at the end of its row and
 confirm.
 
 > **What happens to my shifts when time off is approved?** Any shift you are
-> assigned to in those dates is cancelled automatically. The officer's notes
-> say how many, for example "(2 conflicting assignments auto-cancelled)". Any
-> pending swap for those seats is cancelled too. While the time off stands,
-> nobody can assign you to a shift in those dates.
+> assigned to in those dates that has not started is cancelled automatically.
+> The officer's notes say how many, for example "(2 conflicting assignments
+> auto-cancelled)". Any pending swap for those seats is cancelled too. While
+> the time off stands, nobody can assign you to a shift in those dates.
 >
-> _(2026-11-27)_ A shift that was already closed out is left alone: you worked
-> it, so your seat and hours stay. Before, time off approved afterwards for
-> those dates cancelled the seat on it too.
->
-> _(2026-12-16)_ A shift dated **before today** is left alone too, closed out
-> or not. Before, approving time off for dates already past took you off a
-> shift you had worked if the officer had not closed it out yet. A shift
-> **today** is still cancelled, even one that has already started, so ask for
-> time off before the day, not on it.
+> _(2026-12-22)_ A shift that has **already started**, or is over, is left
+> alone, closed out or not: you keep the seat and the hours. Before, a shift
+> today was cancelled even after it had begun.
 
 ---
 
@@ -1695,7 +1719,7 @@ on the board. See
 | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
 | **Open Swap**                               | The first cleared member picks it up. An officer cannot approve it, because there is nobody to move the seat to. An officer can **Deny** it, or assign cover from the shift | "→ Open to any member cleared for the seat"                                |
 | **Specific Shift**                          | An officer approves it. You move to the shift you chose                                                                   | The shift you asked for                                                    |
-| **Exchange With a Member**                  | An officer approves it. The two of you trade seats                                                                        | The other member's shift                                                   |
+| **Exchange With a Member**                  | The other member accepts, then an officer approves it. The two of you trade seats                                         | The other member's shift                                                   |
 | **Offer to a named member** (from the board) | That member accepts or declines it themselves, or an officer approves it, which hands them the seat                       | "→ Offered to _name_", then "→ Taken by _name_" once approved              |
 
 When a swap is approved or picked up, The Logbook updates the assignments
@@ -1806,6 +1830,14 @@ they stay named. Cancelling the whole shift is the other exception: a cancelled 
 keeps the name, as a record of who was running it. Before, a member who had
 left the crew stayed named and could still run the shift.
 
+**Who can be named Shift Officer** _(2026-12-22)_. Naming a Shift Officer puts
+them in the officer seat, so it is checked as any other seat is. The save is
+refused for a member who is on leave or has approved time off that day, or who
+is not eligible for the Officer seat. A shift at the same time does not stop
+it: one duty officer can be named on two units' shifts. If naming them moves
+the previous officer to another seat, that member is checked for the seat they
+would move to, and the save is refused if they cannot take it.
+
 **A Shift Officer does not record their own hours** _(2026-11-20)_. When you
 run a shift only because you are its Shift Officer (you do not hold
 `scheduling.manage`), the close-out takes **your own** times from your own
@@ -1843,7 +1875,10 @@ Everything else in this section applies to both.
    - **Noted on the record** shows things that are recorded but do not block
      you.
 4. Add any pass-down notes for the next crew (optional).
-5. Select **Close out shift** at the foot of the checklist.
+5. Select **Close out shift** at the foot of the checklist. If it is greyed
+   out and the checklist says _"A shift evaluation is still needed for:"_ or
+   names trainees without a shift report, see the note on required reports
+   under [Shift Reports Settings](#shift-reports-settings).
 
 ![The close-out checklist with the equipment-check block, attendance, call count, pass-down notes and the Close out shift button](./images/03-45-finalize-checklist.png)
 
@@ -1933,8 +1968,8 @@ shift.
 | The shift is cancelled                            | **Close out shift** is not shown                                                                                  |
 | The shift is already closed out                   | The green badge replaces the button                                                                               |
 | You want to edit a past or closed-out shift       | **Edit** and **Delete** are hidden once a shift is in the past. Reopen a closed-out shift to correct it           |
-| Someone tries to delete a closed-out shift        | Refused: "Cannot delete a finalized shift."                                                                       |
-| Someone tries to delete a shift that has reports  | Refused: "Cannot delete shift with N completion report(s). Remove the reports first."                             |
+| Someone tries to delete a closed-out shift        | Refused: "Cannot delete a shift that has started; its attendance and calls would be lost." A closed-out shift has always started, so this is the answer it gets |
+| Someone tries to delete a shift that has reports  | A shift that has started is refused with the line above. One that has not started is refused with "Cannot delete shift with N completion report(s). Remove the reports first." |
 | You try to reopen a shift that was never closed   | Refused: "Shift is not finalized"                                                                                 |
 | Anyone, a scheduling administrator included, assigns, removes or edits a crew member, or a member confirms, declines or withdraws, on a closed-out shift | Refused _(2026-12-07)_: "Shift was finalized". The crew stays listed, without the controls. Reopen the shift to correct it |
 | Someone adds, edits or removes attendance, or adds or edits a call, on a closed-out shift | Refused _(2026-10-24)_. Close-out has already credited the hours. Reopen the shift to correct it |
@@ -2146,6 +2181,9 @@ The banner shows the most recent pass-down left on the same apparatus. If that
 note is three or more days old, the banner says it is the most recent note on
 this apparatus, not one from the last crew on duty.
 
+If a shift is reopened, its note is still in the box when you close the shift
+out again. Change it, or clear the box to remove it _(2026-12-23)_.
+
 #### Training positions on the crew
 
 When assigning a seat, an officer can tick **Training position (supervised
@@ -2248,11 +2286,14 @@ trainer.
 
 ![The trainee's designated trainer is named and can be made their report evaluator](./images/03-633-training-seat-trainer-evaluator.png)
 
-**A trainee keeps the seat if their enrollment ends.** The training seat is
-checked when the member signs up or is assigned, and not again. A trainee who
-is withdrawn from the program, put on hold, fails it or completes it keeps the
-training seats they already hold on future shifts. Move or remove them by hand
-(see [Known Limitations](../KNOWN_LIMITATIONS.md), SCH2-70).
+**A trainee loses the seat if their enrollment ends** _(2026-12-22)_. When a
+trainee completes the program, is withdrawn from it or runs past its deadline,
+or the program itself is deactivated or deleted, they are taken off their
+training seats for it on every shift that has not started. The trainee is told,
+and so is each shift's Shift Officer; if a shift has none, the people your
+department tells about declined shifts are told instead. A trainee who is still
+active in another program for the same seat keeps it. Their ordinary seats are
+not touched.
 
 #### Trainers for other seats _(2026-12-11)_
 
@@ -2343,7 +2384,9 @@ You can see your shifts in Google Calendar, Apple Calendar or Outlook.
    calendar.
 
 Disconnecting the feed stops the link working for every calendar that
-subscribed to it, and subscribing again issues a new link. Your shifts then appear and stay up to date. The feed shows your assigned,
+subscribed to it, and subscribing again issues a new link. The link also stops
+answering when you are no longer an Active or Probationary member
+_(2026-12-22)_. Your shifts then appear and stay up to date. The feed shows your assigned,
 non-cancelled shifts from 60 days ago to a year ahead. You cannot edit shifts
 from your calendar.
 
@@ -2424,8 +2467,11 @@ the approval, and training credit is not granted twice.
 <!-- video: 04-chief-07-reports.mp4 -->
 <!-- /video -->
 
-Open **Scheduling Reports** from the Scheduling Administration hub. You need
-the **Manage schedules** permission. It has five tabs:
+Open **Scheduling Reports** from the Scheduling Administration hub, or search
+for it in the command palette. You need **scheduling.report** ("View shift
+reports and analytics"); the **Availability** tab also needs
+**scheduling.assign** and is hidden without it _(2026-12-22; before, the page
+needed **Manage schedules**)_. It has five tabs:
 
 | Report               | What it shows                                                                              |
 | -------------------- | ------------------------------------------------------------------------------------------ |
@@ -2437,13 +2483,13 @@ the **Manage schedules** permission. It has five tabs:
 
 Three things to know when you quote these figures (recorded 2026-11-27 in
 [Known Limitations](../KNOWN_LIMITATIONS.md); the owner decided each on
-2026-12-15, and none of the changes is built yet):
+2026-12-15; the first two are built, the third is not yet):
 
-- **Coverage** counts outreach shifts as well as duty shifts. The other duty
-  figures leave outreach out. Decided: coverage will mean duty shifts only.
-- **Avg Response** on **Call Volume** is the average of each period's average,
-  not of every call: a day with one slow call weighs as much as a day with
-  forty. Decided: it will become an average over every call.
+- **Coverage** counts duty shifts only _(built 2026-12-22)_: an outreach
+  signup sheet is not a shift to cover.
+- **Avg Response** on **Call Volume** is the average over every call in the
+  dates you chose _(2026-12-22)_. The table under it still shows each period's
+  own average.
 - The page opens with **Manage schedules**, but the reports themselves need
   **View shift reports and analytics** (and **Availability** needs **Assign
   members to shifts**). The built-in positions that have the first have all
@@ -2594,7 +2640,7 @@ Officers who can manage training records get a strip of views:
 | **About me**      | Reports other people wrote about your shifts                                                      |
 | **Written by me** | Reports you wrote about your crew, under **Your reporting summary**. This is the starting view    |
 | **Department**    | Totals for every officer's reports. Needs the **View department-wide shift report analytics** permission as well |
-| **Review Queue**  | Reports waiting for review. Only shown where the department requires review                       |
+| **Review Queue**  | Reports waiting for review. Shown where the department requires review, or while any still wait  |
 | **Flagged**       | Reports flagged for follow-up (see [Flagged Reports View](#flagged-reports-view))                 |
 | **Drafts**        | Drafts, including those made when a shift is closed out, with a count badge                      |
 
@@ -2653,14 +2699,17 @@ reports under the new heading: only the view you picked last fills the list.
 You write reports for a whole crew at once, starting from the shift.
 
 1. On **Shift Reports**, select **New report**.
-2. **Select a Shift.** The list shows shifts from the last two weeks. Each
-   card names the apparatus, the date, and how many members, calls and hours
-   it had. You can search by apparatus, date or officer. Choosing a shift
-   loads its crew.
-3. Check **Hours on Shift**. This is the only required field. You can also
-   write an **Overall Shift Narrative** about the shift as a whole.
-4. Check each member's **Calls**. Each member's number is filled in from the
-   shift's call log or its close-out. Change it if it is wrong.
+2. **Select a Shift.** The list shows shifts from the last two weeks, newest
+   first. Each card names the apparatus, the date and start time, and how
+   many members, calls and hours it had. You can search by apparatus name or
+   unit number ("E-1"), by date as it is written ("Dec 22") or by officer.
+   Choosing a shift loads its crew.
+3. Check **Hours on Shift**. This is the only required field. It is used for a
+   member with no recorded attendance. You can also write an **Overall Shift
+   Narrative** about the shift as a whole.
+4. Check each member's **Hours** and **Calls**. The hours are filled in from
+   their attendance, and the calls from the shift's call log or its close-out.
+   Change either if it is wrong, and your figure is the one saved.
 5. For each **trainee**, select **Evaluate** to open their panel. Depending on
    your department's settings, it holds:
    - remarks for that trainee;
@@ -2741,7 +2790,9 @@ Skill Evaluations**. A skill with no match stays on the report only. See
 - You can come back and finish them at any time.
 - Credit is applied when the report is submitted (or approved, if your
   department requires review).
-- In the Drafts view, **Submit All Drafts** files every draft at once. A
+- In the Drafts view, **Submit All Drafts** files every draft of yours at once.
+  When the list also holds other officers' drafts, the button reads **Submit My
+  Drafts (N)**. A
   message says how many were submitted.
 
 Drafts are also made automatically when a shift is closed out. See
@@ -2758,10 +2809,10 @@ Drafts are also made automatically when a shift is closed out. See
 | The report date does not match the shift's date        | Refused: "Report date does not match the linked shift date"                    |
 | The member has no attendance or assignment on the shift | Refused: "Trainee has no attendance or assignment record for this shift"      |
 | The member has no attendance, and declined, cancelled or was a no-show for their seat | Refused with the same message _(2026-12-01)_. Before, the report gave them attendance from the seat they gave up, which then counted toward shift requirements and hours |
-| The shift is already closed out, and a member who held a seat has no attendance | The report still records attendance for them and credits the shift, after close-out (SCH2-39; the owner decided on 2026-12-15 that it will not, which is not built yet). The missing attendance usually means they did not come, or close-out missed them. Check before filing; to add missed hours, reopen the shift and correct its close-out |
+| The shift is already closed out, and a member who held a seat has no attendance | No report can be filed for them _(2026-12-22)_. Their row says why and has no tick box. If they worked the shift, reopen it and correct its close-out, then file the report |
 | No crew loads                                          | Select **Retry** or **Refresh**                                                |
 | You pick a second shift before the first one's crew has loaded | Only the shift you picked last fills the crew list _(2026-12-01)_. Before, the first shift's crew could appear under the second, every one was skipped as **Already reported**, and the draft was deleted |
-| You type **Hours on Shift** and a member has attendance on the shift | That member's report takes their attendance hours, not the figure you typed, while an edited call count is kept. Correct hours in the shift's attendance instead (SCH2-43; the owner decided on 2026-12-15 that your correction will be kept, which is not built yet) |
+| You change a member's **Hours** | Their report keeps your figure _(2026-12-22)_, as it keeps a changed call count. Their attendance on the shift is not changed. **Hours on Shift** at the top does not replace anyone's recorded hours |
 
 ### Working Offline
 
@@ -2835,7 +2886,8 @@ or an approved report is refused with "This report is not awaiting review".
 Open a report and select review to open the review window. It shows the whole
 report:
 
-- hours on shift, calls and call types;
+- hours on shift, calls and call types (a type run more than once is shown
+  once with a count, such as "EMS ×2");
 - the performance rating (with your department's labels);
 - areas of strength and improvement;
 - the officer's narrative;
@@ -2848,7 +2900,8 @@ Below the report are:
 
 - **Redact Fields (clear before approving).** Tick any of these to remove
   them: the rating, Areas of Strength, Areas for Improvement, Officer
-  Narrative and Skills Observed.
+  Narrative and Skills Observed. They are removed only when you approve;
+  flagging leaves the report as it was written.
 - **Reviewer Comment.** "Visible to the officer who filed the report. Not shown
   to the trainee." The box is labelled for screen readers too _(2026-12-01)_.
 - Three buttons: **Cancel**, **Flag for Revision** and **Approve**.
@@ -2867,7 +2920,9 @@ the report was flagged, with your comment. The member is not shown the
 comment.
 
 **Approving** sends the member a notification that the report is ready to read
-and acknowledge.
+and acknowledge. If the rating is low or the report names areas for
+improvement, the training officers are told too, however the report was
+released: filed directly, finished from a draft, or approved in review.
 
 #### Batch Review
 
@@ -2906,6 +2961,11 @@ The **Flagged** view lists every flagged report. Each card has a red
 - Approving a flagged report gives the training credit, if it is linked to a
   program.
 
+**When a report of yours is flagged**, you get a notice with the reviewer's
+comment. Select it to open the report, then **Revise Report**. Change what the
+comment asks for and select **Save and Send for Review**; the report goes back
+to **Pending Review**.
+
 The reason and the **Re-Review Report** button are inside the opened card in
 every view, not only in Flagged.
 
@@ -2924,14 +2984,12 @@ after you clear the last one.
 | You select more than 100 reports in a batch    | Refused. Review them in smaller groups                              |
 | Some reports in a batch fail                   | The rest are still reviewed                                         |
 | A flagged report is approved                   | Training credit is applied, if it is linked to a program           |
+| An approved report is flagged                  | _(2026-12-22)_ The training credit it gave is taken back until it is approved again |
 | Two reviewers approve the same report at once  | _(2026-12-07)_ It is approved once and the training credit is counted once. Before, both approvals could add it |
 
-> **Check it yourself (SCH2-44, decided, not yet built).** A training
-> officer can flag a report that is already approved. The member no longer
-> sees it, but the training credit it gave stays. If you flag an approved
-> report because its content was wrong, check the member's program progress
-> by hand. The owner decided on 2026-12-15 that flagging will withdraw the
-> credit, and approving the report again will return it.
+**Flagging a report that is already approved** hides it from the member and
+takes back the training credit it gave _(2026-12-22)_. Approving it again
+returns the credit, once.
 
 ### Printing a Shift Report
 
@@ -3135,7 +3193,7 @@ Reports, but not reports about themselves, which someone else reviews.
 | ----------------- | ---------------------- | --------------------------------------------------------------- |
 | **Field label**   | "Performance Rating"   | The name shown above the rating                                 |
 | **Display style** | **Stars (1-5)**        | Choose **Stars (1-5)** or **Labeled Bubbles**                   |
-| **Rating levels** | Five levels            | A name for each level. Add, remove, rename and reorder. Numbered from 1 |
+| **Rating levels** | Five levels            | A name for each level. Add, remove and rename, from two to five levels. Numbered from 1 |
 
 The level names only appear when you choose **Labeled Bubbles**. Select
 **Save Rating Scale** to save this section.
@@ -3144,8 +3202,7 @@ The level names only appear when you choose **Labeled Bubbles**. Select
 
 > **What if we never save a rating scale?** The report form uses its built-in
 > labels: Unsatisfactory, Developing, Competent, Proficient, Exemplary. The
-> settings editor suggests different names (Needs Improvement through
-> Outstanding). Those only take effect once you select **Save Rating Scale**.
+> settings editor starts from the same names.
 
 #### Settings: what if …?
 
@@ -3201,7 +3258,7 @@ requirements:
 | ------------------- | -------------------------------------------------------------------------------- |
 | **Shifts**          | 1 shift                                                                          |
 | **Hours**           | The report's hours on shift                                                      |
-| **Calls**           | The report's calls. If the requirement names call types, only matching calls count |
+| **Calls**           | The report's calls. If the requirement names call types, only matching calls count; calls saved without a type do not |
 | **Skills**          | Skills on the report that match the program's skill evaluations                  |
 
 Drafts and reports still waiting for review add nothing until approved.
@@ -3358,7 +3415,8 @@ in those seats see it.
 #### Checks without a shift
 
 You do not need a shift to run a check. Select **Unscheduled checklist** at the
-top of My Checklists. It offers every published checklist. The check is saved
+top of My Checklists. It offers every published checklist. If trucks share the
+one you pick, it asks **Which apparatus?** _(2026-12-22)_. The check is saved
 with no shift attached, and it still counts in the reports.
 
 _(2026-11-30)_ If **Submit** says _"Could not submit the check. Try again."_,
@@ -3415,7 +3473,8 @@ their own.
 **When an item fails.** After you select **Fail**, two more choices appear:
 
 - **Not on truck** — it is not on this truck, or does not apply to it. This
-  counts as answered, not as a failure.
+  counts as answered, not as a failure. _(2026-12-22)_ It is offered only on
+  optional items; a required item has to be checked.
 - **Out of service** — it is on the truck but cannot be used. This counts as a
   failure.
 
@@ -3441,6 +3500,10 @@ and they answer two different questions:
 | **Par**          | What the truck should carry. A count below par shows **Restock _N_** and goes on the restock list. It does **not** fail the item |
 | **Min to Pass**  | A count below it fails the item, shown as **Below minimum (_N_) — fails**                    |
 | **Critical Min** | A count below it fails the item even when Min to Pass is blank, shows a red **CRITICAL — below minimum** warning, and alerts leadership in the failure email |
+
+_(2026-12-22)_ A **required** count with neither number set fails at zero, because
+a count of zero is how a crew says a required item is missing. A line whose par
+is 0 is the exception.
 
 For example, with par 10 and Min to Pass 6, a count of 8 passes and asks for 2
 more; a count of 5 fails. With only a par of 10 set, a count of 3 still passes
@@ -3483,7 +3546,8 @@ and the change, for example `18 → 24`. Choose **Keep the counts** or **Yes,
 they are full**. A compartment already at par does not ask.
 
 The status always comes from the number. Confirming 18 of 24 files a
-**failure**.
+**failure** if the item's Min to Pass or Critical Min is above 18. Otherwise it
+passes and asks for 6 more.
 
 ![The Set All to Par confirmation, naming each item it would raise and by how much](./images/03-71-set-all-to-par-confirm.png)
 
@@ -3510,8 +3574,9 @@ Three rules keep this safe:
   because they change while the bag is shut. The card lists them under
   **Still needs eyes on**.
 - **A seal proves the bag is unchanged, not full.** It carries the last counts
-  forward. A bag that was three short last time is still three short, and that
-  is filed as a failure.
+  forward. A bag that was three short last time is still three short: the
+  shortage goes on the restock list, and is filed as a failure if the count is
+  below the item's minimum.
 - **A bag inside a bag gets its own card.** A broken outer seal says nothing
   about an intact inner one.
 
@@ -3519,12 +3584,9 @@ _(2026-12-05)_ "The last check" here, and for any answer a new check opens
 with from last time, is the check most recently **finished** on that truck and
 checklist. A check that was started earlier but finished later now counts as
 the later one, and a check done away from a shift that did not cover the whole
-checklist is passed over. On a checklist assigned to a vehicle type rather
-than to one truck, the last check can still be another truck's of that type,
-and the counts it opens with are one running figure shared by every truck of
-that type. So on such a checklist, check that the numbers a check opens with,
-or that **Seal intact** would confirm, are this truck's. Whether to keep these per truck is an owner decision
-(EC2-49 in `docs/KNOWN_LIMITATIONS.md`, recorded 2026-12-10).
+checklist is passed over. A checklist assigned to a vehicle type rather than to
+one truck keeps this separately for each truck _(2026-12-22)_, so the numbers
+and seals a check opens with are always this truck's.
 
 ![Two sealed bags on one check: the drug bag's tag matches the last count and offers Seal intact — clear 1 check; the trauma bag's number differs and offers only Record seal, so its contents are counted by hand](./images/19-40-seal-panel.png)
 
@@ -3546,7 +3608,9 @@ You can only replace a lot that is actually on that item.
 Select **Submit Report** at the bottom of the form.
 
 - **Submit Report stays greyed out** until every _required_ item is answered.
-  A line under it counts what is still outstanding.
+  A line under it counts what is still outstanding. _(2026-12-22)_ The Logbook
+  also refuses a check with a required item unanswered when it is sent, whichever
+  screen it came from.
 - **Optional items** can be skipped. If any are unanswered, The Logbook asks
   _"Submit an incomplete check?"_, says how many items are unchecked, and warns
   that the report will be filed as incomplete. Choose **Go back** or **Submit
@@ -3599,6 +3663,19 @@ number. Finishing the check sends the failure notice and sets or clears the
 rig's **Deficiency** badge like any other check, and until you finish it you
 still get the end-of-shift reminder.
 
+Only the member who started a check, or an officer who manages checks, can
+finish it. Everyone else on the crew sees **Started by** _member_ on the card
+and no **Continue checklist** button.
+
+_(2026-12-22)_ **If an officer edits the checklist while you are part-way
+through**, you finish the version you started. It opens with the same questions
+you were answering, and it can be filed even though the checklist is off the
+shift until the officer publishes it again. A check saved offline is filed the
+same way when you reconnect. What is on the truck, such as lots and dates, is
+always today's. While the checklist is off the shift, answers saved on your
+device are listed under **Unfinished on this device**: select **Continue
+checklist** there to finish it.
+
 ![My Equipment Checklists — a part-answered check with its progress and Continue checklist button, a finished one reading Passed, and the untouched ones offering Open checklist](./images/03-99-checklists-resume.png)
 
 > **What if the checklist changed while I was part-way through?** Answers to
@@ -3611,22 +3688,20 @@ still get the end-of-shift reminder.
 The Logbook marks some items failed whatever you selected:
 
 - an item whose expiry date on record has passed;
-- a count below its par.
+- a count below its **Min to Pass** or **Critical Min**. A count short of par
+  only goes on the restock list.
 
-**The truck's deficiency flag.** When a fully answered check has any failure,
-the truck is flagged with a **Deficiency** badge. The flag clears only when a
-later fully answered check passes every item. A check filed incomplete leaves
-the flag as it was. Logging a repair does not clear it.
+**The truck's deficiency flag.** When a check has any item failed or out of
+service, officers are alerted and the truck is flagged with a **Deficiency**
+badge. _(2026-12-22)_ This happens even if the check was filed incomplete or had
+no shift. The flag clears only when a later fully answered check passes every
+item. A check filed incomplete with no failure leaves the flag as it was.
+Logging a repair does not clear it.
 
-> **Decided, not yet built (EC2-19 to EC2-24, 2026-12-15).** Today a passing
-> check on any of a truck's checklists clears its flag. The owner decided that
-> the flag will clear only when every checklist's latest check on that truck
-> is free of open findings, as Fleet Readiness already judges it, and that any
-> failed or out-of-service item will alert officers and flag the truck
-> whatever the check's overall result. A required item will have to be
-> answered before a check is filed, and **not applicable** will not count as
-> an answer for one. A check already started, or saved offline, will be filed
-> against the checklist as it was when the check began.
+> **Decided, not yet built (EC2-20 to EC2-22, 2026-12-15).** Today a
+> passing check on any of a truck's checklists clears its flag. The owner
+> decided that the flag will clear only when every checklist's latest check on
+> that truck is free of open findings, as Fleet Readiness already judges it.
 
 #### Equipment Check Edge Cases
 
@@ -3651,9 +3726,11 @@ submit equipment checks can run one:
 
 1. Open **Operations → My Checklists**.
 2. Select **Unscheduled checklist**.
-3. Pick the checklist, complete it and submit.
+3. Pick the checklist. If it asks **Which apparatus?**, choose the truck.
+4. Complete the check and submit.
 
-The check is saved with no shift and still counts in the reports.
+The check is saved with no shift and still counts in the reports. A failed or
+out-of-service item alerts officers, as on a shift check.
 
 **Fleet Readiness** (for officers) shows each truck, its last check and
 anything it is due or owes. Select a truck to see its outstanding checks,
@@ -4087,10 +4164,11 @@ proposals and ticks from the last time it was open are never applied.
 - **Bulk edit** saves every item you selected.
 - **Bulk delete** is safe to retry. If it is sent twice — a weak connection, a
   double tap — the second one cannot delete rows you did not select.
-- **A crew member's saved draft is matched to the checklist's version.** If you
-  change the checklist while someone has a draft open, their draft is not
-  scored against questions that have changed (see
-  [Resuming In-Progress Checks](#resuming-in-progress-checks)).
+- **A check already started keeps its version of the checklist.** If you change
+  the checklist while someone is part-way through, they finish and file the
+  version they started, including a question you have since deleted (see
+  [Resuming In-Progress Checks](#resuming-in-progress-checks)). The next check
+  uses your new version, once you publish it.
 
 ---
 
@@ -4102,11 +4180,16 @@ date range at the top. It applies to all three tabs.
 | Tab             | What it shows                                                                                                                                      |
 | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Compliance**  | Total checks, pass rate, overdue checks and average items per check. Then each truck — with its **Deficiency** badge if flagged — and each member's checks, passes and failures |
-| **Failures**    | Every failed item in the date range, a page at a time. Search by item name                                                                         |
+| **Failures**    | Every failed item in the date range, a page at a time. Search by item name. An item marked out of service says **Out of service**                 |
 | **Item Trends** | Pick a checklist and an item to see its pass/fail history over the date range                                                                      |
 
 **Compliance** and **Failures** export as **CSV** or **PDF**. **Item Trends**
-exports as CSV. Standalone checks are included.
+exports as CSV. Standalone checks are included. An export of **Failures** holds
+only the items your search matches.
+
+The pass rate, for the department and for each member, counts finished checks
+only: one filed part-way is neither a pass nor a failure. With none finished in
+the date range there is no rate to show.
 
 ![Equipment Check Reports page with the compliance dashboard](./images/03-24-equipment-check-reports.png)
 
@@ -4210,10 +4293,10 @@ and re-adds nothing to shifts.
 | **Name**                                                             | Required, for example "Day Shift A"                                                                                                                      |
 | **Description**                                                      | Optional                                                                                                                                                 |
 | **Category**                                                         | **Standard**, **Specialty Vehicle** or **Event / Special**                                                                                               |
-| Vehicle                                                              | Optional. A vehicle type loads that type's default seats from your settings. The template sets the vehicle _type_ only; the specific vehicle is picked on each shift                                 |
+| Vehicle                                                              | Optional. Choose one of your department's vehicles, and its seats and minimum crew load from it. A department with no vehicles set up chooses a vehicle type instead, which loads that type's default seats from your settings |
 | Start and end times                                                  | The shift's hours. The length is worked out for you; you type it only for a shift longer than a day                                                      |
 | Colour                                                               | How the template's shifts are tinted                                                                                                                     |
-| **Smallest crew that can run**                                       | Required. Below this number the shift is flagged as running short                                                                                        |
+| **Smallest crew that can run**                                       | Required. Below this number the shift is flagged as running short. An Event / Special template with resources has no such box: its crew is every seat on its resources |
 | **Crew Positions**                                                   | The seats on every shift made from this template (not shown for Event / Special templates, which list resources instead)                                 |
 | **Set as default template**                                          | Makes this the template picked first                                                                                                                     |
 | **Open to all operational members regardless of rank or training**   | Any operational member may take any seat on these shifts                                                                                                 |
@@ -4251,14 +4334,13 @@ When a shift is made from a template, by hand or by a pattern, it copies the
 template's seats and its smallest crew size. The shift's crew board is built
 from them.
 
-> **The crew board prefers the vehicle's own riding positions.** In the full
+> **When the template names no seats, the vehicle's are used.** In the full
 > Apparatus module, each vehicle has crew positions in riding order, set on the
-> vehicle's form. The board shows those whenever the shift's vehicle has any,
-> and uses the shift's own seats when it has none. A shift created for a
-> vehicle with no seats given copies the vehicle's crew positions. The board's
-> subheading names the vehicle, for example "Crew positions for E-2", and adds
-> ", adjusted for this shift" when the shift has seats of its own. With seats
-> on neither, the shift has no crew board.
+> vehicle's form. A shift made from a template with no seats copies those, and
+> their smallest crew. The crew board always shows the shift's own seats, which
+> are the seats members can sign up for. Its subheading names the vehicle, for
+> example "Crew positions for E-2, as set for this shift". With seats on
+> neither, the shift has no crew board.
 
 The board is pictured under
 [Structured Position Slots & Decline Handling](#structured-position-slots--decline-handling).
@@ -4282,6 +4364,11 @@ typed. On the night the clocks change, a 07:00 end now stays 07:00
 _(2026-12-01)_. Before, the edit form added 24 hours, which saved it as 06:00
 when the clocks went back.
 
+**Shifts of more than one day.** _(2026-12-23)_ The edit form has an **Ends
+On** date under the two times. Move a 48 or 72 hour shift to another day and
+its last day moves with it. To shorten or lengthen the shift, change **Ends
+On**. Before, moving the shift cut it down to a single day.
+
 > **What if my department has no time zone set?** The screens use your own
 > device's time zone instead.
 
@@ -4304,6 +4391,13 @@ The four basic pattern types in **Manual Setup**:
 | **Weekly**           | Shifts on the weekdays you pick      | Volunteer departments with set drill nights (for example Tuesdays) |
 | **Platoon Rotation** | Rotates on and off days in a cycle   | Career departments on 24/48, 48/96 or Kelly schedules             |
 | **Custom Dates**     | Only the dates you choose            | One-off details, special events, holiday cover                    |
+
+For **Custom Dates**, add each date on the form. A date before the start date
+or after the end date is refused, because the pattern would never reach it.
+For **Platoon Rotation**, enter **Days On** and **Days Off**; the rotation is
+the two added together. The form says whether exactly one platoon is on duty
+for each shift, and warns you when the number of platoons does not share the
+cycle evenly.
 
 **Weekly patterns can separate day and night shifts** _(2026-10-12)_. In Manual
 Setup, choose **Weekly**, then tick **Separate day and night shifts**. Each weekday
@@ -4426,7 +4520,7 @@ A platoon pattern repeats a fixed on/off cycle:
 | --------- | ------------------------------------- | ------------------ | ------------ | -------------------- |
 | **24/48** | 1 day (24 hours)                      | 2 days             | 3 days       | about 56             |
 | **48/96** | 2 days (48 hours)                     | 4 days             | 6 days       | about 56             |
-| **Kelly** | 1 on, 1 off, 1 on, 1 off, 1 on, 4 off | (built into cycle) | 9 days       | about 49             |
+| **Kelly** | 1 on, 1 off, 1 on, 1 off, 1 on, 4 off | (built into cycle) | 9 days       | about 56             |
 
 **How the cycle works.** For a 24/48 rotation with three platoons (A, B, C):
 
@@ -4456,8 +4550,8 @@ platoons, and The Logbook works out the rest.
 - A member on approved time off or leave is left off the shifts in that time.
 
 > **What if a departed member shows on future shifts?** They were put there
-> before they left. Generate the affected dates again, or remove them from
-> those shifts.
+> before they left. Remove them from those shifts. Generating the dates again
+> changes nothing, because dates already on the schedule are skipped.
 
 > **What if a pattern shows no platoons where you expect some?** Its platoon
 > list could not be read. Open the pattern and save it again.
@@ -4495,7 +4589,8 @@ When a shift has fewer people than it needs:
   **red** (2 or more seats open). See
   [Bulk Actions and Staffing View](#bulk-actions-and-staffing-view).
 - **On the shift itself,** the **Readiness** line reads, for example, _"2 of
-  4 positions filled — running short"_.
+  4 positions filled — running short"_. An optional seat nobody took does not
+  make a shift short, here or at close-out _(2026-12-23)_.
 - **At close-out,** a shift that ran short gets a recorded warning. It does
   not block close-out.
 - **On Shift Planning → Staffing gaps,** every upcoming short shift is listed,
@@ -4569,9 +4664,10 @@ built-in defaults. **Save Settings** writes the whole page, so saving it would
 have replaced the department's own seats and vehicle defaults with that copy.
 
 **Reset asks first** _(2026-12-01)_. **Reset to defaults** opens **Reset shift
-settings?**: _"This replaces the department's custom positions and apparatus
-and resource defaults with the built-in ones, for everyone."_ Choose **Reset
-settings** to go ahead, or **Keep settings**. Before, one tap reset them.
+settings?**: _"This replaces the department's custom positions, default shift
+length and staffing, seat trainer cards, medical clearance rules, and
+apparatus and resource defaults with the built-in ones, for everyone."_ Choose
+**Reset settings** to go ahead, or **Keep settings**. Before, one tap reset them.
 
 ![Scheduling General settings with the Reset shift settings confirmation and the Keep settings and Reset settings buttons](./images/03-164-settings-reset-confirm.png)
 
@@ -4649,7 +4745,7 @@ once email is ticked.
 
 | Group                              | Who is told                                                                                     |
 | ---------------------------------- | ----------------------------------------------------------------------------------------------- |
-| **Shift Decline / Drop Alerts**    | The shift officer (if ticked) and the ranks you pick, when a member declines or drops a shift   |
+| **Shift Decline / Drop Alerts**    | The shift officer (if ticked) and the ranks you pick, when a member declines or drops a shift, or approved time off empties their seat |
 | **Shift Assignment Alerts**        | The member, when an officer assigns them to a shift                                             |
 | **Start-of-Shift Reminders**       | Members assigned to a shift that is about to start                                              |
 | **Equipment Check Alerts**         | Chosen ranks and the shift officer, when an equipment check fails                               |
@@ -4863,7 +4959,7 @@ Platoons are off unless you turn them on.
 5. To take members out of their platoon, tick them and select **Clear
    platoon**.
 
-You can also change members one at a time under **Settings → Platoons**,
+You can also change members one at a time under **Settings → Platoon Rosters**,
 which lists members with a platoon drop-down beside each, and a **Save**
 button.
 
@@ -4894,7 +4990,9 @@ When you generate shifts from a platoon pattern:
   off or leave is left off shifts in that time.
 - **Approving time off cancels the member's shifts in that time,** whether the
   shift was generated or made by hand. The number cancelled is added to the
-  reviewer's notes. Shifts already closed out are skipped _(2026-11-27)_.
+  reviewer's notes. Shifts that have already started are skipped
+  _(2026-12-22)_. The people chosen under **Shift Decline / Drop Alerts**, the
+  shift officer included, are told of each empty seat _(2026-12-23)_.
 
 ### Who Can See the Platoon Roster
 
@@ -4944,7 +5042,7 @@ Members on leave are listed, not hidden, because "why is this shift short?"
 and "who can I call?" are the same question. The **Assign** button shows only
 to officers who can assign, and not on a shift that has been closed out.
 
-![Platoon A's roster on a shift, as a scheduler: six members on shift, one on leave, and one available with an Assign control beside them](./images/03-84-platoon-roster-scheduler.png)
+![Platoon A's roster on a shift, as a scheduler: five members on shift, two available with an Assign button beside them, and one on time off](./images/03-84-platoon-roster-scheduler.png)
 
 _As a scheduler: six on shift, one on leave, and one available with
 **Assign** beside them._
@@ -4980,7 +5078,7 @@ A shift made by a platoon pattern shows its platoon on its calendar card, and a
 | Platoons are turned off                      | No platoon fields or roster show; scheduling works as normal              |
 | A member is in no platoon                    | They are listed under **Unassigned** and left off platoon shifts          |
 | Two platoons share a calendar day            | Each shift shows its own platoon correctly                                |
-| Time off is approved after shifts were made  | The member's shifts in that time are cancelled                            |
+| Time off is approved after shifts were made  | The member's shifts in that time that have not started are cancelled      |
 | You use your own platoon names               | They work alongside A to D                                                |
 | You move 50 or more members at once          | It is done in one step and recorded in the audit log                      |
 
@@ -5278,7 +5376,8 @@ seat only. See
 | You name a shift officer who is not cleared for the officer seat            | Under **Block** the shift save is refused. It is refused too if the member it moves out of the officer seat is not cleared for the firefighter seat. Seat them from the crew board first, where the override is offered |
 | You move a shift to another date                                            | Under **Block**, the move is refused if a member in a marked seat is not cleared on the new date, naming them and the seat. That includes one seated by override: remove and reseat them |
 | A member marked their own physical done                                     | It does not clear them for duty until someone who can manage medical screenings saves the record                                                                              |
-| A member who is not cleared is put in the matching training seat            | Allowed: training seats are never checked, and the trainee gets no badge. The owner decided on 2026-12-15 that a training seat will need the clearance of the seat it trains for; not built yet |
+| A member who is not cleared is put in the matching training seat            | _(2026-12-22)_ Treated as the seat it trains for: refused under **Block**, with the same override, and badged on the shift                                                                    |
+| A member who is not cleared looks for a shift to pick up                    | _(2026-12-22)_ Under **Block**, the seats they would be refused are left out of what they are offered. Officers still see every seat                                                         |
 | **Warn** is chosen                                                          | Nobody is told at the moment of assignment. The badges on the shift are the only warning                                                                                     |
 
 ![Medical clearance settings with Block selected and clearance required for the Firefighter and Officer seats](./images/03-636-medical-clearance-card.png)
@@ -5331,7 +5430,8 @@ see [Seats that need medical clearance](#seats-that-need-medical-clearance-2026-
 
 ### Permission Model
 
-Scheduling uses two permissions. On the Role Management screen:
+Two permissions cover most of an officer's work here. On the Role Management
+screen:
 
 | Permission                   | Lets you                                                                    | Usually held by                   |
 | ---------------------------- | --------------------------------------------------------------------------- | --------------------------------- |
@@ -5397,7 +5497,7 @@ the vehicle and a count of open seats. Each seat is a row:
   its own **Assign someone** and **Sign myself up** buttons. On a phone they
   read **Assign** and **Sign up**.
 
-When a member declines or is removed:
+When a member declines, is removed or has time off approved for that day:
 
 - the people chosen under **Shift Decline / Drop Alerts** are told;
 - the seat goes back on the board as an open seat; and
@@ -5534,7 +5634,8 @@ appears above them on **My Shifts**:
 
 1. Tick the shifts one by one, or tick **Select all N awaiting your
    confirmation**.
-2. Select **Confirm All** or **Decline All**.
+2. Select **Confirm All** or **Decline All**. Before it gives up your seats,
+   **Decline All** asks you to confirm.
 
 The Logbook works through them one at a time, then tells you, for example,
 _"4 shifts confirmed"_ and _"1 shift could not be confirmed"_.
@@ -5642,6 +5743,14 @@ drop-down list per open seat, so you can fill them all at once.
 
   ![Create Shift on a night template with Additional Options open: Custom Times set to 8:00 AM and 4:00 PM with Reset to template times, and the times line reading same day](./images/03-158-create-shift-custom-times.png)
 
+- **Create Shift waits for the shift templates** _(2026-12-22)_. If they cannot be
+  loaded, the form says so with **Try again**, and **Create Shift** stays off
+  until they load. Before, it could offer built-in shift types that were not
+  your department's.
+- **A shift made by hand matches one a pattern makes.** It takes the
+  template's seats and smallest crew when the template has seats, and runs the
+  template's full length, so a 48-hour template ends two days later. An
+  **Event / Special** template can be used with no vehicle.
 - **A new, deactivated or deleted template shows in Create Shift at once**
   _(2026-11-27)_. Before, Create Shift kept its old list until the page was
   reloaded, and choosing a template that had since been deactivated was
@@ -5678,7 +5787,7 @@ assigned, time off is approved, shifts are generated, and staffing is checked.
 
 | What happened                                  | What it means / what to do                                                                                                       |
 | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| Time off is approved                           | Every shift the member is assigned to in those dates is cancelled. The officer's notes say how many, e.g. "2 conflicting assignments auto-cancelled" |
+| Time off is approved                           | Every shift the member is assigned to in those dates that has not started is cancelled. The officer's notes say how many, e.g. "2 conflicting assignments auto-cancelled" |
 | Which assignments are cancelled                | Only active ones. Seats they already declined or that were already cancelled are left alone                                      |
 | The dates include a shift already closed out   | _(2026-11-27)_ That seat is kept, with its hours. Before, it was cancelled although the shift had been worked and credited. _(2026-12-16)_ A shift dated before today is kept too, closed out or not. A shift today is still cancelled, even one already under way |
 | Pending swaps for those seats                  | Cancelled, and both members are told                                                                                              |
@@ -5717,9 +5826,9 @@ assigned, time off is approved, shifts are generated, and staffing is checked.
 | Attendance hours are missing                                         | The member needs both a check-in and a check-out. If they never checked in, the officer can add hours at close-out                                                                             |
 | Shift hours do not appear in training compliance, or look wrong      | Hours come from attendance. A shift with no check-in and check-out adds no hours. Check the attendance times on the shift                                                                      |
 | Generated shifts do not appear on the calendar                       | Move the calendar to the dates you generated. Also see "Some dates got no shift" under [Edge Cases](#edge-cases)                                                                                |
-| The platoon rotation seems a day off                                 | Platoon A starts on the pattern's **Start Date**, then B the next day, then C. If the wrong platoon is on day 1, the pattern's start date is wrong. Delete the pattern (its shifts stay), and create it again with the right start date |
+| The platoon rotation seems a day off                                 | Platoon A starts on the pattern's **Start Date**, then B the next day, then C. If the wrong platoon is on day 1, the pattern's start date is wrong. Delete the shifts it made that have not happened yet, delete the pattern (deleting a pattern leaves its shifts), and create it again with the right start date |
 | A staffing warning on a fully staffed shift                          | A member whose assignment is still pending does not count toward staffing. Check every member on the crew is assigned or confirmed                                                            |
-| A swap request is stuck on pending                                   | It depends on the kind. An open swap waits for an eligible member to pick it up. A Specific Shift or exchange waits for an officer. An offer to a named member waits for that member or an officer. See [Shift Swap Requests](#shift-swap-requests) |
+| A swap request is stuck on pending                                   | It depends on the kind. An open swap waits for an eligible member to pick it up. A Specific Shift waits for an officer. An exchange waits for the other member to accept, then for an officer. An offer to a named member waits for that member or an officer. See [Shift Swap Requests](#shift-swap-requests) |
 | A swap is still pending after the member left the shift              | It should not be. Removing, declining, reassigning or cancelling the seat cancels its swaps and tells both members. Refresh the page                                                           |
 | Scheduling screens show old information                              | Since 2026-10-24, a change made in the shift panel also refreshes **My Shifts** and **Open Shifts**, and the board's "today" follows your department's calendar day, moving over at midnight on a tablet left open. Since 2026-11-27 the **Today** button and the day the schedule opens on use the department's day too, not the device's clock, and stepping quickly through weeks or months no longer leaves one month's shifts under another month's heading. If something still looks stale, refresh the page |
 | A shift's date reads a day early or late                             | Fixed on 2026-10-24: shift, leave and pattern dates now show as the calendar day they were set for, whatever time zone the device is in                                                       |
@@ -5729,7 +5838,7 @@ assigned, time off is approved, shifts are generated, and staffing is checked.
 | "Too many requests" or a similar message when signing up             | You sent too many requests in a short time. Wait a minute and try again                                                                                                                         |
 | You need to change a shift's times                                   | Officers who can manage schedules can edit start and end times, apparatus, colour and notes from the shift detail panel                                                                         |
 | You need to change a member's position on a shift                    | Change it directly on the shift's crew list. You do not need to remove and re-add them                                                                                                          |
-| You can see assignment controls but get "Access Denied" or an error  | Editing the shift needs **Manage schedules**. Adding members to it needs **Assign members to shifts** (or **Manage schedules**). The shift's own shift officer can manage its crew. Ask your administrator |
+| You can see assignment controls but get "Access Denied" or an error  | Editing the shift needs **Manage schedules**. Adding members to it needs **Assign members to shifts**; **Manage schedules** alone is not enough. The shift's own shift officer can manage its crew. Ask your administrator |
 | An equipment check template does not appear for the shift            | The template must be assigned to the shift's apparatus (or its type), and your position must match one of the template's positions                                                             |
 | An equipment check fails an item that works                          | Check the item's expiration date. Expired items fail automatically, whatever result you enter                                                                                                   |
 | The apparatus shows a deficiency badge although a check passed       | A later full check must pass every item to clear it. A partial check does not clear it                                                                                                          |
@@ -5739,7 +5848,6 @@ assigned, time off is approved, shifts are generated, and staffing is checked.
 | You get too many scheduling emails                                   | Shift reminders and assignment emails are the **Shift notices** kind. An officer's "a member declined a shift" and "shift drafts finalized" emails are **Scheduling officer duties**. You can switch a kind off and still get the in-app notice, unless your department has made it required |
 | You cannot write the apparatus NFC tag from the shift panel          | Writing the tag needs the **Write NFC shift check-in tags for apparatus** permission. Printing the QR card does not                                                                             |
 | You use a screen reader and the buttons sound alike                  | Each row's buttons name their shift or member, such as "Sign up for shift on Sun, Oct 4, 7:00 AM (E-1)" or "Approve swap for _name_"                                                            |
-| The app footer prints on the check-in sheet and the printed shift report | A known problem, not yet fixed. It does not affect the content                                                                                                                              |
 
 ---
 
@@ -5803,11 +5911,10 @@ chooses **Manual Setup** and fills in:
 | **Pattern Type**     | Platoon Rotation                     |
 | **Days On**          | 1                                    |
 | **Days Off**         | 2                                    |
-| **Rotation Cycle**   | 3                                    |
 | **Pattern Name**     | Station 1 24/48                      |
 | **Shift Template**   | Station 1 — 24-Hour Shift            |
 | **Start Date**       | April 1                              |
-| **Platoons**         | 3 (A, B and C)                       |
+| **Number of platoons** | 3 (A, B and C)                     |
 
 The **Start Date** is the day the cycle starts counting from. Platoon A works
 that day, B the next day, and C the day after. The platoon list shows how many
@@ -5872,8 +5979,8 @@ FF Nguyen's April 10 shift (A Platoon):
    under **Exchange With**.
 3. He gives a reason and selects **Submit Request**.
 
-Capt. Reilly sees it on the **Requests** tab and selects **Approve**. FF
-Nguyen does not need to accept it; an exchange is decided by an officer. The
+FF Nguyen gets a notice, opens the **Requests** tab and selects **Accept**. Only
+then does Capt. Reilly see the exchange there, and select **Approve**. The
 Logbook updates both shifts:
 
 - April 8: FF Nguyen works, instead of FF Brooks.
@@ -5908,9 +6015,11 @@ For April, the report shows (simplified):
 | FF Yamada     | 8               | 10        | Compliant |
 | FF Schmidt    | **4** (leave)   | 5         | Compliant |
 
-FF Schmidt was on a two-week leave of absence (April 1–14). His requirement
-was reduced from 8 to 4 shifts to match. He worked 5 shifts in the rest of the
-month, so he is Compliant. See
+FF Schmidt was on a leave of absence from April 1 to 15. This department's
+**Months on leave** setting is **15-day rule: half**, which excuses half of a
+month once leave covers 15 days of it, so the requirement was reduced from 8 shifts to 4. FF Schmidt worked 5
+shifts in the rest of the month and is Compliant. (Under the default setting,
+any day of leave excuses the whole month.) See
 [Leave of Absence Adjustments](#leave-of-absence-adjustments).
 
 > **Tip.** These numbers feed the Training module's Compliance Matrix too.
@@ -5928,16 +6037,15 @@ have moved, been renamed or work differently.
 
 - **Scheduling setup moved.** Settings, templates, patterns, reports,
   platoons and "who can fill what" are under **Administration → Scheduling
-  Administration**, not tabs on the scheduling page. Six old addresses for those pages
-  open the dashboard instead of an error, so a bookmark or SOP link can look as
-  if it worked while showing the wrong page. Open the page from the menu and
-  update the link.
+  Administration**, not tabs on the scheduling page. The old addresses for those
+  pages show **Page not found**. Open the page from the menu and update any
+  bookmark or SOP link.
 - **Equipment checks are part of Inventory.** The **Equipment Checks** tab and
   the **Supply** tile on the scheduling page are gone. Crews use **Operations →
   My Checklists**; officers use **Operations → Fleet Readiness** and
   **Inventory Administration → Equipment Checklists**. The supply worklist is
   **Inventory Administration → Expiring on Apparatus**. Old links to the equipment pages
-  land on the dashboard.
+  show **Page not found**.
 - **Checklist settings** (prompting crews at shift start and end, and how long
   the check-in link works) are at **Inventory Administration → Equipment Checklists →
   Checklist settings**.
@@ -5951,8 +6059,8 @@ have moved, been renamed or work differently.
 - **The Hours cards** read **This month / This year / All time**.
 - **The dashboard's "My Upcoming Shifts" panel** is part of the **Next 30
   Days** list.
-- **The checklist builder was rebuilt.** Item types are four: Function, Count,
-  Level and Expiry. "Text" is a read-only statement. Nesting a location uses
+- **The checklist builder was rebuilt.** Item types are five: Function, Count,
+  Level, Expiry and Present. "Text" is a read-only statement. Nesting a location uses
   the **indent** button.
 
 ### Works differently now
@@ -5962,8 +6070,9 @@ have moved, been renamed or work differently.
 - **Open Shifts lists only shifts with a seat you are cleared for.** Officers
   who manage schedules still see every gap.
 - **An Open Swap is picked up by an eligible member**, not approved by an
-  officer. Two-way swaps (**Specific Shift**, **Exchange With a Member**) are
-  decided by an officer only.
+  officer. A **Specific Shift** swap is decided by an officer only. An
+  **Exchange With a Member** needs the other member's **Accept** first, then an
+  officer's approval _(2026-12-22)_.
 - **EVOC blocks an uncertified driver** unless a chief approves an exception or
   the department turns off **Enforce EVOC for drivers**. Assignments that went
   through before may now be refused.
@@ -6189,7 +6298,7 @@ dates its end in the card heading, so a 25.5-hour attendance no longer reads as
 "6:00 AM - 7:30 AM". Counts read "1 shift", "1 entry" and "1 archived
 former-member record".
 
-![Shift History Import: the upload form with its time zone picker above the list of imports, one draft waiting for review](./images/03-120-history-import-list.png)
+![Shift History Import: the upload form, with its note naming the time zone the file is read in, above the list of imports, one draft waiting for review](./images/03-120-history-import-list.png)
 
 _(2026-12-21)_ The upload form no longer offers a time zone. Every file is read
 in the department's time zone, which the form names; export the file in that
@@ -6211,11 +6320,9 @@ unit and position decisions and row edits are kept. Answers to probable
 matches with shifts already on the schedule (**Add to that shift** /
 **Import separately**) are cleared and asked again, because the new times can
 pair a row with a different shift. Batches sent from a **Historical Data
-Import** keep that import's zone and show no such warning.
+Import** follow the same rule _(2026-12-22; before, they were committed in the
+old zone with no warning)_.
 
-> **Screenshot needed**: `03-651-history-import-stale-zone` — at 1280px, a
-> draft's **Columns & time zone** tab after the department's zone was changed
-> from America/Chicago to America/New_York: "Times are read in
-> America/Chicago." and the warning with **Re-read in America/New York**.
+![The Time zone box of a draft's Columns & time zone tab: Times are read in America/Chicago, and a warning that the department's time zone is now America/New York, with the Re-read in America/New York button](./images/03-651-history-import-stale-zone.png)
 
 ![A draft import's Members tab with Show settled ticked: three names from the file marked No match, each with a Choose… picker, above the names matched automatically to members on file](./images/03-121-history-import-members.png)

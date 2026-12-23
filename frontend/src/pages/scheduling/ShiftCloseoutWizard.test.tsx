@@ -331,24 +331,36 @@ describe('deriveCallTotal', () => {
 
 describe('hoursBetween', () => {
   it('computes a normal span', () => {
-    expect(hoursBetween('2026-08-19T08:00', '2026-08-19T20:00')).toBe(12);
+    expect(hoursBetween('2026-08-19T08:00', '2026-08-19T20:00', 'America/New_York')).toBe(12);
   });
 
   it('handles a span crossing midnight', () => {
     // Night shifts are why these are datetime-local and not time-only inputs.
-    expect(hoursBetween('2026-08-19T20:00', '2026-08-20T08:00')).toBe(12);
+    expect(hoursBetween('2026-08-19T20:00', '2026-08-20T08:00', 'America/New_York')).toBe(12);
+  });
+
+  it('counts the hour the clocks give back or take, as the save does', () => {
+    expect(hoursBetween('2026-10-31T19:00', '2026-11-01T07:00', 'America/New_York')).toBe(13);
+    expect(hoursBetween('2026-03-07T19:00', '2026-03-08T07:00', 'America/New_York')).toBe(11);
   });
 
   it('returns 0 when the end is before the start', () => {
-    expect(hoursBetween('2026-08-19T20:00', '2026-08-19T08:00')).toBe(0);
+    expect(hoursBetween('2026-08-19T20:00', '2026-08-19T08:00', 'America/New_York')).toBe(0);
   });
 
   it('returns 0 when a time is missing', () => {
-    expect(hoursBetween('2026-08-19T08:00', '')).toBe(0);
+    expect(hoursBetween('2026-08-19T08:00', '', 'America/New_York')).toBe(0);
   });
 });
 
 describe('parseHoursEntry', () => {
+  it('refuses less than the quarter hour the box and its message state', () => {
+    // The box says "Enter between 0.25 and 48 hours"; 0.1 was taken anyway
+    // and credited the member six minutes.
+    expect(parseHoursEntry('0.1')).toBeNull();
+    expect(parseHoursEntry('0.25')).toBe(0.25);
+  });
+
   it('accepts quarter and decimal hours', () => {
     expect(parseHoursEntry('11.75')).toBe(11.75);
     expect(parseHoursEntry('12')).toBe(12);
@@ -939,5 +951,26 @@ describe("the officer's own row (ADV2-8)", () => {
 
     expect(await screen.findByLabelText('Start time for Capt. Morales')).toBeEnabled();
     expect(screen.queryByText(/Your own times come from your check-in/)).not.toBeInTheDocument();
+  });
+});
+
+describe('the pass-down of a reopened shift', () => {
+  beforeEach(() => {
+    mockGetState.mockReset();
+    mockGetState.mockResolvedValue(baseState({ closeout_step: 2, pass_down_notes: 'Pump leaks' }));
+    mockFinalize.mockReset();
+    mockFinalize.mockResolvedValue({ id: 'sh1' });
+  });
+
+  it('is shown, and is cleared when the officer clears it', async () => {
+    const user = userEvent.setup();
+    renderWizard();
+    const box = await screen.findByLabelText(/Pass-down to next crew/);
+    expect(box).toHaveValue('Pump leaks');
+
+    await user.clear(box);
+    await user.click(screen.getByRole('button', { name: /Close out shift/ }));
+    await waitFor(() => expect(mockFinalize).toHaveBeenCalled());
+    expect(mockFinalize.mock.calls[0]?.[2]).toMatchObject({ pass_down_notes: '' });
   });
 });

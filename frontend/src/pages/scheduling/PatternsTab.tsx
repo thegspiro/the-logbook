@@ -25,6 +25,7 @@ import {
   Moon,
   Pause,
   Edit2,
+  X,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { schedulingService } from '../../modules/scheduling/services/api';
@@ -38,6 +39,7 @@ import { PlatoonSelector } from './PlatoonSelector';
 import PatternTemplateInactiveNotice from '../../modules/scheduling/components/PatternTemplateInactiveNotice';
 import { useSchedulingStore } from '../../modules/scheduling/store/schedulingStore';
 import { lazyWithRetry } from '../../utils/lazyWithRetry';
+import { onOffCycle } from '../../modules/scheduling/utils/rotationCoverage';
 import { patternToFormData } from '../../modules/scheduling/components/shiftTemplateTypes';
 
 const PresetPatterns = lazyWithRetry(() => import('./PresetPatterns'));
@@ -75,6 +77,15 @@ const readWeekdayShifts = (config: Record<string, unknown>): Partial<Record<numb
     if (valid.length > 0) parsed[weekday] = valid;
   }
   return Object.keys(parsed).length > 0 ? parsed : null;
+};
+
+const BOTH_SHIFTS: WeekdayShiftType[] = ['day', 'night'];
+const DATE_PARTS = { month: 'short', day: 'numeric', year: 'numeric' } as const;
+
+/** A typed number of days, or null when it is blank, not whole or below `least`. */
+const wholeDays = (value: string, least: number): number | null => {
+  const days = Number(value);
+  return value.trim() !== '' && Number.isInteger(days) && days >= least && days <= 366 ? days : null;
 };
 
 const inputCls = 'form-input px-3 text-sm focus:ring-violet-500';
@@ -115,6 +126,8 @@ export const PatternsTab: React.FC = () => {
   const [patterns, setPatterns] = useState<ShiftPattern[]>([]);
   const [templates, setTemplates] = useState<ShiftTemplateRecord[]>([]);
   const [loading, setLoading] = useState(true);
+  // A failed first load is not "No patterns yet": the list is unknown, not empty.
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   // Create form
   const [showCreate, setShowCreate] = useState(false);
@@ -133,10 +146,10 @@ export const PatternsTab: React.FC = () => {
     night_template_id: string;
     start_date: string;
     end_date: string;
-    days_on: number;
-    days_off: number;
-    rotation_days: number;
+    days_on: string;
+    days_off: string;
     weekdays: number[];
+    dates: string[];
   }>({
     name: '',
     description: '',
@@ -146,11 +159,12 @@ export const PatternsTab: React.FC = () => {
     night_template_id: '',
     start_date: '',
     end_date: '',
-    days_on: 1,
-    days_off: 1,
-    rotation_days: 3,
+    days_on: '1',
+    days_off: '2',
     weekdays: [1, 2, 3, 4, 5],
+    dates: [],
   });
+  const [dateToAdd, setDateToAdd] = useState('');
   const [creating, setCreating] = useState(false);
 
   // Manual weekly patterns: when on, each active weekday carries day and/or
@@ -200,8 +214,11 @@ export const PatternsTab: React.FC = () => {
       setPatterns(patternsData);
       setTemplates(templatesData);
       setExpandedId((current) => current ?? patternsData[0]?.id ?? null);
+      setLoadError(null);
     } catch (err) {
-      toast.error(getErrorMessage(err, 'Failed to load patterns'));
+      const message = getErrorMessage(err, 'Failed to load patterns');
+      setLoadError(message);
+      toast.error(message);
     } finally {
       setLoading(false);
     }
@@ -235,9 +252,6 @@ export const PatternsTab: React.FC = () => {
         name: preset.name,
         description: preset.description,
         pattern_type: preset.patternType,
-        days_on: preset.daysOn ?? 1,
-        days_off: preset.daysOff ?? 1,
-        rotation_days: preset.cycleDays,
       }));
     },
     [selectedPreset]
@@ -260,23 +274,64 @@ export const PatternsTab: React.FC = () => {
       night_template_id: '',
       start_date: '',
       end_date: '',
-      days_on: 1,
-      days_off: 1,
-      rotation_days: 3,
+      days_on: '1',
+      days_off: '2',
       weekdays: [1, 2, 3, 4, 5],
+      dates: [],
     });
+    setDateToAdd('');
   }, []);
 
-  /** Determine if the current creation config uses day/night entries. */
-  const hasDayNight = (): boolean => {
-    if (creationMode === 'preset' && selectedPreset) {
-      return selectedPreset.hasDayNight;
+  /** The rotation the form describes, a day at a time; empty when it is not a rotation. */
+  const rotationCycle = useMemo((): readonly CycleEntry[] => {
+    if (creationMode === 'custom') return customCyclePattern;
+    if (creationMode === 'preset') {
+      if (selectedPreset?.patternType !== 'platoon') return [];
+      return selectedPreset.cyclePattern ?? onOffCycle(selectedPreset.daysOn ?? 1, selectedPreset.daysOff ?? 1);
     }
-    if (creationMode === 'custom') {
-      return customCyclePattern.some((e) => e === 'day' || e === 'night');
+    if (createForm.pattern_type !== 'platoon') return [];
+    const daysOn = wholeDays(createForm.days_on, 1);
+    const daysOff = wholeDays(createForm.days_off, 0);
+    return daysOn === null || daysOff === null ? [] : onOffCycle(daysOn, daysOff);
+  }, [
+    creationMode,
+    customCyclePattern,
+    selectedPreset,
+    createForm.pattern_type,
+    createForm.days_on,
+    createForm.days_off,
+  ]);
+
+  /** Every kind of shift the form's choices will generate. */
+  const shiftTypesUsed = useMemo((): ReadonlySet<CycleEntry> => {
+    const used = new Set<CycleEntry>(rotationCycle);
+    if (creationMode === 'preset' && selectedPreset?.weekdayShifts) {
+      for (const shifts of Object.values(selectedPreset.weekdayShifts)) shifts?.forEach((s) => used.add(s));
     }
-    return creationMode === 'manual' && createForm.pattern_type === 'weekly' && splitDayNight;
-  };
+    if (creationMode === 'manual' && createForm.pattern_type === 'weekly' && splitDayNight) {
+      for (const day of createForm.weekdays) (weekdayShiftChoices[day] ?? BOTH_SHIFTS).forEach((s) => used.add(s));
+    }
+    used.delete('off');
+    return used;
+  }, [
+    rotationCycle,
+    creationMode,
+    selectedPreset,
+    createForm.pattern_type,
+    createForm.weekdays,
+    splitDayNight,
+    weekdayShiftChoices,
+  ]);
+
+  /** Whether the form asks for a day and a night template rather than one. */
+  const hasDayNight =
+    shiftTypesUsed.has('day') ||
+    shiftTypesUsed.has('night') ||
+    (creationMode === 'manual' && createForm.pattern_type === 'weekly' && splitDayNight);
+  // A day marked plain "On" in a cycle that also has day or night shifts is
+  // built from the day template.
+  const needsDayTemplate = shiftTypesUsed.has('day') || shiftTypesUsed.has('on');
+  const needsNightTemplate = shiftTypesUsed.has('night');
 
   /**
    * A rotation counts its cycle from the start date; daily, weekly and
@@ -295,8 +350,13 @@ export const PatternsTab: React.FC = () => {
       return;
     }
 
+    if (createForm.end_date && createForm.end_date < createForm.start_date) {
+      toast.error('The end date must be on or after the start date');
+      return;
+    }
+
     // Template is required for generation
-    if (!createForm.template_id && !createForm.day_template_id) {
+    if (!hasDayNight && !createForm.template_id) {
       toast.error('Choose a shift template for this pattern');
       return;
     }
@@ -336,16 +396,16 @@ export const PatternsTab: React.FC = () => {
       } else {
         // Manual mode
         if (patternType === 'weekly') {
+          if (createForm.weekdays.length === 0) {
+            toast.error('Choose at least one active day');
+            setCreating(false);
+            return;
+          }
           scheduleConfig.weekdays = createForm.weekdays;
           if (splitDayNight) {
-            if (createForm.weekdays.length === 0) {
-              toast.error('Choose at least one active day');
-              setCreating(false);
-              return;
-            }
             weekdayShifts = {};
             for (const day of createForm.weekdays) {
-              weekdayShifts[day] = weekdayShiftChoices[day] ?? ['day', 'night'];
+              weekdayShifts[day] = weekdayShiftChoices[day] ?? BOTH_SHIFTS;
             }
             if (Object.values(weekdayShifts).some((shifts) => !shifts || shifts.length === 0)) {
               toast.error('Choose Day, Night or both for every active day');
@@ -355,26 +415,50 @@ export const PatternsTab: React.FC = () => {
           }
         }
         if (patternType === 'platoon') {
-          daysOn = createForm.days_on;
-          daysOff = createForm.days_off;
-          rotationDays = createForm.rotation_days;
+          if (rotationCycle.length === 0) {
+            toast.error('Enter whole numbers: 1 or more days on, 0 or more days off');
+            setCreating(false);
+            return;
+          }
+          daysOn = Number(createForm.days_on);
+          daysOff = Number(createForm.days_off);
+          rotationDays = rotationCycle.length;
+        }
+        if (patternType === 'custom') {
+          if (createForm.dates.length === 0) {
+            toast.error('Add at least one date');
+            setCreating(false);
+            return;
+          }
+          // Generation skips a date outside the pattern's own start and end.
+          const outside = createForm.dates.find(
+            (date) => date < createForm.start_date || (createForm.end_date && date > createForm.end_date)
+          );
+          if (outside) {
+            toast.error(`${formatCalendarDate(outside, DATE_PARTS)} is outside the pattern's start and end dates`);
+            setCreating(false);
+            return;
+          }
+          scheduleConfig.dates = createForm.dates;
         }
       }
 
-      if (weekdayShifts) {
-        // A night shift generated from the day template would carry day hours
-        // without a word, so each shift type in use needs its own template.
-        const used = new Set(Object.values(weekdayShifts).flat());
-        if (used.has('day') && !createForm.day_template_id) {
+      // A night shift generated from the day template would carry day hours
+      // without a word, so each shift type in use needs its own template.
+      if (hasDayNight) {
+        if (needsDayTemplate && !createForm.day_template_id) {
           toast.error('Choose a day shift template');
           setCreating(false);
           return;
         }
-        if (used.has('night') && !createForm.night_template_id) {
+        if (needsNightTemplate && !createForm.night_template_id) {
           toast.error('Choose a night shift template');
           setCreating(false);
           return;
         }
+      }
+
+      if (weekdayShifts) {
         // The generator reads weekday_shifts; weekdays is written alongside
         // so the pattern list's day chips show which days are covered.
         scheduleConfig.weekday_shifts = weekdayShifts;
@@ -384,7 +468,7 @@ export const PatternsTab: React.FC = () => {
       }
 
       // Attach day/night template IDs if the pattern uses them
-      if (hasDayNight()) {
+      if (hasDayNight) {
         if (createForm.day_template_id) {
           scheduleConfig.day_template_id = createForm.day_template_id;
         }
@@ -404,7 +488,9 @@ export const PatternsTab: React.FC = () => {
         name: createForm.name,
         description: createForm.description || undefined,
         pattern_type: patternType,
-        template_id: createForm.template_id || createForm.day_template_id || undefined,
+        // Only what this form shows: a template picked before switching to a
+        // day and night rotation is not on screen any more.
+        template_id: hasDayNight ? createForm.day_template_id || createForm.night_template_id : createForm.template_id,
         start_date: createForm.start_date,
         end_date: createForm.end_date || undefined,
         days_on: daysOn,
@@ -485,6 +571,12 @@ export const PatternsTab: React.FC = () => {
       ...prev,
       weekdays: prev.weekdays.includes(day) ? prev.weekdays.filter((d) => d !== day) : [...prev.weekdays, day].sort(),
     }));
+  };
+
+  const addDate = () => {
+    if (!dateToAdd) return;
+    setCreateForm((prev) => ({ ...prev, dates: [...new Set([...prev.dates, dateToAdd])].sort() }));
+    setDateToAdd('');
   };
 
   const activeTemplates = templates.filter((t) => t.is_active);
@@ -717,10 +809,66 @@ export const PatternsTab: React.FC = () => {
                   </div>
                 )}
 
+                {/* Custom: the dates themselves */}
+                {createForm.pattern_type === 'custom' && (
+                  <div>
+                    <label
+                      className="text-theme-text-secondary mb-1 block text-xs font-medium"
+                      htmlFor="pattern-add-date"
+                    >
+                      Shift Dates *
+                    </label>
+                    <div className="flex max-w-sm gap-2">
+                      <input
+                        id="pattern-add-date"
+                        type="date"
+                        value={dateToAdd}
+                        onChange={(e) => setDateToAdd(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key !== 'Enter') return;
+                          e.preventDefault();
+                          addDate();
+                        }}
+                        className={inputCls}
+                      />
+                      <button
+                        type="button"
+                        onClick={addDate}
+                        disabled={!dateToAdd}
+                        className="btn-secondary shrink-0 text-sm"
+                      >
+                        Add date
+                      </button>
+                    </div>
+                    {createForm.dates.length > 0 && (
+                      <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="Shift dates">
+                        {createForm.dates.map((date) => (
+                          <li
+                            key={date}
+                            className="text-theme-text-secondary inline-flex items-center gap-1 rounded-full border border-violet-500/20 bg-violet-500/10 py-0.5 pr-1 pl-2.5 text-xs"
+                          >
+                            {formatCalendarDate(date, DATE_PARTS)}
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setCreateForm((prev) => ({ ...prev, dates: prev.dates.filter((d) => d !== date) }))
+                              }
+                              className="touch-target-phone hover:text-theme-text-primary inline-flex items-center justify-center rounded-full p-0.5"
+                              aria-label={`Remove ${formatCalendarDate(date, DATE_PARTS)}`}
+                            >
+                              <X className="h-3 w-3" aria-hidden="true" />
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                )}
+
                 {/* Platoon: days on/off */}
                 {createForm.pattern_type === 'platoon' && (
                   <div>
-                    <div className="form-grid-3">
+                    <div className="form-grid-2">
                       <div>
                         <label
                           className="text-theme-text-secondary mb-1 block text-xs font-medium"
@@ -736,7 +884,7 @@ export const PatternsTab: React.FC = () => {
                           onChange={(e) =>
                             setCreateForm((p) => ({
                               ...p,
-                              days_on: parseInt(e.target.value) || 1,
+                              days_on: e.target.value,
                             }))
                           }
                           className={inputCls}
@@ -752,33 +900,12 @@ export const PatternsTab: React.FC = () => {
                         <input
                           id="pattern-days-off"
                           type="number"
-                          min="1"
+                          min="0"
                           value={createForm.days_off}
                           onChange={(e) =>
                             setCreateForm((p) => ({
                               ...p,
-                              days_off: parseInt(e.target.value) || 1,
-                            }))
-                          }
-                          className={inputCls}
-                        />
-                      </div>
-                      <div>
-                        <label
-                          className="text-theme-text-secondary mb-1 block text-xs font-medium"
-                          htmlFor="pattern-rotation-days"
-                        >
-                          Rotation Cycle
-                        </label>
-                        <input
-                          id="pattern-rotation-days"
-                          type="number"
-                          min="1"
-                          value={createForm.rotation_days}
-                          onChange={(e) =>
-                            setCreateForm((p) => ({
-                              ...p,
-                              rotation_days: parseInt(e.target.value) || 1,
+                              days_off: e.target.value,
                             }))
                           }
                           className={inputCls}
@@ -786,7 +913,8 @@ export const PatternsTab: React.FC = () => {
                       </div>
                     </div>
                     <p className="text-theme-text-muted mt-2 text-xs">
-                      Example: A common 24/48 schedule uses 1 day on, 2 days off, with a 3-day rotation cycle.
+                      {rotationCycle.length > 0 && `The rotation repeats every ${rotationCycle.length} days. `}A common
+                      24/48 schedule uses 1 day on and 2 days off.
                     </p>
                   </div>
                 )}
@@ -842,12 +970,14 @@ export const PatternsTab: React.FC = () => {
                   </div>
 
                   {/* Template selection — different UI for day/night vs single */}
-                  {hasDayNight() ? (
+                  {hasDayNight ? (
                     <div className="space-y-3">
                       <p className="text-theme-text-muted flex items-center gap-1.5 text-xs">
                         <Sun className="h-3.5 w-3.5 text-amber-500" />
                         <Moon className="h-3.5 w-3.5 text-indigo-900 dark:text-indigo-300" />
-                        This pattern uses day and night shifts. Select a template for each.
+                        {needsDayTemplate && needsNightTemplate
+                          ? 'This pattern uses day and night shifts. Select a template for each.'
+                          : 'Select the template for each kind of shift this pattern uses.'}
                       </p>
                       <div className="form-grid-2">
                         <div>
@@ -856,7 +986,7 @@ export const PatternsTab: React.FC = () => {
                             htmlFor="pattern-day-template"
                           >
                             <Sun className="mr-1 inline h-3 w-3 text-amber-500" />
-                            Day Shift Template *
+                            Day Shift Template{needsDayTemplate ? ' *' : ''}
                           </label>
                           <select
                             id="pattern-day-template"
@@ -865,7 +995,6 @@ export const PatternsTab: React.FC = () => {
                               setCreateForm((p) => ({
                                 ...p,
                                 day_template_id: e.target.value,
-                                template_id: e.target.value || p.template_id,
                               }))
                             }
                             className={inputCls}
@@ -884,7 +1013,7 @@ export const PatternsTab: React.FC = () => {
                             htmlFor="pattern-night-template"
                           >
                             <Moon className="mr-1 inline h-3 w-3 text-indigo-900 dark:text-indigo-300" />
-                            Night Shift Template *
+                            Night Shift Template{needsNightTemplate ? ' *' : ''}
                           </label>
                           <select
                             id="pattern-night-template"
@@ -1000,12 +1129,14 @@ export const PatternsTab: React.FC = () => {
                 </div>
 
                 {/* Platoon declaration (platoon rotations only) */}
-                {platoonsEnabled &&
-                  ((creationMode === 'preset' && selectedPreset) ||
-                    creationMode === 'custom' ||
-                    (creationMode === 'manual' && createForm.pattern_type === 'platoon')) && (
-                    <PlatoonSelector members={members} platoons={platoons} onPlatoonsChange={setPlatoons} />
-                  )}
+                {platoonsEnabled && isRotationPattern() && (
+                  <PlatoonSelector
+                    members={members}
+                    platoons={platoons}
+                    onPlatoonsChange={setPlatoons}
+                    cycle={rotationCycle}
+                  />
+                )}
 
                 {/* Actions */}
                 <div className="flex items-center justify-end gap-2 pt-2">
@@ -1035,7 +1166,20 @@ export const PatternsTab: React.FC = () => {
       {/* ============================================
           PATTERN LIST
           ============================================ */}
-      {patterns.length === 0 && !showCreate ? (
+      {loadError && (
+        <div role="alert" className="alert-danger flex flex-wrap items-center justify-between gap-3 text-sm">
+          <p>
+            {patterns.length === 0
+              ? 'The shift patterns could not be loaded.'
+              : 'The shift patterns could not be refreshed, so this list may be out of date.'}{' '}
+            {loadError}
+          </p>
+          <button type="button" className="btn-secondary btn-sm" onClick={() => void loadData()}>
+            Try again
+          </button>
+        </div>
+      )}
+      {loadError && patterns.length === 0 ? null : patterns.length === 0 && !showCreate ? (
         <div className="border-theme-surface-border rounded-xl border border-dashed py-16 text-center">
           <RefreshCw className="text-theme-text-muted mx-auto mb-3 h-12 w-12" />
           <h3 className="text-theme-text-primary mb-1 text-lg font-medium">No patterns yet</h3>
@@ -1064,6 +1208,10 @@ export const PatternsTab: React.FC = () => {
             const weekdays = config.weekdays as number[] | undefined;
             const weekdayShifts = readWeekdayShifts(config);
             const cyclePattern = config.cycle_pattern as string[] | undefined;
+            const customDates =
+              pattern.pattern_type === 'custom' && Array.isArray(config.dates)
+                ? config.dates.filter((date): date is string => typeof date === 'string')
+                : [];
             const patternPlatoons = Array.isArray(config.platoons)
               ? config.platoons.filter((platoon): platoon is string => typeof platoon === 'string')
               : [];
@@ -1208,14 +1356,18 @@ export const PatternsTab: React.FC = () => {
                     {pattern.pattern_type === 'platoon' && !cyclePattern && (
                       <div className="flex flex-wrap gap-4 text-sm">
                         <span className="text-theme-text-muted">
-                          Days on: <span className="text-theme-text-primary font-medium">{pattern.days_on}</span>
+                          Days on: <span className="text-theme-text-primary font-medium">{pattern.days_on ?? 1}</span>
                         </span>
                         <span className="text-theme-text-muted">
-                          Days off: <span className="text-theme-text-primary font-medium">{pattern.days_off}</span>
+                          Days off: <span className="text-theme-text-primary font-medium">{pattern.days_off ?? 1}</span>
                         </span>
                         <span className="text-theme-text-muted">
                           Rotation:{' '}
-                          <span className="text-theme-text-primary font-medium">{pattern.rotation_days} days</span>
+                          {/* What generation follows. The stored rotation_days is
+                              not read, and older patterns hold any number. */}
+                          <span className="text-theme-text-primary font-medium">
+                            {(pattern.days_on ?? 1) + (pattern.days_off ?? 1)} days
+                          </span>
                         </span>
                       </div>
                     )}
@@ -1236,6 +1388,17 @@ export const PatternsTab: React.FC = () => {
                           ))}
                         </div>
                       </div>
+                    )}
+
+                    {pattern.pattern_type === 'custom' && (
+                      <p className="text-theme-text-muted text-sm">
+                        Dates:{' '}
+                        <span className="text-theme-text-primary font-medium">
+                          {customDates.length > 0
+                            ? customDates.map((date) => formatCalendarDate(date, DATE_PARTS)).join(', ')
+                            : 'none, so this pattern makes no shifts'}
+                        </span>
+                      </p>
                     )}
 
                     {weekdayShifts && (

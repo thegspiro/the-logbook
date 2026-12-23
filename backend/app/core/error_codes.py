@@ -284,7 +284,7 @@ ERROR_CODE_CATALOG: dict[ErrorCode, ErrorCodeInfo] = {
         resolution=(
             "Confirm the member should have access.",
             "An administrator can review the permissions attached to the "
-            "member's positions under Admin → Roles & Positions.",
+            "member's positions under Administration → Role Management.",
         ),
     ),
     ErrorCode.VALIDATION_FAILED: ErrorCodeInfo(
@@ -421,8 +421,9 @@ ERROR_CODE_CATALOG: dict[ErrorCode, ErrorCodeInfo] = {
             "and its code regenerated."
         ),
         resolution=(
-            "Re-open the display from Locations → Displays to get its "
-            "current link/QR code and update the kiosk bookmark.",
+            "Open Check-In QR Codes from the Locations page or a "
+            "facility's Rooms section, get the room's current link or QR "
+            "code there, and update the kiosk bookmark.",
         ),
     ),
     ErrorCode.EVT_BADGE_CHECKIN_UNAVAILABLE: ErrorCodeInfo(
@@ -434,7 +435,7 @@ ERROR_CODE_CATALOG: dict[ErrorCode, ErrorCodeInfo] = {
         ),
         resolution=(
             "Turn on badge check-in for the room on Check-In QR Codes, and "
-            "NFC ID Cards under Settings → Integrations.",
+            "NFC ID Cards under Administration → Integrations.",
             "Until then, members check in by tapping the room's NFC tag or "
             "scanning its QR code with their phone.",
         ),
@@ -525,16 +526,16 @@ ERROR_CODE_CATALOG: dict[ErrorCode, ErrorCodeInfo] = {
     ErrorCode.UPLD_STORAGE_UNAVAILABLE: ErrorCodeInfo(
         title="File storage unavailable",
         description=(
-            "The department keeps its files in its own S3 or MinIO bucket and "
-            "the bucket could not be reached or refused the request, so the "
-            "file was not stored or read. Files are never written anywhere "
-            "else instead."
+            "The department keeps its files in its own S3 or MinIO bucket or "
+            "Google Shared Drive, and that could not be reached or refused "
+            "the request, so the file was not stored or read. Files are never "
+            "written anywhere else instead."
         ),
         resolution=(
             "Retry in a few minutes.",
-            "If it persists, an administrator should check the bucket, its "
-            "credentials and its endpoint under Organization Settings > File "
-            "Storage and run Test and switch to S3 again.",
+            "If it persists, an administrator should check the bucket or "
+            "drive and its credentials under Organization Settings → Storage "
+            "and run the connection test there again.",
         ),
     ),
     ErrorCode.ONBD_ALREADY_COMPLETED: ErrorCodeInfo(
@@ -582,7 +583,7 @@ ERROR_CODE_CATALOG: dict[ErrorCode, ErrorCodeInfo] = {
             "lookup could not run."
         ),
         resolution=(
-            "Add the integration's API credentials under Admin → "
+            "Add the integration's API credentials under Administration → "
             "Integrations (or the deployment environment) and retry.",
         ),
     ),
@@ -597,15 +598,15 @@ ERROR_CODE_CATALOG: dict[ErrorCode, ErrorCodeInfo] = {
         resolution=(
             "Record the member's EVOC certification on the apparatus's "
             "Operators tab, or link the certifying training program to the "
-            "EVOC level under Settings → EVOC Levels so completion adds it "
-            "automatically.",
+            "EVOC level under Members Administration → Settings → EVOC "
+            "Levels so completion adds it automatically.",
             "For a parade or special event where an uncertified member may "
             "legitimately drive, request a driver qualification exception "
-            "(Scheduling → Qualifications → Driver exceptions); a chief "
-            "other than the requester must approve it.",
+            "(Scheduling Administration → Who Can Fill What → Driver "
+            "exceptions); a chief other than the requester must approve it.",
             "To make the check advisory rather than blocking for the whole "
             "department, turn off 'Enforce EVOC for drivers' in Scheduling "
-            "→ Settings → General.",
+            "Administration → Settings → General.",
         ),
     ),
     ErrorCode.SCHED_EXCHANGE_NOT_QUALIFIED: ErrorCodeInfo(
@@ -660,7 +661,8 @@ ERROR_CODE_CATALOG: dict[ErrorCode, ErrorCodeInfo] = {
         title="Seat is not on this shift",
         description=(
             "A member can only be placed in a seat the shift itself names. A "
-            "department's own seats (Scheduling → Position Names) are accepted "
+            "department's own seats (Position Names, under Scheduling "
+            "Administration → Settings → General) are accepted "
             "wherever a shift, template or apparatus carries them; this one is "
             "not among the shift's seats, so there is nothing to put the member "
             "in. Built-in seats on a shift that names no seats are unaffected."
@@ -683,8 +685,9 @@ ERROR_CODE_CATALOG: dict[ErrorCode, ErrorCodeInfo] = {
         ),
         resolution=(
             "Grant the seat: add it to a rank's eligible positions, map a "
-            "certification to it under Scheduling → Position Names, or add it "
-            "to the open positions list.",
+            "certification to it under Position Names (Scheduling "
+            "Administration → Settings → General), or add it to Open "
+            "Positions (Settings → Eligibility).",
             "For a one-off, a member holding scheduling.manage can assign the "
             "member anyway with the officer override and a reason; the "
             "override is recorded on the assignment and in the audit log.",
@@ -697,7 +700,7 @@ ERROR_CODE_CATALOG: dict[ErrorCode, ErrorCodeInfo] = {
         title="The member does not meet this seat's requirement",
         description=(
             "The department requires something of every member in this seat "
-            "(Scheduling → Settings → General), and this member does not "
+            "(Scheduling Administration → Settings → General), and this member does not "
             "currently meet it on the shift's date."
         ),
         resolution=(

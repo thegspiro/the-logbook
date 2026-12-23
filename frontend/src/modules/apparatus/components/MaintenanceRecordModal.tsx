@@ -122,6 +122,14 @@ export const MaintenanceRecordModal: React.FC<MaintenanceRecordModalProps> = ({
   const isDirty = baseline !== '' && JSON.stringify(f) !== baseline;
   const requestClose = useDiscardGuard({ isDirty, onClose });
 
+  // A type retired since is still the one on file. Left out, the picker read
+  // "Select type..." while the save sent the retired one back.
+  const storedType = editRecord?.maintenanceType;
+  const typeChoices =
+    storedType && !maintenanceTypes.some((t) => t.id === storedType.id)
+      ? [...maintenanceTypes, { ...storedType, name: `${storedType.name} (no longer in use)` }]
+      : maintenanceTypes;
+
   const loadTypes = useCallback(async () => {
     try {
       setMaintenanceTypes(await apparatusMaintenanceTypeService.getMaintenanceTypes({ isActive: true }));
@@ -336,7 +344,7 @@ export const MaintenanceRecordModal: React.FC<MaintenanceRecordModalProps> = ({
                 onChange={(e) => up('maintenanceTypeId', e.target.value)}
               >
                 <option value="">Select type...</option>
-                {maintenanceTypes.map((t) => (
+                {typeChoices.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.name}
                   </option>

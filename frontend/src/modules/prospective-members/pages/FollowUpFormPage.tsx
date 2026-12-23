@@ -15,6 +15,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useParams } from 'react-router';
 import { AlertTriangle, CheckCircle2, Loader2 } from 'lucide-react';
 import FieldRenderer from '../../../components/forms/FieldRenderer';
+import { isFileFieldType } from '../../../components/forms/fileAnswers';
 import { toFieldDefinition } from '../../../components/forms/publicFormFields';
 import { publicFollowUpFormService } from '../services/api';
 import type { PublicFollowUpForm } from '../types';
@@ -48,6 +49,7 @@ const FollowUpFormPage: React.FC = () => {
   const [formError, setFormError] = useState<string | null>(null);
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const dirty = useRef(false);
 
@@ -82,23 +84,32 @@ const FollowUpFormPage: React.FC = () => {
     () => (form ? [...form.fields].sort((a, b) => a.sort_order - b.sort_order).map(toFieldDefinition) : []),
     [form]
   );
+  const fileFieldIds = useMemo(
+    () => new Set(fields.filter((f) => isFileFieldType(f.field_type)).map((f) => f.id)),
+    [fields]
+  );
   const visibleIds = useMemo(() => getVisibleFieldIds(fields, values), [fields, values]);
 
   const saveDraft = useCallback(async (): Promise<boolean> => {
     if (!token) return false;
     setSaving(true);
     try {
-      const result = await publicFollowUpFormService.saveDraft(token, values);
+      // Files are sent only with the finished form, so an autosave does not
+      // upload one again after every pause.
+      const typed = Object.fromEntries(Object.entries(values).filter(([fieldId]) => !fileFieldIds.has(fieldId)));
+      const result = await publicFollowUpFormService.saveDraft(token, typed);
       dirty.current = false;
       setSavedAt(result.draft_saved_at);
+      setSaveFailed(false);
       return true;
     } catch (err: unknown) {
       if (toAppError(err).status === 409) setState('submitted');
+      else setSaveFailed(true);
       return false;
     } finally {
       setSaving(false);
     }
-  }, [token, values]);
+  }, [token, values, fileFieldIds]);
 
   // Saves a few seconds after the applicant stops typing, so a long form is
   // not lost to a closed tab or a dropped connection.
@@ -238,9 +249,12 @@ const FollowUpFormPage: React.FC = () => {
           <p className="split-row-main text-theme-text-muted text-xs" aria-live="polite">
             {saving
               ? 'Saving...'
-              : savedAt
-                ? `Saved ${formatDateTime(savedAt, tz)}. You can come back to this link to finish.`
-                : 'Your answers save as you go.'}
+              : saveFailed
+                ? 'Your latest answers are not saved yet. Check your connection and keep this page open, then choose Save and finish later.'
+                : savedAt
+                  ? `Saved ${formatDateTime(savedAt, tz)}. You can come back to this link to finish.`
+                  : 'Your answers save as you go.'}
+            {fileFieldIds.size > 0 && ' Files and signatures are sent only when you submit.'}
           </p>
           <div className="split-row-aside flex flex-col gap-2 sm:flex-row">
             <button

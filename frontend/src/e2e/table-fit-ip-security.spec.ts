@@ -33,6 +33,12 @@ test.describe('Blocked countries table fits its card', () => {
         '**/api/v1/ip-security/blocked-countries**',
         (route) => void route.fulfill(json(BLOCKED_COUNTRIES))
       );
+      // Registered last, so it wins: the Actions column shows only where the
+      // server allows the list to be changed.
+      await page.route(
+        '**/api/v1/ip-security/blocked-countries/management',
+        (route) => void route.fulfill(json({ enabled: true }))
+      );
       await page.goto('/ip-security');
       await page.getByRole('button', { name: 'Blocked Countries', exact: true }).click();
 

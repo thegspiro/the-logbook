@@ -177,11 +177,11 @@ describe('ComplianceOfficerDashboard', () => {
       expect(window.location.pathname).toBe('/training/compliance-config');
     });
 
-    it('is offered on settings.manage as well', () => {
+    it('is not offered on settings.manage, which the page refuses', () => {
       useAuthStore.setState({ user: signedInWith(['training.manage', 'settings.manage']) });
       renderWithRouter(<ComplianceOfficerDashboard activeTab="annual-report" />);
 
-      expect(screen.getByRole('button', { name: 'Configure' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Configure' })).not.toBeInTheDocument();
     });
 
     // The hub admits training.manage, but the configuration page and
@@ -355,6 +355,38 @@ describe('ComplianceOfficerDashboard', () => {
     expect(within(pump).getByText('Not applicable')).toBeInTheDocument();
     const hazmat = screen.getByRole('row', { name: /Annual Hazmat Hours/ });
     expect(within(hazmat).getByText('0%')).toBeInTheDocument();
+  });
+
+  it("colours figures by the department's own standing, not a fixed percentage", async () => {
+    // 85% reads as at risk where the department's bar is 90.
+    const base = { type: 'hours', members_total: 20 };
+    mockGetAnnualReport.mockResolvedValue({
+      ...mockAnnualReport,
+      requirement_analysis: [
+        {
+          ...base,
+          requirement_id: 'r1',
+          name: 'Pump Hours',
+          members_compliant: 19,
+          compliance_pct: 95,
+          status: 'at_risk',
+        },
+        {
+          ...base,
+          requirement_id: 'r2',
+          name: 'Ladder Hours',
+          members_compliant: 20,
+          compliance_pct: 100,
+          status: 'compliant',
+        },
+      ],
+    });
+    renderWithRouter(<ComplianceOfficerDashboard activeTab="annual-report" />);
+
+    const pump = await screen.findByRole('row', { name: /Pump Hours/ });
+    const ladder = screen.getByRole('row', { name: /Ladder Hours/ });
+    expect(within(pump).getByText('95%').className).toMatch(/yellow|amber/);
+    expect(within(ladder).getByText('100%').className).toMatch(/green/);
   });
 
   it('shows admin hours by category breakdown', async () => {

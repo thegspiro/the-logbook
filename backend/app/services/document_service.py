@@ -32,7 +32,12 @@ from app.models.minute import (
     MinutesStatus,
 )
 from app.models.user import Organization
-from app.utils.minutes_attendance import derive_status, effective_listing, is_listed
+from app.utils.minutes_attendance import (
+    derive_status,
+    effective_listing,
+    is_listed,
+    quorum_text,
+)
 from app.utils.minutes_election_corrections import replaced_corrections
 from app.utils.minutes_settings import attendance_listing_in
 from app.utils.motion_votes import acceptance_label, recorded_motions, vote_summary
@@ -59,6 +64,25 @@ class DocumentService:
         self, organization_id: UUID | str, created_by: UUID | str
     ) -> List[DocumentFolder]:
         """Create any system folders for an organization that don't exist yet"""
+        if await self.add_missing_system_folders(organization_id, created_by):
+            await self.db.commit()
+
+        # A locking read for the same reason as the slug read in
+        # add_missing_system_folders: when a concurrent request created every
+        # folder first, nothing was missing, nothing was committed, and a
+        # plain read would answer from a snapshot taken before those folders
+        # existed -- publish_minutes then found no meeting-minutes folder in
+        # the list.
+        return await self.list_folders(organization_id, for_update=True)
+
+    async def add_missing_system_folders(
+        self, organization_id: UUID | str, created_by: UUID | str
+    ) -> bool:
+        """Add the system folders the organization lacks, without committing.
+
+        For a caller whose own transaction must stay whole, such as completing
+        setup. Returns whether anything was added.
+        """
         # Locked before the existence check so this can't race
         # DocumentsService.ensure_member_folder's own organization-row lock
         # (Codex review, PR #2411): both are get-or-create paths that can
@@ -116,14 +140,8 @@ class DocumentService:
                     **system_folder_fields(str(folder_def["slug"])),
                 )
                 self.db.add(folder)
-            await self.db.commit()
-
-        # A locking read for the same reason as the slug read above: when a
-        # concurrent request created every folder first, nothing was missing,
-        # nothing was committed, and a plain read would answer from a snapshot
-        # taken before those folders existed -- publish_minutes then found no
-        # meeting-minutes folder in the list.
-        return await self.list_folders(organization_id, for_update=True)
+            await self.db.flush()
+        return bool(missing_defs)
 
     async def list_folders(
         self,
@@ -835,9 +853,7 @@ class DocumentService:
                     f'<p style="font-size:13px;{colour}"><strong>{label} ({len(entries)}):</strong> {names}</p>'
                 )
             if minutes.quorum_met is not None:
-                q_text = "Quorum met" if minutes.quorum_met else "Quorum NOT met"
-                if minutes.quorum_count:
-                    q_text += f" ({minutes.quorum_count} members)"
+                q_text = escape(quorum_text(minutes, "members") or "")
                 parts.append(
                     f'<p style="font-size:13px;"><strong>{q_text}</strong></p>'
                 )

@@ -72,6 +72,52 @@ const usesYear = (pattern: string): boolean => /\{(YYYY|YY)\}/.test(pattern);
 const positiveInt = (value: string, min: number, max = Number.MAX_SAFE_INTEGER): number =>
   Math.min(max, Math.max(min, parseInt(value, 10) || min));
 
+interface NumberBoxProps {
+  id: string;
+  value: number;
+  max?: number;
+  disabled: boolean;
+  describedBy: string;
+  className: string;
+  onCommit: (value: number) => void;
+}
+
+/**
+ * A whole-number box that can be emptied while a new number is typed. Only a
+ * number the setting accepts is saved; anything else is put back on leaving,
+ * so clearing the box to type "12" neither saves a 1 nor turns into "112".
+ */
+const NumberBox: React.FC<NumberBoxProps> = ({
+  id,
+  value,
+  max = Number.MAX_SAFE_INTEGER,
+  disabled,
+  describedBy,
+  className,
+  onCommit,
+}) => {
+  const [draft, setDraft] = useState<string | null>(null);
+  return (
+    <input
+      id={id}
+      type="number"
+      min={1}
+      max={max}
+      value={draft ?? value}
+      disabled={disabled}
+      onChange={(e) => {
+        const typed = e.target.value;
+        setDraft(typed);
+        const parsed = Number(typed);
+        if (typed !== '' && Number.isInteger(parsed) && parsed >= 1 && parsed <= max) onCommit(parsed);
+      }}
+      onBlur={() => setDraft(null)}
+      aria-describedby={describedBy}
+      className={className}
+    />
+  );
+};
+
 interface Props {
   /** The page's autosave — see the note in `ContactVisibilitySection`. */
   save: (saver: () => Promise<unknown>) => void;
@@ -88,6 +134,7 @@ const MembershipIdSection: React.FC<Props> = ({ save, saveDebounced }) => {
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [nextId, setNextId] = useState<string | null>(null);
+  const [previewFailed, setPreviewFailed] = useState(false);
 
   const ref = useRef<MembershipIdSettings>(DEFAULTS);
   // Previews can resolve out of order after a burst of saves; only the latest
@@ -98,9 +145,13 @@ const MembershipIdSection: React.FC<Props> = ({ save, saveDebounced }) => {
     const seq = ++previewSeq.current;
     try {
       const data = await organizationService.previewNextMembershipId();
-      if (seq === previewSeq.current) setNextId(data.next_id ?? null);
+      if (seq !== previewSeq.current) return;
+      setNextId(data.next_id ?? null);
+      setPreviewFailed(false);
     } catch {
-      if (seq === previewSeq.current) setNextId(null);
+      if (seq !== previewSeq.current) return;
+      setNextId(null);
+      setPreviewFailed(true);
     }
   }, []);
 
@@ -252,7 +303,9 @@ const MembershipIdSection: React.FC<Props> = ({ save, saveDebounced }) => {
                     ? 'Numbers are typed in by hand when a member is added.'
                     : nextId
                       ? `The next member will be numbered ${nextId}.`
-                      : 'Checking the next number…'}
+                      : previewFailed
+                        ? 'The next number could not be checked. Reload the page to try again.'
+                        : 'Checking the next number…'}
                 </p>
               </div>
 
@@ -278,18 +331,14 @@ const MembershipIdSection: React.FC<Props> = ({ save, saveDebounced }) => {
                   <label className="form-label" htmlFor="membership-id-padding">
                     Minimum digits
                   </label>
-                  <input
+                  <NumberBox
                     id="membership-id-padding"
-                    type="number"
-                    min={1}
-                    max={10}
                     value={settings.padding}
+                    max={10}
                     disabled={loading}
-                    onChange={(e) =>
-                      update({ padding: positiveInt(e.target.value, 1, 10) }, { key: 'membership-id-padding' })
-                    }
-                    aria-describedby="membership-id-padding-help"
+                    describedBy="membership-id-padding-help"
                     className="form-input w-24"
+                    onCommit={(value) => update({ padding: value }, { key: 'membership-id-padding' })}
                   />
                   <p id="membership-id-padding-help" className="text-theme-text-muted mt-1 text-xs">
                     Zeros fill the number to this width. 1 means no padding.
@@ -305,17 +354,13 @@ const MembershipIdSection: React.FC<Props> = ({ save, saveDebounced }) => {
                   <label className="form-label" htmlFor="membership-id-start">
                     Starting number
                   </label>
-                  <input
+                  <NumberBox
                     id="membership-id-start"
-                    type="number"
-                    min={1}
                     value={settings.start_number}
                     disabled={loading}
-                    onChange={(e) =>
-                      update({ start_number: positiveInt(e.target.value, 1) }, { key: 'membership-id-start' })
-                    }
-                    aria-describedby="membership-id-start-help"
+                    describedBy="membership-id-start-help"
                     className="form-input w-40"
+                    onCommit={(value) => update({ start_number: value }, { key: 'membership-id-start' })}
                   />
                   <p id="membership-id-start-help" className="text-theme-text-muted mt-1 text-xs">
                     No number is issued below this one
@@ -327,17 +372,13 @@ const MembershipIdSection: React.FC<Props> = ({ save, saveDebounced }) => {
                     <label className="form-label" htmlFor="membership-id-next">
                       Next ID Number
                     </label>
-                    <input
+                    <NumberBox
                       id="membership-id-next"
-                      type="number"
-                      min={1}
                       value={settings.next_number}
                       disabled={loading}
-                      onChange={(e) =>
-                        update({ next_number: positiveInt(e.target.value, 1) }, { key: 'membership-id-next' })
-                      }
-                      aria-describedby="membership-id-next-help"
+                      describedBy="membership-id-next-help"
                       className="form-input w-40"
+                      onCommit={(value) => update({ next_number: value }, { key: 'membership-id-next' })}
                     />
                     <p id="membership-id-next-help" className="text-theme-text-muted mt-1 text-xs">
                       Where the count stands now. Numbers any member holds or once held are always skipped.

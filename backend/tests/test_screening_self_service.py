@@ -40,6 +40,7 @@ from app.schemas.medical_screening import (
 )
 from app.services.medical_screening_service import MedicalScreeningService
 from app.services.screening_info_page_service import ScreeningInfoPageService
+from app.services.screening_schedule_notice_service import NoticeOutcome
 from app.services.screening_self_service import (
     HOURS_DESCRIPTION,
     ScreeningSelfService,
@@ -321,6 +322,33 @@ class TestTheAppointmentEndpoint:
         assert record.user_id == scene.member_id
         assert before is None
 
+    @pytest.mark.parametrize(
+        ("outcome", "sent"),
+        [
+            (NoticeOutcome.SENT, True),
+            (NoticeOutcome.ALREADY_SENT, True),
+            (NoticeOutcome.SWITCHED_OFF, False),
+            (NoticeOutcome.OPTED_OUT, False),
+            (NoticeOutcome.FAILED, False),
+        ],
+    )
+    async def test_says_whether_the_confirmation_went_out(
+        self, db_session, monkeypatch, outcome, sent
+    ):
+        scene = await _scene(db_session)
+        monkeypatch.setattr(
+            ep.ScreeningScheduleNotices, "notify", AsyncMock(return_value=outcome)
+        )
+
+        mine = await ep.set_my_appointment(
+            scene.requirement_id,
+            MyAppointmentSet(scheduled_date=_today() + timedelta(days=4)),
+            db=db_session,
+            current_user=_caller(scene),
+        )
+
+        assert mine.confirmation_sent is sent
+
     async def test_sends_nothing_when_asked_not_to(self, db_session, monkeypatch):
         scene = await _scene(db_session)
         notify = AsyncMock()
@@ -375,9 +403,7 @@ class TestTheAppointmentEndpoint:
 
 
 class TestMarkingItDone:
-    async def test_completes_the_booked_appointment_and_counts_at_once(
-        self, db_session
-    ):
+    async def test_completes_the_booked_appointment(self, db_session):
         scene = await _scene(db_session)
         await scene.service.set_appointment(
             scene.org_id, scene.member_id, scene.requirement_id, _today(), None
@@ -389,16 +415,45 @@ class TestMarkingItDone:
 
         assert done.created is False
         [record] = await _records(db_session, scene)
-        assert record.status == ScreeningStatus.COMPLETED
+        assert record.status == ScreeningStatus.PENDING_REVIEW
         assert record.completed_date == _today()
         assert record.self_recorded is True
+
+    @pytest.mark.parametrize(
+        ("cleared_days_ago", "compliant"), [(300, True), (None, False)]
+    )
+    async def test_it_waits_on_the_doctor(
+        self, db_session, cleared_days_ago, compliant
+    ):
+        """Owner decision 2026-12-22: done, but not an answer. It keeps an
+        earlier clearance going and never stands in for a first one."""
+        scene = await _scene(db_session)
+        if cleared_days_ago is not None:
+            db_session.add(
+                ScreeningRecord(
+                    id=_uid(),
+                    organization_id=scene.org_id,
+                    requirement_id=scene.requirement_id,
+                    user_id=scene.member_id,
+                    screening_type=ScreeningType.PHYSICAL_EXAM,
+                    status=ScreeningStatus.PASSED,
+                    completed_date=_today() - timedelta(days=cleared_days_ago),
+                    expiration_date=_today() + timedelta(days=5),
+                )
+            )
+            await db_session.flush()
+
+        await scene.service.mark_done(
+            scene.org_id, scene.member_id, scene.requirement_id, _today()
+        )
+
         summary = await MedicalScreeningService(db_session).get_compliance_status(
             scene.org_id, user_id=scene.member_id
         )
-        assert summary.is_fully_compliant
-        assert summary.self_recorded_count == 1
+        assert summary.is_fully_compliant is compliant
+        assert summary.items[0].awaiting_result_since == _today()
 
-    async def test_with_nothing_booked_it_files_a_completed_record(self, db_session):
+    async def test_with_nothing_booked_it_files_a_waiting_record(self, db_session):
         scene = await _scene(db_session)
 
         done = await scene.service.mark_done(
@@ -410,7 +465,7 @@ class TestMarkingItDone:
 
         assert done.created is True
         [record] = await _records(db_session, scene)
-        assert record.status == ScreeningStatus.COMPLETED
+        assert record.status == ScreeningStatus.PENDING_REVIEW
         assert str(record.requirement_id) == scene.requirement_id
 
     async def test_a_visit_before_the_booking_leaves_the_booking_open(self, db_session):
@@ -434,7 +489,7 @@ class TestMarkingItDone:
         by_id = {r.id: r for r in await _records(db_session, scene)}
         assert by_id[saved.record.id].status == ScreeningStatus.SCHEDULED
         assert by_id[saved.record.id].scheduled_date == booked_for
-        assert by_id[done.record.id].status == ScreeningStatus.COMPLETED
+        assert by_id[done.record.id].status == ScreeningStatus.PENDING_REVIEW
 
     async def test_a_booking_already_past_is_the_one_completed(self, db_session):
         scene = await _scene(db_session)
@@ -660,7 +715,9 @@ class TestClaimingTheHours:
         )
 
         assert result.hours_claimed is True
-        assert result.items[0].is_compliant is True
+        # Never cleared before, so it waits on the doctor.
+        assert result.items[0].is_compliant is False
+        assert result.items[0].awaiting_result_since == _today() - timedelta(days=1)
         assert result.items[0].self_recorded is True
 
 

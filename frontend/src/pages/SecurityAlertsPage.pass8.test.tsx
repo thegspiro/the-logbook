@@ -59,6 +59,7 @@ const alert = (id: string, description: string): SecurityAlert => ({
   resolved_by: null,
   resolved_at: null,
   resolution_note: null,
+  related_open: 1,
 });
 
 const counts = { open: 1, unacknowledged: 1, acknowledged: 0, resolved: 1 };

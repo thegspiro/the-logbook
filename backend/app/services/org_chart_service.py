@@ -33,10 +33,11 @@ from app.models.operational_rank import OperationalRank
 from app.models.org_chart import OrgChartNode, OrgChartNodeHolder
 from app.models.user import (
     ACTIVE_ACCOUNT_STATUSES,
+    CURRENT_MEMBER_STATUSES,
     Position,
     User,
-    user_positions,
 )
+from app.utils.held_positions import member_holds_position
 from app.utils.member_names import format_display_name
 from app.utils.model_updates import apply_updates
 from app.utils.org_scoping import assert_in_org
@@ -132,6 +133,9 @@ class OrgChartService:
                 # membership indefinitely. Dropping them here resolves the seat
                 # as vacant, which is what it is.
                 User.deleted_at.is_(None),
+                # Dropping or retiring a member changes only the status.
+                # Somebody on leave stays listed: leadership named them here.
+                User.status.in_(CURRENT_MEMBER_STATUSES),
             )
         )
         return {str(u.id): _member_name(u) for u in result.scalars().all()}
@@ -143,10 +147,12 @@ class OrgChartService:
         if not position_ids:
             return {}
         result = await self.db.execute(
-            select(user_positions.c.position_id, User)
-            .join(User, User.id == user_positions.c.user_id)
+            select(Position.id, User)
+            .select_from(Position)
+            .join(User, member_holds_position())
             .where(
-                user_positions.c.position_id.in_(list(position_ids)),
+                Position.id.in_(list(position_ids)),
+                Position.organization_id == organization_id,
                 User.organization_id == organization_id,
                 User.status.in_(ACTIVE_ACCOUNT_STATUSES),
                 User.deleted_at.is_(None),

@@ -100,7 +100,7 @@ export const PipelineBuilder: React.FC<PipelineBuilderProps> = ({ pipeline, onPi
     const occupancy =
       onStage === null
         ? movedTo
-        : `${onStage} active applicant${onStage === 1 ? ' is' : 's are'} on this stage now. ${movedTo}`;
+        : `${onStage} applicant${onStage === 1 ? ' is' : 's are'} on this stage now, counting those on hold. ${movedTo}`;
     const confirmed = await confirm({
       title: `Delete the “${stage.name}” stage?`,
       message: `${occupancy} Every applicant’s progress record for this stage — including ones who already completed it — is deleted. This can’t be undone.`,
@@ -182,7 +182,7 @@ export const PipelineBuilder: React.FC<PipelineBuilderProps> = ({ pipeline, onPi
   return (
     <div>
       {/* Stage List */}
-      <div className="space-y-2">
+      <div className="@container space-y-2">
         {stages.length === 0 ? (
           <div className="card bg-theme-input-bg border-dashed px-4 py-12 text-center">
             <p className="text-theme-text-muted mb-2">No stages configured yet.</p>
@@ -203,7 +203,7 @@ export const PipelineBuilder: React.FC<PipelineBuilderProps> = ({ pipeline, onPi
                 onDragOver={(e) => handleDragOver(e, index)}
                 onDrop={(e) => handleDrop(e, index)}
                 onDragEnd={handleDragEnd}
-                className={`drop-surface flex items-center gap-3 p-4 ${
+                className={`drop-surface flex flex-wrap items-center gap-3 p-4 @xl:flex-nowrap ${
                   isDragging ? 'drop-surface-dragging' : isDragOver ? 'drop-surface-active' : ''
                 }`}
               >
@@ -225,10 +225,10 @@ export const PipelineBuilder: React.FC<PipelineBuilderProps> = ({ pipeline, onPi
                   {STAGE_TYPE_LABELS[stage.stage_type]}
                 </div>
 
-                {/* Name & Description */}
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <span className="text-theme-text-primary truncate font-medium">{stage.name}</span>
+                {/* Name & Description: a line of its own until the list has room for one row */}
+                <div className="min-w-0 flex-1 basis-full @xl:basis-0">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="text-theme-text-primary min-w-0 font-medium break-words">{stage.name}</span>
                     {stage.is_required && (
                       <span className="rounded-sm bg-red-500/10 px-1.5 py-0.5 text-xs text-red-700 dark:text-red-400">
                         Required
@@ -254,12 +254,12 @@ export const PipelineBuilder: React.FC<PipelineBuilderProps> = ({ pipeline, onPi
                     )}
                   </div>
                   {stage.description && (
-                    <p className="text-theme-text-muted mt-0.5 truncate text-sm">{stage.description}</p>
+                    <p className="text-theme-text-muted mt-0.5 text-sm @xl:truncate">{stage.description}</p>
                   )}
                 </div>
 
                 {/* Actions */}
-                <div className="flex shrink-0 items-center gap-1">
+                <div className="ml-auto flex shrink-0 items-center gap-1">
                   <button
                     onClick={() => {
                       void moveStage(index, index - 1);

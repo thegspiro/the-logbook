@@ -133,6 +133,13 @@ access. To make a role status-only, such as a scheduler's, remove the
 clinical-detail permission from it in Role Management. Roles holding the
 clinical-detail permission must use MFA, as for the other two.
 
+**The Physicals Coordinator position** _(2026-12-21)_. This built-in position
+carries all three permissions, for whoever books the physicals and records the
+results. Nobody holds it until your department assigns it, and only someone who
+already has all three permissions can assign it, so the first time that is the
+IT Manager. Besides the IT Manager, no other built-in position can open Medical
+Screening, including the Chief.
+
 > **Important — this is protected health information.** Screening records are
 > private health information under HIPAA. Give these permissions only to roles
 > that truly need them, such as chief officers, the health and safety officer
@@ -177,19 +184,20 @@ such as **NFPA 1582**.
 
 ### Requirement Fields
 
-| Field                                                                | What it means                                                                                                                                   |
-| -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Name** (required)                                                  | A clear name, such as "Annual NFPA 1582 Physical"                                                                                               |
-| **Screening Type**                                                   | One of the six types above                                                                                                                      |
-| **Description**                                                      | Instructions or notes                                                                                                                           |
-| **One-time requirement (not recurring)**                             | Tick for a screening needed only once. A new requirement starts unticked, repeating every 12 months _(2026-11-10)_                              |
-| **Frequency (months)**                                               | How often it repeats. Shown only for repeating requirements; must be at least 1                                                                 |
-| **Applies to Positions (comma-separated)**                           | Members are graded on this only if they hold one of these positions — see [Role-Based Requirements](#role-based-requirements)                   |
-| **Grace Period (days past expiration)**                              | How many days a member stays compliant after a screening falls due — see [Grace Period](#grace-period)                                          |
-| **Standard**                                                         | Where the requirement comes from, such as NFPA 1582 or your state's code section (up to 120 characters). Shown as a badge _(2026-12-14)_        |
-| **Required for duty**                                                | Tick when this requirement decides whether a member is cleared for duty — see [Required for Duty](#required-for-duty-2026-12-14) _(2026-12-14)_ |
-| **Cost per visit**, **Prices for particular positions**, **Billing** | What a visit costs the department and how the clinic bills — see [Prices and Billing](#prices-and-billing)                                      |
-| **Active**                                                           | Only active requirements count toward compliance                                                                                                |
+| Field                                                                | What it means                                                                                                                                                                   |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Name** (required)                                                  | A clear name, such as "Annual NFPA 1582 Physical"                                                                                                                               |
+| **Screening Type**                                                   | One of the six types above                                                                                                                                                      |
+| **Description**                                                      | Instructions or notes                                                                                                                                                           |
+| **One-time requirement (not recurring)**                             | Tick for a screening needed only once. A new requirement starts unticked, repeating every 12 months _(2026-11-10)_                                                              |
+| **Frequency (months)**                                               | How often it repeats. Shown only for repeating requirements; must be at least 1                                                                                                 |
+| **When it is due**                                                   | _(2026-12-22)_ Counted from the last visit, the same date or month for all, or the end of their birth month. See [When a Screening Is Due](#when-a-screening-is-due-2026-12-22) |
+| **Applies to Positions**                                             | Members are graded on this only if they hold one of these positions — see [Role-Based Requirements](#role-based-requirements)                                                   |
+| **Grace Period (days past expiration)**                              | How many days a member stays compliant after a screening falls due — see [Grace Period](#grace-period)                                                                          |
+| **Standard**                                                         | Where the requirement comes from, such as NFPA 1582 or your state's code section (up to 120 characters). Shown as a badge _(2026-12-14)_                                        |
+| **Required for duty**                                                | Tick when this requirement decides whether a member is cleared for duty — see [Required for Duty](#required-for-duty-2026-12-14) _(2026-12-14)_                                 |
+| **Cost per visit**, **Prices for particular positions**, **Billing** | What a visit costs the department and how the clinic bills — see [Prices and Billing](#prices-and-billing)                                                                      |
+| **Active**                                                           | Only active requirements count toward compliance                                                                                                                                |
 
 ### One-Time vs Recurring Requirements
 
@@ -249,24 +257,78 @@ such as **NFPA 1582**.
 **Applies to Positions** limits a requirement to the members who hold one of
 the positions you list.
 
-- **Leave it blank** and the requirement applies to every member, as it always
+- **Leave it empty** and the requirement applies to every member, as it always
   has.
-- **List positions**, such as `Firefighter, Apparatus Manager`, and only members
-  who hold at least one of them are graded on it. Type a position's name or its
-  slug; capital letters, spaces, hyphens and underscores do not matter, so
-  `Safety Officer` and `safety_officer` are the same position.
+- **Choose positions** from the list, one at a time, and only members who hold
+  at least one of them are graded on it. The list is your department's own
+  positions, so there is nothing to spell _(2026-12-22)_. Each one you choose
+  appears under the box; its X takes it off again.
 - A member the list leaves with **no** requirement that applies reads **Not
   applicable** on the roster, not **Compliant**: nothing is being graded.
 - **Prospects** hold no positions, so they are always graded on every active
   requirement.
-- If a list contains something unusable, the requirement is treated as not
-  limited and applies to everyone, so a mistyped list can never quietly drop a
-  screening.
+- **Renaming a position changes nothing here.** The requirement keeps applying
+  to the members who hold it, under its new name.
+- **A deleted position** stays on the requirement, marked _"no longer a
+  position"_. Nobody can hold it, so it counts nobody. Take it off, or choose
+  the position that replaced it; until you do, the form keeps the stored list
+  and saves your other changes.
 
 Example: a respirator fit test listed for `Firefighter` is graded for members
 who hold the Firefighter position. An administrative member who holds only the
 default Member position is not graded on it, and still is on a requirement with
 a blank list, such as a CPR card.
+
+### When a Screening Is Due _(2026-12-22)_
+
+Each repeating requirement has its own **When it is due** setting:
+
+| Choice                          | When the next one is due                                                                       |
+| ------------------------------- | ---------------------------------------------------------------------------------------------- |
+| **Counted from the last visit** | The frequency, counted from the last completed visit. Every requirement starts this way        |
+| **Same date or month for all**  | The date you choose, every year. Leave **Day** on **Last day** to make it the end of the month |
+| **End of their birth month**    | The last day of the month each person was born in, whatever day they were born on              |
+
+The two yearly choices need a frequency in whole years, such as 12 or 24.
+
+- **A visit up to 6 months early counts for the year**, and the next due date
+  stays the same. A member due by June 30 who goes in February is next due
+  June 30 of the following year.
+- **An Expiration Date on the record still wins.** With a yearly choice the
+  record form leaves it blank and says when the screening falls due. Fill it in
+  only when the doctor gave a different date.
+- **A member with no birthday on file** cannot be given a birth month due date.
+  The Compliance tab counts them and **Show them** lists them. Open the person,
+  enter **Date of birth** and choose **Add birthday**. Until then their current
+  clearance stands. A birthday already on file is changed on the member's
+  profile, not here.
+
+**The first annual after an entry screening.** A new member's entry screening
+and a yearly date can fall far apart. If the first annual would land more than
+13 months after the entry screening, it is due at 13 months. The Fire Chief can
+allow the later date under **First Annual Approvals**, in the Members section
+of the menu, and can undo it there. The page shows names, requirements and
+dates, and never a result. The permission is **medical_screening.approve_gap**.
+
+### Waiting on the Doctor _(2026-12-22)_
+
+A result often arrives days after the visit. When the member has been but the
+doctor has not answered, set the record to **Waiting on the Doctor** with the
+**Completed Date** of the visit.
+
+| When the visit happened                           | While you wait                             |
+| ------------------------------------------------- | ------------------------------------------ |
+| On or before the due date, or in the grace period | The member stays compliant                 |
+| After that                                        | Not compliant until the doctor clears them |
+| The member has never been cleared                 | Not cleared until the doctor clears them   |
+
+There is no limit on how long a member can wait. When the doctor answers, set
+the record to **Passed** or **Failed**. Failed takes effect at once.
+
+**Reminder.** Everyone who manages medical screenings is emailed when a visit
+has waited 30 days, and every 30 days after that, so somebody can call the
+doctor. The email lists names and visit dates only, and links to the waiting
+list. **Waiting on the doctor** in the **Show** filter opens the same list.
 
 ### Grace Period
 
@@ -315,8 +377,8 @@ member inside a grace period is still cleared.
   take a seat that needs clearance.
 - **A screening a member marks done themselves does not clear them for duty**
   until someone who can manage screenings edits and saves that record, which
-  removes its **Self-recorded** badge. It counts on the Compliance tab at once,
-  as before; only the duty determination waits. Without this, a member could
+  removes its **Self-recorded** badge. _(2026-12-22)_ On the Compliance tab it is
+  [waiting on the doctor](#waiting-on-the-doctor-2026-12-22). Without this, a member could
   clear themselves for a seat that needs clearance, even over an earlier
   failed result.
 
@@ -398,35 +460,35 @@ deactivate or delete like any other. It starts:
 A requirement can say what each visit costs the department, so the treasurer
 can forecast the year's screening costs (see
 [Screening Costs](./11-finance.md#screening-costs)). The **Cost** section of
-the requirement form says _"Finance uses these prices to forecast screening
-costs. Nothing is charged from them yet."_
+the requirement form says _"Each visit takes its price from here when it is recorded, and
+Finance uses the prices to forecast screening costs. No one is billed from
+them."_
 
-| Field                               | What it means                                                                                                                                   |
-| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Cost per visit**                  | What one visit costs, for any member no position price applies to. Leave it blank if you don't track this requirement's cost                    |
-| **Prices for particular positions** | **Add a position price** for a position whose physical costs more or less, such as Interior Firefighter. Type the position's name and its price |
-| **Billing**                         | How often the clinic bills: **Per visit**, **Monthly** or **Quarterly**. New requirements start on **Per visit**                                |
+| Field                               | What it means                                                                                                                                    |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Cost per visit**                  | What one visit costs, for any member no position price applies to. Leave it blank if you don't track this requirement's cost                     |
+| **Prices for particular positions** | **Add a position price** for a position whose physical costs more or less, such as Interior Firefighter. Choose the position and enter its price |
+| **Billing**                         | How often the clinic bills: **Per visit**, **Monthly** or **Quarterly**. New requirements start on **Per visit**                                 |
 
 - A member holding several priced positions is priced at the **highest** of
   them; everyone else at the cost per visit.
 - Enter amounts in dollars and cents, such as 125 or 125.50.
-- A position price must name a position the department has, once. A
-  misspelled one is refused on save, for example _"No position named 'Interior
-  FF'; price a position the department has."_ Renaming a position keeps its
-  price; if a position is removed, its row says it _"is no longer a position"_
-  and must be removed or retyped before the requirement can be saved.
+- Each position can be priced once: one that already has a price is left out of
+  the other rows' lists. Renaming a position keeps its price; if a position is
+  removed, its row says it _"is no longer a position"_, and the prices are not
+  saved until you remove the row or choose another position.
 - Prices belong to the requirement, never to a member's record. When a
   visit takes place, its price is copied onto that visit's **Visit cost**, so
   a later price change does not rewrite what a past visit cost. See
   [What Each Visit Cost](#what-each-visit-cost).
-- The note still says _"Nothing is charged from them yet."_ It means nothing
-  is billed or paid from The Logbook. Each visit that has taken place now has
-  a recorded cost taken from these prices.
+- _"No one is billed from them"_ means nothing is billed or paid from The
+  Logbook. Each visit that has taken place has a recorded cost taken from
+  these prices.
 
 A priced requirement shows a line on the **Requirements** tab, such as
 _"Cost: $150.00 per visit, Interior Firefighter $425.50. Billed quarterly."_
 
-![Cost section of the screening requirement form: the note that Finance uses these prices to forecast screening costs and nothing is charged from them yet, Cost per visit 150.00, position prices of 425.50 for Firefighter and 185.00 for EMT, and Billing set to Quarterly](./images/13-51-requirement-cost-section.png)
+![Cost section of the screening requirement form: the note under the heading, Cost per visit 150.00, position prices of 425.50 for Firefighter and 185.00 for EMT, and Billing set to Quarterly](./images/13-51-requirement-cost-section.png)
 
 ---
 
@@ -441,26 +503,24 @@ the scheduled date and the expiration date. A record linked to no requirement
 carries an amber **Not linked to a requirement** badge _(2026-11-04)_: it
 counts toward nothing until you link it.
 
-The tab lists the **newest 100 records** only, with no further pages and no
-count. In a department with a year or two of screenings, older records do not
-appear and cannot be edited or deleted from this tab (MS2-19 in
-`docs/KNOWN_LIMITATIONS.md`). The project owner decided on 2026-12-15 to add
-pages with a count and filters by person and screening type; that is not
-built yet.
+**Finding a record** _(2026-12-22)_. The newest records come first, a page at a time,
+with the total above the list. Narrow it with **Screening type**, or with
+**Person** if you manage screenings. Before, the tab showed only the newest 100
+records and older ones could not be reached.
 
 ![Medical screening records tab listing completed screenings](./images/13-03-records-tab.png)
 
 ### Record Statuses
 
-| Status             | Colour | Meaning                                        |
-| ------------------ | ------ | ---------------------------------------------- |
-| **Scheduled**      | Blue   | Booked but not done yet                        |
-| **Completed**      | Grey   | Done; the result has not been reviewed         |
-| **Passed**         | Green  | Done, with a passing result                    |
-| **Failed**         | Red    | Done, with a failing result                    |
-| **Pending Review** | Yellow | Done; waiting for an officer to review results |
-| **Waived**         | Purple | Not required for this person (note the reason) |
-| **Expired**        | Orange | Set by hand to mark a result as out of date    |
+| Status                    | Colour | Meaning                                        |
+| ------------------------- | ------ | ---------------------------------------------- |
+| **Scheduled**             | Blue   | Booked but not done yet                        |
+| **Completed**             | Grey   | Done; the result has not been reviewed         |
+| **Passed**                | Green  | Done, with a passing result                    |
+| **Failed**                | Red    | Done, with a failing result                    |
+| **Waiting on the Doctor** | Yellow | Seen; the doctor has not answered yet          |
+| **Waived**                | Purple | Not required for this person (note the reason) |
+| **Expired**               | Orange | Set by hand to mark a result as out of date    |
 
 > **Important — the status on a record does not change by itself.** A Passed
 > record stays **Passed** on the Records tab after its expiration date. The
@@ -577,24 +637,25 @@ screening permission, from **Your physicals** on the Physicals page: they set
 the appointment date and later mark it done. See
 [Booking and marking done your own physical](#booking-and-marking-done-your-own-physical-2026-12-07).
 Those records carry the **Self-recorded** badge too, so you can tell them
-apart. A record the member marks done is saved as **Completed** and counts
-toward compliance at once.
+apart. _(2026-12-22)_ A record the member marks done is saved as
+**Waiting on the Doctor**, not Completed. A visit on time keeps them compliant;
+set it to **Passed** or **Failed** when the doctor answers.
 
 ### Status Workflow
 
 A record usually moves like this:
 
 ```
-Scheduled → Completed → Pending Review → Passed / Failed
-                                       → Waived (note the reason)
+Scheduled → Completed → Waiting on the Doctor → Passed / Failed
+                                              → Waived (note the reason)
 ```
 
 - **Scheduled to Completed:** after the screening, add the completed date and
   the provider.
-- **Completed to Pending Review:** when results need an officer's review
-  before a pass or fail.
-- **Pending Review to Passed or Failed:** after review. The Logbook records
-  who saved it and when.
+- **Waiting on the Doctor:** when the visit has happened and the result has
+  not arrived. See [Waiting on the Doctor](#waiting-on-the-doctor-2026-12-22).
+- **Waiting on the Doctor to Passed or Failed:** when the doctor answers. The
+  Logbook records who saved it and when.
 - **Waived:** set directly. Put the reason in **Notes**.
 
 ### The Email a Member Gets When You Schedule a Screening
@@ -648,10 +709,14 @@ When the record has an **Appointment time**, the date reads, for example,
   confirmation** cleared, by the member moving it themselves with their email
   box unticked, or by the member marking it done. Before 2026-12-09, moving it
   back to the 10th after such a save sent nothing.
-- **A failed email is not retried by itself.** If the mail server refused it,
-  saving the record again with the same date sends nothing. To send it again,
-  change the date, or save the status as something else and then back to
-  **Scheduled**.
+- **A failed email is not retried by itself**, but saving the record again
+  tries again _(2026-12-22)_, with the same date and without changing anything.
+- **Resend** _(2026-12-22)_. If a member says the email never arrived, select **Resend**
+  beside their scheduled record on the **Records** tab and confirm. It sends
+  the confirmation again even when it was sent before. If it cannot be sent,
+  for example because the member has no email address or has turned this kind
+  of email off, the message says why. You need permission to manage
+  screenings.
 - **Who gets it:** current members with an email address. A member who turns
   off **Training and certification reminders** in **My Account →
   Notifications**, or the master **Email Notifications** switch, gets no
@@ -805,18 +870,14 @@ visit the clinic billed.
 Open such a record with the pencil button. Below the record's fields, a
 **Visit cost** box shows:
 
-| Part                    | What it means                                                                                                                                                                                                                                                  |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The first line          | _"Priced at $150.00 when the visit was recorded."_, or _"Nothing priced this visit when it was recorded."_ when the linked requirement had no price, or no requirement was linked. Then: _"Finance sees the member, the date and the cost, never the result."_ |
-| **This visit's cost**   | Optional. A different figure for this one visit, such as a clinic invoice that differs from the price. _"Leave blank to use the price."_                                                                                                                       |
-| **Who paid the clinic** | **The department paid the clinic** (the default) or **The member paid, to be reimbursed**. The department bears the cost either way                                                                                                                            |
-| **Save cost**           | Saves these two fields. It reads _"Cost saved: $175.00."_ when done                                                                                                                                                                                            |
+| Part                    | What it means                                                                                                                                                                                                                                                              |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The first line          | _"Priced at $150.00 when the visit was recorded."_, or _"Nothing priced this visit when it was recorded."_ when the linked requirement had no price, or no requirement was linked. Then: _"Finance counts this cost in its screening forecast. It never sees the result."_ |
+| **This visit's cost**   | Optional. A different figure for this one visit, such as a clinic invoice that differs from the price. _"Leave blank to use the price."_                                                                                                                                   |
+| **Who paid the clinic** | **The department paid the clinic** (the default) or **The member paid, to be reimbursed**. The department bears the cost either way                                                                                                                                        |
+| **Save cost**           | Saves these two fields. It reads _"Cost saved: $175.00."_ when done                                                                                                                                                                                                        |
 
-> **Screenshot needed**: `13-52-record-visit-cost` — at 1280px, the Edit
-> Screening Record dialog for a Passed physical, scrolled to the **Visit
-> cost** box: "Priced at $150.00 when the visit was recorded.", **This
-> visit's cost** set to 175.00, **Who paid the clinic** on **The member paid,
-> to be reimbursed**, and "Cost saved: $175.00." beside **Save cost**.
+![The Visit cost box on a Passed physical's record: Priced at $150.00 when the visit was recorded, This visit's cost set to 175.00, Who paid the clinic set to The member paid, to be reimbursed, and Cost saved: $175.00 beside Save cost](./images/13-52-record-visit-cost.png)
 
 Things to know:
 
@@ -910,7 +971,8 @@ combine them in one appointment.
 At the top of the **Physicals** page, **Your physicals** lists each
 requirement with your standing, for example **Up to date until** a date,
 **Due by** a date, **Past due …, still in the grace period** or **Not up to
-date**. A booked appointment shows as **Booked for** the date and time. A
+date**. A visit the doctor has not answered reads **waiting on the doctor**
+with its date. A booked appointment shows as **Booked for** the date and time. A
 member with no requirement that applies to them does not see the box.
 
 _(2026-12-14)_ When a [requirement marked Required for duty](#required-for-duty-2026-12-14)
@@ -953,13 +1015,14 @@ box too.
    The times must fall on the **Date it was done**, in your department's
    timezone; a window on another day, or one running past midnight, is
    refused and nothing is saved.
-4. Select **Mark done**. The message is **Marked done.**, or **Marked done.
-   Your hours are waiting for approval.** when you claimed hours.
+4. Select **Mark done**. The message is **Marked done, waiting on the
+   doctor.** When you claimed hours it adds **Your hours are waiting for
+   approval.**
 
 What happens:
 
-- The screening is saved as **Completed**, counts toward compliance at once,
-  and carries the **Self-recorded** badge so officers can see you entered it.
+- _(2026-12-22)_ The screening is saved as **Waiting on the Doctor**. If you
+  went before it was due, you stay up to date while you wait. It carries the **Self-recorded** badge so officers can see you entered it.
 - _(2026-12-14)_ It does **not** clear you for duty until an officer who can
   manage screenings checks and saves the record. Until then, a seat on a shift
   that needs medical clearance may still be refused to you.
@@ -1034,7 +1097,9 @@ limit counts the words, not the formatting. A section with nothing but
 formatting is saved empty, and an answer with no words stops the save. The
 office fields stay plain text, because they are copied into emails. A page
 written before this keeps its look until someone saves it; opening it in the
-editor does not count as a change. 5. Select **Save page**. The message **Information page saved** confirms it.
+editor does not count as a change.
+
+When the page is ready, select **Save page**. The message **Information page saved** confirms it.
 
 - **Every field is saved as it stands.** Clearing a box and saving removes
   that part from the page.
@@ -1129,15 +1194,16 @@ whose screenings expire soon.
 
 ### Compliance Summary
 
-Under **Department compliance**, four counts cover every current member and
+Under **Department compliance**, five counts cover every current member and
 open prospect:
 
-| Count             | What it counts                                                                                              |
-| ----------------- | ----------------------------------------------------------------------------------------------------------- |
-| **Requirements**  | Active screening requirements                                                                               |
-| **Compliant**     | People who meet every requirement, with none expiring within 30 days                                        |
-| **Not compliant** | People with any requirement not met — lapsed or never recorded                                              |
-| **Expiring soon** | People who meet every requirement but have one expiring within 30 days, or past due inside its grace period |
+| Count                     | What it counts                                                                                              |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| **Requirements**          | Active screening requirements                                                                               |
+| **Compliant**             | People who meet every requirement, with none expiring within 30 days                                        |
+| **Not compliant**         | People with any requirement not met — lapsed or never recorded                                              |
+| **Expiring soon**         | People who meet every requirement but have one expiring within 30 days, or past due inside its grace period |
+| **Waiting on the doctor** | _(2026-12-22)_ People with a visit the doctor has not answered. They are also in one of the counts above    |
 
 Below the counts is one row per person. Each row shows "_n_ of _m_ met", how
 many are not met or expiring soon, and their standing. Prospects are marked
@@ -1151,7 +1217,8 @@ many are not met or expiring soon, and their standing. Prospects are marked
 
 - The **Show** filter narrows the rows to **Everyone**, **Not compliant
   (overdue or missing)**, **Expiring within 30 days** or **Compliant**. The
-  four counts always describe everyone.
+  counts always describe everyone. _(2026-12-22)_ It also offers **Waiting on
+  the doctor** and **Birthday needed**.
 - **View** on a row opens that person's detail. See
   [Per-Member Compliance](#per-member-compliance).
 - With no active requirements, the tab says _"No screening requirements are
@@ -1209,7 +1276,9 @@ prospect:
 1. **Find the latest result.** It looks at the person's records **linked to
    that requirement** with a status of **Passed**, **Completed**, **Waived**
    or **Failed**. It takes the one with the latest **Completed Date**.
-   Scheduled, Pending Review and Expired records are ignored. _(2026-11-04)_ A
+   Scheduled and Expired records are ignored. A visit **Waiting on the Doctor**
+   keeps an earlier clearance going when it was on time, and otherwise clears
+   nobody. _(2026-11-04)_ A
    record counts only toward the requirement it is linked to, so one physical
    no longer satisfies two physical requirements with different frequencies,
    and a record linked to nothing counts toward nothing.
@@ -1219,8 +1288,9 @@ prospect:
 3. **Otherwise, check the due date** against today's date in your department's
    time zone (set under **Organization Settings → Profile**):
    - Expiration date is today or later: **met**.
-   - No expiration date: the record falls due by **frequency**, that many
-     months after its **Completed Date**, using the frequency of the
+   - No expiration date: the record falls due as
+     [the requirement says](#when-a-screening-is-due-2026-12-22). Counted from
+     the last visit, that is by **frequency**, that many months after its **Completed Date**, using the frequency of the
      requirement it is linked to. With no frequency (a one-time requirement)
      or no Completed Date, it is **met** for good.
    - Due date has passed, but not by more than the requirement's
@@ -1244,7 +1314,7 @@ Which requirements apply to a member is set by
 | A record with no expiration date                         | Due by the requirement's frequency; met for good if it has none                                                                                                                                 |
 | A Waived record with no expiration date                  | The same: due by frequency, or met for good                                                                                                                                                     |
 | A Waived record with an expiration date                  | Met until that date                                                                                                                                                                             |
-| An expiration date far in the future, such as 9999-12-31 | Met; it never falls due. Nothing limits how far ahead a date, frequency or grace period may be, so check for a typing mistake. Limits were decided on 2026-12-15 (MS2-20) but are not built yet |
+| An expiration date far in the future, such as 9999-12-31 | Met; it never falls due. Since 2026-12-22 a date must be before the year 2200, a frequency at most 1,200 months and a grace period at most 3,650 days, so this is only a record saved earlier |
 | The screening expires today                              | Still met, and counted as expiring soon                                                                                                                                                         |
 | Past the due date, inside the grace period               | Still met, shown as past due, and counted as expiring soon                                                                                                                                      |
 | A record linked to no requirement                        | Counts toward nothing                                                                                                                                                                           |
@@ -1261,7 +1331,9 @@ person. It shows:
   "due _date_ (by frequency)" rather than "expires _date_".
 - A verdict for each: **Met**, **Expires in _n_ days**, **Expires today**,
   **Past due — grace period until _date_**, **Expired**, **Failed — not
-  cleared**, **Waiver expired** or **No qualifying record**. "Expires in"
+  cleared**, **Waiver expired**, **Compliant, waiting on the doctor**,
+  **Waiting on the doctor, not cleared yet**, **Met, birthday needed** or **No
+  qualifying record**. "Expires in"
   shows for anything due within 30 days. A waiver past its expiration date and
   grace period reads **Waiver expired** _(2026-11-30)_; it used to read **No
   qualifying record**.
@@ -1296,6 +1368,10 @@ frequency)" instead of "Expires _date_". A screening past its due date but
 inside its grace period is listed too _(2026-11-04)_, at the top, reading
 **Past due _n_ days** with **Grace period until _date_**.
 
+_(2026-12-22)_ The list names the same people as the compliance list: current
+members and open applicants. Someone who has left, or an applicant who withdrew
+or was not accepted, is no longer named.
+
 | Icon and colour | When            |
 | --------------- | --------------- |
 | Red             | 7 days or fewer |
@@ -1313,7 +1389,7 @@ nothing is due, it reads _"No screenings expire in the next 60 days."_
 | ------------------------------------------------------- | ---------------------------------------------------------------------- |
 | Past its due date and its grace period                  | It shows as not met in the compliance list instead                     |
 | No expiration date and no frequency                     | One-time screenings never expire                                       |
-| Status Scheduled, Pending Review, Failed                | They do not count toward compliance either                             |
+| Status Scheduled or Failed                              | They do not count toward compliance either                             |
 | Passed, then a newer Failed record                      | The failure is the result that counts                                  |
 | A requirement for a position the member no longer holds | They are not graded on it, so it is not theirs to renew _(2026-11-30)_ |
 
@@ -1456,7 +1532,7 @@ Both work:
 | You need pre-employment screenings                | Create one-time requirements for them and check each prospect's detail before they join |
 
 > **Important.** Prospect screening records have the same health-information
-> protections as member records, under the same two permissions. Make sure
+> protections as member records, under the same permissions. Make sure
 > anyone in the hiring process who needs to see them has the right permission.
 
 ---
@@ -1468,7 +1544,7 @@ handling expirations.
 
 ### Background
 
-**Falls Church Volunteer Fire Department** has 45 active members across three
+**Oakville Volunteer Fire Department** has 45 active members across three
 stations. The Health and Safety Officer, **Captain Diane Alvarez**, needs to
 track annual NFPA 1582 physicals. The department also requires a
 pre-employment drug screening for every new member.
@@ -1539,7 +1615,7 @@ Captain Alvarez sets **Show** to **Not compliant (overdue or missing)** and
 selects **View** on each row. Seven members have no current physical:
 
 1. **FF James Kowalski** — physical expired 2026-04-15.
-2. **FF/EMT Priya Patel** — physical expired 2026-05-28.
+2. **FF/EMT Priya Patel** — physical expired 2026-05-12.
 3. **Lt. Mike Chen** — no physical on record.
 4. **FF Rosa Martinez** — physical expired 2026-05-20, 38 days ago.
 5. **FF David Kim** — no physical on record (joined 2026-06-01).
@@ -1572,7 +1648,7 @@ records his pre-employment drug screening before the committee votes.
 3. Under **Record is for**, chooses **Prospect** and selects **Alex Rivera**.
 4. Chooses **Pre-Employment Drug Screening** as the linked requirement, which
    sets the type to **Drug Screening**.
-5. Sets **Status** to **Pending Review** (lab results expected in 3 days).
+5. Sets **Status** to **Waiting on the Doctor** (lab results expected in 3 days).
 6. Enters **Scheduled Date** 2026-06-25 and **Provider / Facility**
    "QuickScreen Labs".
 7. Selects **Add Record**.

@@ -4,22 +4,30 @@ See ``app.models.organization_lock.OrganizationLock`` for why these rows
 exist and why the lock is per department rather than per parent row.
 """
 
-from typing import Any
+from typing import Any, Optional
 
+from sqlalchemy import select
 from sqlalchemy.dialects.mysql import insert as mysql_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.organization_lock import OrganizationLock
+from app.models.user import Organization
 
 # One scope per decision, so unrelated decisions do not wait on each other.
 ROOM_BOOKING = "room_booking"
 PROGRAM_ENROLLMENT = "program_enrollment"
 ADMIN_CONTINUITY = "admin_continuity"
 QUICKBOOKS_EXPORT = "quickbooks_export"
+FISCAL_YEAR_DATES = "fiscal_year_dates"
 EVALUATION_TEMPLATE_MATCHING = "evaluation_template_matching"
 INVENTORY_CATEGORY_NAMES = "inventory_category_names"
 CERT_ALERT_RUN = "cert_alert_run"
 KNOWLEDGE_TEST_EVIDENCE = "knowledge_test_evidence"
+MCP_CLIENTS = "mcp_clients"
+# Creating the rows a screen starts with the first time anyone reads it. After
+# taking it, look for the rows again with a locking read: a plain one answers
+# from the snapshot the request took before it waited (CLAUDE.md pitfall #27).
+FIRST_USE_DEFAULTS = "first_use_defaults"
 
 
 async def lock_organization_scope(
@@ -38,3 +46,28 @@ async def lock_organization_scope(
         organization_id=str(organization_id), scope=scope
     )
     await db.execute(statement.on_duplicate_key_update(scope=statement.inserted.scope))
+
+
+async def lock_organization_row(
+    db: AsyncSession, organization_id: Any
+) -> Optional[Organization]:
+    """The organization, locked until the transaction ends and as last saved.
+
+    For anything about to write ``Organization.settings``: the column is one
+    JSON document written back whole, so a writer that starts from an older
+    copy undoes every save made since. The lock makes a second writer wait;
+    ``populate_existing`` is what then gives it the first one's change, because
+    the session has usually loaded the row already and a locking SELECT on its
+    own hands that older object back unchanged. Pending changes on the object
+    are flushed before it is refreshed.
+
+    None when there is no such organization.
+    """
+    result = await db.execute(
+        select(Organization)
+        .where(Organization.id == str(organization_id))
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    organization: Optional[Organization] = result.scalar_one_or_none()
+    return organization

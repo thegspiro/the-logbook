@@ -5,10 +5,11 @@ Business logic for authentication operations.
 """
 
 import hashlib
+import html
 import secrets
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
-from typing import Optional, Tuple
+from typing import NamedTuple, Optional, Tuple
 from uuid import UUID, uuid4
 
 from jwt import InvalidTokenError
@@ -34,6 +35,7 @@ from app.core.security import (
 from app.models.user import Organization, PasswordHistory, Role
 from app.models.user import Session as UserSession
 from app.models.user import User, UserStatus
+from app.services.email_theme import callout
 from app.services.passkey_service import has_second_factor
 from app.services.suspension_policy import may_sign_in
 from app.utils.password_expiry import is_password_expired
@@ -54,6 +56,30 @@ class RefreshTokenSuperseded(Exception):
 
 
 RESET_TOKEN_EXPIRY_MINUTES = 30
+
+# How long the link in a converted applicant's welcome email works. Longer than
+# a reset link: nobody asked for it, so it waits on them to read their email.
+SET_PASSWORD_LINK_DAYS = 7
+
+
+def set_password_block_html(link: str) -> str:
+    """The "set your password" card added to a welcome email."""
+    return callout(
+        "info",
+        "Choose your password",
+        f'<a href="{html.escape(link, quote=True)}">Set your password</a> before '
+        f"you sign in. This link works once, for {SET_PASSWORD_LINK_DAYS} days. "
+        "After that, use Forgot password on the sign-in page.",
+    )
+
+
+def set_password_block_text(link: str) -> str:
+    return (
+        "\n\nChoose your password\n"
+        f"Set your password before you sign in: {link}\n"
+        f"This link works once, for {SET_PASSWORD_LINK_DAYS} days. After that, "
+        "use Forgot password on the sign-in page.\n"
+    )
 
 
 @dataclass(frozen=True)
@@ -210,6 +236,19 @@ def session_end_reason(
     return None
 
 
+class SignIn(NamedTuple):
+    """The session a request authenticated with, as plain values.
+
+    Read after the request's database session has closed, so it cannot be the
+    ORM row. ``id`` outlives token renewals, which replace the token on the
+    same row.
+    """
+
+    id: str
+    ip_address: Optional[str]
+    user_agent: Optional[str]
+
+
 class AuthService:
     """Service for authentication operations"""
 
@@ -217,6 +256,8 @@ class AuthService:
         self.db = db
         # Set by authenticate_user when it refuses a sign-in.
         self.last_auth_failure: Optional[AuthFailure] = None
+        # Set by get_user_from_token when it accepts a token.
+        self.sign_in: Optional[SignIn] = None
         # Set by change_password when it refuses a change.
         self.last_password_change_failure: Optional[str] = None
         # Set by reset_password_with_token to the member whose password the
@@ -453,7 +494,6 @@ class AuthService:
         if not await has_second_factor(self.db, user):
             user.failed_login_attempts = 0
             user.locked_until = None
-        user.last_login_at = datetime.now(timezone.utc)
         await self.db.flush()
 
         # An expired password still signs in: get_current_user decides when it
@@ -527,6 +567,10 @@ class AuthService:
         )
 
         self.db.add(session)
+        # Here rather than where a password matches: every way in (password,
+        # second factor, single sign-on) ends at this session, and a password
+        # alone may still be refused at the next step.
+        user.last_login_at = datetime.now(timezone.utc)
         await self.db.commit()
 
         logger.info(f"Created session for user: {user.username}")
@@ -831,10 +875,6 @@ class AuthService:
 
         Args:
             token: Access token
-            touch_activity: Record this request as user activity for the idle
-                timer. A background poll passes False: it is not evidence a
-                person is present, and counting it kept every open tab alive
-                forever.
 
         Returns:
             True if successful, False otherwise
@@ -946,11 +986,14 @@ class AuthService:
         # Save current password to history before changing
         await _save_password_to_history(self.db, str(user.id), current_hash)
 
-        # Update password
+        # Update password. A reset link still sitting in an inbox is for the
+        # password being replaced, so it ends here too.
         user.password_hash = hash_password(new_password)
         user.password_changed_at = datetime.now(timezone.utc)
         user.password_expiry_notified_at = None
         user.must_change_password = False
+        user.password_reset_token = None
+        user.password_reset_expires_at = None
         user.failed_login_attempts = 0
         user.locked_until = None
 
@@ -1047,7 +1090,12 @@ class AuthService:
             )
             user = result.scalar_one_or_none()
 
-            return user if await may_sign_in(self.db, user) else None
+            if not await may_sign_in(self.db, user):
+                return None
+            self.sign_in = SignIn(
+                str(session.id), session.ip_address, session.user_agent
+            )
+            return user
 
         except Exception as e:
             from app.utils.db_retry import is_transient_db_error
@@ -1096,7 +1144,9 @@ class AuthService:
             # with the auth_provider gate, but just in case
             return None, None
 
-        # Cooldown: reject if an active (non-expired) token already exists
+        # Cooldown: reject if an active (non-expired) reset token already
+        # exists. A welcome email's link lasts for days and is not one: a new
+        # member who lost that email must be able to ask for a fresh link.
         reset_expires = (
             user.password_reset_expires_at.replace(tzinfo=timezone.utc)
             if user.password_reset_expires_at
@@ -1106,7 +1156,9 @@ class AuthService:
         if (
             user.password_reset_token
             and reset_expires
-            and reset_expires > datetime.now(timezone.utc)
+            and timedelta(0)
+            < reset_expires - datetime.now(timezone.utc)
+            <= timedelta(minutes=RESET_TOKEN_EXPIRY_MINUTES)
         ):
             logger.warning(
                 f"Password reset requested while active token exists "
@@ -1127,6 +1179,49 @@ class AuthService:
         logger.info(f"Password reset token created (ip={ip_address})")
 
         return user, raw_token
+
+    async def create_set_password_token(
+        self, user_id: str, organization_id: str
+    ) -> Optional[str]:
+        """A single-use link token for a new member to choose their password.
+
+        Stored exactly as a reset token is, so the reset page and its checks
+        accept it. Flushes; the caller commits before emailing the link.
+        """
+        user = (
+            await self.db.execute(
+                select(User)
+                .where(
+                    User.id == str(user_id),
+                    User.organization_id == str(organization_id),
+                    User.deleted_at.is_(None),
+                )
+                .with_for_update()
+            )
+        ).scalar_one_or_none()
+        if user is None:
+            return None
+        raw_token = secrets.token_urlsafe(48)
+        user.password_reset_token = hashlib.sha256(raw_token.encode()).hexdigest()
+        user.password_reset_expires_at = datetime.now(timezone.utc) + timedelta(
+            days=SET_PASSWORD_LINK_DAYS
+        )
+        await self.db.flush()
+        return raw_token
+
+    async def discard_reset_token(self, user_id: str, raw_token: str) -> None:
+        """Withdraw a reset link that never reached the member.
+
+        An outstanding link refuses another for its whole half hour, which is
+        right only when the member has it. Matched on the token, so a newer
+        link is left alone.
+        """
+        token_hash = hashlib.sha256(raw_token.encode()).hexdigest()
+        await self.db.execute(
+            update(User)
+            .where(User.id == user_id, User.password_reset_token == token_hash)
+            .values(password_reset_token=None, password_reset_expires_at=None)
+        )
 
     async def validate_reset_token(
         self,
@@ -1232,7 +1327,7 @@ class AuthService:
             await self.db.flush()
             return (
                 False,
-                "This password reset link has expired. Reset links are valid for 30 minutes. Please request a new one from the login page.",
+                "This password reset link has expired. Please request a new one from the login page.",
             )
 
         # Validate new password strength
@@ -1250,6 +1345,11 @@ class AuthService:
                 f"This password was used recently. You cannot reuse any of your "
                 f"last {settings.HIPAA_PASSWORD_HISTORY_COUNT} passwords."
             )
+
+        # The history holds only earlier passwords, so the current one is
+        # compared separately, as change_password does.
+        if user.password_hash and verify_password(new_password, user.password_hash)[0]:
+            return False, "New password must be different from your current password."
 
         # Save current password to history before changing
         if user.password_hash:

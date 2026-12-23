@@ -2,7 +2,7 @@
 
 > **Status**: All six phases below are **implemented** — foundation and budget tracking, approval chains, purchase requests, expense reports and check requests, dues and assessments, and the dashboard (`GET /finance/dashboard`), reports (`/finance/reports/*`) and QuickBooks export (`/finance/export/*`). What is still planned is marked _(planned)_ where it appears: three reports and the IIF export format. The phase headings record the order the module was built in.
 >
-> **Availability**: Controlled per organization at runtime via the organization's settings (`enabled_modules`), configured in Organization/Admin Settings. The API routers register unconditionally.
+> **Availability**: Controlled per organization at runtime via the organization's settings (`enabled_modules`), configured in Organization/Admin Settings. Finance is off by default; while it is off, the API refuses its requests with a 403.
 >
 > **Permissions**: `finance.request`, `finance.view`, `finance.manage`, `finance.approve`, `finance.configure_approvals`
 
@@ -788,8 +788,8 @@ takes (`finance.manage`), each audited. Migration `af92f1496c43`.
 - **Open items** (`GET /fiscal-years/{id}/open-items`): purchase requests
   `submitted`, `pending_approval`, `approved`, `ordered` or `received`;
   expense reports and check requests `submitted`, `pending_approval` or
-  `approved`; reimbursement requests `pending_approval` (an approved one is a
-  promise to pay later, not money in flight). Drafts are not open items — they
+  `approved`; reimbursement requests `pending_approval`, or `approved` with a
+  stage still unpaid _(2026-12-22)_, listed at what is left to pay. Drafts are not open items — they
   moved no money, and once the year is locked they can no longer be submitted.
   The lock reads them with NOWAIT locking reads, so a submission that
   committed while it waited for the year is seen, and a request being changed
@@ -904,6 +904,17 @@ sections on receipts, the paid amount and expense reports).
   difference. A paid request reports `paid_difference` (paid less approved);
   the page shows it as "$30.00 over" or "$14.50 under". A request paid before
   this with no amount recorded shows none.
+- **More than 10% over goes back for approval** _(2026-12-22, #5578,
+  FIN2-7)_. When `actual_amount` is above 110% of the approved estimate,
+  `mark_pr_paid` records no payment. `_return_for_approval` releases the
+  encumbrance, any cover hold and the grant reservation, stamps the earlier
+  approval steps `superseded_at`, sets `estimated_amount` to the new amount and
+  routes the request as a new one of that amount would be. The endpoint still
+  answers 200: read `status`, which is `pending_approval`, and
+  `reapproval_from_amount`, the amount first approved, which stays on the
+  request after it is approved again. A chain that approves the new amount
+  with nobody to ask lets the payment go ahead in the same call. Superseded
+  steps are stored but left out of the approval history the API returns.
 - **A receipt before payment.** `mark_pr_paid` and `issue_check` refuse (400,
   `ReceiptRequiredError`, which says to attach it) a purchase request or a
   check request with no uploaded receipt; a typed `receipt_url` does not
@@ -1219,11 +1230,12 @@ the completion claim (2026-12-18), payouts (2026-12-19) and expiry
   - The migration's downgrade releases every approved request's hold before
     dropping the columns, leaving other holds on the line alone.
   - The line's activity lists a held request as `reimbursement_request`,
-    encumbered. An approved request does not hold the year's lock back (only
-    `pending_approval` is an open item), yet once the year is locked its
-    stages cannot be paid (`require_year_accepts` in the payout endpoints)
-    and a held one cannot be cancelled, so the hold stays. See "Not built
-    yet" under Payouts.
+    encumbered. An approved request is an open item, so it holds the year's
+    lock back until its last stage is paid or it is cancelled or lapses
+    _(2026-12-22)_: in a locked year its stages could not be paid
+    (`require_year_accepts` in the payout endpoints) nor a held one
+    cancelled. One with every stage paid, waiting only for its completion
+    claim, is not an open item: the claim can be verified after the lock.
 - **Completion claim** (`app/services/reimbursement_request_completion.py`,
   migration `243018e18e8f`; owner decisions 2026-12-16). A type's
   `completion_questions` are `[{label, kind: yes_no | number | date,
@@ -1297,8 +1309,7 @@ either}]`, up to ten, with unique labels and shares adding up to exactly 100. A 
     a payment that committed while they waited is seen.
   - Downgrade refuses once any stage is paid (see `docs/UPGRADING.md`).
   - Not built yet: stages placed on different fiscal years (every stage draws
-    on the request's own year), and an approved, unpaid request holding the
-    year's lock back.
+    on the request's own year).
 - **Expiry** (`app/services/reimbursement_request_expiry.py`, migration
   `6c1e0b7d2f94`; owner decisions 2026-12-16). A type's
   `completion_window_days` (null: never lapses) is added to the request's end
@@ -1528,7 +1539,8 @@ the finance office records: `POST /finance/advances/{id}/returns`
 method, reference, notes), refused over what is outstanding and for the member
 who owes it, audit-logged `finance.advance_return_recorded`. A return recorded
 by mistake can be removed (`DELETE …/returns/{return_id}`, audit-logged) until
-an export carries it. An advance with a report or return against it cannot be
+an export carries it, and not while an export is being prepared (409,
+_2026-12-22, FIN2-33_). An advance with a report or return against it cannot be
 voided; since 2026-12-01 (FIN2-26) the void checks with locking reads, so a
 report or return committed while the void waited is seen.
 
@@ -1712,7 +1724,7 @@ and the page hides its selectors, so the printout is the report under a heading
 naming the year and date it covers. There is no PDF generator; a browser's
 _Save as PDF_ does that job.
 
-All three are in `app/services/finance_report_service.py`
+These reports are in `app/services/finance_report_service.py`
 (`FinanceReportService`). Every query filters `organization_id`; a fiscal year
 belonging to another department answers 404.
 
@@ -1814,7 +1826,7 @@ This is a **standalone module** (`/finance`) separate from the existing `grants-
 
 Tables:
 
-- **`fiscal_years`** — id, organization_id, name (e.g., "FY2026"), start_date, end_date, is_active, is_locked, created_by, created_at, updated_at
+- **`fiscal_years`** — id, organization_id, name (e.g., "FY2026"), start_date, end_date, status (enum), is_locked, created_by, created_at, updated_at
 - **`budget_categories`** — id, organization_id, name, description, parent_category_id (self-referential for hierarchy), sort_order, is_active, qb_account_name (optional QuickBooks mapping), created_at, updated_at
 - **`budgets`** — id, organization_id, fiscal_year_id (FK), category_id (FK), amount_budgeted `Numeric(12,2)`, amount_spent `Numeric(12,2)` (denormalized for performance), amount_encumbered `Numeric(12,2)` (pending POs), notes, station_id (FK, nullable — for per-station budgets), created_by, created_at, updated_at
 
@@ -1840,7 +1852,7 @@ Budget categories are the department's own; none are seeded.
 **New endpoint file:** `backend/app/api/v1/endpoints/finance.py`
 
 - `GET/POST /finance/fiscal-years`
-- `GET/PUT /finance/fiscal-years/{id}` — create and update refuse (400) an end date before the start date, "A fiscal year's end date cannot be before its start date." _(2026-11-27)_. Overlapping years are accepted
+- `GET/PUT /finance/fiscal-years/{id}` — create and update refuse (400) an end date before the start date, "A fiscal year's end date cannot be before its start date." _(2026-11-27)_, and dates that share a day with another year _(2026-12-22, FIN2-8)_
 - `POST /finance/fiscal-years/{id}/adopt`, `/activate`, `/begin-close`, `/lock`
   and `GET /finance/fiscal-years/{id}/open-items` — see "Starting, closing and
   locking a year"
@@ -1852,7 +1864,7 @@ Budget categories are the department's own; none are seeded.
 
 **Register in:** `backend/app/api/v1/api.py` — `api_router.include_router(finance.router, prefix="/finance", tags=["finance"])`
 
-**Availability:** Module visibility is controlled per organization via the organization's `enabled_modules` setting (Organization/Admin Settings), not a deployment env var. The router registers unconditionally.
+**Availability:** Module visibility is controlled per organization via the organization's `enabled_modules` setting (Organization/Admin Settings), not a deployment env var. The router is included with `dependencies=module_gate("finance")`, so its requests answer 403 while the module is off.
 
 **Permissions** (add to `backend/app/core/permissions.py`):
 
@@ -1877,7 +1889,7 @@ Pages (Phase 1):
 
 - `FinanceDashboardPage` — `/finance` — overview with budget health cards
 - `BudgetsPage` — `/finance/budgets` — budget list with category breakdown
-- `BudgetDetailPage` — `/finance/budgets/:id` — line items, actuals, chart
+- `BudgetDetailPage` — `/finance/budgets/:id` — the line's amounts, amendments and linked requests
 - `FiscalYearSettingsPage` — `/finance/settings` — fiscal year + category management (protected: `finance.manage`)
 
 **Register in:** `frontend/src/App.tsx` — add `{getFinanceRoutes()}` inside protected route block
@@ -1911,7 +1923,7 @@ An **Approval Chain** is a reusable template that defines _who_ must approve a f
 
 Enums:
 
-- `ApprovalEntityType`: PURCHASE_REQUEST, EXPENSE_REPORT, CHECK_REQUEST
+- `ApprovalEntityType`: PURCHASE_REQUEST, EXPENSE_REPORT, CHECK_REQUEST, REIMBURSEMENT_REQUEST
 - `ApprovalStepType`: APPROVAL, NOTIFICATION
 - `ApproverType`: POSITION, PERMISSION, SPECIFIC_USER, EMAIL
 - `ApprovalStepStatus`: PENDING, APPROVED, DENIED, SKIPPED, AUTO_APPROVED, SENT
@@ -1919,12 +1931,11 @@ Enums:
 **Step types explained:**
 
 - **APPROVAL** — Requires a human to approve or deny. The chain pauses here until someone acts. This is the default.
-- **NOTIFICATION** — Sends an email (and/or in-app notification) and auto-advances to the next step. Does not block the chain. Status goes straight to SENT. Use this for "FYI" steps (e.g., notify the Chief after Trustees approve) or as a final step to email a confirmation/summary.
+- **NOTIFICATION** — Marked SENT as soon as it is reached, and the chain moves to the next step. It does not block the chain and **sends no email or in-app notice**: it only records on the request that the step was passed.
 
 **EMAIL approver type:** When `approver_type = EMAIL`, the `approver_value` is a single email address (a comma-separated list is refused when the step is saved). This supports:
 
 - External approvers who aren't system users (e.g., a Township Trustee who doesn't have a login)
-- Notification-only steps to external parties (e.g., "email the accountant when approved")
 - For APPROVAL steps with EMAIL type, the system generates a secure token link (like the existing `TrainingApproval.approval_token` pattern) so the external party can approve/deny via a one-click email link without logging in
 - **A token follows the step's current approver** _(2026-10-04)_: approving or denying by token is refused — answered like an unknown token, 404 — once the step is no longer an EMAIL approval step, so a link mailed before an admin reassigned the step to a position or a member stops working
 - **Approval tokens are single-use and consumed atomically** _(2026-08-16)_: the token row is locked (`SELECT … FOR UPDATE`) while the action runs and the token is cleared on approve/deny, so a forwarded or double-clicked link cannot action a step twice — the second attempt sees the step as already actioned
@@ -1945,7 +1956,7 @@ Member submits PR for $3,000 in Training budget
   → System resolves chain: "Training Purchases > $1,000"
   → Step 1: Training Officer (APPROVAL, position: "training_officer") → PENDING
   → Step 2: Board of Trustees (APPROVAL, position: "trustee") → waiting
-  → Step 3: Email Confirmation (NOTIFICATION, email: "treasurer@dept.org") → waiting
+  → Step 3: Record for the Treasurer (NOTIFICATION) → waiting
 
 Training Officer approves Step 1 → Step 2 becomes PENDING
   → The step appears on the Approvals page of members holding the "trustee" position
@@ -1961,12 +1972,12 @@ Any Trustee approves Step 2 → Step 3 fires automatically
 | Chain Name        | Applies To       | Amount Range            | Steps                                                                                                                     |
 | ----------------- | ---------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | Small Purchase    | PURCHASE_REQUEST | $0 - $500               | 1. Any officer (APPROVAL, permission: `finance.approve`)                                                                  |
-| Medium Purchase   | PURCHASE_REQUEST | $500 - $5,000           | 1. Dept officer (APPROVAL) → 2. Treasurer (APPROVAL) → 3. Email accountant (NOTIFICATION)                                 |
-| Large Purchase    | PURCHASE_REQUEST | $5,000+                 | 1. Dept officer → 2. Treasurer → 3. Board of Trustees → 4. Email accountant (NOTIFICATION)                                |
+| Medium Purchase   | PURCHASE_REQUEST | $500 - $5,000           | 1. Dept officer (APPROVAL) → 2. Treasurer (APPROVAL) → 3. Accountant noted (NOTIFICATION)                                 |
+| Large Purchase    | PURCHASE_REQUEST | $5,000+                 | 1. Dept officer → 2. Treasurer → 3. Board of Trustees → 4. Accountant noted (NOTIFICATION)                                |
 | Training Expense  | EXPENSE_REPORT   | any, category: Training | 1. Training Officer → 2. Treasurer                                                                                        |
 | Uniform Reimb.    | EXPENSE_REPORT   | any, category: PPE      | 1. Quartermaster → 2. Treasurer                                                                                           |
 | General Expense   | EXPENSE_REPORT   | (default)               | 1. Any officer (permission: `finance.approve`)                                                                            |
-| Check Request     | CHECK_REQUEST    | (default)               | 1. Treasurer → 2. President → 3. Email confirmation (NOTIFICATION, email: treasurer + external accountant)                |
+| Check Request     | CHECK_REQUEST    | (default)               | 1. Treasurer → 2. President → 3. Accountant noted (NOTIFICATION)                                                          |
 | External Approval | PURCHASE_REQUEST | $10,000+                | 1. Chief → 2. Township Trustee (APPROVAL, EMAIL: trustee@township.gov — token link) → 3. Notify department (NOTIFICATION) |
 
 **Special behaviors:**
@@ -2004,6 +2015,7 @@ Approve and deny check the caller against the step's named approver. **Being nam
 - `GET/POST /finance/approval-chains`
 - `GET/PUT/DELETE /finance/approval-chains/{id}` (`DELETE` returns 400 when any request has been routed through the chain; turn it off with `PUT {is_active: false}` instead)
 - `POST /finance/approval-chains/{id}/steps` and `PUT/DELETE /finance/approval-chains/{id}/steps/{step_id}` (manage steps within a chain; a chain's steps come back on `GET /finance/approval-chains/{id}`)
+- `PUT /finance/approval-chains/{id}/step-order` _(2026-12-22, FIN2-34, FIN2-36)_ — `{step_ids}`, the chain's steps in their new order, saved in one transaction; 400 when the list is not exactly the chain's steps. Two steps cannot share a place, and deleting one closes the gap in the same transaction
 - `GET /finance/approval-chains/preview?entity_type=purchase_request&amount=3000&category_id=X` (preview which chain would be selected — useful for the UI)
 - `GET /finance/approval-chains/approver-coverage` (every approval step and who can act on it; `finance.configure_approvals`)
 - `GET /finance/approvals/pending` (the step each request is currently waiting on, one row per request, across all entity types, limited to the steps the caller is the named approver of; an approvals admin also sees the rest, flagged `requiresOverride`. Each row carries `approverType`, `approverValue`, `assigneeLabel`, `canAct`, `requiresOverride`; powers the Approvals page)
@@ -2205,7 +2217,7 @@ be controlled the same way.
 **Additional tables in `finance.py`:**
 
 - **`expense_reports`** — id, organization_id, report_number (auto: "ER-YYYY-0001"), submitted_by (FK users), fiscal_year_id, title, description, total_amount `Numeric(12,2)`, status (enum), approved_by (FK users, nullable), approved_at, paid_at, payment_method, notes, created_at, updated_at
-- **`expense_line_items`** — id, expense_report_id (FK), budget_id (FK, nullable), description, amount `Numeric(12,2)`, date_incurred, category, receipt_url (typed link, HTTP(S) only), receipt_document_id (FK documents, SET NULL), merchant
+- **`expense_line_items`** — id, expense_report_id (FK), budget_id (FK, nullable), description, amount `Numeric(12,2)`, date_incurred, expense_type (enum), receipt_url (typed link, HTTP(S) only), receipt_document_id (FK documents, SET NULL), merchant
 - **`check_requests`** — id, organization_id, request_number (auto: "CK-YYYY-0001"), requested_by (FK users), fiscal_year_id, budget_id (FK), payee_name, payee_address, amount `Numeric(12,2)`, memo, purpose, status (enum), approved_by, approved_at, check_number (nullable — filled after cut), check_date, notes, created_at, updated_at
 
 Enums:
@@ -2278,7 +2290,7 @@ Pages:
 
 **Additional tables in `finance.py`:**
 
-- **`dues_schedules`** — id, organization_id, name (e.g., "2026 Annual Dues"), amount `Numeric(12,2)`, frequency (ANNUAL, SEMI_ANNUAL, QUARTERLY, MONTHLY), due_date, grace_period_days, late_fee_amount `Numeric(12,2)` (nullable), fiscal_year_id, applies_to_membership_types (JSON array — e.g., ["active", "probationary"]), is_active, notes, created_by, created_at, updated_at
+- **`dues_schedules`** — id, organization_id, name (e.g., "2026 Annual Dues"), amount `Numeric(12,2)`, frequency (ANNUAL, SEMI_ANNUAL, QUARTERLY, MONTHLY), due_date, grace_period_days, late_fee_amount `Numeric(12,2)` (nullable), fiscal_year_id, applies_to_membership_types (JSON array of membership tier ids; empty bills everyone), is_active, notes, created_by, created_at, updated_at
 - **`member_dues`** — id, organization_id, dues_schedule_id (FK), user_id (FK users), amount_due `Numeric(12,2)`, amount_paid `Numeric(12,2)`, status (enum), due_date, paid_date, payment_method, transaction_reference, late_fee_applied `Numeric(12,2)`, waived_by (FK users, nullable), waived_at, waive_reason, notes, created_at, updated_at
 - **`dues_payments`** _(2026-08-02)_ — id, organization_id, member_dues_id (FK, CASCADE), amount `Numeric(12,2)`, payment_method, transaction_reference, notes, received_at, recorded_by (FK users, `SET NULL`, nullable — a ledger row must outlive the member who recorded it), created_at, updated_at. Unique on `(member_dues_id, transaction_reference)`.
 
@@ -2306,21 +2318,21 @@ Enums:
 
 - `GET/POST /finance/dues-schedules`
 - `PUT /finance/dues-schedules/{id}`
-- `POST /finance/dues-schedules/{id}/generate` (bulk-create member_dues for all eligible members — see "Schedule terms" below). _(2026-11-27)_ It locks the schedule row and reads the already-billed members with a locking read, so two runs at once no longer bill every member twice. `member_dues` still has no unique key on schedule and member (KNOWN_LIMITATIONS, FIN2-4)
+- `POST /finance/dues-schedules/{id}/generate` (bulk-create member_dues for all eligible members — see "Schedule terms" below). _(2026-11-27)_ It locks the schedule row and reads the already-billed members with a locking read, so two runs at once no longer bill every member twice. _(2026-12-22, FIN2-4)_ `uq_member_dues_schedule_user` makes a second record for one member and schedule impossible
 - `GET /finance/dues-schedules/membership-type-options` _(2026-11-06)_ — the department's membership tiers (`id`, `name`), for the schedule form's "Applies to". `finance.manage`
 - `GET /finance/dues` (list with member/status filters). Each row carries `memberName` _(2026-10-11)_ — the member's display name, joined in the query, because the Treasurer reading the Dues page holds `finance.manage` but not necessarily `users.view`. The single-record write responses (payment, waive, unwaive) do not carry it; the page re-reads the list after every write
 - `PUT /finance/dues/{id}` (record payment — appends to the ledger; idempotent on `transaction_reference`; refuses `WAIVED`/`EXEMPT`). A resubmitted reference records nothing and, _(2026-11-27)_, writes no audit event; it used to be audited as a second payment
 - `GET /finance/dues/{id}/payments` _(2026-08-02)_ — the payment ledger, oldest first. Each row carries `recordedByName` _(2026-11-06)_, the display name of whoever recorded it (null when that account is gone or nobody did, as for a Zeffy payment credited before 2026-11-21; one a treasurer confirmed since then carries the treasurer). `finance.view` or `finance.manage`; a `finance.view` holder sees only their own, because the handler narrows to the caller for anyone without `finance.manage`. The only place earlier payments can be read back, since the dues record itself carries only the derived total and the newest payment's detail
 - `POST /finance/dues/{id}/waive` — locks the row; refuses (400) dues already `WAIVED` ("These dues are already waived.") so a repeat cannot overwrite who waived, when and why. Reverse with `unwaive` to re-record
 - `POST /finance/dues/{id}/unwaive` _(2026-08-02; reason handling reversed 2026-08-13)_ — reverse a waiver. `finance.manage`, reason required. Restores whatever the ledger says (PENDING / PARTIAL / PAID) and writes a `finance.dues_waiver_reversed` audit event. **Free-text reasons are kept out of the immutable audit log**: the original waive reason is erased from the record and _not_ copied into the event (it may carry personal information that must remain eligible for privacy scrubbing) — the event records only the dues id and restored status
-- `GET /finance/dues/summary` (collection rates, outstanding totals). `total_waived` is `waived_portion` summed: amount due less amount paid for each `WAIVED` record, never below zero _(2026-11-27; it was the whole amount due, which double-counted money paid before the waiver and could take `total_outstanding` negative)_. `total_outstanding = expected − collected − waived`; `collection_rate = collected ÷ expected`, waived dues still in the denominator. Needs only `finance.view` and is department-wide, while `GET /finance/dues` narrows a non-manager to their own rows (KNOWN_LIMITATIONS, FIN2-9). `members_overdue` counts distinct members with an effectively overdue record (`effective_dues_status`), the same count as the delinquency report _(2026-12-17; it counted records, so a member with two overdue bills counted twice)_; `members_paid` and `members_waived` still count records
+- `GET /finance/dues/summary` (collection rates, outstanding totals). `total_waived` is `waived_portion` summed: amount due less amount paid for each `WAIVED` record, never below zero _(2026-11-27; it was the whole amount due, which double-counted money paid before the waiver and could take `total_outstanding` negative)_. `total_outstanding = expected − collected − waived`; `collection_rate = collected ÷ (expected − waived)` _(2026-12-22, FIN2-5; waived dues were in the denominator before)_, and `POST /finance/dues/{id}/waive` refuses a record paid in full. Needs only `finance.view` and is department-wide, while `GET /finance/dues` narrows a non-manager to their own rows (KNOWN_LIMITATIONS, FIN2-9). `members_overdue` counts distinct members with an effectively overdue record (`effective_dues_status`), the same count as the delinquency report _(2026-12-17; it counted records, so a member with two overdue bills counted twice)_; `members_paid` and `members_waived` still count records
 - `GET /finance/my-dues` _(2026-11-06)_ — the caller's own dues, any signed-in member, no permission: schedule name, `amountDue` (including any late fee charged), `amountPaid`, `balance`, effective `status`, `dueDate`, `lateFeeApplied`, a late fee still to come (`lateFeeAmount`, `lateFeeAfter`) and the payments. Status and fee come from `effective_dues_status` and `late_fee_deadline`, the rules the Treasurer's list and the late-fee task use (`app/services/my_dues.py`)
 
 **Schedule terms** _(owner decision 2026-11-01, built 2026-11-06; `app/services/dues_terms.py`)_. A schedule's grace period, late fee, fiscal year and membership types apply once `dues_schedules.terms_effective_at` is set — on create, and on the first save of a schedule that existed at upgrade (migration `ba80cc574948` leaves those NULL, so they keep billing every active member and charging nothing until saved):
 
 - **Membership types** — generation bills a member only when their standing is one of the listed tier ids (`member_holds_tier`, the rule an event's "mandatory for" list uses). Empty or absent bills everyone; the stored list is cleaned to trimmed, de-duplicated ids, or NULL.
 - **Fiscal year** — create and update refuse a due date outside the year, on the department's calendar (the year's bounds read as stored dates); generation is refused once the year is closing or locked.
-- **Late fee** — the daily `dues_late_fees` task (`apply_late_fees`) charges dues still owing (`PENDING`, `OVERDUE`, `PARTIAL` with a balance) once their due date plus `grace_period_days` has passed and that instant is after `terms_effective_at`: `late_fee_applied` is set and `amount_due` grows by the fee. A stored charge, not an on-read rule, so every reader that totals `amount_due` agrees. The UPDATE requires `late_fee_applied IS NULL`, so a second or concurrent run is a no-op (pitfall #36). A charged fee is not re-priced when the schedule's fee changes.
+- **Late fee** — the daily `dues_late_fees` task (`apply_late_fees`) charges dues still owing (`PENDING`, `OVERDUE`, `PARTIAL` with a balance) once the last grace day (due date plus `grace_period_days`) has ended on the department's calendar and that day had not already ended when `terms_effective_at` was set _(2026-12-22, FIN2-6; it was the start of that day)_: `late_fee_applied` is set and `amount_due` grows by the fee. A stored charge, not an on-read rule, so every reader that totals `amount_due` agrees. The UPDATE requires `late_fee_applied IS NULL`, so a second or concurrent run is a no-op (pitfall #36). A charged fee is not re-priced when the schedule's fee changes.
 
 **Reminders** _(2026-11-06; `app/services/dues_reminders.py`)_. The daily `dues_reminders` task emails the member once when their dues fall due within 7 days and once when they become overdue (only for dues overdue 30 days or less). Email only, never SMS; the optional `dues_reminders` email kind ("Your dues"), on by default. Markers `member_dues.due_reminder_sent_at` / `overdue_reminder_sent_at`; send-then-stamp (at least once), a failed send left unstamped for the next run, a member who opted out stamped without an email.
 
@@ -2354,6 +2366,14 @@ Pages:
 
 ### Backend
 
+**Administration hub** _(2026-12-22, #5536)_. The eleven officer pages are
+wrapped in `FinanceAdminLayout` (`modules/finance/hub/`): the shared
+administration header, with area cards from `financeHubCards.ts`, each carrying
+the gate of the route it opens. The metrics and attention queue come from
+`GET /admin-hub/finance/summary` (`finance.manage`), which reads the same
+`FinanceService` figures as the dashboard. A viewer with no finance officer grant
+gets the page without the header.
+
 **Dashboard endpoint:** `GET /finance/dashboard`
 
 `finance.view`. Returns `FinanceDashboardResponse`:
@@ -2377,14 +2397,15 @@ The dashboard carries no grant figures.
 - `GET /finance/reports/functional-expenses` _(built 2026-10-13)_ — payments by function (Form 990 Part IX); see [Functional expense classification](#functional-expense-classification-2026-10-13)
 - `GET /finance/reports/late-substantiation` _(built 2026-10-12)_ — expense lines paid in a period that were claimed after the deadline; see [The deadline for claiming expenses](#the-deadline-for-claiming-expenses-2026-10-12)
 - `GET /finance/reports/payments-register` _(built 2026-10-12)_ — the unified log of money paid out, which the planned `transaction-log` described; see [Board reports](#board-reports-2026-10-12)
-- `GET /finance/reports/expense-summary` — by member, category, date range (planned)
-- `GET /finance/reports/dues-collection` — by schedule, with delinquency list (planned)
-- `GET /finance/reports/purchase-orders` — by status, vendor, date range (planned)
+- `GET /finance/reports/expense-summary-by-member` — what each member was reimbursed in a period
+- `GET /finance/reports/dues-delinquency` — dues falling due in a period: collection totals and who still owes
+- `GET /finance/reports/purchases-by-vendor` — a fiscal year's approved and paid purchase requests, by vendor
+- `GET /finance/reports/fund-balances`, `/advances` and `/screening-costs` — restricted funds, cash advances, and expected medical screening costs
 
 **QuickBooks Export:**
 
-- **`export_mappings`** table — `id`, `organization_id`, `internal_category` (`budget_category` name), `qb_account_name`, `qb_account_number`, `qb_offset_account_name` _(2026-10-08)_, `mapping_type` (EXPENSE, INCOME, ASSET), `created_at`, `updated_at`
-- **`export_logs`** table — id, organization_id, export_type, date_range_start, date_range_end, record_count, file_format (CSV, IIF), exported_by, exported_at
+- **`finance_export_mappings`** table — `id`, `organization_id`, `internal_category` (`budget_category` name), `qb_account_name`, `qb_account_number`, `qb_offset_account_name` _(2026-10-08)_, `mapping_type` (EXPENSE, INCOME, ASSET), `created_at`, `updated_at`
+- **`finance_export_logs`** table — id, organization_id, export_type, date_range_start, date_range_end, record_count, file_format (CSV, IIF), exported_by, exported_at
 
 **Endpoints:**
 
@@ -2538,13 +2559,18 @@ Pages:
 
 ## Cross-Module Integrations
 
+> This section is the original list of proposals, kept as a backlog. Built from
+> it so far: `expense_type` on `expense_line_items`, and `apparatus_id` and
+> `facility_id` on `purchase_requests`. What exists today is in
+> [Cross-Module Link Fields](#data-model-cross-module-link-fields).
+
 ### Inventory / Uniforms / PPE (`backend/app/models/inventory.py`)
 
 The inventory module already tracks financial data we should connect to:
 
 - **`InventoryItem`** has `purchase_price`, `current_value`, `replacement_cost` fields (Numeric(10,2))
 - **`ItemIssuance`** has `unit_cost_at_issuance`, `charge_status` (NONE/PENDING/CHARGED), `charge_amount` — tracks cost recovery when members lose/damage equipment
-- **`ItemMaintenance`** has `cost`, `parts_cost`, `labor_hours` fields
+- **`MaintenanceRecord`** has `cost`, `parts_cost`, `labor_hours` fields
 - **`DepartureClearance`** has `total_value`, `value_outstanding` — tracks unreturned equipment liability
 - **`ReorderRequest`** has `estimated_unit_cost`, `actual_unit_cost` — procurement costs
 - **`ItemType`** enum includes UNIFORM and PPE categories; models track `size`, `boot_size`, `boot_width`
@@ -2677,10 +2703,10 @@ not been added.
 
 After each phase:
 
-1. **Backend tests:** `cd backend && pytest tests/test_finance.py -v` — CRUD operations, approval state machine transitions, budget calculations, auto-numbering
+1. **Backend tests:** `cd backend && pytest tests/test_finance*.py -v` — CRUD operations, approval state machine transitions, budget calculations, auto-numbering
 2. **Flake8:** `cd backend && flake8 app/models/finance.py app/schemas/finance.py app/services/finance_service.py app/api/v1/endpoints/finance.py`
 3. **Frontend lint:** `cd frontend && npx eslint src/modules/finance/`
-4. **Frontend type check:** `cd frontend && npx tsc --noEmit`
+4. **Frontend type check:** `cd frontend && npm run typecheck`
 5. **Frontend tests:** `cd frontend && npx vitest run src/modules/finance/`
 6. **Migration test:** `cd backend && alembic upgrade head` (verify tables created cleanly)
 7. **Manual E2E:** Create fiscal year → set budget categories → create budgets → submit purchase request → approve → mark paid → verify budget amounts update → export CSV

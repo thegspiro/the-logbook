@@ -97,11 +97,18 @@ from sqlalchemy import (
     Table,
     Text,
     event,
+    select,
 )
 from sqlalchemy.dialects import mysql
 from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.ext.mutable import MutableDict
-from sqlalchemy.orm import Mapped, mapped_column, relationship, synonym
+from sqlalchemy.orm import (
+    Mapped,
+    column_property,
+    mapped_column,
+    relationship,
+    synonym,
+)
 from sqlalchemy.sql import ColumnElement, and_, func
 
 from app.core.database import Base
@@ -120,7 +127,9 @@ from app.utils.membership import (
     DEFAULT_STATUS,
     MemberStatus,
     canonical_member_status,
+    configured_tiers,
     derive_membership_type,
+    ranks_as_from_tiers,
     split_membership_type,
     status_for_tier,
 )
@@ -146,8 +155,9 @@ class UserStatus(str, enum.Enum):
 # Account statuses that may sign in and take part: be scheduled, receive
 # messages, file checks. A probationary member is a current member on
 # probation, not a former one. Admins set PROBATIONARY from the member's
-# "Change status" menu, and junior members derive to it, so leaving it out
-# locked every probie and junior out of the app with "Account is inactive".
+# "Change status" menu, and a membership standing that counts as probationary
+# derives to it (``account_status_for_membership``), so leaving it out locked
+# every probie out of the app with "Account is inactive".
 ACTIVE_ACCOUNT_STATUSES = (UserStatus.ACTIVE, UserStatus.PROBATIONARY)
 
 # Account statuses of somebody who is still in the department, whether or not
@@ -772,7 +782,25 @@ class User(Base):
         return f"<User(id={self.id}, username={self.username})>"
 
 
-def _reconcile_membership(_mapper, _connection, target: "User") -> None:
+def _ranks_as_for(connection: Any, target: "User") -> dict[str, str]:
+    """The department's ``ranks_as`` map, read only for a member on its own tier.
+
+    A tier the department set to count as Probationary drives the account status
+    like the built-in one. Read here rather than passed in, because the profile
+    save, the member import and the applicant conversion all write a tier
+    without knowing the setting exists.
+    """
+    if connection is None or not target.member_status:
+        return {}
+    if canonical_member_status(target.member_status) in MemberStatus.ALL:
+        return {}
+    settings = connection.execute(
+        select(Organization.settings).where(Organization.id == target.organization_id)
+    ).scalar_one_or_none()
+    return ranks_as_from_tiers(configured_tiers(settings))
+
+
+def _reconcile_membership(_mapper, connection, target: "User") -> None:
     """Keep ``member_class``/``member_status`` and ``membership_type`` agreeing.
 
     Reconciled at flush rather than on attribute assignment, because the three
@@ -846,7 +874,9 @@ def _reconcile_membership(_mapper, _connection, target: "User") -> None:
     # "probationary" (set from the profile on an active-type member) survive
     # every later save of an unrelated field.
     if class_written or legacy_written:
-        sync_account_status_with_membership(target)
+        sync_account_status_with_membership(
+            target, ranks_as_by_tier=_ranks_as_for(connection, target)
+        )
 
     _stamp_membership_since(state, target)
 
@@ -1046,6 +1076,26 @@ class Position(Base):
 
     def __repr__(self):
         return f"<Position(name={self.name})>"
+
+
+# The stored permission list of the system position mirroring this member's
+# rank, or None when the organization has none. Loaded with every User so the
+# synchronous permission helpers can read it; go through
+# ``member_rank_permissions``, which applies the registry fallback and ignores
+# an office that shares a custom rank's name.
+# ``expire_on_flush=False``: any flush of the member would otherwise expire it,
+# and re-reading it from synchronous code cannot await.
+User.stored_rank_permissions = column_property(  # type: ignore[attr-defined]
+    select(Position.permissions)
+    .where(
+        Position.organization_id == User.organization_id,
+        Position.slug == User.rank,
+        Position.is_system.is_(True),
+    )
+    .correlate(User.__table__)
+    .scalar_subquery(),
+    expire_on_flush=False,
+)
 
 
 # User-Position Association Table (Many-to-Many)

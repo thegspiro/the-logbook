@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import toast from 'react-hot-toast';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 
@@ -120,6 +121,26 @@ describe('ShiftCheckInPage check-out', () => {
 
     expect(mockCheckOut).toHaveBeenCalledWith('shift-1');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('tells a member whose late check-out was counted to an hour past the end', async () => {
+    mockGetShift.mockResolvedValue(shiftEnding(-5 * HOUR));
+    mockCheckOut.mockResolvedValue({
+      ...checkedIn,
+      checked_out_at: new Date(Date.now() - 4 * HOUR).toISOString(),
+      duration_minutes: 780,
+      check_out_capped: true,
+    });
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(await screen.findByRole('button', { name: 'Check Out' }));
+
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith(
+        'Checked out. Your time counts to one hour after the shift ended (13 hrs). An officer can correct it.'
+      )
+    );
   });
 });
 

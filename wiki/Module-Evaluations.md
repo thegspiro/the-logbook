@@ -381,7 +381,8 @@ from an earlier review on this form" when there is none, as on a member's
 first review. The PDF prints the same. _(2026-12-18)_ On the form that item
 sits in a shaded, dashed box marked **Not asked on this review**, and the
 preview PDF prints that label with the form's sentence, "… so there is nothing
-to rate here." Sample figures keep one example goal.
+to rate here." _(2026-12-22)_ An evaluation's own PDF prints the same label and
+sentence as the item's answer. Sample figures keep one example goal.
 A form that has not been saved has no earlier reviews, so it shows no goals
 for any member.
 
@@ -651,8 +652,9 @@ it hands over a period's personnel records at once; each download is audited
 export. Files are named _Member - Form - period end.pdf_; your own evaluation
 is left out, as on the list. A PDF that cannot be read from storage is named
 in **NOT INCLUDED.txt** inside the zip instead of failing the download.
-If the button is greyed out, set **Show** to **All**: it counts the finalized
-evaluations the list is showing, though the zip itself ignores that filter.
+The zip follows **Show** as well as **Period** _(2026-12-22)_, so it holds the
+finalized evaluations the list is showing. Set **Show** to **All** for the
+whole period, or if the button is greyed out.
 
 ## Review history
 

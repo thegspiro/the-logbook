@@ -228,17 +228,20 @@ describe('ShiftHistoryImportReviewPage', () => {
     await waitFor(() => expect(mockSettings).toHaveBeenCalledWith('imp-1', { timezone: 'America/Chicago' }));
   });
 
-  it('leaves a historical import batch in its import time zone', async () => {
+  it('offers a historical import batch the same re-read, since its commit is blocked too', async () => {
+    const stale = draft();
     mockGet.mockResolvedValue({
-      ...draft(),
+      ...stale,
       department_timezone: 'America/Chicago',
-      import: { ...draft().import, historical_import_id: 'hist-1' },
+      import: { ...stale.import, historical_import_id: 'hist-1' },
     });
+    mockSettings.mockResolvedValue(draft());
     const user = userEvent.setup();
     renderPage();
     await user.click(await screen.findByRole('tab', { name: /Columns & time zone/ }));
 
-    expect(screen.queryByRole('button', { name: /Re-read in/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Re-read in America/Chicago' }));
+    await waitFor(() => expect(mockSettings).toHaveBeenCalledWith('imp-1', { timezone: 'America/Chicago' }));
   });
 
   it('loads the draft named in the URL and lists what blocks it', async () => {
@@ -754,6 +757,81 @@ describe('ShiftHistoryImportReviewPage', () => {
 
       expect(screen.getByRole('option', { name: 'A106 (County EMS) — hidden from members' })).toBeInTheDocument();
     });
+  });
+
+  it('asks for a name when the file gives a new member neither a name nor a number', async () => {
+    const base = nth(draft().analysis?.members ?? [], 0);
+    mockGet.mockResolvedValue(
+      draft({
+        members: [
+          {
+            ...base,
+            key: 'email:x@fd.test',
+            display_name: '',
+            first_name: '',
+            last_name: '',
+            email: 'x@fd.test',
+            status: 'create',
+          },
+        ],
+      })
+    );
+    renderPage();
+    await userEvent.click(await screen.findByRole('tab', { name: /^Members/ }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Show settled' }));
+
+    expect(
+      screen.getByText('The file gives neither a name nor a number, so type one to create this record.')
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Left blank/)).not.toBeInTheDocument();
+  });
+
+  it("names an existing member's account status in words", async () => {
+    mockGet.mockResolvedValue(
+      draft({
+        options: {
+          units: [],
+          seats: [],
+          members: [
+            { id: 'u-1', name: 'Pat Gone', membership_number: '7', status: 'dropped_voluntary' },
+            { id: 'u-2', name: 'Lee Away', membership_number: '8', status: 'leave' },
+          ],
+        },
+      })
+    );
+    renderPage();
+    await userEvent.click(await screen.findByRole('tab', { name: /^Members/ }));
+
+    expect(screen.getByRole('option', { name: 'Pat Gone (#7) — Dropped (voluntary)' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Lee Away (#8) — On Leave' })).toBeInTheDocument();
+  });
+
+  it('says where a blank position gets its seat', async () => {
+    mockGet.mockResolvedValue(draft());
+    renderPage();
+    await userEvent.click(await screen.findByRole('tab', { name: /^Positions/ }));
+    expect(screen.getByText(/A blank position takes the seat set for its unit on the Units tab/)).toBeInTheDocument();
+  });
+
+  it('counts one call in the singular', async () => {
+    const shift = nth(draft().analysis?.shifts ?? [], 0);
+    mockGet.mockResolvedValue(draft({ shifts: [{ ...shift, attendances: [attendance({ call_count: 1 })] }] }));
+    renderPage();
+    await userEvent.click(await screen.findByRole('tab', { name: /^Shifts/ }));
+    expect(screen.getByText(/· 1 call ·/)).toBeInTheDocument();
+  });
+
+  it('asks before a half-made row correction is thrown away', async () => {
+    mockGet.mockResolvedValue(rowsDraft([fileRow('r2', 2)], []));
+    renderPage();
+    await userEvent.click(await screen.findByRole('tab', { name: /^Rows/ }));
+    await userEvent.click(screen.getByRole('button', { name: /^All/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Edit line 2' }));
+    await userEvent.type(screen.getByLabelText('Unit'), 'X');
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(await screen.findByText('Discard your changes?')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Keep editing' }));
+    expect(screen.getByLabelText('Unit')).toHaveValue('A106EX');
   });
 
   it('names a former member the file knows only by number', async () => {

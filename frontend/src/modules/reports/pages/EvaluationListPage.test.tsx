@@ -391,8 +391,23 @@ describe('EvaluationListPage', () => {
       const results = screen.getByRole('region', { name: 'Period results' });
       await user.click(within(results).getByRole('button', { name: 'Download signed PDFs' }));
 
-      await waitFor(() => expect(exportPeriodPdfs).toHaveBeenCalledWith('p1'));
+      await waitFor(() => expect(exportPeriodPdfs).toHaveBeenCalledWith('p1', ''));
       expect(saveBlob).toHaveBeenCalledWith(expect.any(Blob), 'evaluation-pdfs.zip');
+    });
+
+    // Owner decision 2026-12-16: the zip holds what Show leaves on the list.
+    it('sends the Show filter with the signed-PDF request', async () => {
+      granted = new Set(['evaluations.view_all']);
+      const user = userEvent.setup();
+      renderWithRouter(<EvaluationListPage />);
+      await screen.findByRole('link', { name: 'Pat Member' });
+      await user.selectOptions(screen.getByLabelText('Show'), 'finalized');
+      await user.selectOptions(await screen.findByLabelText('Period'), 'p1');
+
+      const results = await screen.findByRole('region', { name: 'Period results' });
+      await user.click(within(results).getByRole('button', { name: 'Download signed PDFs' }));
+
+      await waitFor(() => expect(exportPeriodPdfs).toHaveBeenCalledWith('p1', 'finalized'));
     });
 
     it('shows no grades or export without view_all', async () => {

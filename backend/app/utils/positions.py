@@ -30,7 +30,7 @@ from app.core.error_codes import CodedValueError, ErrorCode
 
 # The built-in seat vocabulary: ``ShiftPosition`` names the same set, and
 # ``tests/test_position_slots.py`` asserts the two agree. It is not the whole
-# vocabulary. A department's own seats (Scheduling → Position Names, or typed
+# vocabulary. A department's own seats (Position Names in the settings, or typed
 # onto a template or apparatus) are stored and assigned verbatim alongside these
 # — the position columns are VARCHAR, and ``resolve_seat`` below decides
 # whether a requested seat is one the shift actually has.
@@ -387,5 +387,5 @@ def resolve_department_seat(requested: Any, department_seats: Iterable[Any]) -> 
             return stored
     raise UnknownSeatError(
         f"'{token}' is not a seat this department has defined. Choose a "
-        "built-in seat or one listed under Scheduling → Position Names."
+        "built-in seat or one listed under Position Names in the Scheduling settings."
     )

@@ -167,7 +167,7 @@ are unchanged; the database cannot search or sort on them. They are covered by
 The free-text `reason` on a member's leave of absence (`member_leaves_of_absence`)
 and on a training waiver (`training_waivers`) — often a diagnosis or a family
 illness — is stored as AES-256-GCM ciphertext. Screens, exports and anonymisation
-are unchanged. See [`docs/UPGRADING.md`](../docs/UPGRADING.md).
+are unchanged. See [`docs/UPGRADING.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/UPGRADING.md).
 
 ### Database and cache TLS
 
@@ -235,12 +235,13 @@ server {
     ssl_certificate_key /etc/ssl/private/your-key.pem;
     ssl_protocols TLSv1.2 TLSv1.3;
 
+    # The frontend container forwards /api to the backend itself.
     location / {
         proxy_pass http://localhost:3000;
-    }
-
-    location /api/ {
-        proxy_pass http://localhost:3001;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
     }
 }
 ```
@@ -267,11 +268,11 @@ The audit logging system uses a blockchain-inspired **keyed HMAC-SHA256** hash c
 
 ### Verifying Integrity
 
-```bash
-curl http://YOUR-IP:3001/api/v1/security/audit-log/integrity
-```
+While signed in with the `audit.view` permission, open
+`https://<your address>/api/v1/security/audit-log/integrity` in the same
+browser. (From a script, [sign in first](API-Reference#signing-in).)
 
-Response indicates whether the chain is intact or which entries have issues.
+The response indicates whether the chain is intact or which entries have issues.
 
 ---
 

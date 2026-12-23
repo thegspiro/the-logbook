@@ -57,6 +57,8 @@ export interface CheckItemAnswer {
 export interface CheckItemSpec {
   id: string;
   name: string;
+  /** Has to be passed or failed before the check can be filed; "n/a" is not an answer to it. */
+  isRequired?: boolean;
   /** The test, written on the item so two people run it the same way. */
   description?: string | null | undefined;
   checkType?: string | null | undefined;
@@ -83,6 +85,8 @@ export interface CheckItemSpec {
    * 12 for the next crew rather than resetting to par.
    */
   carriedQuantity?: number | null | undefined;
+  /** The confirmed seal around this line had no earlier count to stand behind. */
+  notClearedBySeal?: boolean | undefined;
 
   // Expiry
   expirationDate?: string | null | undefined;
@@ -158,20 +162,41 @@ export const FaultDetail: React.FC<ControlProps> = ({ item, answer, onChange, di
         accept="image/jpeg,image/png,image/webp"
         multiple
         className="hidden"
-        disabled={disabled}
+        disabled={disabled || (answer?.photoFiles?.length ?? 0) >= MAX_FAULT_PHOTOS}
         data-testid={`function-photo-${item.id}`}
         onChange={(e) => {
           const files = Array.from(e.target.files ?? []);
           if (files.length > 0) {
             onChange({ photoFiles: [...(answer?.photoFiles ?? []), ...files].slice(0, MAX_FAULT_PHOTOS) });
           }
+          // Cleared so the same photo can be chosen again after it is removed.
+          e.target.value = '';
         }}
       />
     </label>
     {answer?.photoFiles?.length ? (
-      <p className="text-theme-text-muted text-xs">
-        {answer.photoFiles.length} photo{answer.photoFiles.length === 1 ? '' : 's'} attached
-      </p>
+      <div className="text-theme-text-muted text-xs">
+        <p>
+          {answer.photoFiles.length} photo{answer.photoFiles.length === 1 ? '' : 's'} attached
+          {answer.photoFiles.length >= MAX_FAULT_PHOTOS && `. ${MAX_FAULT_PHOTOS} is the most a check takes.`}
+        </p>
+        <ul>
+          {answer.photoFiles.map((file, index) => (
+            <li key={`${file.name}-${index}`} className="flex items-center gap-2">
+              <span className="min-w-0 truncate">{file.name}</span>
+              <button
+                type="button"
+                disabled={disabled}
+                onClick={() => onChange({ photoFiles: answer.photoFiles?.filter((_, i) => i !== index) })}
+                aria-label={`Remove photo ${index + 1}, ${file.name}`}
+                className="touch-target-phone text-theme-text-secondary shrink-0 px-2 font-medium underline disabled:opacity-50"
+              >
+                Remove
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
     ) : null}
     <p className="text-theme-text-muted text-xs">
       Neither is required to move on — an unwritten note is flagged on the finished check.
@@ -187,6 +212,9 @@ export const FaultDetail: React.FC<ControlProps> = ({ item, answer, onChange, di
  * expired, and the next shift failed it again. The date entered here replaces
  * the line's date on the record, logged against the member and the check.
  *
+ * It also dates a line with no date on record, as every truck starts on a
+ * checklist it shares, where the unit is already aboard and not a replacement.
+ *
  * A past date is refused here as the server refuses it, rather than stored and
  * bounced at submit, so the crew finds out while the box is still in hand.
  */
@@ -200,8 +228,18 @@ export const ReplacementDateFields: React.FC<ControlProps & { today: Date }> = (
   const [open, setOpen] = useState(Boolean(answer?.expirationFound));
   const [date, setDate] = useState(answer?.expirationFound ?? '');
   const [lot, setLot] = useState(answer?.lotFound ?? '');
+  // As it opened: once a date is entered the line reads that date.
+  const [undated] = useState(!item.expirationDate);
   const days = date ? daysUntil(date, today) : null;
   const past = days !== null && days < 0;
+
+  // A resumed check or a restored draft answers after this has mounted. Still
+  // closed, nothing has been typed here, so the restored date is the answer.
+  if (!open && answer?.expirationFound) {
+    setOpen(true);
+    setDate(answer.expirationFound);
+    setLot(answer.lotFound ?? '');
+  }
 
   if (!open) {
     return (
@@ -212,7 +250,7 @@ export const ReplacementDateFields: React.FC<ControlProps & { today: Date }> = (
         data-testid={`replacement-open-${item.id}`}
         className="text-theme-accent-blue min-h-11 text-left text-sm font-medium hover:opacity-80 disabled:opacity-50"
       >
-        Put in a replacement? Record its date
+        {undated ? 'No date on record. Add the date on the unit aboard' : 'Put in a replacement? Record its date'}
       </button>
     );
   }
@@ -221,7 +259,7 @@ export const ReplacementDateFields: React.FC<ControlProps & { today: Date }> = (
     <div className="border-theme-surface-border flex flex-col gap-2 rounded-lg border p-3">
       <div className="flex flex-wrap gap-2">
         <label className="flex min-w-[10rem] flex-1 flex-col gap-1">
-          <span className="form-label">Replacement expires</span>
+          <span className="form-label">{undated ? 'Unit expires' : 'Replacement expires'}</span>
           <input
             type="date"
             className={`form-input ${past ? 'border-theme-alert-danger-icon' : ''}`}
@@ -257,7 +295,9 @@ export const ReplacementDateFields: React.FC<ControlProps & { today: Date }> = (
       </div>
       {past && (
         <p className="text-theme-alert-danger-title text-xs font-medium" role="alert">
-          That date has already passed. Enter the date printed on the unit you put in.
+          {undated
+            ? 'That date has already passed. Mark the line failed, or enter the date on the replacement you put in.'
+            : 'That date has already passed. Enter the date printed on the unit you put in.'}
         </p>
       )}
       <button
@@ -271,7 +311,7 @@ export const ReplacementDateFields: React.FC<ControlProps & { today: Date }> = (
         }}
         className="text-theme-text-muted hover:text-theme-text-secondary min-h-11 w-fit text-sm"
       >
-        No replacement
+        {undated ? 'Leave it undated' : 'No replacement'}
       </button>
     </div>
   );

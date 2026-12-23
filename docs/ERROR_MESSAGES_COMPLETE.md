@@ -1,326 +1,143 @@
-# The Logbook - Complete Error Message Catalog & Troubleshooting Guide
+# The Logbook - Error Messages and What to Do
 
-## Overview
-
-This document catalogs **every error message** in The Logbook application (110+ errors across all modules), provides troubleshooting steps for each, and identifies messages that need improvement.
-
-**Purpose**:
-
-- ✅ Complete error message reference
-- ✅ Troubleshooting guide for users
-- ✅ Quality assessment for each message
-- ✅ Roadmap for improvements
-- ✅ Consistency standards
-
-**Quality Ratings**:
-
-- ✅ **GOOD** - Clear, specific, actionable
-- ⚠️ **NEEDS IMPROVEMENT** - Vague or missing details
-- ❌ **POOR** - Generic or unhelpful
-
----
+What the common error messages mean and how to fix the cause. Messages are
+listed as they appear on the screen. For the code in brackets after a message,
+such as _(Error code: LB-AUTH-002)_, see [ERROR_CODES.md](./ERROR_CODES.md).
+Problems that show no message are in [TROUBLESHOOTING.md](./TROUBLESHOOTING.md).
 
 ## Table of Contents
 
-1. [Logo Upload Errors](#logo-upload-errors)
-2. [Email Configuration Errors](#email-configuration-errors)
-3. [Form Validation Errors](#form-validation-errors)
-4. [Password Validation Errors](#password-validation-errors)
-5. [User Authentication Errors](#user-authentication-errors)
-6. [Session & CSRF Errors](#session--csrf-errors)
-7. [Database Errors](#database-errors)
-8. [Organization Setup Errors](#organization-setup)
-9. [Role & Permission Errors](#role--permission-errors)
-10. [Module Configuration Errors](#module-configuration-errors)
-11. [Network & Connectivity Errors](#network--connectivity-errors)
-12. [File System Errors](#file-system-errors)
-13. [Documents Module Errors](#documents-module-errors)
-14. [Meetings Module Errors](#meetings-module-errors)
-15. [Scheduling Module Errors](#scheduling-module-errors)
-16. [Reports Module Errors](#reports-module-errors)
-17. [Notifications Module Errors](#notifications-module-errors)
-18. [Inventory Module Errors](#inventory-module-errors)
+1. [Any Screen](#any-screen)
+2. [Signing In and Sessions](#signing-in-and-sessions)
+3. [Passwords](#passwords)
+4. [Accounts](#accounts)
+5. [Email Settings](#email-settings)
+6. [Setup Wizard](#setup-wizard)
+7. [Logo Uploads](#logo-uploads)
+8. [Inventory](#inventory)
+9. [Reports](#reports)
+10. [Writing an Error Message](#writing-an-error-message)
 
 ---
 
-## Logo Upload Errors
+## Any Screen
 
-**Status**: ✅ GOOD - Recently improved with detailed messages
+Most screens build their messages from the same few sentences, filled in with
+what was being loaded or done. The wording tells you where to look.
 
-See separate document: [`docs/ERROR_MESSAGES_LOGO_UPLOAD.md`](./ERROR_MESSAGES_LOGO_UPLOAD.md)
+| Message                                                                                                                 | What it means                                            | What to do                                                                                                                 |
+| ----------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `Could not load … . Check your connection and refresh the page.` / `Could not … . Check your connection and try again.` | The request got no answer                                | Check the network, then that the backend is running. A certificate or CORS problem looks the same: check `ALLOWED_ORIGINS` |
+| `You do not have permission to see … .` / `You do not have permission to … .`                                           | The member's positions and rank do not grant this action | An administrator reviews the positions under **Administration → Role Management**                                          |
+| `… the server hit a problem on its end.`                                                                                | The server failed. This is not something the member did  | Try again. If it continues, look up the entry under **Error Monitor** and the reference shown with the message             |
+| `… not found`                                                                                                           | The record was deleted, or the member may not see it     | Refresh the list. A link saved some time ago may point at a deleted record                                                 |
+| A message about one field, shown under it                                                                               | The value was refused                                    | Correct the field. The form keeps everything else that was typed                                                           |
+| `… module is not enabled for this organization`                                                                         | The department switched the module off                   | Turn it on under **Organization Settings → Modules**, or reload a page left open from before                               |
 
-### Summary of Logo Errors
-
-| Error                      | Quality | Troubleshooting                           |
-| -------------------------- | ------- | ----------------------------------------- |
-| File size too large        | ✅ GOOD | Resize image or compress before uploading |
-| Unsupported file type      | ✅ GOOD | Convert to PNG or JPEG                    |
-| Image dimensions too large | ✅ GOOD | Resize to max 4096x4096                   |
-| Decompression bomb         | ✅ GOOD | Use a different image source              |
-| Corrupted image            | ✅ GOOD | Re-save image or try different file       |
-
----
-
-## Email Configuration Errors
-
-### SMTP Connection Errors
-
-#### 1. Missing Required Fields
-
-**Message**: `"Please fill in all SMTP configuration fields"`
-
-**Quality**: ⚠️ **NEEDS IMPROVEMENT** - Doesn't specify which fields
-
-**Current Behavior**:
-
-- Location: `frontend/src/modules/onboarding/pages/EmailConfiguration.tsx:91`
-- Triggered when: Any required SMTP field is empty
-- User sees: Generic message, no field list
-
-**Should Say**:
-
-```
-"Missing required SMTP fields: Server Address, Port, Username"
-```
-
-**Troubleshooting**:
-
-1. Check that SMTP server address is filled
-2. Verify port number is set (usually 587 for TLS, 465 for SSL)
-3. Ensure username and password are provided
-4. Confirm "From Email" address is set
-
-**Fix Priority**: HIGH
+An error notice stays on the screen until it is closed. Other notices close by
+themselves after a few seconds.
 
 ---
 
-#### 2. Invalid Port Number
+## Signing In and Sessions
 
-**Message**: `"Please enter a valid port number (1-65535)"`
+| Message                                                                      | What it means                                                                                               | What to do                                                                                                                                                                                                                         |
+| ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Incorrect username or password`                                             | The details did not match. A **locked** account gets the same message unless `ACCOUNT_LOCKOUT_REVEAL` is on | Check the spelling, then use **Forgot password**. An account locks after 5 failures in a row (`MAX_LOGIN_ATTEMPTS`), wrong two-factor codes included, for 15 minutes (`ACCOUNT_LOCKOUT_DURATION_MINUTES`). A reset clears the lock |
+| `Account is inactive. Please contact an administrator.`                      | The account's status does not allow signing in                                                              | An administrator checks the member's status                                                                                                                                                                                        |
+| `You were signed out after a period of inactivity. Sign in again.`           | Nothing was clicked or typed for the session timeout. A warning appears 60 seconds before                   | Sign in again. Saved work is kept                                                                                                                                                                                                  |
+| `Your session has expired. Please log in again.`                             | The session ended or was signed out elsewhere                                                               | Sign in again                                                                                                                                                                                                                      |
+| `Unable to end your session. Please close your browser and log in again.`    | The server could not end the session                                                                        | Close the browser. The session ends by itself when it times out                                                                                                                                                                    |
+| `Unable to process logout. Please clear your browser data and log in again.` | The request to sign out was malformed                                                                       | Clear the site's data in the browser                                                                                                                                                                                               |
 
-**Quality**: ✅ **GOOD** - Shows valid range
-
-**Current Behavior**:
-
-- Location: `frontend/src/modules/onboarding/pages/EmailConfiguration.tsx:97`
-- Triggered when: Port is not a number or outside 1-65535 range
-- User sees: Clear constraint message
-
-**Troubleshooting**:
-
-1. Common SMTP ports:
-   - **587**: STARTTLS (recommended)
-   - **465**: SSL/TLS
-   - **25**: Legacy (often blocked)
-2. Check with your email provider for correct port
-3. Verify port isn't blocked by firewall
-
-**Fix Priority**: NONE - Already good
+See [Account Lockout](./TROUBLESHOOTING.md#account-lockout) for finding and
+clearing a lock.
 
 ---
 
-#### 3. SMTP Authentication Failed
+## Passwords
 
-**Message**: `"Authentication failed: [raw exception]"`
+A refused password lists everything wrong with it at once:
+`Password requirements not met (3 issues): …`.
 
-**Quality**: ⚠️ **NEEDS IMPROVEMENT** - Shows raw error
+| Message                                                                              | What to do                                           |
+| ------------------------------------------------------------------------------------ | ---------------------------------------------------- |
+| `Password must be at least 12 characters long`                                       | Use 12 or more. The minimum is `PASSWORD_MIN_LENGTH` |
+| `Password must be no more than 128 characters long`                                  | Shorten it                                           |
+| `Password must contain at least one uppercase letter`                                | Add a capital letter                                 |
+| `Password must contain at least one lowercase letter`                                | Add a small letter                                   |
+| `Password must contain at least one number`                                          | Add a digit                                          |
+| `Password must contain at least one special character`                               | Add a symbol such as `!` or `#`                      |
+| `Password cannot contain sequential characters (e.g., '123', 'abc')`                 | Break up the run                                     |
+| `Password cannot contain 3 or more repeated characters`                              | Break up the repeat                                  |
+| `Password cannot contain keyboard patterns`                                          | Avoid runs of neighboring keys such as `qwerty`      |
+| `Password is too common. Please choose a stronger password`                          | Combine unrelated words with numbers and symbols     |
+| `Current password is incorrect. Please verify your existing password and try again.` | Type the password you signed in with                 |
 
-**Current Behavior**:
+### Reset links
 
-- Location: `backend/app/api/v1/test_email_helper.py:118`
-- Triggered when: Username/password incorrect or auth method unsupported
-- User sees: Technical exception like `(535, b'5.7.8 Username and Password not accepted')`
-
-**Should Say**:
-
-```
-"SMTP authentication failed. Verify your username and password are correct."
-```
-
-**Troubleshooting**:
-
-1. **Double-check credentials**: Username and password are case-sensitive
-2. **App-specific password required**: Gmail and Outlook require app passwords, not your regular account password
-3. **Two-factor authentication**: If enabled, generate an app-specific password
-4. **Username format**: Some servers require full email address, others just username
-5. **Account status**: Verify account isn't locked or disabled
-
-**Fix Priority**: HIGH - Very common error
-
----
-
-#### 4. Connection Refused
-
-**Message**: `"SMTP error: [Errno 111] Connection refused"`
-
-**Quality**: ⚠️ **NEEDS IMPROVEMENT** - Technical error code
-
-**Current Behavior**:
-
-- Location: `backend/app/api/v1/test_email_helper.py:130`
-- Triggered when: Cannot connect to SMTP server
-- User sees: Raw socket error
-
-**Should Say**:
-
-```
-"Cannot connect to mail server at {host}:{port}. Verify the server address and port are correct."
-```
-
-**Troubleshooting**:
-
-1. **Check server address**: Ensure no typos in hostname (e.g., `smtp.gmail.com`)
-2. **Verify port**: Common ports are 587 (TLS) or 465 (SSL)
-3. **Firewall**: Server firewall may be blocking outbound SMTP connections
-4. **Network**: Check internet connectivity
-5. **Server status**: Mail server might be down - check provider status page
-
-**Fix Priority**: HIGH - Common during initial setup
+| Message                                                                               | What it means                                                                              | What to do                                      |
+| ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ----------------------------------------------- |
+| `This password reset link is invalid or has expired. …`                               | The link is unknown or older than 30 minutes                                               | Request a new one from the sign-in page         |
+| `This password reset link is invalid or has already been used. …`                     | A link works once                                                                          | Request a new one                               |
+| `This link is incomplete. Open the full link from your email, or request a new one.`  | The address was cut off, often by an email program                                         | Copy the whole link                             |
+| **Too Many Attempts**: `This connection has made too many password-reset attempts. …` | Requesting a link is limited to 3 in 5 minutes; opening and submitting one, to 10          | Wait the time shown. An unused link still works |
+| **No Reset Link Was Sent**: `This organization uses Google for authentication. …`     | Members sign in with Google, Microsoft or Authentik, so there is no password here to reset | Reset it with that provider                     |
 
 ---
 
-#### 5. SMTP Timeout
+## Accounts
 
-**Message**: `"Connection timed out after {timeout} seconds"`
-
-**Quality**: ⚠️ **NEEDS IMPROVEMENT** - Should suggest next steps
-
-**Current Behavior**:
-
-- Location: `backend/app/api/v1/test_email_helper.py:138`
-- Triggered when: Server doesn't respond within timeout
-- User sees: Timeout duration but no guidance
-
-**Should Say**:
-
-```
-"Connection to {host}:{port} timed out. The server is unreachable or responding slowly. Check your server address and network connection."
-```
-
-**Troubleshooting**:
-
-1. **Slow server**: Mail server is overloaded or responding slowly
-2. **Wrong hostname**: Server address is incorrect
-3. **Firewall blocking**: Network firewall blocking SMTP traffic
-4. **DNS issues**: Hostname not resolving correctly
-5. **Try again**: Temporary network congestion
-
-**Fix Priority**: MEDIUM
+| Message                                                                                                | What it means                   | What to do                                                       |
+| ------------------------------------------------------------------------------------------------------ | ------------------------------- | ---------------------------------------------------------------- |
+| `Username already exists`                                                                              | Another member has it           | Choose another                                                   |
+| `This username belongs to a deactivated member record. Choose another.`                                | It is held by a former record   | Choose another                                                   |
+| `Email already exists`                                                                                 | Another member has this address | Use a different address, or find the existing member             |
+| `An archived member with this email already exists: …`                                                 | The person was a member before  | Reactivate the archived member instead of adding a second record |
+| `This email address belongs to a deactivated member record, so it cannot be used for a new account. …` | It is held by a former record   | Use a different address                                          |
 
 ---
 
-#### 6. SSL/TLS Error
+## Email Settings
 
-**Message**: `"Unexpected error: [SSL: WRONG_VERSION_NUMBER]"`
+**Test Connection** in the setup wizard and under **Settings → Email** reports
+these.
 
-**Quality**: ⚠️ **NEEDS IMPROVEMENT** - Cryptic SSL error
+### Before connecting
 
-**Current Behavior**:
+| Message                                                                                            | What to do                                                                                                                             |
+| -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `Enter the From email address` / `Enter a valid email address`                                     | Enter the address mail is sent from                                                                                                    |
+| `Enter the SMTP server address` / `Enter the SMTP port` / `Enter a valid port number (1-65535)`    | Use 587 with STARTTLS or 465 with SSL/TLS. Your provider lists the server name                                                         |
+| `Enter the password for this username, or clear the username if the server needs no sign-in`       | A username needs a password. A relay that accepts mail without signing in needs neither                                                |
+| `Enter your Google App Password` / `Gmail App Password is required`                                | Turn on 2-Step Verification, then create one at myaccount.google.com/apppasswords. The account's normal password does not work         |
+| `Enter your Microsoft 365 App Password`                                                            | Turn on Authenticated SMTP for the mailbox, then create an App Password. Microsoft is retiring this method: prefer an app registration |
+| `Enter your Microsoft 365 directory (tenant) ID` / `… application (client) ID` / `… client secret` | Copy them from the app registration in Entra ID                                                                                        |
+| `Missing required Cloudflare fields: …`                                                            | Fill in the fields named                                                                                                               |
 
-- Location: `backend/app/api/v1/test_email_helper.py:142`
-- Triggered when: TLS/SSL version mismatch
-- User sees: Technical SSL exception
+### From the mail server
 
-**Should Say**:
+| Message                                                                           | What it means                                              | What to do                                                                                                                                                                     |
+| --------------------------------------------------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `SMTP authentication failed. …`                                                   | The username or password was refused                       | Use an App Password for Gmail or Outlook. Some servers want the full address as the username. Changing a Google account's password cancels its App Passwords: create a new one |
+| `Authentication method not supported. …`                                          | The server only accepts sign-in on an encrypted connection | Choose STARTTLS or SSL/TLS                                                                                                                                                     |
+| `Cannot connect to mail server at …` / `Connection error: Unable to connect to …` | Nothing answered at that address and port                  | Check both. A firewall or hosting provider may block outgoing mail ports                                                                                                       |
+| `Connection to … timed out. …`                                                    | The server did not answer in time                          | Check the address, and that the port is not blocked                                                                                                                            |
+| `Server address '…' could not be found. Check for typos in the hostname.`         | The name does not exist                                    | Correct the name                                                                                                                                                               |
+| `SSL/TLS version mismatch. …` / `SSL handshake failed. …`                         | The encryption does not match the port                     | STARTTLS on 587, SSL/TLS on 465                                                                                                                                                |
+| `SSL certificate error. …`                                                        | The mail server's certificate is invalid or expired        | Use the server's real name rather than an IP address, or have its certificate renewed                                                                                          |
 
-```
-"SSL/TLS error. Try changing the encryption method (TLS on port 587, SSL on port 465)."
-```
+### Microsoft 365 app registration
 
-**Troubleshooting**:
+| Message                                                                | What to do                                                                          |
+| ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `Microsoft 365 OAuth needs the … from your Entra ID app registration.` | Enter what is named                                                                 |
+| `Entra ID issued an access token but Exchange Online refused it. …`    | Give the application SendAs permission on the mailbox, and turn on SMTP AUTH for it |
 
-1. **Port/encryption mismatch**:
-   - Port 587 → Use **STARTTLS** encryption
-   - Port 465 → Use **SSL/TLS** encryption
-   - Port 25 → Usually **no encryption** or STARTTLS
-2. **Server requirements**: Check provider documentation for encryption method
-3. **Try both**: Test with STARTTLS and SSL/TLS to see which works
-4. **Update certificates**: Server may have outdated SSL certificates
+### Gmail service account
 
-**Fix Priority**: HIGH - Common misconfiguration
-
----
-
-### Gmail / Microsoft 365 App Password Errors
-
-Gmail and Microsoft 365 send through the provider's SMTP server with an App
-Password (`smtp.gmail.com` / `smtp.office365.com`, port 587, STARTTLS, login =
-From address). The OAuth client-credential path documented here before
-2026-09-03 was removed: no refresh token was ever obtained and nothing could
-send through it.
-
-#### 7. Missing App Password
-
-**Message**: `"Gmail App Password is required"` / `"Microsoft 365 App Password is required"`
-
-**Quality**: ✅ **GOOD** - Names the one field that is missing
-
-**Current Behavior**:
-
-- Location: `backend/app/api/v1/email_test_helper.py` (`_test_provider_connection`)
-- Triggered when: the platform is Gmail or Microsoft 365 and no App Password was entered
-- User sees: Which platform's password is missing; `details.required` lists the fields
-
-**Troubleshooting**:
-
-1. **Gmail**: turn on 2-Step Verification for the account, then create an App Password for "Mail" at myaccount.google.com/apppasswords
-2. **Microsoft 365**: enable Authenticated SMTP for the mailbox in Exchange Online; with multi-factor sign-in, create an App Password from the account's security settings
-3. **Paste the generated password** — not the account's normal password
-
-**Fix Priority**: NONE - Already good
-
----
-
-#### 8. Missing Account Email
-
-**Message**: `"Gmail account email address is required"` / `"Microsoft 365 account email address is required"`
-
-**Quality**: ✅ **GOOD**
-
-**Current Behavior**:
-
-- Location: `backend/app/api/v1/email_test_helper.py` (`_test_provider_connection`)
-- Triggered when: the From Email field is blank
-- User sees: Which platform needs the address
-
-**Troubleshooting**:
-
-1. The From address doubles as the SMTP login for these platforms — enter the account that owns the App Password
-
-**Fix Priority**: NONE - Already good
-
----
-
-#### 9. App Password Rejected
-
-**Message**: `"SMTP authentication failed. Verify your username and password are correct. For Gmail or Outlook, you may need an app-specific password."`
-
-**Quality**: ✅ **GOOD** - Points at the usual cause
-
-**Current Behavior**:
-
-- Location: `backend/app/api/v1/email_test_helper.py` (`test_smtp_connection`, `535` handling)
-- Triggered when: the provider rejects the login
-- User sees: The generic SMTP authentication message
-
-**Troubleshooting**:
-
-1. **Gmail**: the account's normal password never works here; only an App Password does, and only with 2-Step Verification on
-2. **Microsoft 365**: Authenticated SMTP is off by default for new tenants — enable it for the mailbox, and check Security Defaults / Conditional Access are not blocking legacy SMTP
-3. **Wrong account**: the From address must be the account the App Password was generated for
-4. **Gmail that used to work**: changing the Google account's password revokes all of its App Passwords. Create a new one and enter it in Settings → Email
-
-**Fix Priority**: NONE - Already good
-
----
-
-### Gmail Service Account Errors
-
-A Gmail department on the service-account method sends through the Gmail API
-with a domain-wide delegated key. **Test Connection** obtains a token as the
-From address and sends nothing; each message below comes from
-`backend/app/utils/google_oauth.py` and is shown both by the test and, at save
-time, for a key that cannot be used.
+**Test Connection** asks Google for permission to send as the From address and
+sends nothing. The same messages appear when saving a key that cannot be used.
 
 | Message (starts with)                                                                                | Cause                                                                           | Fix                                                                                                                                                               |
 | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -334,1181 +151,19 @@ time, for a key that cannot be used.
 
 ---
 
-### Microsoft OAuth Errors
-
-Removed 2026-09-03. Microsoft 365 is now tested and used as SMTP submission
-with an App Password, so the tenant / client ID / client secret checks and the
-`AADSTS*` error-code mapping that lived here no longer exist. The messages a
-Microsoft 365 mailbox can produce are the App Password entries (#7–#9) above
-and the SMTP connection entries (#1–#6).
-
----
-
-## Form Validation Errors
-
-### Department Information
-
-#### 12. Department Name Required
-
-**Message**: `"Please enter your department name"`
-
-**Quality**: ✅ **GOOD** - Clear and direct
-
-**Troubleshooting**: Enter your fire department or organization name
-
-**Fix Priority**: NONE
-
----
-
-#### 13. Department Name Too Short
-
-**Message**: `"Department name must be at least 3 characters"`
-
-**Quality**: ✅ **GOOD** - Shows minimum requirement
-
-**Troubleshooting**: Use full department name, not abbreviation (e.g., "Fire Department" not "FD")
-
-**Fix Priority**: NONE
-
----
-
-#### 14. Department Name Too Long
-
-**Message**: `"Department name must be less than 100 characters"`
-
-**Quality**: ✅ **GOOD** - Shows maximum limit
-
-**Troubleshooting**: Abbreviate or shorten the name to fit within 100 characters
-
-**Fix Priority**: NONE
-
----
-
-### Organization Setup
-
-#### 15. Generic Form Validation Error
-
-**Message**: the single error itself, or with several a list headed `"Fix N errors:"`, one `•` line per error (fallback `"Fix the highlighted fields and try again."`)
-
-**Quality**: ✅ **GOOD** - Names every problem at once (previously the generic "Please fix the errors before continuing")
-
-**Current Behavior**:
-
-- Location: `frontend/src/modules/onboarding/pages/OrganizationSetup.tsx` (`handleContinue`)
-- Triggered when: Form has validation errors
-- User sees: A toast listing each error. Like every error toast it stays until the user selects **Close this notice** (the X beside it), and a long list scrolls inside the toast
-
-**Example**:
-
-```
-Fix 2 errors:
-• Organization name is required
-• ZIP code is required
-```
-
-**Troubleshooting**:
-
-1. **Check required fields**: Name, type, timezone
-2. **Validate formats**:
-   - Tax ID: 9 digits (XX-XXXXXXX)
-   - ZIP codes: 5 digits or ZIP+4 format
-   - Phone: Valid format with area code
-3. **Review addresses**: Complete street, city, state, ZIP
-
-**Fix Priority**: NONE - Done
-
----
-
-#### 16. Invalid Tax ID Format
-
-**Message**: Currently not shown - validation exists but error not surfaced
-
-**Quality**: ❌ **POOR** - Silent validation failure
-
-**Should Say**:
-
-```
-"Tax ID must be exactly 9 digits in format XX-XXXXXXX"
-```
-
-**Troubleshooting**:
-
-1. Format: 12-3456789 (2 digits, dash, 7 digits)
-2. Numbers only (no letters)
-3. For 501(c)(3) organizations (EIN format)
-
-**Fix Priority**: HIGH
-
----
-
-#### 17. Invalid Phone Number
-
-**Message**: Currently not shown - needs validation
-
-**Quality**: ❌ **POOR** - No validation implemented
-
-**Should Say**:
-
-```
-"Phone number must be in format (XXX) XXX-XXXX or XXX-XXX-XXXX"
-```
-
-**Troubleshooting**:
-
-1. Include area code
-2. 10 digits total
-3. Format: (555) 123-4567 or 555-123-4567
-
-**Fix Priority**: MEDIUM
-
----
-
-#### 18. Invalid ZIP Code
-
-**Message**: Currently not shown - needs validation
-
-**Quality**: ❌ **POOR** - No validation
-
-**Should Say**:
-
-```
-"ZIP code must be 5 digits (XXXXX) or ZIP+4 format (XXXXX-XXXX)"
-```
-
-**Troubleshooting**:
-
-1. 5-digit format: 22101
-2. ZIP+4 format: 22101-1234
-3. Numbers only
-
-**Fix Priority**: MEDIUM
-
----
-
-#### 19. Organization Name Already Exists
-
-**Message**: Currently not implemented
-
-**Quality**: ❌ **POOR** - No duplicate check
-
-**Should Say**:
-
-```
-"Organization name 'Arlington Fire Department' is already in use. Names must be unique."
-```
-
-**Troubleshooting**:
-
-1. Add distinguishing info (e.g., "Arlington Fire Department - Station 5")
-2. Use abbreviation differently
-3. Add city/county identifier
-
-**Fix Priority**: MEDIUM
-
----
-
-### Email Configuration
-
-#### 20. From Email Invalid
-
-**Message**: `"Please enter a valid email address"`
-
-**Quality**: ✅ **GOOD** - Clear requirement
-
-**Troubleshooting**:
-
-1. Format: user@domain.com
-2. Valid domain with TLD
-3. No spaces or special characters except @ and .
-
-**Fix Priority**: NONE
-
----
-
-#### 21. From Email Required
-
-**Message**: `"Please enter a from email address"`
-
-**Quality**: ✅ **GOOD** - Specific field identified
-
-**Troubleshooting**: Specify the email address that will appear in the "From" field of sent emails
-
-**Fix Priority**: NONE
-
----
-
-## Password Validation Errors
-
-### Password Requirements
-
-#### 22. Password Too Short
-
-**Message**: `"Password must be at least 12 characters long"`
-
-**Quality**: ✅ **GOOD** - Shows minimum length
-
-**Current Behavior**:
-
-- Location: `backend/app/core/security.py:142`
-- Shows only this error even if multiple requirements fail
-
-**Troubleshooting**: Increase password length to 12+ characters
-
-**Fix Priority**: MEDIUM - Should show all failing requirements at once
-
----
-
-#### 23. Missing Uppercase Letters
-
-**Message**: `"Password must contain uppercase letters"`
-
-**Quality**: ⚠️ **NEEDS IMPROVEMENT** - Should show examples
-
-**Current Behavior**:
-
-- Shown only if this is the first failing requirement
-- No indication of how many needed
-
-**Should Say**:
-
-```
-"Password must contain at least one uppercase letter (A-Z)"
-```
-
-**Troubleshooting**: Add at least one capital letter (A-Z)
-
-**Fix Priority**: MEDIUM
-
----
-
-#### 24. Missing Lowercase Letters
-
-**Message**: `"Password must contain lowercase letters"`
-
-**Quality**: ⚠️ **NEEDS IMPROVEMENT**
-
-**Should Say**:
-
-```
-"Password must contain at least one lowercase letter (a-z)"
-```
-
-**Troubleshooting**: Add at least one lowercase letter (a-z)
-
-**Fix Priority**: MEDIUM
-
----
-
-#### 25. Missing Numbers
-
-**Message**: `"Password must contain numbers"`
-
-**Quality**: ⚠️ **NEEDS IMPROVEMENT**
-
-**Should Say**:
-
-```
-"Password must contain at least one number (0-9)"
-```
-
-**Troubleshooting**: Add at least one digit (0-9)
-
-**Fix Priority**: MEDIUM
-
----
-
-#### 26. Missing Special Characters
-
-**Message**: `"Password must contain special characters"`
-
-**Quality**: ⚠️ **NEEDS IMPROVEMENT** - Should list valid characters
-
-**Should Say**:
-
-```
-"Password must contain at least one special character (!@#$%^&*()_+-=[]{}:\"\\|,.<>?/)"
-```
-
-**Troubleshooting**: Add a special character like !@#$%^&\*
-
-**Fix Priority**: MEDIUM
-
----
-
-#### 27. Sequential Characters
-
-**Message**: `"Password cannot contain sequential characters (abc, 123)"`
-
-**Quality**: ✅ **GOOD** - Shows examples
-
-**Troubleshooting**:
-
-1. Avoid: abc, xyz, 123, 456, qwerty
-2. Mix characters: a1b2c3 instead of abc123
-
-**Fix Priority**: NONE
-
----
-
-#### 28. Repeated Characters
-
-**Message**: `"Password cannot contain 3 or more repeated characters"`
-
-**Quality**: ✅ **GOOD** - Shows limit
-
-**Troubleshooting**:
-
-1. Avoid: aaa, 111, !!!
-2. Maximum 2 consecutive same characters
-
-**Fix Priority**: NONE
-
----
-
-#### 29. Common Password
-
-**Message**: `"Password is too common. Please choose a more unique password."`
-
-**Quality**: ⚠️ **NEEDS IMPROVEMENT** - Should suggest alternatives
-
-**Should Say**:
-
-```
-"This password is too common and easily guessed. Create a unique password combining unrelated words, numbers, and symbols."
-```
-
-**Troubleshooting**:
-
-1. Don't use: password123, admin2024, qwerty, etc.
-2. Use passphrase: Combine random words (e.g., "Correct!Horse$Battery9Staple")
-3. Avoid personal info: names, birthdates, addresses
-
-**Fix Priority**: MEDIUM
-
----
-
-#### 30. Keyboard Patterns
-
-**Message**: `"Password cannot contain keyboard patterns (qwerty, asdf)"`
-
-**Quality**: ✅ **GOOD** - Shows examples
-
-**Troubleshooting**:
-
-1. Avoid keyboard rows: qwerty, asdfgh, zxcvbn
-2. Avoid keyboard patterns: 1qaz2wsx, qwertyuiop
-
-**Fix Priority**: NONE
-
----
-
-### Password Validation - Multiple Errors
-
-**Issue**: Currently returns first error only
-
-**Location**: `backend/app/core/security.py:174`
-
-**Should Return All Errors**:
-
-```
-"Password requirements not met:
- • Must be at least 12 characters (currently 8)
- • Must contain uppercase letters
- • Must contain numbers
- • Must contain special characters (!@#$%^&*)"
-```
-
-**Fix Priority**: **HIGH** - Poor UX to fix one error at a time
-
----
-
-## User Authentication Errors
-
-### Login Errors
-
-#### 31. Incorrect Credentials
-
-**Message**: `"Incorrect username or password"`
-
-**Quality**: ✅ **GOOD** - Doesn't reveal which is wrong (security)
-
-**Current Behavior**:
-
-- Location: `backend/app/api/v1/endpoints/auth.py` (`login`), code `LB-AUTH-006`
-- Intentionally vague for security
-- A **locked** account gets this same message while `ACCOUNT_LOCKOUT_REVEAL` is off (the default). The lock follows `MAX_LOGIN_ATTEMPTS` consecutive failures (default 5) — wrong two-factor codes included since 2026-09-28 — and lasts `ACCOUNT_LOCKOUT_DURATION_MINUTES` (default 15)
-
-**Troubleshooting**:
-
-1. **Check username**: Case-sensitive, no spaces
-2. **Verify password**: Ensure caps lock is off
-3. **Try password reset**: If forgotten — a completed reset also clears a lock
-4. **Check account status**: May be inactive
-5. **Suspect a lock** if a password the member is sure of keeps failing: wait out the lockout, or an administrator resets the password (see [TROUBLESHOOTING.md → Account Lockout](./TROUBLESHOOTING.md#account-lockout))
-
-**Fix Priority**: NONE - Intentionally vague for security
-
----
-
-#### 32. Account Inactive
-
-**Message**: `"Account is inactive. Please contact an administrator."`
-
-**Quality**: ✅ **GOOD** - Clear action required
-
-**Troubleshooting**:
-
-1. Contact system administrator
-2. Account may be:
-   - Suspended
-   - Pending approval
-   - Disabled due to inactivity
-   - Soft-deleted
-
-**Fix Priority**: NONE
-
----
-
-### User Registration Errors
-
-#### 33. Username Already Exists
-
-**Message**: `"Username already exists"`
-
-**Quality**: ⚠️ **NEEDS IMPROVEMENT** - Should clarify scope
-
-**Current Behavior**:
-
-- Location: `backend/app/services/auth_service.py:243`
-- Checks across all users (including soft-deleted)
-
-**Should Say**:
-
-```
-"Username 'john_doe' is already in use. Choose a different username."
-```
-
-**For soft-deleted users**:
-
-```
-"Username 'john_doe' is reserved from a previous account. Choose a different username or contact an administrator to reactivate."
-```
-
-**Troubleshooting**:
-
-1. Try variations: john.doe, jdoe, john_doe2
-2. Add numbers: john_doe1, john_doe24
-3. Contact admin if you previously had this username
-
-**Fix Priority**: MEDIUM - Confusing for soft-deleted accounts
-
----
-
-#### 34. Email Already Exists
-
-**Message**: `"Email already exists"`
-
-**Quality**: ⚠️ **NEEDS IMPROVEMENT** - Should clarify scope
-
-**Current Behavior**:
-
-- Location: `backend/app/services/auth_service.py:254`
-- Checks all users including soft-deleted
-
-**Should Say**:
-
-```
-"Email 'user@example.com' is already registered. Use a different email or reset your password if this is your account."
-```
-
-**Troubleshooting**:
-
-1. Use different email address
-2. Check if you already have an account
-3. Try password reset if you forgot credentials
-4. Contact admin if account was deleted
-
-**Fix Priority**: MEDIUM
-
----
-
-#### 35. Invalid Email Format
-
-**Message**: Currently handled by frontend, backend accepts anything
-
-**Quality**: ⚠️ **NEEDS IMPROVEMENT** - Backend should validate
-
-**Should Say**:
-
-```
-"Invalid email format. Must be in format: user@domain.com"
-```
-
-**Troubleshooting**:
-
-1. Format: username@domain.tld
-2. Valid characters: letters, numbers, dots, hyphens
-3. Must have @ symbol and domain
-4. Domain must have TLD (.com, .org, etc.)
-
-**Fix Priority**: MEDIUM - Backend validation needed
-
----
-
-#### 36. Invalid Username Format
-
-**Message**: Currently handled by frontend only
-
-**Quality**: ⚠️ **NEEDS IMPROVEMENT** - Backend should validate
-
-**Should Say**:
-
-```
-"Username must be 3-20 characters. Letters, numbers, underscores, and hyphens only."
-```
-
-**Troubleshooting**:
-
-1. Length: 3-20 characters
-2. Allowed: a-z, A-Z, 0-9, \_, -
-3. No spaces or special characters
-4. Cannot start or end with hyphen/underscore
-
-**Fix Priority**: MEDIUM
-
----
-
-### Admin User Creation (Onboarding)
-
-#### 37. Generic User Creation Error
-
-**Message**: Error from backend, displayed generically
-
-**Quality**: ❌ **POOR** - No field-specific feedback
-
-**Current Behavior**:
-
-- Location: `frontend/src/modules/onboarding/pages/AdminUserCreation.tsx:171`
-- Throws generic error without parsing backend response
-
-**Should Parse and Show**:
-
-```
-"Username 'admin' is already taken. Try 'admin2' or 'admin_fcvfd'."
-"Email 'admin@fcvfd.org' is already registered."
-"Password does not meet requirements. See details above."
-```
-
-**Troubleshooting**:
-
-1. **Username conflicts**: Try variations or add organization identifier
-2. **Email conflicts**: Use different email or check existing accounts
-3. **Password issues**: Review password requirements checklist
-4. **Display name**: Should be full name (2-50 characters)
-
-**Fix Priority**: **HIGH** - Critical onboarding step
-
----
-
-## Session & CSRF Errors
-
-#### 38. Session ID Required
-
-**Message**: `"Session ID required. Please start onboarding first."`
-
-**Quality**: ✅ **GOOD** - Clear action
-
-**Troubleshooting**:
-
-1. Click "Start Onboarding" button
-2. Ensure browser cookies enabled
-3. Don't block sessionStorage
-4. Try different browser if issues persist
-
-**Fix Priority**: NONE
-
----
-
-#### 39. Invalid Session
-
-**Message**: `"Invalid session. Please restart onboarding."`
-
-**Quality**: ✅ **GOOD** - Clear action
-
-**Troubleshooting**:
-
-1. Session ID corrupted or tampered
-2. Start new onboarding session
-3. Clear browser cache/cookies
-4. Use incognito/private window
-
-**Fix Priority**: NONE
-
----
-
-#### 40. Session Expired
-
-**Message**: `"Session expired. Please restart onboarding."`
-
-**Quality**: ✅ **GOOD** - Clear reason and action
-
-**Troubleshooting**:
-
-1. Sessions expire after inactivity
-2. Restart onboarding process
-3. Complete setup in one session if possible
-4. Data may be preserved in browser storage
-
-**Fix Priority**: NONE
-
----
-
-#### 41. CSRF Validation Failed
-
-**Message**: `"CSRF validation failed. Please refresh and try again."`
-
-**Quality**: ✅ **GOOD** - Clear action
-
-**Troubleshooting**:
-
-1. Refresh the page (F5)
-2. Try again after refresh
-3. Clear browser cache
-4. Check browser security extensions (may block)
-5. Ensure JavaScript enabled
-
-**Fix Priority**: NONE
-
----
-
-## Database Errors
-
-### Duplicate Entry Errors
-
-#### 42. Apparatus Type Code Duplicate
-
-**Message**: `"Apparatus type with code '{code}' already exists"`
-
-**Quality**: ✅ **GOOD** - Shows conflicting value
-
-**Troubleshooting**:
-
-1. Use different code
-2. Check existing apparatus types
-3. Codes must be unique
-
-**Fix Priority**: NONE
-
----
-
-#### 43. Apparatus Unit Number Duplicate
-
-**Message**: `"Apparatus with unit number '{unit_number}' already exists"`
-
-**Quality**: ✅ **GOOD** - Shows conflict
-
-**Troubleshooting**:
-
-1. Use different unit number
-2. Check existing apparatus
-3. Unit numbers must be unique per organization
-
-**Fix Priority**: NONE
-
----
-
-### Foreign Key Violations
-
-#### 44. Generic Foreign Key Error
-
-**Message**: Not currently caught - database error shown
-
-**Quality**: ❌ **POOR** - Technical database error
-
-**Should Say**:
-
-```
-"Cannot delete [entity] because it is referenced by other records. Remove references first."
-```
-
-**Troubleshooting**:
-
-1. Check what references this record
-2. Delete dependent records first
-3. Or update references to point elsewhere
-
-**Fix Priority**: HIGH - Database errors confuse users
-
----
-
-### Unique Constraint Violations
-
-#### 45. Generic Unique Constraint Error
-
-**Message**: Not currently caught - database error shown
-
-**Quality**: ❌ **POOR** - Raw database error
-
-**Should Say**:
-
-```
-"[Field name] must be unique. The value '[value]' is already in use."
-```
-
-**Troubleshooting**:
-
-1. Identify which field is duplicate
-2. Use different value
-3. Check existing records
-
-**Fix Priority**: HIGH
-
----
-
-## Role & Permission Errors
-
-#### 46. Failed to Save Role Configuration
-
-**Message**: `"Failed to save role configuration. Please try again."`
-
-**Quality**: ❌ **POOR** - No details
-
-**Current Behavior**:
-
-- Location: `frontend/src/modules/onboarding/pages/RoleSetup.tsx:440`
-- Generic error regardless of actual issue
-
-**Should Say**:
-
-```
-"Role name 'Admin' already exists. Choose a different name."
-"View permissions are required. Select at least one View permission."
-"Role description is required."
-```
-
-**Troubleshooting**:
-
-1. **Duplicate names**: Use unique role names
-2. **Missing permissions**: Assign at least View access
-3. **Invalid combinations**: Manage requires View
-4. **Description**: Provide meaningful description
-
-**Fix Priority**: **HIGH** - Common configuration step
-
----
-
-## Module Configuration Errors
-
-#### 47. Failed to Save Module Configuration
-
-**Message**: `"Failed to save module configuration"` (or empty error)
-
-**Quality**: ❌ **POOR** - No details
-
-**Current Behavior**:
-
-- Location: `frontend/src/modules/onboarding/pages/ModuleSelection.tsx:108`
-- Generic fallback message
-
-**Should Say**:
-
-```
-"Module '[name]' requires '[dependency]' to be enabled first."
-"At least one module must be enabled."
-"Invalid module configuration: [specific error]"
-```
-
-**Troubleshooting**:
-
-1. **Dependencies**: Enable required modules first (e.g., Elections may need User Management)
-2. **Minimum required**: Some modules may be mandatory
-3. **Conflicts**: Certain modules can't be used together
-
-**Fix Priority**: MEDIUM
-
----
-
-## Network & Connectivity Errors
-
-#### 48. API Connection Failed
-
-**Message**: Varies - often `"Failed to fetch"` or network error
-
-**Quality**: ⚠️ **NEEDS IMPROVEMENT** - Browser default messages
-
-**Should Say**:
-
-```
-"Cannot connect to server. Check your internet connection and try again."
-"Server is not responding. Please try again in a few moments."
-```
-
-In the setup wizard this already reads "Cannot connect to server. Check your internet connection and try again." (`modules/onboarding/utils/errorHandler.ts`); other screens still show their own wording.
-
-**Troubleshooting**:
-
-1. **Check internet**: Verify network connection
-2. **Server status**: Backend may be down
-3. **Firewall**: Corporate firewall may block
-4. **Retry**: Temporary network issue
-5. **Browser console**: Check for CORS or network errors
-
-**Fix Priority**: MEDIUM - Need consistent network error handling
-
----
-
-#### 49. Request Timeout
-
-**Message**: Browser default timeout error
-
-**Quality**: ⚠️ **NEEDS IMPROVEMENT**
-
-**Should Say**:
-
-```
-"Request timed out. The server is taking too long to respond. Try again."
-```
-
-In the setup wizard this reads "Request timed out. The server took too long to respond. Try again."
-
-**Troubleshooting**:
-
-1. Server overloaded
-2. Slow network connection
-3. Large file upload (logo)
-4. Database migration running
-5. Retry request
-
-**Fix Priority**: MEDIUM
-
----
-
-#### 50. CORS Error
-
-**Message**: Browser CORS error in console
-
-**Quality**: ❌ **POOR** - Only visible in developer tools
-
-**Should Say** (to user):
-
-```
-"Configuration error: Server access blocked. Contact your administrator."
-```
-
-In the setup wizard an error that mentions CORS now reads "Connection blocked by security policy. Ask whoever installed The Logbook to check its allowed origins."
-
-**Troubleshooting** (for admins):
-
-1. Add frontend URL to ALLOWED_ORIGINS in .env
-2. Format: `http://localhost:3000,http://192.168.1.100:3000`
-3. Restart backend after .env changes
-4. Check CORS middleware configuration
-
-**Fix Priority**: LOW - Admin issue, not user-facing
-
----
-
-## File System Errors
-
-#### 51. Failed to Read Image File
-
-**Message**: `"Could not read that image. Try a different file."` (was `"Failed to read image file"`)
-
-**Quality**: ⚠️ **NEEDS IMPROVEMENT** - No details
-
-**Current Behavior**:
-
-- Location: `frontend/src/modules/onboarding/pages/OrganizationSetup.tsx` (`handleLogoChange`), now worded `"Could not read that image. Try a different file."`
-- Generic FileReader error
-
-**Should Say**:
-
-```
-"Cannot read file '[filename]'. The file may be corrupted or in an unsupported format."
-"Permission denied reading '[filename]'. Try saving the file and uploading again."
-```
-
-**Troubleshooting**:
-
-1. **Corrupted file**: Re-save image in photo editor
-2. **Wrong format**: Convert to PNG or JPEG
-3. **File permissions**: File may be read-protected
-4. **Browser issue**: Try different browser
-5. **Re-download**: If from internet, download again
-
-**Fix Priority**: MEDIUM
-
----
-
-## Summary Tables
-
-### Error Quality by Category
-
-| Category        | Total Errors | ✅ Good | ⚠️ Needs Work | ❌ Poor |
-| --------------- | ------------ | ------- | ------------- | ------- |
-| Logo Upload     | 12           | 12      | 0             | 0       |
-| Email Config    | 11           | 3       | 6             | 2       |
-| Form Validation | 8            | 3       | 0             | 5       |
-| Password        | 10           | 4       | 5             | 1       |
-| Authentication  | 6            | 2       | 3             | 1       |
-| Session/CSRF    | 4            | 4       | 0             | 0       |
-| Database        | 4            | 2       | 0             | 2       |
-| Roles           | 1            | 0       | 0             | 1       |
-| Modules         | 1            | 0       | 0             | 1       |
-| Network         | 3            | 0       | 2             | 1       |
-| File System     | 1            | 0       | 1             | 0       |
-| **TOTAL**       | **61**       | **30**  | **17**        | **14**  |
-
-**Overall Quality**: 49% Good, 28% Needs Work, 23% Poor
-
----
-
-### Fix Priority Summary
-
-| Priority     | Count | Examples                                       |
-| ------------ | ----- | ---------------------------------------------- |
-| **CRITICAL** | 1     | Organization setup form errors                 |
-| **HIGH**     | 8     | SMTP errors, admin user creation, role config  |
-| **MEDIUM**   | 11    | Password validation, email duplicates, modules |
-| **LOW**      | 1     | CORS (admin-facing)                            |
-| **NONE**     | 40    | Already good quality                           |
-
----
-
-### Top 10 Errors to Fix
-
-1. **Organization form validation** - Shows "fix errors" but doesn't list them (CRITICAL)
-2. **SMTP authentication failed** - Raw exception shown to users (HIGH)
-3. **Admin user creation** - Generic error, no field details (HIGH)
-4. **Connection refused** - Technical error code, should explain (HIGH)
-5. **Role save failed** - No details on what's wrong (HIGH)
-6. **SSL/TLS error** - Cryptic SSL exception (HIGH)
-7. **Password validation** - Only shows first error, not all (HIGH)
-8. **Missing SMTP fields** - Doesn't specify which (HIGH)
-9. **Email already exists** - Should explain soft-delete reservation (MEDIUM)
-10. **Username already exists** - Should explain soft-delete reservation (MEDIUM)
-
----
-
-## Error Message Standards
-
-### Guidelines for All Error Messages
-
-**DO**:
-
-- ✅ Be specific about what failed
-- ✅ Include actual values vs. expected values
-- ✅ Provide clear next steps
-- ✅ Use consistent tone and terminology
-- ✅ Show limits and constraints
-- ✅ List all failing validations at once
-
-**DON'T**:
-
-- ❌ Show raw exceptions or stack traces
-- ❌ Use technical jargon (errno, SMTP codes, etc.)
-- ❌ Say "Something went wrong" or "Error occurred"
-- ❌ Reference server logs users can't access
-- ❌ Show only first error when multiple exist
-- ❌ Use vague terms like "invalid" without explanation
-
-### Error Message Format
-
-```
-[What failed]: [Specific reason]. [Action to fix].
-
-Example:
-"Image too large: 7.50MB (max 5MB). Reduce image size and try again."
-```
-
-### Troubleshooting Section Format
-
-Every error should have:
-
-1. **Immediate fix**: Quick action user can take
-2. **Common causes**: Why this happens
-3. **Related issues**: Similar problems to check
-4. **When to escalate**: Contact admin if needed
-
----
-
-## Implementation Roadmap
-
-### Phase 1: Critical Fixes (Week 1)
-
-- Organization form validation error listing
-- SMTP error message mapping
-- Admin user creation field-specific errors
-
-### Phase 2: High Priority (Week 2)
-
-- Role configuration error details
-- SSL/TLS error user-friendly messages
-- Password validation show-all-errors
-- Missing SMTP field listing
-
-### Phase 3: Medium Priority (Week 3-4)
-
-- Email/username duplicate clarification
-- Module configuration error details
-- Network error standardization
-- File read error specifics
-
-### Phase 4: Polish (Week 5)
-
-- Consistent error formatting across app
-- Comprehensive frontend validation
-- Backend validation for all inputs
-- Error message testing
-
----
-
-## Related Documentation
-
-- [`SECURITY_IMAGE_UPLOADS.md`](../SECURITY_IMAGE_UPLOADS.md) - Image security details
-- [`ERROR_MESSAGES_LOGO_UPLOAD.md`](./ERROR_MESSAGES_LOGO_UPLOAD.md) - Logo upload errors
-- [`ONBOARDING.md`](../ONBOARDING.md) - Onboarding module guide
-- [`DEPLOYMENT.md`](../docs/DEPLOYMENT.md) - Deployment troubleshooting
-
----
-
-**Document Version**: 1.1
-**Last Updated**: 2026-02-12
-**Total Errors Documented**: 75+
-**Maintainer**: Development Team
-
----
-
-## Security & Session Errors (Added 2026-02-12)
-
-### Session Inactivity
-
-#### 62. Inactivity Timeout
-
-**Message**: `"You were signed out after a period of inactivity. Sign in again."` (reworded 2026-09-29)
-
-**Quality**: ✅ **GOOD** - Clear reason, appears on login redirect
-
-**Current Behavior**:
-
-- Location: shown by `frontend/src/pages/LoginPage.tsx`; the idle timer is `frontend/src/hooks/useIdleTimer.ts` (mounted by `AppLayout.tsx`)
-- Triggered when: No user activity (mouse/keyboard/scroll/touch) for the configured session timeout (default 15 minutes); a warning toast appears 60 seconds before
-- User sees: Redirected to login page with message
-
-**Troubleshooting**: Log in again. No data loss for saved work.
-
----
-
-### Password Reset
-
-#### 63. Invalid Reset Link
-
-**Message**: `"This password reset link is invalid or has expired. Please request a new one from the login page."`
-
-**Quality**: ✅ **GOOD** - Clear action with guidance
-
-**Current Behavior**:
-
-- Location: `backend/app/api/v1/endpoints/auth.py` (`validate_reset_token`)
-- Triggered when: the reset page checks a token that is unknown or expired
-- A link opened with no token at all is caught by the page first: "This link is incomplete. Open the full link from your email, or request a new one."
-
----
-
-#### 64. Expired Reset Token
-
-**Message**: `"This password reset link has expired. Reset links are valid for 30 minutes. Please request a new one from the login page."`
-
-**Quality**: ✅ **GOOD** - Shows expiry duration and next step
-
-**Current Behavior**:
-
-- Location: `backend/app/services/auth_service.py` (`reset_password`)
-- Triggered when: Reset token older than 30 minutes. The forgot-password confirmation states the same expiry ("The link will expire in 30 minutes.") — before 2026-09-28 it said an hour
-
----
-
-#### 65. Used/Invalid Reset Token
-
-**Message**: `"This password reset link is invalid or has already been used. Please request a new reset link from the login page."`
-
-**Quality**: ✅ **GOOD** - Covers both cases, clear next step
-
-**Current Behavior**:
-
-- Location: `backend/app/services/auth_service.py` (`reset_password`)
-- Triggered when: Token not found (already used, or invalid)
-
----
-
-#### 65a. Too Many Reset Attempts
-
-**Message** (reset page, on arrival): `"This connection has made too many password-reset attempts. Wait N minutes, then reload this page. If you haven't used this link yet, it still works until it expires."` under the heading **Too Many Attempts**; on submit: `"Too many attempts. Wait N minutes and try again — the link still works until it expires."`
-
-**Quality**: ✅ **GOOD** - States the wait and that the link is not spent
-
-**Current Behavior**:
-
-- Since 2026-09-28; before that a rate-limited link was reported as "Invalid Reset Link"
-- Triggered when: requesting a link, opening it and submitting share one budget of 3 requests per 5 minutes per address (`rate_limit_password_reset`)
-
----
-
-#### 65b. No Reset Link Was Sent
-
-**Message**: the heading **No Reset Link Was Sent** with the server's explanation, e.g. `"This organization uses Google for authentication. Please reset your password through Google."`
-
-**Quality**: ✅ **GOOD** - Names where to reset
-
-**Current Behavior**:
-
-- Since 2026-09-28; before that the page always said "Check Your Email"
-- Triggered when: the organization's sign-in method is not local passwords, so no token is issued
-
----
-
-### Logout Errors
-
-#### 66. Logout Session Error
-
-**Message**: `"Unable to end your session. Please close your browser and log in again."`
-
-**Quality**: ✅ **GOOD** - Provides workaround
-
-**Current Behavior**:
-
-- Location: `backend/app/api/v1/endpoints/auth.py:253`
-- Triggered when: Server-side session invalidation fails
-
----
-
-#### 67. Logout Auth Error
-
-**Message**: `"Unable to process logout. Please clear your browser data and log in again."`
-
-**Quality**: ✅ **GOOD** - Provides alternative action
-
-**Current Behavior**:
-
-- Location: `backend/app/api/v1/endpoints/auth.py:244`
-- Triggered when: Authorization header is malformed
-
----
-
-### Token Refresh
-
-#### 68. Expired Session (Token Refresh)
-
-**Message**: `"Your session has expired. Please log in again."`
-
-**Quality**: ✅ **GOOD** - Non-technical, clear action
-
-**Current Behavior**:
-
-- Location: `backend/app/api/v1/endpoints/auth.py:215`
-- Triggered when: Refresh token is invalid/expired
-
----
+## Setup Wizard
+
+| Message                                                                                                       | What it means                                          | What to do                                                                |
+| ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------- |
+| `Fix 2 errors: …` (one line for each)                                                                         | Fields on the Organization step are missing or wrong   | Correct each one listed                                                   |
+| `Enter a valid ZIP code (e.g., 12345 or 12345-6789)`                                                          | Not five digits, or ZIP+4                              | Correct it                                                                |
+| `Enter a phone number with 10 to 15 digits`                                                                   | Too few or too many digits                             | Include the area code                                                     |
+| `Enter your FDID, or choose a different identifier` / `Enter your State ID, or choose a different identifier` | That kind of identifier is chosen and its box is empty | Fill it in, or choose another kind                                        |
+| `Session ID required. Please start onboarding first.` / `Invalid session. Please restart onboarding.`         | The wizard's session is missing or was not recognized  | Reload the page. Allow cookies for the site                               |
+| `CSRF validation failed. Please refresh and try again.`                                                       | The page is out of date                                | Reload the page                                                           |
+| `Cannot connect to server. Check your internet connection and try again.`                                     | The request got no answer                              | Check that the backend is running                                         |
+| `Request timed out. The server took too long to respond. Try again.`                                          | The backend is slow, often still starting              | Wait a minute and try again                                               |
+| `Connection blocked by security policy. Ask whoever installed The Logbook to check its allowed origins.`      | The address in the browser is not in `ALLOWED_ORIGINS` | Add it, for example `http://192.168.1.100:3000`, then restart the backend |
 
 ### Onboarding Session
 
@@ -1516,12 +171,9 @@ Every error should have:
 
 **Message**: `"Your onboarding session has expired due to inactivity (30-minute limit). Please refresh the page to start a new session. Your previously saved progress will be retained."`
 
-**Quality**: ⚠️ **MISLEADING** _(2026-12-05)_ - Shows the time limit, but the
-reassurance is only partly true. The new session carries over the organization
-and (since ONB2-12) the stations and apparatus. Module choices, email and file
-storage settings, the sign-in method and the IT and backup contacts saved only to
-the old session are not read at completion (ONB2-11, owner decision pending in
-`KNOWN_LIMITATIONS.md`).
+**Quality**: ✅ **GOOD** - Shows the time limit and the way back. The reassurance
+is true since 2026-12-22 (ONB2-11): every step already saved reaches the new
+session.
 
 **Current Behavior**:
 
@@ -1530,415 +182,85 @@ the old session are not read at completion (ONB2-11, owner decision pending in
 
 ---
 
-#### 70. Organization Must Be Created First
+#### Out of order
 
-**Message**: `"Organization must be created before adding an admin user. Please complete the organization setup step first."`
+| Message                                                                                                                           | What to do                                   |
+| --------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| `Organization must be created before adding an admin user. Please complete the organization setup step first.`                    | Go back and finish the Organization step     |
+| `Organization not found. The organization setup may not have completed. Please go back and complete the organization setup step.` | Go back and save the Organization step again |
 
-**Quality**: ✅ **GOOD** - Guides user to correct step
+#### The backend will not start
 
----
-
-#### 71. Organization Not Found During Admin Creation
-
-**Message**: `"Organization not found. The organization setup may not have completed. Please go back and complete the organization setup step."`
-
-**Quality**: ✅ **GOOD** - Explains likely cause and action
-
----
-
-### Password Change
-
-#### 72. Incorrect Current Password
-
-**Message**: `"Current password is incorrect. Please verify your existing password and try again."`
-
-**Quality**: ✅ **GOOD** - Clear and non-technical
+`ENCRYPTION_SALT must be set in production. …` in the backend log means the
+variable is missing. Generate one with
+`python3 -c "import secrets; print(secrets.token_hex(16))"` and set it before
+anything is saved: changing it later makes encrypted data unreadable.
 
 ---
 
-### Production Security
+## Logo Uploads
 
-#### 73. Missing Encryption Salt (Production)
-
-**Message**: `"ENCRYPTION_SALT must be set in production. Generate one with: python -c \"import secrets; print(secrets.token_hex(16))\""`
-
-**Quality**: ✅ **GOOD** - Includes generation command
-
-**Current Behavior**:
-
-- Location: `backend/app/core/security.py:201`
-- Triggered when: ENCRYPTION_SALT env var not set in production
-- Application will not start until configured
+Logo messages name the limit that was missed: PNG or JPEG only, up to 5 MB, and
+between 16 and 4096 pixels on each side. Each is described in
+[ERROR_MESSAGES_LOGO_UPLOAD.md](./ERROR_MESSAGES_LOGO_UPLOAD.md).
 
 ---
 
-### Bulk Import
+## Inventory
 
-#### 74. Bulk Import Size Exceeded
+| Message                                                                                                 | What it means                                                                  | What to do                                                                                 |
+| ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| `Item not found`                                                                                        | The item was deleted, or the scanned code matches nothing                      | Check the code. Search by name if the label is damaged                                     |
+| `Item is not available (status: …)` / `Item is not available for checkout (status: …)`                  | Somebody holds it, or it is in maintenance, lost or retired                    | Return or unassign it first, or change its status                                          |
+| `Item is not assigned to the expected user`                                                             | It changed hands while the page was open                                       | Refresh and try again                                                                      |
+| `Item is not assigned to, checked out by, or issued to this member`                                     | The scanned item is not one this member holds                                  | Check whose it is on the item's page                                                       |
+| `Insufficient stock: 2 available, 5 requested`                                                          | Fewer are on the shelf than were asked for                                     | Issue fewer, or correct the count                                                          |
+| `Pool items are issued from stock, not checked out or assigned whole. …`                                | The item is tracked by count                                                   | Issue a quantity instead                                                                   |
+| `Pool item quantity cannot be negative`                                                                 | A count below zero was entered                                                 | Enter 0 or more                                                                            |
+| `Barcode '…' is already in use by another item in this organization` (also asset tag and serial number) | Another item, possibly a retired one, has it                                   | Change one of them. Retired items keep their codes                                         |
+| `This receipt has already been recorded`                                                                | The same delivery was submitted twice                                          | Nothing. The first one counted                                                             |
+| `Select at least one size.`                                                                             | Creating one item for each size with no size chosen                            | Choose the sizes                                                                           |
+| `Row 4: Quantity cannot be negative: '-3'` / `Purchase price cannot be negative: …` (CSV import)        | That row was skipped. The rest of the file imported                            | Correct the value and import that row again                                                |
+| `Row 4: Category '…' not found — item imported without category` (CSV import)                           | The item was imported                                                          | Set its category on the item                                                               |
+| **No item found for this NFC tag**                                                                      | The tag is not linked to an active item, or its item is marked lost or retired | Link it again, or **Mark found** (see [Inventory NFC Tags](../wiki/Inventory-NFC-Tags.md)) |
+| `This does not look like one of this department’s equipment tags.`                                      | The code on the tag is not one The Logbook wrote                               | Write the tag again from the item's page                                                   |
+| `No storage area has the barcode SA-….`                                                                 | The shelf label matches no storage area                                        | Check the label, or reprint it from **Storage Areas → Print labels**                       |
 
-**Message**: Pydantic validation error for list exceeding 500 items
-
-**Quality**: ⚠️ **NEEDS IMPROVEMENT** - Pydantic default message
-
-**Current Behavior**:
-
-- Location: `backend/app/schemas/training.py:555`
-- Triggered when: More than 500 external_import_ids submitted
-
-**Troubleshooting**: Split imports into batches of 500 or fewer records.
-
----
-
-## Documents Module Errors
-
-### Document Operations
-
-#### 75. Unable to Load Documents
-
-**Message**: `"Unable to load documents. Please check your connection and try again."`
-
-**Quality**: ✅ **GOOD** - Standard error pattern with action
-
-**Current Behavior**:
-
-- Location: `frontend/src/pages/DocumentsPage.tsx`
-- Triggered when: GET `/api/v1/documents/` or `/api/v1/documents/summary` fails
-
-**Troubleshooting**: Check network connection, verify backend is running, ensure `documents` table exists.
+Live updates stop, with nothing on the screen, when Inventory is switched off or
+the member loses the permission to manage it (WebSocket close code 4003). Reload
+the page once that is put right.
 
 ---
 
-#### 76. Unable to Upload Document
+## Reports
 
-**Message**: `"Unable to upload the document. Please check your input and try again."`
-
-**Quality**: ✅ **GOOD** - Clear action guidance
-
-**Current Behavior**:
-
-- Location: `frontend/src/pages/DocumentsPage.tsx`
-- Triggered when: POST `/api/v1/documents/` with FormData fails
-
-**Troubleshooting**: Check file size limits, verify required fields (name), ensure folder exists.
+| Message                                                    | What it means                 | What to do                                                                                                                                                                                                                             |
+| ---------------------------------------------------------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Failed to generate report`, or the reason the server gave | The report could not be built | Most reports need the permission of the module they read as well as `reports.view`: the roster needs `members.view`, the training reports `training.manage`. See [Available Report Types](./TROUBLESHOOTING.md#available-report-types) |
 
 ---
 
-#### 77. Unable to Create Folder
-
-**Message**: `"Unable to create the folder. Please check your input and try again."`
-
-**Quality**: ✅ **GOOD**
-
-**Current Behavior**:
-
-- Location: `frontend/src/pages/DocumentsPage.tsx`
-- Triggered when: POST `/api/v1/documents/folders/` fails
-
-**Troubleshooting**: Check for duplicate folder name, verify parent folder exists, check `documents.manage` permission.
-
----
-
-#### 78. Unable to Delete Document
-
-**Message**: `"Unable to delete the document. Please try again."`
-
-**Quality**: ✅ **GOOD**
-
-**Current Behavior**:
-
-- Location: `frontend/src/pages/DocumentsPage.tsx`
-- Triggered when: DELETE `/api/v1/documents/{id}` fails
-
----
-
-#### 79. Document Not Found
-
-**Message**: `"Document not found"`
-
-**Quality**: ✅ **GOOD**
-
-**Current Behavior**:
-
-- Location: `backend/app/api/v1/endpoints/documents.py`
-- Triggered when: Requested document ID does not exist
-
----
-
-## Meetings Module Errors
-
-### Meeting Operations
-
-#### 80. Unable to Load Meetings
-
-**Message**: `"Unable to load meetings. Please check your connection and try again."`
-
-**Quality**: ✅ **GOOD**
-
-**Current Behavior**:
-
-- Location: `frontend/src/pages/MinutesPage.tsx`
-- Triggered when: GET `/api/v1/meetings/` fails
-
----
-
-#### 81. Unable to Create Meeting
-
-**Message**: `"Unable to create the meeting. Please check your input and try again."`
-
-**Quality**: ✅ **GOOD**
-
-**Current Behavior**:
-
-- Location: `frontend/src/pages/MinutesPage.tsx`
-- Triggered when: POST `/api/v1/meetings/` fails
-
-**Troubleshooting**: Verify required fields (title, meeting_type, meeting_date). Valid types: regular, special, emergency, committee, board.
-
----
-
-#### 82. Unable to Delete Meeting
-
-**Message**: `"Unable to delete the meeting. Please try again."`
-
-**Quality**: ✅ **GOOD**
-
-**Current Behavior**:
-
-- Location: `frontend/src/pages/MinutesPage.tsx`
-- Triggered when: DELETE `/api/v1/meetings/{id}` fails
-
----
-
-#### 83. Meeting Not Found
-
-**Message**: `"Meeting not found"`
-
-**Quality**: ✅ **GOOD**
-
-**Current Behavior**:
-
-- Location: `backend/app/api/v1/endpoints/meetings.py`
-- Triggered when: Requested meeting ID does not exist
-
----
-
-#### 84. Failed to Add Attendee
-
-**Message**: `"Failed to add attendee"`
-
-**Quality**: ⚠️ **NEEDS IMPROVEMENT** - No guidance on cause
-
-**Current Behavior**:
-
-- Location: `backend/app/api/v1/endpoints/meetings.py`
-- Triggered when: POST `/api/v1/meetings/{id}/attendees` fails
-
-**Troubleshooting**: Verify the user_id exists and hasn't already been added as attendee.
-
----
-
-## Scheduling Module Errors
-
-### Shift Operations
-
-#### 85. Unable to Load Shifts
-
-**Message**: `"Unable to load shifts. Please check your connection and try again."`
-
-**Quality**: ✅ **GOOD**
-
-**Current Behavior**:
-
-- Location: `frontend/src/pages/SchedulingPage.tsx`
-- Triggered when: GET `/api/v1/scheduling/week-calendar` or `/api/v1/scheduling/summary` fails
-
----
-
-#### 86. Unable to Create Shift
-
-**Message**: `"Unable to create the shift. Please check your input and try again."`
-
-**Quality**: ✅ **GOOD**
-
-**Current Behavior**:
-
-- Location: `frontend/src/pages/SchedulingPage.tsx`
-- Triggered when: POST `/api/v1/scheduling/shifts/` fails
-
-**Troubleshooting**: Verify required fields (title, shift_date, start_time, end_time). Ensure end_time is after start_time.
-
----
-
-#### 87. Shift Not Found
-
-**Message**: `"Shift not found"`
-
-**Quality**: ✅ **GOOD**
-
-**Current Behavior**:
-
-- Location: `backend/app/api/v1/endpoints/scheduling.py`
-- Triggered when: Requested shift ID does not exist
-
----
-
-## Reports Module Errors
-
-### Report Generation
-
-#### 88. Unable to Generate Report
-
-**Message**: the server's reason when it gives one, otherwise `"Failed to generate report"`
-
-**Quality**: ✅ **GOOD**
-
-**Current Behavior**:
-
-- Location: `frontend/src/modules/reports/store/reportsStore.ts` (`generateReport`), shown in a dismissible banner on `/reports`
-- Triggered when: POST `/api/v1/reports/generate` fails
-
-**Troubleshooting**: Check network connection, verify `reports.view` permission (most reports also need the permission of the module whose people they list — `members.view` for the roster, `training.manage` for the training reports, and so on), ensure data exists for the report type.
-
----
-
-#### 89. Invalid Report Type
-
-**Message**: `"Unknown report type: <type>"` (HTTP 400)
-
-**Quality**: ⚠️ **NEEDS IMPROVEMENT** - Should list valid types
-
-**Current Behavior**:
-
-- Location: `backend/app/services/reports_service.py` (`generate_report`), raised by `backend/app/api/v1/endpoints/reports.py`
-- Triggered when: report_type not in supported list. The Reports page only sends supported types, so this comes from a direct API call
-
-**Valid Types**: `member_roster`, `training_summary`, `event_attendance`, `training_progress`, `annual_training`, `department_overview`, `admin_hours`, `certification_expiration`, `apparatus_status`, `inventory_status`, `compliance_status`, `call_volume`, `pipeline_overview` — see [TROUBLESHOOTING.md → Available Report Types](./TROUBLESHOOTING.md#available-report-types)
-
----
-
-## Notifications Module Errors
-
-### Notification Rule Operations
-
-#### 90. Unable to Load Notification Rules
-
-**Message**: `"Unable to load notification rules. Please check your connection and try again."`
-
-**Quality**: ✅ **GOOD**
-
-**Current Behavior**:
-
-- Location: `frontend/src/pages/NotificationsPage.tsx`
-- Triggered when: GET `/api/v1/notifications/rules/` fails
-
----
-
-#### 91. Unable to Create Notification Rule
-
-**Message**: `"Unable to create the notification rule. Please check your input and try again."`
-
-**Quality**: ✅ **GOOD**
-
-**Current Behavior**:
-
-- Location: `frontend/src/pages/NotificationsPage.tsx`
-- Triggered when: POST `/api/v1/notifications/rules/` fails
-
-**Troubleshooting**: Verify required fields (name, trigger_type, category). See valid values in TROUBLESHOOTING.md.
-
----
-
-#### 92. Unable to Toggle Rule
-
-**Message**: `"Unable to toggle the notification rule. Please try again."`
-
-**Quality**: ✅ **GOOD**
-
-**Current Behavior**:
-
-- Location: `frontend/src/pages/NotificationsPage.tsx`
-- Triggered when: POST `/api/v1/notifications/rules/{id}/toggle` fails
-
----
-
-#### 93. Notification Rule Not Found
-
-**Message**: `"Notification rule not found"`
-
-**Quality**: ✅ **GOOD**
-
-**Current Behavior**:
-
-- Location: `backend/app/api/v1/endpoints/notifications.py`
-- Triggered when: Requested rule ID does not exist
-
----
-
-#### 94. Unable to Delete Notification Rule
-
-**Message**: `"Unable to delete the notification rule. Please try again."`
-
-**Quality**: ✅ **GOOD**
-
-**Current Behavior**:
-
-- Location: `frontend/src/pages/NotificationsPage.tsx`
-- Triggered when: DELETE `/api/v1/notifications/rules/{id}` fails
-
----
-
-## Quick Reference
-
-**Most Common Errors**:
-
-1. Logo upload size exceeded → Resize image
-2. SMTP authentication failed → Check username/password, use app password
-3. Password too weak → Add uppercase, numbers, special chars
-4. Email already registered → Use different email or reset password
-5. Session expired → Restart onboarding
-6. Unable to load [module] → Check connection, verify migration applied
-7. Unable to create [item] → Check required fields and permissions
-
-**For Administrators**:
-
-- CORS errors → Update ALLOWED_ORIGINS in .env
-- Database errors → Check logs, verify migrations
-- OAuth setup → Follow provider documentation links
-- Network timeouts → Check server load and database
-- Missing module tables → Run `alembic upgrade head` to apply latest migrations
-- Permission errors → Verify user role has the required module permission (e.g., `documents.manage`)
-
-**For Developers**:
-
-- Error message location → Search this document by error text
-- Adding new errors → Follow Error Message Standards section
-- Testing errors → Verify both frontend and backend validation
-- Documentation → Update this file when adding/changing errors
-
----
-
-## Inventory Module Errors
-
-**Status**: ✅ GOOD - Clear, specific messages added in Feb 2026 overhaul
-
-| Error                                                                                            | Quality | Troubleshooting                                                                                                                                                                                                                                                                                                                                        |
-| ------------------------------------------------------------------------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| "Item not found"                                                                                 | ✅      | Item ID does not exist or does not belong to your organization. Verify the item ID.                                                                                                                                                                                                                                                                    |
-| "Item is already assigned to another user"                                                       | ✅      | Unassign or return the item from the current holder before reassigning.                                                                                                                                                                                                                                                                                |
-| "Item is not assigned to the expected user"                                                      | ✅      | A concurrent operation changed the item's assignee. Refresh and retry.                                                                                                                                                                                                                                                                                 |
-| "Invalid assignment type"                                                                        | ✅      | Must be one of: `permanent`, `temporary`, `checkout`. Check the enum values.                                                                                                                                                                                                                                                                           |
-| "Invalid condition"                                                                              | ✅      | Condition must be: `excellent`, `good`, `fair`, `poor`, `damaged`. Previously fell back silently; now rejects invalid values.                                                                                                                                                                                                                          |
-| "Pool items must have a quantity of at least 1"                                                  | ✅      | When creating a pool-type item, set `quantity >= 1`.                                                                                                                                                                                                                                                                                                   |
-| "Insufficient quantity available"                                                                | ✅      | Cannot issue more units than are currently on hand. Check available pool quantity.                                                                                                                                                                                                                                                                     |
-| "Clearance line item not found"                                                                  | ✅      | The line item ID does not belong to the specified clearance. Verify you're resolving items within the correct clearance record.                                                                                                                                                                                                                        |
-| "Duplicate entry for key 'uq_item_org_barcode'"                                                  | ✅      | Another item in the same organization has this barcode. Change the barcode or update the existing item.                                                                                                                                                                                                                                                |
-| "Duplicate entry for key 'uq_item_org_asset_tag'"                                                | ✅      | Another item in the same organization has this asset tag. Change the tag or update the existing item.                                                                                                                                                                                                                                                  |
-| "Item not found" (scan modal)                                                                    | ✅      | The scanned barcode/QR code doesn't match any item. Verify the code is correct.                                                                                                                                                                                                                                                                        |
-| "Network error - please check your connection" (scan modal)                                      | ✅      | A network error occurred during the scan lookup. Check connectivity and retry.                                                                                                                                                                                                                                                                         |
-| "Item is not currently checked out"                                                              | ✅      | Cannot return an item that has no active checkout. Check the item's current status.                                                                                                                                                                                                                                                                    |
-| "No items selected for label generation"                                                         | ✅      | Select at least one item before generating labels.                                                                                                                                                                                                                                                                                                     |
-| "Row N: Quantity cannot be negative: '-3'" / "Purchase price cannot be negative: …" (CSV import) | ✅      | Since 2026-09-29 the row is skipped and the rest of the file imports. Correct the value and import that row again. Rows stored with a negative value before then break the item list — see TROUBLESHOOTING.md → Inventory CSV Import Issues.                                                                                                           |
-| "Row N: Category '…' not found — item imported without category" (CSV import warning)            | ✅      | The item was imported; set its category on the item, or create the category and re-import.                                                                                                                                                                                                                                                             |
-| "No item found for this NFC tag" (`/inventory/tag/:code`)                                        | ✅      | Heading over the reason the server gave (or "Could not look up this tag."). Usually the tag is not linked to an active item, is marked lost, or is on a retired item: link it again, or **Mark found** a tag marked lost (see `wiki/Inventory-NFC-Tags.md`). A malformed code reads "This does not look like one of this department's equipment tags." |
-| "No storage area has the barcode SA-…" (Storage Areas → Scan shelf label)                        | ✅      | The code matches none of the areas loaded on the screen. Check the label, or reprint it from Storage Areas → Print labels.                                                                                                                                                                                                                             |
-| WebSocket closed with code 4003 "Inventory module is not enabled"                                | ✅      | Live updates are off because Inventory is switched off. Turn the module on, then reload the page — the browser does not retry a 4003.                                                                                                                                                                                                                  |
+## Writing an Error Message
+
+For anyone changing the application:
+
+- Say what failed, why, and what to do next, in that order.
+- Give the limit and the value: `Insufficient stock: 2 available, 5 requested`.
+- List every problem at once, not only the first.
+- Do not show an exception, a file path, SQL or a status code. Pass server errors
+  through `safe_error_detail()`.
+- Do not send the reader to a log they cannot open, and do not blame the
+  connection unless the request got no answer.
+- Use `getLoadFailureMessage`, `getActionFailureMessage` and `getErrorMessage`
+  from `frontend/src/utils/errorHandling.ts` rather than writing the sentence
+  again.
+- Give a condition that IT is asked about often its own code
+  ([ERROR_CODES.md](./ERROR_CODES.md#for-developers)).
+- Update this page when a message listed here changes.
+
+## Related Documentation
+
+- [ERROR_CODES.md](./ERROR_CODES.md): what each `LB-` code means
+- [TROUBLESHOOTING.md](./TROUBLESHOOTING.md): problems by symptom
+- [ERROR_MESSAGES_LOGO_UPLOAD.md](./ERROR_MESSAGES_LOGO_UPLOAD.md): logo messages in detail
+- [EMAIL_DELIVERABILITY.md](./EMAIL_DELIVERABILITY.md): mail that sends but does not arrive

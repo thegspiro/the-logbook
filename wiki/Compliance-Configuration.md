@@ -20,17 +20,13 @@ settings screen behind them.
 `/training/compliance-config` — the **Configure** button on the Compliance
 Officer dashboard opens it. The Training module must be enabled.
 
-| To                                                        | You need                                                         |
-| --------------------------------------------------------- | ---------------------------------------------------------------- |
-| Open the screen and read the settings                     | `compliance.manage`, or `settings.manage` plus `training.manage` |
-| Save thresholds, notifications, profiles and the schedule | `compliance.manage` or `settings.manage`                         |
-| Generate a report on demand, open a stored report         | `training.manage`                                                |
-| List stored reports                                       | `training.manage` or `reports.view`                              |
-| Delete a stored report                                    | `settings.manage` or `reports.manage`                            |
-
-`compliance.manage` is deliberately enough on its own: compliance officers and
+`compliance.manage` opens the screen and does everything on it: reading and
+saving the settings and profiles, and generating, listing, opening, emailing
+and deleting reports _(2026-12-22; before, each needed a different
+permission)_. It is deliberately enough on its own: compliance officers and
 elected officers own the member-requirement rules but rarely hold
-`settings.manage`.
+`settings.manage`. Previewing a monthly email that names members also needs
+`training.manage`.
 
 The screen has four tabs, each addressable with `?tab=`:
 
@@ -59,6 +55,7 @@ saved** — the Profiles tab says so.
 | Compliant         | 100        | 0–100    | At or above this percentage of graded requirements: **compliant**           |
 | At-Risk           | 75         | 0–100    | At or above this, below Compliant: **at risk**; below it: **non-compliant** |
 | Evaluation Period | Counted    | on / off | Whether the in-progress month counts — see below                            |
+| Months on leave   | Full month | 3 rules  | How a month partly on leave reduces an hours, shift or call target          |
 
 **At-Risk may not be higher than Compliant.** The save is refused with the
 server's reason — "at_risk_threshold must be less than or equal to
@@ -354,12 +351,15 @@ simply be generated again.
 Set on the **Auto Reports** tab and run by the daily `compliance_auto_reports`
 task, using the department's date rather than UTC.
 
-| Frequency | What is generated                                                                                                                                                                       |
-| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Disabled  | Nothing (the default)                                                                                                                                                                   |
-| Monthly   | The **previous month's** report, every month on the chosen day                                                                                                                          |
-| Quarterly | The previous month's report, on the chosen day of January, April, July and October only. It covers that one month, not the quarter, though the screen says "each quarter" (CS8-5, open) |
-| Yearly    | The **previous year's** annual report, on the chosen day of January                                                                                                                     |
+| Frequency | What is generated                                                                                                                                              |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Disabled  | Nothing (the default)                                                                                                                                          |
+| Monthly   | The **previous month's** report, every month on the chosen day                                                                                                 |
+| Quarterly | The **previous quarter's** report, on the chosen day of January, April, July and October (CS8-5, 2026-12-22; before, it covered only the quarter's last month) |
+| Yearly    | The **previous year's** annual report, on the chosen day of January                                                                                            |
+
+A report that could not be made on its day is tried again daily until the end of
+that month (CS6-8, 2026-12-22).
 
 **Day of Month to Generate** is 1–28. **Email Recipients** is a
 comma-separated list.
@@ -378,10 +378,9 @@ The send icon on a stored report (**Email report**) opens **Email Report**:
 comma-separated **Recipients**, then **Send**. Since 2026-12-01 **Send** is
 disabled while the email goes, so a double tap sends once.
 
-> **Check it yourself (CS7-10, open).** The re-send also goes to every
-> address in the **Auto Reports** tab's **Email Recipients**. The success
-> message counts only the addresses typed, and the report's emailed-to list is
-> replaced by them.
+The re-send goes only to the addresses typed _(2026-12-22)_, and the report's
+emailed-to list is replaced by them. Before, it also went to every address in
+the **Auto Reports** tab's **Email Recipients**.
 
 ---
 

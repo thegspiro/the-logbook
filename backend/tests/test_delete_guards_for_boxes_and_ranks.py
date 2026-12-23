@@ -13,10 +13,16 @@ import uuid
 import pytest
 from sqlalchemy import select, text
 
+from app.models.inventory import InventoryImpactPlan
 from app.models.operational_rank import OperationalRank
 from app.models.org_chart import OrgChartNode
 from app.models.suggestion import SuggestionBox, SuggestionBoxReviewer
-from app.models.user import Position, user_roles
+from app.models.training import (
+    RequirementFrequency,
+    RequirementType,
+    TrainingRequirement,
+)
+from app.models.user import Organization, Position, user_roles
 from app.services.operational_rank_service import OperationalRankService
 from app.services.role_service import role_service
 
@@ -202,3 +208,86 @@ class TestDeletingARankAnOrgChartSeatUses:
         assert await OperationalRankService(db_session).delete_rank(rank_id, org_id)
 
         assert not await _exists(db_session, OperationalRank, rank_id)
+
+
+class TestDeletingARankOtherRecordsName:
+    """Three more stores name a rank by code; a rename follows them, so a
+
+    delete must not leave them naming a rank that is gone."""
+
+    async def _refused(self, db, org_id, rank_id, match):
+        with pytest.raises(ValueError, match=match):
+            await OperationalRankService(db).delete_rank(rank_id, org_id)
+        assert await _exists(db, OperationalRank, rank_id)
+
+    async def test_a_training_requirement_holds_it_back(self, db_session, dept):
+        org_id, _ = dept
+        rank = await _rank(db_session, org_id, "battalion_chief", "Battalion Chief")
+        rank_id = rank.id
+        db_session.add(
+            TrainingRequirement(
+                organization_id=org_id,
+                name="Officer development",
+                requirement_type=RequirementType.HOURS,
+                frequency=RequirementFrequency.ANNUAL,
+                applies_to_all=False,
+                required_roles=["battalion_chief"],
+            )
+        )
+        await db_session.commit()
+
+        await self._refused(
+            db_session,
+            org_id,
+            rank_id,
+            "training requirement 'Officer development'",
+        )
+
+    async def test_a_saved_impact_plan_holds_it_back(self, db_session, dept):
+        org_id, _ = dept
+        rank = await _rank(db_session, org_id, "battalion_chief", "Battalion Chief")
+        rank_id = rank.id
+        db_session.add(
+            InventoryImpactPlan(
+                organization_id=org_id,
+                name="Officer coats",
+                filters={"ranks": ["battalion_chief"]},
+            )
+        )
+        await db_session.commit()
+
+        await self._refused(
+            db_session, org_id, rank_id, "inventory plan 'Officer coats'"
+        )
+
+    async def test_an_hours_board_list_holds_it_back(self, db_session, dept):
+        org_id, _ = dept
+        rank = await _rank(db_session, org_id, "battalion_chief", "Battalion Chief")
+        rank_id = rank.id
+        org = await db_session.get(Organization, org_id)
+        org.settings = {
+            **(org.settings or {}),
+            "hours_board": {
+                "lists": [
+                    {"id": "chiefs", "name": "Chiefs", "ranks": ["battalion_chief"]}
+                ]
+            },
+        }
+        await db_session.commit()
+
+        await self._refused(db_session, org_id, rank_id, "hours board list 'Chiefs'")
+
+    async def test_records_naming_other_ranks_do_not(self, db_session, dept):
+        org_id, _ = dept
+        rank = await _rank(db_session, org_id, "battalion_chief", "Battalion Chief")
+        rank_id = rank.id
+        db_session.add(
+            InventoryImpactPlan(
+                organization_id=org_id,
+                name="Officer coats",
+                filters={"ranks": ["captain"]},
+            )
+        )
+        await db_session.commit()
+
+        assert await OperationalRankService(db_session).delete_rank(rank_id, org_id)

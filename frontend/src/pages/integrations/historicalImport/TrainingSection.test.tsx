@@ -190,6 +190,20 @@ describe('TrainingSection', () => {
     expect(await screen.findByText(/Imported 29,610 training records/)).toBeInTheDocument();
   });
 
+  it('says which rows were left for another officer', async () => {
+    mockPreview.mockResolvedValue(preview({ result: { records_created: 12, own_records_skipped: 3 } }));
+    await openSection();
+
+    expect(screen.getByText(/3 of the rows are yours\. Another officer has to import those\./)).toBeInTheDocument();
+  });
+
+  it('says nothing about own rows when there are none', async () => {
+    mockPreview.mockResolvedValue(preview({ result: { records_created: 12, own_records_skipped: 0 } }));
+    await openSection();
+
+    expect(screen.queryByText(/are yours/)).not.toBeInTheDocument();
+  });
+
   it('offers the undo as soon as the records are imported', async () => {
     mockPreview.mockResolvedValue(
       preview({

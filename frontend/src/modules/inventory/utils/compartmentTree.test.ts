@@ -167,13 +167,23 @@ describe('flattenCompartmentTree', () => {
     expect(pouch?.isSealed).toBe(true);
   });
 
-  it('does not infinite-loop on a parent cycle', () => {
+  it('keeps every item when locations are each other’s parent, and does not hang', () => {
     const { compartments } = flattenCompartmentTree([
-      comp({ id: 'a', name: 'A', parentCompartmentId: 'b', items: [] }),
-      comp({ id: 'b', name: 'B', parentCompartmentId: 'a', items: [] }),
+      comp({ id: 'a', name: 'A', parentCompartmentId: 'b', items: [item('i1', 'Radio')] }),
+      comp({ id: 'b', name: 'B', parentCompartmentId: 'a', items: [item('i2', 'Hose')] }),
     ]);
-    // A cycle leaves nothing at the top level; the guard prevents a hang.
-    expect(compartments).toEqual([]);
+    expect(compartments.map((c) => c.name)).toEqual(['A']);
+    expect(compartments[0]?.items.map((i) => i.id)).toEqual(['i1', 'subheader-b', 'i2']);
+  });
+
+  it('gives a location whose parent is missing a card of its own, with what is inside it', () => {
+    const { compartments } = flattenCompartmentTree([
+      comp({ id: 'cab', name: 'Cab', items: [item('i1', 'Radio')] }),
+      comp({ id: 'bag', name: 'Bag', parentCompartmentId: 'gone', items: [item('i2', 'Mask')] }),
+      comp({ id: 'pouch', name: 'Pouch', parentCompartmentId: 'bag', items: [item('i3', 'Airway')] }),
+    ]);
+    expect(compartments.map((c) => c.name)).toEqual(['Cab', 'Bag']);
+    expect(compartments[1]?.items.map((i) => i.id)).toEqual(['i2', 'subheader-pouch', 'i3']);
   });
 });
 

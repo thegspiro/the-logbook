@@ -52,6 +52,23 @@ describe('MyActionItemsPanel', () => {
     expect(screen.getByText(/due Nov 1, 2026 · Pending/)).toBeInTheDocument();
   });
 
+  it('does not name minutes the member may not read', async () => {
+    mockMine.mockResolvedValue([{ ...pending, minutes_status: 'draft', minutes_title: null, meeting_date: null }]);
+    renderWithRouter(<MyActionItemsPanel />);
+
+    expect(await screen.findByText(/From minutes you cannot open/)).toBeInTheDocument();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  });
+
+  // Members cannot open minutes that are not approved, so no link to them.
+  it('names draft minutes an item was carried into, without a link', async () => {
+    mockMine.mockResolvedValue([{ ...pending, minutes_status: 'draft' }]);
+    renderWithRouter(<MyActionItemsPanel />);
+
+    expect(await screen.findByText(/Carried to October business meeting/)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'October business meeting' })).not.toBeInTheDocument();
+  });
+
   it('renders nothing for a member with no items', async () => {
     mockMine.mockResolvedValue([]);
     const { container } = renderWithRouter(<MyActionItemsPanel />);

@@ -14,12 +14,14 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.api.dependencies import (
     _collect_user_permissions,
     get_current_user,
     require_permission,
     require_stepup,
+    within_grant_ceiling,
 )
 from app.core.audit import log_audit_event
 from app.core.database import get_db
@@ -68,7 +70,7 @@ async def _enforce_permission_grant_ceiling(
     Wildcards are honored via ``permission_matches``: a caller with ``settings.*``
     may grant ``settings.edit``, and only a ``*`` holder may put ``*`` on a role.
 
-    A blocked attempt is reported to security monitoring (a CRITICAL alert).
+    A blocked attempt is audited, and repeated ones raise a CRITICAL alert.
     """
     if not permissions:
         return
@@ -92,6 +94,8 @@ async def _enforce_role_edit_ceiling(
     existing_permissions: list[str] | None,
     db: AsyncSession,
     ip_address: str | None,
+    *,
+    verb: str = "edit",
 ) -> None:
     """Prevent a lower-privileged caller from editing a MORE-privileged role.
 
@@ -99,8 +103,8 @@ async def _enforce_role_edit_ceiling(
     early-returns on an empty list — so a caller who cannot grant ``*`` could
     still set the ``*`` "System Owner" role's permissions to ``[]`` (the
     early-return bypass), or downgrade it to their own subset, gutting the
-    tenant's wildcard admin (availability/sabotage). Editing a role's
-    permissions therefore also requires the caller's own ceiling to already
+    tenant's wildcard admin (availability/sabotage). Editing or
+    deleting a role therefore also requires the caller's own ceiling to already
     cover the role's CURRENT permissions — i.e. you cannot edit a role more
     privileged than you could have created. (The separate last-admin guard
     ensures *some* admin survives; this stops the downgrade/sabotage of a
@@ -114,13 +118,13 @@ async def _enforce_role_edit_ceiling(
             await report_privilege_escalation_attempt(
                 db,
                 str(current_user.id),
-                f"edit-role-permission:{perm}",
+                f"{verb}-role-permission:{perm}",
                 ip_address,
             )
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail=(
-                    "You cannot edit a role that holds permissions beyond your "
+                    f"You cannot {verb} a role that holds permissions beyond your "
                     f"own (offending permission: {perm})."
                 ),
             )
@@ -194,6 +198,9 @@ async def list_roles(
     Get all roles for the organization
 
     Returns all roles including system roles and custom roles with user counts.
+    ``can_assign`` is whether the caller may give each one to a member: assigning
+    a role that grants more than the caller holds is refused, and reported as an
+    escalation attempt, so a picker leaves those out.
 
     **Authentication required**
 
@@ -204,6 +211,9 @@ async def list_roles(
         organization_id=str(current_user.organization_id),
         include_user_count=include_user_count,
     )
+    held = _collect_user_permissions(current_user)
+    for role in roles:
+        role["can_assign"] = within_grant_ceiling(role["permissions"], held)
 
     return roles
 
@@ -319,18 +329,15 @@ async def update_role(
     **Permissions required:** positions.edit, positions.manage_permissions,
     positions.update, roles.edit, or roles.update
     """
-    existing_role = None
-    if role_update.name is not None or role_update.permissions is not None:
-        existing_role = ensure_found(
-            await role_service.get_role(
-                db, str(role_id), str(current_user.organization_id)
-            ),
-            "Role",
-        )
+    existing_role = ensure_found(
+        await role_service.get_role(
+            db, str(role_id), str(current_user.organization_id)
+        ),
+        "Role",
+    )
 
     if (
         role_update.name is not None
-        and existing_role is not None
         and existing_role.is_system
         and existing_role.slug != "member"
     ):
@@ -346,14 +353,12 @@ async def update_role(
     )
 
     # ORU-7: and you cannot EDIT a role whose current permissions already exceed
-    # your ceiling (only when actually changing the permission set) — otherwise
-    # the empty-list early-return above lets a non-`*` caller wipe/downgrade the
-    # `*` System Owner role.
-    if role_update.permissions is not None:
-        assert existing_role is not None
-        await _enforce_role_edit_ceiling(
-            current_user, existing_role.permissions, db, get_client_ip(request)
-        )
+    # your ceiling — otherwise the empty-list early-return above lets a non-`*`
+    # caller wipe/downgrade the `*` System Owner role. Renaming or re-kinding
+    # one counts as an edit (ORU2-34).
+    await _enforce_role_edit_ceiling(
+        current_user, existing_role.permissions, db, get_client_ip(request)
+    )
 
     async with handle_service_errors("Failed to update role"), _duplicate_name_409():
         role = await role_service.update_role(
@@ -408,6 +413,15 @@ async def delete_role(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Cannot delete system positions",
         )
+    # Deleting takes the role from every holder, so it needs the ceiling that
+    # granting it does (ORU2-34).
+    await _enforce_role_edit_ceiling(
+        current_user,
+        position.permissions,
+        db,
+        get_client_ip(request),
+        verb="delete",
+    )
 
     try:
         await role_service.delete_role(
@@ -576,7 +590,7 @@ async def get_user_permissions(
     ),
 ):
     """
-    Get all permissions for a specific user based on their roles
+    Get all permissions for a specific user, from their roles and their rank
 
     **Authentication required**
 
@@ -584,14 +598,17 @@ async def get_user_permissions(
     """
     # Verify user exists in same organization
     result = await db.execute(
-        select(User).where(
+        select(User)
+        .where(
             User.id == str(user_id),
             User.organization_id == current_user.organization_id,
         )
+        .options(selectinload(User.positions))
     )
-    ensure_found(result.scalar_one_or_none(), "User")
+    user = ensure_found(result.scalar_one_or_none(), "User")
 
-    permissions = await role_service.get_user_permissions(db=db, user_id=str(user_id))
+    # What the permission checks enforce, the rank's own grants included.
+    permissions = _collect_user_permissions(user)
     roles = await role_service.get_user_roles(db=db, user_id=str(user_id))
 
     return UserPermissionsResponse(
@@ -627,14 +644,12 @@ async def get_my_permissions(
     current_user: User = Depends(get_current_user),
 ):
     """
-    Get all permissions for the current user based on their roles
+    Get all permissions for the current user, from their roles and their rank
 
     No special permissions required - users can always view their own permissions.
     **Authentication required**
     """
-    permissions = await role_service.get_user_permissions(
-        db=db, user_id=str(current_user.id)
-    )
+    permissions = _collect_user_permissions(current_user)
     roles = await role_service.get_user_roles(db=db, user_id=str(current_user.id))
 
     return UserPermissionsResponse(
@@ -660,10 +675,7 @@ async def check_admin_access(
     Returns True if the user has one of the admin roles or admin-related permissions.
     **Authentication required**
     """
-    # Get user's permissions
-    permissions = await role_service.get_user_permissions(
-        db=db, user_id=str(current_user.id)
-    )
+    permissions = _collect_user_permissions(current_user)
     roles = await role_service.get_user_roles(db=db, user_id=str(current_user.id))
 
     # Check for admin access - either through admin roles or specific permissions

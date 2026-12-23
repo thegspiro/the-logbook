@@ -9,7 +9,6 @@ from typing import Any, Dict, List, Optional
 from uuid import UUID
 
 from sqlalchemy import func, select, update
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.attributes import flag_modified
 
@@ -24,6 +23,11 @@ from app.models.user import Organization, User, UserStatus
 from app.schemas.hours_board import SETTINGS_KEY as HOURS_BOARD_KEY
 from app.schemas.operational_rank import RankCreate, RankUpdate
 from app.utils.member_names import format_display_name
+from app.utils.org_locks import (
+    FIRST_USE_DEFAULTS,
+    lock_organization_row,
+    lock_organization_scope,
+)
 
 # Statuses considered non-active for rank validation purposes.
 # Members with these statuses are no longer interacting with the platform,
@@ -133,6 +137,19 @@ def rank_not_configured_message(rank: str) -> str:
     )
 
 
+def rank_retired_message(rank: str) -> str:
+    """The refusal for giving a member a rank the department has retired.
+
+    Separate from "not configured": that one tells the officer to add the
+    rank, which the duplicate-code check would then refuse.
+    """
+    return (
+        f"The rank '{rank}' is retired, so it cannot be given to a member. "
+        "Bring it back under Members Administration → Settings → Operational "
+        "Ranks first, or pick another one."
+    )
+
+
 # Which ranks an agency of each type is seeded, and what it calls them, are one
 # decision shared with the position registry — ``app/core/permissions`` owns it
 # (``is_seeded_for`` / ``label_for``). Two copies is how ``chief`` and
@@ -207,12 +224,15 @@ class OperationalRankService:
         because the seed only ever fires into an empty table, whatever it
         writes on day one is what the department lives with.
         """
-        result = await self.db.execute(
-            select(func.count(OperationalRank.id)).where(
-                OperationalRank.organization_id == organization_id,
-            )
-        )
-        if (result.scalar() or 0) > 0:
+        if await self._has_ranks(organization_id):
+            return []
+        # A brand-new org's very first load can race: two requests both find
+        # no ranks. Look again once this request alone may seed them. Letting
+        # both insert in a savepoint and catching the duplicate is not enough:
+        # MySQL answers some of these races with a deadlock, which rolls back
+        # the whole transaction, savepoint included, and the request fails.
+        await lock_organization_scope(self.db, organization_id, FIRST_USE_DEFAULTS)
+        if await self._has_ranks(organization_id, lock=True):
             return []
 
         ranks = []
@@ -229,33 +249,22 @@ class OperationalRankService:
             )
             ranks.append(rank)
 
-        try:
-            # A brand-new org's very first load can race: two concurrent
-            # requests both see count == 0 and both attempt to seed. The
-            # `(organization_id, rank_code)` unique constraint stops the
-            # second insert from duplicating rows, but a plain session
-            # rollback() here would expire every object in the request's
-            # identity map — including `current_user`, loaded earlier by
-            # get_current_user on this same request-scoped session — and the
-            # endpoint's next synchronous access to current_user.organization_id
-            # would then need an implicit refresh outside the async greenlet
-            # context, raising MissingGreenlet (the same class of bug as the
-            # reopen-attendance 500, see CHANGELOG 2026-08-25). A SAVEPOINT
-            # (begin_nested) rollback only expires objects modified within it,
-            # leaving current_user untouched.
-            async with self.db.begin_nested():
-                for rank in ranks:
-                    self.db.add(rank)
-                await self.db.flush()
-        except IntegrityError:
-            # Someone else already seeded it — treat the same as
-            # skip-when-ranks-exist.
-            return []
+        for rank in ranks:
+            self.db.add(rank)
+        await self.db.flush()
 
         # Refresh server-computed timestamps to prevent MissingGreenlet
         for rank in ranks:
             await self.db.refresh(rank, attribute_names=["created_at", "updated_at"])
         return ranks
+
+    async def _has_ranks(self, organization_id: str, *, lock: bool = False) -> bool:
+        query = select(func.count(OperationalRank.id)).where(
+            OperationalRank.organization_id == organization_id
+        )
+        if lock:
+            query = query.with_for_update()
+        return bool((await self.db.execute(query)).scalar())
 
     async def _seed_set(self, organization_id: str) -> List[tuple]:
         """The rank entries to seed, chosen by the organization's agency type.
@@ -518,13 +527,7 @@ class OperationalRankService:
         # The hours board's lists filter by rank code inside the organization's
         # settings JSON. Locked and deep-copied: the whole column is written
         # back, so an unlocked read would revert another writer's keys.
-        org = (
-            await self.db.execute(
-                select(Organization)
-                .where(Organization.id == organization_id)
-                .with_for_update()
-            )
-        ).scalar_one_or_none()
+        org = await lock_organization_row(self.db, organization_id)
         moved["hours_board_lists"] = 0
         board = (org.settings or {}).get(HOURS_BOARD_KEY) if org else None
         if org is not None and isinstance(board, dict):
@@ -542,6 +545,57 @@ class OperationalRankService:
 
         await self.db.flush()
         return moved
+
+    async def _records_naming_rank(
+        self, organization_id: str, rank_code: str
+    ) -> List[str]:
+        """The JSON lists that name ``rank_code``, described for a refusal.
+
+        The same stores ``_move_rank_references`` rewrites on a rename: left
+        naming a deleted rank, a requirement grades nobody and a saved plan or
+        hours board list selects no one.
+        """
+
+        def names(codes: Any) -> bool:
+            return isinstance(codes, list) and rank_code in codes
+
+        found: List[str] = []
+        requirements = await self.db.execute(
+            select(TrainingRequirement.name, TrainingRequirement.required_roles)
+            .where(
+                TrainingRequirement.organization_id == organization_id,
+                TrainingRequirement.required_roles.isnot(None),
+            )
+            .order_by(TrainingRequirement.name)
+        )
+        found += [
+            f"training requirement '{name}'"
+            for name, codes in requirements.all()
+            if names(codes)
+        ]
+        plans = await self.db.execute(
+            select(InventoryImpactPlan.name, InventoryImpactPlan.filters)
+            .where(InventoryImpactPlan.organization_id == organization_id)
+            .order_by(InventoryImpactPlan.name)
+        )
+        found += [
+            f"inventory plan '{name}'"
+            for name, filters in plans.all()
+            if isinstance(filters, dict) and names(filters.get("ranks"))
+        ]
+        settings = (
+            await self.db.execute(
+                select(Organization.settings).where(Organization.id == organization_id)
+            )
+        ).scalar_one_or_none()
+        board = (settings or {}).get(HOURS_BOARD_KEY)
+        if isinstance(board, dict):
+            found += [
+                f"hours board list '{entry.get('name')}'"
+                for entry in board.get("lists") or []
+                if isinstance(entry, dict) and names(entry.get("ranks"))
+            ]
+        return found
 
     async def delete_rank(
         self,
@@ -565,7 +619,8 @@ class OperationalRankService:
             noun = "member" if member_count == 1 else "members"
             raise ValueError(
                 f"Cannot delete rank '{rank.display_name}' while it is assigned "
-                f"to {member_count} {noun}. Reassign those members first."
+                f"to {member_count} {noun}. Reassign those members first, or "
+                "retire the rank so nobody new is given it."
             )
 
         # A seat names its rank by code, with no foreign key, so a deleted rank
@@ -591,6 +646,17 @@ class OperationalRankService:
                     "seats use it: ",
                     [f"'{title}'" for title in seats],
                     ". Link those seats to another rank or position first.",
+                )
+            )
+
+        named_in = await self._records_naming_rank(organization_id, rank.rank_code)
+        if named_in:
+            raise ValueError(
+                list_within_detail_limit(
+                    f"Cannot delete rank '{rank.display_name}' while it is named "
+                    "in: ",
+                    named_in,
+                    ". Take the rank out of those first.",
                 )
             )
 
@@ -626,7 +692,11 @@ class OperationalRankService:
     # ------------------------------------------------------------------
 
     async def resolve_rank_code(
-        self, organization_id: str, rank_code: str
+        self,
+        organization_id: str,
+        rank_code: str,
+        *,
+        held_rank: Optional[str] = None,
     ) -> Optional[str]:
         """The canonical code for ``rank_code``, or ``None`` if it is not a rank.
 
@@ -646,6 +716,12 @@ class OperationalRankService:
         ``DEFAULT_RANKS`` adds that rung in the rank editor to assign it;
         members already holding it keep it, and keep their seats through the
         eligibility fallback, which this does not touch.
+
+        A rank the department retired is on the ladder but is not given to
+        anyone new: it raises ``ValueError``, unless ``held_rank`` (the rank
+        the member already has) is that same rank. A profile save sends every
+        field, so refusing it there would stop an officer correcting a phone
+        number for a member who holds a retired rank.
 
         **It returns the canonical spelling rather than a yes/no, and callers
         must persist what it returns.** Every downstream consumer of
@@ -676,14 +752,16 @@ class OperationalRankService:
         # both questions from one snapshot means a concurrent first seed cannot
         # fall between them.
         result = await self.db.execute(
-            select(OperationalRank.rank_code).where(
+            select(OperationalRank.rank_code, OperationalRank.is_active).where(
                 OperationalRank.organization_id == organization_id,
             )
         )
-        stored: List[str] = [row[0] for row in result.all() if row[0]]
-        for stored_code in stored:
+        stored = [(row[0], row[1]) for row in result.all() if row[0]]
+        for stored_code, is_active in stored:
             if stored_code.strip().lower() == folded:
-                return stored_code
+                if not is_active and (held_rank or "").strip().lower() != folded:
+                    raise ValueError(rank_retired_message(stored_code))
+                return str(stored_code)
         if not stored and folded in DEFAULT_RANK_CODES:
             return folded
         return None
@@ -717,6 +795,7 @@ class OperationalRankService:
         result = await self.db.execute(
             select(OperationalRank.rank_code).where(
                 OperationalRank.organization_id == organization_id,
+                OperationalRank.is_active.is_(True),
                 func.lower(OperationalRank.rank_code) == code.lower(),
             )
         )
@@ -730,7 +809,10 @@ class OperationalRankService:
         path that goes on to *store* the rank — this answers whether the value
         is acceptable, not what should be written.
         """
-        return await self.resolve_rank_code(organization_id, rank_code) is not None
+        try:
+            return await self.resolve_rank_code(organization_id, rank_code) is not None
+        except ValueError:  # retired
+            return False
 
     async def validate_ranks(
         self,

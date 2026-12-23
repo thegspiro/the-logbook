@@ -77,10 +77,38 @@ const formatBytes = (bytes: number | null): string => {
   return `${formatNumber(Math.round(bytes / (1024 * 104.8576)) / 10)} MB`;
 };
 
+// The incident's own bookkeeping, shown elsewhere on the card or not useful to
+// an officer. `current_ip` is the source IP again.
+const HIDDEN_DETAILS = new Set([
+  'incident_key',
+  'reasons',
+  'occurrences',
+  'last_seen_at',
+  'current_ip',
+  'notified_at',
+  'notice_attempts',
+  'notice_attempted_at',
+]);
+
+const DETAIL_LABEL: Record<string, string> = {
+  session_id: 'Sign-in reference',
+  sign_in_browser: 'Browser at sign-in',
+  current_browser: 'Browser at the other address',
+  // Alerts filed before 2026-12-22 carry this. It is the gap since the last
+  // request from anywhere, not since the earlier address was used.
+  time_since_last_request: 'Seconds since the previous request from any address',
+};
+
+const detailLabel = (alertType: string, key: string): string => {
+  if (alertType === 'session_hijack' && key === 'previous_ip') return 'Earlier address';
+  return DETAIL_LABEL[key] ?? key.replace(/_/g, ' ');
+};
+
 const describeDetail = (value: unknown): string => {
   if (typeof value === 'string') return value;
   if (typeof value === 'number' || typeof value === 'boolean') return String(value);
   if (value === null || value === undefined) return '—';
+  if (Array.isArray(value) && value.every((item) => typeof item === 'string')) return value.join(', ');
   return JSON.stringify(value);
 };
 
@@ -102,6 +130,7 @@ const SecurityAlertsPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [resolving, setResolving] = useState<SecurityAlert | null>(null);
+  const [resolvingGroup, setResolvingGroup] = useState(false);
 
   // Numbers each load across both tabs; only the latest may write. Changing
   // Show or the tab starts a load while the last is in flight, and a slower
@@ -173,8 +202,10 @@ const SecurityAlertsPage: React.FC = () => {
     if (!target) return;
     setBusyId(target.id);
     try {
-      await securityAlertsService.resolveAlert(target.id, note);
-      toast.success('Alert resolved');
+      const result = await securityAlertsService.resolveAlert(target.id, note, resolvingGroup);
+      toast.success(
+        result.resolved_count > 1 ? `${formatNumber(result.resolved_count)} alerts resolved` : 'Alert resolved'
+      );
       setResolving(null);
     } catch (err) {
       toast.error(getErrorMessage(err, 'Could not resolve the alert'));
@@ -306,7 +337,9 @@ const SecurityAlertsPage: React.FC = () => {
             )}
             <ul className="space-y-3" aria-label="Security alerts">
               {alerts.map((alert) => {
-                const details = Object.entries(alert.details ?? {});
+                const details = Object.entries(alert.details ?? {}).filter(([key]) => !HIDDEN_DETAILS.has(key));
+                const occurrences = Number(alert.details?.occurrences ?? 1);
+                const lastSeen = alert.details?.last_seen_at;
                 const busy = busyId === alert.id;
                 return (
                   <li key={alert.id} className="card p-4">
@@ -331,9 +364,20 @@ const SecurityAlertsPage: React.FC = () => {
                         <dd className="inline">{alert.timestamp ? formatDateTime(alert.timestamp, tz) : '—'}</dd>
                       </div>
                       <div>
-                        <dt className="inline font-medium">Source IP: </dt>
+                        <dt className="inline font-medium">
+                          {alert.alert_type === 'session_hijack' ? 'Address in question: ' : 'Source IP: '}
+                        </dt>
                         <dd className="inline font-mono">{alert.source_ip || '—'}</dd>
                       </div>
+                      {occurrences > 1 && (
+                        <div>
+                          <dt className="inline font-medium">Seen: </dt>
+                          <dd className="inline">
+                            {formatNumber(occurrences)} times
+                            {typeof lastSeen === 'string' ? `, last on ${formatDateTime(lastSeen, tz)}` : ''}
+                          </dd>
+                        </div>
+                      )}
                       {alert.username && (
                         <div>
                           <dt className="inline font-medium">Member: </dt>
@@ -342,8 +386,8 @@ const SecurityAlertsPage: React.FC = () => {
                       )}
                       {details.map(([key, value]) => (
                         <div key={key}>
-                          <dt className="inline font-medium">{key.replace(/_/g, ' ')}: </dt>
-                          <dd className="inline break-all">{describeDetail(value)}</dd>
+                          <dt className="inline font-medium">{detailLabel(alert.alert_type, key)}: </dt>
+                          <dd className="inline wrap-anywhere">{describeDetail(value)}</dd>
                         </div>
                       ))}
                     </dl>
@@ -380,10 +424,26 @@ const SecurityAlertsPage: React.FC = () => {
                           type="button"
                           className="btn-primary text-sm"
                           disabled={busy}
-                          onClick={() => setResolving(alert)}
+                          onClick={() => {
+                            setResolvingGroup(false);
+                            setResolving(alert);
+                          }}
                         >
                           Resolve
                         </button>
+                        {alert.related_open > 1 && (
+                          <button
+                            type="button"
+                            className="btn-secondary btn-md text-sm"
+                            disabled={busy}
+                            onClick={() => {
+                              setResolvingGroup(true);
+                              setResolving(alert);
+                            }}
+                          >
+                            Resolve all {formatNumber(alert.related_open)} from this incident
+                          </button>
+                        )}
                       </div>
                     )}
                   </li>
@@ -452,11 +512,13 @@ const SecurityAlertsPage: React.FC = () => {
         isOpen={resolving !== null}
         onClose={() => setResolving(null)}
         onSubmit={(value) => void resolve(value)}
-        title="Resolve security alert"
+        title={resolvingGroup ? 'Resolve every alert from this incident' : 'Resolve security alert'}
         message={
           resolving ? (
             <span>
-              {ALERT_TYPE_LABEL[resolving.alert_type] ?? resolving.alert_type}: {resolving.description}
+              {resolvingGroup
+                ? `This resolves ${formatNumber(resolving.related_open)} open alerts of the same type about the same member and address, with the same note.`
+                : `${ALERT_TYPE_LABEL[resolving.alert_type] ?? resolving.alert_type}: ${resolving.description}`}
             </span>
           ) : undefined
         }
@@ -465,8 +527,8 @@ const SecurityAlertsPage: React.FC = () => {
         required={false}
         multiline
         hint="Kept on the alert and in the audit log. Up to 1,000 characters."
-        confirmLabel="Resolve alert"
-        cancelLabel="Keep it open"
+        confirmLabel={resolvingGroup ? 'Resolve all' : 'Resolve alert'}
+        cancelLabel={resolvingGroup ? 'Keep them open' : 'Keep it open'}
         loading={resolving !== null && busyId === resolving.id}
       />
     </div>

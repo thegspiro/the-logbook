@@ -5,7 +5,7 @@ Pydantic schemas for email template API requests and responses.
 """
 
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Literal, Optional
+from typing import Any, Dict, List, Literal, Optional, Union
 
 from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
 
@@ -374,9 +374,24 @@ class EmailFooterLibrary(BaseModel):
         return self
 
 
+class EmailFooterLibraryUpdate(EmailFooterLibrary):
+    """A library save, naming the version of the library it was edited from."""
+
+    version: str = Field(
+        ...,
+        min_length=1,
+        max_length=64,
+        description=(
+            "The `version` the library had when it was read. The save is "
+            "refused with a 409 if the library has changed since"
+        ),
+    )
+
+
 class EmailFooterLibraryResponse(BaseModel):
     """The library plus what a template may put in a footer line."""
 
+    version: str = Field(..., description="Send this back when saving the library")
     default_key: str
     footers: List[EmailFooter]
     variables: List[TemplateVariable] = []
@@ -552,6 +567,9 @@ class RecipientReportMessage(UTCResponseBase):
     # True for an in-app category whose subject lines may name a member or
     # quote a record: recipients and positions are listed, subjects are not.
     subjects_hidden: bool = False
+    # Subject lines left out of a category that lists them: the event is
+    # restricted, or the department message was not sent to everyone.
+    withheld_subject_count: int = 0
     total: int
     member_count: int
     non_member_count: int
@@ -618,16 +636,21 @@ class RecipientReportResponse(UTCResponseBase):
 class SendTestEmailRequest(BaseModel):
     """Request schema for sending a test email"""
 
-    to_email: str = Field(
+    to_email: Union[Literal[""], EmailStr] = Field(
         "",
         description=(
-            "Recipient email address. Blank sends to the requesting user — "
+            "One recipient email address. Blank sends to the requesting user — "
             "the 'send a test to me' button has no other address to offer."
         ),
     )
     template_id: Optional[str] = Field(
         None, description="Optional template ID to use for the test"
     )
+
+    @field_validator("to_email", mode="before")
+    @classmethod
+    def _trim_address(cls, value: Any) -> Any:
+        return value.strip() if isinstance(value, str) else value
 
 
 class MemberEmailKindResponse(BaseModel):

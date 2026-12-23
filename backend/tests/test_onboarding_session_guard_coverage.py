@@ -1,8 +1,7 @@
 """
 ONB2-30-3: six of the twelve /session/* onboarding mutation endpoints never
 got the post-completion needs_onboarding() replay guard that ONB-3/ONB-9
-added to their siblings (/modules, /notifications, /complete,
-/session/roles+/positions, /session/stations, /session/apparatus,
+added to their siblings (/complete, /session/positions, /session/stations, /session/apparatus,
 /session/organization). A still-valid (or stolen) session could otherwise
 keep rewriting a completed org's onboarding-session data indefinitely.
 DB mocked; no MySQL.

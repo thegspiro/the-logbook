@@ -1,6 +1,6 @@
 # Dynamic Security Testing Guide
 
-**Updated:** 2026-08-22<br>
+**Updated:** 2026-12-23<br>
 **Audience:** authorized security testers and operators preparing a staging assessment<br>
 **Scope:** test planning for the FastAPI application and its supported integrations
 
@@ -11,6 +11,7 @@ authorized environment populated with synthetic data. Do not point destructive,
 load, webhook-replay, or email tests at production.
 
 For point-in-time source-review findings, see
+[`RED_TEAM_REVIEW_2026-08-16.md`](./RED_TEAM_REVIEW_2026-08-16.md) and
 [`RED_TEAM_REVIEW_2026-08.md`](./RED_TEAM_REVIEW_2026-08.md). For the rotating
 tenant-isolation review, see [`../module-audit/PROGRESS.md`](../module-audit/PROGRESS.md).
 
@@ -96,9 +97,11 @@ duplicate submissions, and downstream email/integration side effects.
 
 ## Files, imports, downloads, and exports
 
-Relevant storage trees include general documents, event attachments,
-prospective-member documents, training attachments, and email-template
-attachments. Other upload surfaces include user photos, storefront images, and
+Stored files sit in one tree per organization, with an area for each kind:
+documents, event attachments, training records, self-reported training,
+applicant documents, email attachments, suggestions, minutes attachments,
+evaluations, attendance waivers, and history media. Files written by older
+releases can still be in the earlier trees. Other upload surfaces include user photos, storefront images, and
 CSV imports for training, inventory, and related modules. Downloads include
 stored attachments plus CSV, PDF, ZIP, ballot, report, label, and ICS output.
 
@@ -149,7 +152,7 @@ must receive the same SSRF attention as HTTP integrations.
 
 ## Webhooks and background jobs
 
-Inbound Salesforce, PayPal, Documenso, and Cal.com deliveries are public entry
+Inbound Salesforce, PayPal, Zeffy, Documenso, and Cal.com deliveries are public entry
 points. Test missing or malformed signatures, duplicate headers, wrong
 integration IDs, cross-organization delivery, old valid signatures, unknown and
 out-of-order events, concurrent identical deliveries, and retry after a partial

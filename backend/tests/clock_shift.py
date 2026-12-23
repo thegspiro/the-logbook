@@ -26,8 +26,11 @@ What moves:
   real objects, so drivers that dispatch on the exact type are unaffected.
   A comparison by identity (``x is datetime``) cannot hold; write
   ``issubclass(x, datetime)``.
-* The database's ``NOW()``: every pooled connection checkout runs
-  ``SET timestamp`` to the moved instant, frozen for that checkout.
+* The database's ``NOW()``: every statement that can read it is preceded by
+  ``SET timestamp`` to the moved instant. Setting it stops the connection's
+  clock, so setting it once per connection gave every row of a test the same
+  ``created_at``, and anything ordered by that column came back in a random
+  order.
 
 * The same classes on the ``datetime`` module itself while each test runs, so
   an import made inside a function body sees them too.
@@ -42,6 +45,7 @@ from __future__ import annotations
 
 import datetime as _dt
 import os
+import re
 import sys
 import time as _time
 import types
@@ -162,20 +166,37 @@ def _shift_loaded_modules() -> None:
                 namespace[attr] = _shifted_time
 
 
+# Writes, whose columns may default to NOW(), and reads that name the clock.
+# Everything else skips the extra round trip.
+_READS_THE_CLOCK = re.compile(
+    r"^\s*(insert|update|replace)\b"
+    r"|\b(now|sysdate|curdate|curtime|unix_timestamp|current_\w+|localtime\w*"
+    r"|utc_\w+)\b",
+    re.IGNORECASE,
+)
+
+
+def move_the_database_clock(
+    conn, cursor, statement, parameters, context, executemany
+) -> None:
+    """A SQLAlchemy ``before_cursor_execute`` listener."""
+    # MySQL and MariaDB only: the SQLite engines some migration tests build
+    # have no settable clock.
+    if conn.dialect.name not in ("mysql", "mariadb"):
+        return
+    if not _READS_THE_CLOCK.search(statement):
+        return
+    moved = _RealDatetime.now(_dt.timezone.utc) + _OFFSET
+    clock = conn.connection.cursor()
+    clock.execute(f"SET timestamp = {moved.timestamp():.6f}")
+    clock.close()
+
+
 if _AT:
     from sqlalchemy import event
-    from sqlalchemy.pool import Pool
+    from sqlalchemy.engine import Engine
 
-    @event.listens_for(Pool, "checkout")
-    def _move_the_database_clock(dbapi_connection, record, proxy) -> None:
-        # MySQL and MariaDB only: the SQLite engines some migration tests
-        # build have no settable clock, and no NOW() default to move.
-        if "sqlite" in type(dbapi_connection).__module__:
-            return
-        cursor = dbapi_connection.cursor()
-        moved = _RealDatetime.now(_dt.timezone.utc) + _OFFSET
-        cursor.execute(f"SET timestamp = {moved.timestamp():.6f}")
-        cursor.close()
+    event.listen(Engine, "before_cursor_execute", move_the_database_clock)
 
     def pytest_report_header(config) -> str:
         moved = _RealDatetime.now(_dt.timezone.utc) + _OFFSET

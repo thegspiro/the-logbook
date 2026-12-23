@@ -125,6 +125,9 @@ class DatabaseManager:
                 self.engine = create_async_engine(
                     settings.DATABASE_URL,
                     echo=settings.DB_ECHO,
+                    # A failed statement's error text would otherwise carry its
+                    # values, and handlers log it: donor names, notes.
+                    hide_parameters=True,
                     pool_size=settings.DB_POOL_MAX,
                     max_overflow=settings.DB_POOL_MAX * 2,
                     pool_pre_ping=True,  # Verify connections before using

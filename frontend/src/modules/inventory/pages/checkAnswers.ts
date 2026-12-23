@@ -39,7 +39,7 @@ export function countAnswer(item: CheckItemSpec, next: number): Partial<CheckIte
 export function levelAnswer(item: CheckItemSpec, raw: string): Partial<CheckItemAnswer> {
   const threshold = item.minLevel ?? null;
   // An emptied box is "not read yet", not zero. Coercing it to 0 would report
-  // an empty cylinder and open a swap task for a gauge nobody has looked at.
+  // an empty cylinder and file a fault for a gauge nobody has looked at.
   const next = raw === '' ? undefined : Number(raw);
   return {
     levelReading: next,

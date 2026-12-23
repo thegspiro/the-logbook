@@ -11,6 +11,7 @@ written owes nothing; a shift still under way does.
 import uuid
 from datetime import date, datetime, timedelta, timezone
 from types import SimpleNamespace
+from unittest.mock import MagicMock, patch
 
 import pytest
 from sqlalchemy import text
@@ -128,9 +129,14 @@ class TestExpectedFromCreation:
         await _shift(db_session, org_id, engine, TODAY - timedelta(days=2))
         await _shift(db_session, org_id, engine, TODAY)
 
-        board = await EquipmentReadinessService(db_session).get_fleet_readiness(
-            org_id, today=TODAY
-        )
+        # Whether a check is due or missed turns on the shift's end, so the
+        # clock is held inside the shift.
+        clock = MagicMock(wraps=datetime)
+        clock.now.return_value = datetime(2026, 10, 11, 12, tzinfo=timezone.utc)
+        with patch("app.services.equipment_readiness_service.datetime", clock):
+            board = await EquipmentReadinessService(db_session).get_fleet_readiness(
+                org_id, today=TODAY
+            )
 
         (unit,) = board["apparatus"]
         assert unit["due_today_count"] == 1

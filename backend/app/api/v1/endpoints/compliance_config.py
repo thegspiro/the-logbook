@@ -33,24 +33,21 @@ from app.schemas.compliance_config import (
     MonthlyEmailPreviewRequest,
     MonthlyEmailPreviewResponse,
 )
-from app.schemas.event_count_requirement import (
-    EventCountProgress,
-    EventCountRequirementOption,
-    EventCountRoster,
-)
+from app.schemas.event_count_requirement import EventCountProgress
 from app.services.compliance_config_service import (
     ComplianceConfigService,
     ComplianceReportService,
 )
-from app.services.event_count_requirement_service import (
-    EventCountRequirementNotFound,
-    EventCountRequirementService,
-)
+from app.services.event_count_requirement_service import EventCountRequirementService
 from app.services.monthly_training_emails import send_preview
 from app.services.organization_service import OrganizationService
 
 router = APIRouter()
 
+# Everything the Compliance Settings page loads or does asks for
+# ``compliance.manage``, the permission its route asks for (owner decision
+# 2026-12-15, CS6-F14). They used to accept different ones, so an officer could
+# open the page and have its data or a button on it refused.
 
 # =============================================================================
 # Compliance Configuration
@@ -60,10 +57,7 @@ router = APIRouter()
 @router.get("/config")
 async def get_compliance_config(
     db: AsyncSession = Depends(get_db),
-    # compliance.manage listed explicitly: manage does not imply view in this
-    # permission model, and a custom position holding only compliance.manage
-    # passes the write gates but could not hydrate the config page without it.
-    current_user=Depends(require_permission("training.manage", "compliance.manage")),
+    current_user=Depends(require_permission("compliance.manage")),
 ):
     """Get the compliance requirements configuration for the organization."""
     async with handle_service_errors("Failed to fetch compliance config"):
@@ -120,7 +114,7 @@ async def _log_config_changes(
 async def update_compliance_config(
     data: ComplianceConfigUpdate,
     db: AsyncSession = Depends(get_db),
-    current_user=Depends(require_permission("settings.manage", "compliance.manage")),
+    current_user=Depends(require_permission("compliance.manage")),
 ):
     """Create or update compliance requirements configuration."""
     async with handle_service_errors("Failed to update compliance config"):
@@ -156,7 +150,7 @@ async def preview_monthly_training_email(
     data: MonthlyEmailPreviewRequest,
     request: Request,
     db: AsyncSession = Depends(get_db),
-    current_user=Depends(require_permission("settings.manage", "compliance.manage")),
+    current_user=Depends(require_permission("compliance.manage")),
 ):
     """Send the caller this month's monthly training email of one kind.
 
@@ -168,7 +162,7 @@ async def preview_monthly_training_email(
     that the real send reads. Each member may send twenty previews an hour,
     counted once across every address they sign in from.
 
-    **Requires permission: settings.manage or compliance.manage**
+    **Requires permission: compliance.manage**
     """
     if data.kind in NAMED_REPORT_KINDS and not user_has_permission(
         current_user, "training.manage"
@@ -219,7 +213,7 @@ async def preview_monthly_training_email(
 async def initialize_compliance_config(
     data: ComplianceConfigCreate,
     db: AsyncSession = Depends(get_db),
-    current_user=Depends(require_permission("settings.manage", "compliance.manage")),
+    current_user=Depends(require_permission("compliance.manage")),
 ):
     """Initialize compliance config (first-time setup)."""
     async with handle_service_errors("Failed to initialize compliance config"):
@@ -249,7 +243,7 @@ async def initialize_compliance_config(
 @router.get("/config/requirements")
 async def get_available_requirements(
     db: AsyncSession = Depends(get_db),
-    current_user=Depends(require_permission("training.manage", "compliance.manage")),
+    current_user=Depends(require_permission("compliance.manage")),
 ):
     """Get all training requirements available for compliance configuration."""
     async with handle_service_errors("Failed to fetch requirements"):
@@ -263,7 +257,7 @@ async def get_available_requirements(
 @router.get("/config/positions")
 async def get_available_positions(
     db: AsyncSession = Depends(get_db),
-    current_user=Depends(require_permission("training.manage", "compliance.manage")),
+    current_user=Depends(require_permission("compliance.manage")),
 ):
     """Get the positions a compliance profile can be scoped to."""
     async with handle_service_errors("Failed to fetch positions"):
@@ -275,17 +269,13 @@ async def get_available_positions(
 # =============================================================================
 # Compliance Profiles
 # =============================================================================
-# Profiles (including per-category admin-hours requirements) are managed by
-# compliance.manage as well as settings.manage: setting member requirements is
-# the compliance officers' and elected officers' job, and most of them do not
-# hold org-wide settings access.
 
 
 @router.post("/config/profiles")
 async def create_compliance_profile(
     data: ComplianceProfileCreate,
     db: AsyncSession = Depends(get_db),
-    current_user=Depends(require_permission("settings.manage", "compliance.manage")),
+    current_user=Depends(require_permission("compliance.manage")),
 ):
     """Create a new compliance profile.
 
@@ -308,7 +298,7 @@ async def update_compliance_profile(
     profile_id: str,
     data: ComplianceProfileUpdate,
     db: AsyncSession = Depends(get_db),
-    current_user=Depends(require_permission("settings.manage", "compliance.manage")),
+    current_user=Depends(require_permission("compliance.manage")),
 ):
     """Update a compliance profile.
 
@@ -336,7 +326,7 @@ async def update_compliance_profile(
 async def delete_compliance_profile(
     profile_id: str,
     db: AsyncSession = Depends(get_db),
-    current_user=Depends(require_permission("settings.manage", "compliance.manage")),
+    current_user=Depends(require_permission("compliance.manage")),
 ):
     """Delete a compliance profile."""
     async with handle_service_errors("Failed to delete profile"):
@@ -371,7 +361,7 @@ async def delete_compliance_profile(
 async def generate_compliance_report(
     data: ComplianceReportGenerate,
     db: AsyncSession = Depends(get_db),
-    current_user=Depends(require_permission("training.manage")),
+    current_user=Depends(require_permission("compliance.manage")),
 ):
     """Generate a new compliance report (monthly or yearly)."""
     async with handle_service_errors("Failed to generate report"):
@@ -396,7 +386,7 @@ async def list_compliance_reports(
     limit: int = Query(20, ge=1, le=100),
     offset: int = Query(0, ge=0),
     db: AsyncSession = Depends(get_db),
-    current_user=Depends(require_permission("training.manage", "reports.view")),
+    current_user=Depends(require_permission("compliance.manage")),
 ):
     """List stored compliance reports."""
     async with handle_service_errors("Failed to list reports"):
@@ -422,7 +412,7 @@ async def list_compliance_reports(
 async def get_compliance_report(
     report_id: str,
     db: AsyncSession = Depends(get_db),
-    current_user=Depends(require_permission("training.manage")),
+    current_user=Depends(require_permission("compliance.manage")),
 ):
     """Get a single compliance report with full data."""
     async with handle_service_errors("Failed to fetch report"):
@@ -441,7 +431,7 @@ async def get_compliance_report(
 async def delete_compliance_report(
     report_id: str,
     db: AsyncSession = Depends(get_db),
-    current_user=Depends(require_permission("settings.manage", "reports.manage")),
+    current_user=Depends(require_permission("compliance.manage")),
 ):
     """Delete a stored compliance report."""
     async with handle_service_errors("Failed to delete report"):
@@ -472,7 +462,7 @@ async def email_compliance_report(
     report_id: str,
     recipients: List[str],
     db: AsyncSession = Depends(get_db),
-    current_user=Depends(require_permission("training.manage", "reports.manage")),
+    current_user=Depends(require_permission("compliance.manage")),
 ):
     """Email an existing report to specified recipients."""
     async with handle_service_errors("Failed to email report"):
@@ -496,24 +486,6 @@ async def email_compliance_report(
 
 #: May see another member's event counts.
 _EVENT_COUNT_READERS = ("compliance.view", "compliance.manage")
-
-
-@router.get(
-    "/event-requirements",
-    response_model=List[EventCountRequirementOption],
-)
-async def list_event_count_requirements(
-    db: AsyncSession = Depends(get_db),
-    current_user=Depends(require_permission(*_EVENT_COUNT_READERS)),
-):
-    """List the event count requirements set on active compliance profiles.
-
-    Requires ``compliance.view`` or ``compliance.manage``.
-    """
-    async with handle_service_errors("Failed to list event count requirements"):
-        return await EventCountRequirementService(db).requirement_options(
-            str(current_user.organization_id)
-        )
 
 
 @router.get(
@@ -545,32 +517,3 @@ async def get_member_event_count_progress(
         return await EventCountRequirementService(db).member_progress(
             str(current_user.organization_id), user_id, as_of
         )
-
-
-@router.get(
-    "/event-requirements/{requirement_id}/roster",
-    response_model=EventCountRoster,
-)
-async def get_event_count_roster(
-    requirement_id: str,
-    as_of: Optional[date] = Query(
-        None, description="A day in the period to show; default today"
-    ),
-    db: AsyncSession = Depends(get_db),
-    current_user=Depends(require_permission(*_EVENT_COUNT_READERS)),
-):
-    """Every current member an event count requirement applies to, with
-    their count and the events that counted.
-
-    Requires ``compliance.view`` or ``compliance.manage``.
-    """
-    async with handle_service_errors("Failed to load the roster"):
-        try:
-            return await EventCountRequirementService(db).roster(
-                str(current_user.organization_id), requirement_id, as_of
-            )
-        except EventCountRequirementNotFound:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="Event count requirement not found",
-            )

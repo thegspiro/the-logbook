@@ -224,13 +224,11 @@ _GOAL_RESULTS = {
 }
 
 
-# Worded for both ways a member comes to have none: a first review on the
-# form, and an earlier review that set no goals.
-_NO_EARLIER_GOALS = "There are no goals from an earlier review on this form."
-
-# The preview's wording for the same case, word for word what the form shows
-# (EvaluationForm): its badge as the label, its sentence as the text. A preview
-# is read beside the form, so the two must not describe the item differently.
+# A goal review with nothing to rate, word for word what the form shows
+# (EvaluationForm): its badge and its sentence. The record and the preview are
+# read beside the form, so none of them may describe the item differently. The
+# sentence covers both ways a member comes to have no goals: a first review on
+# the form, and an earlier review that set none.
 _NOT_ASKED = "Not asked on this review"
 _NOTHING_TO_RATE = (
     "There are no goals from an earlier review on this form, so there is "
@@ -244,7 +242,7 @@ def _goal_review_answer(
     """A goal-review item as printed: each goal the previous review set, in
     that review's words, with the result given and any comment."""
     if frozen is None:
-        return {"answer": _NO_EARLIER_GOALS, "notes": []}
+        return {"answer": f"{_NOT_ASKED}. {_NOTHING_TO_RATE}", "notes": []}
     period = frozen.get("period_name") or (
         f"{_iso_day(frozen.get('period_start'))} – {_iso_day(frozen.get('period_end'))}"
     )
@@ -498,11 +496,16 @@ class EvaluationDocumentService:
         return document
 
     async def period_bundle(
-        self, organization_id: str, viewer: User, period_id: str
+        self,
+        organization_id: str,
+        viewer: User,
+        period_id: str,
+        *,
+        status: Optional[str] = None,
     ) -> Optional[Tuple[bytes, int]]:
         """A zip of the signed PDF of every finalized evaluation in a period,
         and how many PDFs it holds, or None when the period is not this
-        department's.
+        department's. ``status`` is the list's own filter.
 
         The evaluations are the finalized rows ``list_evaluations`` gives a
         holder of ``evaluations.view_all``, the same the period export and
@@ -521,7 +524,7 @@ class EvaluationDocumentService:
         if period is None:
             return None
         rows = await self.evaluations.list_evaluations(
-            organization_id, viewer, period_id=period
+            organization_id, viewer, period_id=period, status=status
         )
         finalized = sorted(
             (r for r in rows if r["status"] == EvaluationStatus.FINALIZED.value),

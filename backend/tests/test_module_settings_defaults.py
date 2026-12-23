@@ -29,7 +29,7 @@ from app.schemas.organization import ModuleSettings
 from app.services.onboarding import (
     ONBOARDING_CORE_MODULES,
     ONBOARDING_OFFERED_MODULES,
-    OnboardingService,
+    modules_from_setup_answers,
 )
 from app.services.organization_service import OrganizationService
 
@@ -102,25 +102,12 @@ async def test_setup_stores_defaults_for_the_modules_it_never_offers():
     off on every fresh install despite defaulting on, and it would have done
     the same to Finance and Medical Screening.
 
-    Driven through ``configure_modules`` itself rather than a re-implementation
-    of it — the defect lives in what that method writes.
+    Driven through ``modules_from_setup_answers``, the one rule every writer
+    of setup answers uses.
     """
-    org = SimpleNamespace(settings={}, name="Test FD")
-    status = SimpleNamespace(enabled_modules=[], organization_name="Test FD")
-
-    service = OnboardingService(MagicMock())
-    service.db.flush = AsyncMock()
-    service.db.execute = AsyncMock(
-        return_value=SimpleNamespace(scalar_one_or_none=lambda: org)
-    )
-    service.get_onboarding_status = AsyncMock(return_value=status)
-    service._mark_step_completed = AsyncMock()
-
     # A department that accepted nothing beyond the core modules: the harshest
     # case for a settings-only module, because nothing was opted into.
-    await service.configure_modules(list(ONBOARDING_CORE_MODULES))
-
-    written = org.settings["modules"]
+    written = modules_from_setup_answers(list(ONBOARDING_CORE_MODULES))
     defaults = ModuleSettings()
     asked_about = set(ONBOARDING_CORE_MODULES) | set(ONBOARDING_OFFERED_MODULES)
     settings_only = [
@@ -274,6 +261,7 @@ def _legacy_service(enabled_modules: list[str]) -> OrganizationService:
             scalars=lambda: SimpleNamespace(first=lambda: status)
         )
     )
+    service.get_organization = AsyncMock()
     return service
 
 
@@ -287,7 +275,7 @@ async def test_the_legacy_record_leaves_unasked_modules_at_their_default():
     on by default — came out off, and after the 289504a34d3c backfill had
     already run there was nothing left to turn it back on.
     """
-    org = SimpleNamespace(settings={}, name="Old FD")
+    org = SimpleNamespace(id="org-1", settings={}, name="Old FD")
 
     resolved = await _legacy_service(
         ["members", "events", "training"]
@@ -307,7 +295,7 @@ async def test_the_legacy_record_keeps_a_module_it_named_that_setup_no_longer_of
     # An older wizard offered modules today's does not. A department that
     # enabled one then keeps it, and the legacy "documents" id still means
     # Custom Forms.
-    org = SimpleNamespace(settings={}, name="Old FD")
+    org = SimpleNamespace(id="org-1", settings={}, name="Old FD")
 
     resolved = await _legacy_service(
         ["members", "communications", "documents"]
@@ -315,21 +303,6 @@ async def test_the_legacy_record_keeps_a_module_it_named_that_setup_no_longer_of
 
     assert resolved.communications is True
     assert resolved.forms is True
-
-
-async def _configure(enabled):
-    org = SimpleNamespace(settings={}, name="Test FD")
-    service = OnboardingService(MagicMock())
-    service.db.flush = AsyncMock()
-    service.db.execute = AsyncMock(
-        return_value=SimpleNamespace(scalar_one_or_none=lambda: org)
-    )
-    service.get_onboarding_status = AsyncMock(
-        return_value=SimpleNamespace(enabled_modules=[], organization_name="Test FD")
-    )
-    service._mark_step_completed = AsyncMock()
-    await service.configure_modules(enabled)
-    return org.settings["modules"]
 
 
 @pytest.mark.parametrize(
@@ -342,6 +315,6 @@ async def test_setup_records_the_departments_answer_on_public_information(
     so the answer given is the one stored, not the declared default."""
     enabled = list(ONBOARDING_CORE_MODULES) + (["public_info"] if chosen else [])
 
-    written = await _configure(enabled)
+    written = modules_from_setup_answers(enabled)
 
     assert written["public_info"] is stored

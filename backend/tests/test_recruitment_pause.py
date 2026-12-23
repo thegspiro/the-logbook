@@ -890,7 +890,7 @@ class TestTheRetentionWarning:
         sent = coordinators.send.await_args.kwargs
         assert sent["to_emails"] == ["coordinator@example.com"]
         assert sent["subject"] == (
-            "1 application kept on file will become inactive in 7 days"
+            "1 application kept on file will become inactive within 7 days"
         )
         assert "App Licant (P): inactive on" in sent["text_body"]
         warned = "recruitment_hold_expiry_warning_sent"
@@ -915,6 +915,26 @@ class TestTheRetentionWarning:
         coordinators.send.return_value = (True, None)
         assert await service.warn_expiring_held_applications(org_id) == 1
         assert coordinators.send.await_count == 2
+
+    async def test_a_lengthened_limit_is_warned_about_again(
+        self, db_session, mail, coordinators
+    ):
+        org_id = await _org(db_session)
+        pipeline_id = await _pipeline(db_session, org_id)
+        await _pause(db_session, pipeline_id, org_id, retention_days=90)
+        held_id = await self._held(db_session, org_id, pipeline_id, days_old=85)
+        service = RecruitmentPauseService(db_session)
+        assert await service.warn_expiring_held_applications(org_id) == 1
+
+        await _pause(db_session, pipeline_id, org_id, retention_days=120)
+        assert await service.warn_expiring_held_applications(org_id) == 0
+        month_on = datetime.now(timezone.utc) + timedelta(days=30)
+
+        assert await service.warn_expiring_held_applications(org_id, month_on) == 1
+        assert await service.warn_expiring_held_applications(org_id, month_on) == 0
+        assert coordinators.send.await_count == 2
+        warned = "recruitment_hold_expiry_warning_sent"
+        assert (await _actions(db_session, held_id)).count(warned) == 2
 
     async def test_an_application_already_past_the_limit_is_not_warned_about(
         self, db_session, mail, coordinators

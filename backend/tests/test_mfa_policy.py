@@ -93,6 +93,8 @@ class TestPrivilegedSet:
             "president",
             "secretary",
             "membership_coordinator",
+            # Reads health records (medical_screening.*).
+            "physicals_coordinator",
         }
 
     @pytest.mark.parametrize("granted", [{"audit.view"}, {"members.manage"}])
@@ -430,6 +432,11 @@ STEPUP_HANDLERS = {
     # USR-11): as destructive as deleting one, behind the same ceiling.
     ("member_status.py", "change_member_status"),
     ("member_status.py", "archive_member"),
+    # Both return an account to service, as the status route does (ORU2-5).
+    ("member_status.py", "undo_member_drop"),
+    ("member_status.py", "reactivate_member"),
+    # Deletes the records whose export re-verifies (SEC8-4).
+    ("error_logs.py", "clear_errors"),
     # Signatures (owner decision 2026-11-02): an evaluation's approver or
     # member re-verifies before their typed name is recorded as a signature.
     ("evaluations.py", "sign_evaluation"),

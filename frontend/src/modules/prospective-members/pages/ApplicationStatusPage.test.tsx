@@ -5,6 +5,7 @@ import { MemoryRouter, Routes, Route } from 'react-router';
 
 const mockGetApplicationStatus = vi.fn();
 const mockWithdrawApplication = vi.fn();
+const mockUploadDocument = vi.fn();
 const mockToastSuccess = vi.fn();
 const mockToastError = vi.fn();
 
@@ -12,6 +13,7 @@ vi.mock('../services/api', () => ({
   publicStatusService: {
     getApplicationStatus: (...args: unknown[]) => mockGetApplicationStatus(...args) as unknown,
     withdrawApplication: (...args: unknown[]) => mockWithdrawApplication(...args) as unknown,
+    uploadDocument: (...args: unknown[]) => mockUploadDocument(...args) as unknown,
     nextMeetingCalendarUrl: (token: string) => `/api/public/v1/application-status/${token}/next-meeting.ics`,
   },
 }));
@@ -296,6 +298,22 @@ describe('ApplicationStatusPage withdraw application', () => {
     expect(screen.getByText('In Progress')).toBeInTheDocument();
   });
 
+  it('does not call a withdrawal refused when only the re-read afterwards fails', async () => {
+    const user = userEvent.setup();
+    mockGetApplicationStatus.mockResolvedValueOnce({ ...baseStatus, can_withdraw: true });
+    mockGetApplicationStatus.mockRejectedValueOnce(
+      Object.assign(new Error('Request failed'), { response: { status: 503, data: {} } })
+    );
+    mockWithdrawApplication.mockResolvedValue({ status: 'withdrawn', message: 'ok' });
+
+    renderPage();
+    await user.click(await screen.findByRole('button', { name: /Withdraw Application/i }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: /Withdraw Application/i }));
+
+    await waitFor(() => expect(mockToastSuccess).toHaveBeenCalledWith('Your application has been withdrawn.'));
+    expect(mockToastError).not.toHaveBeenCalled();
+  });
+
   it('reports a failed withdrawal and keeps the application shown as open', async () => {
     const user = userEvent.setup();
     mockGetApplicationStatus.mockResolvedValue({ ...baseStatus, can_withdraw: true });
@@ -349,5 +367,69 @@ describe('ApplicationStatusPage when the status cannot be read', () => {
     renderPage();
 
     expect(await screen.findByRole('heading', { name: 'Status Unavailable' })).toBeInTheDocument();
+  });
+});
+
+describe('ApplicationStatusPage document uploads', () => {
+  const asking = (received: boolean) => ({
+    ...baseStatus,
+    current_stage_action: {
+      type: 'document_upload',
+      stage_id: 'stage-1',
+      label: 'Upload Your Documents',
+      documents: [
+        { name: 'Photo ID', received },
+        { name: 'Driver License', received: false },
+      ],
+    },
+  });
+  const photo = new File(['%PDF-1.4'], 'id.pdf', { type: 'application/pdf' });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockGetApplicationStatus.mockReset();
+    mockGetApplicationStatus.mockResolvedValue(asking(false));
+    mockUploadDocument.mockReset();
+    mockUploadDocument.mockResolvedValue({ status: 'received', message: 'The department has your Photo ID.' });
+  });
+
+  it('sends the file as the document whose button was pressed, then shows it received', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(await screen.findByRole('button', { name: 'Upload your Photo ID' }));
+    mockGetApplicationStatus.mockResolvedValue(asking(true));
+
+    await user.upload(screen.getByLabelText('Choose a document to upload'), photo);
+
+    expect(mockUploadDocument).toHaveBeenCalledWith('tok123', 'stage-1', 'Photo ID', photo);
+    expect(await screen.findByText('Received')).toBeInTheDocument();
+    expect(mockToastSuccess).toHaveBeenCalledWith('The department has your Photo ID.');
+    expect(screen.queryByRole('button', { name: 'Upload your Photo ID' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Upload your Driver License' })).toBeEnabled();
+  });
+
+  it('refuses a file over the limit without sending it', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(await screen.findByRole('button', { name: 'Upload your Photo ID' }));
+    const large = new File(['x'], 'scan.pdf', { type: 'application/pdf' });
+    Object.defineProperty(large, 'size', { value: 20 * 1024 * 1024 + 1 });
+
+    await user.upload(screen.getByLabelText('Choose a document to upload'), large);
+
+    expect(mockUploadDocument).not.toHaveBeenCalled();
+    expect(mockToastError).toHaveBeenCalledWith('scan.pdf is too large. Files can be up to 20 MB.');
+  });
+
+  it('says why a file was refused and leaves the button ready to try again', async () => {
+    const user = userEvent.setup();
+    mockUploadDocument.mockRejectedValue(new Error('File type not allowed.'));
+    renderPage();
+    await user.click(await screen.findByRole('button', { name: 'Upload your Photo ID' }));
+
+    await user.upload(screen.getByLabelText('Choose a document to upload'), photo);
+
+    await waitFor(() => expect(mockToastError).toHaveBeenCalledWith('File type not allowed.'));
+    expect(screen.getByRole('button', { name: 'Upload your Photo ID' })).toBeEnabled();
   });
 });

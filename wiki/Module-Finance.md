@@ -21,11 +21,11 @@ is deleted.
 
 Once on, a **Finance** group appears in the navigation. Its entries follow what
 the viewer may open, so a member with no finance role sees only **My Purchase
-Requests**, **My Expense Reports** and **My Check Requests**. The Treasurer's
-pages (Budgets, Reports, Dues, Settings, Approval Chains, QuickBooks Export) are
-reached from the **Quick Links** on the Finance dashboard (`/finance`).
-_(2026-11-27)_ Settings and QuickBooks Export show there only with
-`finance.manage`, and Approval Chains only with `finance.configure_approvals`.
+Requests**, **My Expense Reports** and **My Check Requests**. Finance
+officers' pages are drawn inside **Finance Administration** _(2026-12-22)_,
+whose area cards (Overview, Budgets, Approvals, Dues, Reports, Settings) open
+each page and show only what the viewer's permissions allow. They replaced the
+**Quick Links** on the Finance dashboard (`/finance`).
 
 ## Permissions
 
@@ -84,8 +84,8 @@ request).
 1. **Finance Settings → New Fiscal Year.** A year is a **draft**, **active** or
    **closed**; only one may be active at a time. The Create Fiscal Year dialog
    refuses an end date before the start date on the field _(2026-11-16)_, and
-   the API refuses it on create and update _(2026-11-27)_. Overlapping years
-   are still accepted.
+   the API refuses it on create and update _(2026-11-27)_. A year that shares a
+   day with another is refused too _(2026-12-22, FIN2-8)_.
 2. **Finance Settings → New Category.** Categories are the department's own
    (none are seeded) and may be nested. Each can name an owner position, a
    QuickBooks account, a functional class (below) and who may charge it.
@@ -127,7 +127,9 @@ will actually take before it is sent.
 - **Purchase request** — approved → ordered → received → paid. Approval
   **encumbers** the estimate against the line ("Committed"). **Mark Paid**
   asks what was actually paid: the line spends that amount, and the request
-  shows any difference from the approved amount ("$30.00 over"). It stays
+  shows any difference from the approved amount ("$30.00 over"). An amount more
+  than 10% over the approved one is not paid: the request goes back for
+  approval at the new amount _(2026-12-22, #5578)_. It stays
   disabled until a **receipt or invoice is uploaded** to the request. The
   office marks each step.
 - **Expense report** — a member's out-of-pocket claim, one line per expense.
@@ -147,7 +149,8 @@ will actually take before it is sent.
   Changing a check request's **Fiscal Year** clears its **Budget** _(2026-12-01;
   before, the old year's line was kept and charged)_. The purchase request
   form does the same since 2026-12-05 (FIN2-48); opening a saved request keeps
-  its line.
+  its line. The server refuses a request or expense line on another year's
+  budget line, on create, update and submit _(2026-12-22, FIN2-3)_.
 
 Uploaded receipts are filed as documents in a **Finance → Receipts** folder that
 only finance rights open.
@@ -200,9 +203,10 @@ own page. Approvals lists these below the step rows.
 
 If the chains fail to load, the page says so with **Try again** and hides
 **New Chain** _(2026-12-01; before, it read "No approval chains configured")_.
-Check yourself after deleting or moving a step that failed part-way: two steps
-can be left sharing one place in the order (FIN2-34, FIN2-36), and an email
-step tied with a pending one is sent a link that is refused.
+Moving a step sends the whole order in one request
+(`PUT /finance/approval-chains/{id}/step-order`), deleting one closes the gap in
+the same transaction, and two steps cannot share a place _(2026-12-22, FIN2-34,
+FIN2-36)_.
 
 ### Rules set by a settings administrator
 
@@ -342,8 +346,8 @@ audit-logged.
 Approval asked for **before** a member spends, to be paid back later — EMT
 school tuition, say. Numbered `RR-2026-0001`.
 
-- **Types** (**Reimbursement Types**, `finance.manage`, from the dashboard's
-  Quick Links): each has a budget category, an optional approval chain
+- **Types** (**Reimbursement Types**, `finance.manage`, under **Settings**
+  in Finance Administration): each has a budget category, an optional approval chain
   (**Default** uses the reimbursement-request chain at the amount), cost lines
   (some **Required**), preferred vendors, documents to attach (optionally
   **Only for other vendors**) and up to five eligibility limits — allowed
@@ -464,11 +468,9 @@ or closes anything.
    active.
 2. **Lock** opens a dialog listing every **open item** — requests submitted,
    pending, approved, ordered or received, reimbursement requests awaiting a
-   decision, and pending amendments — each linked. The lock stays disabled
-   until there are none, and needs reconciliation notes. An **approved**
-   reimbursement request is not an open item, but once the year is locked it
-   cannot be paid, and one holding budget cannot be cancelled, so pay or
-   cancel it first.
+   decision or approved and not fully paid _(2026-12-22)_, and pending
+   amendments — each linked. The lock stays disabled until there are none,
+   and needs reconciliation notes.
 3. A locked year reads **Closed** and nothing in it changes.
 
 ## Dues
@@ -487,10 +489,10 @@ and **Payment history**, which names who recorded each payment. A payment with
 a transaction reference cannot be recorded twice.
 
 - **Late fees** _(2026-11-06)_ are added once, by a daily task, to dues still
-  owing after the due date plus the grace period.
-- **Overdue** starts on the due date itself: the date is stored as the start
-  of that day, so unpaid dues read Overdue (and the overdue email may go out)
-  that day, and the grace period is counted from then.
+  owing when the last day of the grace period (the due date plus its days) has
+  ended.
+- **Overdue** starts the day after the due date, when the due day has ended in
+  the department's timezone _(2026-12-22, FIN2-6; it was the due date itself)_.
 - **Summary totals** _(2026-11-27)_: **Total Waived** is the unpaid part of
   each waived record, so money paid before a waiver is not counted twice and
   **Total Outstanding** no longer drops below what is owed. The collection
@@ -536,7 +538,10 @@ payment takes its grant line's class, and is unclassified if the line has none.
 **Screening costs** prices booked screenings and every current member's due
 screenings and renewals from the screening requirements' prices (see
 [Medical Screening](Module-Medical-Screening)), placing each in the month the
-clinic bills it (per visit, monthly, or the month after the quarter). The
+clinic bills it (per visit, monthly, or the month after the quarter).
+_(2026-12-21, #5511)_ The by-requirement table has one row per requirement
+**and** billing cadence: a held visit keeps the cadence it was charged under, so
+a requirement that changed cadence shows two rows. The totals are the same. The
 budget category it compares with is set on **Finance Settings → Medical
 screening costs**. No member's name or result reaches Finance.
 
@@ -579,8 +584,8 @@ Rules worth knowing:
 - If the **QuickBooks chart of accounts** cannot load it says _"Could not
   load the chart of accounts."_ with **Try again** _(2026-12-10, FIN2-54)_. A
   refused upload or removal shows its message without **Try again**.
-- An advance return deleted while an export is being made still goes into that
-  file (FIN2-33); reverse it in QuickBooks by hand.
+- An advance return cannot be deleted while an export is being made _(2026-12-22,
+  FIN2-33)_; the request is answered 409.
 - One export runs at a time per department.
 - In QuickBooks itself, turn off account numbers and the duplicate journal
   number warning before importing; the page lists QuickBooks' requirements.
@@ -601,7 +606,8 @@ until then the card says it is not configured and the export works as above.
 - Each is posted once, and shows **Accepted by QuickBooks** with QuickBooks'
   record number on the card and on its detail page. A posted payment never
   goes in a file.
-- The paid-from account must be a QuickBooks **Bank** account. A payment
+- The paid-from account must be a QuickBooks **Bank** or **Credit Card**
+  account; an issued check must be paid from a Bank account. A payment
   QuickBooks refuses shows the reason and **Send again**; it may instead go in
   the next file.
 - Cash advances, dues, advance returns and voided checks still go in the file.
@@ -621,7 +627,7 @@ until then the card says it is not configured and the export works as above.
 | Module turned off with data in it                                | Pages and API close; nothing is deleted                                                                                                                                               |
 | Two requests change lines on one draft expense report at once    | _(2026-12-10, FIN2-52)_ The report total is summed with a locking read, so it counts a line the other request committed while this one waited. Before, the stored total could miss it |
 | Editing or deleting an expense line another request just deleted | _(2026-12-10, FIN2-53)_ **404** "Expense line not found"; it was a 500. Pointing a deleted line at another line's receipt still gives the 500 (FIN2-56, open)                         |
-| A line added while a submit waits for the report                 | Submit can still validate the lines it read before its lock, so that line can skip the receipt, deadline and open-budget checks (FIN2-55, owner decision in Known Limitations)        |
+| A line added while a submit waits for the report                 | _(2026-12-22, FIN2-55)_ Submit, approve and pay re-read the lines under the report lock, so the new line gets the receipt, deadline and open-budget checks too                        |
 
 ## For developers
 
@@ -640,7 +646,9 @@ until then the card says it is not configured and the export works as above.
   `app/utils/finance_settings.py`.
 - **Frontend:** `frontend/src/modules/finance/`; navigation in
   `components/layout/financeNavigation.ts`.
-- **Scheduled task:** `budget_request_reminders`, daily.
+- **Scheduled tasks:** `budget_request_reminders`, `fiscal_year_due_reminders`,
+  `dues_late_fees` and `dues_reminders`, daily; `quickbooks_sync`, every five
+  minutes.
 - **Notable migrations:** `7db20aa49329` (`finance.request` to members),
   `1be4fbbc235d` (owners and stations), `ca564ba5a9ad` / `c62a98b47406` /
   `0a55dae43a0a` / `0961ffc2cdf1` (amendments, reversals, second-officer

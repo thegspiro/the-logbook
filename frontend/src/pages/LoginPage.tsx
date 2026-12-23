@@ -8,6 +8,7 @@ import toast from 'react-hot-toast';
 import { Fingerprint, KeyRound } from 'lucide-react';
 import type { MfaChallenge } from '../types/auth';
 import { getErrorMessage } from '../utils/errorHandling';
+import { clearSignedOutNotice, readSignedOutNotice } from '../utils/signedOutReload';
 import { getPasskeyAssertion, passkeyPromptError, passkeysSupported } from '../utils/passkeys';
 
 // OAuth configuration - these would be loaded from organization settings
@@ -84,13 +85,23 @@ export const LoginPage: React.FC = () => {
   // user belongs in the onboarding wizard, not here.
   const [checkingOnboarding, setCheckingOnboarding] = useState(true);
 
+  // What the sign-out that loaded this page left to say.
+  const [signedOutNotice] = useState(readSignedOutNotice);
+  const signedOutReason = signedOutNotice.reason ?? (location.state as { reason?: string } | null)?.reason;
+  const discardedAtSignOut = lastLogoutPurge?.unsyncedDiscarded ?? signedOutNotice.unsyncedDiscarded ?? 0;
+  const discardedShownRef = useRef(false);
+  useEffect(() => {
+    clearSignedOutNotice();
+  }, []);
+
   // Logout purges device-local drafts and offline queues on shared station
   // computers (see purgeLocalMemberData). Tell the member once if that
   // discarded unsent work — losing it silently would be worse than the
   // privacy risk we're mitigating.
   useEffect(() => {
-    if (lastLogoutPurge && lastLogoutPurge.unsyncedDiscarded > 0) {
-      const n = lastLogoutPurge.unsyncedDiscarded;
+    if (discardedAtSignOut > 0 && !discardedShownRef.current) {
+      discardedShownRef.current = true;
+      const n = discardedAtSignOut;
       toast(
         `${n} unsent ${n === 1 ? 'item was' : 'items were'} cleared from this ` +
           `device at sign-out to protect your privacy on a shared computer. ` +
@@ -99,7 +110,7 @@ export const LoginPage: React.FC = () => {
       );
       clearLogoutPurgeNotice();
     }
-  }, [lastLogoutPurge, clearLogoutPurgeNotice]);
+  }, [discardedAtSignOut, clearLogoutPurgeNotice]);
 
   // If user is already authenticated, redirect to dashboard — or straight to
   // /account when their password must change or MFA must be set up first.
@@ -548,7 +559,7 @@ export const LoginPage: React.FC = () => {
           }}
           aria-label="Sign in form"
         >
-          {(location.state as { reason?: string })?.reason === 'password_changed' && (
+          {signedOutReason === 'password_changed' && (
             <div
               className="rounded-md border border-green-200 bg-green-50 p-4 dark:border-green-500/30 dark:bg-green-500/10"
               role="status"
@@ -560,7 +571,7 @@ export const LoginPage: React.FC = () => {
             </div>
           )}
 
-          {(location.state as { reason?: string })?.reason === 'timeout' && (
+          {signedOutReason === 'timeout' && (
             <div
               className="rounded-md border border-yellow-200 bg-yellow-50 p-4 dark:border-yellow-500/30 dark:bg-yellow-500/10"
               role="alert"

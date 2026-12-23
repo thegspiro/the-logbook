@@ -16,6 +16,7 @@ from sqlalchemy import (
     JSON,
     Boolean,
     Computed,
+    Date,
     DateTime,
     Enum,
     ForeignKey,
@@ -23,6 +24,8 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
+    event,
+    update,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
 from sqlalchemy.sql import func
@@ -101,11 +104,14 @@ class RecruitmentHold(str, enum.Enum):
     """Why a recruitment pause is holding an application.
 
     ``new`` arrived during the pause and has not entered the pipeline yet;
-    ``in_progress`` was already moving when the pause froze it.
+    ``in_progress`` was already moving when the pause froze it. ``starting``
+    is a ``new`` one taken off hold whose entry work (completing the form
+    stage, its emails) has not committed yet; the hourly task finishes it.
     """
 
     NEW = "new"
     IN_PROGRESS = "in_progress"
+    STARTING = "starting"
 
 
 class StepProgressStatus(str, enum.Enum):
@@ -124,6 +130,15 @@ class InterviewRecommendation(str, enum.Enum):
     RECOMMEND_WITH_RESERVATIONS = "recommend_with_reservations"
     DO_NOT_RECOMMEND = "do_not_recommend"
     UNDECIDED = "undecided"
+
+
+class ReferenceOutcome(str, enum.Enum):
+    """What a contacted reference said about the applicant"""
+
+    FAVORABLE = "favorable"
+    RESERVATIONS = "reservations"
+    UNFAVORABLE = "unfavorable"
+    NOT_REACHED = "not_reached"
 
 
 class AssignmentRole(str, enum.Enum):
@@ -244,7 +259,9 @@ class MembershipPipeline(Base):
     prospects: Mapped[list["ProspectiveMember"]] = relationship(
         "ProspectiveMember",
         back_populates="pipeline",
-        cascade="all, delete-orphan",
+        # Never delete-orphan: closed applications are the department's record
+        # of who applied, and outlive a deleted pipeline with no pipeline_id.
+        passive_deletes=True,
     )
 
     if TYPE_CHECKING:
@@ -252,6 +269,7 @@ class MembershipPipeline(Base):
         # mapped and never persisted. Declared only for the type checker, so
         # the declarative scan never sees it.
         prospect_count: int
+        open_prospect_count: int
 
     __table_args__ = (
         Index("idx_pipeline_org_default", "organization_id", "is_default"),
@@ -511,8 +529,9 @@ class ProspectiveMember(Base):
 
     # A RecruitmentHold value while a recruitment pause is what holds this
     # application, else NULL. It tells the pause's own holds from an on-hold a
-    # coordinator chose, so re-opening releases only the former. Only ever set
-    # together with status on_hold, and cleared by every status change.
+    # coordinator chose, so re-opening releases only the former. Set together
+    # with status on_hold, except "starting", which is an active application
+    # whose entry work is still owed. Every other status change clears it.
     recruitment_hold: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
 
     notes: Mapped[Optional[str]] = mapped_column(Text)
@@ -650,6 +669,12 @@ class ProspectStepProgress(Base):
         nullable=False,
         server_default="pending",
     )
+    # When the applicant last moved onto this stage; NULL while it is still
+    # ahead of them. Not ``created_at``: a row is written for every stage the
+    # day the applicant is added, so that is the application date on all of them.
+    entered_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     completed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
     completed_by: Mapped[Optional[str]] = mapped_column(
         String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
@@ -674,6 +699,11 @@ class ProspectStepProgress(Base):
     completer: Mapped[Optional["User"]] = relationship(
         "User", foreign_keys=[completed_by]
     )
+
+    if TYPE_CHECKING:
+        # Set by MembershipPipelineService.attach_completer_names; not mapped
+        # and never persisted.
+        completed_by_name: Optional[str]
 
     def __repr__(self):
         return f"<ProspectStepProgress(prospect={self.prospect_id}, step={self.step_id}, status={self.status})>"
@@ -724,6 +754,32 @@ class ProspectActivityLog(Base):
         )
 
 
+# Written by a person's request but not work on the application: the sweep
+# records its own warnings under whoever ran it, and a warning that counted as
+# activity would restart the clock it is warning about.
+_NOT_ACTIVITY = frozenset({"inactivity_warning_sent", "marked_inactive_by_system"})
+
+
+@event.listens_for(ProspectActivityLog, "after_insert")
+def _logged_work_is_activity(
+    _mapper: Any, connection: Any, target: ProspectActivityLog
+) -> None:
+    """Move the applicant's last-activity time when somebody works on them.
+
+    The inactivity sweep, the board and the drawer all read ``updated_at``. An
+    interview, a document, an approval or a linked event writes only its own
+    row, so an applicant in the middle of being interviewed was warned about
+    and then made inactive. Entries with no ``performed_by`` are the system's.
+    """
+    if target.performed_by is None or target.action in _NOT_ACTIVITY:
+        return
+    connection.execute(
+        update(ProspectiveMember)
+        .where(ProspectiveMember.id == target.prospect_id)
+        .values(updated_at=func.now())
+    )
+
+
 class ProspectDocument(Base):
     """
     Document uploaded for a prospective member.
@@ -757,6 +813,11 @@ class ProspectDocument(Base):
         ForeignKey("users.id", ondelete="SET NULL"),
         nullable=True,
         index=True,
+    )
+    # Sent by the applicant from their status page. Not read off a NULL
+    # uploaded_by, which is also what a removed member's upload becomes.
+    uploaded_by_applicant: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="0"
     )
     created_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
@@ -955,6 +1016,64 @@ class ProspectInterview(Base):
 
     def __repr__(self):
         return f"<ProspectInterview(prospect={self.prospect_id}, interviewer={self.interviewer_id})>"
+
+
+class ProspectReference(Base):
+    """
+    One person asked about an applicant: who, when contacted, and the outcome.
+
+    A Reference Check stage is graded on the rows recorded against it
+    (prospect_reference_service.reference_check_progress).
+    """
+
+    __tablename__ = "prospect_references"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    prospect_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("prospective_members.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    step_id: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey("membership_pipeline_steps.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    # One of the stage's configured reference types, or free text.
+    reference_type: Mapped[Optional[str]] = mapped_column(String(100))
+    # Encrypted: a phone number or address of someone outside the department,
+    # and what they said in confidence.
+    contact_info: Mapped[Optional[str]] = mapped_column(EncryptedText)
+    notes: Mapped[Optional[str]] = mapped_column(EncryptedText)
+    # Both NULL until the reference is contacted. A date, not a time: it is
+    # the department's calendar day.
+    contacted_on: Mapped[Optional[date]] = mapped_column(Date)
+    outcome: Mapped[Optional[ReferenceOutcome]] = mapped_column(
+        Enum(ReferenceOutcome, values_callable=lambda x: [e.value for e in x]),
+        nullable=True,
+    )
+    recorded_by: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    created_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    updated_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+    recorder: Mapped[Optional["User"]] = relationship(
+        "User", foreign_keys=[recorded_by]
+    )
+
+    __table_args__ = (
+        Index("idx_prospect_reference_prospect_step", "prospect_id", "step_id"),
+        Index("idx_prospect_reference_step", "step_id"),
+        Index("idx_prospect_reference_recorder", "recorded_by"),
+    )
 
 
 class ProspectEventLink(Base):

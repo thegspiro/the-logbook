@@ -1,14 +1,13 @@
 import type { OperationalRankResponse } from '../services/api';
 
 export interface RanksCacheKey {
-  activeOnly: boolean;
   organizationId: string | null;
 }
 
 const ranksCache = new Map<string, OperationalRankResponse[]>();
 
 function serializeKey(key: RanksCacheKey): string {
-  return JSON.stringify([key.organizationId, key.activeOnly]);
+  return JSON.stringify([key.organizationId]);
 }
 
 export function getCachedRanks(key: RanksCacheKey): OperationalRankResponse[] | null {

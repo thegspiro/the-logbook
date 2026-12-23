@@ -11,12 +11,15 @@ import { AlertTriangle, CheckCircle, XCircle, Clock } from 'lucide-react';
 import { useMedicalScreeningStore } from '../store/medicalScreeningStore';
 import { SCREENING_STATUS_COLORS, SCREENING_STATUS_LABELS, SCREENING_TYPE_LABELS, ScreeningStatus } from '../types';
 import { formatCalendarDate } from '../../../utils/dateFormatting';
+import { isByFrequency } from '../utils/dueRule';
 import { SelfRecordedBadge } from './SelfRecordedBadge';
 import { SubjectCompliancePanel, type ComplianceSubject } from './SubjectCompliancePanel';
 import { ComplianceRoster } from './ComplianceRoster';
 
 export const ComplianceDashboard: React.FC = () => {
   const { expiringScreenings, expiringLoading, expiringError, fetchExpiringScreenings } = useMedicalScreeningStore();
+  // Adding a birthday changes the due dates the lists around the panel show.
+  const [birthdaysAdded, setBirthdaysAdded] = useState(0);
   const [subject, setSubject] = useState<ComplianceSubject | null>(null);
 
   useEffect(() => {
@@ -25,14 +28,20 @@ export const ComplianceDashboard: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <ComplianceRoster onOpen={setSubject} />
-      <SubjectCompliancePanel subject={subject} onClose={() => setSubject(null)} />
+      <ComplianceRoster onOpen={setSubject} reloadKey={birthdaysAdded} />
+      <SubjectCompliancePanel
+        subject={subject}
+        onClose={() => setSubject(null)}
+        onBirthdayAdded={() => {
+          setBirthdaysAdded((n) => n + 1);
+          void fetchExpiringScreenings(60);
+        }}
+      />
 
       {/* Expiring Soon */}
       <div>
         <h3 className="text-theme-text-primary mb-3 text-sm font-medium">Screenings Expiring Within 60 Days</h3>
-        {/* While the 60-day list loads, the store still holds the page's 30-day
-            answer (or nothing), which read as "No screenings expire" under this
+        {/* While the 60-day list loads, the store may hold nothing yet, which read as "No screenings expire" under this
             heading. */}
         {expiringLoading ? (
           <p className="text-theme-text-muted py-8 text-center text-sm" role="status">
@@ -98,7 +107,7 @@ export const ComplianceDashboard: React.FC = () => {
                       ? `Grace period until ${formatCalendarDate(screening.grace_period_ends)} · `
                       : ''}
                     {screening.expiration_from_frequency
-                      ? `Due ${formatCalendarDate(screening.expiration_date)} (by frequency)`
+                      ? `Due ${formatCalendarDate(screening.expiration_date)}${isByFrequency(screening) ? ' (by frequency)' : ''}`
                       : `Expires ${formatCalendarDate(screening.expiration_date)}`}
                   </p>
                 </div>

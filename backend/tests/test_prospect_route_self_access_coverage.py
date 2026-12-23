@@ -45,7 +45,6 @@ EXEMPT: dict[tuple[str, str], str] = {
     ("POST", "/pipelines/{pipeline_id}/duplicate"): (
         "copies the definition, not its applicants"
     ),
-    ("POST", "/pipelines/{pipeline_id}/seed-templates"): "adds template steps",
     ("GET", "/pipelines/{pipeline_id}/recruitment-status"): (
         "the pause settings and three applicant counts; names no applicant"
     ),

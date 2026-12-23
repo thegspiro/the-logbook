@@ -164,8 +164,8 @@ the empty-catalog **No medical supplies yet**.
 ### Receive delivery
 
 Books a whole shipment as **one dated lot per item line** — item, lot number,
-expiration, quantity — under a single received date. This is the only way to
-add stock to a lot-tracked item; see [Lots and on-hand](#lots-and-on-hand).
+expiration, quantity — under a single received date. This is the usual way to
+add stock to a lot-tracked item; the page's CSV import can also add lots. See [Lots and on-hand](#lots-and-on-hand).
 
 Each line is a group named **Line 1**, **Line 2**… with **Remove line _n_**, so
 a screen reader can tell which line's **Item**, **Qty**, **Lot #** and
@@ -188,14 +188,35 @@ breaks.
 
 ### Importing supplies from a CSV
 
-A department can bring its existing stock in through the inventory CSV import
-(`/inventory/import`, which needs `inventory.manage`). Its downloadable sample
-includes common medical supplies — airway, bleeding control and trauma,
-dressings, diagnostics and infection control — as counted rows, plus one
-individually tracked, serial-numbered device. It deliberately has **no
-medications**: they vary by protocol and include controlled substances.
+There are two imports, and for supplies the first is the one to use.
 
-Three things about the import decide where those rows land:
+**From the Medical Supplies page: Import / export**
+(`POST /medical-supplies/items/import`, `inventory.manage_medical` or
+`inventory.manage`). Every row lands in the medical domain:
+
+- **Name and Category are required.** A category that does not exist yet is
+  created as a medical supply category, and the result lists each one created.
+  A name already used by a gear or uniform category is refused for that row.
+- **A row can carry a lot.** Fill Lot Number, Expiration Date or Received Date
+  (YYYY-MM-DD) and the row's Quantity becomes that lot. When its Name matches an
+  active quantity-tracked supply already on file, the lot is added to that
+  supply and the row's other columns are ignored.
+- **Kept on Apparatus Only** (Yes or No) marks a supply with no stock-room
+  spare. Such a row may carry a Quantity of 0 and takes no lot columns.
+- Without lot columns every row creates a new supply, so importing the same file
+  twice duplicates them.
+
+The same dialog downloads the template and exports the supply list and the lot
+list.
+
+**From Inventory's own import** (`/inventory/import`, `inventory.manage`). Its
+downloadable sample includes common medical supplies — airway, bleeding control
+and trauma, dressings, diagnostics and infection control — as counted rows, plus
+one individually tracked, serial-numbered device. Both templates deliberately
+have **no medications**: they vary by protocol and include controlled
+substances.
+
+On the Inventory import, these decide where a row lands:
 
 - **The Category cell is a name, matched against categories you have already
   created** (case-insensitively, among all of them, medical included). The
@@ -213,7 +234,7 @@ Three things about the import decide where those rows land:
   item to inventory. Blank and repeated names, and the item's own name, are
   dropped. A row with more than 10 names, or a name over 100 characters, is
   refused and reported rather than trimmed.
-- **The import carries no lots.** Lot numbers and expiration dates are added
+- **The Inventory import carries no lots.** Lot numbers and expiration dates are added
   afterwards, for example through **Receive delivery**; a supply imported by
   count shows its quantity but nothing is flagged as expiring until it has
   dated lots.
@@ -570,28 +591,35 @@ _(corrected 2026-10-04)_.
 All routes under `/api/v1/medical-supplies`. Every one accepts the domain
 permission **or** the broad equivalent.
 
-| Method   | Path                        | Permission |
-| -------- | --------------------------- | ---------- |
-| `GET`    | `/categories`               | view       |
-| `POST`   | `/categories`               | manage     |
-| `PATCH`  | `/categories/{category_id}` | manage     |
-| `DELETE` | `/categories/{category_id}` | manage     |
-| `GET`    | `/items`                    | view       |
-| `GET`    | `/items/{item_id}`          | view       |
-| `POST`   | `/items`                    | manage     |
-| `POST`   | `/items/create-if-absent`   | manage     |
-| `PATCH`  | `/items/{item_id}`          | manage     |
-| `POST`   | `/items/{item_id}/retire`   | manage     |
-| `GET`    | `/items/{item_id}/lots`     | view       |
-| `POST`   | `/items/{item_id}/lots`     | manage     |
-| `POST`   | `/lots/bulk`                | manage     |
-| `PATCH`  | `/lots/{lot_id}`            | manage     |
-| `DELETE` | `/lots/{lot_id}`            | manage     |
-| `GET`    | `/lots/expiring`            | view       |
-| `GET`    | `/recalls`                  | view       |
-| `POST`   | `/recalls`                  | manage     |
-| `POST`   | `/recalls/{recall_id}/lift` | manage     |
-| `GET`    | `/summary`                  | view       |
+| Method   | Path                               | Permission |
+| -------- | ---------------------------------- | ---------- |
+| `GET`    | `/categories`                      | view       |
+| `POST`   | `/categories`                      | manage     |
+| `PATCH`  | `/categories/{category_id}`        | manage     |
+| `DELETE` | `/categories/{category_id}`        | manage     |
+| `GET`    | `/items`                           | view       |
+| `GET`    | `/items/{item_id}`                 | view       |
+| `POST`   | `/items`                           | manage     |
+| `POST`   | `/items/create-if-absent`          | manage     |
+| `PATCH`  | `/items/{item_id}`                 | manage     |
+| `POST`   | `/items/{item_id}/retire`          | manage     |
+| `GET`    | `/items/{item_id}/lots`            | view       |
+| `POST`   | `/items/{item_id}/lots`            | manage     |
+| `GET`    | `/items/{item_id}/stock-movements` | manage     |
+| `POST`   | `/lots/bulk`                       | manage     |
+| `PATCH`  | `/lots/{lot_id}`                   | manage     |
+| `DELETE` | `/lots/{lot_id}`                   | manage     |
+| `GET`    | `/lots/expiring`                   | view       |
+| `GET`    | `/recalls`                         | view       |
+| `POST`   | `/recalls`                         | manage     |
+| `POST`   | `/recalls/{recall_id}/lift`        | manage     |
+| `GET`    | `/summary`                         | view       |
+
+Also there: `GET /items/{item_id}/placements` (which trucks carry it),
+`GET /expiring-stock`, `GET /lots/search` and `GET /storage-options` take the
+view permission. `GET /items/export`, `GET /lots/export`,
+`GET /items/import-template`, `POST /items/import` and
+`POST /items/bulk-retire` take manage.
 
 `/summary` reports counts for the landing page. **Low stock is judged against
 the item's own reorder point**, not a global threshold — the department's floor
@@ -601,14 +629,16 @@ for gauze is not its floor for epinephrine.
 
 ## Data model
 
-No new tables. The module is a **domain view** over the existing inventory
-schema:
+The module is a **domain view** over the existing inventory schema. It adds one
+table, `inventory_lot_recalls`:
 
-| Object                    | Change                                 |
-| ------------------------- | -------------------------------------- |
-| `InventoryItem.item_type` | New enum member **`medical`**          |
-| `InventoryCategory`       | Categories carry the medical item type |
-| `inventory_lots`          | Unchanged — reused as-is               |
+| Object                    | Change                                     |
+| ------------------------- | ------------------------------------------ |
+| `InventoryItem.item_type` | New enum member **`medical`**              |
+| `InventoryCategory`       | Categories carry the medical item type     |
+| `InventoryItem`           | Columns `also_called` and `apparatus_only` |
+| `inventory_lots`          | Unchanged — reused as-is                   |
+| `inventory_lot_recalls`   | New: a recalled lot number of one supply   |
 
 > **`ItemType.MEDICAL` was appended, never inserted.** MySQL stores an `ENUM` as
 > its ordinal, so a mid-list insert would silently reclassify every existing
@@ -622,6 +652,10 @@ schema:
 | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `20260816_0004` | Adds `medical` to the `item_type` enum                                                                                                                                                                                                                                            |
 | `20260816_0005` | **Backfill for existing organizations.** Seeds only materialize at organization creation, so this idempotently creates the EMS Supply Officer position, adds the medical grants to the positions that seed with them, and gives the Apparatus Officer the `equipment_check.*` set |
+| `1d65720bce34`  | Adds `inventory_items.also_called`                                                                                                                                                                                                                                                |
+| `58522b08f6a7`  | Files medical supplies under the storage area their free text names, when exactly one matches                                                                                                                                                                                     |
+| `0bbf263a5ff0`  | Adds `inventory_items.apparatus_only`                                                                                                                                                                                                                                             |
+| `3d67883cd461`  | Creates `inventory_lot_recalls`                                                                                                                                                                                                                                                   |
 
 The `_0005` upgrade is idempotent by skipping rows that already hold a grant.
 

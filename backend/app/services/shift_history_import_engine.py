@@ -94,6 +94,17 @@ FIELDS: Tuple[str, ...] = (
 # type. A historical data import maps them explicitly.
 EXPLICIT_ONLY_FIELDS: Tuple[str, ...] = ("hours", "duty_type", "source_id")
 
+# The fields that decide which shift a row belongs to, and so which scheduled
+# shift it can match.
+SHIFT_PLACEMENT_FIELDS: Tuple[str, ...] = (
+    "unit",
+    "agency",
+    "date",
+    "start_time",
+    "end_time",
+    "duty_type",
+)
+
 # Calls counted by type arrive in one column per type, mapped under
 # ``calls:<slug>`` where the slug is one of the department's configured call
 # types. They replace the single ``call_count`` column; a file maps one or the
@@ -671,7 +682,9 @@ def _parse_call_count(cell: str) -> Optional[int]:
         calls = float(cell)
     except ValueError:
         return None
-    if calls < 0 or calls != int(calls) or calls > MAX_CALL_COUNT:
+    # The range check comes first: float() also reads "nan" and "inf", which
+    # int() refuses with an error rather than a value.
+    if not 0 <= calls <= MAX_CALL_COUNT or calls != int(calls):
         return None
     return int(calls)
 

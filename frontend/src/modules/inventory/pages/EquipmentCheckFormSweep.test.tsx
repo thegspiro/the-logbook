@@ -71,7 +71,7 @@ const item = (over: Record<string, unknown>) => ({
 });
 
 /** A bag with a pocket inside it — the shape the accordion has to flatten. */
-const template = () => ({
+const template = (required = true) => ({
   id: 'tmpl-1',
   organizationId: 'org-1',
   name: 'Engine 402 Daily',
@@ -93,7 +93,9 @@ const template = () => ({
       templateId: 'tmpl-1',
       name: 'Airway bag',
       sortOrder: 1,
-      items: [item({ id: 'gauze', name: 'Roller gauze', checkType: 'count', requiredQuantity: 10 })],
+      items: [
+        item({ id: 'gauze', name: 'Roller gauze', checkType: 'count', requiredQuantity: 10, isRequired: required }),
+      ],
     },
     {
       id: 'pocket',
@@ -101,14 +103,16 @@ const template = () => ({
       name: 'Front pocket',
       sortOrder: 0,
       parentCompartmentId: 'bag',
-      items: [item({ id: 'igel', name: 'i-gel size 4', checkType: 'count', requiredQuantity: 2 })],
+      items: [
+        item({ id: 'igel', name: 'i-gel size 4', checkType: 'count', requiredQuantity: 2, isRequired: required }),
+      ],
     },
   ],
 });
 
-const renderSweep = () =>
+const renderSweep = (required = true) =>
   renderWithRouter(
-    <EquipmentCheckForm shiftId="shift-1" template={template() as never} experience="sweep" onBack={vi.fn()} />
+    <EquipmentCheckForm shiftId="shift-1" template={template(required) as never} experience="sweep" onBack={vi.fn()} />
   );
 
 describe('EquipmentCheckForm in sweep mode', () => {
@@ -179,9 +183,23 @@ describe('EquipmentCheckForm in sweep mode', () => {
     expect(screen.getByTestId('tally-value-gauze')).toHaveClass('shrink-0');
   });
 
-  it('submits through the same path the accordion uses', async () => {
+  // EC2-23: the server refuses it, and the list greys Submit out for it.
+  it('does not submit while a required item is unanswered', async () => {
     const user = userEvent.setup();
     renderSweep();
+    await user.click(await screen.findByRole('button', { name: 'Siren works' }));
+    await user.click(screen.getByRole('button', { name: /^Next ·/ }));
+    expect(screen.queryByRole('button', { name: /is not on this truck/ })).not.toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: /Finish the check/ }));
+    await user.click(await screen.findByRole('button', { name: /^Submit with/ }));
+
+    expect(toast.error).toHaveBeenCalledWith('2 required items still to answer before you can submit.');
+    expect(mockSubmitCheck).not.toHaveBeenCalled();
+  });
+
+  it('submits through the same path the accordion uses', async () => {
+    const user = userEvent.setup();
+    renderSweep(false);
     await user.click(await screen.findByRole('button', { name: 'Siren works' }));
     await user.click(screen.getByRole('button', { name: /^Next ·/ }));
     await user.click(await screen.findByRole('button', { name: /Finish the check/ }));
@@ -280,6 +298,7 @@ describe('replacing expiring stock from inside the sweep', () => {
                     checkType: 'count',
                     requiredQuantity: 0,
                     expectedQuantity: 4,
+                    isRequired: false,
                   }),
                 ],
               },
@@ -341,7 +360,10 @@ describe('replacing expiring stock from inside the sweep', () => {
       />
     );
     await user.click(await screen.findByRole('button', { name: 'Replace' }));
-    expect(await screen.findByRole('heading', { name: 'Replace from ready stock' })).toBeVisible();
+    expect(await screen.findByRole('dialog', { name: 'Replace from ready stock' })).toBeVisible();
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog', { name: 'Replace from ready stock' })).not.toBeInTheDocument();
   });
 
   it('un-reads a row whose unit has just been swapped', async () => {
@@ -403,7 +425,7 @@ describe('replacing expiring stock from inside the sweep', () => {
         onBack={vi.fn()}
       />
     );
-    expect(await screen.findByTestId('expiry-epi')).toHaveTextContent('2020-01-01');
+    expect(await screen.findByTestId('expiry-epi')).toHaveTextContent('1/1/2020');
 
     await user.click(within(screen.getByTestId('expiry-epi')).getByRole('button', { name: 'Replace' }));
     // Scoped: the row's Replace and the lot's Replace are both on screen now.
@@ -412,7 +434,7 @@ describe('replacing expiring stock from inside the sweep', () => {
     await user.click(modal.getByRole('button', { name: 'Replace' }));
 
     await waitFor(() => expect(mockSwapItemLot).toHaveBeenCalled());
-    await waitFor(() => expect(screen.getByTestId('expiry-epi')).toHaveTextContent('2099-12-31'));
-    expect(screen.getByTestId('expiry-epi')).not.toHaveTextContent('2020-01-01');
+    await waitFor(() => expect(screen.getByTestId('expiry-epi')).toHaveTextContent('12/31/2099'));
+    expect(screen.getByTestId('expiry-epi')).not.toHaveTextContent('1/1/2020');
   });
 });

@@ -274,8 +274,10 @@ class TestPublishLocking:
         assert "_get_organization_for_update" in source
 
     def test_the_organization_lock_is_a_locking_read(self):
+        # The shared loader locks and refreshes the row
+        # (test_settings_writers_keep_other_changes.py).
         source = inspect.getsource(LegalDocumentService._get_organization_for_update)
-        assert "with_for_update" in source
+        assert "lock_organization_row" in source
 
     def test_archive_published_is_a_locking_read(self):
         # The lock above is not enough on its own: under REPEATABLE READ, a

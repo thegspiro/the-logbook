@@ -1,5 +1,76 @@
 # Script currency
 
+## 2026-12-23 pass
+
+Covers #5458 to #5593.
+
+**Edited:**
+
+- **17 Treasurer.** Finance Administration replaced the dashboard's Quick Links
+  (#5536): Episode 1's dashboard and "finding the rest" beats are rewritten, and
+  seven screen cues now name the area card. The dues note says a row is overdue
+  the day after the due date (#5561).
+- **`12-elections-07-runoffs`** (not yet uploaded). The narration said a failed
+  quorum gets a runoff; since #5568 it does not. `shots.json` is corrected, so
+  the guide needs re-voicing.
+- **12 Elections.** Production notes: runoffs, tied motions, and **Add
+  Candidate** refused once nominations close (#5568).
+- **04 Fire chief.** Production note: templates can be limited to positions and
+  carry a meeting link (#5537).
+
+**Not edited, needs re-recording:**
+
+- **`17-treasurer-01-your-job`** and any Treasurer guide that opens a page from
+  Quick Links: they are in open PR #5530, filmed before #5536. Its narration and
+  footage need the new area cards before it merges.
+- **`04-chief-12-templates`**: the form has a new section. Dated, not wrong.
+- Phone footage of the rows #5579 moved: cosmetic, pick up at the next re-record.
+
+**Candidate new shorts:** a private board meeting made from a template (#5537,
+which the last pass was waiting for), and setting store stock to what is on the
+shelf (#5561).
+
+**Checked, no change:** the store guides and shorts (none has a member cancel a
+paid order or says stock restarts each window), `12-elections-12-ties` (says a
+tied motion fails), script 23 (names no count on the CSV import button).
+
+## 2026-12-22 pass
+
+Covers #5483 to #5546, including five new scripts: 17 Treasurer (#5515),
+18 Historian (#5516), 22 Quartermaster (#5527), 23 Inventory Manager (#5526)
+and 26 Communications (#5541). None of the five is filmed yet. The bold control
+names in all five were searched for in the app's source and every one was found;
+the narration itself was not re-checked line by line.
+
+**Edited:**
+
+- **04 Fire chief** and **07 Secretary.** Production notes in the
+  creating-an-event sections: the form now has **How members attend** and **Who
+  Can See It** (#5524). The narration is still right.
+- **05 Training officer.** Editor note in the Import History beat: a file over
+  5,000 rows is refused (#5483).
+- **Capture fixtures** (`video-production/guides/`): `07-secretary-04-events`
+  and `04-chief-03-events` check the exact body Create Event sends, which now
+  includes `is_restricted` and `attendance_mode`. Both failed on `main` after
+  #5524; the expected bodies are updated.
+
+**Not edited, needs re-recording:**
+
+- **`07-secretary-04-events`** and **`04-chief-03-events`**: the form shots
+  show it without the two new controls. Dated rather than wrong.
+- **Shorts at phone width that film an RSVP dialog or the phone navigation bar
+  setting** (`8a-rsvp`, `8s-bottom-bar`): #5546 moved the choices to the left
+  and the saved badge under its description. Cosmetic; pick up at the next
+  re-record.
+
+**Candidate new short:** inviting only the board to a meeting, with a link for
+members joining online (#5524). Wait for #5537, which adds both to event
+templates.
+
+**Checked, no change:** no script describes when the Chief hears about a
+last-day waiver request (#5485) or the by-requirement screening costs table
+(#5511).
+
 ## 2026-12-21 pass
 
 Covers #5478 to #5503. No short or guide in this window was filmed against
@@ -213,8 +284,8 @@ described correctly; the per-department install is not narrated), 05 and 07
 `12-elections-01-setup` (shot "other-rules" shows the old menu) should use
 **Two-thirds**; narration and capture spec change together. Script 08's 8AN
 production note is out of date (#5223). `16-compliance-02-configure` says "a
-month leave covers entirely is always excused", which the one-month floor the
-owner decided (TR2-5) will contradict once it is built.
+month leave covers entirely is always excused", which holds now that the
+one-month floor is gone (TR2-5, built 2026-12-22); nothing to re-capture.
 
 **Checked, nothing needed:** 01 (rc.2 already), 04 (close-out override still
 logged with a reason; RSVP settings), 06 (waitlist and standing-shift beats),
@@ -379,6 +450,7 @@ need nothing.
 - **03 IT manager, update chapter (about line 2086).** A callout and a beat of
   about 25 seconds: a restart re-runs today's daily tasks, so the low-stock
   email can arrive twice; update between 00:00 and 00:30 (#5142, CI2-11).
+  Removed again in #5573: a restart no longer repeats them.
 - **04 Fire Chief (about line 1268).** A new Chief's escalation email beat, with
   a production note (#5095).
 - **05 Training officer (about line 384).** Editor note on the escalation field
@@ -428,8 +500,8 @@ need nothing.
 - **07 Secretary, Public Website (about line 920).** Still accurate; could
   mention campaign pages (#5083) and scheduled news posts (#5081).
 - **12 Elections, nominations (about line 820).** "Duplicates are rejected"
-  holds in normal use; two simultaneous nominations can still both land
-  (ELEC2-48, open).
+  now holds for two simultaneous nominations as well (ELEC2-48, closed
+  2026-12-22).
 - **12 Elections, write-in merges (about lines 944 and 1474).** Accurate for new
   merges; a two-step merge made before 2026-12-10 keeps its old count
   (ELEC2-50, open).
@@ -632,8 +704,8 @@ Ubuntu 24.04, and no `alembic upgrade head` in the update steps.
   failed-load notice with **Try again** (#4828).
 - **04 Fire Chief, Attendance (about lines 183 and 309).** Still accurate; a
   re-shoot of the Attendance tab could show **Has a request** (#4896).
-- **04 Fire Chief, Certification Expiration (about line 1190).** Accurate,
-  but a renewed certificate's old record can still count as expired (RPT2-59).
+- **04 Fire Chief, Certification Expiration (about line 1190).** Accurate; a
+  renewed certificate's old record is no longer counted (RPT2-59).
 - **03 IT manager, Platform Analytics (about lines 1184 – 1192).** Adoption
   now counts current members only (#4844).
 - **01 Installing, bundled nginx (about lines 481 – 505).** Could add that the
@@ -803,25 +875,26 @@ summary strip.
 **Flagged, not edited:** nothing they say is wrong.
 
 - **02 First-time setup.** "Are they exempt from training" narrates the tier
-  setting correctly, but only the member's own training report honours it
-  (TR2-6, open). Hold any re-record until that is decided.
+  setting correctly, and every graded screen now follows it (TR2-6).
 - **03 IT Manager.** The last-administrator line could add that clearing the
   chief's rank is now refused too (#4751). The Historical Data Import beat
   could show **Review every unpaired seat and hours entry** (#4737).
 - **04 Fire Chief.** The Evaluations chapter could show a figure's detail
   lines and **Download PDF** on the Preview tab (#4761, #4762). The reminders
   beat could show **More → Remind Non-respondents**, which now sends (#4747).
-  The Messages beat could show **Clear this message for everyone?** (#4736).
+  The Messages beat could show the ✕ that clears a persistent message from
+  your own dashboard.
 - **05 Training Officer.** The Shift Credit beat could add **Only time in
   this seat** (#4735).
 - **06 Member guide.** The time-off beat could add that a closed-out shift
   keeps its seat (#4749). My Checklists could add that a check finished later
   now alerts (#4729).
 - **07 Secretary.** The Treasurer note on dues could add that Total Waived
-  counts only the unpaid part and that dues read Overdue on the due date
-  (#4750). Admin Hours could add the clock-out cap (#4745). Forms could warn
-  that Signature and File Upload questions are not reliable yet (FORM2-4,
-  open). Messages could add that an edit does not re-send (#4736).
+  counts only the unpaid part (#4750) and that dues read Overdue the day after
+  the due date (FIN2-6, 2026-12-22). Admin Hours could add the clock-out cap
+  (#4745). Forms could warn that Signature and File Upload questions store a
+  document (FORM2-4, built in #5572). Messages could add that an edit does not
+  re-send (#4736).
 
 ## 2026-11-26 pass
 

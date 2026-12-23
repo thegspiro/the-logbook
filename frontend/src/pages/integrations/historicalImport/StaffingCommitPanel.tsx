@@ -14,7 +14,7 @@
  * that pairs with nothing, so a reviewer can check before writing.
  */
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { Collapsible, Pagination } from '../../../components/ux';
 import { useConfirm } from '../../../contexts/ConfirmContext';
@@ -30,6 +30,7 @@ import { HistoricalUndoStep } from '../../../modules/integrations/types/historic
 import { formatDate, formatNumber, formatTime } from '../../../utils/dateFormatting';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import MembersToDecide from './MembersToDecide';
+import { ReadFailed } from './ReadFailed';
 import StaffingLeftovers from './StaffingLeftovers';
 import StepUndo from './StepUndo';
 import { announceStepChanged } from './stepChanged';
@@ -59,20 +60,44 @@ const RESULT_LABELS: Record<string, string> = {
   sheets_created: 'outreach sheets created',
   outreach_seats: 'outreach roles',
   members_created: 'former members created',
+  rsvps: 'sign-ups for upcoming events',
   already_imported: 'already imported',
+  already_on_shift: 'already in their seat',
+  already_checked_in: 'already checked in',
+  already_on_sheet: 'already on the outreach sheet in another role',
 };
+
+// What a write left out, said apart from what it wrote.
+const LEFT_OUT_LABELS: Record<string, string> = {
+  member_missing: 'seats whose member is not in the department',
+  shifts_deleted_since: 'shifts deleted since the last write',
+  events_deleted_since: 'calendar events deleted since the last write',
+  sheets_deleted_since: 'outreach sheets deleted since the last write',
+};
+
+const listCounts = (labels: Record<string, string>, result: NonNullable<StaffingCommitPreview['result']>): string =>
+  Object.entries(labels)
+    .flatMap(([key, label]) => {
+      const n = result[key];
+      return typeof n === 'number' && n > 0 ? [`${formatNumber(n)} ${label}`] : [];
+    })
+    .join(', ');
 
 interface StaffingCommitPanelProps {
   importId: string;
+  /** Changes when an activity or title is decided, so the figures follow. */
+  decisionsVersion?: number;
 }
 
-const StaffingCommitPanel: React.FC<StaffingCommitPanelProps> = ({ importId }) => {
+const StaffingCommitPanel: React.FC<StaffingCommitPanelProps> = ({ importId, decisionsVersion = 0 }) => {
   const { confirm } = useConfirm();
   const tz = useTimezone();
   const [preview, setPreview] = useState<StaffingCommitPreview | null>(null);
   const [unfilled, setUnfilled] = useState<StaffingUnfilledView | null>(null);
   const [page, setPage] = useState(1);
   const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const latestRead = useRef(0);
 
   const run = useCallback(async (action: () => Promise<void>, failure: string) => {
     setBusy(true);
@@ -85,20 +110,39 @@ const StaffingCommitPanel: React.FC<StaffingCommitPanelProps> = ({ importId }) =
     }
   }, []);
 
-  const loadUnfilled = useCallback(
+  const readUnfilled = useCallback(
     (target: number) =>
-      historicalImportService
-        .getStaffingUnfilled(importId, { offset: (target - 1) * PAGE_SIZE, limit: PAGE_SIZE })
-        .then(setUnfilled),
+      historicalImportService.getStaffingUnfilled(importId, { offset: (target - 1) * PAGE_SIZE, limit: PAGE_SIZE }),
     [importId]
   );
+  const loadUnfilled = useCallback((target: number) => readUnfilled(target).then(setUnfilled), [readUnfilled]);
+
+  // Decisions can come faster than the roster is read; only the newest read
+  // may set the figures.
+  const loadAll = useCallback(async () => {
+    const read = ++latestRead.current;
+    setBusy(true);
+    setFailed(false);
+    try {
+      const next = await historicalImportService.getStaffingCommit(importId);
+      const seats = await readUnfilled(1);
+      if (read !== latestRead.current) return;
+      setPreview(next);
+      setUnfilled(seats);
+      setPage(1);
+    } catch (err: unknown) {
+      if (read !== latestRead.current) return;
+      setPreview(null);
+      setFailed(true);
+      toast.error(getErrorMessage(err, 'Could not read what the roster would write'));
+    } finally {
+      if (read === latestRead.current) setBusy(false);
+    }
+  }, [importId, readUnfilled]);
 
   useEffect(() => {
-    void run(async () => {
-      setPreview(await historicalImportService.getStaffingCommit(importId));
-      await loadUnfilled(1);
-    }, 'Could not read what the roster would write');
-  }, [importId, run, loadUnfilled]);
+    void loadAll();
+  }, [loadAll, decisionsVersion]);
 
   const changePage = (next: number) => {
     setPage(next);
@@ -153,11 +197,13 @@ const StaffingCommitPanel: React.FC<StaffingCommitPanelProps> = ({ importId }) =
     }, 'Could not write the roster');
   };
 
+  if (failed) return <ReadFailed what="What the roster would write" onRetry={() => void loadAll()} />;
   if (!preview) return <p className="text-theme-text-secondary text-sm">Working out what the roster would write…</p>;
 
   const counts = preview.counts;
   const skipped = Object.entries(preview.skipped).filter(([, n]) => n > 0);
   const result = preview.result;
+  const leftOut = result ? listCounts(LEFT_OUT_LABELS, result) : '';
 
   return (
     <div className="space-y-4">
@@ -165,14 +211,7 @@ const StaffingCommitPanel: React.FC<StaffingCommitPanelProps> = ({ importId }) =
 
       {result && (
         <p role="status" className="alert-success text-sm">
-          Last written:{' '}
-          {Object.entries(RESULT_LABELS)
-            .flatMap(([key, label]) => {
-              const n = result[key];
-              return typeof n === 'number' && n > 0 ? [`${formatNumber(n)} ${label}`] : [];
-            })
-            .join(', ') || 'nothing new'}
-          .
+          Last written: {listCounts(RESULT_LABELS, result) || 'nothing new'}.{leftOut && ` Not written: ${leftOut}.`}
         </p>
       )}
 
@@ -194,7 +233,9 @@ const StaffingCommitPanel: React.FC<StaffingCommitPanelProps> = ({ importId }) =
         </li>
         <li>
           {formatNumber(counts.events ?? 0)} calendar events ({formatNumber(counts.upcoming_events ?? 0)} upcoming),{' '}
-          {formatNumber(counts.check_ins ?? 0)} check-ins and {formatNumber(counts.outreach_seats ?? 0)} outreach roles.
+          {formatNumber(counts.check_ins ?? 0)} check-ins
+          {(counts.rsvps ?? 0) > 0 ? `, ${formatNumber(counts.rsvps ?? 0)} sign-ups for upcoming events` : ''} and{' '}
+          {formatNumber(counts.outreach_seats ?? 0)} outreach roles.
         </li>
       </ul>
 
@@ -205,6 +246,7 @@ const StaffingCommitPanel: React.FC<StaffingCommitPanelProps> = ({ importId }) =
         (preview.hours_match.paired_by_reviewer ?? 0) > 0) && (
         <Collapsible title="Review every unpaired seat and hours entry">
           <StaffingLeftovers
+            key={decisionsVersion}
             importId={importId}
             tz={tz}
             onChanged={() =>
@@ -289,7 +331,7 @@ const StaffingCommitPanel: React.FC<StaffingCommitPanelProps> = ({ importId }) =
               );
             })}
           </ul>
-          {unfilled.total > PAGE_SIZE && (
+          {(unfilled.total > PAGE_SIZE || page > 1) && (
             <Pagination currentPage={page} totalItems={unfilled.total} pageSize={PAGE_SIZE} onPageChange={changePage} />
           )}
         </div>

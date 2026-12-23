@@ -8,23 +8,25 @@ events module. What the module does and how departments use it is on
 
 ### Member and manager pages
 
-| URL                                 | Page                                                                                                                            | Permission       |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
-| `/events`                           | Events List                                                                                                                     | Authenticated    |
-| `/events/:id`                       | Event Detail; `?tab=overview\|attendance\|staffing\|messages` selects a section _(2026-11-27)_                                  | Authenticated    |
-| `/events/:id/qr-code`               | Event QR Code (and NFC tag writer)                                                                                              | Authenticated    |
-| `/events/:id/check-in`              | Self Check-In                                                                                                                   | Authenticated    |
-| `/events/attendance-requests`       | Attendance requests across events — pending "I was there" requests sent to the viewer; **All events** for `events.manage`       | Authenticated    |
-| `/locations/:locationId/check-in`   | Room check-in — where a room's NFC tag lands; forwards to the open event's `/events/:id/check-in`                               | Authenticated    |
-| `/events/:id/edit`                  | Edit Event                                                                                                                      | `events.manage`  |
-| `/events/:id/monitoring`            | Check-In Monitoring                                                                                                             | `events.manage`  |
-| `/events/:id/analytics`             | Per-event analytics dashboard                                                                                                   | `analytics.view` |
-| `/events/analytics`                 | Event Analytics Dashboard                                                                                                       | `analytics.view` |
-| `/events/templates`                 | Event Templates Management                                                                                                      | `events.manage`  |
-| `/events/admin`                     | Events Admin Hub (the **Events Administration** menu entry); Create/Settings deep-link here via `?tab=create` / `?tab=settings` | `events.manage`  |
-| `/events/new`                       | Redirects to `/events/admin?tab=create`                                                                                         | `events.manage`  |
-| `/events/admin/requests/:requestId` | One outreach request on its own page (`EventRequestPage`, which renders `EventRequestsTab` with `requestId`) _(2026-11-21)_     | `events.manage`  |
-| `/events/admin/community/print`     | Printable Outreach Impact summary (`?period=`)                                                                                  | `events.manage`  |
+| URL                                 | Page                                                                                                                            | Permission                           |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| `/events`                           | Events List                                                                                                                     | Authenticated                        |
+| `/events/:id`                       | Event Detail; `?tab=overview\|attendance\|staffing\|messages` selects a section _(2026-11-27)_                                  | Authenticated                        |
+| `/events/:id/qr-code`               | Event QR Code (and NFC tag writer)                                                                                              | Authenticated                        |
+| `/events/:id/check-in`              | Self Check-In                                                                                                                   | Authenticated                        |
+| `/events/attendance-requests`       | Attendance requests across events — pending "I was there" requests sent to the viewer; **All events** for `events.manage`       | Authenticated                        |
+| `/locations/:locationId/check-in`   | Room check-in — where a room's NFC tag lands; forwards to the open event's `/events/:id/check-in`                               | Authenticated                        |
+| `/events/:id/edit`                  | Edit Event                                                                                                                      | `events.manage` or `training.manage` |
+| `/events/:id/monitoring`            | Check-In Monitoring                                                                                                             | `events.manage`                      |
+| `/events/:id/analytics`             | Per-event analytics dashboard                                                                                                   | `analytics.view`                     |
+| `/events/analytics`                 | Event Analytics Dashboard                                                                                                       | `analytics.view`                     |
+| `/events/templates`                 | Event Templates Management                                                                                                      | `events.manage`                      |
+| `/events/admin`                     | Events Admin Hub (the **Events Administration** menu entry); Create/Settings deep-link here via `?tab=create` / `?tab=settings` | `events.manage`                      |
+| `/events/new`                       | Redirects to `/events/admin?tab=create`                                                                                         | `events.manage`                      |
+| `/events/admin/requests/:requestId` | One outreach request on its own page (`EventRequestPage`, which renders `EventRequestsTab` with `requestId`) _(2026-11-21)_     | `events.manage`                      |
+| `/events/admin/community/print`     | Printable Outreach Impact summary (`?period=`)                                                                                  | `events.manage`                      |
+| `/events/crr-activities`            | Community risk reduction activity log                                                                                           | `crr.record` or `events.manage`      |
+| `/events/youth-firesetter`          | Youth firesetter cases                                                                                                          | `youth_firesetter.manage`            |
 
 The Events Admin Hub (`EVENTS_ADMIN_TABS` / `EVENTS_ADMIN_AREAS` in
 `pages/eventsAdminTabs.ts`) groups ten pages under four areas: **Events**
@@ -114,10 +116,12 @@ carry a derived `user_on_leave` (default `false`, never stored), set by
 `services/event_leave.py`. It is true for a `training` or `business_meeting`
 event when, on the event's day in the department's scheduling timezone, the
 caller has an active `MemberLeaveOfAbsence` covering it, or (training only) an
-active `TrainingWaiver` covering it that is blanket or names a requirement
-the session counts toward (`EventService._excused_by_training_waiver`, the
-missed-mandatory rule). `on_leave_by_event` answers for many members and
-events in a fixed number of queries. The frontend (`OnLeaveBadge`,
+active `TrainingWaiver` covering it that is blanket or names every requirement
+the session counts toward for the member (`waiver_covers_session`, the waiver
+card's rule, _2026-12-22_). The missed-mandatory list keeps
+`EventService._excused_by_training_waiver`, where any one is enough.
+`on_leave_by_event` answers for many members and events in a fixed number of
+queries, plus a few for each member whose waiver names some of them. The frontend (`OnLeaveBadge`,
 `EventListCard`, `Dashboard`, `EventDetailPage`) shows **On leave** when the
 caller has not answered. `getEventUrgency` returns `routine` for an on-leave
 caller who has not answered; one who has gets the ordinary states, but never
@@ -158,7 +162,7 @@ GET    /events/{id}/rsvp-history                 # RSVP activity (attendance acc
 GET    /events/{id}/eligible-members             # Active members for manual check-in (attendance access)
 POST   /events/{id}/add-attendee                 # Add attendee (attendance access)
 POST   /events/{id}/bulk-add-attendees           # Bulk add (attendance access); moves the waitlist once after all rows, duplicate ids ignored (2026-12-16, #5317)
-PATCH  /events/{id}/rsvps/{user_id}/override     # Edit Times override (attendance access; not an organizer on Training)
+PATCH  /events/{id}/rsvps/{user_id}/override     # Edit Times override (attendance access; not an organizer on Training; add_member: true also adds one with no answer)
 DELETE /events/{id}/rsvps/{user_id}              # Remove attendee (attendance access)
 POST   /events/{id}/promote-waitlist             # Promote from waitlist (manage); works with no cap since 2026-12-15 (#5282)
 POST   /events/{id}/send-reminders               # Reminders to non-respondents or all members; sends to send_event_reminders' list (leave rule), 400 on a draft or with nobody due (manage; 2026-12-16, #5322)
@@ -204,7 +208,8 @@ session's phase is ahead of their current phase, they answer `409` with
 
 **`credited_check_in_at`** on `GET /events/{id}/rsvps` is the check-in the
 credit is computed from — the officer's override if one is set, otherwise
-the tap clamped forward to the scheduled start. Other RSVP responses leave it
+the tap clamped forward to the event's start (`credit_start`: the actual start,
+else the scheduled one). Other RSVP responses leave it
 null.
 
 ### Community risk reduction (CRR)
@@ -323,14 +328,15 @@ GET    /events/attendance-petitions/pending?scope=mine|all   # Pending across ev
 POST   /events/{id}/attendance-petitions                     # "I was there" request
 GET    /events/{id}/attendance-petitions/mine                # Caller's request, can_request, can_withdraw
 DELETE /events/{id}/attendance-petitions/mine                # Withdraw a pending request
-GET    /events/{id}/attendance-petitions                     # All requests (organizer, alternate or manage)
+GET    /events/{id}/attendance-petitions                     # All requests (whoever may review, below)
 POST   /events/{id}/attendance-petitions/{pid}/approve
 POST   /events/{id}/attendance-petitions/{pid}/reject
 ```
 
 All seven routes require authentication only; who may review is checked per
-event in the handler (the organizer, the alternate or an `events.manage`
-holder), because an organizer need not hold `events.manage`.
+event in the handler (`may_decide_attendance_request`: the organizer, the
+alternate, an `events.manage` holder, or a holder of a fallback position the
+request was routed to), because none of the others need hold `events.manage`.
 `GET .../pending` lists pending requests with `event_title`,
 `event_start_datetime`, `event_end_datetime`, `event_actual_start_time`,
 `event_actual_end_time` and `attendance_finalized`, oldest first; `scope=mine`
@@ -365,7 +371,7 @@ Nobody decides their own request. Audit events:
 | Status | When                                                                                                           |
 | ------ | -------------------------------------------------------------------------------------------------------------- |
 | `400`  | Not eligible (the sentence says why), invalid times, or the request is already decided (including on withdraw) |
-| `403`  | Not the organizer, alternate or an `events.manage` holder, or deciding one's own request                       |
+| `403`  | Not someone who may review it, or deciding one's own request                                                   |
 | `404`  | Event or request not in the caller's organization, the event is a draft, or no request to withdraw             |
 | `409`  | Approve while attendance is finalized — reopen attendance first                                                |
 
@@ -385,7 +391,7 @@ DELETE /events/{id}/external-attendees/{attendee_id}         # (manage)
 ### Attachments and templates
 
 ```
-POST   /events/{id}/attachments                              # Upload (manage; API only)
+POST   /events/{id}/attachments                              # Upload (manage)
 GET    /events/{id}/attachments                              # List (events.view or manage)
 GET    /events/{id}/attachments/{attachment_id}/download     # Download (events.view or manage)
 DELETE /events/{id}/attachments/{attachment_id}              # Delete (manage)
@@ -403,9 +409,9 @@ Upload and delete rewrite the JSON `events.attachments` list whole, so both
 re-read the event `FOR UPDATE` before the rewrite _(2026-12-01, #4845,
 EV2-33)_; the upload takes the lock after the file is stored and scanned, and
 deletes the stored file if the event vanished meanwhile. The edit form leaves
-`attachments` out of the `PATCH` (`useEventFormModel`, EV2-34); it still sends
-`custom_fields` as loaded (EV2-41; owner decision 2026-12-16: send them only
-when the form changed them, not yet built).
+`attachments` out of the `PATCH` (`useEventFormModel`, EV2-34), and
+`custom_fields` too _(2026-12-22, EV2-41)_, except where a Training edit drops
+old copies of its session's settings.
 
 `POST /events/import-csv` reads naive times in
 `resolve_scheduling_timezone` and stores UTC _(2026-12-01, EV2-29)_. Title
@@ -423,10 +429,12 @@ PUT    /locations/{id}/badge-check-in                        # Per-room ID-card 
 GET    /api/public/v1/display/{code}                                       # Kiosk display
 POST   /api/public/v1/display/{code}/badge-tap                             # Kiosk ID-card tap
 GET    /api/public/v1/display/{code}/events/{event_id}/guest               # Guest sign-in info
-POST   /api/public/v1/display/{code}/events/{event_id}/guest-check-in      # Guest sign-in
+POST   /api/public/v1/display/{code}/events/{event_id}/guest-check-in      # Guest sign-in (not at a pipeline event)
+POST   /api/public/v1/display/{code}/events/{event_id}/guest-lookup        # Pipeline event: recognise an applicant by email
+POST   /api/public/v1/display/{code}/events/{event_id}/guest-confirm       # Pipeline event: sign in the applicant just recognised
 ```
 
-**Guest check-in.** Both guest routes work only when the event has
+**Guest check-in.** The guest routes work only when the event has
 `allow_guest_check_in` set **and** is held in the room the display code
 belongs to (`404` otherwise). The department is resolved from the display
 code, never from the body, so an anonymous caller cannot name the
@@ -453,12 +461,18 @@ the description is withheld.
 
 The cap is spent only by a sign-in that passed every other gate. Guests get
 no early-arrival grace. Every sign-in writes an `event_external_attendees`
-row with `source = 'kiosk_qr'`; with `guest_check_in_creates_prospect` and an
-email it also opens or reuses a prospect, links it through
-`prospect_event_links` and stores `prospect_id` on the row — a pipeline
-failure is logged and swallowed. A repeat sign-in matches on email, else on
+row with `source = 'kiosk_qr'`. A repeat sign-in matches on email, else on
 name, and returns `already_checked_in`; a guest pre-registered by staff keeps
 the staff-entered details and the kiosk only fills blanks.
+
+**Pipeline events ask for the email first.** With
+`guest_check_in_creates_prospect` on, the typed `guest-check-in` is refused
+with `LB-EVT-006`. `guest-lookup` takes an email and, for an active applicant,
+answers with their first name, last initial and a token good for ten minutes
+at that event and room; `guest-confirm` takes only the token, writes the
+attendance row and links the prospect. Anyone else, a member's own address
+included, is told to see a member of staff. On any other event both routes
+answer `404`.
 
 ### Event requests (outreach pipeline)
 
@@ -542,8 +556,8 @@ DELETE /event-requests/email-templates/{id}           # Delete
   calculation, used by `create_outreach_shift`, `move_event_staffing`,
   `sync_staffing_shift_date`, `sheet_owner_times` and
   `_sheet_is_on_its_events_time`; `frontend/src/utils/volunteerSetup.ts` is
-  its client twin. Credit is unchanged: `outreach_sheet_credit` still counts
-  from the event's scheduled start.
+  its client twin. `outreach_sheet_credit` counts from `credited_from`: the
+  arrival time for a volunteer, else the event's start.
 - **A calendar edit moves its request** _(2026-12-17, #5409)_. When the event
   has no sheet of its own, `_move_own_staffing` calls
   `follow_calendar_event` (`event_request_service.py`), which writes the
@@ -642,9 +656,9 @@ DELETE /event-requests/email-templates/{id}           # Delete
   existing rows NULL) and is audited as `event_volunteer_call_sent`. Refused
   (400) for a cancelled or past event, one with no sheet, and one linked to a
   request, and _(2026-12-01, #4845)_ for a draft ("This event has not been
-  published yet."). Opening the sheet on a draft is still allowed (EV2-38, in
-  `KNOWN_LIMITATIONS.md`; owner decision 2026-12-16: allowed, with the shift
-  hidden from members until the event is published, not yet built). Email only — not an `SmsAlert`.
+  published yet."). Opening staffing on a draft
+  saves the roles to `events.staffing_roles` and opens no shift; publishing
+  opens it _(2026-12-22, EV2-38)_. Email only — not an `SmsAlert`.
 - **Phone-only requests on a skipped migration.** Migration `c4e7a9d2f1b8`
   re-applies `5a41041e328b` (nullable `contact_email`, `source`) on an
   installation stamped past it by the "already exists" fallback in `main.py`,
@@ -745,7 +759,7 @@ serialized with an explicit UTC offset.
 
 | Column                                                                                                                                                                                                                            | Notes                                                                                                                                                                                                                                                      |
 | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `event_type`                                                                                                                                                                                                                      | `business_meeting`, `public_education`, `training`, `social`, `fundraiser`, `ceremony`, `other`, `recruitment` (order is load-bearing — see above)                                                                                                         |
+| `event_type`                                                                                                                                                                                                                      | `business_meeting`, `public_education`, `training`, `social`, `fundraiser`, `ceremony`, `other`, `recruitment` (the order matters: see [why recruitment is last](Module-Events#why-recruitment-is-last-in-the-type-list))                                  |
 | `custom_category`                                                                                                                                                                                                                 | Organization-defined category id (indexed)                                                                                                                                                                                                                 |
 | `location_id`, `location`, `location_details`                                                                                                                                                                                     | Booked location or free text                                                                                                                                                                                                                               |
 | `start_datetime`, `end_datetime`, `actual_start_time`, `actual_end_time`                                                                                                                                                          | UTC                                                                                                                                                                                                                                                        |
@@ -773,9 +787,8 @@ serialized with an explicit UTC offset.
 
 A member's own RSVP also copies whichever of `dietary_restrictions` /
 `accessibility_needs` it sent onto `users.event_dietary_restrictions` /
-`users.event_accessibility_needs` (`EncryptedText`; the RSVP's own
-`event_rsvps` columns stay plain `VARCHAR(500)`, an open owner decision, EV-32
-in `docs/KNOWN_LIMITATIONS.md`) in the same transaction
+`users.event_accessibility_needs` (`EncryptedText`, as the RSVP's own
+`event_rsvps` columns have been since 2026-12-18, EV-32) in the same transaction
 (`EventService._remember_event_needs`, 2026-12-02); `GET`/`PUT
 /users/me/event-needs` read and replace them. The RSVP form (`useRSVPForm`)
 prefills from that endpoint and marks a box touched only when the profile
@@ -790,7 +803,8 @@ prompt, and **Print Roster** omits them (owner decision 2026-12-03, #4896; `SHAR
 `early_check_in_minutes` records how many minutes before the scheduled
 start a _self_ check-in landed (null when it did not precede the start, and
 never set for a manager-recorded check-in). The tap time stays the arrival
-record, but credited attendance starts at the scheduled start: a
+record, but credited attendance starts at the event's start (the actual one
+when recorded, else the scheduled one): a
 self-recorded early check-in is clamped forward, while a late one is left
 alone. A manager's `override_check_in_at` is honoured verbatim. Check-In
 Monitoring (`GET /events/{id}/check-in-monitoring`) lists taps at least 10
@@ -841,8 +855,8 @@ Backend counterparts: `api/v1/endpoints/events.py`,
 `guest_headcount_reminders` (the outreach close-out reminder) and
 `outreach_unfilled_roles_reminders` in `scheduled_tasks.py`.
 
-Cache: `/events/missed-mandatory` and `/attendance-petitions` are in
-`UNCACHEABLE_PREFIXES` (`utils/apiCache.ts`); the QR check-in payload is
+Cache: `/events/missed-mandatory` is in `UNCACHEABLE_PREFIXES` and
+`/attendance-petitions` in `UNCACHEABLE_SUBSTRINGS` (`utils/apiCache.ts`); the QR check-in payload is
 fetched with `_skipCache`.
 
 ---

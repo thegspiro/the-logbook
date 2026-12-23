@@ -9,6 +9,7 @@ function makeStepProgress(
 ): BackendStepProgressResponse {
   return {
     prospect_id: 'prospect-1',
+    entered_at: null,
     completed_at: null,
     completed_by: null,
     notes: null,
@@ -90,6 +91,10 @@ function makeProspectResponse(stepProgress: BackendStepProgressResponse[]): Back
 }
 
 describe('mapProspectToApplicant', () => {
+  it('carries the mobile number, which the edit form would otherwise show blank and save as cleared', () => {
+    expect(mapProspectToApplicant({ ...makeProspectResponse([]), mobile: '703-555-0142' }).mobile).toBe('703-555-0142');
+  });
+
   it('preserves current-stage requirements for advance guidance', () => {
     const response = makeProspectResponse([]);
     response.current_step = {
@@ -115,6 +120,28 @@ describe('mapProspectToApplicant', () => {
     const applicant = mapProspectToApplicant(response);
 
     expect(applicant.current_stage_config).toEqual({ required_count: 2 });
+  });
+
+  it('keeps every earlier set of form answers, newest first, after the current one', () => {
+    const progress = makeStepProgressAt(1, { id: 'sp-1', step_id: 'step-1', status: StepProgressStatus.COMPLETED });
+    progress.step = { ...progress.step, step_type: 'form_submission' } as typeof progress.step;
+    progress.action_result = {
+      form_submission_id: 's3',
+      mapped_data: { first_name: 'Cy' },
+      earlier_answers: [
+        { form_submission_id: 's1', mapped_data: { first_name: 'Al' }, answers_submitted_at: '2026-01-02T00:00:00Z' },
+        { form_submission_id: 's2', mapped_data: { first_name: 'Bo' }, answers_submitted_at: '2026-01-03T00:00:00Z' },
+        { form_submission_id: 's0', mapped_data: null },
+      ],
+    };
+
+    const artifacts = mapProspectToApplicant(makeProspectResponse([progress])).stage_history[0]?.artifacts ?? [];
+
+    expect(artifacts.map((a) => [a.name, a.data?.['first_name'], a.created_at])).toEqual([
+      ['Membership Interest Form', 'Cy', progress.completed_at ?? progress.created_at],
+      ['Earlier answers', 'Bo', '2026-01-03T00:00:00Z'],
+      ['Earlier answers', 'Al', '2026-01-02T00:00:00Z'],
+    ]);
   });
 
   it('orders stage_history by the step sort_order, not the API order', () => {
@@ -241,6 +268,7 @@ describe('mapProspectToApplicant', () => {
         id: 'sp-1',
         step_id: 'step-1',
         status: StepProgressStatus.COMPLETED,
+        entered_at: '2026-01-01T00:00:00Z',
         completed_at: '2026-01-02T12:00:00Z',
         completed_by: 'user-42',
         notes: 'Approved by chief',
@@ -279,6 +307,44 @@ describe('mapProspectToApplicant', () => {
     expect(entry?.completed_at).toBe('2026-01-02T12:00:00Z');
     expect(entry?.completed_by).toBe('user-42');
     expect(entry?.notes).toBe('Approved by chief');
+  });
+
+  // Every stage's row is created with the application, so created_at is the
+  // application date on all of them.
+  it('dates each stage from when it was reached, not from the application', () => {
+    const applied = '2026-11-25T14:00:00Z';
+    const stepProgress = [
+      makeStepProgress({
+        id: 'sp-1',
+        step_id: 'step-1',
+        status: StepProgressStatus.COMPLETED,
+        created_at: applied,
+        entered_at: applied,
+        completed_at: '2026-12-03T15:00:00Z',
+      }),
+      makeStepProgress({
+        id: 'sp-2',
+        step_id: 'step-2',
+        status: StepProgressStatus.IN_PROGRESS,
+        created_at: applied,
+        entered_at: '2026-12-03T15:00:00Z',
+      }),
+    ];
+
+    const result = mapProspectToApplicant({
+      ...makeProspectResponse(stepProgress),
+      current_step_id: 'step-2',
+      created_at: applied,
+    });
+
+    expect(result.stage_history.map((entry) => entry.entered_at)).toEqual([applied, '2026-12-03T15:00:00Z']);
+    expect(result.stage_entered_at).toBe('2026-12-03T15:00:00Z');
+  });
+
+  it('gives no entry date to an applicant who is on no stage', () => {
+    const result = mapProspectToApplicant({ ...makeProspectResponse([]), current_step_id: null });
+
+    expect(result.stage_entered_at).toBeUndefined();
   });
 
   it('falls back to manual_approval when step is null', () => {
@@ -487,5 +553,24 @@ describe('mapProspectToApplicant referral fields', () => {
     expect(applicant.referral_source).toBeUndefined();
     expect(applicant.interest_reason).toBeUndefined();
     expect(applicant.referred_by_name).toBeUndefined();
+  });
+});
+
+describe('mapProspectToApplicant — who completed a stage', () => {
+  it('carries the name of the member who completed it', () => {
+    const applicant = mapProspectToApplicant(
+      makeProspectResponse([
+        makeStepProgress({
+          id: 'sp-1',
+          step_id: 'step-1',
+          status: StepProgressStatus.COMPLETED,
+          completed_at: '2026-01-02T00:00:00Z',
+          completed_by: 'user-9',
+          completed_by_name: 'Casey Chief',
+        }),
+      ])
+    );
+
+    expect(applicant.stage_history[0]?.completed_by_name).toBe('Casey Chief');
   });
 });

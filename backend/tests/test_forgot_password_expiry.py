@@ -58,9 +58,18 @@ async def test_no_organization_answers_in_the_same_shape():
     body = await _forgot(_db_returning(None))
 
     assert body["expires_in_minutes"] == RESET_TOKEN_EXPIRY_MINUTES
-    assert body["message"] == (
-        "If an account with that email exists, a reset link has been sent."
-    )
+    assert body["message"] == auth_ep._RESET_REQUESTED_MESSAGE
+
+
+async def test_the_answer_does_not_claim_a_second_link_was_sent():
+    # A request inside the first link's half hour sends nothing, and the answer
+    # must read the same for every address, so it says both cases.
+    org = SimpleNamespace(id="org-a", name="Review FD", settings={})
+
+    body = await _forgot(_db_returning(org))
+
+    assert "has been sent" not in body["message"]
+    assert "use that link: a second one is not sent" in body["message"]
 
 
 async def test_with_email_off_it_says_so_and_issues_no_token():

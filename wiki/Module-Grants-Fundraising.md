@@ -158,24 +158,25 @@ the organization's timezone, falling back to UTC when none is set
 
 Every page requires the `grants` module to be enabled.
 
-| URL                              | Page                                | Permission           |
-| -------------------------------- | ----------------------------------- | -------------------- |
-| `/grants`                        | Grants & Fundraising home           | `fundraising.view`   |
-| `/grants/opportunities`          | Grant opportunities                 | `fundraising.view`   |
-| `/grants/opportunities/new`      | New grant opportunity               | `fundraising.manage` |
-| `/grants/opportunities/:id/edit` | Edit grant opportunity              | `fundraising.manage` |
-| `/grants/applications`           | Grant applications                  | `fundraising.view`   |
-| `/grants/applications/new`       | New grant application               | `fundraising.manage` |
-| `/grants/applications/:id`       | Grant application detail            | `fundraising.view`   |
-| `/grants/applications/:id/edit`  | Edit grant application              | `fundraising.manage` |
-| `/grants/campaigns`              | Fundraising campaigns               | `fundraising.view`   |
-| `/grants/donors`                 | Donors                              | `fundraising.view`   |
-| `/grants/donations`              | Donations                           | `fundraising.view`   |
-| `/grants/donations/new`          | Record a donation                   | `fundraising.manage` |
-| `/grants/pledges`                | Pledges                             | `fundraising.view`   |
-| `/grants/events`                 | Fundraising events                  | `fundraising.view`   |
-| `/grants/zeffy`                  | Zeffy campaigns and payments        | `fundraising.view`   |
-| `/grants/reports`                | Reports (Grants / Fundraising tabs) | `fundraising.view`   |
+| URL                                  | Page                                | Permission           |
+| ------------------------------------ | ----------------------------------- | -------------------- |
+| `/grants`                            | Grants & Fundraising home           | `fundraising.view`   |
+| `/grants/opportunities`              | Grant opportunities                 | `fundraising.view`   |
+| `/grants/opportunities/new`          | New grant opportunity               | `fundraising.manage` |
+| `/grants/opportunities/:id/edit`     | Edit grant opportunity              | `fundraising.manage` |
+| `/grants/applications`               | Grant applications                  | `fundraising.view`   |
+| `/grants/applications/new`           | New grant application               | `fundraising.manage` |
+| `/grants/applications/:id`           | Grant application detail            | `fundraising.view`   |
+| `/grants/applications/:id/edit`      | Edit grant application              | `fundraising.manage` |
+| `/grants/campaigns`                  | Fundraising campaigns               | `fundraising.view`   |
+| `/grants/donors`                     | Donors                              | `fundraising.view`   |
+| `/grants/donations`                  | Donations                           | `fundraising.view`   |
+| `/grants/donations/new`              | Record a donation                   | `fundraising.manage` |
+| `/grants/donations/:donationId/edit` | Edit a donation                     | `fundraising.manage` |
+| `/grants/pledges`                    | Pledges                             | `fundraising.view`   |
+| `/grants/events`                     | Fundraising events                  | `fundraising.view`   |
+| `/grants/zeffy`                      | Zeffy campaigns and payments        | `fundraising.view`   |
+| `/grants/reports`                    | Reports (Grants / Fundraising tabs) | `fundraising.view`   |
 
 Campaigns, donors, pledges and fundraising events have no separate detail
 routes; they are created and edited in dialogs on their list pages, which offer
@@ -323,13 +324,16 @@ guarded by the application's `compliance_tasks_generated` flag):
   date plus n periods _(2026-11-27)_, so a January 31 start gives Feb 28,
   Mar 31, Apr 30; stepping from the previous date used to hold every later
   report on the 28th;
-- a **Grant Closeout Report** due 90 days after the grant end date;
+- a **Grant Closeout Report** due on `final_report_due` when entered, otherwise
+  120 days after the grant end date _(2026-12-22, GF2-5)_;
 - a **Grant-Funded Equipment Inventory** task when the linked opportunity's
   category is `equipment` or `vehicles`.
 
-Generation runs only on a status change **into** `awarded`. An application
-created as `awarded`, or awarded before its dates were entered, gets none (or
-only what the dates allowed) and is not revisited (KNOWN_LIMITATIONS, GF2-3).
+Generation runs on a status change into `awarded` and on creation as `awarded`.
+An update that adds dates or a frequency to an awarded, active or reporting
+grant adds the tasks newly called for, never one the old dates already called
+for, so a deleted task stays deleted. The update locks the application's row, so
+two at once make one set _(2026-12-22, GF2-3, GF2-34)_.
 
 ### Dashboard figures _(2026-11-27)_
 
@@ -536,5 +540,4 @@ environment flag.
 
 **See also:** [Zeffy Integration](Integration-Zeffy) ·
 [Original design research](https://github.com/thegspiro/the-logbook/blob/main/docs/GRANTS_FUNDRAISING_MODULE.md) ·
-[Security review GF-22](https://github.com/thegspiro/the-logbook/blob/main/docs/security-review/GF-22-grants-fundraising.md) ·
-[Troubleshooting](https://github.com/thegspiro/the-logbook/blob/main/docs/TROUBLESHOOTING.md#grants-module-serialization-issues)
+[Security review GF-22](https://github.com/thegspiro/the-logbook/blob/main/docs/security-review/GF-22-grants-fundraising.md)

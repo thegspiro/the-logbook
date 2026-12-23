@@ -416,7 +416,7 @@ describe('StartSkillTestPage', () => {
       expect(mockCreateTest).not.toHaveBeenCalled();
     });
 
-    it('lets a member practise it themselves', async () => {
+    it('lets a member practice it themselves', async () => {
       renderWithRouter(<StartSkillTestPage />);
 
       expect(await screen.findByText('Alex Rivera')).toBeInTheDocument();

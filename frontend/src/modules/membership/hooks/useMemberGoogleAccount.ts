@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { googleAccountService } from '../services/googleAccountService';
 import type { GoogleAccount } from '../types/googleAccount';
 
@@ -17,16 +17,21 @@ interface MemberGoogleAccountState {
 export function useMemberGoogleAccount(userId: string | undefined, enabled: boolean): MemberGoogleAccountState {
   const [account, setAccount] = useState<GoogleAccount | null>(null);
 
+  // Only the latest request may answer: moving to another member's profile
+  // while one is in flight showed the previous member's account on it.
+  const requestRef = useRef(0);
+
   const reload = useCallback(async () => {
+    const request = ++requestRef.current;
     if (!userId || !enabled) {
       setAccount(null);
       return;
     }
     try {
       const data = await googleAccountService.get(userId);
-      setAccount(data.account);
+      if (request === requestRef.current) setAccount(data.account);
     } catch {
-      setAccount(null);
+      if (request === requestRef.current) setAccount(null);
     }
   }, [userId, enabled]);
 

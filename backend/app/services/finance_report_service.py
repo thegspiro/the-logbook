@@ -53,8 +53,10 @@ from app.models.finance import (
     PurchaseRequestStatus,
 )
 from app.models.user import User
+from app.services.dues_terms import overdue_cutoff
 from app.services.expense_substantiation import incurred_day
 from app.services.finance_service import (
+    budget_percent_used,
     charge_parts,
     claim_cover_paid_sql,
     cover_paid_sql,
@@ -233,7 +235,7 @@ class FinanceReportService:
                     "committed": committed,
                     "remaining": remaining,
                     "percent_used": (
-                        float((line_spent + (committed or ZERO)) / budget * 100)
+                        budget_percent_used(line_spent + (committed or ZERO), budget)
                         if budget > 0
                         else None
                     ),
@@ -1378,7 +1380,7 @@ class FinanceReportService:
                         member.organization_id == org_id,
                     ),
                 )
-                .where(in_period, dues_overdue_clause(now))
+                .where(in_period, dues_overdue_clause(overdue_cutoff(now, tz)))
             )
         ).all()
         by_member: dict[str, dict[str, Any]] = {}

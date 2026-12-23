@@ -25,7 +25,7 @@ from typing import Any, Dict, List, NamedTuple, Optional, Sequence, Tuple, Union
 from loguru import logger
 
 from app.core.config import settings
-from app.core.security import email_fingerprint
+from app.core.security import email_fingerprint, email_fingerprints
 from app.models.email_template import EmailTemplateType
 from app.models.user import Organization
 from app.schemas.organization import decrypt_settings_secrets
@@ -95,7 +95,7 @@ def _redact_email(address: str) -> str:
 _SMTP_RATE_LIMIT_CODES = (421, 432, 451, 452)
 
 
-def _smtp_replies(exc: smtplib.SMTPException) -> List[Tuple[int, str]]:
+def _smtp_replies(exc: BaseException) -> List[Tuple[int, str]]:
     """The (code, text) replies carried by an SMTP rejection.
 
     ``SMTPRecipientsRefused`` (every RCPT refused) holds one reply per
@@ -112,6 +112,15 @@ def _smtp_replies(exc: smtplib.SMTPException) -> List[Tuple[int, str]]:
         (code, text.decode("utf-8", "replace") if isinstance(text, bytes) else text)
         for code, text in pairs
     ]
+
+
+def describe_send_failure(exc: BaseException) -> str:
+    """An exception's class and SMTP reply codes, without the provider's text.
+
+    A server refusing a recipient usually quotes the address in its reply.
+    """
+    codes = sorted({code for code, _ in _smtp_replies(exc)})
+    return " ".join([type(exc).__name__, *(str(code) for code in codes)])
 
 
 def _is_sending_quota_reply(code: int, text: str) -> bool:
@@ -485,6 +494,29 @@ def _history_subject(subject: str) -> str:
     return redacted[: _HISTORY_SUBJECT_MAX - 1] + "…"
 
 
+def _member_ids(
+    members_by_fingerprint: Dict[str, str],
+    addresses: Sequence[str],
+    reached: Sequence[str] = (),
+) -> List[str]:
+    """The members behind ``addresses``, once each; outsiders are left out.
+
+    ``reached`` names addresses whose members are left out as well: somebody
+    both sent and copied on a message has it once either one arrives.
+    """
+
+    def ids(some: Sequence[str]) -> List[str]:
+        return [
+            members_by_fingerprint[fp]
+            for address in some
+            for fp in email_fingerprints(address)
+            if fp in members_by_fingerprint
+        ]
+
+    skip = set(ids(reached))
+    return [m for m in dict.fromkeys(ids(addresses)) if m not in skip]
+
+
 def _batch_message_parts(
     message: Any,
 ) -> Tuple[str, str, Optional[List[str]], Optional[List[str]]]:
@@ -579,6 +611,11 @@ class EmailService:
         # created instead of guessing "the latest row", which races under
         # concurrent sends.
         self.last_message_history_id: Optional[str] = None
+        # Copied address (casefolded) -> whether the server took it, for the
+        # current send. A send's own results are per message and answer for the
+        # To address alone. Cleared as each send starts, because one instance
+        # sends many messages.
+        self._copy_outcomes: Dict[str, bool] = {}
 
     def _make_message_id(self) -> str:
         """Generate a unique RFC 5322 Message-ID header value.
@@ -1025,16 +1062,34 @@ class EmailService:
         return server
 
     def _smtp_send(self, recipients: List[str], message: str) -> None:
-        """Synchronous SMTP send — called via asyncio.to_thread."""
+        """Synchronous SMTP send — called via asyncio.to_thread.
+
+        Raises when the first recipient is refused. ``sendmail`` raises only
+        when every address is, so a message whose copy was taken and whose
+        addressee was not would otherwise count as sent, which the batch path
+        already does not allow.
+        """
         server = self._smtp_connect()
         try:
-            server.sendmail(
+            refused = server.sendmail(
                 self._smtp_config["from_email"],
                 recipients,
                 message,
             )
         finally:
             server.quit()
+        self._note_copy_outcomes(recipients, refused)
+        if recipients and recipients[0] in (refused or {}):
+            raise smtplib.SMTPRecipientsRefused(refused)
+
+    def _note_copy_outcomes(
+        self, recipients: Sequence[str], refused: Optional[Dict[str, Any]]
+    ) -> None:
+        for copy in recipients[1:]:
+            key = copy.casefold()
+            self._copy_outcomes[key] = self._copy_outcomes.get(
+                key, False
+            ) or copy not in (refused or {})
 
     def _smtp_send_batch(self, messages: List[Tuple[List[str], str]]) -> List[bool]:
         """Send multiple emails through a single SMTP connection.
@@ -1073,6 +1128,7 @@ class EmailService:
                         # proxy) lands here. The message is the member's: a
                         # copy that reached someone else does not make it sent.
                         sent = not (recipients and recipients[0] in (refused or {}))
+                        self._note_copy_outcomes(recipients, refused)
                         if not sent:
                             logger.error(
                                 "Batch email refused for its primary recipient; "
@@ -1301,6 +1357,7 @@ class EmailService:
         to_email: str,
         payload: Dict[str, Any],
         concurrency: asyncio.Semaphore,
+        log_replies: bool = True,
     ) -> bool:
         """POST one message, retrying transient failures. Never raises."""
         async with concurrency:
@@ -1325,7 +1382,7 @@ class EmailService:
                         await asyncio.sleep(delay)
                         continue
 
-                    body = resp.text[:500]
+                    body = resp.text[:500] if log_replies else "(not logged)"
                     logger.error(
                         "Cloudflare email API error (status={}) to={}: {}",
                         resp.status_code,
@@ -1340,7 +1397,7 @@ class EmailService:
                     logger.error(
                         "Cloudflare email send failed to={}: {}",
                         _redact_email(to_email),
-                        e,
+                        e if log_replies else type(e).__name__,
                     )
                     return False
         return False  # unreachable, satisfies type checker
@@ -1356,6 +1413,7 @@ class EmailService:
         reply_to: Optional[str] = None,
         attachments: Optional[List[Dict[str, str]]] = None,
         list_unsubscribe: Optional[str] = None,
+        log_replies: bool = True,
     ) -> List[bool]:
         """Send one rendered body to many recipients via the Cloudflare API.
 
@@ -1390,6 +1448,7 @@ class EmailService:
                             list_unsubscribe=list_unsubscribe,
                         ),
                         concurrency,
+                        log_replies=log_replies,
                     )
                     for addr in to_emails
                 ]
@@ -1609,6 +1668,7 @@ class EmailService:
         self, messages: Sequence[BatchMessage]
     ) -> List[bool]:
         """The transport half of :meth:`send_batch`."""
+        self._copy_outcomes = {}
         if self._gmail_api_config is not None:
             # The Gmail API takes the same MIME the SMTP path sends, so both
             # message shapes are served.
@@ -1692,6 +1752,7 @@ class EmailService:
             )
             return 0, len(to_emails)
 
+        self._copy_outcomes = {}
         if apply_template_copies and db is not None and template_type:
             cc_emails, bcc_emails = await self._with_template_copies(
                 db, template_type, to_emails, cc_emails, bcc_emails
@@ -1718,6 +1779,7 @@ class EmailService:
                     reply_to=reply_to,
                     attachments=cf_attachments,
                     list_unsubscribe=list_unsubscribe,
+                    log_replies=template_type != "welcome",
                 )
             except Exception as e:
                 logger.error("Cloudflare email send failed: {}", e)
@@ -1831,14 +1893,18 @@ class EmailService:
                     logger.error(
                         "Failed to send email to {}: {}",
                         _redact_email(to_emails[0] if to_emails else "?"),
-                        _smtp_replies(e),
+                        (
+                            describe_send_failure(e)
+                            if template_type == "welcome"
+                            else _smtp_replies(e)
+                        ),
                     )
                     results = [False]
                 except Exception as e:
                     logger.error(
                         "Failed to send email to {}: {}",
                         _redact_email(to_emails[0] if to_emails else "?"),
-                        e,
+                        describe_send_failure(e) if template_type == "welcome" else e,
                     )
                     results = [False]
             elif batch:
@@ -2004,6 +2070,16 @@ class EmailService:
         refused = [a for a, ok in zip(to_emails, results) if not ok]
         # An address with no answer at all was not sent.
         refused.extend(to_emails[len(results) :])
+        copies = [*(cc_emails or []), *(bcc_emails or [])]
+        members = await self._members_by_fingerprint(
+            db, [*to_emails, *copies], organization_id
+        )
+        # Without an answer for the copy itself, it went where the messages did.
+        missed = [
+            a
+            for a in copies
+            if not self._copy_outcomes.get(a.casefold(), bool(delivered))
+        ]
         rows = []
         if delivered:
             rows.append(
@@ -2016,6 +2092,8 @@ class EmailService:
                     sent_by,
                     error_message=None,
                     organization_id=organization_id,
+                    recipient_user_ids=_member_ids(members, [*delivered, *copies]),
+                    failed_user_ids=_member_ids(members, missed, reached=delivered),
                 )
             )
         if refused or not to_emails:
@@ -2038,6 +2116,13 @@ class EmailService:
                     sent_by,
                     error_message=failure,
                     organization_id=organization_id,
+                    # Copies are on the sent row when there is one.
+                    recipient_user_ids=_member_ids(
+                        members, refused if delivered else [*refused, *copies]
+                    ),
+                    failed_user_ids=_member_ids(
+                        members, refused if delivered else [*refused, *missed]
+                    ),
                 )
             )
         # The add goes INSIDE the savepoint, not before it. Entering
@@ -2058,6 +2143,67 @@ class EmailService:
         # The row of what went out, when anything did: the test-email
         # endpoint returns it as the record of its send.
         self.last_message_history_id = rows[0].id
+
+    async def _members_by_fingerprint(
+        self, db: Any, addresses: Sequence[str], organization_id: Optional[str]
+    ) -> Dict[str, str]:
+        """Email fingerprint -> member id, for the addresses that are members'.
+
+        An applicant's address is left out unless the newest application at
+        that address is the one that became the member's own account. A member can type any unused address into their
+        profile and nothing verifies it, so without this a member who entered
+        an applicant's address would be shown the subjects of that applicant's
+        later emails.
+        """
+        from sqlalchemy import exists, or_, select
+        from sqlalchemy.orm import aliased
+
+        from app.models.membership_pipeline import ProspectiveMember
+        from app.models.user import User
+
+        org_id = str(self.organization.id) if self.organization else organization_id
+        prints = {fp for a in addresses for fp in email_fingerprints(a)}
+        if not org_id or not prints:
+            return {}
+        application = exists().where(
+            ProspectiveMember.organization_id == org_id,
+            ProspectiveMember.email_hash == User.email_hash,
+        )
+        # An older application does not count: a member who withdrew once and
+        # then joined on a second still has the first on file. A newer one
+        # does: the address has since passed to somebody else.
+        newer = aliased(ProspectiveMember)
+        became_this_member = application.where(
+            ProspectiveMember.transferred_user_id == User.id,
+            ~exists()
+            .where(
+                newer.organization_id == org_id,
+                newer.email_hash == User.email_hash,
+                newer.created_at >= ProspectiveMember.created_at,
+                newer.id != ProspectiveMember.id,
+                or_(
+                    newer.transferred_user_id.is_(None),
+                    newer.transferred_user_id != User.id,
+                ),
+            )
+            .correlate(User, ProspectiveMember),
+        )
+        # In a savepoint so a failure cannot leave the caller's session
+        # unusable, and caught so it costs the Send Log entry and not the
+        # record that the email was sent.
+        try:
+            async with db.begin_nested():
+                result = await db.execute(
+                    select(User.email_hash, User.id).where(
+                        User.organization_id == org_id,
+                        User.email_hash.in_(prints),
+                        or_(~application, became_this_member),
+                    )
+                )
+                return {str(fp): str(member_id) for fp, member_id in result.all()}
+        except Exception as e:
+            logger.warning("Could not match an email to its members: {}", e)
+            return {}
 
     async def record_batch_history(
         self,
@@ -2127,6 +2273,8 @@ class EmailService:
         sent_by: Optional[str],
         error_message: Optional[str],
         organization_id: Optional[str] = None,
+        recipient_user_ids: Optional[List[str]] = None,
+        failed_user_ids: Optional[List[str]] = None,
     ) -> Any:
         from app.core.utils import generate_uuid
         from app.models.email_template import MessageHistory, MessageHistoryStatus
@@ -2144,6 +2292,8 @@ class EmailService:
             ),
             cc_emails=cc_emails,
             bcc_emails=bcc_emails,
+            recipient_user_ids=recipient_user_ids,
+            failed_user_ids=failed_user_ids,
             subject=_history_subject(subject),
             template_type=template_type,
             status=(
@@ -4010,6 +4160,48 @@ class EmailService:
             text_body=text_body,
             db=db,
             template_type=EmailTemplateType.EQUIPMENT_REQUEST_UPDATE.value,
+        )
+
+        return success_count > 0
+
+    async def send_inventory_request_submitted_email(
+        self,
+        to_email: str,
+        context: Dict[str, Any],
+        db: Optional[Any] = None,
+        organization_id: Optional[str] = None,
+    ) -> bool:
+        """Tell one stock owner a member asked for gear or is returning some.
+
+        *context* carries the ``inventory_request_submitted`` template
+        variables, built by ``inventory_request_notifications``.
+        """
+        from app.services.email_template_service import (
+            DEFAULT_INVENTORY_REQUEST_SUBMITTED_HTML,
+            DEFAULT_INVENTORY_REQUEST_SUBMITTED_SUBJECT,
+            DEFAULT_INVENTORY_REQUEST_SUBMITTED_TEXT,
+        )
+
+        rendered = await self._render_unless_switched_off(
+            template_type=EmailTemplateType.INVENTORY_REQUEST_SUBMITTED,
+            context=context,
+            db=db,
+            organization_id=organization_id,
+            default_subject=DEFAULT_INVENTORY_REQUEST_SUBMITTED_SUBJECT,
+            default_html=DEFAULT_INVENTORY_REQUEST_SUBMITTED_HTML,
+            default_text=DEFAULT_INVENTORY_REQUEST_SUBMITTED_TEXT,
+        )
+        if rendered is None:
+            return False
+        subject, html_body, text_body = rendered
+
+        success_count, _ = await self.send_email(
+            to_emails=[to_email],
+            subject=subject,
+            html_body=html_body,
+            text_body=text_body,
+            db=db,
+            template_type=EmailTemplateType.INVENTORY_REQUEST_SUBMITTED.value,
         )
 
         return success_count > 0

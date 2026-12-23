@@ -21,9 +21,9 @@ _rules_ and the member notification inbox are covered under
   report of who has and has not acknowledged (with an audience denominator).
 - **Scheduled send** — schedule a message to publish (and escalate) at a future
   time; it stays hidden until then.
-- **Persistent messages** — stay visible until an officer with
-  `notifications.manage` clears them. The Dashboard's clear takes the message
-  down for every member and asks first _(2026-11-28)_.
+- **Persistent messages** — stay on each member's dashboard until that member
+  clears them; the clear is theirs alone. They follow the roster: members who
+  join receive them, and members who leave stop owing them _(2026-12-22)_.
 - **Editing & soft delete** — edit a message in place; deleting hides it from
   members but preserves read/acknowledgment records as compliance evidence.
 - **Rename-safe role targeting** — role-targeted messages follow the role's
@@ -41,16 +41,16 @@ _rules_ and the member notification inbox are covered under
 
 ## Pages
 
-| Page                        | Route                                         | Audience    | Permission                                                                                                                                                               |
-| --------------------------- | --------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Messages (inbox)            | `/messages`                                   | All members | Authenticated                                                                                                                                                            |
-| Department Messages (admin) | `/communications/messages`                    | Officers    | `notifications.manage`                                                                                                                                                   |
-| Email Templates             | `/communications/email-templates`             | Admins      | `settings.manage` (every backend route it calls also accepts `organization.update_settings`; MSG2-26, owner decision 2026-12-16 to open the screen to it, not yet built) |
-| ↳ **Footers** tab           | `/communications/email-templates?tab=footers` | Admins      | `settings.manage`, as the page; its routes also accept `organization.update_settings` _(2026-08-10; linkable 2026-08-11)_                                                |
-| Suggestions                 | `/suggestions`                                | All members | Authenticated — the **Review** tab appears only for a box's reviewers _(2026-09-23)_                                                                                     |
-| Suggestion Box Management   | `/communications/suggestion-boxes`            | Admins      | `suggestions.manage` — configures boxes, **does not read them** _(2026-09-23)_                                                                                           |
-| Member Emails & Texts       | `/communications/member-emails`               | Admins      | View: `settings.manage`, `organization.update_settings` or `notifications.manage`; make an email required: the first two _(2026-09-28)_                                  |
-| Member Email Opt-Outs       | `/communications/member-emails/opt-outs`      | Admins      | `settings.manage`, `organization.update_settings` or `notifications.manage` — read-only _(2026-11-05)_                                                                   |
+| Page                        | Route                                         | Audience    | Permission                                                                                                                              |
+| --------------------------- | --------------------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Messages (inbox)            | `/messages`                                   | All members | Authenticated                                                                                                                           |
+| Department Messages (admin) | `/communications/messages`                    | Officers    | `notifications.manage`                                                                                                                  |
+| Email Templates             | `/communications/email-templates`             | Admins      | `settings.manage` or `organization.update_settings` _(the second since 2026-12-22)_                                                     |
+| ↳ **Footers** tab           | `/communications/email-templates?tab=footers` | Admins      | `settings.manage` or `organization.update_settings`, as the page _(2026-08-10; linkable 2026-08-11)_                                    |
+| Suggestions                 | `/suggestions`                                | All members | Authenticated — the **Review** tab appears only for a box's reviewers _(2026-09-23)_                                                    |
+| Suggestion Box Management   | `/communications/suggestion-boxes`            | Admins      | `suggestions.manage` — configures boxes, **does not read them** _(2026-09-23)_                                                          |
+| Member Emails & Texts       | `/communications/member-emails`               | Admins      | View: `settings.manage`, `organization.update_settings` or `notifications.manage`; make an email required: the first two _(2026-09-28)_ |
+| Member Email Opt-Outs       | `/communications/member-emails/opt-outs`      | Admins      | `settings.manage`, `organization.update_settings` or `notifications.manage` — read-only _(2026-11-05)_                                  |
 
 Members also see messages needing their attention (unread, unacknowledged, or
 persistent) on the **dashboard** "Department Messages" card and in the
@@ -189,15 +189,15 @@ rows in one savepoint, so a message that fails to publish stays scheduled and
 is tried on the next run instead of going live for nobody. The edit form hides
 the schedule field on a published message, sends the expiry and schedule only
 when changed (an expired message can now be edited), and a published message's
-audience is re-resolved only when its stored audience changes. Open items from
-that review (MSG2-12 to MSG2-16) are in `docs/KNOWN_LIMITATIONS.md`; the one
-officers meet first is that a **Leave** or **Inactive** status target reaches
-nobody. The owner decided all five on 2026-12-16, none built yet: retire a
-retry whose channel no longer applies and count the limit only on a real
-send (MSG2-12), remove the unreachable statuses from the picker (MSG2-13),
-standing notices follow the roster with a per-member Dashboard clear
-(MSG2-14), leave the author out of the audience (MSG2-15), and ask for
-re-acknowledgment only when the editor ticks "ask again" (MSG2-16).
+audience is re-resolved only when its stored audience changes. Of that
+review's open items, three were built on 2026-12-22: a retry whose channel no
+longer applies is retired and the limit counts only a real send (MSG2-12), the
+picker offers only **Active** and **Probationary** (MSG2-13), and the author is
+left out of the audience (MSG2-15). The last two followed the same day:
+standing notices follow the roster through the `sync_standing_messages` task,
+with a per-member Dashboard clear (MSG2-14), and members acknowledge again only
+when the editor ticks **Ask everyone to acknowledge again**, or are told when
+acknowledgment first becomes required (MSG2-16).
 
 ## Recent Changes (2026-07-17)
 
@@ -544,9 +544,9 @@ substitution pass: a `{{organization_name}}` sitting inside an already-substitut
   and for the same reason: rendering is synchronous and already receives the
   organization, so it needs no extra query on any send path.
 
-> **All five tabs on this page are addressable** as of 2026-08-11:
+> **Every tab on this page is addressable** as of 2026-08-11:
 > `?tab=templates`, `?tab=footers`, `?tab=officers`, `?tab=scheduled`,
-> `?tab=history`. They were plain component state, so the footer library — the
+> `?tab=history`, `?tab=recipients`. They were plain component state, so the footer library — the
 > tab a colleague is most likely to be pointed at — could not be linked, and the
 > screenshot harness could only ever capture the default. Same fix as the
 > Notifications page took on 2026-08-10, and for the same two reasons.
@@ -561,10 +561,10 @@ Because the `PUT` replaces the library whole, the **Footers** tab offers no
 editor until the library has loaded _(2026-11-30, MSG2-17)_. After a failed
 load it shows "The footers could not be loaded, so they cannot be edited yet."
 with **Try again**; before, it opened an empty editor whose save deleted every
-footer but the one just added. The save still carries no concurrency check, so
-two admins saving at once overwrite each other (MSG2-25; owner decision
-2026-12-16 to add a version check, not yet built). _(2026-12-11,
-MSG2-39)_ It now takes the organization row lock that the member email policy
+footer but the one just added. `GET` returns a `version`, a fingerprint of the
+library, and the `PUT` sends it back: a save made after somebody else's gets a
+`409`, and the tab keeps the unsaved edits on screen with a **Load the latest**
+button _(#5573, MSG2-25)_. _(2026-12-11, MSG2-39)_ The save takes the organization row lock that the member email policy
 writers take, so a footer save can no longer write an older email policy back
 over a newer one, and it writes an `email_footers_updated` audit event
 (category `settings`) naming the default and footer keys before and after,
@@ -574,10 +574,14 @@ something changed (MSG2-40).
 
 The **Scheduled** tab likewise says "The scheduled emails could not be loaded,
 so any still queued are not shown." with **Try again** after a failed load,
-instead of "No scheduled emails yet" _(2026-11-30, MSG2-20)_. The scheduled
-task sends, then stamps `SENT`, holding the row lock through the SMTP send, so
-a cancel during a slow batch can time out (MSG2-24; owner decision
-2026-12-16 to stamp a sending state first, not yet built).
+instead of "No scheduled emails yet" _(2026-11-30, MSG2-20)_.
+
+**A scheduled email is sent at most once** _(2026-12-22, #5578, MSG2-24)_. The
+task commits `status = sending` before the SMTP send, which also frees the row
+lock, then stamps `sent` or `failed`. A row still `sending` an hour later
+belongs to a run that was interrupted; it is closed as `failed`, saying it may
+or may not have gone out, and is never sent again. Cancelling a `sending` row
+is a `400`.
 
 _(2026-12-11, MSG2-41)_ A scheduled email whose **To (comma-separated emails)**,
 **CC (comma-separated)** or **BCC (comma-separated)** list is too long to store (each list is kept encrypted in a 65,535-byte `TEXT` column)
@@ -925,10 +929,12 @@ fails is left to the hourly `PendingFileDeletionSweep`, and the delete answers
 **Every member email is on one list.** `app/services/email_policy.py` classes
 each email to a member's account as **required** (account and security,
 election ballots, department messages, leaving the department, store receipts,
-skills test results, overdue equipment) or **optional** (event and training
+skills test results, overdue equipment, performance evaluations, training
+record changes, the weekly security report) or **optional** (event and training
 reminders, shift notices, equipment and inventory updates, store announcements,
-your store balance,
-volunteer calls, election notices, suggestion box, and officer duty emails).
+your store balance, dues and finance requests, severe weather, action items,
+minutes for review, the monthly training summary, volunteer calls, election
+notices, suggestion box, and officer duty emails).
 Senders ask the policy instead of reading preferences themselves, so **Email
 Notifications** off now stops every optional email — before, it stopped some
 and not others.
@@ -937,7 +943,7 @@ and not others.
   (**Emails you can turn off**) and a list of **Always emailed to you**. The
   old **Event Reminders** / **Training Reminders** switches are gone; choices
   made with them are still honoured.
-- **Leadership** opens **Communications → Member Emails & Texts**
+- **Leadership** opens **Administration → Forms & Comms → Member Emails & Texts**
   (`/communications/member-emails`) to see every email, whether members can
   turn it off, and which alerts may be texted. With `settings.manage` or
   `organization.update_settings` they can switch **Require for every member**
@@ -968,7 +974,7 @@ opens the inbox. `GET /api/v1/notifications/my/unread-by-category` and
 <!-- video: 03-admin-19-recipients.mp4 -->
 <!-- /video -->
 
-**Administration → Email Templates → Recipients**
+**Administration → Forms & Comms → Email Templates → Recipients**
 (`/communications/email-templates?tab=recipients`, `settings.manage`) answers
 "why is the Chief getting so many messages". It is read-only, and it reads the
 delivery logs rather than the rules each sender uses to pick its recipients, so
@@ -979,7 +985,10 @@ it cannot disagree with what was actually sent.
   by category, with the subject lines inside each category. The subject lines
   need no permission beyond `settings.manage` (owner decision, 2026-12-14),
   but only categories whose subject is fixed wording, a count or a date list
-  them (owner decision, 2026-12-18). A category whose subject can name a
+  them (owner decision, 2026-12-18), along with those that carry an event's
+  or a department message's title (owner decision, 2026-12-22). A restricted
+  event's title, and that of a message not sent to everyone, is left out and
+  counted. A category whose subject can name a
   member or quote a record shows its count, recipients and positions with
   "Subject lines are not shown for this notification…" in place of the list.
 - **Two views.** _By message_ lists each message with how many were sent, the
@@ -1028,6 +1037,16 @@ nothing else.
 delivery history — email as well as in-app, with delivered/failed status —
 which is their own data on the same footing as their inbox, so it no longer
 sits behind `notifications.view`.
+
+**Email in a member's Send Log comes from the email history** _(2026-12-22)_.
+Each `message_history` row stores the ids of the members it went to
+(`recipient_user_ids`), settled when the email is sent. Before that the tab read
+only `notification_logs`, where few emails are recorded, so the **Email** filter
+was empty for a member who had been emailed. Emails sent before the upgrade are
+not listed. An email to an applicant is not listed for a member whose profile
+carries the applicant's address, because nothing verifies an address a member
+enters. The organization-wide view still leaves email history out: reading
+everyone's email needs `settings.manage` or `organization.update_settings`.
 
 **The organization-wide view survives for auditing deliverability**, as an
 explicit `scope=organization` request on `GET /notifications/logs` and

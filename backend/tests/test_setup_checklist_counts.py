@@ -17,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.v1.endpoints.organizations import get_setup_checklist
 from app.models.integration import Integration
 from app.models.inventory import InventoryCategory, ItemType
-from app.models.user import Organization, User, UserStatus
+from app.models.user import Organization, Position, User, UserStatus
 
 pytestmark = [pytest.mark.integration]
 
@@ -155,10 +155,96 @@ class TestTheMemberItemsCountCurrentMembersOnly:
 
         counts = {
             key: (await _item(db_session, org, key)).count
-            for key in ("members", "members_signed_in", "mfa")
+            for key in ("members", "members_signed_in")
         }
 
-        assert counts == {"members": 2, "members_signed_in": 2, "mfa": 2}
+        assert counts == {"members": 2, "members_signed_in": 2}
+
+
+class TestTheMfaItemCountsAdministrators:
+    """It asks for MFA on the administrators' accounts. Any one member turning
+    it on used to finish it, with every administrator still on a password."""
+
+    async def _member(self, db_session, org, *, positions=(), mfa=False, **fields):
+        unique = str(uuid.uuid4())[:8]
+        member = User(
+            organization_id=org.id,
+            username=f"m-{unique}",
+            email=f"m-{unique}@example.com",
+            status=fields.get("status", UserStatus.ACTIVE),
+            mfa_enabled=mfa,
+        )
+        member.positions = list(positions)
+        db_session.add(member)
+        await db_session.flush()
+
+    async def _administrator(self, db_session, org) -> Position:
+        position = Position(
+            organization_id=org.id,
+            name="IT Manager",
+            slug=f"it-{str(uuid.uuid4())[:8]}",
+            permissions=["*"],
+        )
+        db_session.add(position)
+        await db_session.flush()
+        return position
+
+    async def test_an_ordinary_member_does_not_finish_it(self, db_session):
+        org = await _org(db_session)
+        admin = await self._administrator(db_session, org)
+        await self._member(db_session, org, positions=[admin])
+        await self._member(db_session, org, mfa=True)
+
+        item = await _item(db_session, org, "mfa")
+
+        assert (item.count, item.is_complete) == (0, False)
+
+    async def test_it_waits_for_the_last_administrator(self, db_session):
+        org = await _org(db_session)
+        admin = await self._administrator(db_session, org)
+        await self._member(db_session, org, positions=[admin], mfa=True)
+        await self._member(db_session, org, positions=[admin])
+
+        item = await _item(db_session, org, "mfa")
+
+        assert (item.count, item.is_complete) == (1, False)
+
+    async def test_it_is_done_when_every_current_administrator_has_it(self, db_session):
+        org = await _org(db_session)
+        admin = await self._administrator(db_session, org)
+        await self._member(db_session, org, positions=[admin], mfa=True)
+        await self._member(
+            db_session, org, positions=[admin], status=UserStatus.RETIRED
+        )
+        await self._member(db_session, org)
+
+        item = await _item(db_session, org, "mfa")
+
+        assert (item.count, item.is_complete) == (1, True)
+
+
+class TestTheRolesItemWaitsForAReview:
+    async def test_the_seeded_positions_do_not_finish_it(self, db_session):
+        org = await _org(db_session)
+        for name in ("Chief", "Captain", "Member"):
+            db_session.add(
+                Position(
+                    organization_id=org.id,
+                    name=name,
+                    slug=name.lower(),
+                    permissions=[],
+                )
+            )
+        await db_session.flush()
+
+        item = await _item(db_session, org, "roles")
+
+        assert (item.kind, item.is_complete) == ("review", False)
+
+        org.settings = {**(org.settings or {}), "setup": {"acknowledged": ["roles"]}}
+        await db_session.flush()
+
+        assert (await _item(db_session, org, "roles")).is_complete is True
 
 
 class TestTheIntegrationsItemCompletes:

@@ -8,7 +8,7 @@ The Meeting Minutes module enables organizations to create, manage, and publish 
 
 ### Key Capabilities
 
-- **8 Minutes Types**: Business, special, committee, board, trustee, executive, annual, other — each with tailored default sections. A **meeting** record (`meetings.meeting_type`) accepts only five of them — business, special, committee, board, other — see [Meetings and minutes are two records](#meetings-and-minutes-are-two-records-2026-10-03)
+- **8 Minutes Types**: Business, special, committee, board, trustee, executive, annual, other — with a built-in order of business per type. A **meeting** record takes the same eight types — see [Meetings and minutes are two records](#meetings-and-minutes-are-two-records-2026-10-03)
 - **Template System**: Configurable templates with default sections, header/footer configs, and meeting type defaults
 - **Dynamic Sections**: Add, remove, reorder, and edit sections within minutes
 - **Approval Workflow**: Draft → submitted → approved (or rejected back for changes), with separation of duties — the submitter cannot approve
@@ -19,7 +19,7 @@ The Meeting Minutes module enables organizations to create, manage, and publish 
 - **Election Results**: A closed election's certified tally frozen into the minutes _(2026-10-14)_
 - **Attachments**: Reports, handouts and the signed copy, scanned and stored encrypted _(2026-10-14)_
 - **Approved Versions**: An immutable, SHA-256-hashed snapshot per approval, with verification _(2026-10-14)_
-- **Action-Item Follow-Through**: Carry-forward between meetings, a "assigned to me" list, and an email to each assignee on approval _(2026-10-14)_
+- **Action-Item Follow-Through**: Carry-forward between meetings, an "assigned to me" list, and an email to each assignee on approval _(2026-10-14)_
 - **Printable PDF**: With signature lines and, once approved, the version and hash _(2026-10-14)_; a diagonal DRAFT on every page until adopted, and a per-download report number _(2026-11-23)_
 
 ---
@@ -46,8 +46,7 @@ The Meeting Minutes module enables organizations to create, manage, and publish 
 | --------------- | ----------------------------------------------------------------------------------------------------------- |
 | `MeetingType`   | `business`, `special`, `committee`, `board`, `trustee`, `executive`, `annual`, `other`                      |
 | `MinutesStatus` | `draft`, `submitted`, `approved`, `rejected` (UI: Draft, Awaiting approval, Approved, Returned for changes) |
-| `DocumentType`  | `policy`, `procedure`, `form`, `report`, `minutes`, `training`, `certificate`, `general`                    |
-| `SourceType`    | `upload`, `generated`, `linked`                                                                             |
+| `DocumentType`  | `uploaded`, `generated`                                                                                     |
 
 ### Key Files
 
@@ -87,27 +86,29 @@ not exist and an approved record that could be sent back to review; neither
 matches the service.)_
 
 ```
-Draft ──(Submit for Approval)──> Submitted ──(Approve Minutes)──> Approved ──(publish)──> Document
-  ^                                  |                                              in Documents
-  |                                  v
-  +──(any edit)── Rejected <──(Reject Minutes, reason required)
+Draft ──(Circulate for Review)──> Submitted ──(Adopt Minutes)──> Approved ──(publish)──> Document
+  ^  ^                             |   |                            |                  in Documents
+  |  +──────(Recall to Draft)──────+   |                            |
+  |                                    v                            |
+  +──(any edit)── Rejected <──(Return for Changes, reason required) |
+  +──────────────(Reopen for Correction, reason required)───────────+
 ```
 
 ### Status Rules
 
-| Status      | Can edit sections                                                 | Next                                                               | Can publish | Can delete |
-| ----------- | ----------------------------------------------------------------- | ------------------------------------------------------------------ | ----------- | ---------- |
-| `draft`     | Yes                                                               | → `submitted`                                                      | No          | Yes        |
-| `submitted` | No                                                                | → `approved` (by someone other than the submitter) or → `rejected` | No          | No         |
-| `rejected`  | Yes — an edit returns it to `draft` and clears the rejection      | → `submitted`                                                      | No          | No         |
-| `approved`  | No (locked; action items accept status and completion notes only) | —                                                                  | Yes         | No         |
+| Status      | Can edit sections                                                 | Next                                                                                     | Can publish | Can delete |
+| ----------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ----------- | ---------- |
+| `draft`     | Yes                                                               | → `submitted`                                                                            | No          | Yes        |
+| `submitted` | No                                                                | → `approved` (by someone other than the submitter), → `rejected`, or recalled to `draft` | No          | No         |
+| `rejected`  | Yes — an edit returns it to `draft` and clears the rejection      | → `submitted`                                                                            | No          | No         |
+| `approved`  | No (locked; action items accept status and completion notes only) | reopened to `draft`, with a reason                                                       | Yes         | No         |
 
 **Separation of duties.** `approve_minutes` calls `assert_different_person`, so
 the officer who submitted a record cannot approve it ("You cannot approve your
 own meeting minutes…"). Since 2026-10-03 the detail page does not offer the
-submitter **Approve Minutes**; it reads _"Waiting for another officer to
-approve. You submitted these minutes, so you cannot approve them."_ **Reject
-Minutes** stays available to them as a way to withdraw.
+submitter **Adopt Minutes**; it reads _"Waiting for another officer to adopt
+them. You circulated these minutes, so you cannot record their adoption."_
+**Recall to Draft** and **Return for Changes** stay available to them.
 
 **Who sees what.** Callers without `minutes.manage` see circulated (`submitted`)
 and approved, non-executive minutes; drafts and executive sessions are hidden.
@@ -120,27 +121,48 @@ screens now say _Circulated for review_ and _Adopted_ for `submitted` and
 
 ## Meeting Types & Default Sections
 
-Each meeting type has a tailored set of default sections that are pre-populated when creating minutes with a template.
+Six meeting types have a built-in order of business, defined as
+`DEFAULT_*_SECTIONS` in `backend/app/models/minute.py`. New minutes start from
+it when the department has no default outline for the type.
 
-### Business Meeting (9 sections)
+### Business Meeting (11 sections)
 
 1. Call to Order
-2. Roll Call
+2. Roll Call / Attendance
 3. Approval of Previous Minutes
 4. Treasurer's Report
-5. Committee Reports
-6. Old Business
-7. New Business
-8. Announcements
-9. Adjournment
+5. Chief's Report
+6. Committee Reports
+7. Old Business
+8. New Business
+9. Announcements
+10. Public Comment
+11. Adjournment
+
+### Special Meeting (5 sections)
+
+1. Call to Order
+2. Roll Call / Attendance
+3. Purpose of Special Meeting
+4. Discussion
+5. Adjournment
+
+### Committee Meeting (6 sections)
+
+1. Call to Order
+2. Roll Call / Attendance
+3. Old Business
+4. New Business
+5. Recommendations to Full Body
+6. Adjournment
 
 ### Trustee Meeting (11 sections)
 
 1. Call to Order
-2. Roll Call
+2. Roll Call / Attendance
 3. Approval of Previous Minutes
 4. Treasurer's Report
-5. Financial Review
+5. Financial Review & Budget
 6. Trust Fund Report
 7. Audit Report
 8. Old Business
@@ -151,12 +173,12 @@ Each meeting type has a tailored set of default sections that are pre-populated 
 ### Executive Meeting (11 sections)
 
 1. Call to Order
-2. Roll Call
+2. Roll Call / Attendance
 3. Approval of Previous Minutes
 4. Officers' Reports
-5. Strategic Planning
-6. Personnel Matters
-7. Committee Reports
+5. Chief's Report
+6. Strategic Planning & Goals
+7. Personnel Matters
 8. Old Business
 9. New Business
 10. Executive Session
@@ -165,21 +187,21 @@ Each meeting type has a tailored set of default sections that are pre-populated 
 ### Annual Meeting (12 sections)
 
 1. Call to Order
-2. Roll Call
-3. Approval of Previous Minutes
+2. Roll Call / Attendance
+3. Approval of Previous Annual Minutes
 4. Annual Report
-5. Treasurer's Report
-6. Election Results
-7. Awards & Recognition
-8. Committee Reports
-9. Old Business
-10. New Business
-11. Announcements
+5. Treasurer's Annual Report
+6. Chief's Annual Report
+7. Committee Reports
+8. Election Results
+9. Awards & Recognition
+10. Old Business
+11. New Business
 12. Adjournment
 
-### Special / Committee / Board / Other
+### Board / Other
 
-These use the business meeting defaults or a subset tailored to the meeting scope.
+These use the business meeting order.
 
 ---
 
@@ -339,7 +361,7 @@ The router is mounted at `/api/v1/minutes-records` and is gated on
 
 | Method   | Path                                                | Permission       | Description                                                                                                   |
 | -------- | --------------------------------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------- |
-| `GET`    | `/api/v1/minutes-records`                           | `minutes.view`   | List minutes (non-managers get approved, non-executive only); each item carries `meeting_id` since 2026-10-03 |
+| `GET`    | `/api/v1/minutes-records`                           | `minutes.view`   | List minutes (non-managers get circulated or adopted, non-executive only); each item carries its `meeting_id` |
 | `GET`    | `/api/v1/minutes-records/stats`                     | `minutes.view`   | Counts, including minutes awaiting approval                                                                   |
 | `GET`    | `/api/v1/minutes-records/search`                    | `minutes.view`   | Search minutes by title/content                                                                               |
 | `GET`    | `/api/v1/minutes-records/archive-search`            | `minutes.view`   | Search the words of titles, sections, motions and action items, grouped by minutes                            |
@@ -351,7 +373,7 @@ The router is mounted at `/api/v1/minutes-records` and is gated on
 | `POST`   | `/api/v1/minutes-records/{id}/submit`               | `minutes.manage` | Submit a draft or rejected record for approval                                                                |
 | `POST`   | `/api/v1/minutes-records/{id}/approve`              | `minutes.manage` | Approve (not by the submitter)                                                                                |
 | `POST`   | `/api/v1/minutes-records/{id}/reject`               | `minutes.manage` | Reject with a reason                                                                                          |
-| `POST`   | `/api/v1/minutes-records/{id}/reopen`               | `minutes.manage` | Return approved minutes to draft for a correction, with a reason (audit-logged)                               |
+| `POST`   | `/api/v1/minutes-records/{id}/reopen`               | `minutes.manage` | Return approved minutes, and the meeting they approved, for correction, with a reason (audit-logged)          |
 | `POST`   | `/api/v1/minutes-records/{id}/publish`              | `minutes.manage` | Publish approved minutes to Documents                                                                         |
 | `GET`    | `/api/v1/minutes-records/templates`                 | `minutes.view`   | List templates                                                                                                |
 | `POST`   | `/api/v1/minutes-records/templates`                 | `minutes.manage` | Create template                                                                                               |
@@ -383,6 +405,16 @@ readable in Documents, but the reopen stamps its `under_correction_since`
 (resolved in-org through `published_document_id`) and the Documents screen
 shows a "Being corrected" notice on it until the minutes are re-approved and
 re-published over it _(2026-10-12, owner decision)_.
+
+**An approved meeting's attendance is locked too** _(#5568, MM6-19)_. Adding,
+changing or removing an attendee of an approved meeting is refused. Reopening
+its minutes returns the meeting to pending approval, so the roll can be
+corrected; approving them again approves it anew. A meeting approved without
+minutes is reopened by `POST /api/v1/meetings/{id}/reopen` (`meetings.manage`,
+the same `reason`, audited as `meeting_reopened`). A meeting under correction
+still cannot be deleted. Attendance waivers are still accepted. Adding an
+action item to approved minutes is also refused _(MM6-18)_.
+
 Meeting records themselves are a separate router at `/api/v1/meetings`.
 
 ### List Response Counts _(2026-08-17)_
@@ -413,14 +445,25 @@ is missing rather than deciding the step is done.
 
 ### Document Endpoints
 
-| Method   | Path                             | Permission         | Description                                |
-| -------- | -------------------------------- | ------------------ | ------------------------------------------ |
-| `GET`    | `/api/v1/documents/folders`      | `documents.view`   | List folders (auto-creates system folders) |
-| `POST`   | `/api/v1/documents/folders`      | `documents.manage` | Create custom folder                       |
-| `DELETE` | `/api/v1/documents/folders/{id}` | `documents.manage` | Delete custom folder                       |
-| `GET`    | `/api/v1/documents`              | `documents.view`   | List documents with filtering              |
-| `GET`    | `/api/v1/documents/{id}`         | `documents.view`   | Get document detail with content           |
-| `DELETE` | `/api/v1/documents/{id}`         | `documents.manage` | Delete document                            |
+| Method   | Path                                                              | Permission         | Description                                       |
+| -------- | ----------------------------------------------------------------- | ------------------ | ------------------------------------------------- |
+| `GET`    | `/api/v1/documents/folders`                                       | `documents.view`   | List folders (auto-creates system folders)        |
+| `POST`   | `/api/v1/documents/folders`                                       | `documents.manage` | Create custom folder                              |
+| `GET`    | `/api/v1/documents/folders/role-options`                          | `documents.manage` | Positions a folder can be limited to              |
+| `GET`    | `/api/v1/documents/folders/admin-only`                            | `documents.manage` | Folders only administrators can open              |
+| `POST`   | `/api/v1/documents/folders/{id}/confirm-admin-only`               | `documents.manage` | Confirm a folder should stay administrators-only  |
+| `PATCH`  | `/api/v1/documents/folders/{id}`                                  | `documents.manage` | Update a folder                                   |
+| `DELETE` | `/api/v1/documents/folders/{id}`                                  | `documents.manage` | Delete custom folder                              |
+| `GET`    | `/api/v1/documents`                                               | `documents.view`   | List documents with filtering                     |
+| `POST`   | `/api/v1/documents/upload`                                        | `documents.manage` | Upload a document                                 |
+| `GET`    | `/api/v1/documents/my-folder`                                     | `documents.view`   | The caller's own folder                           |
+| `GET`    | `/api/v1/documents/stats/summary`                                 | `documents.view`   | Counts and total size                             |
+| `GET`    | `/api/v1/documents/{id}`                                          | `documents.view`   | Get document detail with content                  |
+| `GET`    | `/api/v1/documents/{id}/download`                                 | `documents.view`   | Download the file                                 |
+| `GET`    | `/api/v1/documents/{id}/minutes-attachments`                      | `documents.view`   | Attachments listed on a published copy of minutes |
+| `GET`    | `/api/v1/documents/{id}/minutes-attachments/{attachment_id}/file` | `documents.view`   | Open one of those attachments                     |
+| `PATCH`  | `/api/v1/documents/{id}`                                          | `documents.manage` | Update a document                                 |
+| `DELETE` | `/api/v1/documents/{id}`                                          | `documents.manage` | Delete document                                   |
 
 ---
 
@@ -432,7 +475,7 @@ All queries are scoped to `organization_id`. Users can only access minutes and d
 
 ### Permission Model
 
-- **`minutes.view`**: Read access to minutes and templates (approved, non-executive minutes only without `minutes.manage`)
+- **`minutes.view`**: Read access to minutes and templates (circulated or adopted, non-executive minutes only without `minutes.manage`)
 - **`minutes.manage`**: Write access — create, update, delete, submit, approve, reject, publish
 - **`meetings.view` / `meetings.manage`**: the meeting records at `/api/v1/meetings`
 - **`documents.view` / `documents.manage`**: folders and documents, including published minutes
@@ -449,13 +492,27 @@ Only `draft` and `rejected` minutes can be edited. Submitted and approved minute
 
 ### Audit Logging
 
-All write operations are logged to the tamper-proof audit trail:
+Writes, and the reads worth recording, are logged to the tamper-evident audit
+trail:
 
-- `minutes_created`, `minutes_updated`, `minutes_deleted`
-- `minutes_published`
-- `template_created`, `template_deleted`
-- `folder_created`
-- `document_deleted`
+- The record: `minutes_created`, `minutes_created_from_meeting`,
+  `minutes_updated`, `minutes_deleted`, `minutes_outline_applied`,
+  `minutes_agenda_synced`, `minutes_quorum_config_changed`
+- Review and adoption: `minutes_submitted`, `minutes_recalled`,
+  `minutes_suggestion_made`, `minutes_suggestion_applied`,
+  `minutes_approved`, `minutes_rejected`, `minutes_signed`,
+  `minutes_reopened`
+- Publishing: `minutes_published`, `minutes_public_withdrawn`,
+  `minutes_pdf_exported`
+- Contents: `motion_added` / `_updated` / `_deleted`, `action_item_added` /
+  `_updated` / `_deleted`, `minutes_action_items_carried_forward`,
+  `minutes_attachment_uploaded` / `_downloaded` / `_deleted`,
+  `minutes_closed_session_recorded` / `_updated` / `_removed`,
+  `minutes_election_result_filed` / `_removed`
+- Outlines: `template_created`, `template_updated`, `template_deleted`
+- Documents: `folder_created`, `folder_updated`, `folder_deleted`,
+  `folder_admin_only_confirmed`, `document_uploaded`, `document_updated`,
+  `document_downloaded`, `document_deleted`
 
 ---
 
@@ -830,7 +887,7 @@ with the minutes). They replace four buttons on the Minutes page that each
 opened a dialog.
 
 - One read, `GET /minutes-records/settings` (what the server applies), serves all
-  all five sections; a save writes through the organization settings
+  six sections; a save writes through the organization settings
   (`settings.manage`) and the page re-reads, so a section shows what the server
   now holds rather than what was sent.
 - Anyone who manages minutes can read every section; without `settings.manage`
@@ -1093,7 +1150,7 @@ needs_motion, motion_text, documents[{id, name}]}`, at most 60. They are edited
   same item after a rename. The free-text `agenda` is untouched and is still what
   the older screens and the pre-meeting package read; a meeting with no items
   behaves exactly as before.
-- **Drafting** (`POST /minutes/from-meeting/{id}`): with items, the minutes'
+- **Drafting** (`POST /minutes-records/from-meeting/{id}`): with items, the minutes'
   sections are the items in order (`agenda-<key>`), each carrying the presenter,
   the item's notes as starting text, the prepared motion wording and flag, and the
   linked documents. **They replace the outline's sections**; the outline still
@@ -1287,7 +1344,7 @@ lists, block quotes and links — the set the server stores and the PDF can prin
 
 | Method   | Path                                      | Permission       | Description                                                                            |
 | -------- | ----------------------------------------- | ---------------- | -------------------------------------------------------------------------------------- |
-| `GET`    | `/settings`                               | `minutes.manage` | The action item reminder settings the server applies                                   |
+| `GET`    | `/settings`                               | `minutes.manage` | Every minutes setting, as the server applies it                                        |
 | `POST`   | `/{id}/approve`                           | `minutes.manage` | Adopt; optional `{adopted_on, adopting_minutes_id, as_amended, moved_by, seconded_by}` |
 | `POST`   | `/{id}/suggestions/{suggestion_id}/apply` | `minutes.manage` | Apply the accepted tracked changes `{accepted: [...], note}`                           |
 | `POST`   | `/{id}/recall`                            | `minutes.manage` | Circulated → draft                                                                     |
@@ -1381,7 +1438,7 @@ The minutes module was refactored to follow the standard module conventions used
   - Section operations (add, remove, reorder, edit content)
   - Full-text search across titles and section content
   - Template management (create, list, delete, defaults)
-  - Publish workflow (draft → review → approved → publish)
+  - Publish workflow (draft → submitted → approved → publish)
   - Edge cases: empty sections, duplicate keys, publish without approval, re-publish
 
 ### Edge Cases
@@ -1446,7 +1503,8 @@ and `docs/UPGRADING.md`.
   The member guide is `docs/training/04-events-meetings.md`.
 - **Where a row came from** — migration `7d4374ffee39` adds `checked_in_at`,
   `recorded_by` (SET NULL) and `recorded_via` to `meeting_attendees`:
-  `manual`, `event_check_in`, `event_rsvp`, `waiver` or `waiver_request`
+  `manual`, `event_check_in`, `event_rsvp`, `waiver`, `waiver_request` or
+  `historical_import`
   (`AttendanceRecordedVia` in `app/models/meeting.py`). All three are NULL on
   older rows.
 - **The dashboard's Voting column** — `AttendanceDashboardService` asks
@@ -1477,7 +1535,7 @@ Found driving workflow review W51 (`docs/workflow-review/W51-minutes.md`):
 | W51-6 The submitter was offered Approve                                     | Replaced by the "Waiting for another officer to approve" notice; Reject stays as a withdraw                                                                                                                                                                                                                                                                                                                                                                      |
 | W51-7 Meetings list                                                         | Dates read "Thu, Oct 1, 2026 at 7:00 PM" instead of `2026-10-01` / `19:00`; the create dialog is a named modal dialog; **Start Recording** stays disabled without the required date; the card's icon buttons have `aria-label`s naming the meeting and are 44px on phones                                                                                                                                                                                        |
 | W51-8 (flagged) Minutes already created from meetings keep the shifted date | A backfill could recompute from `meeting_id`, but cannot tell a date a secretary corrected by hand from a shifted one — owner decision, `docs/KNOWN_LIMITATIONS.md`                                                                                                                                                                                                                                                                                              |
-| W51-9 A meeting's own status badge never moved                              | **Fixed 2026-11-03.** Approving minutes now approves the meeting they record (`MinuteService._approve_linked_meeting`): same approver and moment; an already-approved meeting keeps its stamp; recalling the minutes leaves the meeting approved. Migration `6b81e95d4157` approves meetings whose minutes were already approved                                                                                                                                 |
+| W51-9 A meeting's own status badge never moved                              | **Fixed 2026-11-03.** Approving minutes now approves the meeting they record (`MinuteService._approve_linked_meeting`): same approver and moment; an already-approved meeting keeps its stamp; reopening the minutes returns the meeting to pending approval (#5568). Migration `6b81e95d4157` approves meetings whose minutes were already approved                                                                                                             |
 
 Related, 2026-09-26: a meeting created from an event copied its date and times
 from the event's UTC timestamp, so a 7 PM Eastern meeting read 11 PM and one

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../../test/utils';
 
@@ -287,7 +287,7 @@ describe('ApparatusInventoryPage', () => {
     await user.click(screen.getByRole('button', { name: 'Report used' }));
 
     await waitFor(() => {
-      expect(mockReportItemUsed).toHaveBeenCalledWith('ti-1', 'used two on a call');
+      expect(mockReportItemUsed).toHaveBeenCalledWith('ti-1', 'used two on a call', undefined, 'app-1');
     });
     // Reloaded so the row shows the report that was just filed.
     expect(mockGetApparatusInventory).toHaveBeenCalledTimes(2);
@@ -312,7 +312,7 @@ describe('ApparatusInventoryPage', () => {
 
     await user.click(screen.getByRole('button', { name: /Undo/ }));
     await waitFor(() => {
-      expect(mockClearItemRestock).toHaveBeenCalledWith('ti-1');
+      expect(mockClearItemRestock).toHaveBeenCalledWith('ti-1', 'app-1');
     });
   });
 
@@ -336,7 +336,7 @@ describe('ApparatusInventoryPage', () => {
     await waitFor(() => {
       // An uncounted bracket takes one unit — the default that covers
       // everything that is not a multi-unit position.
-      expect(mockSwapItemLot).toHaveBeenCalledWith('ti-1', 'lot-1', 1);
+      expect(mockSwapItemLot).toHaveBeenCalledWith('ti-1', 'lot-1', 1, undefined, 'app-1');
     });
   });
 
@@ -364,7 +364,7 @@ describe('ApparatusInventoryPage', () => {
 
     // Down is consumption, so it files the report as well as moving the count.
     await waitFor(() => {
-      expect(mockReportItemUsed).toHaveBeenCalledWith('ti-1', undefined, 1);
+      expect(mockReportItemUsed).toHaveBeenCalledWith('ti-1', undefined, 1, 'app-1');
     });
     expect(mockSetItemQuantity).not.toHaveBeenCalled();
   });
@@ -381,7 +381,7 @@ describe('ApparatusInventoryPage', () => {
 
     // Up is a recount, not a consumption — it must not file a report.
     await waitFor(() => {
-      expect(mockSetItemQuantity).toHaveBeenCalledWith('ti-1', 3);
+      expect(mockSetItemQuantity).toHaveBeenCalledWith('ti-1', 3, 'app-1');
     });
     expect(mockReportItemUsed).not.toHaveBeenCalled();
   });
@@ -432,7 +432,7 @@ describe('ApparatusInventoryPage', () => {
 
     await user.click(screen.getByRole('button', { name: /Swap in/ }));
     await waitFor(() => {
-      expect(mockSwapItemLot).toHaveBeenCalledWith('ti-1', 'lot-1', 3);
+      expect(mockSwapItemLot).toHaveBeenCalledWith('ti-1', 'lot-1', 3, undefined, 'app-1');
     });
   });
 
@@ -485,7 +485,7 @@ describe('ApparatusInventoryPage', () => {
     await user.click(screen.getByRole('button', { name: /2 lots/ }));
     expect(await screen.findByText('LOT-A')).toBeInTheDocument();
     expect(screen.getByText('LOT-B')).toBeInTheDocument();
-    expect(mockGetItemDeployedLots).toHaveBeenCalledWith('ti-1');
+    expect(mockGetItemDeployedLots).toHaveBeenCalledWith('ti-1', 'app-1');
   });
 
   it('takes a lot off the truck entirely', async () => {
@@ -518,7 +518,7 @@ describe('ApparatusInventoryPage', () => {
     // Zero is removal: a lot counted to nothing must stop contributing its
     // date to the position's soonest-expiry reading.
     await waitFor(() => {
-      expect(mockUpdateDeployedLot).toHaveBeenCalledWith('ti-1', 'dl-1', { quantity: 0 });
+      expect(mockUpdateDeployedLot).toHaveBeenCalledWith('ti-1', 'dl-1', { quantity: 0 }, 'app-1');
     });
   });
 
@@ -557,10 +557,15 @@ describe('ApparatusInventoryPage', () => {
     // the payload so a submit-only member's correction is not rejected by
     // the metadata-change permission gate.
     await waitFor(() => {
-      expect(mockUpdateDeployedLot).toHaveBeenCalledWith('ti-1', 'dl-1', {
-        quantity: 1,
-        expirationDate: '2028-03-31',
-      });
+      expect(mockUpdateDeployedLot).toHaveBeenCalledWith(
+        'ti-1',
+        'dl-1',
+        {
+          quantity: 1,
+          expirationDate: '2028-03-31',
+        },
+        'app-1'
+      );
     });
   });
 
@@ -588,6 +593,48 @@ describe('ApparatusInventoryPage', () => {
     expect(screen.queryByRole('button', { name: /Undo/ })).not.toBeInTheDocument();
     const swapButton = screen.getByRole('button', { name: /Swap/ });
     expect(swapButton).toBeDisabled();
+  });
+
+  // The server lets a member who submits checks fill a shortfall, and refuses
+  // more than that. The button was off for them on every item.
+  it('lets a check submitter refill a short item, up to the shortfall', async () => {
+    mockCheckPermission.mockImplementation((permission) => permission === 'inventory.check_submit');
+    mockGetApparatusInventory.mockResolvedValue(
+      inventory([
+        makeItem({
+          inventoryItemId: 'inv-1',
+          targetQuantity: 4,
+          quantityOnTruck: 2,
+          isShort: true,
+          readyStock: 12,
+          readyLots: [{ id: 'lot-1', lotNumber: 'LOT-A', quantity: 12 }],
+        }),
+      ])
+    );
+    const user = userEvent.setup();
+    renderWithRouter(<ApparatusInventoryPage />);
+    await selectApparatus(user);
+
+    await user.click(screen.getByRole('button', { name: /Swap/ }));
+    const quantity = await screen.findByLabelText(/How many to put on the truck/);
+    fireEvent.change(quantity, { target: { value: '9' } });
+    expect(quantity).toHaveValue(2);
+    await user.click(screen.getByRole('button', { name: /Swap in/ }));
+    await waitFor(() => {
+      expect(mockSwapItemLot).toHaveBeenCalledWith('ti-1', 'lot-1', 2, undefined, 'app-1');
+    });
+  });
+
+  it('keeps Swap off for a check submitter when nothing is short', async () => {
+    mockCheckPermission.mockImplementation((permission) => permission === 'inventory.check_submit');
+    mockGetApparatusInventory.mockResolvedValue(
+      inventory([makeItem({ inventoryItemId: 'inv-1', targetQuantity: 4, quantityOnTruck: 4 })])
+    );
+    const user = userEvent.setup();
+    renderWithRouter(<ApparatusInventoryPage />);
+    await selectApparatus(user);
+
+    expect(screen.getByRole('button', { name: /Swap/ })).toBeDisabled();
   });
 
   it('offers no swap for an item that is not linked to inventory', async () => {
@@ -657,5 +704,44 @@ describe('ApparatusInventoryPage — failed and overtaken loads', () => {
     });
     expect(screen.queryByText('4x4 Gauze')).not.toBeInTheDocument();
     expect(screen.getByText('Epinephrine')).toBeInTheDocument();
+  });
+
+  it('keeps the list on screen while a count change is saved', async () => {
+    mockGetApparatusInventory.mockResolvedValue(inventory([makeItem({ targetQuantity: 4, quantityOnTruck: 4 })]));
+    renderWithRouter(<ApparatusInventoryPage apparatusId="app-1" />);
+    const remove = await screen.findByRole('button', { name: 'Record one 4x4 Gauze used' });
+    let finish: (value: unknown) => void = () => undefined;
+    mockGetApparatusInventory.mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)));
+
+    await userEvent.setup().click(remove);
+    await waitFor(() => expect(mockGetApparatusInventory).toHaveBeenCalledTimes(2));
+
+    expect(screen.getByText('4x4 Gauze')).toBeInTheDocument();
+    await act(async () => {
+      finish(inventory([makeItem({ targetQuantity: 4, quantityOnTruck: 3 })]));
+      await Promise.resolve();
+    });
+    expect(screen.getByText('3 of 4 aboard')).toBeInTheDocument();
+  });
+
+  it('does not offer a shelf lot that has expired', async () => {
+    mockGetApparatusInventory.mockResolvedValue(
+      inventory([
+        makeItem({
+          inventoryItemId: 'inv-1',
+          readyStock: 6,
+          readyLots: [
+            { id: 'old', lotNumber: 'LOT-OLD', quantity: 3, expirationDate: '2020-01-01', isExpired: true },
+            { id: 'new', lotNumber: 'LOT-NEW', quantity: 6, expirationDate: '2099-01-01', isExpired: false },
+          ],
+        }),
+      ])
+    );
+    renderWithRouter(<ApparatusInventoryPage apparatusId="app-1" />);
+    await userEvent.setup().click(await screen.findByRole('button', { name: /Swap/ }));
+
+    const dialog = within(screen.getByRole('dialog', { name: 'Put ready stock on the truck' }));
+    expect(dialog.getByText('LOT-NEW')).toBeInTheDocument();
+    expect(dialog.queryByText('LOT-OLD')).not.toBeInTheDocument();
   });
 });

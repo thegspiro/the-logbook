@@ -261,7 +261,11 @@ credentials. The flip side: **a backup alone cannot bring the system back.**
 You must keep an offline, secure copy (password manager, sealed envelope in a
 safe, vault) of at minimum:
 
-- `SECRET_KEY` — without it, all sessions/tokens are invalidated (tolerable)
+- `SECRET_KEY` — without it everyone is signed out (tolerable), and any audit
+  rows and ballots signed with it, because no dedicated signing key was set,
+  read as tampered
+- `AUDIT_LOG_SIGNING_KEY` and `VOTE_SIGNING_KEY`, if set — without them the
+  audit rows and ballots they signed can no longer be verified
 - `ENCRYPTION_KEY` + `ENCRYPTION_SALT` — **without these, every encrypted
   field in the database backup (MFA secrets, medical evaluation narratives,
   integration credentials) is permanently unrecoverable.** There is no reset.
@@ -318,7 +322,7 @@ restore drill **at least quarterly**:
 3. Bring up a fresh stack: `docker compose up -d` with the restored `.env`.
 4. Restore: `./scripts/backup.sh --restore <archive>`.
 5. Verify, at minimum:
-   - Log in with an admin account (proves DB + `SECRET_KEY`).
+   - Log in with an admin account (proves the database).
    - Open a page that renders encrypted data — e.g. an MFA-enabled user's
      security settings or a medical-screening record (proves
      `ENCRYPTION_KEY`/`ENCRYPTION_SALT` are the right ones).
@@ -339,10 +343,10 @@ Set these deliberately and write them down; auditors and insurers ask.
   `MYSQL_BINLOG_EXPIRE_SECONDS=604800`). Committed transactions are flushed to
   disk before acknowledgment, and local binlogs allow point-in-time recovery
   after a logical error when the MySQL data volume is intact.
-  `docker-compose.minimal.yml` carries the same flags. The ARM override
-  (`docker-compose.arm.yml`, MariaDB) replaces the MySQL command with its own,
-  and the Unraid templates (`unraid/*.yml`) keep `--skip-log-bin` and
-  `innodb_flush_log_at_trx_commit=2`, so neither gets these settings.
+  `docker-compose.minimal.yml`, the ARM override (`docker-compose.arm.yml`,
+  MariaDB) and the Unraid stacks (`unraid/*.yml`) carry the same settings
+  (the last two since #5573). The binary logs use disk on the database volume
+  in proportion to how much is written.
 - **RPO (max acceptable data loss)** = your offsite backup interval for total
   host or volume loss (unless you also ship binary logs offsite). The default
   nightly cron gives RPO ≈ 24h. If a day of lost check-ins, training records,

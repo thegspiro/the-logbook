@@ -10,6 +10,9 @@ is never negative" belongs on the field beside its own ``ge=``.
 """
 
 from decimal import Decimal
+from typing import Annotated
+
+from pydantic import AfterValidator
 
 INT32_MIN = -(2**31)  # Integer
 INT32_MAX = 2**31 - 1  # Integer
@@ -26,3 +29,15 @@ def decimal_max(precision: int, scale: int) -> Decimal:
 
 MONEY_MAX = decimal_max(10, 2)  # Numeric(10, 2): the most common money column
 FLOAT32_MAX = 3.4e38  # MySQL FLOAT is single precision
+
+TEXT_MAX_BYTES = 65_535  # Text: bytes, not characters
+
+
+def _fits_text(value: str) -> str:
+    if len(value.encode("utf-8")) > TEXT_MAX_BYTES:
+        raise ValueError("This is too long to store. Shorten it and save again.")
+    return value
+
+
+#: A string stored in a ``Text`` column.
+ColumnText = Annotated[str, AfterValidator(_fits_text)]

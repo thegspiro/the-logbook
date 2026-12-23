@@ -220,6 +220,39 @@ class TestPropertyReturnPreview:
         assert "Old Coat" not in letter
         assert all(i.name != "Old Coat" for i in preview.items)
 
+    async def test_a_drop_whose_letter_fails_is_still_reported_as_done(
+        self, db_session, monkeypatch
+    ):
+        """The status is committed before the letter is written, so a letter
+        that could not be written answered a drop that happened with an error."""
+        org = await _org(db_session)
+        officer = await _user(db_session, org)
+        member = await _user(db_session, org)
+        member_id = member.id
+        monkeypatch.setattr(
+            "app.services.property_return_service.PropertyReturnService"
+            ".generate_report",
+            AsyncMock(side_effect=RuntimeError("template broke")),
+        )
+        # The test's own transaction stands in for the committed drop.
+        monkeypatch.setattr(db_session, "rollback", AsyncMock())
+
+        dropped = await member_status_endpoint.change_member_status(
+            user_id=uuid.UUID(member_id),
+            request=member_status_endpoint.MemberStatusChangeRequest(
+                new_status="dropped_voluntary"
+            ),
+            background_tasks=BackgroundTasks(),
+            db=db_session,
+            current_user=officer,
+        )
+
+        assert dropped.new_status == "dropped_voluntary"
+        assert dropped.property_return_report is None
+        assert dropped.property_return_error is not None
+        assert "The status was changed" in dropped.property_return_error
+        assert dropped.email_sent is None
+
     async def test_previewing_changes_nothing(self, db_session):
         org = await _org(db_session)
         officer = await _user(db_session, org)

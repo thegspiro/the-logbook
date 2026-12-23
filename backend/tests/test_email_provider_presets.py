@@ -1605,7 +1605,7 @@ class TestAcquireAccessToken:
             }
         )
         with patch("app.utils.microsoft_oauth._client_app", return_value=app):
-            with pytest.raises(MicrosoftOAuthError, match="expired"):
+            with pytest.raises(MicrosoftOAuthError, match="secret has expired"):
                 acquire_access_token(_TENANT, _CLIENT, "s3cret")
 
     def test_an_unknown_tenant_is_reported_as_such(self):
@@ -3400,7 +3400,9 @@ class TestListUnsubscribeOnCloudflare:
     async def _headers_from(self, coro_factory) -> dict:
         captured: list = []
 
-        async def fake_post(_self, _client, _url, _headers, _to, payload, _sem):
+        async def fake_post(
+            _self, _client, _url, _headers, _to, payload, _sem, **_options
+        ):
             captured.append(payload.get("headers"))
             return True
 

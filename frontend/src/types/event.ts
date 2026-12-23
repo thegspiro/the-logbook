@@ -176,10 +176,14 @@ export interface Event {
    * queue (1-based). Position is null unless the caller is waitlisted. */
   waitlist_count?: number | null;
   user_waitlist_position?: number | null;
+  /** The viewer's seat on this apparatus night, as "Officer on E-1", or null. */
+  user_crew_seat?: string | null;
   /** True when the caller is waitlisted with a party larger than the event
    * holds. Promotion passes such a party over, so they have no position and
    * must not be told a spot will open for them. */
   user_waitlist_exceeds_capacity?: boolean;
+  /** Waiting with guests on an event that no longer takes them. */
+  user_waitlist_held_for_guests?: boolean;
   /** Seats taken. See EventListItem.occupied_seats. */
   occupied_seats?: number | null;
 
@@ -254,6 +258,8 @@ export interface AttendancePetitionApprove {
   check_in_at: string;
   check_out_at: string;
   review_note?: string | undefined;
+  /** The officer confirmed times off the event's day or longer than it ran. */
+  confirm_outside_event?: boolean;
 }
 
 /** The current user's own RSVP, echoed back on the event detail response.
@@ -607,6 +613,10 @@ export interface RSVPOverride {
   override_check_in_at?: string | null;
   override_check_out_at?: string | null;
   override_duration_minutes?: number;
+  /** The officer confirmed times off the event's day or longer than it ran. */
+  confirm_outside_event?: boolean;
+  /** Add the member in the same write if they had no answer on the event. */
+  add_member?: boolean;
 }
 
 export interface RSVP {
@@ -631,16 +641,18 @@ export interface RSVP {
   checked_in: boolean;
   checked_in_at?: string | undefined;
   checked_out_at?: string | undefined;
+  /** Checked in once the event was full: present, but not in a seat. */
+  present_without_seat?: boolean;
   attendance_duration_minutes?: number | undefined;
   /**
    * Minutes this member's self check-in preceded the scheduled start, or
-   * absent when it did not. Their credited time starts at the scheduled start
+   * absent when it did not. Their credited time starts when the event did
    * either way; this is what an organizer looks at to decide whether it should.
    */
   early_check_in_minutes?: number | null | undefined;
   /**
    * When the backend credits this member's attendance from — the override if
-   * set, otherwise the tap clamped to the scheduled start. Reported by the
+   * set, otherwise the tap clamped to the event's start. Reported by the
    * roster listing only; the Edit Times dialog pre-fills it rather than
    * re-deriving the clamp.
    */
@@ -716,6 +728,8 @@ export interface QRCheckInData {
   check_in_end: string;
   is_valid: boolean;
   can_check_in: boolean;
+  /** The event is over, so a member still checked in is not asked to check out. */
+  has_ended?: boolean | undefined;
   location?: string | undefined;
   location_id?: string | undefined;
   location_name?: string | undefined;
@@ -799,7 +813,7 @@ export interface CheckInActivity {
   guest_count: number;
   /**
    * Minutes this check-in preceded the event's scheduled start, or null when
-   * it did not. The member's credited time starts at the scheduled start
+   * it did not. The member's credited time starts when the event did
    * regardless; this is what an organizer looks at to decide whether it should.
    */
   early_check_in_minutes: number | null;
@@ -1029,7 +1043,8 @@ export interface RecurringEventCreate extends EventAudienceFields {
 export interface EventAttachment {
   id: string;
   file_name: string;
-  file_path: string;
+  /** Only sent to someone who may edit the event. */
+  file_path?: string | undefined;
   file_size: number;
   file_type: string;
   description?: string;
@@ -1482,6 +1497,8 @@ export interface EventVolunteerSeatBoard {
    * full ones and ones members already wait for; none once signups have closed.
    */
   waitable_roles?: { role: string; label: string }[];
+  /** Why members can no longer sign themselves up, in the server's words. */
+  signup_closed_reason?: string | null;
 }
 
 export interface EventStaffing extends EventRequestStaffing {

@@ -1,5 +1,156 @@
 # Screenshot currency
 
+## Captured 2026-12-23: Finance Administration, and the last placeholder
+
+#5536 put the finance officer pages inside Finance Administration, and #5537
+changed the event template form. Every finance officer picture and the event
+template pictures were retaken and compared. **No placeholder is open in any
+guide.**
+
+- **New:** `11-43-cover-approvals`. The pending cover is served, because the
+  demo's budget lines have no owner to ask.
+- **Replaced:** `04-09-event-templates`, `11-01-finance-dashboard`,
+  `11-02-fiscal-year-settings`, `11-05-budget-detail`,
+  `11-06-approval-chains`, `11-15-dues-management`,
+  `11-21-approvals-admin-view`, `11-24-category-charge-access`,
+  `11-29-approval-chain-range-refused`, `11-32-approval-chains-load-failed`,
+  `11-33-quickbooks-export-load-failed`, `11-38-screening-costs-report`.
+- **Retaken and unchanged:** the other guide 11 pictures of officer pages,
+  which are dialogs or cards cropped from the page, and `04-46`, `04-47`,
+  `04-167`, `04-168`, `04-187`.
+
+## Queued by the December 22 – 23 documentation pass
+
+Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-22--23-2026).
+Nothing was captured by this pass. The Replace images were opened and show the
+old screen; the Check rows were not opened. The finance pictures were retaken in
+#5623, so they are not listed.
+
+| Guide | Screen | Action |
+| --- | --- | --- |
+| 04 | Event template form, **Who Can See It** with positions ticked and a **Meeting Link** (#5537) | Create `04-201-event-template-who-can-see-it` |
+| 05 | Reorder Requests: **Est. Outstanding** shows two dollar signs (#5544) | Replace `05-14-reorder-requests` |
+| 05 | Variant Groups: a dollar icon beside each price (#5544) | Replace `05-32-variant-groups` |
+| 06 | Facility maintenance records: a dollar icon beside each cost (#5544) | Replace `06-13-facility-maintenance` |
+| 01 | Roster on a tablet: the third filter is cut off at "All Membership S" (#5579) | Replace `01-75-member-roster-tablet` |
+| 15 | Pipeline Settings: "Background & Medi…" is cut short; names now wrap (#5579) | Replace `15-10-pipeline-settings` |
+| 01, 05 | ID card and NFC tag lists: the table stacks when its card is narrow (#5579) | Check `01-53-id-cards-roster`, `05-140-nfc-tag-register` |
+| 07, 08, 09 | Share Form switch, email footers, skill sheet builder at phone width (#5579) | Check `07-05-form-sharing`, `08-64-email-footers-tab`, `09-04-template-builder` |
+| 11, 18 | Approval chain steps; My Orders with a payment recorded has no **Cancel order** (#5561) | Check `11-17-approval-step-delete`, `18-04-my-orders-unpaid` |
+| 15 | Convert dialog and interview stage (#5568) | Check `15-09-convert-modal` |
+
+## Captured 2026-12-22: the missing screenshots, and the ones the app outgrew
+
+Every open placeholder in the guides was captured except
+`11-43-cover-approvals`, and every existing image whose capture still ran was
+retaken and compared with the committed copy. The 222 listed under
+[Replaced](#replaced-2026-12-22) differed in something a reader would notice,
+and each was checked by eye. **A row in any queue below that names one of them
+is closed.**
+
+**New (23):** `00-37-error-notice-close`, `00-38-error-notice-phone`, `01-114-roster-former-tile`, `02-256-evaluation-grade-confirmed`, `02-257-knowledge-tests-list`, `02-258-knowledge-test-settings`, `02-259-knowledge-question-editor`, `02-260-knowledge-linked-requirement`, `02-261-knowledge-result`, `02-262-knowledge-test-phone`, `02-263-knowledge-unlock-retake`, `03-651-history-import-stale-zone`, `07-59-notification-rules-phone`, `08-207-event-attendance-requirement-editor`, `08-208-member-event-attendance-card`, `08-209-event-attendance-requirements-report`, `08-210-inapp-recipients-subjects-hidden`, `11-40-reimbursement-completion-claim`, `11-41-reimbursement-payouts`, `11-42-grant-cover-picker`, `11-44-covered-request-detail`, `13-52-record-visit-cost`, `16-40-historical-import-upload-zone`. The Learning Center
+gained `training-knowledge-test`, `apparatus-events-take-seat` and
+`apparatus-events-template`. The wiki's `history-import-upload` and
+`history-import-columns` were retaken and now have manifest entries.
+
+- **A served or adjusted response** stands in where the demo cannot reach the
+  state: `00-37`, `00-38`, `02-256`, `02-261`, `03-651`, `08-207`, `08-208`,
+  `08-209`, `08-210`, `11-40`, `11-41`, `11-42`, `11-44`, `13-52` and both
+  apparatus event lesson pictures.
+- **`19-25`, `19-26` and `19-45` show a Majority draft**, because a ranked
+  template is now refused on a supermajority one (#5482).
+- **`08-75`** now shows the Department tab. The old picture showed the
+  Personal tab, so it never matched its caption.
+- **A first-use bug can list every default email template twice.** The demo's
+  copies were removed before these were taken. Check `08-34`, `08-64`,
+  `08-65`, `15-42` and `02-230` for doubled rows after a new seed.
+
+### Waiting on open work
+
+Retake these once the change named has merged. They were left alone because
+the screen is about to change again.
+
+| Waiting on | Images |
+| --- | --- |
+| #5557, applicant uploads | `15-05`, `15-08`, `15-14`, `15-15`, `20-14` |
+| #5556, inventory request emails | The notification type lists in guide 07, and `08-34` if it gains a row |
+| #5562, scheduling labels and the medical form | Check the scheduling board shots and `13-05-add-requirement` |
+| The training shifts work | The shift form and board shots in guide 03 |
+
+### Could not be retaken
+
+The committed image stays. Nothing seen says these screens changed.
+
+- **No network from the capture machine:** `02-68-vector-category-mapping`
+  (Vector Solutions), `04-113` (map tiles).
+- **Needed `--bulk-prospects`:** `15-02-board-truncated`, taken on 2026-12-23.
+  `02-102` was listed here by mistake: it captured normally and has not
+  changed.
+- **Repaired on 2026-12-23:** the 22 images whose recipe did not find its
+  state. See the next section.
+
+### Retaken 2026-12-23
+
+Most of the 22 recipes had failed because the app had moved on, so their
+images were out of date after all. The recipes now follow the current labels,
+routes and settings.
+
+**Retaken because the screen had changed (14):** `00-29-notification-stacks`,
+`00-30-notification-stack-expanded`, `01-24-delete-member-modal`,
+`01-29-status-change-modal`, `01-40-member-directory-member`,
+`01-42-archived-member-row`, `03-09-log-call-form`,
+`03-162-shift-details-crew-load-failed`, `04-145-attendance-member-request`,
+`04-146-export-requests-confirm`, `07-55-document-preview`,
+`08-11-error-monitor`, `10-06-mobile-inventory-admin`,
+`19-27-paper-ballot-over-roster`.
+
+**Retaken with a padded applicant pipeline (2):** `15-02-board-truncated`,
+`15-09-bulk-action-result`.
+
+**Checked and still right (8):** `01-51`, `03-08`, `03-138`, `04-59`,
+`04-140`, `04-149`, `19-31`, `19-32`. The first seven were captured again and
+differed only in demo records and dates. `19-32` could not be: its event is
+already finalized in this demo. It pictures the same stack as `19-31`, which
+has not changed.
+
+**New (5):** `01-63-leave-approver-cover`, `01-68-leave-calendar`,
+`01-69-leave-export`, `01-70-leave-cover-prompt`,
+`04-216-mandatory-event-responses`. The leave calendar and both approver cover
+cards use a served response, because a real cover stops the demo administrator
+deciding the requests other shots picture. Their rows in the queues below are closed.
+
+**Still to create:** the **Check In Members** dialog (guide 04). #5603 changes
+its wording, so it waits for that.
+
+The other author notes left in guides 01, 02, 04, 08 and 17 are gone: the
+images they asked for are these, or existed already (`01-49`, `01-53` to
+`01-56`, `02-79`, `02-135`, `08-129`, `08-206`).
+
+### Replaced 2026-12-22
+
+| Guide | Count | Images |
+| --- | ---: | --- |
+| 00 | 8 | `00-04-dashboard-overview`, `00-07-dashboard-panels`, `00-15-sidebar-member`, `00-16-sidebar-admin`, `00-20-member-dashboard`, `00-24-dashboard-my-department`, `00-26-sidebar-officer-operations`, `00-28-top-bar-more-menu` |
+| 01 | 11 | `01-01-member-directory`, `01-02-member-profile`, `01-06-import-members`, `01-07-admin-member-edit`, `01-08-member-audit-history`, `01-39-scan-member-id-nav`, `01-62-leave-escalation-setting`, `01-75-member-roster-tablet`, `01-78-history-public-website`, `01-79-roster-time-in-seat`, `01-80-roster-former-members` |
+| 02 | 42 | `02-02-historical-import-preview`, `02-101-expired-enrollment-reopen`, `02-105-program-enrollment-progress`, `02-117-approve-training-credit`, `02-118-compliance-card-and-matrix`, `02-125-compliance-matrix-not-applicable`, `02-133-compliance-profile-positions`, `02-134-compliance-matrix-member-class`, `02-154-course-links-attention`, `02-163-evaluation-review-history`, `02-17-officer-dashboard`, `02-18-review-submissions`, `02-193-compliance-config-load-failed`, `02-201-admin-training-strip`, `02-202-evaluation-suggested-range`, `02-203-monthly-training-emails-settings`, `02-204-requirement-escalation-limit`, `02-206-department-qualifications`, `02-207-department-qualification-add`, `02-21-expiring-certifications`, `02-228-evaluation-calibration-mark`, `02-230-evaluation-email-templates`, `02-254-knowledge-test-retake-states`, `02-255-knowledge-grading-queue`, `02-39-finalize-checklist`, `02-41-training-admin-reports`, `02-43-finalized-badge`, `02-64-skills-testing-admin`, `02-65-print-compliance`, `02-66-compliance-matrix`, `02-66-compliance-thresholds`, `02-67-competency-matrix`, `02-67-manual-entry-settings`, `02-68-recertification-pathways`, `02-69-instructor-qualifications`, `02-70-effectiveness-evaluations`, `02-71-multi-agency-training`, `02-72-iso-readiness`, `02-73-compliance-attestations`, `02-74-annual-compliance-report`, `02-75-compliance-forecast`, `02-92-requirement-evaluation-period` |
+| 03 | 24 | `03-02-shift-detail-panel`, `03-05-assignment-form`, `03-05-open-shifts`, `03-102-shift-details-modal`, `03-103-shift-details-modal-phone`, `03-110-outside-apparatus-settings`, `03-113-member-hours-with-outside`, `03-120-history-import-list`, `03-121-history-import-members`, `03-122-member-hours-report-outside`, `03-139-history-import-existing-undo`, `03-140-history-import-units`, `03-141-history-import-rows-overlap`, `03-25-equipment-checks-tab`, `03-44-month-calendar`, `03-45-finalize-checklist`, `03-46-finalized-badge`, `03-54-crew-board-open-slots`, `03-55-staffing-status-cards`, `03-57-shift-assignment-controls`, `03-82-call-volume-count-only`, `03-83-call-volume-detailed`, `03-84-platoon-roster-scheduler`, `03-85-platoon-roster-member` |
+| 04 | 33 | `04-01-events-list`, `04-02-event-detail`, `04-04-event-qr-code`, `04-05-create-event`, `04-06-check-in-monitoring`, `04-08-calendar-view`, `04-08-event-analytics`, `04-105-event-volunteer-staffing`, `04-111-crr-catalogue`, `04-116-apparatus-seat-requests`, `04-122-event-detail-tabs`, `04-123-event-more-menu`, `04-125-youth-firesetter-cases`, `04-142-csv-import-dialog`, `04-144-account-event-needs`, `04-194-hour-tracking-removed-category`, `04-195-event-form-volunteer-setup`, `04-31-guest-check-in-settings`, `04-35-recurring-event-form`, `04-37-hour-tracking-mapping`, `04-39-delete-event-series`, `04-40-end-event`, `04-41-event-create-layout`, `04-48-event-linked-prospects`, `04-52-attendance-request-prompt`, `04-60-finalized-event-edit`, `04-63-recurring-edit-scope`, `04-79-event-check-in-open`, `04-80-event-checked-in`, `04-91-card-checkins-tab`, `04-96-event-organizer-view`, `04-97-event-qr-page-guest-code`, `04-98-public-requests-overview` |
+| 05 | 10 | `05-02-inventory-dashboard`, `05-08-checkouts`, `05-100-request-review-unstocked`, `05-110-nfc-put-away`, `05-112-shelf-audit-result`, `05-127-items-not-seen`, `05-14-reorder-requests`, `05-152-items-low-stock-notice`, `05-36-storage-areas`, `05-45-impact-planner` |
+| 06 | 3 | `06-01-apparatus-list`, `06-20-apparatus-badges`, `06-27-event-room-picker-path` |
+| 07 | 3 | `07-11-new-message-form`, `07-31-member-emails-required`, `07-32-member-notification-preferences` |
+| 08 | 39 | `08-01-setup-checklist`, `08-04-role-management`, `08-06-reports`, `08-08-public-portal`, `08-107-saved-reports`, `08-124-profile-priority-tie-warning`, `08-128-report-hours-by-position`, `08-129-report-card-sort`, `08-130-report-signature-lines`, `08-131-public-website-settings`, `08-133-public-website-events-join-settings`, `08-142-public-website-minutes-history-support`, `08-178-compliance-threshold-profile-refusal`, `08-180-public-website-preview-band`, `08-181-public-website-news-post-preview`, `08-183-email-recipients-by-message`, `08-184-email-recipients-by-position`, `08-187-audit-log-export-button`, `08-19-audit-log`, `08-21-medical-screening`, `08-22-screening-record-form`, `08-31-sidebar-notification-badge`, `08-32-module-management`, `08-34-email-templates`, `08-53-audit-log-expanded`, `08-54-audit-shift-reports`, `08-55-audit-medical`, `08-60-dashboard-notification-cards`, `08-62-topnav-bell-badge`, `08-64-email-footers-tab`, `08-65-template-footer-selector`, `08-69-compliance-requirements-config`, `08-71-compliance-report-history`, `08-75-org-dashboard-with-finance`, `08-76-org-dashboard-without-finance`, `08-80-members-settings-tiers`, `08-84-modules-testing-off`, `08-87-dashboard-next-30-days`, `08-90-training-admin-hub` |
+| 09 | 9 | `09-02-create-template`, `09-04-template-builder`, `09-08-template-result-disclosure`, `09-09-test-records`, `09-11-validation-queue`, `09-12-template-linked-requirement`, `09-13-test-viewers-panel`, `09-14-test-records-statuses`, `09-25-template-scores-on-release` |
+| 10 | 2 | `10-04-mobile-dashboard`, `10-15-mobile-menu-notifications` |
+| 11 | 3 | `11-08-create-purchase-request`, `11-12-create-check-request`, `11-36-reimbursement-type-dialog` |
+| 12 | 5 | `12-06-application-budget-tab`, `12-07-application-compliance-tab`, `12-18-grants-menu-zeffy`, `12-21-zeffy-confirm-dues`, `12-28-campaign-remove` |
+| 13 | 3 | `13-02-requirements-tab`, `13-03-records-tab`, `13-05-add-requirement` |
+| 14 | 6 | `14-01-elections-list`, `14-04-ballot-configuration`, `14-05-nominations-tab`, `14-18-paper-batches`, `14-19-forensics-report`, `14-28-paper-ballots-ranked` |
+| 15 | 4 | `15-04-kanban-board`, `15-10-pipeline-settings`, `15-11-table-bulk-actions`, `15-42-applicant-email-templates` |
+| 16 | 5 | `16-01-integrations-catalog`, `16-27-calcom-settings`, `16-29-salesforce-settings`, `16-30-google-workspace-settings`, `16-39-integrations-key-manager-only` |
+| 18 | 1 | `18-03-order-windows` |
+| 19 | 9 | `19-10-event-recruitment-type`, `19-24-outreach-form-section`, `19-25-ballot-template-settings-before`, `19-26-ballot-template-settings-after`, `19-28-station-board-messages`, `19-33-label-printers`, `19-40-seal-panel`, `19-44-voting-method-before`, `19-45-voting-method-after` |
+| 20 | 2 | `20-05-members-settings-ranks`, `20-15-suggestions-sidebar-submit` |
+
 ## Captured 2026-12-18: every open Create row with a placeholder
 
 All 41 `> **Screenshot needed**` placeholders in the guides are filled; the
@@ -31,31 +182,54 @@ Not everything pictured is a row of the demo database:
 The rows without an id (the Learning Center lesson images) and every Replace
 row are still open.
 
+## Queued by the December 21 – 22 documentation pass
+
+Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-21--22-2026).
+Nothing was captured by this pass. Every Create row has a
+`> **Screenshot needed**` placeholder in its guide. The three images marked
+Replace were opened and compared with the current screens' code; the Check rows
+were not opened.
+
+| Guide | Screen | Action |
+| --- | --- | --- |
+| 04 | Create Event, **Who Can See It** with **Only invited members** ticked and all three lists in use (#5524) | Create `04-197-event-form-who-can-see-it` |
+| 04 | Edit Event as a training manager: the read-only **Who Can See It** note (#5524) | Create `04-198-event-form-who-can-see-it-read-only` |
+| 04 | Create Event, **How members attend** on **Both** with a **Meeting Link** (#5524) | Create `04-199-event-form-how-members-attend` |
+| 04 | An event page with **Join the meeting** (#5524) | Create `04-200-event-page-join-the-meeting` |
+| 04 | The whole Create Event form: it lacks **How members attend** and **Who Can See It** (#5524) | Replaced 2026-12-22 (#5566): `04-05-create-event` |
+| 04 | The recurring event form, same two gaps (#5524) | Replaced 2026-12-22 (#5566): `04-35-recurring-event-form` |
+| 10 | **Phone navigation bar** at 390px: "All changes saved" now sits under the description, which is full width (#5546) | Replace `10-27-phone-nav-bar-setting` |
+| 04, 06 | Create Event shots whose frame may include **Location** (#5524) | Check `04-41-event-create-layout`, `06-27-event-room-picker-path`, `04-38-rolling-recurrence` |
+| 00, 04 | Phone-width RSVP dialogs only: Going / Not Going / Maybe now line up on the left (#5546); laptop shots are unchanged | Check any retaken at 390px |
+| 02 | My Training's upcoming list at phone width: the expiry pill is under the name (#5546); laptop shots are unchanged | Check `10-30-expiring-certs-phone` if it shows that list |
+
 ## Queued by the December 20 – 21 documentation pass
 
 Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-20--21-2026).
-Nothing was captured by this pass. Every Create row has a
-`> **Screenshot needed**` placeholder in its guide; ids were allocated per
+Nothing was captured by this pass; the rows were filled on 2026-12-22 and
+2026-12-23. Ids were allocated per
 guide above the highest in use and none collide. Restricted events (#5478)
 have no screen yet, so no capture is queued for them.
 
 | Guide | Screen | Action |
 | --- | --- | --- |
-| 01 | Members roster as a membership manager: the **Former** tile and the current-only status filter (#5492) | Create `01-114-roster-former-tile` |
-| 03 | Shift History Import **Columns & time zone** on a draft uploaded before a zone correction: the warning and **Re-read in** _zone_ (#5498) | Create `03-651-history-import-stale-zone` |
-| 11 | New purchase request over its grant line: the shortfall warning and **Cover the difference from** (#5494) | Create `11-42-grant-cover-picker` |
-| 11 | **Approvals → Cover approvals** as a budget-line owner who only raises requests (#5494, #5497) | Create `11-43-cover-approvals` |
-| 11 | A covered request's detail page: **Covered by** and the grant / cover split (#5494) | Create `11-44-covered-request-detail` |
-| 13 | Edit record dialog with the **Visit cost** box: **This visit's cost**, **Who paid the clinic**, **Save cost** (#5443) | Create `13-52-record-visit-cost` |
-| 16 | Historical Data Import upload form naming the department's zone, with no picker (#5484) | Create `16-40-historical-import-upload-zone` |
-| 03 | `03-120-history-import-list`: the upload form no longer has a zone picker (#5498) | Replace `03-120-history-import-list` |
-| wiki | `wiki/images/history-import-upload.png` shows the picker set to "The department's time zone" (#5498) | Replace `history-import-upload.png` |
-| wiki | `wiki/images/history-import-columns.png` shows the "Times in the file are in" picker (#5498) | Replace `history-import-columns.png` |
-| 14 | A ranked template applied to a supermajority draft, now refused (#5482); reshoot on a Majority draft or show the refusal | Replace `19-26-ballot-template-settings-after`, `19-45-voting-method-after` |
-| 01 | The roster's tiles changed: no Retired tile, **Former** for managers (#5492) | Check `01-01-member-directory` |
-| 11 | An approvals administrator with a pending cover sees **Cover approvals** above the table (#5494) | Check `11-21-approvals-admin-view` |
-| 11 | The by-requirement table may show **Not linked to a requirement** (#5443) | Check `11-38-screening-costs-report` |
-| 13 | Requirement cost section text unchanged; the requirement form's "Nothing is charged from them yet" is now stale copy (#5443) | Check `13-51-requirement-cost-section` |
+| 01 | Members roster as a membership manager: the **Former** tile and the current-only status filter (#5492) | Captured 2026-12-22: `01-114-roster-former-tile` |
+| 03 | Shift History Import **Columns & time zone** on a draft uploaded before a zone correction: the warning and **Re-read in** _zone_ (#5498) | Captured 2026-12-22: `03-651-history-import-stale-zone` |
+| 11 | New purchase request over its grant line: the shortfall warning and **Cover the difference from** (#5494) | Captured 2026-12-22: `11-42-grant-cover-picker` |
+| 11 | **Approvals → Cover approvals** as a budget-line owner who only raises requests (#5494, #5497) | Captured 2026-12-23: `11-43-cover-approvals` |
+| 11 | A covered request's detail page: **Covered by** and the grant / cover split (#5494) | Captured 2026-12-22: `11-44-covered-request-detail` |
+| 13 | Edit record dialog with the **Visit cost** box: **This visit's cost**, **Who paid the clinic**, **Save cost** (#5443) | Captured 2026-12-22: `13-52-record-visit-cost` |
+| 16 | Historical Data Import upload form naming the department's zone, with no picker (#5484) | Captured 2026-12-22: `16-40-historical-import-upload-zone` |
+| 03 | `03-120-history-import-list`: the upload form no longer has a zone picker (#5498) | Replaced 2026-12-22: `03-120-history-import-list` |
+| wiki | `wiki/images/history-import-upload.png` shows the picker set to "The department's time zone" (#5498) | Replaced 2026-12-22: `history-import-upload.png` |
+| wiki | `wiki/images/history-import-columns.png` shows the "Times in the file are in" picker (#5498) | Replaced 2026-12-22: `history-import-columns.png` |
+| 14 | A ranked template applied to a supermajority draft, now refused (#5482); reshoot on a Majority draft or show the refusal | Replaced 2026-12-22: `19-26-ballot-template-settings-after`, `19-45-voting-method-after` |
+| 01 | The roster's tiles changed: no Retired tile, **Former** for managers (#5492) | Replaced 2026-12-22: `01-01-member-directory` |
+| 11 | An approvals administrator with a pending cover sees **Cover approvals** above the table (#5494) | Replaced 2026-12-23: `11-21-approvals-admin-view` |
+| 11 | The by-requirement table may show **Not linked to a requirement** (#5443) | Checked 2026-12-22: `11-38-screening-costs-report` |
+| 13 | The requirement form's cost note was reworded 2026-12-22 ("No one is billed from them") | **RESHOOT** `13-51-requirement-cost-section` |
+| 13 | Requirement form: **Applies to Positions** and the position prices are now chosen from the department's positions, not typed (#5518) | Replace `13-05-add-requirement`, `13-51-requirement-cost-section` |
+| 13 | Medical Screening's four sections are described boxes, not underline tabs (#5518) | Replace every capture showing the top of `/medical-screening` |
 
 ## Queued by the December 18 – 20 documentation pass
 
@@ -107,7 +281,7 @@ rows (#5424, #5430, #5432) make every sidebar shot stale.
 | --- | --- | --- |
 | 02 (knowledge tests) | Member test cards in the retake states (#5352) | Captured 2026-12-18: `02-254-knowledge-test-retake-states` |
 | 02 (knowledge tests) | Grading Queue filtered by test, with **Review attempt** / **Unlock retake** (#5352) | Captured 2026-12-18: `02-255-knowledge-grading-queue` |
-| LEARNING_CENTER_SCREENSHOTS | Apparatus Events: Join a Crew / Coordinate a Crew lesson steps (#5419) | Create lesson images (planned in the new table; needs a coordinator account for the second lesson) |
+| LEARNING_CENTER_SCREENSHOTS | Apparatus Events: Join a Crew / Coordinate a Crew lesson steps (#5419) | Captured 2026-12-22 (planned in the new table; needs a coordinator account for the second lesson) |
 | 11 | New Purchase Request with **Paid from grant** and **Grant budget line** chosen, Budget hidden (#5394) | Captured 2026-12-18: `11-35-paid-from-grant-picker` |
 | 11 | **Add a reimbursement type** "EMT school": category, cost lines, preferred vendor, an "Only for other vendors" document, two limits (#5398) | Captured 2026-12-18: `11-36-reimbursement-type-dialog` |
 | 11 | Draft reimbursement request page, **Before this can be submitted:** with a missing document and a limit, Submit disabled (#5398) | Captured 2026-12-18: `11-37-reimbursement-request-blocked`|
@@ -815,7 +989,6 @@ The others passed the harness's own checks and were not opened.
 | `03-158-create-shift-custom-times`   | Create Shift on a night template with **Custom Times** 8:00 AM to 4:00 PM and "(same day)" (#4749). Placed by hand: its placeholder was indented in a list                                                                       |
 | `01-79-roster-time-in-seat`          | The roster filtered by **Time as Officer**, **This year**, with **Hours in seat** (#4739). The demo department has no finalized Driver/Operator seat time, so the shot takes the first seat anyone has time in; one member shows |
 | `05-158-inventory-items-tablet-sort` | The item list as cards at 820px with its **Sort:** row (#4760)                                                                                                                                                                   |
-| `07-52-clear-message-for-everyone`   | **Clear this message for everyone?** over My Updates (#4736)                                                                                                                                                                     |
 
 **Made wrong by this range, and replaced.**
 

@@ -210,6 +210,102 @@ class TestAcknowledgeAndResolve:
 
 
 @pytest.mark.integration
+class TestResolvingAWholeIncident:
+    """Twenty alerts from one address had to be resolved one at a time."""
+
+    async def _list(self, db, officer, state="open"):
+        return await sm_ep.get_security_alerts(
+            _request(),
+            limit=50,
+            threat_level=None,
+            alert_type=None,
+            state=state,
+            db=db,
+            current_user=officer,
+        )
+
+    async def test_related_alerts_are_counted_and_resolved_together(
+        self, db_session, two_orgs
+    ):
+        kind = dict(alert_type=AlertType.SESSION_HIJACK, user_id=two_orgs.officer_a.id)
+        same = [_alert(two_orgs.org_a, **kind) for _ in range(3)]
+        others = [
+            _alert(two_orgs.org_a, **{**kind, "source_ip": "198.51.100.5"}),
+            _alert(two_orgs.org_a, **{**kind, "user_id": None}),
+            _alert(two_orgs.org_a, user_id=two_orgs.officer_a.id),
+            _alert(two_orgs.org_b, **kind),
+        ]
+        db_session.add_all([*same, *others])
+        await db_session.flush()
+
+        listed = await self._list(db_session, two_orgs.officer_a)
+        related = {a["id"]: a["related_open"] for a in listed["alerts"]}
+        assert [related[a.id] for a in same] == [3, 3, 3]
+        assert [related[a.id] for a in others[:3]] == [1, 1, 1]
+
+        out = await sm_ep.resolve_alert(
+            same[0].id,
+            _request(),
+            body=SecurityAlertResolveRequest(note="My VPN", include_related=True),
+            db=db_session,
+            current_user=two_orgs.officer_a,
+        )
+        assert out["resolved_count"] == 3
+        for record in (*same, *others):
+            await db_session.refresh(record)
+        assert [r.resolved for r in same] == [True] * 3
+        assert {r.resolution_note for r in same} == {"My VPN"}
+        assert [r.resolved for r in others] == [False] * 4
+
+        entry = (
+            await db_session.execute(
+                select(AuditLog).where(
+                    AuditLog.event_type == "security_alert_resolved",
+                    AuditLog.organization_id == two_orgs.org_a,
+                )
+            )
+        ).scalar_one()
+        assert set(entry.event_data["related_alert_ids"]) == {a.id for a in same[1:]}
+
+    async def test_one_alert_is_resolved_unless_the_group_is_asked_for(
+        self, db_session, two_orgs
+    ):
+        pair = [_alert(two_orgs.org_a) for _ in range(2)]
+        db_session.add_all(pair)
+        await db_session.flush()
+        out = await sm_ep.resolve_alert(
+            pair[0].id,
+            _request(),
+            body=SecurityAlertResolveRequest(),
+            db=db_session,
+            current_user=two_orgs.officer_a,
+        )
+        assert out["resolved_count"] == 1
+        await db_session.refresh(pair[1])
+        assert pair[1].resolved is False
+
+    async def test_alerts_with_no_member_or_address_are_not_a_group(
+        self, db_session, two_orgs
+    ):
+        pair = [
+            _alert(two_orgs.org_a, alert_type=AlertType.LOG_TAMPERING, source_ip=None)
+            for _ in range(2)
+        ]
+        db_session.add_all(pair)
+        await db_session.flush()
+        listed = await self._list(db_session, two_orgs.officer_a)
+        assert [a["related_open"] for a in listed["alerts"]] == [1, 1]
+        out = await sm_ep.resolve_alert(
+            pair[0].id,
+            _request(),
+            body=SecurityAlertResolveRequest(include_related=True),
+            db=db_session,
+            current_user=two_orgs.officer_a,
+        )
+        assert out["resolved_count"] == 1
+
+
+@pytest.mark.integration
 class TestAlertListing:
     async def test_state_filter_and_counts_are_org_scoped(self, db_session, two_orgs):
         open_alert = _alert(two_orgs.org_a)

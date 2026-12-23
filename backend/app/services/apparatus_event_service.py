@@ -60,7 +60,8 @@ from app.services.event_audience_service import (
     NOT_IN_AUDIENCE,
     EventAudienceService,
 )
-from app.services.event_service import attendance_is_finalized
+from app.services.event_service import attendance_is_finalized, rsvp_seats
+from app.services.event_staffing_service import promote_after_sync
 from app.services.shift_eligibility_service import ShiftEligibilityService
 from app.utils.member_names import format_display_name
 from app.utils.org_scoping import assert_in_org
@@ -69,6 +70,14 @@ from app.utils.org_timezone import local_date, resolve_scheduling_timezone
 # The scheduling overlay asks for one visible month (plus spill-over days) at
 # a time; anything wider is a client asking for more than it can draw.
 MAX_CALENDAR_RANGE_DAYS = 62
+
+
+class OverlappingSeat(ValueError):
+    """The member is already on the crew of another night at the same time.
+
+    Raised only on a coordinator's path, where the answer can be overridden;
+    a member's own sign-up gets an ordinary refusal.
+    """
 
 
 class ConflictsNotAcknowledged(ValueError):
@@ -89,6 +98,16 @@ class SeatOutcome:
 
     warnings: List[Dict[str, Any]]
     requested: bool = False
+
+
+@dataclass(frozen=True)
+class SeatChange:
+    """One seat whose occupant changed, for the audit row written after the
+    write commits (owner decision 2026-12-15, AP2-30)."""
+
+    seat_id: str
+    user_id: Optional[str]
+    previous_user_id: Optional[str]
 
 
 @dataclass(frozen=True)
@@ -140,6 +159,16 @@ def _utc(value: Optional[datetime]) -> Optional[datetime]:
     return value.astimezone(dt_timezone.utc)
 
 
+def _event_window(start: datetime, end: datetime) -> NightSpec:
+    """The time an event already on the calendar takes, for ``find_conflicts``.
+
+    Built without NightSpec's validation: that caps a night at 24 hours, and
+    an event a crew is added to keeps its own window (a two-day festival is a
+    valid one). ``find_conflicts`` reads only the two times.
+    """
+    return NightSpec.model_construct(start_datetime=_utc(start), end_datetime=_utc(end))
+
+
 def _value(enum_or_str: Any) -> Any:
     return getattr(enum_or_str, "value", enum_or_str)
 
@@ -189,6 +218,12 @@ class ApparatusEventService:
         # (members to tell). See ``apparatus_seat_request_notices``.
         self.new_request_ids: List[str] = []
         self.decisions: List[RequestDecision] = []
+        # Seats a write filled or emptied, in order, for the audit log.
+        self.seat_changes: List[SeatChange] = []
+        # Seats this write emptied, for the offer to the event's waitlist.
+        self.released_seat_ids: List[str] = []
+        # Events where a write freed audience places on a capped roster.
+        self._places_freed: set[str] = set()
 
     # ------------------------------------------------------------------
     # Reference validation
@@ -669,10 +704,7 @@ class ApparatusEventService:
         apparatus = await self._assert_apparatus(
             [unit.apparatus_id for unit in template.units], organization_id
         )
-        night = NightSpec(
-            start_datetime=_utc(event.start_datetime),
-            end_datetime=_utc(event.end_datetime),
-        )
+        night = _event_window(event.start_datetime, event.end_datetime)
         return await self.find_conflicts(
             organization_id, apparatus, [night], exclude_event_ids=[str(event.id)]
         )
@@ -749,10 +781,7 @@ class ApparatusEventService:
         apparatus = {str(a.id): a for a in result.scalars().all()}
         if not apparatus:
             return []
-        # Built without NightSpec's validation: that caps a night at 24 hours,
-        # and a public request's window is the request's own (a two-day
-        # festival is a valid one). find_conflicts reads only the two times.
-        night = NightSpec.model_construct(start_datetime=start, end_datetime=end)
+        night = _event_window(start, end)
         return await self.find_conflicts(
             organization_id,
             apparatus,
@@ -948,10 +977,13 @@ class ApparatusEventService:
         return event, plan
 
     async def series_nights(
-        self, organization_id: str, series_id: str
+        self, organization_id: str, series_id: str, *, include_drafts: bool = True
     ) -> List[Tuple[str, datetime, int, int, int, int]]:
         """(event id, start, filled, total, essential filled, essential total)
-        for every uncancelled night in a series, in date order."""
+        for every uncancelled night in a series, in date order.
+
+        ``include_drafts`` is for the coordinator: a member's link to an
+        unpublished night answers 404."""
         filled = func.count(EventApparatusSeat.user_id)
         total = func.count(EventApparatusSeat.id)
         essential_filled, essential_total = _essential_counts()
@@ -971,6 +1003,7 @@ class ApparatusEventService:
                 EventApparatusPlan.series_id == series_id,
                 Event.organization_id == str(organization_id),
                 Event.is_cancelled.is_(False),
+                *([] if include_drafts else [Event.is_draft.is_(False)]),
             )
             .group_by(Event.id, Event.start_datetime)
             .order_by(Event.start_datetime)
@@ -1168,15 +1201,23 @@ class ApparatusEventService:
         self, event_id: str, user_id: str, organization_id: str, actor_id: str
     ) -> None:
         """A seat holder is attending, so they hold a GOING RSVP: that row is
-        what check-in, finalization and the Admin Hours credit all work from."""
+        what check-in, finalization and the Admin Hours credit all work from.
+        They are crew, not audience (AP2-22), so it is a volunteer RSVP and
+        takes no attendee place. One already checked in is left as it was, as
+        ``sync_volunteer_rsvps`` leaves it for a signup sheet."""
         rsvp = await self._rsvp(event_id, user_id, organization_id)
         old_status = _value(rsvp.status) if rsvp is not None else None
+        if rsvp is not None and not rsvp.checked_in and not rsvp.is_volunteer:
+            rsvp.is_volunteer = True
+            if old_status == RSVPStatus.GOING.value:
+                self._places_freed.add(str(event_id))
         if rsvp is None:
             rsvp = EventRSVP(
                 organization_id=str(organization_id),
                 event_id=str(event_id),
                 user_id=str(user_id),
                 status=RSVPStatus.GOING,
+                is_volunteer=True,
             )
             self.db.add(rsvp)
         elif old_status == RSVPStatus.GOING.value:
@@ -1197,6 +1238,19 @@ class ApparatusEventService:
             )
         )
 
+    def _occupy(self, seat: EventApparatusSeat, user_id: Optional[str]) -> None:
+        """Set who is in a seat. The only place that does, so that no change
+        of occupant can miss the audit log."""
+        if seat.user_id != user_id:
+            self.seat_changes.append(
+                SeatChange(
+                    seat_id=str(seat.id),
+                    user_id=user_id,
+                    previous_user_id=seat.user_id,
+                )
+            )
+        seat.user_id = user_id
+
     async def _vacate(
         self,
         seat: EventApparatusSeat,
@@ -1207,16 +1261,23 @@ class ApparatusEventService:
         were attending as crew — unless they already checked in, which the
         caller refuses before getting here."""
         former = seat.user_id
-        seat.user_id = None
+        self._occupy(seat, None)
         seat.assignment_method = None
         seat.assigned_by = None
         seat.assigned_at = None
         if not former:
             return
+        self.released_seat_ids.append(str(seat.id))
         await self.db.flush()
         rsvp = await self._rsvp(seat.event_id, former, organization_id)
-        if rsvp is None or _value(rsvp.status) != RSVPStatus.GOING.value:
+        if rsvp is None:
             return
+        held = rsvp_seats(rsvp)
+        rsvp.is_volunteer = False
+        if _value(rsvp.status) != RSVPStatus.GOING.value:
+            return
+        if held:
+            self._places_freed.add(str(seat.event_id))
         rsvp.status = RSVPStatus.NOT_GOING
         self.db.add(
             RSVPHistory(
@@ -1243,7 +1304,96 @@ class ApparatusEventService:
                 "attendance instead of changing the seat."
             )
 
-    async def _commit_seat(self) -> None:
+    async def _overlapping_night(
+        self, event: Event, user_id: str, organization_id: str
+    ) -> Optional[str]:
+        """The title of another night this member crews at the same time.
+
+        Two nights are two events, so neither event's lock covers both. The
+        member's own row is locked first, which puts two claims by one member
+        in order, and the seats are then read with a locking read: a plain one
+        answers from a snapshot taken before the other claim committed
+        (pitfall #27).
+        """
+        await self.db.execute(
+            select(User.id)
+            .where(
+                User.id == str(user_id),
+                User.organization_id == str(organization_id),
+            )
+            .with_for_update()
+        )
+        held = (
+            (
+                await self.db.execute(
+                    select(EventApparatusSeat.event_id)
+                    .where(
+                        EventApparatusSeat.organization_id == str(organization_id),
+                        EventApparatusSeat.user_id == str(user_id),
+                        EventApparatusSeat.event_id != str(event.id),
+                    )
+                    .with_for_update()
+                )
+            )
+            .scalars()
+            .all()
+        )
+        if not held:
+            return None
+        row = (
+            await self.db.execute(
+                select(Event.title, Event.is_restricted)
+                .where(
+                    Event.id.in_([str(event_id) for event_id in held]),
+                    Event.organization_id == str(organization_id),
+                    Event.is_cancelled.is_(False),
+                    Event.start_datetime < event.end_datetime,
+                    Event.end_datetime > event.start_datetime,
+                )
+                .order_by(Event.start_datetime, Event.id)
+                .limit(1)
+                .execution_options(**{INCLUDE_RESTRICTED: True})
+            )
+        ).first()
+        if row is None:
+            return None
+        return PRIVATE_MEETING_TITLE if row.is_restricted else row.title
+
+    async def crewing_at_the_same_time(
+        self, event: Event, user_ids: Sequence[str], organization_id: str
+    ) -> set[str]:
+        """Which of these members crew another night during this one.
+
+        Reads without locking, for telling people about a seat. Taking one is
+        decided by ``_overlapping_night``, under the member's lock.
+        """
+        rows = await self.db.execute(
+            select(EventApparatusSeat.user_id)
+            .join(Event, Event.id == EventApparatusSeat.event_id)
+            .where(
+                EventApparatusSeat.organization_id == str(organization_id),
+                EventApparatusSeat.user_id.in_([str(u) for u in user_ids]),
+                EventApparatusSeat.event_id != str(event.id),
+                Event.is_cancelled.is_(False),
+                Event.start_datetime < event.end_datetime,
+                Event.end_datetime > event.start_datetime,
+            )
+            .execution_options(**{INCLUDE_RESTRICTED: True})
+        )
+        return {str(user_id) for user_id in rows.scalars()}
+
+    async def _assert_no_overlap(
+        self, event: Event, user_id: str, organization_id: str, override: bool
+    ) -> None:
+        if override:
+            return
+        overlap = await self._overlapping_night(event, user_id, organization_id)
+        if overlap is not None:
+            raise OverlappingSeat(
+                f"This member is already on the crew for {overlap} at the same time."
+            )
+
+    async def _commit_seat(self, organization_id: str) -> None:
         try:
             await self.db.commit()
         except IntegrityError as exc:
@@ -1251,6 +1401,9 @@ class ApparatusEventService:
             # ux_event_apparatus_seats_event_user: the member took another seat
             # on this night in a request that committed first.
             raise ValueError("That member already has a seat on this night") from exc
+        freed, self._places_freed = self._places_freed, set()
+        for event_id in sorted(freed):
+            await promote_after_sync(self.db, event_id, organization_id)
 
     async def claim_seat(
         self, event_id: str, seat_id: str, organization_id: str, user: User
@@ -1265,15 +1418,12 @@ class ApparatusEventService:
         self._assert_night_open(event)
         if not plan.allow_self_signup:
             raise ValueError("Seats on this night are assigned by the coordinator")
-        now = datetime.now(dt_timezone.utc)
-        if _utc(event.end_datetime) <= now:
-            raise ValueError("This night has already happened")
-        # A request is answered before the night starts (``approve_request``
-        # refuses from then on), so one made after the start could only lapse:
-        # the organizer was emailed to approve what nobody could approve.
-        if plan.require_signup_approval and _utc(event.start_datetime) <= now:
+        # Taking a seat and leaving one both close when the night starts
+        # (AP2-25): from then on the crew is a record of who rode, which the
+        # coordinator corrects.
+        if _utc(event.start_datetime) <= datetime.now(dt_timezone.utc):
             raise ValueError(
-                "This night has started, so seats can no longer be requested. "
+                "This night has started, so seats can no longer be taken. "
                 "Ask the coordinator to assign you."
             )
 
@@ -1289,6 +1439,12 @@ class ApparatusEventService:
             raise ValueError(
                 f"You already have the {held.name} seat on this night. Leave it "
                 "first to take a different one."
+            )
+        overlap = await self._overlapping_night(event, str(user.id), organization_id)
+        if overlap is not None:
+            raise ValueError(
+                f"You are already on the crew for {overlap} at the same time. "
+                "Give up that seat first, or ask the coordinator to assign you."
             )
 
         mine = await self._locked_pending(
@@ -1339,7 +1495,7 @@ class ApparatusEventService:
             self.new_request_ids.append(request_id)
             return SeatOutcome(warnings=warnings, requested=True)
 
-        seat.user_id = str(user.id)
+        self._occupy(seat, str(user.id))
         seat.assignment_method = ApparatusEventSeatMethod.SELF_SIGNUP.value
         seat.assigned_by = str(user.id)
         seat.assigned_at = datetime.now(dt_timezone.utc)
@@ -1360,7 +1516,7 @@ class ApparatusEventService:
             None,
         )
         await self._ensure_going(event_id, str(user.id), organization_id, str(user.id))
-        await self._commit_seat()
+        await self._commit_seat(organization_id)
         return SeatOutcome(warnings=warnings)
 
     async def release_seat(
@@ -1384,9 +1540,16 @@ class ApparatusEventService:
             return SeatOutcome(warnings=[])
         if str(seat.user_id) != str(actor.id) and not as_manager:
             raise PermissionError("Only the coordinator can clear someone else's seat")
+        if not as_manager and _utc(event.start_datetime) <= datetime.now(
+            dt_timezone.utc
+        ):
+            raise ValueError(
+                "This night has started, so you can no longer give up your "
+                "seat. Ask the coordinator to change it."
+            )
         await self._assert_not_checked_in(event_id, seat.user_id, organization_id)
         await self._vacate(seat, organization_id, str(actor.id))
-        await self._commit_seat()
+        await self._commit_seat(organization_id)
         return SeatOutcome(warnings=[])
 
     async def assign_seat(
@@ -1396,6 +1559,8 @@ class ApparatusEventService:
         target_user_id: Optional[str],
         organization_id: str,
         actor: User,
+        *,
+        override_overlap: bool = False,
     ) -> Optional[SeatOutcome]:
         """A coordinator puts a member in a seat, moves them, or clears it.
 
@@ -1435,6 +1600,9 @@ class ApparatusEventService:
             self.db
         ).keep_audience(event, [target.id]):
             raise ValueError(NOT_IN_AUDIENCE)
+        await self._assert_no_overlap(
+            event, str(target.id), organization_id, override_overlap
+        )
 
         warnings: List[Dict[str, Any]] = []
         if seat.seat_type == ApparatusEventSeatType.DRIVER.value:
@@ -1454,13 +1622,14 @@ class ApparatusEventService:
 
         previous = await self._locked_seat_of(event_id, str(target.id), organization_id)
         if previous is not None and previous.id != seat.id:
-            previous.user_id = None
+            self._occupy(previous, None)
             previous.assignment_method = None
             previous.assigned_by = None
             previous.assigned_at = None
+            self.released_seat_ids.append(str(previous.id))
             await self.db.flush()
 
-        seat.user_id = str(target.id)
+        self._occupy(seat, str(target.id))
         seat.assignment_method = ApparatusEventSeatMethod.ASSIGNED.value
         seat.assigned_by = str(actor.id)
         seat.assigned_at = datetime.now(dt_timezone.utc)
@@ -1470,7 +1639,7 @@ class ApparatusEventService:
         await self._ensure_going(
             event_id, str(target.id), organization_id, str(actor.id)
         )
-        await self._commit_seat()
+        await self._commit_seat(organization_id)
         return SeatOutcome(warnings=warnings)
 
     # ------------------------------------------------------------------
@@ -1611,7 +1780,13 @@ class ApparatusEventService:
             raise ValueError("That request has already been answered")
 
     async def approve_request(
-        self, event_id: str, request_id: str, organization_id: str, actor: User
+        self,
+        event_id: str,
+        request_id: str,
+        organization_id: str,
+        actor: User,
+        *,
+        override_overlap: bool = False,
     ) -> Optional[SeatOutcome]:
         """Put the member in the seat they asked for. Everyone else waiting on
         that seat is declined in the same transaction."""
@@ -1655,6 +1830,9 @@ class ApparatusEventService:
             raise ValueError(
                 f"This member already has the {held.name} seat on this night."
             )
+        await self._assert_no_overlap(
+            event, str(request.user_id), organization_id, override_overlap
+        )
 
         warnings: List[Dict[str, Any]] = []
         if seat.seat_type == ApparatusEventSeatType.DRIVER.value:
@@ -1666,7 +1844,7 @@ class ApparatusEventService:
                 raise ValueError(outcome["blocked_reason"])
             warnings = list(outcome["warnings"])
 
-        seat.user_id = str(request.user_id)
+        self._occupy(seat, str(request.user_id))
         # The member chose the seat; the coordinator only agreed to it.
         seat.assignment_method = ApparatusEventSeatMethod.SELF_SIGNUP.value
         seat.assigned_by = str(actor.id)
@@ -1677,7 +1855,7 @@ class ApparatusEventService:
         await self._ensure_going(
             event_id, str(request.user_id), organization_id, str(actor.id)
         )
-        await self._commit_seat()
+        await self._commit_seat(organization_id)
         return SeatOutcome(warnings=warnings)
 
     async def decline_request(
@@ -2100,10 +2278,7 @@ class ApparatusEventService:
                     if not outcome["allowed"]:
                         raise ValueError(outcome["blocked_reason"])
 
-        night = NightSpec(
-            start_datetime=_utc(event.start_datetime),
-            end_datetime=_utc(event.end_datetime),
-        )
+        night = _event_window(event.start_datetime, event.end_datetime)
         conflicts = await self.find_conflicts(
             organization_id, apparatus, [night], exclude_event_ids=[str(event.id)]
         )
@@ -2266,7 +2441,9 @@ class ApparatusEventService:
         self, organization_id: str, scope: str
     ) -> List[Dict[str, Any]]:
         """The coordinator's nights: ``upcoming``, ``needs_confirmation`` (over,
-        not cancelled, attendance not yet finalized) or ``past``."""
+        not cancelled, attendance not yet finalized) or ``past``, which also
+        holds every cancelled night, its date passed or not: it is on neither
+        of the other two."""
         now = datetime.now(dt_timezone.utc)
         if scope == "upcoming":
             return await self._night_rows(
@@ -2286,10 +2463,12 @@ class ApparatusEventService:
         if scope == "past":
             return await self._night_rows(
                 organization_id,
-                Event.end_datetime < now,
                 or_(
                     Event.is_cancelled.is_(True),
-                    Event.attendance_finalized_at.is_not(None),
+                    and_(
+                        Event.end_datetime < now,
+                        Event.attendance_finalized_at.is_not(None),
+                    ),
                 ),
                 order_desc=True,
             )

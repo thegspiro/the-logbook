@@ -90,12 +90,12 @@ describe('lazyWithRetry', () => {
 
     expect(winner).toBe('timed_out');
     expect(window.location.reload).toHaveBeenCalledExactlyOnceWith();
-    expect(sessionStorage.getItem('chunk_reload')).toBe('/dashboard');
+    expect(sessionStorage.getItem('chunk_reload')).toMatch(/^\d+\|\/dashboard$/);
   });
 
-  it('throws error instead of reloading if page was already reloaded', async () => {
+  it('throws error instead of reloading if the page was reloaded in the last 10 minutes', async () => {
     // Simulate that a reload was already attempted for this page
-    sessionStorage.setItem('chunk_reload', '/dashboard');
+    sessionStorage.setItem('chunk_reload', `${Date.now() - 9 * 60_000}|/dashboard`);
 
     const importFn = vi.fn().mockRejectedValue(chunkError());
 
@@ -108,9 +108,23 @@ describe('lazyWithRetry', () => {
     expect(sessionStorage.getItem('chunk_reload')).toBeNull();
   });
 
+  it('reloads again for a later deployment, once 10 minutes have passed (FE2-12)', async () => {
+    sessionStorage.setItem('chunk_reload', `${Date.now() - 11 * 60_000}|/dashboard`);
+
+    const factory = captureFactory(vi.fn().mockRejectedValue(chunkError()));
+    const settled = factory().then(
+      () => 'resolved',
+      () => 'rejected'
+    );
+    const timeout = new Promise<string>((resolve) => setTimeout(() => resolve('timed_out'), 50));
+
+    expect(await Promise.race([settled, timeout])).toBe('timed_out');
+    expect(window.location.reload).toHaveBeenCalledExactlyOnceWith();
+  });
+
   it('reloads when the stored page differs from current page', async () => {
     // A different page was previously reloaded
-    sessionStorage.setItem('chunk_reload', '/settings');
+    sessionStorage.setItem('chunk_reload', `${Date.now()}|/settings`);
 
     const importFn = vi.fn().mockRejectedValue(chunkError());
 
@@ -122,7 +136,7 @@ describe('lazyWithRetry', () => {
 
     expect(winner).toBe('timed_out');
     expect(window.location.reload).toHaveBeenCalledExactlyOnceWith();
-    expect(sessionStorage.getItem('chunk_reload')).toBe('/dashboard');
+    expect(sessionStorage.getItem('chunk_reload')).toMatch(/^\d+\|\/dashboard$/);
   });
 
   it('includes search params in the page key for reload tracking', async () => {
@@ -143,7 +157,7 @@ describe('lazyWithRetry', () => {
     // Wait a tick for the async operations to complete
     await new Promise((resolve) => setTimeout(resolve, 10));
 
-    expect(sessionStorage.getItem('chunk_reload')).toBe('/events?filter=upcoming');
+    expect(sessionStorage.getItem('chunk_reload')).toMatch(/^\d+\|\/events\?filter=upcoming$/);
   });
 
   it('throws the retry error for non-chunk-load errors after both attempts fail', async () => {

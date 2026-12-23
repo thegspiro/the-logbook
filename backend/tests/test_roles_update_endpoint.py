@@ -6,10 +6,11 @@ from uuid import uuid4
 
 import pytest
 from fastapi import HTTPException
+from pydantic import ValidationError
 from starlette.requests import Request
 
 from app.api.v1.endpoints.roles import update_role
-from app.schemas.role import RoleUpdate
+from app.schemas.role import RoleCloneRequest, RoleCreate, RoleUpdate
 
 
 def _request() -> Request:
@@ -106,3 +107,17 @@ async def test_other_system_position_name_update_returns_error():
     assert exc_info.value.status_code == 400
     assert exc_info.value.detail == "Cannot rename this system position"
     service_update.assert_not_awaited()
+
+
+@pytest.mark.parametrize(
+    "build",
+    [
+        lambda name: RoleCreate(name=name),
+        lambda name: RoleUpdate(name=name),
+        lambda name: RoleCloneRequest(name=name),
+    ],
+)
+def test_a_position_name_of_only_spaces_is_refused(build):
+    with pytest.raises(ValidationError):
+        build("   ")
+    assert build(" Safety Officer ").name == "Safety Officer"

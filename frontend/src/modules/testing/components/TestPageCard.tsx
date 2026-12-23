@@ -197,6 +197,7 @@ const TestPageCardComponent: React.FC<TestPageCardProps> = ({
                 value={result?.params?.[param] ?? ''}
                 onChange={(event) => onParam(page.path, param, event.target.value)}
                 placeholder="paste an id"
+                maxLength={200}
                 aria-label={`Sample ${param} for ${page.label}`}
                 // Every other control on a read-only card is disabled; this one
                 // was not, and it writes through the same path they do.
@@ -250,6 +251,7 @@ const TestPageCardComponent: React.FC<TestPageCardProps> = ({
         value={result?.note ?? ''}
         onChange={(event) => onNote(page.path, event.target.value)}
         disabled={readOnly}
+        maxLength={2000}
         placeholder="Note — what broke, or what still needs proving"
         aria-label={`Note for ${page.label}`}
       />

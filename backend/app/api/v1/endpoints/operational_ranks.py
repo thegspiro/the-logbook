@@ -4,6 +4,7 @@ Operational Rank API Endpoints
 CRUD endpoints for per-organization operational rank management.
 """
 
+from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request, status
@@ -18,6 +19,7 @@ from app.api.dependencies import (
     require_stepup,
 )
 from app.api.v1.endpoints.users import _enforce_rank_grant_ceiling
+from app.core.audit import log_audit_event
 from app.core.database import get_db
 from app.core.error_codes import CodedHTTPException, ErrorCode
 from app.core.security_middleware import get_client_ip
@@ -34,6 +36,7 @@ from app.services.operational_rank_service import (
     OperationalRankService,
     assert_rank_code_may_change,
 )
+from app.services.rank_permissions import stored_rank_permissions
 
 router = APIRouter()
 
@@ -73,7 +76,42 @@ def _refuse_ordering(user: User) -> None:
         )
 
 
-def _rank_to_response(rank) -> RankResponse:
+#: What a rank change is recorded as having changed. The code is left out: a
+#: rename writes its own entry, with the references it moved.
+_AUDITED_FIELDS = (
+    "display_name",
+    "description",
+    "sort_order",
+    "is_active",
+    "eligible_positions",
+)
+
+
+def _audited_values(rank: Any) -> dict[str, Any]:
+    return {field: getattr(rank, field) for field in _AUDITED_FIELDS}
+
+
+async def _audit_ladder(
+    db: AsyncSession,
+    request: Request,
+    current_user: User,
+    action: str,
+    event_data: dict[str, Any],
+) -> None:
+    await log_audit_event(
+        db=db,
+        event_type=f"operational_rank.{action}",
+        event_category="administration",
+        severity="info",
+        event_data=event_data,
+        user_id=str(current_user.id),
+        username=current_user.username,
+        ip_address=get_client_ip(request),
+        organization_id=str(current_user.organization_id),
+    )
+
+
+def _rank_to_response(rank, mirrors: dict[str, list[str] | None]) -> RankResponse:
     return RankResponse(
         id=UUID(rank.id),
         organization_id=UUID(rank.organization_id),
@@ -85,6 +123,7 @@ def _rank_to_response(rank) -> RankResponse:
         eligible_positions=rank.eligible_positions,
         created_at=rank.created_at,
         updated_at=rank.updated_at,
+        granted_permissions=mirrors.get(rank.rank_code.lower()),
     )
 
 
@@ -111,7 +150,8 @@ async def list_ranks(
         is_active=is_active,
     )
     paginated = ranks[pagination.skip : pagination.skip + pagination.limit]
-    return [_rank_to_response(r) for r in paginated]
+    mirrors = await stored_rank_permissions(db, current_user.organization_id)
+    return [_rank_to_response(r, mirrors) for r in paginated]
 
 
 @router.post("", response_model=RankResponse, status_code=status.HTTP_201_CREATED)
@@ -133,7 +173,7 @@ async def create_rank(
     service = OperationalRankService(db)
 
     # The same ceiling update_rank applies to a rank_code change, for the same
-    # reason: rank_code is the runtime key get_rank_default_permissions()
+    # reason: rank_code is the runtime key rank_permissions_for()
     # resolves against, so the code -- not the row -- decides what holding this
     # rank grants. Creating one was unguarded while only settings.manage could
     # reach it, which meant the ladder could gain a chief-coded rung authored by
@@ -164,8 +204,23 @@ async def create_rank(
             data=data,
             organization_id=current_user.organization_id,
         )
+        # Built first: the audit write may leave the row expired.
+        response = _rank_to_response(
+            rank, await stored_rank_permissions(db, current_user.organization_id)
+        )
+        await _audit_ladder(
+            db,
+            request,
+            current_user,
+            "created",
+            {
+                "rank_id": str(response.id),
+                "rank_code": response.rank_code,
+                **_audited_values(response),
+            },
+        )
 
-    return _rank_to_response(rank)
+    return response
 
 
 @router.get("/validate", response_model=RankValidationResponse)
@@ -206,7 +261,9 @@ async def get_rank(
         "Rank",
     )
 
-    return _rank_to_response(rank)
+    return _rank_to_response(
+        rank, await stored_rank_permissions(db, current_user.organization_id)
+    )
 
 
 @router.patch("/{rank_id}", response_model=RankResponse)
@@ -228,7 +285,7 @@ async def update_rank(
     """
     service = OperationalRankService(db)
 
-    # A rank code is the runtime key get_rank_default_permissions() resolves
+    # A rank code is the runtime key rank_permissions_for() resolves
     # against, and update_rank() cascades a code change to every member who
     # currently holds it -- so renaming one to a code that grants more than
     # the caller's own permissions is the same escalation settings.manage
@@ -250,10 +307,11 @@ async def update_rank(
     update_data = data.model_dump(exclude_unset=True)
     if "sort_order" in update_data:
         _refuse_ordering(current_user)
+    existing = ensure_found(
+        await service.get_rank(rank_id, current_user.organization_id), "Rank"
+    )
+    before = _audited_values(existing)
     if "rank_code" in update_data:
-        existing = ensure_found(
-            await service.get_rank(rank_id, current_user.organization_id), "Rank"
-        )
         if update_data["rank_code"] != existing.rank_code:
             # Ahead of the ceiling: a built-in code is refused for everyone,
             # and saying so beats a 403 that implies more authority would do.
@@ -279,12 +337,34 @@ async def update_rank(
         )
 
     ensure_found(rank, "Rank")
+    response = _rank_to_response(
+        rank, await stored_rank_permissions(db, current_user.organization_id)
+    )
+    changes = {
+        field: {"old": before[field], "new": new}
+        for field, new in _audited_values(response).items()
+        if before[field] != new
+    }
+    if changes:
+        async with handle_service_errors("Failed to update rank"):
+            await _audit_ladder(
+                db,
+                request,
+                current_user,
+                "updated",
+                {
+                    "rank_id": str(response.id),
+                    "rank_code": response.rank_code,
+                    "changes": changes,
+                },
+            )
 
-    return _rank_to_response(rank)
+    return response
 
 
 @router.delete("/{rank_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_rank(
+    request: Request,
     rank_id: UUID,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(
@@ -299,13 +379,23 @@ async def delete_rank(
     **Permissions required:** settings.manage or members.manage
     """
     service = OperationalRankService(db)
+    existing = ensure_found(
+        await service.get_rank(rank_id, current_user.organization_id), "Rank"
+    )
+    removed = {
+        "rank_id": str(existing.id),
+        "rank_code": existing.rank_code,
+        **_audited_values(existing),
+    }
     async with handle_service_errors("Failed to delete rank"):
         deleted = await service.delete_rank(rank_id, current_user.organization_id)
-    ensure_found(deleted, "Rank")
+        ensure_found(deleted, "Rank")
+        await _audit_ladder(db, request, current_user, "deleted", removed)
 
 
 @router.post("/reorder", response_model=list[RankResponse])
 async def reorder_ranks(
+    request: Request,
     data: RankReorderRequest,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(
@@ -329,4 +419,13 @@ async def reorder_ranks(
             {"id": str(item.id), "sort_order": item.sort_order} for item in data.ranks
         ],
     )
-    return [_rank_to_response(r) for r in ranks]
+    mirrors = await stored_rank_permissions(db, current_user.organization_id)
+    response = [_rank_to_response(r, mirrors) for r in ranks]
+    await _audit_ladder(
+        db,
+        request,
+        current_user,
+        "reordered",
+        {"order": [rank.rank_code for rank in response]},
+    )
+    return response

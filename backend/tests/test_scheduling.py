@@ -2715,7 +2715,7 @@ class TestSwapRequests:
         org_id, user_id, user2_id = setup_org_and_users
         svc = SchedulingService(db_session)
 
-        today = date.today()
+        today = date.today() + timedelta(days=1)
         shift, _ = await svc.create_shift(
             uuid.UUID(org_id),
             {
@@ -2750,7 +2750,7 @@ class TestSwapRequests:
         svc = SchedulingService(db_session)
         manager_id = await _add_user(db_session, org_id, "swap_manager")
 
-        today = date.today()
+        today = date.today() + timedelta(days=1)
         shift_a, _ = await svc.create_shift(
             uuid.UUID(org_id),
             {
@@ -2771,19 +2771,24 @@ class TestSwapRequests:
             uuid.UUID(user_id),
         )
 
-        # Assign user1 to shift_a, user2 to shift_b
-        await svc.create_assignment(
+        # Assign user1 to shift_a, user2 to shift_b, each confirmed
+        seat_a, _ = await svc.create_assignment(
             uuid.UUID(org_id),
             uuid.UUID(shift_a.id),
             {"user_id": user_id, "position": "officer"},
             uuid.UUID(user_id),
         )
-        await svc.create_assignment(
+        seat_b, _ = await svc.create_assignment(
             uuid.UUID(org_id),
             uuid.UUID(shift_b.id),
             {"user_id": user2_id, "position": "firefighter"},
             uuid.UUID(user_id),
         )
+        for seat, holder in ((seat_a, user_id), (seat_b, user2_id)):
+            _, err = await svc.confirm_assignment(
+                uuid.UUID(seat.id), holder, uuid.UUID(org_id)
+            )
+            assert err is None
 
         # User1 wants to swap shift_a for shift_b
         swap, _ = await svc.create_swap_request(
@@ -2795,6 +2800,11 @@ class TestSwapRequests:
                 "target_user_id": user2_id,
             },
         )
+        # The named colleague agrees before an officer can decide (SCH2-87).
+        _, err = await svc.respond_to_swap_offer(
+            uuid.UUID(swap.id), org_id, user2_id, accept=True
+        )
+        assert err is None
 
         reviewed, err = await svc.review_swap_request(
             uuid.UUID(swap.id),
@@ -2804,13 +2814,19 @@ class TestSwapRequests:
         )
         assert err is None
         assert reviewed.status == SwapRequestStatus.APPROVED
+        # Neither new holder has confirmed the seat they were given (SCH2-13).
+        for seat, holder in ((seat_a, user2_id), (seat_b, user_id)):
+            await db_session.refresh(seat)
+            assert str(seat.user_id) == holder
+            assert seat.assignment_status == AssignmentStatus.ASSIGNED
+            assert seat.confirmed_at is None
 
     @pytest.mark.asyncio
     async def test_deny_swap_request(self, db_session, setup_org_and_users):
         org_id, user_id, user2_id = setup_org_and_users
         svc = SchedulingService(db_session)
 
-        today = date.today()
+        today = date.today() + timedelta(days=1)
         shift, _ = await svc.create_shift(
             uuid.UUID(org_id),
             {
@@ -2847,7 +2863,7 @@ class TestSwapRequests:
         org_id, user_id, user2_id = setup_org_and_users
         svc = SchedulingService(db_session)
 
-        today = date.today()
+        today = date.today() + timedelta(days=1)
         shift, _ = await svc.create_shift(
             uuid.UUID(org_id),
             {
@@ -2891,7 +2907,7 @@ class TestSwapRequests:
     ):
         org_id, user_id, _ = setup_org_and_users
         svc = SchedulingService(db_session)
-        today = date.today()
+        today = date.today() + timedelta(days=1)
         shift, _ = await svc.create_shift(
             uuid.UUID(org_id),
             {
@@ -2980,7 +2996,7 @@ class TestSwapRequests:
         reaches back before today; neither does this."""
         org_id, user_id, user2_id = setup_org_and_users
         svc = SchedulingService(db_session)
-        today = date.today()
+        today = date.today() + timedelta(days=1)
         worked_day = today - timedelta(days=2)
         coming_day = today + timedelta(days=2)
         seats = {}
@@ -3039,7 +3055,7 @@ class TestSwapRequests:
         org_id, user_id, user2_id = setup_org_and_users
         svc = SchedulingService(db_session)
 
-        today = date.today()
+        today = date.today() + timedelta(days=1)
         shift, _ = await svc.create_shift(
             uuid.UUID(org_id),
             {
@@ -3075,7 +3091,7 @@ class TestSwapRequests:
         then failed a review that had been saved (SCH2-88)."""
         org_id, user_id, user2_id = setup_org_and_users
         svc = SchedulingService(db_session)
-        today = date.today()
+        today = date.today() + timedelta(days=1)
         shift, _ = await svc.create_shift(
             uuid.UUID(org_id),
             {
@@ -3117,7 +3133,7 @@ class TestSwapRequests:
     ):
         org_id, user_id, user2_id = setup_org_and_users
         svc = SchedulingService(db_session)
-        today = date.today()
+        today = date.today() + timedelta(days=1)
         time_off, _ = await svc.create_time_off(
             uuid.UUID(org_id),
             uuid.UUID(user2_id),
@@ -3151,7 +3167,7 @@ class TestSwapRequests:
         member the rollback had expired."""
         org_id, user_id, _ = setup_org_and_users
         svc = SchedulingService(db_session)
-        today = date.today()
+        today = date.today() + timedelta(days=1)
         shift, _ = await svc.create_shift(
             uuid.UUID(org_id),
             {
@@ -3195,7 +3211,7 @@ class TestSwapRequests:
         org_id, user_id, _ = setup_org_and_users
         svc = SchedulingService(db_session)
 
-        today = date.today()
+        today = date.today() + timedelta(days=1)
         shift, _ = await svc.create_shift(
             uuid.UUID(org_id),
             {
@@ -3239,7 +3255,7 @@ class TestSwapRequests:
         approval, leaving the seats gone for time off nobody has."""
         org_id, user_id, _ = setup_org_and_users
         svc = SchedulingService(db_session)
-        today = date.today()
+        today = date.today() + timedelta(days=1)
         time_off, _ = await svc.create_time_off(
             uuid.UUID(org_id),
             uuid.UUID(user_id),
@@ -3263,7 +3279,7 @@ class TestSwapRequests:
         org_id, user_id, _ = setup_org_and_users
         svc = SchedulingService(db_session)
 
-        today = date.today()
+        today = date.today() + timedelta(days=1)
         shift, _ = await svc.create_shift(
             uuid.UUID(org_id),
             {
@@ -3462,6 +3478,43 @@ class TestSwapsFollowTheirSeat:
 
         assert err is None
         assert await self._status(svc, org_id, swap) == SwapRequestStatus.CANCELLED
+
+    async def test_approved_time_off_tells_the_shift_officer_of_the_empty_seat(
+        self, db_session, setup_org_and_users
+    ):
+        """Owner decision 2026-12-23: as a member giving up the seat does."""
+        svc, org_id, user_id, _, manager_id, shift, _, _ = await self._offer(
+            db_session, setup_org_and_users
+        )
+        officer_id = await _add_user(db_session, org_id, f"off_{_uid()[:8]}")
+        shift_id, day = str(shift.id), shift.shift_date
+        shift.shift_officer_id = officer_id
+        await db_session.commit()
+        time_off, _ = await svc.create_time_off(
+            uuid.UUID(org_id),
+            uuid.UUID(user_id),
+            {"start_date": day, "end_date": day},
+        )
+
+        _, err = await svc.review_time_off(
+            uuid.UUID(time_off.id),
+            uuid.UUID(org_id),
+            uuid.UUID(manager_id),
+            TimeOffStatus.APPROVED,
+        )
+
+        assert err is None
+        notices = (
+            await db_session.scalars(
+                select(NotificationLog).where(
+                    NotificationLog.recipient_id == officer_id,
+                    NotificationLog.category == "shift_decline",
+                )
+            )
+        ).all()
+        assert len(notices) == 1
+        assert "has approved time off and no longer holds the " in notices[0].message
+        assert notices[0].action_url == f"/scheduling?shift={shift_id}"
 
     async def test_a_leave_cancels_the_offer(self, db_session, setup_org_and_users):
         svc, org_id, user_id, _, _, shift, _, swap = await self._offer(
@@ -4167,9 +4220,43 @@ class TestReporting:
         )
 
         report = await svc.get_call_volume_report(uuid.UUID(org_id), today, today)
-        assert len(report) >= 1
-        assert report[0]["total_calls"] == 2
-        assert "medical" in report[0]["by_type"]
+        assert len(report["periods"]) >= 1
+        assert report["periods"][0]["total_calls"] == 2
+        assert "medical" in report["periods"][0]["by_type"]
+
+    async def test_call_volume_average_response_is_per_call(
+        self, db_session, setup_org_and_users
+    ):
+        """One slow call on its own day weighs one call, not one day."""
+        org_id, user_id, _ = setup_org_and_users
+        svc = SchedulingService(db_session)
+        for day, minutes in ((date(2026, 10, 18), [20]), (date(2026, 10, 19), [5] * 3)):
+            shift, _ = await svc.create_shift(
+                uuid.UUID(org_id),
+                {
+                    "shift_date": day,
+                    "start_time": datetime(day.year, day.month, day.day, 7, 0),
+                },
+                uuid.UUID(user_id),
+            )
+            dispatched = datetime(day.year, day.month, day.day, 9, tzinfo=timezone.utc)
+            for taken in minutes:
+                await svc.create_shift_call(
+                    uuid.UUID(org_id),
+                    uuid.UUID(shift.id),
+                    {
+                        "incident_type": "medical",
+                        "dispatched_at": dispatched,
+                        "on_scene_at": dispatched + timedelta(minutes=taken),
+                    },
+                )
+
+        report = await svc.get_call_volume_report(
+            uuid.UUID(org_id), date(2026, 10, 18), date(2026, 10, 19)
+        )
+
+        assert [p["avg_response_seconds"] for p in report["periods"]] == [1200, 300]
+        assert report["avg_response_seconds"] == 525
 
     async def test_call_volume_weeks_start_on_sunday(
         self, db_session, setup_org_and_users
@@ -4194,7 +4281,7 @@ class TestReporting:
             uuid.UUID(org_id), date(2026, 10, 18), date(2026, 10, 25), group_by="week"
         )
 
-        assert [(row["period"], row["total_calls"]) for row in report] == [
+        assert [(row["period"], row["total_calls"]) for row in report["periods"]] == [
             ("2026-10-18", 2),
             ("2026-10-25", 1),
         ]

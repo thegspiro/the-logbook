@@ -68,6 +68,7 @@ import { formatCalendarDate, formatForDateTimeInput, formatShortDateTime, localT
 import { getErrorDetail, getErrorMessage } from '../utils/errorHandling';
 import { positionLabel } from '../modules/scheduling/utils/positionLabels';
 import { asArray, expectArray } from '../utils/asArray';
+import { copyToClipboard } from '../utils/clipboard';
 import { displayNameOf } from '../utils/memberName';
 import { isActiveAccount } from '../constants/enums';
 import { useAuthStore } from '../stores/authStore';
@@ -678,10 +679,13 @@ const EventRequestsTab: React.FC<EventRequestsTabProps> = ({ requestId, onReques
     }
   };
 
-  const copyStatusLink = (token: string) => {
-    const url = `${window.location.origin}/event-request/status/${token}`;
-    void navigator.clipboard.writeText(url);
-    toast.success('Status link copied to clipboard.');
+  const copyStatusLink = async (token: string) => {
+    try {
+      await copyToClipboard(`${window.location.origin}/event-request/status/${token}`);
+      toast.success('Status link copied to clipboard.');
+    } catch {
+      toast.error('Could not copy the status link.');
+    }
   };
 
   const getVenueLabel = (pref: string) => {
@@ -1669,7 +1673,7 @@ const EventRequestsTab: React.FC<EventRequestsTabProps> = ({ requestId, onReques
                         )}
                         <button
                           type="button"
-                          onClick={() => copyStatusLink(detail.status_token ?? '')}
+                          onClick={() => void copyStatusLink(detail.status_token ?? '')}
                           className="text-theme-text-muted hover:text-theme-text-primary flex min-h-11 items-center gap-1 text-xs"
                           title="The requester can follow progress at this link"
                         >

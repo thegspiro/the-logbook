@@ -437,9 +437,8 @@ class TestVoidedBeforeValidation:
     never-validated submission an officer rejects by voiding it — the
     "rejection path for a member-run result an officer declines to validate"
     ``void_test`` itself documents — would fall through to the resolved
-    disclosure tier and become fully readable, contradicting
-    ``notify_candidate_result_voided``'s own rule that an unvalidated
-    withdrawal must stay undisclosed.
+    disclosure tier and hand over its scores. The candidate is told only that
+    it was voided (SKT17-1, owner decision 2026-12-15).
     """
 
     def _voided(self, **overrides):
@@ -470,12 +469,11 @@ class TestVoidedBeforeValidation:
         assert _view(test, user_id=EXAMINER) == ResultDisclosure.FULL.value
         assert _view(test, is_officer=True) == ResultDisclosure.FULL.value
 
-    def test_redaction_hides_the_void_trail_too_not_just_the_score(self):
-        """The view alone is not the whole fix: `redact_test_for_view`'s
-        pending branch has to actually scrub the withdrawal, or a candidate
-        reading "pending" still sees status="voided" plus the officer's
-        reason and name — exactly the disclosure resolve_result_view exists
-        to prevent for this case."""
+    def test_redaction_says_voided_and_withholds_the_outcome_and_the_reason(self):
+        """SKT17-1: until 2026-12-22 the status was disguised as an ordinary
+        awaiting-validation submission, so the candidate waited for a decision
+        that had been made. The reason can state the outcome, so it stays
+        with the officers."""
         payload = {
             "status": "voided",
             "result": "pass",
@@ -491,28 +489,19 @@ class TestVoidedBeforeValidation:
 
         redacted = redact_test_for_view(payload, RESULT_VIEW_PENDING)
 
-        assert redacted["status"] != "voided"
+        assert redacted["status"] == "voided"
+        assert redacted["voided_at"] == "2026-09-10T00:00:00Z"
         assert redacted["void_reason"] is None
-        assert redacted["voided_at"] is None
         assert redacted["voided_by"] is None
         assert redacted["voided_by_name"] is None
         # And the ordinary pending redaction still applies alongside it.
         assert redacted["overall_score"] is None
         assert redacted["result"] == "incomplete"
 
-    def test_redaction_flips_pending_validation_to_match_the_disguised_status(self):
-        """`pending_validation` is computed by `_build_test_response` from
-        `is_pending_validation(test)` *before* this redaction runs, and that
-        helper returns False for a still-voided ORM row (it keys on
-        status == "completed"). Left alone, the redacted payload would read
-        status="completed" with pending_validation=False — indistinguishable
-        from a genuinely decided result, which `MySkillTestResultPage`
-        renders as final and displays the rewritten "incomplete" result as a
-        failure. The flag must flip to match the status this branch
-        impersonates."""
+    def test_a_voided_test_is_not_also_awaiting_validation(self):
         payload = {"status": "voided", "pending_validation": False}
         redacted = redact_test_for_view(payload, RESULT_VIEW_PENDING)
-        assert redacted["pending_validation"] is True
+        assert redacted["pending_validation"] is False
 
     def test_redaction_leaves_the_void_trail_alone_for_a_full_view(self):
         """A previously-validated void is disclosable, and full view must

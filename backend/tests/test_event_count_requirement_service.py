@@ -10,14 +10,12 @@ from datetime import date, datetime, timezone
 
 import pytest
 
+from app.api.v1.endpoints.compliance_config import router as compliance_router
 from app.models.compliance_config import ComplianceConfig, ComplianceProfile
 from app.models.event import Event, EventRSVP
 from app.models.user import Organization, User, UserStatus
 from app.services.compliance_config_service import ComplianceConfigService
-from app.services.event_count_requirement_service import (
-    EventCountRequirementNotFound,
-    EventCountRequirementService,
-)
+from app.services.event_count_requirement_service import EventCountRequirementService
 from app.utils.event_count_requirements import normalize_event_count_requirements
 
 pytestmark = [pytest.mark.integration]
@@ -252,7 +250,7 @@ async def test_a_member_no_profile_matches_has_no_requirements(db_session):
     assert await _progress(db_session, org, member) == []
 
 
-async def test_the_roster_lists_current_members_with_their_counts(db_session):
+async def test_standings_cover_current_members_with_their_counts(db_session):
     org = await _org(db_session)
     adams = await _member(db_session, org, last="Adams")
     baker = await _member(db_session, org, last="Baker")
@@ -263,25 +261,36 @@ async def test_the_roster_lists_current_members_with_their_counts(db_session):
         await _rsvp(db_session, org, event, adams, checked_in=True)
 
     db_session.expunge_all()
-    roster = await EventCountRequirementService(db_session).roster(
-        org.id, "outreach", AS_OF
+    standings = await EventCountRequirementService(db_session).standings(
+        org.id, AS_OF, AS_OF
     )
 
-    assert [(r.user_id, r.attended_count, r.status) for r in roster.rows] == [
-        (adams.id, 3, "met"),
-        (baker.id, 0, "not_met"),
-    ]
-    assert roster.met_count == 1
-    assert len(roster.rows[0].events) == 3
+    assert [
+        (s.member.id, s.progress.attended_count, s.progress.status) for s in standings
+    ] == [(adams.id, 3, "met"), (baker.id, 0, "not_met")]
+    assert len(standings[0].progress.events) == 3
 
 
-async def test_another_departments_requirement_is_not_found(db_session):
+async def test_another_departments_requirement_gives_no_standing(db_session):
     org = await _org(db_session)
+    await _member(db_session, org)
     other = await _org(db_session)
     await _profile(db_session, other, [OUTREACH])
 
-    with pytest.raises(EventCountRequirementNotFound):
-        await EventCountRequirementService(db_session).roster(org.id, "outreach", AS_OF)
+    assert (
+        await EventCountRequirementService(db_session).standings(org.id, AS_OF, AS_OF)
+        == []
+    )
+
+
+def test_the_unused_roster_routes_are_gone():
+    """Owner decision 2026-12-22: the Event Attendance Requirements report
+    takes their place; the profile card's own route stays."""
+    paths = {route.path for route in compliance_router.routes}
+
+    assert {p for p in paths if "event-requirements" in p} == {
+        "/event-requirements/members/{user_id}"
+    }
 
 
 class TestSavingAProfile:

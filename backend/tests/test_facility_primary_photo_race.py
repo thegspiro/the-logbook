@@ -53,7 +53,8 @@ async def _make_facilities(count: int, *, photographed=()) -> dict:
         state = FacilityStatus(organization_id=org.id, name="In service")
         setup.add_all([kind, state])
         await setup.flush()
-        officer = await _user(setup, org, "facilities.view", "facilities.edit")
+        # The documents are in no folder, which only a full administrator reads.
+        officer = await _user(setup, org, "*")
         facility_ids = _adjacent(count)
         documents, photos, photo_folders = {}, {}, {}
         for number, facility_id in enumerate(facility_ids, start=1):
@@ -153,8 +154,8 @@ async def _assert_side_effects_once(ids: dict, linked) -> None:
     """What a successful request leaves outside its photo row, once however
     many attempts it took (pitfall #36): each document linked to a facility
     in *linked* filed in that facility's Photos folder, the others left
-    where they were, no document copied, and no audit row or notification,
-    since neither endpoint writes one."""
+    where they were, no document copied, one audit row for each request
+    and no notification."""
     reader = database_manager.session_factory()
     try:
         filed = dict(
@@ -172,21 +173,23 @@ async def _assert_side_effects_once(ids: dict, linked) -> None:
             )
             for index, facility_id in enumerate(ids["facility_ids"])
         }
-        for table, statement, value in (
+        for table, statement, value, expected in (
             (
                 "audit_logs",
                 "SELECT COUNT(*) FROM audit_logs WHERE user_id = :value",
                 ids["user_id"],
+                len(ids["facility_ids"]),
             ),
             (
                 "notification_logs",
                 "SELECT COUNT(*) FROM notification_logs"
                 " WHERE organization_id = :value",
                 ids["org_id"],
+                0,
             ),
         ):
             rows = await reader.execute(text(statement), {"value": value})
-            assert rows.scalar_one() == 0, table
+            assert rows.scalar_one() == expected, table
     finally:
         await reader.close()
 
@@ -221,6 +224,9 @@ def _all_at_once(count: int, request):
             ).scalar_one()
             await session.refresh(user, ["positions"])
             await request(session, user, index)
+            # As get_db does once the response is ready: the audit row is
+            # written after the endpoint's own commit.
+            await session.commit()
         finally:
             await session.close()
 
@@ -288,6 +294,8 @@ async def test_photos_made_primary_beside_primaries_being_linked_succeed(round_)
                     assert await FacilitiesService(deleter).delete_photo(
                         ids["photos"][facility_id], ids["org_id"]
                     )
+                    # The service leaves this to the caller.
+                    await deleter.commit()
         finally:
             await deleter.close()
 
@@ -342,6 +350,9 @@ def reloads(monkeypatch):
     return reload
 
 
+PHOTO = SimpleNamespace(id="p-1", facility_id="f-1")
+
+
 def _service(monkeypatch, method: str, attempts: list, *outcomes):
     async def _call(**_kwargs):
         # Counted before anything is scripted for it, and failed outright
@@ -355,6 +366,10 @@ def _service(monkeypatch, method: str, attempts: list, *outcomes):
             raise outcome
         return outcome
 
+    # There is no database here for the audit entry of a write that succeeds,
+    # or session to watch for the fields that changed.
+    monkeypatch.setattr(facility_endpoints, "log_audit_event", AsyncMock())
+    monkeypatch.setattr(facility_endpoints, "_watch_changes", lambda *_: set())
     monkeypatch.setattr(
         facility_endpoints,
         "FacilitiesService",
@@ -391,8 +406,8 @@ class TestTheLinkRetry:
 
     async def test_two_deadlocks_are_run_again(self, monkeypatch, reloads, validated):
         attempts: list = []
-        _service(monkeypatch, "create_photo", attempts, _deadlock(), _deadlock(), "p")
-        assert await self._link() == "p"
+        _service(monkeypatch, "create_photo", attempts, _deadlock(), _deadlock(), PHOTO)
+        assert await self._link() is PHOTO
         assert len(attempts) == 3
         # Each retry rolls back and loads the user again, then validates the
         # document again in the new transaction.
@@ -432,8 +447,8 @@ class TestTheUpdateRetry:
 
     async def test_two_deadlocks_are_run_again(self, monkeypatch, reloads):
         attempts: list = []
-        _service(monkeypatch, "update_photo", attempts, _deadlock(), _deadlock(), "p")
-        assert await self._update() == "p"
+        _service(monkeypatch, "update_photo", attempts, _deadlock(), _deadlock(), PHOTO)
+        assert await self._update() is PHOTO
         assert len(attempts) == 3
         assert reloads.await_count == 2
 

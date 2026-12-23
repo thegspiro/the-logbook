@@ -53,12 +53,15 @@ from app.services.email_policy import (
 )
 from app.services.email_service import EmailService
 from app.services.event_audience_service import AudienceCheck
+from app.services.minute_service import member_facing_title
+from app.services.minutes_record_service import is_commitment
 from app.utils.minutes_settings import (
     LAST_DIGEST_KEY,
     MINUTES_SETTINGS_KEY,
     MinutesReminderSettings,
     load_minutes_reminder_settings,
 )
+from app.utils.org_locks import lock_organization_row
 from app.utils.org_timezone import (
     org_today,
     scheduling_timezone,
@@ -163,7 +166,7 @@ class MinutesReminderService:
                     .join(MeetingMinutes, MeetingMinutes.id == ActionItem.minutes_id)
                     .where(
                         MeetingMinutes.organization_id == org_id,
-                        MeetingMinutes.status == MinutesStatus.APPROVED.value,
+                        is_commitment(),
                         ActionItem.status.in_(OPEN_STATUSES),
                         ActionItem.assignee_id.isnot(None),
                         ActionItem.carried_forward_at.is_(None),
@@ -235,9 +238,9 @@ class MinutesReminderService:
         soon = sorted((r for r in reminders if r.kind == DUE_SOON), key=lambda r: r.due)
 
         def line(r: _Reminder) -> str:
-            return (
-                f"{r.item.description} — due {r.due.strftime('%b %d, %Y')} "
-                f"({r.item.minutes.title})"
+            title = member_facing_title(r.item.minutes)
+            return f"{r.item.description} — due {r.due.strftime('%b %d, %Y')}" + (
+                f" ({title})" if title else ""
             )
 
         body = ""
@@ -425,7 +428,7 @@ class MinutesReminderService:
                     "Open action items digest to member {} failed: {}", member.id, exc
                 )
         if sent_total:
-            self._record_digest(organization, today)
+            await self._record_digest(organization, today)
             await self.db.commit()
         return sent_total
 
@@ -439,8 +442,10 @@ class MinutesReminderService:
         except ValueError:
             return None
 
-    @staticmethod
-    def _record_digest(organization: Organization, today: date) -> None:
+    async def _record_digest(self, organization: Organization, today: date) -> None:
+        # The task loaded the organization before the emails went out, so its
+        # settings may be older than a change saved while they were sending.
+        await lock_organization_row(self.db, organization.id)
         # A deep copy reassigned whole: a nested mutation of a JSON column is
         # not seen by SQLAlchemy (CLAUDE.md pitfall #12).
         current = copy.deepcopy(organization.settings or {})

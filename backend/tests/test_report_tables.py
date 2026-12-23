@@ -277,3 +277,15 @@ def test_event_requirements_rows_carry_the_period_as_the_page_spells_it():
         ("Not Met", "0"),
     ]
     assert table.contains_member_data
+
+
+def test_the_member_roster_spells_statuses_as_the_page_does():
+    table = build_export_table(
+        "member_roster",
+        {"members": [{"status": "leave"}, {"status": "dropped_voluntary"}, {}]},
+    )
+    assert [row["status"] for row in table.rows] == [
+        "On Leave",
+        "Dropped (voluntary)",
+        None,
+    ]

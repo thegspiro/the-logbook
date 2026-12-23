@@ -207,6 +207,21 @@ describe('Members roster — regular member (no members.manage)', () => {
     expect(mockGetUsers).not.toHaveBeenCalled();
   });
 
+  it('shows a mobile number, and never a phone the department hides', async () => {
+    mockCheckContactInfoEnabled.mockResolvedValue({
+      enabled: true,
+      show_email: false,
+      show_phone: false,
+      show_mobile: true,
+    });
+    mockRoster.mockResolvedValue([makeMember({ phone: '703-555-0100', mobile: '703-555-0199' })]);
+    renderWithRouter(<Members />);
+
+    // Once on the phone card and once in the table.
+    expect(await screen.findAllByText('703-555-0199')).toHaveLength(2);
+    expect(screen.queryByText('703-555-0100')).not.toBeInTheDocument();
+  });
+
   // The tier config answers members.manage only, so asking for it on a
   // member's directory put a 403 in every member's console for nothing.
   it('does not ask for the tier config it would be refused', async () => {
@@ -280,7 +295,7 @@ describe('Members roster — regular member (no members.manage)', () => {
   it('hides bulk selection and the CSV export', async () => {
     await renderRoster();
 
-    expect(screen.queryByLabelText('Select all members')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Select all members on this page')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Select Laura Adams')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /export/i })).not.toBeInTheDocument();
   });
@@ -473,7 +488,7 @@ describe('Members roster — membership coordinator (members.manage)', () => {
   it('keeps bulk selection and CSV export without renaming the directory', async () => {
     await renderRoster();
 
-    expect(screen.getByLabelText('Select all members')).toBeInTheDocument();
+    expect(screen.getByLabelText('Select all members on this page')).toBeInTheDocument();
     expect(screen.getByLabelText('Select Laura Adams')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /export/i })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Members' })).toBeInTheDocument();
@@ -924,6 +939,52 @@ describe('Members roster — bulk bar for members.manage', () => {
 
     expect(screen.getByRole('button', { name: /Print ID Cards/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Export Selected/i })).toBeInTheDocument();
+  });
+});
+
+describe('Members roster — selection across pages and filters', () => {
+  const crew = Array.from({ length: 30 }, (_, i) =>
+    makeMember({
+      id: `m${i}`,
+      username: `m${i}`,
+      email: `m${i}@example.org`,
+      first_name: 'Crew',
+      last_name: `Member${String(i).padStart(2, '0')}`,
+      membership_number: String(i),
+    })
+  );
+
+  beforeEach(() => {
+    installDefaults(['members.manage']);
+    mockRoster.mockResolvedValue(crew);
+  });
+
+  it('keeps the first page selected when the second page is selected too', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<Members />);
+    const selectPage = () => screen.getByLabelText('Select all members on this page');
+    await screen.findByLabelText('Select Crew Member00');
+
+    await user.click(selectPage());
+    expect(screen.getByText('25 selected')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /next/i }));
+    expect(selectPage()).not.toBeChecked();
+    await user.click(selectPage());
+
+    expect(screen.getByText('30 selected')).toBeInTheDocument();
+  });
+
+  it('counts and prints only the selected members the filter still shows', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<Members />);
+    await user.click(await screen.findByLabelText('Select Crew Member00'));
+    await user.click(screen.getByLabelText('Select Crew Member01'));
+
+    await user.type(screen.getByPlaceholderText(/search/i), 'Member01');
+
+    expect(await screen.findByText('1 selected')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Print Badges/i }));
+    expect(mockNavigate).toHaveBeenCalledWith('/members/print-labels?ids=m1');
   });
 });
 

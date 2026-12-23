@@ -6,7 +6,7 @@ not act on someone holding permissions they do not hold themselves.
 """
 
 import uuid
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
@@ -17,8 +17,12 @@ from app.api.v1.endpoints import users as users_endpoint
 from app.api.v1.endpoints.member_status import (
     ArchiveMemberRequest,
     MemberStatusChangeRequest,
+    ReactivateMemberRequest,
+    UndoDropRequest,
     archive_member,
     change_member_status,
+    reactivate_member,
+    undo_member_drop,
 )
 from app.models.user import Organization, Position, User, UserStatus
 
@@ -170,4 +174,90 @@ class TestArchive:
 
         refreshed = await db_session.get(User, member_id)
         assert refreshed.status == UserStatus.ARCHIVED
+        escalation_report.assert_not_awaited()
+
+
+class TestComingBack:
+    """Putting an account back in service hands back every permission its
+    positions carry. Undoing a drop takes the ceiling taking it away did;
+    reactivating leaves behind what is above the caller."""
+
+    async def test_a_more_privileged_members_drop_cannot_be_undone(
+        self, db_session, escalation_report
+    ):
+        org = await _org(db_session)
+        officer = await _member(
+            db_session,
+            org,
+            ["members.manage", "finance.manage"],
+            status=UserStatus.DROPPED_INVOLUNTARY,
+        )
+        officer.status_changed_at = datetime.now(timezone.utc)
+        await db_session.flush()
+        officer_id = officer.id
+
+        with pytest.raises(HTTPException) as exc:
+            await undo_member_drop(
+                officer_id,
+                UndoDropRequest(),
+                db=db_session,
+                current_user=_caller(org, "members.manage"),
+            )
+
+        assert exc.value.status_code == 403
+        assert "privileges beyond your own" in exc.value.detail
+        refreshed = await db_session.get(User, officer_id)
+        assert refreshed.status == UserStatus.DROPPED_INVOLUNTARY
+
+    async def test_a_more_privileged_member_returns_without_that_access(
+        self, db_session, escalation_report
+    ):
+        org = await _org(db_session)
+        officer = await _member(
+            db_session,
+            org,
+            ["members.manage", "finance.manage"],
+            status=UserStatus.ARCHIVED,
+        )
+        officer.status_changed_at = datetime.now(timezone.utc) - timedelta(days=30)
+        await db_session.flush()
+        officer_id = officer.id
+
+        # Stored, unlike _caller's: removing the access records who removed it.
+        caller = await _member(db_session, org, ["members.manage"])
+
+        result = await reactivate_member(
+            officer_id,
+            ReactivateMemberRequest(),
+            db=db_session,
+            current_user=caller,
+        )
+
+        assert result["access_removed"] is True
+        refreshed = await db_session.get(User, officer_id)
+        await db_session.refresh(refreshed, ["positions"])
+        assert refreshed.status == UserStatus.ACTIVE
+        assert all(
+            "finance.manage" not in (role.permissions or [])
+            for role in refreshed.positions
+        )
+
+    async def test_reactivated_within_the_callers_permissions(
+        self, db_session, escalation_report
+    ):
+        org = await _org(db_session)
+        officer = await _member(db_session, org, ["members.manage"])
+        member = await _member(
+            db_session, org, ["events.view"], status=UserStatus.ARCHIVED
+        )
+        member.status_changed_at = datetime.now(timezone.utc) - timedelta(days=30)
+        await db_session.flush()
+        caller = _caller(org, "members.manage", "events.view")
+        caller.id = officer.id
+
+        await reactivate_member(
+            member.id, ReactivateMemberRequest(), db=db_session, current_user=caller
+        )
+
+        assert member.status == UserStatus.ACTIVE
         escalation_report.assert_not_awaited()

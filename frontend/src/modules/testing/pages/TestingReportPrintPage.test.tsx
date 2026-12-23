@@ -152,7 +152,48 @@ describe('TestingReportPrintPage', () => {
     renderWithRouter(<TestingReportPrintPage />);
 
     expect(await screen.findByText('No page was recorded as failing.')).toBeInTheDocument();
-    expect(screen.getByText('Every gate behaved as the application predicted.')).toBeInTheDocument();
+    // Nothing was opened, so no gate was seen to behave.
+    expect(screen.getByText('No page has been marked, so no gate has been checked.')).toBeInTheDocument();
+  });
+
+  it('says the gates behaved once pages were marked and none did otherwise', async () => {
+    savedEntries.push(mark({ status: 'pass', note: null }));
+    renderWithRouter(<TestingReportPrintPage />);
+
+    expect(await screen.findByText('Every gate checked behaved as the application predicted.')).toBeInTheDocument();
+  });
+
+  it('counts every tester’s marks made on an earlier build', async () => {
+    vi.stubGlobal('__BUILD_ID__', 'build-now');
+    try {
+      savedEntries.push(
+        mark({ id: 'a', buildId: 'build-now' }),
+        mark({ id: 'b', userId: 'u2', userName: 'Firefighter Jones', isMine: false, buildId: 'build-old' })
+      );
+      renderWithRouter(<TestingReportPrintPage />);
+
+      await screen.findByText('Summary');
+      expect(cellsOfRowNamed('Testers')).toEqual(['Testers', '2', 'Marks on an earlier build', '1']);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('keeps apart two testers who share a name', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      savedEntries.push(
+        mark({ id: 'a', userId: 'u2', userName: 'Pat Jones', isMine: false, note: 'first' }),
+        mark({ id: 'b', userId: 'u3', userName: 'Pat Jones', isMine: false, note: 'second' })
+      );
+      renderWithRouter(<TestingReportPrintPage />);
+
+      expect(await screen.findByText('first')).toBeInTheDocument();
+      expect(screen.getByText('second')).toBeInTheDocument();
+      expect(consoleError).not.toHaveBeenCalled();
+    } finally {
+      consoleError.mockRestore();
+    }
   });
 
   it('counts the headline totals over every tester it prints', async () => {

@@ -84,7 +84,8 @@ The Officers screen labels each row `Assigned`, `Auto-detected`, or `Vacant` so
 it is clear which rule produced the name.
 
 Deleting a member does not delete the office: the row's `user_id` is set NULL
-(preserving any overrides) and the office falls back to auto-detection.
+(preserving any overrides) and the office falls back to auto-detection. The same
+fallback applies once the linked member has left the department.
 
 ## Architecture
 
@@ -122,8 +123,8 @@ change.
 A **committee** is not an office. Committee membership is a position of kind
 `committee` (`positions.kind`, seeded in `DEFAULT_POSITIONS`), held by every
 member serving on it; an office here is one holder who signs correspondence.
-The chair of a committee is the matching office (Historian for the History
-Committee, and so on).
+A committee's chair holds a separate position (**Historian** for the History
+Committee, **Fundraising Chair** for the Fundraising Committee).
 
 ## API
 

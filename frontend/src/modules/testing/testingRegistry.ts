@@ -30,6 +30,7 @@ import {
   MEMBERS_SETTINGS_IDS_GATE,
   MEMBERS_SETTINGS_RANKS_GATE,
   MEMBERS_SETTINGS_TIERS_GATE,
+  MEMBERS_SETTINGS_DEPARTURE_GATE,
   MEMBERS_SETTINGS_LEAVE_GATE,
   MEMBERS_SETTINGS_SUSPENSION_GATE,
   MEMBERS_SETTINGS_VISIBILITY_GATE,
@@ -322,6 +323,11 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
         anyPermission: MEMBERS_SETTINGS_SUSPENSION_GATE,
       },
       {
+        path: '/members/admin/settings/leaving',
+        label: 'Members settings — leaving members',
+        anyPermission: MEMBERS_SETTINGS_DEPARTURE_GATE,
+      },
+      {
         path: '/members/admin/settings/hours-board',
         label: 'Members settings — hours board',
         anyPermission: MEMBERS_SETTINGS_HOURS_BOARD_GATE,
@@ -464,7 +470,7 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
       {
         path: '/training/compliance-config',
         label: 'Compliance settings',
-        anyPermission: ['settings.manage', 'compliance.manage'],
+        permission: 'compliance.manage',
         module: 'training',
       },
       { path: '/training/skills-testing', label: 'Skills testing', module: 'training' },
@@ -605,7 +611,7 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
       {
         path: '/scheduling/admin/reports',
         label: 'Scheduling reports',
-        permission: 'scheduling.manage',
+        permission: 'scheduling.report',
         module: 'scheduling',
       },
       {
@@ -744,13 +750,13 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
       {
         path: '/inventory/checklists',
         label: 'Fleet board',
-        anyPermission: ['inventory.check_view', 'scheduling.manage'],
+        permission: 'inventory.check_view',
         module: 'inventory',
       },
       {
         path: '/inventory/checklists/apparatus/:apparatusId',
         label: 'Apparatus check detail',
-        anyPermission: ['inventory.check_view', 'scheduling.manage'],
+        permission: 'inventory.check_view',
         module: 'inventory',
       },
       {
@@ -935,6 +941,12 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
         path: '/medical-screening',
         label: 'Medical screening',
         permission: 'medical_screening.view',
+        module: 'medical_screening',
+      },
+      {
+        path: '/medical-screening/first-annuals',
+        label: 'First annual approvals',
+        permission: 'medical_screening.approve_gap',
         module: 'medical_screening',
       },
       {
@@ -1136,7 +1148,11 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
       { path: '/messages', label: 'Message inbox' },
       { path: '/messages/:messageId', label: 'Message detail' },
       { path: '/communications/messages', label: 'Messages administration', permission: 'notifications.manage' },
-      { path: '/communications/email-templates', label: 'Email templates', permission: 'settings.manage' },
+      {
+        path: '/communications/email-templates',
+        label: 'Email templates',
+        anyPermission: ['settings.manage', 'organization.update_settings'],
+      },
       {
         path: '/communications/member-emails',
         label: 'Member emails & texts',
@@ -1308,6 +1324,13 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
       },
       { path: '/finance/dues', label: 'Dues management', permission: 'finance.view', module: 'finance' },
       { path: '/finance/reports', label: 'Finance reports', permission: 'finance.view', module: 'finance' },
+      {
+        path: '/finance/screening-invoices',
+        label: 'Screening invoices',
+        note: 'Clinic invoices and the screening visits each covers: member, date and cost only',
+        anyPermission: ['finance.manage', 'medical_screening.manage'],
+        module: 'finance',
+      },
       {
         path: '/finance/approvals',
         label: 'Approvals',
@@ -1677,7 +1700,7 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
       },
       { path: '/admin/audit-log', label: 'Audit log', permission: 'audit.view' },
       { path: '/admin/security-alerts', label: 'Security alerts', permission: 'audit.view' },
-      { path: '/admin/errors', label: 'Error monitoring', permission: 'settings.manage' },
+      { path: '/admin/errors', label: 'Error monitoring', permission: 'audit.view' },
       {
         path: '/ip-security',
         label: 'IP security',

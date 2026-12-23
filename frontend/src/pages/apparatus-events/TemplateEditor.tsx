@@ -64,7 +64,7 @@ export const TemplateEditor: React.FC<TemplateEditorProps> = ({ initial, templat
   const [saving, setSaving] = useState(false);
   const [showErrors, setShowErrors] = useState(false);
 
-  const errors = useMemo(() => validateDraft(draft), [draft]);
+  const errors = useMemo(() => validateDraft(draft, options), [draft, options]);
   const seats = totalSeats(draft);
   const apparatusById = useMemo(() => new Map(options.apparatus.map((a) => [a.id, a])), [options.apparatus]);
 
@@ -234,6 +234,12 @@ export const TemplateEditor: React.FC<TemplateEditorProps> = ({ initial, templat
                   {c.name}
                 </option>
               ))}
+              {draft.admin_hours_category_id &&
+                !options.categories.some((c) => c.id === draft.admin_hours_category_id) && (
+                  <option value={draft.admin_hours_category_id}>
+                    {draft.admin_hours_category_name ?? 'Current category'} (no longer in use)
+                  </option>
+                )}
             </select>
             <p className="text-theme-text-muted mt-1 text-xs">
               Confirmed crew hours post here instead of the event type’s usual category. They never count as shift
@@ -323,6 +329,9 @@ export const TemplateEditor: React.FC<TemplateEditorProps> = ({ initial, templat
                     onChange={(e) => updateUnit(unit.key, (u) => ({ ...u, apparatus_id: e.target.value }))}
                   >
                     <option value="">Choose an apparatus…</option>
+                    {unit.apparatus_id && !apparatus && (
+                      <option value={unit.apparatus_id}>{unit.unit_number ?? 'Apparatus'} (left the fleet)</option>
+                    )}
                     {options.apparatus.map((a) => (
                       <option key={a.id} value={a.id} disabled={others.has(a.id)}>
                         {a.unit_number}
@@ -349,7 +358,10 @@ export const TemplateEditor: React.FC<TemplateEditorProps> = ({ initial, templat
                   )}
                 </div>
 
-                <ul className="space-y-2">
+                {/* The seat row follows the card's width, not the viewport's: beside
+                    the Details column and an open side navigation the card is
+                    ~390px wide on a 1100px screen. */}
+                <ul className="@container space-y-2">
                   {unit.seats.map((seat, seatIndex) => {
                     // Column names show once, above the first seat, as a
                     // table header would; later rows keep them for screen
@@ -358,7 +370,7 @@ export const TemplateEditor: React.FC<TemplateEditorProps> = ({ initial, templat
                     return (
                       <li
                         key={seat.key}
-                        className="border-theme-surface-border grid grid-cols-[minmax(0,1fr)_4.5rem_auto] items-end gap-2 rounded-lg border p-2 sm:grid-cols-[minmax(0,1fr)_minmax(10.5rem,12rem)_4.5rem_auto]"
+                        className="border-theme-surface-border grid grid-cols-[minmax(0,1fr)_4.5rem_auto] items-end gap-2 rounded-lg border p-2 @lg:grid-cols-[minmax(0,1fr)_minmax(10.5rem,12rem)_4.5rem_auto]"
                       >
                         <div>
                           <label className={labelClass} htmlFor={`seat-name-${seat.key}`}>
@@ -372,7 +384,7 @@ export const TemplateEditor: React.FC<TemplateEditorProps> = ({ initial, templat
                             onChange={(e) => updateSeat(unit.key, seat.key, { name: e.target.value })}
                           />
                         </div>
-                        <div className="col-span-3 row-start-2 sm:col-span-1 sm:row-start-auto">
+                        <div className="col-span-3 row-start-2 @lg:col-span-1 @lg:row-start-auto">
                           <label className={labelClass} htmlFor={`seat-type-${seat.key}`}>
                             Type
                           </label>
@@ -404,7 +416,7 @@ export const TemplateEditor: React.FC<TemplateEditorProps> = ({ initial, templat
                         </div>
                         <button
                           type="button"
-                          className="btn-secondary btn-icon col-start-3 row-start-1 self-end sm:col-start-auto sm:row-start-auto"
+                          className="btn-secondary btn-icon col-start-3 row-start-1 self-end @lg:col-start-auto @lg:row-start-auto"
                           aria-label={`Remove the ${seat.name || 'seat'} seat`}
                           disabled={unit.seats.length === 1}
                           onClick={() =>

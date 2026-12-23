@@ -15,7 +15,7 @@ on:
   merge_group:
     types: [checks_requested]
   schedule:
-    - cron: '23 4 * * *'
+    - cron: "23 4 * * *"
   # A manual run tests everything on both database engines, on any branch.
   # It is how to exercise MariaDB or a skipped suite on a pull request's
   # branch before merging.
@@ -560,7 +560,7 @@ jobs:
           fi
 
   backend-test-integration:
-    name: Backend Integration Tests (${{ matrix.db.name }})
+    name: Backend Integration Tests (${{ matrix.db.name }} ${{ matrix.shard }}/3)
     needs: changes
     if: needs.changes.outputs.backend_db == 'true'
     concurrency:
@@ -578,7 +578,11 @@ jobs:
     # takes 54 to 55 minutes on a healthy run. On #5450 every test had passed
     # and the job was killed at 55m13s while pytest wrote its coverage report;
     # the same job on another branch that hour passed in 53m57s.
-    timeout-minutes: 75
+    # 40 from 2026-12-22, per leg: the suite runs as three shards (see the
+    # matrix below). Each leg spends about 10 minutes on setup and collection,
+    # then 13 to 17 on its share of the tests, measured from the #5450 run's
+    # per-test times. When a leg nears the limit, add a shard, not minutes.
+    timeout-minutes: 40
     # No `needs:` on another test job; `changes` is the only edge, and it
     # finishes in seconds. This job used to sit behind `needs: [backend-lint,
     # backend-test]` as a fail-fast guard — don't spend a database runner if
@@ -611,8 +615,18 @@ jobs:
       # green MySQL run.
       fail-fast: false
       # MySQL 8.0 on pull requests; both engines on full runs.
+      #
+      # Three shards per engine, 2026-12-22. `--shard i/3` (tests/conftest.py)
+      # gives each test file to one leg by a hash of its path, so a new file
+      # lands on one leg and no other file moves. Every leg has its own
+      # database service, so the legs share no rows. To add a shard, change
+      # this list, the `/3` in the job name, the pytest command and the
+      # summary title together: tests/test_shard_support.py fails if they
+      # disagree, because a leg that named the wrong total would leave some
+      # files run by no leg.
       matrix:
         db: ${{ fromJSON(needs.changes.outputs.db_matrix) }}
+        shard: [1, 2, 3]
     services:
       mysql:
         image: ${{ matrix.db.image }}
@@ -731,9 +745,14 @@ jobs:
         # breaks. If this job should gate again, it needs its own denominator (the
         # modules integration tests target) or combined coverage across both
         # jobs, not a second whole-app floor.
+        #
+        # Each leg now reports the coverage of its own third of the files, so
+        # the percentage printed here is lower than the whole job's was and
+        # means less. It is still not gated.
         run: |
           pytest tests/ \
             -m "integration and not docker and not slow" \
+            --shard=${{ matrix.shard }}/3 \
             -v --tb=short \
             --junitxml=reports/junit-integration.xml \
             --cov=app
@@ -742,14 +761,14 @@ jobs:
         if: "!cancelled()"
         run: |
           python3 "$GITHUB_WORKSPACE/scripts/junit_summary.py" \
-            --title "Backend Integration Tests (${{ matrix.db.name }})" \
+            --title "Backend Integration Tests (${{ matrix.db.name }} ${{ matrix.shard }}/3)" \
             reports/junit-integration.xml
 
       - name: Upload test reports
         if: "!cancelled()"
         uses: actions/upload-artifact@v7
         with:
-          name: backend-integration-reports-${{ matrix.db.slug }}
+          name: backend-integration-reports-${{ matrix.db.slug }}-${{ matrix.shard }}
           path: backend/reports/
           retention-days: 7
           if-no-files-found: warn

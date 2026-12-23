@@ -6,6 +6,9 @@ Unit tests that do not require a live database connection.
 
 from datetime import datetime, timezone
 
+import pytest
+from pydantic import ValidationError
+
 from app.models.email_template import MessageHistory, MessageHistoryStatus
 from app.schemas.email_template import (
     MessageHistoryListResponse,
@@ -80,3 +83,19 @@ class TestMessageHistorySchemas:
         """Validate test email request with template_id."""
         req = SendTestEmailRequest(to_email="admin@example.com", template_id="tmpl-123")
         assert req.template_id == "tmpl-123"
+
+    @pytest.mark.parametrize("blank", ["", "   "])
+    def test_a_blank_address_means_the_requesting_admin(self, blank):
+        assert SendTestEmailRequest(to_email=blank).to_email == ""
+
+    @pytest.mark.parametrize(
+        "address",
+        [
+            "one@example.com, two@example.com",
+            "one@example.com;two@example.com",
+            "chief",
+        ],
+    )
+    def test_anything_but_one_address_is_refused(self, address):
+        with pytest.raises(ValidationError):
+            SendTestEmailRequest(to_email=address)

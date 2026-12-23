@@ -17,7 +17,7 @@ from unittest.mock import AsyncMock, patch
 import pytest
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy import select, text
+from sqlalchemy import select, text, update
 
 from app.api.public.follow_up_forms import router as public_router
 from app.core.database import get_db
@@ -129,9 +129,7 @@ async def _seed(db, *, auto_advance=True) -> _Seed:
         pipeline_id=pipeline_id,
         current_step_id=seed.step_ids[0],
         first_name="Pat",
-        # Stored escaped, as the interest form leaves it (FormsService escapes
-        # every answer before it reaches the applicant record).
-        last_name="O&#x27;Brien",
+        last_name="O'Brien",
         email=seed.old_email,
         phone="555-0100",
         address_street="12 Old Road",
@@ -334,7 +332,6 @@ class TestTheLink:
         view = await FollowUpFormService(db_session).public_view(_token_from(link))
 
         values = view["values"]
-        # Unescaped: the applicant sees their name, not "O&#x27;Brien".
         assert values[seed.fields["Last Name"]] == "O'Brien"
         assert values[seed.fields["Street Address"]] == "12 Old Road"
         assert seed.fields["Criminal history"] not in values
@@ -435,8 +432,7 @@ class TestSubmitting:
         request = await _request(db_session, seed)
         assert request.submitted_at is not None
         assert request.draft_data is None
-        # The unchanged last name is not a change, though the record held it
-        # escaped and the answer arrived unescaped.
+        # The unchanged last name is not a change.
         assert request.changes == [
             {
                 "field": "address_street",
@@ -447,6 +443,35 @@ class TestSubmitting:
         ]
         assert request.contact_changed is False
         notice.assert_not_awaited()
+
+    async def test_the_forms_own_addresses_are_emailed_once(self, db_session, mail):
+        link, _ = mail
+        seed = await _seed(db_session)
+        await _arrive(db_session, seed)
+        token = _token_from(link)
+        await db_session.execute(
+            update(Form)
+            .where(Form.id == seed.form_id)
+            .values(
+                notify_on_submission=True, notification_emails=["clerk@example.test"]
+            )
+        )
+        await db_session.commit()
+        db_session.expire_all()
+
+        with patch(
+            "app.services.email_service.EmailService.send_email", AsyncMock()
+        ) as send:
+            await FollowUpFormService(db_session).submit(token, _answers(seed))
+
+        to_clerk = [
+            call.kwargs
+            for call in send.await_args_list
+            if call.kwargs["to_emails"] == ["clerk@example.test"]
+        ]
+        assert len(to_clerk) == 1
+        assert to_clerk[0]["template_type"] == "form_submission_notice"
+        assert SECRET not in to_clerk[0]["html_body"]
 
     async def test_the_sensitive_answer_stays_encrypted_and_off_the_record(
         self, db_session, mail
@@ -776,3 +801,72 @@ class TestPurge:
         db_session.expire_all()
         assert await db_session.get(FormSubmission, submission_id) is None
         assert await db_session.get(ProspectiveMember, seed.prospect_id) is None
+
+
+class TestDeletingAStageOntoAFollowUpForm:
+    """Deleting the stage before a Follow-up Form stage lands the applicant on
+    it. The link goes out once the deletion is saved, never before."""
+
+    async def _delete_first_stage(self, db, seed):
+        prospect = await db.get(ProspectiveMember, seed.prospect_id)
+        return await MembershipPipelineService(db).delete_step(
+            seed.step_ids[0], str(prospect.pipeline_id), seed.org_id
+        )
+
+    async def test_the_link_is_sent_after_the_deletion_is_saved(self, db_session):
+        seed = await _seed(db_session)
+        order = []
+        commit = db_session.commit
+
+        async def committing():
+            order.append("commit")
+            await commit()
+
+        async def sending(*_args, **_kwargs):
+            order.append("email")
+            return True
+
+        with (
+            patch.object(db_session, "commit", committing),
+            patch.object(EmailService, "send_follow_up_form_email", sending),
+        ):
+            assert await self._delete_first_stage(db_session, seed)
+
+        assert order == ["commit", "email", "commit"]
+        request = (
+            await db_session.execute(
+                select(ProspectFormRequest).where(
+                    ProspectFormRequest.prospect_id == seed.prospect_id
+                )
+            )
+        ).scalar_one()
+        assert str(request.step_id) == seed.step_ids[1]
+        assert request.first_sent_at is not None
+
+    async def test_a_deletion_that_cannot_be_saved_emails_nobody(self, db_session):
+        seed = await _seed(db_session)
+        send = AsyncMock(return_value=True)
+
+        with (
+            patch.object(
+                db_session, "commit", AsyncMock(side_effect=RuntimeError("lost"))
+            ),
+            patch.object(EmailService, "send_follow_up_form_email", send),
+            pytest.raises(RuntimeError, match="lost"),
+        ):
+            await self._delete_first_stage(db_session, seed)
+
+        send.assert_not_awaited()
+
+    async def test_an_email_failure_does_not_undo_the_deletion(self, db_session):
+        seed = await _seed(db_session)
+
+        with patch.object(
+            FollowUpFormService,
+            "send_for_stage",
+            AsyncMock(side_effect=RuntimeError("mail is down")),
+        ):
+            assert await self._delete_first_stage(db_session, seed)
+
+        prospect = await db_session.get(ProspectiveMember, seed.prospect_id)
+        assert str(prospect.current_step_id) == seed.step_ids[1]

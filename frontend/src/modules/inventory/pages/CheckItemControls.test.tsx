@@ -64,6 +64,25 @@ describe('FaultDetail', () => {
     expect(patch.photoFiles.map((f) => f.name)).toEqual(['p1.jpg', 'p2.jpg', 'p3.jpg']);
   });
 
+  it('takes a photo off again', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const photo = (n: number) => new File(['x'], `p${n}.jpg`, { type: 'image/jpeg' });
+    render(<FaultDetail item={item} answer={{ photoFiles: [photo(1), photo(2)] }} onChange={onChange} />);
+
+    await user.click(screen.getByRole('button', { name: 'Remove photo 1, p1.jpg' }));
+
+    const patch = onChange.mock.calls[0]?.[0] as { photoFiles: File[] };
+    expect(patch.photoFiles.map((f) => f.name)).toEqual(['p2.jpg']);
+  });
+
+  it('says three is the most, rather than dropping a fourth without a word', () => {
+    const photo = (n: number) => new File(['x'], `p${n}.jpg`, { type: 'image/jpeg' });
+    render(<FaultDetail item={item} answer={{ photoFiles: [photo(1), photo(2), photo(3)] }} onChange={vi.fn()} />);
+    expect(screen.getByText(/3 is the most a check takes/)).toBeVisible();
+    expect(screen.getByTestId('function-photo-i1')).toBeDisabled();
+  });
+
   it('asks for the formats the endpoint takes, not every image', () => {
     render(<FaultDetail item={item} answer={undefined} onChange={vi.fn()} />);
     expect(screen.getByTestId('function-photo-i1')).toHaveAttribute('accept', 'image/jpeg,image/png,image/webp');

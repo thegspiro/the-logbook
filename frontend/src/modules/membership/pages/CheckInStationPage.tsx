@@ -461,7 +461,7 @@ const CheckInStationPage: React.FC = () => {
             compact
             icon={Nfc}
             title="NFC ID cards are turned off"
-            description="An administrator can turn them on under Settings → Integrations. Until then no card can be issued or read."
+            description="An administrator can turn them on under Administration → Integrations. Until then no card can be issued or read."
           />
         </div>
       </div>

@@ -23,7 +23,6 @@ ratings came to and what the evaluator decided. An evaluator who picks the
 calculated grade by name has confirmed it, and the record says that too.
 """
 
-from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, Dict, List, Optional, Tuple
 
 from app.schemas.evaluation import (
@@ -35,6 +34,7 @@ from app.schemas.evaluation import (
     TemplateDefinition,
     TemplateItem,
 )
+from app.utils.rounding import round_half_up
 
 _LABELS = {level.value: level.label for level in OVERALL_LEVELS}
 _LOW, _HIGH = 1.0, 5.0
@@ -69,10 +69,9 @@ def _weighted(pairs: Weighted) -> Optional[float]:
     total = sum(weight for weight, _ in pairs)
     if not total:
         return None
-    score = sum(weight * value for weight, value in pairs) / total
     # Half-way always goes up. round() on the float sends 1.45 down and 2.45
     # up, since neither is held exactly, and a grade range opens on x.5.
-    return float(Decimal(repr(round(score, 6))).quantize(Decimal("0.1"), ROUND_HALF_UP))
+    return round_half_up(sum(weight * value for weight, value in pairs) / total, 1)
 
 
 def _result(

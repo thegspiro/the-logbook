@@ -52,7 +52,7 @@ Copy the **Webhook ID** PayPal assigns.
 
 ### 3. Connect it in the Logbook
 
-**Settings → Integrations → PayPal → Connect**, then fill in:
+**Integrations → PayPal → Connect**, then fill in:
 
 | Field                       | Notes                                                                                    |
 | --------------------------- | ---------------------------------------------------------------------------------------- |
@@ -94,7 +94,7 @@ A payment is applied automatically only when **both** hold:
 2. The amount equals that order's outstanding balance **exactly**.
 
 Anything else is recorded and left for a person, under
-**Store → Admin → Payments**:
+**Administration → Department Store → Payments**:
 
 | Outcome               | Meaning                                                                                   |
 | --------------------- | ----------------------------------------------------------------------------------------- |
@@ -131,8 +131,8 @@ practice:
 
 ## Working the review queue
 
-**Store → Admin → Payments** lists everything that has not resolved itself.
-Each entry offers:
+**Administration → Department Store → Payments** lists everything that has not
+resolved itself. Each entry offers:
 
 - **Apply to order** — settles the order. For an unmatched payment, enter the
   order to credit first. Applying writes through the normal payment path, so
@@ -150,8 +150,10 @@ Each entry offers:
   webhook ID the department configured.
 - An integration with no webhook ID rejects every delivery. This endpoint
   mutates payment state, so an unverifiable delivery is worth nothing.
-- Deliveries are replay-protected, and the PayPal capture ID is unique per
-  organization, so a redelivered notification can never pay an order twice.
+- The PayPal capture ID is unique per organization, so a redelivered
+  notification can never pay an order twice. A redelivery applies a payment
+  that was recorded but not applied, when the order still owes that amount
+  (2026-12-22, INT2-25; an earlier replay cache dropped such retries).
 - The endpoint is rate limited per IP and every delivery is audit-logged.
 - Matching, listing, applying, and dismissing are all scoped to the paying
   organization. A payment reported by one department's PayPal account cannot
@@ -167,7 +169,8 @@ Each entry offers:
 
 Separately from reconciliation, a member with a balance due sees a button for
 every payment method the department both **accepts** and **has configured**.
-Configure these under **Store → Admin → Settings → Payments**.
+Configure these under **Payments** in **Administration → Department Store →
+Store Settings**.
 
 | Method                 | What the member gets                                           | Carries the order number?       |
 | ---------------------- | -------------------------------------------------------------- | ------------------------------- |

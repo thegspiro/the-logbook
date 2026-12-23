@@ -40,6 +40,7 @@ import { QUARTER_HOUR, formatHours, formatHoursExact, roundHoursToQuarter } from
 import { endOfReportingDayUTC, startOfReportingDayUTC } from '../utils/reportingRange';
 import { addHoursExact, syncEndToStartExact, resolveEndUtc, type DerivedEndTime } from '../utils/entryTimes';
 import QuickDurationButtons from '../components/QuickDurationButtons';
+import { NOTE_MAX_LENGTH } from '../components/categoryFields';
 import MyEntryEditForm from '../components/MyEntryEditForm';
 import { LoadFailedNotice } from '../../../components/training/LoadFailedNotice';
 
@@ -56,7 +57,7 @@ const MANUAL_SERVER_FIELDS: Record<ManualField, ServerFieldSpec> = {
   category_id: { label: 'Category' },
   clock_in_at: { label: 'Start Time' },
   clock_out_at: { label: 'End Time' },
-  description: { label: 'Description' },
+  description: { label: 'Description', maxLength: NOTE_MAX_LENGTH },
 };
 
 const MANUAL_FIELD_IDS: Record<ManualField, string> = {
@@ -66,6 +67,7 @@ const MANUAL_FIELD_IDS: Record<ManualField, string> = {
   description: 'manual-description',
 };
 import { entryMethodLabel } from '../utils/entryMethod';
+import { EntrySystemMarks } from '../components/EntrySystemMarks';
 import { entryStatusLabel } from '../utils/entryStatus';
 
 const PAGE_SIZE = 20;
@@ -937,6 +939,7 @@ const AdminHoursPage: React.FC = () => {
                   type="text"
                   autoComplete="off"
                   value={manualData.description ?? ''}
+                  maxLength={NOTE_MAX_LENGTH}
                   onChange={(e) => {
                     setManualData({ ...manualData, description: e.target.value });
                     clearManualError('description');
@@ -1046,13 +1049,16 @@ const AdminHoursPage: React.FC = () => {
                 <div
                   key={entry.id}
                   role="listitem"
-                  className={`flex items-start gap-3 px-4 py-3 ${entry.status === 'rejected' ? 'bg-red-500/5' : ''}`}
+                  className={`flex flex-wrap items-start gap-x-3 gap-y-1 px-4 py-3 ${entry.status === 'rejected' ? 'bg-red-500/5' : ''}`}
                 >
                   <div
                     className="mt-1.5 h-3 w-3 shrink-0 rounded-full"
                     style={{ backgroundColor: entry.categoryColor ?? '#6B7280' }}
                   />
-                  <div className="min-w-0 flex-1">
+                  {/* A basis rather than a breakpoint: the actions go under the text
+                      wherever the row is too narrow for both, which includes a tablet
+                      with the side navigation open. */}
+                  <div className="min-w-0 flex-1 basis-52">
                     {/* Wraps so the badge drops under a long category name on a
                       phone; on one line it kept its width and ran beneath the
                       action column beside it. */}
@@ -1066,6 +1072,7 @@ const AdminHoursPage: React.FC = () => {
                       {formatDate(entry.clockInAt, tz)} | {formatDuration(entry.durationMinutes)} |{' '}
                       {entryMethodLabel(entry.entryMethod)}
                     </div>
+                    <EntrySystemMarks entry={entry} />
                     {entry.description && <p className="text-theme-text-muted truncate text-sm">{entry.description}</p>}
                     {entry.rejectionReason && (
                       <p className="mt-0.5 text-sm text-red-700 dark:text-red-400">
@@ -1093,7 +1100,7 @@ const AdminHoursPage: React.FC = () => {
                     )}
                   </div>
                   {isOpenToMember(entry) && editingEntryId !== entry.id && (
-                    <div className="flex shrink-0 flex-col gap-1 sm:flex-row">
+                    <div className="ml-4 flex flex-wrap gap-1">
                       {isEditableByMember(entry) && (
                         <button
                           type="button"

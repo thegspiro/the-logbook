@@ -364,8 +364,12 @@ class ShiftEligibilityService:
         user: User,
         organization_id: str,
         shift_id: Optional[str] = None,
+        as_of: Optional[date] = None,
     ) -> List[str]:
         """Compute the set of shift positions the user may sign up for.
+
+        ``as_of`` is the day qualifications are read on when no ``shift_id``
+        is given, for a caller asking about a shift's date but not its seats.
 
         Resolution order:
         0. Check account status — a member whose account is no longer active
@@ -460,7 +464,13 @@ class ShiftEligibilityService:
         # qualifies nobody to work it.
         eligible.update(
             await self._get_qualification_positions(
-                str(user.id), organization_id, self._shift_date(shift, org)
+                str(user.id),
+                organization_id,
+                (
+                    as_of
+                    if shift is None and as_of is not None
+                    else self._shift_date(shift, org)
+                ),
             )
         )
 
@@ -728,6 +738,12 @@ class ShiftEligibilityService:
             member_type = getattr(user, "membership_type", None) or "active"
             if member_type in excluded:
                 continue
+            # Signup gives an administrative member only the seats a shift opens
+            # to them, whatever their rank, so none is cleared for a seat
+            # department-wide. The class is read, not the type: a department's
+            # own tier can be an administrative one.
+            if is_administrative(getattr(user, "member_class", None), member_type):
+                continue
 
             sources: List[Dict[str, Any]] = []
 
@@ -808,7 +824,10 @@ class ShiftEligibilityService:
         }
 
     async def _get_rank_map(self, organization_id: str) -> Dict[str, Dict[str, Any]]:
-        """rank_code -> {display_name, positions} for the org's active ranks."""
+        """rank_code -> {display_name, positions} for every rank the org has.
+
+        Retired ranks too: a member who holds one is still listed by its name.
+        """
         result = await self.db.execute(
             select(
                 OperationalRank.rank_code,
@@ -816,7 +835,6 @@ class ShiftEligibilityService:
                 OperationalRank.eligible_positions,
             ).where(
                 OperationalRank.organization_id == organization_id,
-                OperationalRank.is_active.is_(True),
             )
         )
         return {
@@ -992,20 +1010,23 @@ class ShiftEligibilityService:
         managers grant themselves operational shift eligibility.
 
         Precedence is deliberate: a stored row always wins, so an admin who
-        edits ``eligible_positions`` — or clears it, or deactivates the rank —
-        gets exactly what they configured, including the empty answer. The
-        built-in defaults fill in only for a code with no row at all.
+        edits ``eligible_positions``, or clears it, gets exactly what they
+        configured, including the empty answer. The built-in defaults fill in
+        only for a code with no row at all.
+
+        A retired rank keeps its seats. Retiring takes a rank out of the
+        pickers for new holders and changes nothing for the members who already
+        hold it (owner decision, 2026-12-23); clearing its seats is how an
+        officer takes those away.
         """
         result = await self.db.execute(
             select(
                 OperationalRank.rank_code,
                 OperationalRank.eligible_positions,
-                OperationalRank.is_active,
             ).where(OperationalRank.organization_id == organization_id)
         )
         stored = {
-            rank_code: (list(positions or []) if is_active else [])
-            for rank_code, positions, is_active in result.all()
+            rank_code: list(positions or []) for rank_code, positions in result.all()
         }
         mapping = {
             code: list(positions)
@@ -1554,7 +1575,7 @@ class ShiftEligibilityService:
         external_shifts_require_approval: Optional[bool] = None,
     ) -> dict:
         """Update scheduling eligibility settings on the organization."""
-        org = await self._get_org(organization_id)
+        org = await self._get_org(organization_id, for_update=True)
         if not org:
             raise ValueError("Organization not found")
 

@@ -78,7 +78,7 @@ import { useHasCrew } from '../../hooks/useHasCrew';
 import { leaveRequestNavLabel, useLeaveRequestNav } from '../../hooks/useLeaveRequestNav';
 import { useHoursBoardNav } from '../../hooks/useHoursBoardNav';
 import { useWaiverAttention } from '../../hooks/useWaiverAttention';
-import { SCREENING_INFO_PATH } from '../../modules/medical-screening/paths';
+import { FIRST_ANNUALS_PATH, SCREENING_INFO_PATH } from '../../modules/medical-screening/paths';
 
 interface SideNavigationProps {
   departmentName: string;
@@ -481,8 +481,18 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
             // the ID scanner, and members.check_in holders for the Check-In
             // Station, and members.manage_id_cards holders for ID Cards; the
             // manage-only entries below stay gated, and the group still hides
-            // when none of its rows is visible.
-            anyPermission: ['users.view', 'members.manage', 'members.check_in', 'members.manage_id_cards'],
+            // when none of its rows is visible. Every row's own permission
+            // belongs here, or its holder never sees the group: the Physicals
+            // Coordinator holds medical_screening.view and nothing else on it.
+            anyPermission: [
+              'users.view',
+              'members.manage',
+              'members.check_in',
+              'members.manage_id_cards',
+              'prospective_members.manage',
+              'medical_screening.view',
+              'medical_screening.approve_gap',
+            ],
             subItems: [
               ...(isModuleOn('prospective_members')
                 ? [
@@ -552,7 +562,13 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
                       path: '/medical-screening',
                       icon: Stethoscope,
                       permission: 'medical_screening.view',
-                      excludePrefixes: [SCREENING_INFO_PATH],
+                      excludePrefixes: [SCREENING_INFO_PATH, FIRST_ANNUALS_PATH],
+                    },
+                    {
+                      label: 'First Annual Approvals',
+                      path: '/medical-screening/first-annuals',
+                      icon: CalendarClock,
+                      permission: 'medical_screening.approve_gap',
                     },
                   ]
                 : []),
@@ -634,7 +650,7 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
                 label: 'Email Templates',
                 path: '/communications/email-templates',
                 icon: Mail,
-                permission: 'settings.manage',
+                anyPermission: ['settings.manage', 'organization.update_settings'],
               },
               {
                 label: 'Member Emails & Texts',
@@ -749,7 +765,7 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
                 label: 'Error Monitor',
                 path: '/admin/errors',
                 icon: AlertTriangle,
-                permission: 'settings.manage',
+                permission: 'audit.view',
               },
               ...(isModuleOn('testing')
                 ? [
@@ -757,13 +773,18 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
                       label: 'Testing Home',
                       path: '/testing',
                       icon: ClipboardCheck,
-                      permission: 'settings.manage',
                     },
                   ]
                 : []),
             ],
           } as NavItem,
         ]
+      : []),
+    // Testing Home needs no permission: testers sign in as a firefighter, a
+    // lieutenant and a chief in turn. Whoever has no Administration section to
+    // hold it gets the link by itself.
+    ...(!hasAnyAdminPermission && isModuleOn('testing')
+      ? [{ label: 'Testing Home', path: '/testing', icon: ClipboardCheck }]
       : []),
   ];
 

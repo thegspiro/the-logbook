@@ -51,6 +51,9 @@ too early, so the new rows waited up to a minute for the scheduled task.
 | **Equipment checks**           | Bulk linking of checklist items to inventory catalog entries writes a `log_template_change` entry (action `update`, with `inventory_links` and `changed_count`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | **Settings**                   | Module toggle, configuration change, role permission change; required member emails (`member_email_policy_updated`, before and after lists); the email footer library (`email_footers_updated`, footer and default keys before and after, never the footer text — 2026-12-11); whether mail follows the reader's light or dark mode (`email_appearance_updated`, `auto` or `light` before and after — 2026-12-13)                                                                                                                                                                                                                                      |
 | **Administration**             | `email_link_domain_changed` (severity `warning`) — the email link address was saved or cleared on Settings → Email, with the previous and new address                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| **Apparatus**                  | `apparatus_event_seat_claimed`, `apparatus_event_seat_released` and `apparatus_event_seat_assigned` for every seat change on an apparatus night (2026-12-22), with the event, the seat and who had it before and after; `apparatus_maintenance_record_deleted` and `apparatus_component_note_deleted` (severity `warning`)                                                                                                                                                                                                                                                                                                                             |
+| **Facilities**                 | Every write (2026-12-22): `facilities.<record>_created`, `_updated` and `_deleted`, and `facilities.archived` / `facilities.restored`. Rows hold ids and the names of the fields changed, never the values, so a utility account or policy number is not in the log                                                                                                                                                                                                                                                                                                                                                                                    |
+| **Grants & Fundraising**       | `donation_*`, `pledge_*`, `grant_budget_line_*` and `grant_expenditure_*` when an officer adds, edits or deletes one by hand (2026-12-22), with ids, old and new amounts and status. Who gave is never in the row                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | **Medical Screening**          | Requirement creation/update/delete, screening record creation/update/delete; reads that return screening data (`record_viewed`, `records_viewed`, `compliance_viewed`, `compliance_roster_viewed`, `expiring_viewed`, `my_records_viewed`, `shift_clearance_viewed`); a visit's cost read and set (`charge_viewed`, `charge_updated`, 2026-12-18). All carry the `medical_screening.` prefix. They are ordinary audit rows, visible to any `audit.view` holder; only the shift-seat clearance override is shown, and exported, in full only to holders of `medical_screening.view` (see the export section)                                            |
 | **Documents**                  | Document upload (filename, MIME type, file size), document delete                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | **History**                    | Category `history` _(2026-11-03, extended 2026-11-13 and 2026-11-14)_: past-member records (`history_person_created`, `_updated`, `_deleted`, `_published`, `_unpublished`, `_merged`), family links, titles, the clearance list and decisions; roster imports (`history_import_uploaded`, `_committed`, `_discarded`, `_records_removed`); photos and media and documents (`history_media_*`, `history_document_*`: uploaded, updated, tagged, published, unpublished, deleted); albums, sources and document types. Most entries carry ids and counts; a deleted draft keeps its display name, and a title entry its name                            |
@@ -92,11 +95,15 @@ Entry[n].hash = HMAC-SHA256(signing_key, Entry[n].data + Entry[n-1].hash)
 
 ### Verifying the Chain
 
+The commands on this page send the session saved in `cookies.txt` by
+[signing in](API-Reference#signing-in). In a browser where you are already
+signed in, open the same address instead.
+
 ```bash
 # Full integrity check (permission audit.view); optional start_id / end_id,
 # each at least 1 (a 0 bound is refused with 422; before 2026-12-01 it was read
 # as "no bound" and skipped both truncation checks, SEC7-3)
-curl http://YOUR-IP:3001/api/v1/security/audit-log/integrity
+curl -b cookies.txt https://<your address>/api/v1/security/audit-log/integrity
 
 # Response:
 {
@@ -298,19 +305,19 @@ GET /api/v1/audit-logs/{log_id}   # single entry
 
 ```bash
 # Recent entries
-curl "http://YOUR-IP:3001/api/v1/audit-logs?limit=50"
+curl -b cookies.txt "https://<your address>/api/v1/audit-logs?limit=50"
 
 # Filter by user
-curl "http://YOUR-IP:3001/api/v1/audit-logs?user_id=<user-id>"
+curl -b cookies.txt "https://<your address>/api/v1/audit-logs?user_id=<user-id>"
 
 # Filter by event type
-curl "http://YOUR-IP:3001/api/v1/audit-logs?event_type=login"
+curl -b cookies.txt "https://<your address>/api/v1/audit-logs?event_type=login"
 
 # Filter by an exact time range (instants, both ends included)
-curl "http://YOUR-IP:3001/api/v1/audit-logs?start_date=2026-01-01T00:00:00Z&end_date=2026-02-01T00:00:00Z"
+curl -b cookies.txt "https://<your address>/api/v1/audit-logs?start_date=2026-01-01T00:00:00Z&end_date=2026-02-01T00:00:00Z"
 
 # Filter by whole days on the department's calendar (end day included)
-curl "http://YOUR-IP:3001/api/v1/audit-logs?start_date=2026-01-01&end_date=2026-01-31"
+curl -b cookies.txt "https://<your address>/api/v1/audit-logs?start_date=2026-01-01&end_date=2026-01-31"
 ```
 
 `start_date` and `end_date` each take one of two forms, and the form decides

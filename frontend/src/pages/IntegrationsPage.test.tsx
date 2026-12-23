@@ -22,7 +22,8 @@ const mockUpdateIntegration = vi.fn();
 const mockTestConnection = vi.fn();
 const mockSalesforceReadiness = vi.fn();
 const mockSalesforcePreviewMembers = vi.fn();
-const mockGetSalesforceOAuthUrl = vi.fn().mockReturnValue('/api/v1/integrations/salesforce/oauth/authorize');
+const SALESFORCE_SIGN_IN = 'https://login.salesforce.com/services/oauth2/authorize?state=signed';
+const mockStartSalesforceConnect = vi.fn().mockResolvedValue(SALESFORCE_SIGN_IN);
 const mockGetCalcomBookings = vi.fn();
 const mockGetMcpStatus = vi.fn();
 const mockCreateMcpKey = vi.fn();
@@ -47,7 +48,7 @@ vi.mock('../services/api', () => ({
     testConnection: (...args: unknown[]) => mockTestConnection(...args) as unknown,
     salesforceReadiness: (...args: unknown[]) => mockSalesforceReadiness(...args) as unknown,
     salesforcePreviewMembers: (...args: unknown[]) => mockSalesforcePreviewMembers(...args) as unknown,
-    getSalesforceOAuthUrl: (...args: unknown[]) => mockGetSalesforceOAuthUrl(...args) as unknown,
+    startSalesforceConnect: (...args: unknown[]) => mockStartSalesforceConnect(...args) as unknown,
     getCalcomBookings: (...args: unknown[]) => mockGetCalcomBookings(...args) as unknown,
     getMcpStatus: (...args: unknown[]) => mockGetMcpStatus(...args) as unknown,
     createMcpKey: (...args: unknown[]) => mockCreateMcpKey(...args) as unknown,
@@ -350,14 +351,112 @@ describe('IntegrationsPage', () => {
     await user.click(within(screen.getByTestId('integration-card-generic-webhook')).getByText('Connect'));
     await user.type(screen.getByLabelText('Webhook URL'), 'https://hooks.example.org/in');
     await user.click(screen.getByRole('checkbox', { name: /A shift is created/ }));
-    await user.click(screen.getByRole('checkbox', { name: /A training record is added/ }));
+    expect(screen.queryByRole('checkbox', { name: /training/i })).not.toBeInTheDocument();
     await user.click(screen.getByTestId('connect-submit'));
 
     expect(mockConnectIntegration).toHaveBeenCalledWith('wh-1', {
       url: 'https://hooks.example.org/in',
       secret: '',
-      event_types: ['shift.created', 'training.recorded'],
+      event_types: ['shift.created'],
     });
+  });
+
+  it('keeps the saved Generic Webhook address when Settings is saved with the box blank', async () => {
+    const user = userEvent.setup();
+    const webhook = {
+      ...(mockIntegrations[0] ?? {}),
+      id: 'wh-1',
+      integration_type: 'generic-webhook',
+      name: 'Generic Webhooks',
+      category: 'Automation',
+      status: 'connected',
+      enabled: true,
+      config: { event_types: ['shift.created'] },
+    };
+    mockGetIntegrations.mockResolvedValue([webhook]);
+    mockUpdateIntegration.mockResolvedValue(webhook);
+
+    renderPage();
+    await screen.findByText('Generic Webhooks');
+    await user.click(within(screen.getByTestId('integration-card-generic-webhook')).getByText('Settings'));
+
+    const address = screen.getByLabelText('Webhook URL');
+    expect(address).toHaveValue('');
+    expect(address).toHaveAccessibleDescription(/Leave it blank to keep the saved address/);
+    await user.click(screen.getByRole('checkbox', { name: /An event is created/ }));
+    await user.click(screen.getByTestId('settings-submit'));
+
+    expect(mockUpdateIntegration).toHaveBeenCalledWith('wh-1', {
+      url: '',
+      secret: '',
+      event_types: ['shift.created', 'event.created'],
+    });
+  });
+
+  describe('a Generic Webhook whose only event is no longer sent', () => {
+    const reconnect = async (user: ReturnType<typeof userEvent.setup>) => {
+      const webhook = {
+        ...(mockIntegrations[0] ?? {}),
+        id: 'wh-1',
+        integration_type: 'generic-webhook',
+        name: 'Generic Webhooks',
+        category: 'Automation',
+        config: { event_types: ['training.recorded'] },
+      };
+      mockGetIntegrations.mockResolvedValue([webhook]);
+      mockConnectIntegration.mockReset();
+      mockConnectIntegration.mockResolvedValue(webhook);
+      renderPage();
+      const card = await screen.findByTestId('integration-card-generic-webhook');
+      await user.click(within(card).getByRole('button', { name: 'Connect Generic Webhooks' }));
+      return screen.findByRole('dialog', { name: 'Connect Generic Webhooks' });
+    };
+
+    it('keeps sending nothing when only the address changes', async () => {
+      const user = userEvent.setup();
+      const dialog = await reconnect(user);
+      expect(within(dialog).getByText(/it receives nothing/)).toBeInTheDocument();
+      await user.type(within(dialog).getByLabelText('Webhook URL'), 'https://new.example.org/in');
+      await user.click(within(dialog).getByTestId('connect-submit'));
+      expect(mockConnectIntegration).toHaveBeenCalledWith('wh-1', { url: 'https://new.example.org/in', secret: '' });
+    });
+
+    it('sends every event once that is chosen', async () => {
+      const user = userEvent.setup();
+      const dialog = await reconnect(user);
+      await user.click(within(dialog).getByRole('button', { name: 'Send every event' }));
+      await user.type(within(dialog).getByLabelText('Webhook URL'), 'https://new.example.org/in');
+      await user.click(within(dialog).getByTestId('connect-submit'));
+      expect(mockConnectIntegration).toHaveBeenCalledWith('wh-1', {
+        url: 'https://new.example.org/in',
+        secret: '',
+        event_types: [],
+      });
+    });
+  });
+
+  it('shows how many calendar removals are pending without calling the card unhealthy', async () => {
+    const calendar = {
+      ...(mockIntegrations[0] ?? {}),
+      id: 'cal-1',
+      integration_type: 'google-calendar',
+      name: 'Google Calendar',
+      category: 'Calendar',
+      status: 'connected',
+      enabled: true,
+      health: 'healthy',
+      removals_pending: 2,
+    };
+    mockGetIntegrations.mockResolvedValue([
+      calendar,
+      { ...calendar, id: 'cal-2', integration_type: 'outlook', name: 'Outlook Calendar', removals_pending: 0 },
+    ]);
+
+    renderPage();
+
+    const card = await screen.findByTestId('integration-card-google-calendar');
+    expect(within(card).getByText('2 removals pending')).toBeInTheDocument();
+    expect(screen.getAllByText(/removals? pending/)).toHaveLength(1);
   });
 
   it('connects NWS Weather Alerts with the channels the department chose', async () => {
@@ -444,8 +543,8 @@ describe('IntegrationsPage', () => {
             graceful_fields: true,
           })
         );
-        // The browser was handed off to the Salesforce authorize endpoint.
-        expect(window.location.href).toBe('/api/v1/integrations/salesforce/oauth/authorize');
+        // The browser was handed off to Salesforce's own sign-in page.
+        await waitFor(() => expect(window.location.href).toBe(SALESFORCE_SIGN_IN));
       } finally {
         Object.defineProperty(window, 'location', {
           configurable: true,
@@ -582,6 +681,25 @@ describe('IntegrationsPage', () => {
       );
     });
 
+    it('stays on the screen and says why when the sign-in cannot start', async () => {
+      const user = userEvent.setup();
+      mockGetIntegrations.mockResolvedValue([salesforceAvailable]);
+      mockUpdateIntegration.mockResolvedValue(salesforceConnected);
+      mockStartSalesforceConnect.mockRejectedValueOnce(new Error('No Salesforce Connected App is configured.'));
+      const before = window.location.href;
+
+      renderPage();
+      const card = await screen.findByTestId('integration-card-salesforce');
+      await user.click(within(card).getByText('Connect'));
+      await user.type(screen.getByLabelText('Salesforce Instance URL'), 'https://acme.my.salesforce.com');
+      const button = screen.getByRole('button', { name: /Connect with Salesforce/i });
+      await user.click(button);
+
+      await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Failed to start Salesforce connection'));
+      expect(window.location.href).toBe(before);
+      expect(button).toBeEnabled();
+    });
+
     it('re-authorizes from Settings without moving the org', async () => {
       const user = userEvent.setup();
       mockGetIntegrations.mockResolvedValue([salesforceConfigured]);
@@ -606,7 +724,7 @@ describe('IntegrationsPage', () => {
           'sf-1',
           expect.objectContaining({ instance_url: undefined, environment: undefined, sync_direction: 'both' })
         );
-        expect(window.location.href).toBe('/api/v1/integrations/salesforce/oauth/authorize');
+        await waitFor(() => expect(window.location.href).toBe(SALESFORCE_SIGN_IN));
       } finally {
         Object.defineProperty(window, 'location', {
           configurable: true,
@@ -1023,7 +1141,7 @@ describe('IntegrationsPage', () => {
       vi.mocked(toast.error).mockClear();
     });
 
-    const openSettings = async (user: ReturnType<typeof userEvent.setup>) => {
+    const reconnect = async (user: ReturnType<typeof userEvent.setup>) => {
       renderPage();
       const card = await screen.findByTestId('integration-card-calcom');
       await user.click(within(card).getByRole('button', { name: 'Cal.com settings' }));
@@ -1032,7 +1150,7 @@ describe('IntegrationsPage', () => {
 
     it('opens prefilled and saves only what was typed', async () => {
       const user = userEvent.setup();
-      const dialog = await openSettings(user);
+      const dialog = await reconnect(user);
 
       expect(within(dialog).getByLabelText('API Key')).toHaveAttribute(
         'placeholder',
@@ -1058,7 +1176,7 @@ describe('IntegrationsPage', () => {
 
     it('asks for the key before moving to a new base URL', async () => {
       const user = userEvent.setup();
-      const dialog = await openSettings(user);
+      const dialog = await reconnect(user);
       const baseUrl = within(dialog).getByLabelText('API Base URL (optional)');
       await user.clear(baseUrl);
       await user.type(baseUrl, 'https://api.cal.com/v1');
@@ -1107,7 +1225,7 @@ describe('IntegrationsPage', () => {
       vi.mocked(toast.error).mockClear();
     });
 
-    const openSettings = async (user: ReturnType<typeof userEvent.setup>) => {
+    const reconnect = async (user: ReturnType<typeof userEvent.setup>) => {
       renderPage();
       const card = await screen.findByTestId('integration-card-documenso');
       await user.click(within(card).getByRole('button', { name: 'Documenso settings' }));
@@ -1116,7 +1234,7 @@ describe('IntegrationsPage', () => {
 
     it('opens prefilled and saves only what was typed', async () => {
       const user = userEvent.setup();
-      const dialog = await openSettings(user);
+      const dialog = await reconnect(user);
 
       expect(within(dialog).getByLabelText('API Token')).toHaveAttribute(
         'placeholder',
@@ -1144,7 +1262,7 @@ describe('IntegrationsPage', () => {
 
     it('asks for the token before moving to a new base URL', async () => {
       const user = userEvent.setup();
-      const dialog = await openSettings(user);
+      const dialog = await reconnect(user);
       const baseUrl = within(dialog).getByLabelText('API Base URL (optional)');
       await user.clear(baseUrl);
       await user.type(baseUrl, 'https://app.documenso.com/api/v1');
@@ -1406,12 +1524,16 @@ describe('IntegrationsPage', () => {
         await user.click(within(dialog).getByRole('checkbox', { name: 'Fundraiser' }));
         await user.click(within(dialog).getByRole('checkbox', { name: 'Training' }));
         await user.click(shifts);
+        const outreach = within(dialog).getByRole('checkbox', { name: /Show who asked for an outreach event/ });
+        expect(outreach).not.toBeChecked();
+        await user.click(outreach);
         await user.click(within(dialog).getByTestId('settings-submit'));
 
         await waitFor(() => {
           expect(mockUpdateIntegration).toHaveBeenCalledWith('ical-1', {
             included_event_types: ['fundraiser'],
             include_shifts: true,
+            include_outreach_details: true,
           });
         });
       });
@@ -1430,6 +1552,7 @@ describe('IntegrationsPage', () => {
           expect(mockConnectIntegration).toHaveBeenCalledWith('ical-1', {
             included_event_types: [],
             include_shifts: false,
+            include_outreach_details: false,
           });
         });
       });

@@ -17,7 +17,7 @@ from zoneinfo import ZoneInfo
 import pytest
 
 from app.core.utils import MAX_ERROR_DETAIL_LENGTH
-from app.models.grant import PaymentStatus
+from app.models.grant import Donation, PaymentStatus
 from app.services.fundraising_service import FundraisingService
 
 
@@ -256,8 +256,9 @@ class TestDonationParentLockOrdering:
         assert any("donors" in stmt.lower() for stmt in lock_calls)
 
     async def test_update_locks_old_and_new_parents_before_flush(self):
-        donation = SimpleNamespace(
+        donation = Donation(
             id="dn1",
+            is_anonymous=False,
             organization_id="o",
             campaign_id="cOLD",
             donor_id=None,
@@ -295,8 +296,9 @@ class TestUpdateDonationReassignment:
     the old and new parent, or the previous one is left overstated."""
 
     async def test_reassigning_campaign_recomputes_old_and_new(self):
-        donation = SimpleNamespace(
+        donation = Donation(
             id="dn1",
+            is_anonymous=False,
             organization_id="o",
             campaign_id="cOLD",
             donor_id=None,
@@ -319,8 +321,9 @@ class TestUpdateDonationReassignment:
         assert set(recomputed) == {"cOLD", "cNEW"}
 
     async def test_reassigning_donor_recomputes_old_and_new(self):
-        donation = SimpleNamespace(
+        donation = Donation(
             id="dn1",
+            is_anonymous=False,
             organization_id="o",
             campaign_id=None,
             donor_id="dOLD",

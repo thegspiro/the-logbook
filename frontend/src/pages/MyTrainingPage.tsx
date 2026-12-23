@@ -439,7 +439,7 @@ const ConfigEditor: React.FC<ConfigEditorProps> = ({ config, onSave, canManageTr
             </h3>
             <p className="text-theme-text-muted mt-1 max-w-3xl text-sm">
               These change the report form officers fill in and who signs it off — not what members see. The same
-              settings appear under Scheduling → Shift Reports.
+              settings appear in Scheduling Administration → Settings → Shift Reports.
             </p>
           </div>
 
@@ -967,7 +967,7 @@ const MyTrainingPage: React.FC = () => {
                         <td className="px-2.5 py-2" data-label="Status">
                           {r.voided_at ? (
                             <span className="w-fit rounded-sm bg-amber-500/10 px-2 py-1 text-xs text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">
-                              voided
+                              Voided
                             </span>
                           ) : (
                             <div className="flex flex-col gap-1">

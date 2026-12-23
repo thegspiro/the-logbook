@@ -200,7 +200,7 @@ To change ports, edit `FRONTEND_PORT` and `BACKEND_PORT` in `.env` and update `A
 
 ### Modules
 
-Modules are enabled or disabled per organization from inside the app, under Organization/Admin Settings > Modules (`enabled_modules`) — not through `.env`. All API routers register unconditionally, so there are no deployment-level module flags to set here.
+Modules are enabled or disabled per organization from inside the app, under Organization/Admin Settings > Modules (`enabled_modules`) — not through `.env`. There are no deployment-level module flags to set here.
 
 ### Email Notifications
 
@@ -269,10 +269,9 @@ container on the same network and set **ClamAV Host** to its name or IP.
 > because session cookies over cleartext HTTP are readable by anyone on the
 > network path. Set the proxy up first (either option below), then run the
 > installer. Two related settings: **API docs (`/docs`) are OFF by default**
-> (enabling them blocks boot), and **leave `TRUSTED_PROXY_IPS` empty** unless
-> you actually add a proxy — the compose publishes the backend port directly,
-> so the connecting peer is the real client, and setting it otherwise lets
-> clients spoof `X-Forwarded-For`.
+> (enabling them blocks boot), and **`TRUSTED_PROXY_IPS`** defaults
+> to `172.16.0.0/12`, Docker's own range, so each member's real address is
+> recorded; add the address of a reverse proxy that runs on another machine.
 
 ### Using Swag
 
@@ -337,7 +336,7 @@ whenever that service is up.
 Configure in `.env`:
 
 ```bash
-BACKUP_TIME=02:00            # Daily run time, UTC HH:MM
+BACKUP_TIME=02:00            # Daily run time, HH:MM in the container's TZ
 BACKUP_RETENTION_DAYS=30     # Prune archives older than this
 VERIFY_EVERY_N_BACKUPS=7     # Automated restore-drill cadence; 0 disables
 ```

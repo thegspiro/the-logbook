@@ -26,6 +26,7 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.operational_rank import OperationalRank
 from app.models.training import AssignmentStatus
 from app.services.scheduling_service import SchedulingService, SignupActor
 
@@ -82,6 +83,23 @@ async def dept(db_session: AsyncSession):
         users[name] = uid
     await db_session.flush()
     return org_id, users
+
+
+async def _clear_for_officer(db_session, org_id, user_id):
+    """A rank that may sit in the officer seat; naming an officer checks it."""
+    db_session.add(
+        OperationalRank(
+            organization_id=org_id,
+            rank_code="officer_rank",
+            display_name="Officer Rank",
+            eligible_positions=["officer", "firefighter"],
+        )
+    )
+    await db_session.execute(
+        text("UPDATE users SET `rank` = 'officer_rank' WHERE id = :id"),
+        {"id": user_id},
+    )
+    await db_session.flush()
 
 
 async def _shift(
@@ -145,7 +163,7 @@ class TestSeatEligibilityOnAShiftWithNoNamedSeats:
         )
 
         assert result is None
-        assert err == "Member is no longer eligible for the officer position"
+        assert err == "Member is no longer eligible for the Officer position"
         await db_session.refresh(shift)
         # The officer seat would also have made her the shift's officer.
         assert shift.shift_officer_id is None
@@ -190,7 +208,7 @@ class TestAssignmentEdits:
         )
 
         assert result is None
-        assert err == "Member is no longer eligible for the officer position"
+        assert err == "Member is no longer eligible for the Officer position"
 
     async def test_a_seat_change_is_held_to_the_named_seat_cap(self, db_session, dept):
         org_id, users = dept
@@ -434,6 +452,7 @@ class TestNamingTheShiftOfficer:
         self, db_session, dept, old_status
     ):
         org_id, users = dept
+        await _clear_for_officer(db_session, org_id, users["alice"])
         svc = SchedulingService(db_session)
         shift = await _shift(
             svc,

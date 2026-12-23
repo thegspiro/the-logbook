@@ -14,6 +14,7 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 from app.models.ip_security import IPExceptionApprovalStatus
+from app.models.user import UserStatus
 from app.services.ip_security_service import IPSecurityService
 from app.services.separation_of_duties import SeparationOfDutiesError
 
@@ -45,12 +46,18 @@ def _exception(**kw):
     )
 
 
-def _db(found):
+def _db(found, member_status=UserStatus.ACTIVE):
     """A mocked AsyncSession whose lookup returns `found` (or None)."""
     db = MagicMock()
     result = MagicMock()
     result.scalar_one_or_none.return_value = found
-    db.execute = AsyncMock(return_value=result)
+    status = MagicMock()
+    status.scalar_one_or_none.return_value = member_status
+    db.execute = AsyncMock(
+        side_effect=lambda query: (
+            status if "FROM users" in str(query) else result  # the member's status
+        )
+    )
     db.add = MagicMock()
     db.commit = AsyncMock()
     db.refresh = AsyncMock()

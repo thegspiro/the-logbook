@@ -46,17 +46,17 @@ describe('CheckSweep', () => {
     expect(screen.getByText('Stop 2 of 3')).toBeVisible();
     expect(screen.getByText('2 / 6 answered')).toBeVisible();
 
-    const map = screen.getByRole('list', { name: 'Truck map' });
+    const map = screen.getByRole('group', { name: 'Truck map' });
     // Colour carries state; the accessible name has to carry it too, or the
     // strip is an orientation device only for people who can see it.
-    expect(within(map).getByRole('listitem', { name: /Stop 1, Cab, complete/ })).toBeInTheDocument();
-    expect(within(map).getByRole('listitem', { name: /Stop 2, Pump Panel, untouched, current/ })).toBeInTheDocument();
+    expect(within(map).getByRole('button', { name: /Stop 1, Cab, complete/ })).toBeInTheDocument();
+    expect(within(map).getByRole('button', { name: /Stop 2, Pump Panel, untouched, current/ })).toBeInTheDocument();
   });
 
   it('is a route, not a lock — any segment goes there', async () => {
     const user = userEvent.setup();
     const props = setup();
-    await user.click(screen.getByRole('listitem', { name: /Stop 3, EMS cabinet/ }));
+    await user.click(screen.getByRole('button', { name: /Stop 3, EMS cabinet/ }));
     expect(props.onStopIndexChange).toHaveBeenCalledWith(2);
   });
 
@@ -69,7 +69,7 @@ describe('CheckSweep', () => {
     // A reading is a number nobody has looked at. There is nothing to claim.
     setup({ stopIndex: 1 });
     expect(screen.queryByRole('button', { name: /^✓ All/ })).not.toBeInTheDocument();
-    expect(screen.getByText(/nothing here can be bulk-confirmed/)).toBeVisible();
+    expect(screen.getByText(/each gauge here has to be read/)).toBeVisible();
   });
 
   it('will not leave a gauge stop until the gauges are read, and says how many', async () => {
@@ -136,15 +136,15 @@ describe('a bag with pockets', () => {
 
   it('lists the pockets as a strip, and says which is open', () => {
     openBag({ pocketIndex: 1 });
-    const strip = screen.getByRole('list', { name: 'Pockets' });
-    expect(within(strip).getAllByRole('listitem')).toHaveLength(3);
-    expect(screen.getByRole('listitem', { name: /Pocket 2, Suction, open/ })).toHaveAttribute('aria-current', 'step');
+    const strip = screen.getByRole('group', { name: 'Pockets' });
+    expect(within(strip).getAllByRole('button')).toHaveLength(3);
+    expect(screen.getByRole('button', { name: /Pocket 2, Suction, open/ })).toHaveAttribute('aria-current', 'step');
   });
 
   it('marks a finished pocket done, because "how many left" is why the strip is there', () => {
     openBag({}, { opa: { status: 'pass', quantityFound: 2 } });
-    expect(screen.getByRole('listitem', { name: /Pocket 1, Front pocket, done/ })).toBeVisible();
-    expect(screen.queryByRole('listitem', { name: /Pocket 3, Airway roll, done/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Pocket 1, Front pocket, done/ })).toBeVisible();
+    expect(screen.queryByRole('button', { name: /Pocket 3, Airway roll, done/ })).not.toBeInTheDocument();
   });
 
   it('starts a different bag at its first pocket', async () => {
@@ -154,7 +154,7 @@ describe('a bag with pockets', () => {
     // ever showing pockets 1 to 5.
     const user = userEvent.setup();
     const props = openBag({ pocketIndex: 2 });
-    await user.click(screen.getByRole('listitem', { name: /^Stop 1, Cab/ }));
+    await user.click(screen.getByRole('button', { name: /^Stop 1, Cab/ }));
     expect(props.onPocketIndexChange).toHaveBeenCalledWith(0);
     expect(props.onStopIndexChange).toHaveBeenCalledWith(0);
   });
@@ -162,7 +162,7 @@ describe('a bag with pockets', () => {
   it('lets a pocket be opened out of order — the numbering is a route, not a lock', async () => {
     const user = userEvent.setup();
     const props = openBag();
-    await user.click(screen.getByRole('listitem', { name: /Pocket 3, Airway roll/ }));
+    await user.click(screen.getByRole('button', { name: /Pocket 3, Airway roll/ }));
     expect(props.onPocketIndexChange).toHaveBeenCalledWith(2);
   });
 
@@ -243,5 +243,33 @@ describe('which save state the chip is showing', () => {
     expect(sweepSaveStateFrom('saved', false)).toBe('offline');
     expect(sweepSaveStateFrom('idle', false)).toBe('offline');
     expect(sweepSaveStateFrom('saved', true)).toBe('saved');
+  });
+
+  it('marks a pocket done when the seal on the bag around it is intact', () => {
+    const bag: LapStop = {
+      id: 'bag',
+      name: 'Trauma bag',
+      items: [],
+      isSealed: true,
+      seal: { status: 'intact' },
+      children: [{ id: 'p1', name: 'Front', items: [count('gauze', 10)] }],
+    };
+    setup({ stops: [bag] });
+    expect(screen.getByLabelText(/Pocket 1, Front, done/)).toBeInTheDocument();
+    expect(screen.getByText('1 pocket')).toBeVisible();
+  });
+
+  it('judges expiry by the department’s day, not the phone’s', () => {
+    // Expired years ago by the device clock, a month off by the day it is
+    // given: the seal still stands, so the undated count needs no answer.
+    const bag: LapStop = {
+      id: 'bag',
+      name: 'Drug box',
+      isSealed: true,
+      seal: { status: 'intact' },
+      items: [{ ...count('epi', 2), expirationDate: '2020-02-01', expirationWarningDays: 5 }, count('gauze', 4)],
+    };
+    setup({ stops: [bag], today: new Date('2020-01-01T00:00:00') }, { epi: { status: 'pass' } });
+    expect(screen.getByLabelText(/Stop 1, Drug box, complete/)).toBeInTheDocument();
   });
 });

@@ -42,7 +42,7 @@ import { useHasCrew } from '../../hooks/useHasCrew';
 import { leaveRequestNavLabel, useLeaveRequestNav } from '../../hooks/useLeaveRequestNav';
 import { useHoursBoardNav } from '../../hooks/useHoursBoardNav';
 import { useWaiverAttention } from '../../hooks/useWaiverAttention';
-import { SCREENING_INFO_PATH } from '../../modules/medical-screening/paths';
+import { FIRST_ANNUALS_PATH, SCREENING_INFO_PATH } from '../../modules/medical-screening/paths';
 import { INTEGRATIONS_ENTRY_PERMISSIONS } from '../../modules/integrations/routes';
 
 interface TopNavigationProps {
@@ -357,7 +357,12 @@ export const TopNavigation: React.FC<TopNavigationProps> = ({ departmentName, lo
                       label: 'Medical Screening',
                       path: '/medical-screening',
                       permission: 'medical_screening.view',
-                      excludePrefixes: [SCREENING_INFO_PATH],
+                      excludePrefixes: [SCREENING_INFO_PATH, FIRST_ANNUALS_PATH],
+                    },
+                    {
+                      label: 'First Annual Approvals',
+                      path: '/medical-screening/first-annuals',
+                      permission: 'medical_screening.approve_gap',
                     },
                   ]
                 : []),
@@ -389,7 +394,11 @@ export const TopNavigation: React.FC<TopNavigationProps> = ({ departmentName, lo
               { label: 'Admin Hours', path: '/admin-hours/manage', permission: 'admin_hours.manage' },
               DIV,
               // The Forms & Comms group from SideNavigation, with the same gates.
-              { label: 'Email Templates', path: '/communications/email-templates', permission: 'settings.manage' },
+              {
+                label: 'Email Templates',
+                path: '/communications/email-templates',
+                anyPermission: ['settings.manage', 'organization.update_settings'],
+              },
               {
                 label: 'Member Emails & Texts',
                 path: '/communications/member-emails',
@@ -429,14 +438,16 @@ export const TopNavigation: React.FC<TopNavigationProps> = ({ departmentName, lo
               { label: 'QR Code Analytics', path: '/admin/analytics', permission: 'analytics.view' },
               { label: 'Audit Log', path: '/admin/audit-log', permission: 'audit.view' },
               { label: 'Security Alerts', path: '/admin/security-alerts', permission: 'audit.view' },
-              { label: 'Error Monitor', path: '/admin/errors', permission: 'settings.manage' },
-              ...(isModuleOn('testing')
-                ? [{ label: 'Testing Home', path: '/testing', permission: 'settings.manage' }]
-                : []),
+              { label: 'Error Monitor', path: '/admin/errors', permission: 'audit.view' },
+              ...(isModuleOn('testing') ? [{ label: 'Testing Home', path: '/testing' }] : []),
             ],
           } as NavItem,
         ]
       : []),
+    // Testing Home needs no permission: testers sign in as a firefighter, a
+    // lieutenant and a chief in turn. Whoever has no Administration section to
+    // hold it gets the link by itself.
+    ...(!hasAnyAdminPermission && isModuleOn('testing') ? [{ label: 'Testing Home', path: '/testing' }] : []),
   ];
 
   const isActive = (path: string) => {

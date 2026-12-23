@@ -1,28 +1,17 @@
 /**
  * Security Utilities for Onboarding Module
- *
- * CRITICAL: This module handles sensitive data encryption and sanitization
  */
-
-/**
- * Sanitize input to prevent injection attacks
- */
-export const sanitizeInput = (input: string): string => {
-  return input
-    .replace(/[<>]/g, '') // Remove angle brackets
-    .replace(/['"]/g, '') // Remove quotes
-    .replace(/javascript:/gi, '') // Remove javascript: protocol
-    .replace(/on\w+=/gi, '') // Remove event handlers
-    .trim();
-};
 
 /**
  * Validate phone number format
  */
 export const isValidPhone = (phone: string): boolean => {
-  // International phone number format
-  const phoneRegex = /^[+]?[(]?[0-9]{1,4}[)]?[-\s.]?[(]?[0-9]{1,4}[)]?[-\s.]?[0-9]{1,9}$/;
-  return phoneRegex.test(phone.replace(/\s/g, ''));
+  // Counted, not matched against one layout: the grouping differs by country
+  // and by habit. No number in the world has more than 15 digits (E.164), and
+  // 7 is a local number without its area code.
+  if (!/^\s*\+?[0-9().\-\s]+$/.test(phone)) return false;
+  const digits = phone.replace(/\D/g, '').length;
+  return digits >= 7 && digits <= 15;
 };
 
 /**
@@ -50,26 +39,6 @@ export const isValidEmailSecure = (email: string): boolean => {
   if (email.length > 254) return false;
 
   return true;
-};
-
-/**
- * Validate hostname without allowing injection
- */
-export const isValidHostSecure = (host: string): boolean => {
-  // More strict hostname validation
-  const hostnameRegex = /^[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$/;
-  const ipRegex =
-    /^(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$/;
-
-  return hostnameRegex.test(host) || ipRegex.test(host);
-};
-
-/**
- * Validate username with length limits
- */
-export const isValidUsernameSecure = (username: string): boolean => {
-  // Username: 3-32 characters, alphanumeric, underscore, hyphen only
-  return /^[a-zA-Z0-9_-]{3,32}$/.test(username);
 };
 
 // NOTE: A reversible XOR-based obfuscate()/deobfuscate() pair used to live here

@@ -29,7 +29,7 @@ import type { RequirementComplianceSummary } from '../modules/scheduling/service
 import type {
   MemberHoursReport,
   CoverageReportEntry,
-  CallVolumeReportEntry,
+  CallVolumeReport,
   AvailabilityRecord,
 } from '../modules/scheduling/types';
 import { useTimezone } from '../hooks/useTimezone';
@@ -147,6 +147,8 @@ export const SchedulingReportsPage: React.FC = () => {
   const { formatRank } = useRanks();
   const checkPermission = useAuthStore((s) => s.checkPermission);
   const canManageSchedule = checkPermission('scheduling.manage');
+  // Availability is read with the grant that seats members, not the reports'.
+  const canSeeAvailability = checkPermission('scheduling.assign');
   // Bumped when an outside shift is rejected or restored, so the apparatus
   // summary re-reads alongside the hours table.
   const [externalRefreshKey, setExternalRefreshKey] = useState(0);
@@ -171,7 +173,8 @@ export const SchedulingReportsPage: React.FC = () => {
   const [coverageData, setCoverageData] = useState<CoverageReportEntry[]>([]);
 
   // Call Volume state
-  const [callVolumeData, setCallVolumeData] = useState<CallVolumeReportEntry[]>([]);
+  const [callVolume, setCallVolume] = useState<CallVolumeReport | null>(null);
+  const callVolumeData = callVolume?.periods ?? [];
   const [groupBy, setGroupBy] = useState('day');
 
   // Availability state
@@ -189,7 +192,7 @@ export const SchedulingReportsPage: React.FC = () => {
     setHasSearched(false);
     setMemberHoursReport(null);
     setCoverageData([]);
-    setCallVolumeData([]);
+    setCallVolume(null);
     setAvailabilityData([]);
     setComplianceData([]);
     setExpandedRequirements(new Set());
@@ -249,7 +252,7 @@ export const SchedulingReportsPage: React.FC = () => {
         end_date: endDate,
         group_by: groupBy,
       });
-      setCallVolumeData(data);
+      setCallVolume(data);
     } catch (err) {
       toast.error(getErrorMessage(err, 'Failed to load call volume report'));
     } finally {
@@ -330,7 +333,7 @@ export const SchedulingReportsPage: React.FC = () => {
     handleSearch();
   }, [startDate, endDate, hasSearched, loading, handleSearch]);
 
-  const formatResponseTime = (seconds?: number) => {
+  const formatResponseTime = (seconds?: number | null) => {
     if (!seconds) return '-';
     if (seconds < 60) return `${Math.round(seconds)}s`;
     const m = Math.floor(seconds / 60);
@@ -399,19 +402,21 @@ export const SchedulingReportsPage: React.FC = () => {
           <Phone className="mr-2 inline-block h-4 w-4" aria-hidden="true" />
           Call Volume
         </button>
-        <button
-          onClick={() => handleTabChange('availability')}
-          role="tab"
-          aria-selected={activeTab === 'availability'}
-          className={`px-4 py-3 text-sm font-medium ${
-            activeTab === 'availability'
-              ? 'border-b-2 border-red-500 text-red-700 dark:text-red-500'
-              : 'text-theme-text-muted hover:text-theme-text-primary'
-          }`}
-        >
-          <Users className="mr-2 inline-block h-4 w-4" aria-hidden="true" />
-          Availability
-        </button>
+        {canSeeAvailability && (
+          <button
+            onClick={() => handleTabChange('availability')}
+            role="tab"
+            aria-selected={activeTab === 'availability'}
+            className={`px-4 py-3 text-sm font-medium ${
+              activeTab === 'availability'
+                ? 'border-b-2 border-red-500 text-red-700 dark:text-red-500'
+                : 'text-theme-text-muted hover:text-theme-text-primary'
+            }`}
+          >
+            <Users className="mr-2 inline-block h-4 w-4" aria-hidden="true" />
+            Availability
+          </button>
+        )}
         <button
           onClick={() => handleTabChange('compliance')}
           role="tab"
@@ -787,12 +792,7 @@ export const SchedulingReportsPage: React.FC = () => {
                 />
                 <StatCard
                   label="Avg Response"
-                  value={formatResponseTime(
-                    callVolumeData.filter((d) => d.avg_response_seconds).length > 0
-                      ? callVolumeData.reduce((sum, d) => sum + (d.avg_response_seconds || 0), 0) /
-                          callVolumeData.filter((d) => d.avg_response_seconds).length
-                      : undefined
-                  )}
+                  value={formatResponseTime(callVolume?.avg_response_seconds)}
                   icon={<Clock className="text-theme-text-muted h-5 w-5" aria-hidden="true" />}
                 />
               </div>
@@ -1195,7 +1195,9 @@ export const SchedulingReportsPage: React.FC = () => {
                         >
                           {filteredMembers.length === 0 ? (
                             <div className="text-theme-text-muted p-4 text-center text-sm">
-                              {complianceFilter === 'non-compliant' ? 'All members are compliant!' : 'No members found'}
+                              {req.total_members === 0 && req.members.length === 0
+                                ? 'No member is held to this requirement.'
+                                : 'No member is non-compliant.'}
                             </div>
                           ) : (
                             <table className="rwd-table rwd-table-wide w-full text-sm">

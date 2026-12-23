@@ -577,8 +577,10 @@ export interface FundraisingCampaign {
   /** What the public website may say about who gave: nothing, the number of gifts, or approved names. */
   publicDonorDisplay?: PublicDonorDisplay;
   publicPageUrl: string | null;
-  /** Last part of the campaign's own page on the public website (`/support/<publicSlug>`); set once by the server. */
+  /** Last part of the campaign's own page on the public website (`/support/<publicSlug>`); cut from the name by the server. */
   publicSlug?: string | null;
+  /** True once the campaign has been listed there, when the address can no longer change. */
+  publicAddressFixed?: boolean;
   heroImageUrl: string | null;
   thankYouMessage: string | null;
   allowAnonymous: boolean;
@@ -694,6 +696,8 @@ export interface Pledge {
   organizationId: string;
   campaignId: string | null;
   donorId: string | null;
+  /** The donor and notes were withheld: an anonymous gift is behind them. */
+  donorHidden?: boolean;
   pledgedAmount: number | string;
   fulfilledAmount: number | string;
   /** Calendar date, `YYYY-MM-DD`. */
@@ -947,6 +951,8 @@ export interface ZeffyPayment {
   paidAt?: string | null;
   payerName?: string | null;
   receiptUrl?: string | null;
+  /** The payer and receipt were withheld: the gift is anonymous. */
+  payerHidden?: boolean;
   state: ZeffyPaymentState;
   stateDetail?: string | null;
   appliedTargetType?: ZeffyLinkTarget | null;

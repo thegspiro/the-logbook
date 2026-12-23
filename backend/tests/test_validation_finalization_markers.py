@@ -195,6 +195,7 @@ class TestFinalizeShiftArchivesPrompt:
             side_effect=[
                 _one(SimpleNamespace(settings={})),  # org settings lookup
                 _all([]),  # open attendance to auto-close
+                _all([]),  # rows with no times recorded, to drop
                 _scalar(0),  # call count snapshot
                 _scalar(0),  # total minutes snapshot
                 _rows([]),  # approved pre-shift minutes: none

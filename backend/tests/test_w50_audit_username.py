@@ -119,6 +119,7 @@ async def _list(db: AsyncSession, admin: User, **kwargs):
         search=None,
         start_date=None,
         end_date=None,
+        up_to_id=None,
         skip=0,
         limit=50,
     )

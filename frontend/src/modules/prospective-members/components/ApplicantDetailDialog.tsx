@@ -30,6 +30,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import type { Applicant, ChecklistConfig, MultiApprovalConfig, StageHistoryEntry } from '../types';
+import { getErrorMessage } from '../../../utils/errorHandling';
 import { StepProgressStatus } from '../types';
 import { approverRoleLabel, isSafeUrl, getInitials } from '../utils';
 import { APPLICANT_STATUS_LABELS, STAGE_TYPE_ICONS } from '../constants';
@@ -47,9 +48,11 @@ import ElectionPackageSection from './ElectionPackageSection';
 import LinkedEventsSection from './LinkedEventsSection';
 import ApplicantDocumentsSection from './ApplicantDocumentsSection';
 import FollowUpFormsSection from './FollowUpFormsSection';
+import ApplicantReferencesSection from './ApplicantReferencesSection';
 import { ApplicantActionPanels } from './ApplicantActionPanels';
 import ApplicantAssignmentsSection from './ApplicantAssignmentsSection';
 import { InterviewRequirementPanel } from './InterviewRequirementPanel';
+import { MedicalRequirementPanel } from './MedicalRequirementPanel';
 import { ApplicantAccessContext, READ_ONLY_ACCESS } from './ApplicantAccessContext';
 import type { ProspectAccess } from '../types';
 
@@ -164,6 +167,7 @@ export const ApplicantDetailDialog: React.FC<ApplicantDetailDialogProps> = ({
     last_name: '',
     email: '',
     phone: '',
+    mobile: '',
     date_of_birth: '',
     address_street: '',
     address_city: '',
@@ -208,6 +212,7 @@ export const ApplicantDetailDialog: React.FC<ApplicantDetailDialogProps> = ({
       last_name: applicant.last_name,
       email: applicant.email,
       phone: applicant.phone || '',
+      mobile: applicant.mobile || '',
       date_of_birth: applicant.date_of_birth || '',
       address_street: applicant.address?.street || '',
       address_city: applicant.address?.city || '',
@@ -231,6 +236,7 @@ export const ApplicantDetailDialog: React.FC<ApplicantDetailDialogProps> = ({
         // or the old value survives behind a success toast (CLAUDE.md
         // pitfall #1). Name and email stay as typed: they are NOT NULL.
         phone: blankToNull(editFields.phone),
+        mobile: blankToNull(editFields.mobile),
         date_of_birth: blankToNull(editFields.date_of_birth),
         address: {
           street: blankToNull(editFields.address_street),
@@ -244,8 +250,8 @@ export const ApplicantDetailDialog: React.FC<ApplicantDetailDialogProps> = ({
       setIsEditingContact(false);
       // Refresh the applicant data
       void useProspectiveMembersStore.getState().refreshApplicant(applicant.id);
-    } catch {
-      toast.error('Failed to update contact info');
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Failed to update contact info'));
     } finally {
       setIsSavingContact(false);
     }
@@ -379,10 +385,12 @@ export const ApplicantDetailDialog: React.FC<ApplicantDetailDialogProps> = ({
                     </div>
                     <p className="text-theme-text-muted text-xs">
                       This application was marked inactive
-                      {applicant.deactivated_at && <> on {formatDate(applicant.deactivated_at, tz)}</>} after a period
-                      with no activity. A coordinator can reactivate it, or the applicant can submit a new interest
-                      form.
+                      {applicant.deactivated_at && <> on {formatDate(applicant.deactivated_at, tz)}</>}. A coordinator
+                      can reactivate it, or the applicant can submit a new interest form.
                     </p>
+                    {applicant.deactivated_reason && (
+                      <p className="text-theme-text-muted mt-1 text-xs">Reason: {applicant.deactivated_reason}</p>
+                    )}
                     {applicant.reactivated_at && (
                       <p className="text-theme-text-muted mt-1 text-xs">
                         Previously reactivated on {formatDate(applicant.reactivated_at, tz)}
@@ -489,6 +497,15 @@ export const ApplicantDetailDialog: React.FC<ApplicantDetailDialogProps> = ({
                             className="form-input-sm"
                           />
                           <input
+                            type="text"
+                            value={editFields.mobile}
+                            onChange={(e) => setEditFields((f) => ({ ...f, mobile: e.target.value }))}
+                            placeholder="Mobile"
+                            aria-label="Mobile number"
+                            maxLength={20}
+                            className="form-input-sm"
+                          />
+                          <input
                             type="date"
                             value={editFields.date_of_birth}
                             onChange={(e) => setEditFields((f) => ({ ...f, date_of_birth: e.target.value }))}
@@ -548,6 +565,12 @@ export const ApplicantDetailDialog: React.FC<ApplicantDetailDialogProps> = ({
                               <span className="text-theme-text-secondary">{maskValue(applicant.phone)}</span>
                             </div>
                           )}
+                          {applicant.mobile && (
+                            <div className="flex items-center gap-2 text-sm">
+                              <Phone className="text-theme-text-muted h-4 w-4" />
+                              <span className="text-theme-text-secondary">Mobile: {maskValue(applicant.mobile)}</span>
+                            </div>
+                          )}
                           {applicant.date_of_birth && (
                             <div className="flex items-center gap-2 text-sm">
                               <Calendar className="text-theme-text-muted h-4 w-4" />
@@ -604,8 +627,8 @@ export const ApplicantDetailDialog: React.FC<ApplicantDetailDialogProps> = ({
                                     toast.success(`Membership type changed to ${label.toLowerCase()}`);
                                     void useProspectiveMembersStore.getState().refreshApplicant(applicant.id);
                                   })
-                                  .catch(() => {
-                                    toast.error('Failed to update membership type');
+                                  .catch((err: unknown) => {
+                                    toast.error(getErrorMessage(err, 'Failed to update membership type'));
                                   });
                               }}
                               className={`flex-1 rounded-lg border p-2.5 text-left transition-all ${
@@ -731,10 +754,12 @@ export const ApplicantDetailDialog: React.FC<ApplicantDetailDialogProps> = ({
                             {applicant.current_stage_name ?? 'Unknown stage'}
                           </span>
                         </div>
-                        <div className="text-theme-text-muted mt-1 flex items-center gap-1 text-xs">
-                          <Clock className="h-3 w-3" />
-                          Entered {formatDateTime(applicant.stage_entered_at, tz)}
-                        </div>
+                        {applicant.stage_entered_at && (
+                          <div className="text-theme-text-muted mt-1 flex items-center gap-1 text-xs">
+                            <Clock className="h-3 w-3" />
+                            Entered {formatDateTime(applicant.stage_entered_at, tz)}
+                          </div>
+                        )}
                       </div>
 
                       {/* Target Role */}
@@ -864,103 +889,31 @@ export const ApplicantDetailDialog: React.FC<ApplicantDetailDialogProps> = ({
                         );
                       })()}
 
-                    {/* Reference Check Stage Section */}
-                    {applicant.current_stage_type === StageTypeEnum.REFERENCE_CHECK &&
-                      applicant.status === ApplicantStatus.ACTIVE &&
-                      (() => {
-                        const currentEntry = applicant.stage_history[applicant.stage_history.length - 1];
-                        const actionResult = currentEntry?.action_result ?? {};
-                        const references =
-                          (actionResult.references as
-                            Array<{ name?: string; status?: string; submitted_at?: string }> | undefined) ?? [];
-                        const requiredCount = (actionResult.required_count as number | undefined) ?? 0;
-                        return (
-                          <div className="border-theme-surface-border border-b p-4">
-                            <h3 className="text-theme-text-muted mb-3 text-xs font-medium tracking-wider uppercase">
-                              Reference Checks
-                            </h3>
-                            <div className="space-y-2">
-                              <p className="text-theme-text-secondary text-xs">
-                                {references.length} of {requiredCount || '?'} references received
-                              </p>
-                              {references.map((ref, idx) => (
-                                <div key={idx} className="card flex items-center justify-between p-2 text-xs">
-                                  <span className="text-theme-text-primary">{ref.name ?? `Reference ${idx + 1}`}</span>
-                                  <span className={ref.status === 'completed' ? 'text-emerald-500' : 'text-amber-500'}>
-                                    {ref.status ?? 'pending'}
-                                  </span>
-                                </div>
-                              ))}
-                              {references.length === 0 && (
-                                <p className="text-theme-text-muted text-xs">No references submitted yet.</p>
-                              )}
-                            </div>
-                          </div>
-                        );
-                      })()}
+                    <ApplicantReferencesSection applicant={applicant} tz={tz} />
 
                     {/* Interview Requirement Stage Section — the server's grading,
                       which is also what decides whether the stage may complete. */}
                     {applicant.current_stage_type === StageTypeEnum.INTERVIEW_REQUIREMENT &&
                       applicant.status === ApplicantStatus.ACTIVE && (
-                        <InterviewRequirementPanel applicantId={applicant.id} variant="section" />
+                        <InterviewRequirementPanel
+                          key={`${applicant.id}:${applicant.current_stage_id}`}
+                          applicantId={applicant.id}
+                          variant="section"
+                        />
                       )}
 
-                    {/* Medical Screening Stage Section */}
+                    {/* Medical Screening Stage Section — the server's grading, as above. */}
                     {applicant.current_stage_type === StageTypeEnum.MEDICAL_SCREENING &&
                       applicant.status === ApplicantStatus.ACTIVE &&
-                      (() => {
-                        const currentEntry = applicant.stage_history[applicant.stage_history.length - 1];
-                        const actionResult = currentEntry?.action_result ?? {};
-                        const screenings =
-                          (actionResult.screenings as
-                            Array<{ type: string; status: string; date?: string }> | undefined) ?? [];
-                        const requiredScreenings = (actionResult.required_screenings as string[] | undefined) ?? [];
-                        return (
-                          <div className="border-theme-surface-border border-b p-4">
-                            <h3 className="text-theme-text-muted mb-3 text-xs font-medium tracking-wider uppercase">
-                              Medical Screenings
-                            </h3>
-                            {requiredScreenings.length > 0 || screenings.length > 0 ? (
-                              <div className="space-y-2">
-                                {(requiredScreenings.length > 0
-                                  ? requiredScreenings
-                                  : screenings.map((s) => s.type)
-                                ).map((type) => {
-                                  const screening = screenings.find((s) => s.type === type);
-                                  const isPassed = screening?.status === 'passed' || screening?.status === 'completed';
-                                  return (
-                                    <div key={type} className="card flex items-center justify-between p-2 text-xs">
-                                      <span className="text-theme-text-primary capitalize">
-                                        {type.replace(/_/g, ' ')}
-                                      </span>
-                                      {screening ? (
-                                        <span
-                                          className={`flex items-center gap-1 ${isPassed ? 'text-emerald-500' : 'text-amber-500'}`}
-                                        >
-                                          {isPassed ? (
-                                            <CheckCircle className="h-3 w-3" />
-                                          ) : (
-                                            <Clock className="h-3 w-3" />
-                                          )}
-                                          {screening.status.replace(/_/g, ' ')}
-                                        </span>
-                                      ) : (
-                                        <span className="text-theme-text-muted flex items-center gap-1">
-                                          <Clock className="h-3 w-3" />
-                                          Not started
-                                        </span>
-                                      )}
-                                    </div>
-                                  );
-                                })}
-                              </div>
-                            ) : (
-                              <p className="text-theme-text-muted text-xs">No screening data recorded yet.</p>
-                            )}
-                          </div>
-                        );
-                      })()}
+                      access.can_see_full && (
+                        // Keyed by stage, as the one above is: advancing
+                        // refreshes the applicant in place, and the next stage
+                        // has requirements of its own.
+                        <MedicalRequirementPanel
+                          key={`${applicant.id}:${applicant.current_stage_id}`}
+                          applicantId={applicant.id}
+                        />
+                      )}
 
                     {/* Visual Stage Progress */}
                     {applicant.total_stages > 0 && (
@@ -1108,12 +1061,11 @@ export const ApplicantDetailDialog: React.FC<ApplicantDetailDialogProps> = ({
                                     {isSkipped && <span className="sr-only"> (Skipped)</span>}
                                   </p>
                                   <p className="text-theme-text-muted mt-0.5 text-xs">
-                                    Entered {formatDateTime(entry.entered_at, tz)}
+                                    {entry.entered_at && <>Entered {formatDateTime(entry.entered_at, tz)}</>}
                                     {entry.completed_at && (
                                       <>
-                                        {' '}
-                                        &middot; {isSkipped ? 'Skipped' : 'Completed'}{' '}
-                                        {formatDateTime(entry.completed_at, tz)}
+                                        {entry.entered_at && <> &middot; </>}
+                                        {isSkipped ? 'Skipped' : 'Completed'} {formatDateTime(entry.completed_at, tz)}
                                       </>
                                     )}
                                   </p>
@@ -1138,6 +1090,8 @@ export const ApplicantDetailDialog: React.FC<ApplicantDetailDialogProps> = ({
                                               <p className="text-theme-text-secondary mb-1.5 flex items-center gap-1 text-xs font-medium">
                                                 <FileText className="h-3 w-3" />
                                                 {artifact.name}
+                                                {artifact.id.includes('-form-earlier-') &&
+                                                  `, sent ${formatDate(artifact.created_at, tz)}`}
                                               </p>
                                               <dl className="grid grid-cols-2 gap-x-3 gap-y-1">
                                                 {Object.entries(fields).map(([key, value]) => (

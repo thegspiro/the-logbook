@@ -44,7 +44,9 @@ Training requirements are individual training items that members must complete. 
 - **Call-based**: Require responding to a number of calls
 - **Skills evaluation**: Require demonstrating specific skills
 - **Checklist**: Require completing a checklist of tasks
-- **Knowledge test**: Require a passing score on a knowledge test (officer-entered score)
+- **Session attendance**: Require attending sessions linked to the requirement
+- **Shift evaluations**: Require evaluated shifts, evaluated calls, transports or refusals (see [Shift-Evaluation Requirements](#9-shift-evaluation-requirements))
+- **Knowledge test**: Require a passing score on a knowledge test (taken online, or a paper exam's score entered by an officer)
 
 **Existing members can be grandfathered** _(2026-10-03)_. A requirement may set
 `new_member_cutoff_date`: members whose join date (hire date, else account
@@ -92,9 +94,13 @@ for how the figures are graded.
 
 Training programs are structured pathways that group requirements together. Programs can be:
 
-- **Flexible**: Requirements can be completed in any order
-- **Sequential**: Requirements must be completed in a specific order
-- **Phase-based**: Requirements are organized into phases with prerequisites
+- **Phase-based** ("Phases — stages, in order"): Requirements are organized into phases with prerequisites
+- **Flexible** ("One list — any order"): Requirements can be completed in any order
+
+A third stored value, `sequential`, is no longer offered. Nothing ever enforced
+an order between requirements, so it behaved exactly like flexible. Programs
+already saved with it keep it. To make one requirement wait for another, use
+[Requirement Prerequisites](#requirement-prerequisites-do-this-first).
 
 ### Enrollment
 
@@ -329,7 +335,7 @@ is locked.
 - Completion percentage tracking (any completed/verified/waived requirement counts as 100%, including non-numeric types)
 - Requirement-level progress with officer verification
 - Enrollment rollup = average of required requirements' percentages, auto-completing at 100% (and re-opening if it later drops below 100%, except after a correction to credit already given — see below)
-- Officer-entered knowledge-test scoring with pass/fail and attempt limits
+- Knowledge-test scores with pass/fail and attempt limits, recorded by the online test or entered by an officer for a paper exam
 - Automatic feeds from shift reports, approved training sessions, and skills tests
 - Progress notes and history
 - **Officer-gated completion:** members can mark a requirement in-progress, but
@@ -522,7 +528,7 @@ A milestone needs at least one of the two. What counts as complete:
 | -------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | Course         | A training record for that course is completed, not voided and not failed. A self-report counts once an officer approves it. |
 | Skills test    | An official (non-practice) test of that skill passed and was validated by an officer — the rule that credits a requirement.  |
-| Knowledge test | An attempt is submitted and passed. These grade automatically, so there is nothing to wait for.                              |
+| Knowledge test | An attempt is submitted, graded and passed. One with an answer an officer grades waits until the officer finalizes it.       |
 
 By default only completions **since the member's current enrollment or cycle**
 count, so a re-enrolled or reset member earns the milestone again. A milestone
@@ -860,17 +866,16 @@ Training categories provide a hierarchical way to organize training courses and 
 
 ### Creating Categories
 
-1. Navigate to **Training** → **Requirements** tab
-2. Click the **Categories** section
-3. Click **Add Category**
-4. Fill in category details:
-   - **Name**: Display name for the category
-   - **Code**: Short code (e.g., "FF", "EMS", "HAZ")
-   - **Description**: Detailed description
-   - **Color**: Hex color for UI display
-   - **Icon**: Icon identifier
-   - **Parent Category**: For nested categories (optional)
-   - **Sort Order**: Display order within parent
+There is no screen for adding or editing a training category. They are created
+in two ways:
+
+- **By a registry import.** Importing a requirement whose hours are split into
+  topic areas (the NREMT provider levels) creates one category per area.
+- **Through the API**, with `POST /api/v1/training/categories`
+  (`training.manage`): `name`, `code`, `description`, `color`, `icon`,
+  `parent_category_id` and `sort_order`.
+
+Once they exist, categories are chosen on the course and requirement forms.
 
 ### Using Categories with Requirements
 
@@ -1240,10 +1245,15 @@ Progress is recorded by `PATCH /progress/{progress_id}` with
 
 #### 8. Knowledge Test Requirements
 
-Require a passing score on a knowledge test. Scoring is lightweight and
-**officer-entered** — an officer records a `test_score` (0-100) via the progress
-endpoint; the system derives pass/fail from `passing_score` (default 70) and
-enforces `max_attempts`.
+Require a passing score on a knowledge test. The score arrives one of two ways,
+and both share the requirement's `max_attempts`:
+
+- **Online.** A test built under Training Administration > Evaluations >
+  Knowledge Tests and linked to the requirement (**Counts toward
+  requirements**) records its score here on its own once grading is final.
+  Nobody types it.
+- **On paper.** An officer records a `test_score` (0-100) via the progress
+  endpoint; pass/fail comes from `passing_score` (default 70).
 
 ```json
 {
@@ -1253,9 +1263,11 @@ enforces `max_attempts`.
 }
 ```
 
-> There is no built-in test-taking engine (question bank, delivery, auto-grading)
-> yet — see [Remaining Planned Features](#remaining-planned-features). The current
-> support records officer-entered scores and attempt history only.
+> Building, taking and grading online tests is covered in the
+> [Online Knowledge Tests guide](./training/02-knowledge-tests.md). Its
+> endpoints are in the wiki's
+> [Training (Developer)](../wiki/Module-Training-Developer.md#knowledge-tests)
+> page.
 
 > **`max_attempts` is enforced by skills testing too** _(2026-08-08)_. It used to
 > be honoured only on the officer-entered knowledge-test path, so a candidate
@@ -1343,12 +1355,6 @@ Members can complete requirements in any order.
 
 **Use case**: Annual continuing education requirements
 
-#### Sequential Programs
-
-Requirements must be completed in order.
-
-**Use case**: Progressive skill development programs
-
 #### Phase-Based Programs
 
 Requirements organized into phases with prerequisites.
@@ -1366,7 +1372,7 @@ const program = {
   time_limit_days: 365,
   warning_days_before: 30,
   prerequisite_program_ids: [], // No prerequisites for entry-level
-  allows_concurrent_enrollment: false, // Only one at a time
+  allows_concurrent_enrollment: false, // Flag members active in another program
   reminder_conditions: {
     days_before_deadline: [90, 30, 7],
     send_if_below_percentage: 40, // leave the on-track recruits alone
@@ -1498,9 +1504,10 @@ console.log(`Enrolled ${response.success_count} members`);
 console.log(`Errors: ${response.errors}`);
 ```
 
-> Bulk enrollment now correctly **blocks** members that fail the prerequisite or
-> concurrent-enrollment checks (these were previously bypassed on the bulk path);
-> such members are returned in the `errors` list instead of being enrolled.
+> Bulk enrollment skips members who have not finished a prerequisite program, or
+> who are already enrolled in this one, and names them in the `errors` list. A
+> member active in another program is enrolled: `allows_concurrent_enrollment`
+> only marks them in the picker.
 
 ### Tracking Progress
 
@@ -1554,7 +1561,8 @@ const progress = {
 
 #### Knowledge-Test Scoring
 
-For `knowledge_test` requirements, an officer submits a `test_score` (0-100):
+A linked online test records its final score through this same path. For a
+paper exam, an officer submits a `test_score` (0-100):
 
 - Pass/fail is derived from the requirement's `passing_score` (default **70**).
 - The raw score plus attempt history are recorded in `progress_notes`
@@ -1620,7 +1628,7 @@ phase-advancement all run consistently:
 
 Members see a training progress widget on their dashboard showing:
 
-- Top 3 active programs
+- The first two active programs, with a link to the rest on My Training
 - Progress percentage with color-coded bars
 - Next 1-2 steps/requirements
 - Upcoming deadline warnings
@@ -1653,20 +1661,15 @@ may read their own enrollment) and shows:
 
 ### Next Steps Logic
 
-**Flexible Programs**: Shows any incomplete required requirements
-
-**One-list programs**: Shows the outstanding requirements
+**One-list (flexible) programs**: Shows any incomplete required requirements
 
 **Phase-Based Programs**: Shows incomplete requirements in current phase
 
 ### Deadline Warnings
 
-- **Green** (90+ days): On track
-- **Yellow** (30-89 days): Attention needed
-- **Red** (< 30 days): Urgent
-
-A weekly sweep (`enrollment_deadline_warnings`) messages members at 30, 14 and 7
-days out.
+The member's progress page shows the days left, or the days overdue once the
+date has passed. The `enrollment_deadline_warnings` sweep messages members on
+the program's own schedule (see [Deadline Reminders](#deadline-reminders)).
 
 A requirement with its own due date (see "Per-Requirement Due Dates" above) is
 reminded separately, daily, by `program_requirement_deadlines`.
@@ -1694,21 +1697,18 @@ waiting for the next edit). Reopening requires `training.manage`.
 
 Categories help organize your training and allow flexible requirement satisfaction.
 
-1. Navigate to **Training** → **Requirements** tab
-2. Click **Manage Categories**
-3. Create your category hierarchy:
-   - Start with top-level categories (Firefighting, EMS, HazMat)
-   - Add sub-categories as needed
-   - Assign colors and icons for visual identification
-4. Categories can be assigned to courses and requirements
+Import a registry that is split into topic areas, or create them through the API
+(see [Creating Categories](#creating-categories)). Then assign them to courses
+and requirements.
 
 ### 2. Set Up Requirements
 
 #### Option A: Import from Registry
 
-1. Navigate to Training Programs → Requirements tab
-2. Click a registry button — "Import NFPA", "Import Pro Board", or an NREMT provider
-   level ("Import NREMT — EMR / EMT / Advanced EMT (AEMT) / Paramedic")
+1. Open **Training Administration → Curriculum → Programs → Requirements**
+2. Under **Import from Registry**, click a registry — "Import NFPA", "Import Pro
+   Board", or an NREMT provider level ("Import NREMT — EMR / EMT / Advanced EMT
+   (AEMT) / Paramedic")
 3. A picker opens listing that registry's requirements. **Tick exactly the ones you
    want** (everything not already in your library is pre-selected; requirements you've
    already imported are shown as "Imported" and locked out). Use "Select all / Clear
@@ -1743,7 +1743,8 @@ hours count toward that requirement's Airway section.
 > read-only marker because the backend refuses to update them — customize by
 > creating a department copy instead.
 
-1. Click "Create Requirement"
+1. On **Training Administration → Curriculum → Requirements**, click **Create
+   Requirement** (**New Requirement** on the Programs → Requirements tab)
 2. Fill in details:
    - Name and description
    - Requirement type (hours, shifts, etc.)
@@ -1757,7 +1758,7 @@ hours count toward that requirement's Airway section.
 
 #### Option C: Use Requirement Templates
 
-1. Click "Use Template" on the Requirements page
+1. Click **Use Template** on **Training Administration → Curriculum → Requirements**
 2. Choose from the built-in templates for common standards:
    - **NFPA 1001 Firefighter Annual Training** (36 hrs, annual, calendar period)
    - **NFPA 1500 Occupational Safety Training** (8 hrs, annual, calendar period)
@@ -1783,12 +1784,12 @@ hours count toward that requirement's Airway section.
 > and no HIPAA training. Link the requirement to the course instead. See
 > [Never Use an Hours Requirement for a Required Topic](./training/02-training.md#never-use-an-hours-requirement-for-a-required-topic).
 
-### 2. Create Training Program
+### 3. Create Training Program
 
 #### Option A: Create from Scratch
 
-1. Navigate to Training Programs → Programs tab
-2. Click "New Program"
+1. Open **Training Administration → Curriculum → Programs**
+2. Click **New Pipeline**
 3. Fill in program details:
    - Name and description
    - Target position
@@ -1799,12 +1800,12 @@ hours count toward that requirement's Airway section.
 
 #### Option B: Duplicate from Template
 
-1. Find existing template/program
-2. Click "Duplicate"
-3. Enter new name
-4. System creates independent copy with version increment
+1. Open the template or program
+2. Click **Duplicate**
+3. The system creates an independent copy with its version increased
+4. Rename the copy under **Edit pipeline details**
 
-### 3. Configure Program Structure
+### 4. Configure Program Structure
 
 #### For Phase-Based Programs:
 
@@ -1822,27 +1823,17 @@ hours count toward that requirement's Airway section.
 4. Configure deadlines
 5. Set up milestones
 
-### 4. Enroll Members
+### 5. Enroll Members
 
-#### Single Enrollment:
+1. Open the program
+2. Click **Enroll Members**
+3. Tick one or more members. The picker shows who is eligible; a member with an
+   unfinished prerequisite program cannot be chosen, and one who is active in
+   another program is marked but can be
+4. Set a target completion date and add notes, if wanted
+5. Read the result, which names anyone who could not be enrolled
 
-1. Navigate to program
-2. Click "Enroll Member"
-3. Select member
-4. Set target completion date
-5. Add notes
-
-#### Bulk Enrollment:
-
-1. Navigate to program
-2. Click "Bulk Enroll"
-3. Select multiple members
-4. Set target completion date
-5. System validates prerequisites
-6. System checks concurrent enrollment restrictions
-7. View success/error report
-
-### 5. Monitor Progress
+### 6. Monitor Progress
 
 #### Program-Level View:
 
@@ -1859,7 +1850,7 @@ hours count toward that requirement's Airway section.
 - Time remaining
 - Next steps
 
-### 6. Verify & Approve
+### 7. Verify & Approve
 
 #### Verify Completions:
 
@@ -1909,10 +1900,12 @@ POST /api/v1/training/programs/programs/build
 Content-Type: application/json
 
 {
-  "name": "Probationary Firefighter Program",
-  "code": "PROBIE",
-  "version": 2,
-  "structure_type": "phases",
+  "program": {
+    "name": "Probationary Firefighter Program",
+    "code": "PROBIE",
+    "version": 2,
+    "structure_type": "phases"
+  },
   "phases": [
     { "phase_number": 1, "name": "Orientation", "requires_manual_advancement": false, "requirements": [], "milestones": [] }
   ]
@@ -2043,11 +2036,11 @@ Content-Type: application/json
 - id, organization_id, name, description
 - version, code
 - target_position, target_roles
-- structure_type (flexible, sequential, phases)
+- structure_type (flexible, phases; `sequential` on older programs only)
 - prerequisite_program_ids
 - allows_concurrent_enrollment
 - time_limit_days, warning_days_before
-- reminder_conditions (JSONB)
+- reminder_conditions (JSON)
 - is_template, active
 
 #### `program_phases`
@@ -2072,14 +2065,14 @@ Content-Type: application/json
 - **rolling_period_months** (for rolling due dates)
 - **period_start_month** (1-12, for calendar period)
 - **period_start_day** (1-31, for calendar period)
-- **category_ids** (JSONB array of category UUIDs)
+- **category_ids** (JSON array of category UUIDs)
 
 #### `training_courses`
 
 - id, organization_id, name, code
 - training_type, duration_hours, credit_hours
 - prerequisites, expiration_months
-- **category_ids** (JSONB array of category UUIDs)
+- **category_ids** (JSON array of category UUIDs)
 - **program_id** (pipeline this course's cohorts enrol members in; set when a
   cohort generates one)
 
@@ -2168,15 +2161,15 @@ regeneration possible.
 - enrolled_at, target_completion_date
 - current_phase_id
 - progress_percentage
-- status (active, completed, on_hold, withdrawn, failed)
+- status (active, completed, expired, on_hold, withdrawn, failed)
 - completed_at, deadline_warning_sent
 
 #### `requirement_progress`
 
 - id, enrollment_id, requirement_id
-- status (not_started, in_progress, completed, waived)
+- status (not_started, in_progress, completed, verified, waived)
 - progress_value, progress_percentage
-- progress_notes (JSONB)
+- progress_notes (JSON)
 - started_at, completed_at
 - verified_by, verified_at
 
@@ -2220,7 +2213,7 @@ regeneration possible.
 **Q: Member can't enroll in program**
 
 - Check prerequisite program completion
-- Verify concurrent enrollment settings
+- Check whether they are already enrolled in it
 - Ensure program is active
 
 **Q: Progress not updating**
@@ -2268,9 +2261,8 @@ regeneration possible.
 
 **Q: Can't delete a category**
 
-- Categories with assigned courses or requirements cannot be deleted
-- Remove category assignments first, or deactivate the category instead
-- Child categories must be removed or reassigned before deleting parent
+- Deleting deactivates the category rather than removing it
+- Courses, requirements and child categories that point at it keep their link
 
 ### Due Date Issues
 
@@ -2290,7 +2282,7 @@ regeneration possible.
 
 - For rolling requirements, the due date is calculated from last completion
 - If never completed, member is immediately non-compliant
-- Check if there's a grace period configured
+- Check whether the requirement gives existing members a catch-up deadline
 
 **Q: Calendar period requirement due date is in the past**
 
@@ -2373,8 +2365,11 @@ Auto-populated fields display an **(auto)** badge. Officers can edit values befo
 When a shift report is created (or a draft transitions to `approved`/`pending_review`), the system automatically updates requirement progress:
 
 - **SHIFTS** requirements: Incremented by 1
+- **SKILLS_EVALUATION** requirements: Incremented by the observed skills that match
 - **CALLS** requirements: If `required_call_types` specified on the requirement, only calls of those types count — matched by type via `app/utils/call_type_matching.py` (slug, label or folded legacy text), not by exact spelling _(2026-10-04)_. Otherwise all calls counted. Call type breakdown tracked in `progress_notes`
 - **HOURS** requirements: Incremented by hours on shift
+
+Re-approving or editing an approved report replaces what it credited before; it never adds the same shift twice.
 
 Progress percentages and enrollment completion are automatically recalculated. **Draft reports do not trigger progress updates** — progress is deferred until the draft is completed.
 
@@ -2679,7 +2674,7 @@ Shift completion reports (`POST /training/shift-reports`) auto-progress program 
 - **CALLS** requirements: If `required_call_types` specified on the requirement, only calls of those types count — matched by type (slug, label or folded legacy text) since 2026-10-04, case-insensitive string matching before that. Otherwise all calls counted. Call type breakdown tracked in `progress_notes` _(2026-03-28)_
 - **HOURS** requirements: Incremented by hours on shift
 
-**Shift Finalization Integration** _(2026-03-28)_: When a shift is finalized via `POST /scheduling/shifts/{id}/finalize`, the system auto-creates draft ShiftCompletionReports for all attendees with active program enrollments. Draft reports do NOT trigger pipeline progress — progress is deferred until the officer completes the draft (transitions to `approved` or `pending_review`). This prevents double-counting and ensures officer review before data impacts training pipeline.
+**Shift Finalization Integration** _(2026-03-28)_: When a shift is finalized via `POST /scheduling/shifts/{id}/finalize`, the system auto-creates draft ShiftCompletionReports for attendees with active program enrollments and for members in a training slot. When the department has reports filed by the Shift Officer, a shift with no officer assigned gets no drafts. Draft reports do NOT trigger pipeline progress — progress is deferred until the officer completes the draft (transitions to `approved` or `pending_review`). This prevents double-counting and ensures officer review before data impacts training pipeline.
 
 **Auto-Population** _(2026-03-28)_: The report form auto-populates hours, calls, and call types from shift records via `GET /training/shift-reports/shift-preview/{shift_id}/{trainee_id}`. The `data_sources` audit trail tracks which fields were auto-populated.
 
@@ -2720,8 +2715,6 @@ Multi-agency training sessions can count toward program requirements when:
 - The participating member is enrolled in a program with matching requirements
 - The hours, shifts, or calls from the joint session match the requirement type
 
-> **Edge Case:** Multi-agency training records are delivered to external LRS endpoints asynchronously via Celery. There may be a delay between training completion and the record appearing in the external system. Local program progress updates happen synchronously.
-
 ### Instructor Qualification Validation
 
 When creating a training session linked to a program:
@@ -2736,22 +2729,22 @@ When creating a training session linked to a program:
 
 ### Enrollment Edge Cases
 
-| Scenario                                                         | Behavior                                                                                                         |
-| ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| Member already enrolled in same program                          | Duplicate enrollment is prevented; system returns a clear error                                                  |
-| Member withdrawn from program, re-enrollment attempted           | Re-enrollment is allowed; a new enrollment record is created with fresh progress                                 |
-| Program deactivated while members are enrolled                   | Active enrollments remain; enrolled members can still complete requirements, but no new enrollments are accepted |
-| All requirements completed but phase requires manual advancement | Enrollment stays at current phase; officer must manually advance to next phase                                   |
-| Shift report filed for member not enrolled in any program        | Report is saved but no auto-progression occurs; report is available for manual review                            |
-| Concurrent enrollment in programs with overlapping requirements  | A single training record or shift report credits all matching requirements across all active enrollments         |
+| Scenario                                                         | Behavior                                                                                                 |
+| ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Member already enrolled in same program                          | Duplicate enrollment is prevented; system returns a clear error                                          |
+| Member withdrawn from program, re-enrollment attempted           | Re-enrollment is allowed; a new enrollment record is created with fresh progress                         |
+| Program deactivated while members are enrolled                   | Active and on-hold enrollments are withdrawn, with the record kept; no new enrollments are accepted      |
+| All requirements completed but phase requires manual advancement | Enrollment stays at current phase; officer must manually advance to next phase                           |
+| Shift report filed for member not enrolled in any program        | Report is saved but no auto-progression occurs; report is available for manual review                    |
+| Concurrent enrollment in programs with overlapping requirements  | A single training record or shift report credits all matching requirements across all active enrollments |
 
 ### Requirement Progress Edge Cases
 
 | Scenario                                              | Behavior                                                                                                                                          |
 | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Required hours set to 0                               | Member automatically shows 100% for that requirement (division by zero protection)                                                                |
+| Required hours set to 0                               | No percentage is worked out, and a linked department requirement with no target is never met; set the real target                                 |
 | Rolling period spans calendar year boundary           | The rolling window is calculated from today minus N months, crossing year boundaries correctly                                                    |
-| Biannual requirement with expired certification       | Status shows `expired` regardless of hours completed — certification must be renewed                                                              |
+| Biannual requirement with expired certification       | The lapsed certificate fails the requirement whatever hours are recorded — it must be renewed                                                     |
 | Requirement changed from annual to quarterly mid-year | Existing progress is recalculated against the new frequency; members may see progress reset                                                       |
 | Category-based requirement with deleted category      | Records already tagged with the category still count; new records cannot be tagged with the deleted category                                      |
 | Requirement marked completed/verified/waived          | Progress percentage is set to 100 directly, so non-numeric types (checklist, skills, certification, knowledge test) advance the enrollment rollup |
@@ -2762,7 +2755,7 @@ When creating a training session linked to a program:
 
 | Scenario                                                     | Behavior                                                                                              |
 | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
-| Overlapping waivers (e.g., maternity leave + medical waiver) | Months are deduplicated — a month waived by multiple waivers counts only once                         |
+| Overlapping waivers (e.g., maternity leave + medical waiver) | Merged by day, so no day counts twice                                                                 |
 | Targeted waiver (specific requirements only)                 | Only listed requirements are adjusted; other program requirements retain full targets                 |
 | Permanent waiver (no end date)                               | Uses far-future sentinel (9999-12-31); only months within the evaluation period are counted as waived |
 | Waiver end date changed retroactively                        | Compliance recalculates with the new dates; previously-compliant members may become non-compliant     |
@@ -2789,7 +2782,7 @@ The following features, previously listed as planned, are now available:
 - **Analytics Dashboard** — Competency matrix, compliance officer dashboard, effectiveness scoring
 - **Instructor Management** — Track qualifications, validate assignments, manage availability
 - **Multi-Agency Training** — Coordinate joint sessions across departments with shared records
-- **xAPI Integration** — Learning Record Store connectivity for standardized training activity tracking
+- **xAPI Integration** — Receives xAPI statements from outside learning systems and turns them into training records
 
 ### Recently Implemented (March 15, 2026)
 
@@ -2802,13 +2795,13 @@ The following features, previously listed as planned, are now available:
 
 #### Recurring Training Session Edge Cases
 
-| Scenario                               | Behavior                                                        |
-| -------------------------------------- | --------------------------------------------------------------- |
-| Deleting parent event                  | Does not cascade-delete the linked training session             |
-| Quarter-hour picker with imported data | Arbitrary minute values are rounded to the nearest quarter-hour |
-| Course auto-populate                   | Fills all fields but does not lock them — user can override     |
-| Quick duration buttons                 | Disabled until a start date is selected                         |
-| Recurrence past series end             | Events beyond the series end date are not created               |
+| Scenario                               | Behavior                                                                        |
+| -------------------------------------- | ------------------------------------------------------------------------------- |
+| Deleting parent event                  | Deletes its training session too; the training records already written are kept |
+| Quarter-hour picker with imported data | Arbitrary minute values are rounded to the nearest quarter-hour                 |
+| Course auto-populate                   | Fills all fields but does not lock them — user can override                     |
+| Quick duration buttons                 | Disabled until a start date is selected                                         |
+| Recurrence past series end             | Events beyond the series end date are not created                               |
 
 ### Recently Implemented (May 2026)
 
@@ -2822,7 +2815,7 @@ The following features, previously listed as planned, are now available:
   last 12 months.
 - **Officer per-member & bulk exports** — `POST /api/v1/training/reports/export`
   (`training.manage`) gained report types:
-  - `member_records` — bulk export of **all ACTIVE members'** records
+  - `member_records` — bulk export of **members'** completed records in the period
     (`MemberTrainingHistoryPage` per-member export + the
     `TrainingEnhancementsTab` "Member Records (All Members)" export both use it),
   - `hours_summary` (CSV) and `certification` (CSV).
@@ -2892,8 +2885,8 @@ record** (matched by `course_name` and `scheduled_date == event_date` OR
 - **Enrollment management** — `GET /programs/{program_id}/enrollments`
   (`training.view_all` OR `training.manage`) lists members **by name** with
   progress for the detail page's Enrollments tab; single-enroll uses a searchable
-  member picker; **bulk-enroll now blocks** members failing prerequisite /
-  concurrent-enrollment checks (previously bypassed).
+  member picker; **bulk-enroll now blocks** members failing the prerequisite
+  check (previously bypassed).
 - **Progress management** — `PATCH /progress/{progress_id}` sets status, logs
   numeric `progress_value`, records `test_score`, and applies verification. Any
   completed/verified/waived requirement counts as 100%, so **non-numeric types
@@ -2903,7 +2896,8 @@ record** (matched by `course_name` and `scheduled_date == event_date` OR
   `completed / len(required_courses) × 100`, auto-completing at 100%.
 - **Knowledge-test scoring (lightweight)** — officer-entered `test_score` (0-100)
   with pass/fail from `passing_score` (default 70), attempt history in
-  `progress_notes`, and `max_attempts` enforcement. Not a full test engine.
+  `progress_notes`, and `max_attempts` enforcement. Online tests were added
+  later (2026-10, expanded 2026-12) and record through the same path.
 - **Phase advancement** — auto-advance through consecutive complete phases,
   stopping at `requires_manual_advancement`; manual
   `POST /enrollments/{enrollment_id}/advance-phase?force=<bool>`; the
@@ -2922,9 +2916,6 @@ record** (matched by `course_name` and `scheduled_date == event_date` OR
 
 ### Remaining Planned Features
 
-- **Knowledge-Test Engine**: A full test-taking experience (question bank,
-  delivery, and auto-grading). Current knowledge-test support is officer-entered
-  scores only.
 - **Skill Videos**: Embed training videos for skill requirements
 - **Digital Signatures**: Sign off on checklist items digitally
 - **Offline Test Administration**: Full offline support for skills testing via PWA IndexedDB
@@ -2935,13 +2926,9 @@ record** (matched by `course_name` and `scheduled_date == event_date` OR
 
 For questions or issues with the Training Programs module:
 
-- Submit an issue on GitHub: https://github.com/anthropics/the-logbook/issues
+- Submit an issue on GitHub: https://github.com/thegspiro/the-logbook/issues
 - Check the FAQ in the main README
 - Contact your department administrator
-
----
-
-_Last Updated: July 14, 2026_
 
 ## August 12–14, 2026 session and requirement connections
 

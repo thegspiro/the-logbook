@@ -17,11 +17,16 @@ export const num = (v: string): number => {
   return Number.isNaN(n) || n < 0 ? 0 : n;
 };
 
-/** Hours between two datetime-local strings, or 0 when either is unusable. */
-export const hoursBetween = (inLocal: string, outLocal: string): number => {
+/**
+ * Hours between two datetime-local strings, or 0 when either is unusable.
+ *
+ * Read in the department's timezone, as the save reads them: on the night the
+ * clocks change, 19:00 to 07:00 is eleven or thirteen hours, not twelve.
+ */
+export const hoursBetween = (inLocal: string, outLocal: string, tz: string): number => {
   if (!inLocal || !outLocal) return 0;
-  const a = new Date(inLocal).getTime();
-  const b = new Date(outLocal).getTime();
+  const a = new Date(localToUTC(inLocal, tz)).getTime();
+  const b = new Date(localToUTC(outLocal, tz)).getTime();
   if (Number.isNaN(a) || Number.isNaN(b) || b <= a) return 0;
   return Math.round(((b - a) / 3_600_000) * 10) / 10;
 };
@@ -51,16 +56,23 @@ export const deriveCallTotal = (counts: Record<string, string>): number | null =
 export const MAX_ATTENDANCE_HOURS = 48;
 
 /**
+ * The least the Hours box records: the quarter hour its step and its message
+ * both state. A shorter stretch is still recorded by setting the two times.
+ */
+export const MIN_ATTENDANCE_HOURS = 0.25;
+
+/**
  * Parse a typed hours figure, or null when it cannot be recorded.
  *
  * Zero is refused along with blanks and rubbish: an attendance row with no
  * time on it is how "not entered" is stored, and a zero-length span is
- * rejected server-side as leaving before arriving.
+ * rejected server-side as leaving before arriving. So is anything under
+ * `MIN_ATTENDANCE_HOURS`.
  */
 export const parseHoursEntry = (v: string): number | null => {
   if (v.trim() === '') return null;
   const n = Number(v);
-  if (!Number.isFinite(n) || n <= 0 || n > MAX_ATTENDANCE_HOURS) return null;
+  if (!Number.isFinite(n) || n < MIN_ATTENDANCE_HOURS || n > MAX_ATTENDANCE_HOURS) return null;
   return n;
 };
 

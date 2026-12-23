@@ -24,6 +24,10 @@ def _schedule(**overrides):
     return report.ReportSchedule(**values)
 
 
+def _stored(weekly_report):
+    return _org({"security": {"weekly_report": weekly_report}})
+
+
 def _org(settings=None, timezone_name="America/New_York"):
     return SimpleNamespace(settings=settings, timezone=timezone_name, name="Test FD")
 
@@ -41,6 +45,7 @@ class TestReadSchedule:
             {"weekday": 9, "hour": 99, "enabled": "yes"},
             {"weekday": True, "hour": -1},
             {"last_sent_at": "not a date"},
+            {"changed_at": "not a date"},
             [],
         ],
     )
@@ -77,12 +82,19 @@ class TestReadSchedule:
                 },
             }
         )
-        report.write_schedule(org, enabled=False, weekday=2, hour=9)
+        report.write_schedule(
+            org,
+            enabled=False,
+            weekday=2,
+            hour=9,
+            now=datetime(2026, 10, 14, 15, 0, tzinfo=timezone.utc),
+        )
         assert org.settings["other"] == 1
         assert org.settings["security"]["mfa_required"] is True
         stored = org.settings["security"]["weekly_report"]
         assert stored == {
             "last_sent_at": "2026-10-12T11:00:00+00:00",
+            "changed_at": "2026-10-14T15:00:00+00:00",
             "enabled": False,
             "weekday": 2,
             "hour": 9,
@@ -117,6 +129,54 @@ class TestIsDue:
     def test_a_missed_slot_is_caught_up_whenever_the_task_next_runs(self):
         last_week = self._at(5, 7, 5).astimezone(timezone.utc)
         assert report.is_due(_schedule(last_sent_at=last_week), self._at(14, 12))
+
+    def test_turning_it_back_on_waits_for_the_next_slot(self):
+        # SEC2-14: paused for weeks, switched on on a Wednesday afternoon.
+        org = _stored(
+            {
+                "enabled": False,
+                "weekday": 0,
+                "hour": 7,
+                "last_sent_at": self._at(1, 7).isoformat(),
+            }
+        )
+        report.write_schedule(
+            org, enabled=True, weekday=0, hour=7, now=self._at(14, 15)
+        )
+        schedule = report.read_schedule(org)
+        assert not report.is_due(schedule, self._at(14, 16))
+        assert not report.is_due(schedule, self._at(19, 6))
+        assert report.is_due(schedule, self._at(19, 7))
+
+    def test_moving_it_earlier_in_the_week_waits_for_the_next_slot(self):
+        org = _stored(
+            {
+                "enabled": True,
+                "weekday": 4,
+                "hour": 7,
+                "last_sent_at": self._at(9, 7).isoformat(),
+            }
+        )
+        report.write_schedule(
+            org, enabled=True, weekday=0, hour=7, now=self._at(14, 15)
+        )
+        schedule = report.read_schedule(org)
+        assert not report.is_due(schedule, self._at(14, 16))
+        assert report.is_due(schedule, self._at(19, 7))
+
+    def test_saving_the_same_schedule_does_not_cancel_a_report_that_is_due(self):
+        org = _stored(
+            {
+                "enabled": True,
+                "weekday": 0,
+                "hour": 7,
+                "last_sent_at": self._at(5, 7).isoformat(),
+            }
+        )
+        report.write_schedule(
+            org, enabled=True, weekday=0, hour=7, now=self._at(12, 7, 30)
+        )
+        assert report.is_due(report.read_schedule(org), self._at(12, 8))
 
     def test_the_hour_is_the_departments_not_utc(self):
         # 07:00 Eastern is 11:00 UTC in October (EDT).
@@ -166,6 +226,12 @@ class TestBody:
         assert "incident response policy" in body
         assert data.needs_attention
         assert report.build_subject(data, _org()).startswith("Action needed")
+
+    def test_the_labels_name_no_length_the_period_may_not_have(self):
+        body = report.build_body(self._data(alerts_total=2, errors_total=3), NEW_YORK)
+        assert "Raised in this period" in body
+        assert "Recorded in this period" in body
+        assert "this week" not in body
 
     def test_unconfigured_off_host_shipping_is_flagged(self):
         body = report.build_body(self._data(audit_shipping_configured=False), NEW_YORK)
@@ -565,6 +631,62 @@ class TestSend:
                 == 0
             )
         assert report.read_schedule(org).last_sent_at is None
+
+    async def test_the_days_of_a_missed_report_are_in_the_next_one(
+        self, db_session, org, send_email, clean_chain
+    ):
+        """Mail was down for one Monday. The report after it starts where the
+        last one that arrived ended, so no day is left out of every report."""
+        await _member(db_session, org, slug="it_manager", permissions=["*"])
+        moment = await self._due_now(org)
+        with patch.object(
+            report, "_is_single_organization", AsyncMock(return_value=False)
+        ):
+            await report.send_weekly_security_report(db_session, org, now=moment)
+            last_sent = report.read_schedule(org).last_sent_at
+            with patch.object(
+                report,
+                "gather_report_data",
+                AsyncMock(wraps=report.gather_report_data),
+            ) as gather:
+                await report.send_weekly_security_report(
+                    db_session, org, now=moment + timedelta(days=14)
+                )
+
+        assert gather.await_args.args[2] == last_sent
+        assert "this week" not in send_email.await_args.kwargs["html_body"]
+
+    async def test_a_retried_recipient_gets_the_same_longer_period(
+        self, db_session, org, send_email, clean_chain
+    ):
+        good, bad, _bad_id = await self._two_recipients(db_session, org)
+        state = self._reaching_everyone_but(send_email, bad)
+        state["healthy"] = True
+        moment = await self._due_now(org)
+        later = moment + timedelta(days=14)
+        with (
+            patch.object(
+                report, "_is_single_organization", AsyncMock(return_value=False)
+            ),
+            patch.object(
+                report,
+                "gather_report_data",
+                AsyncMock(wraps=report.gather_report_data),
+            ) as gather,
+        ):
+            await report.send_weekly_security_report(db_session, org, now=moment)
+            state["healthy"] = False
+            await report.send_weekly_security_report(db_session, org, now=later)
+            state["healthy"] = True
+            await report.send_weekly_security_report(
+                db_session, org, now=later + timedelta(hours=1)
+            )
+
+        starts = [call.args[2] for call in gather.await_args_list]
+        assert len(starts) == 3
+        assert starts[2] == starts[1]
+        stored = org.settings["security"]["weekly_report"]
+        assert "retry_period_start" not in stored
 
     async def test_a_run_that_reached_nobody_still_commits_its_failure_history(
         self, db_session, org, send_email, clean_chain

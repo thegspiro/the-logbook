@@ -12,6 +12,7 @@
 import React, { useState } from 'react';
 import { ShieldAlert } from 'lucide-react';
 import { useAuthStore } from '../stores/authStore';
+import { loadPage } from '../utils/browserNavigation';
 
 export const SignOutUnconfirmedNotice: React.FC = () => {
   const signOutUnconfirmed = useAuthStore((s) => s.signOutUnconfirmed);
@@ -24,6 +25,8 @@ export const SignOutUnconfirmedNotice: React.FC = () => {
     setRetrying(true);
     try {
       await retrySignOut();
+      // The page load every confirmed sign-out ends with, put off until now.
+      if (!useAuthStore.getState().signOutUnconfirmed) loadPage('/login');
     } finally {
       setRetrying(false);
     }

@@ -568,8 +568,9 @@ class S3Platform(RemotePlatform):
     container_noun = "bucket"
     scheme = SCHEME
     test_failure_hint = (
-        "Check the bucket name, region, endpoint and that the keys may put, "
-        "get and delete objects in it."
+        "Check the bucket name, region and endpoint, and that the keys have "
+        "s3:PutObject, s3:GetObject and s3:DeleteObject on its objects and "
+        "s3:ListBucket on the bucket itself."
     )
     incomplete_hint = (
         "Save the bucket name, access key ID and secret access key first. "

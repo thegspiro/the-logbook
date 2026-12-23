@@ -179,6 +179,26 @@ given up and retaken round after round from emailing the same address each
 time, and an occasional extra email does not defeat that. Closing the race
 would mean locking on the member across sheets during every promotion.
 
+## Medical Screening — Due Dates and Waiting on the Doctor (Owner Decisions, 2026-12-22)
+
+- **A visit before the due date keeps the member compliant until the doctor
+  responds.** A visit after it does not, and a member never cleared is not
+  cleared until the doctor says so. There is no limit on the wait; whoever
+  manages screenings is reminded at 30 days.
+- **Each requirement chooses how it falls due:** counted from the last visit, on
+  one date or month for everyone, or by the last day of the birth month. A visit
+  up to 6 months early completes the year.
+- **The first annual is due within 13 months of the entry screening** unless the
+  Chief allows more.
+- **A physical a member marks done themselves waits on the doctor too**, rather
+  than completing the year. This replaces the 2026-12-07 answer that it counts
+  at once.
+- **A missing birthday has no fallback date.** It is listed for the coordinator
+  to add, and the member's current clearance stands until then.
+
+Two readings made while building, which the owner may change: a visit inside the
+grace period counts as on time, and the reminder repeats every 30 days.
+
 ## Medical Screening — Duty Clearance, Standards and What Members See (Owner Decisions, 2026-12-14)
 
 The first of three changes connecting medical screening to scheduling. The
@@ -211,8 +231,11 @@ What it leaves open:
 - **Under "Determination only" a member cannot book or mark their own
   physicals**, because they are not shown the requirements those actions
   address. The medical officer does it for them.
-- **The email to the medical officer when a scheduled member's clearance
-  lapses before their shift has not shipped.** The scheduling seat check, the
+- ~~**The email to the medical officer when a scheduled member's clearance
+  lapses before their shift has not shipped.**~~ **Resolved:** the daily
+  clearance digest (`medical_clearance_digest_service.py`) emails everyone who
+  holds `medical_screening.view` the members seated over the next 14 days who
+  will not be cleared on the day of their shift. The scheduling seat check, the
   officer override and the badges shipped in #5246 (see the next entry).
 
 ## Scheduling — Seats That Need Medical Clearance (Owner Decisions, 2026-12-14)
@@ -384,9 +407,23 @@ What it leaves open:
   Drive conversion itself (text cells stay text, number and date cells stay
   typed) has not been confirmed on a real Shared Drive; an administrator
   setting it up should export a roster once and check it.
-- **The settings screenshot** in `docs/training/16-integrations.md`
-  (`16-30-google-workspace-settings.png`) predates the reports folder field
-  and should be recaptured.
+
+## Send Log — A Member's Email Is Matched by an Unverified Address (Owner Decision, 2026-12-22)
+
+A member's Send Log lists the emails sent to them. Each email is matched to
+members by address when it is sent (`message_history.recipient_user_ids`), and
+nothing verifies an address a member enters in their own profile.
+
+- **What can happen.** A member who enters an outsider's address, such as a
+  donor's or an event requester's, sees the subject lines of emails sent to that
+  address from then on. They see no body, no other recipient and nothing sent
+  earlier. Their own email goes to that address meanwhile, and the change is in
+  the audit log.
+- **What is protected.** An address on an application is not matched unless the
+  newest application at it became that member's own account.
+- **The decision.** The owner chose to ship this rather than wait for a step
+  where members confirm a new address. If one is built, match only confirmed
+  addresses in `EmailService._members_by_fingerprint`.
 
 ## Email Recipients Tab — Owner Decisions and What It Cannot Show (2026-12-11)
 
@@ -438,11 +475,18 @@ What the report does and does not count, settled in review on 2026-12-11:
   category, and any category added later still shows its count, recipients
   and positions, with the note "Subject lines are not shown for this
   notification…". `tests/test_recipient_subject_categories.py` fails on a
-  category the code writes that nobody has decided on. **Held back for now,
-  and the owner's to release:** subjects that are an event's title
+  category the code writes that nobody has decided on. **Shown by owner
+  decision (2026-12-22):** subjects that are an event's title
   (`event_reminder`, `event_validation`, `series_end_reminder` and the like)
-  and a department message's title. They are hidden because a title is typed
-  by a person, not because one was found to be restricted.
+  and a department message's title, though a person types them. Between
+  2026-12-18 and that decision they were hidden. **A restricted event's
+  title is not listed**, nor is the title of a department message addressed
+  to chosen roles, statuses or members: each notification is checked against
+  its event or message, and one whose record is restricted, targeted,
+  deleted or not named on the row is counted in a note ("3 subject lines are
+  not shown…") in place of its title. Recipients are still listed. An event
+  restricted after its reminder went out is withheld too, because the check
+  reads the event as it is now.
 - **Opening the report is audited** (`recipient_report_viewed`).
 - **A partly refused bulk send counts only the addresses sent** (fixed
   2026-12-12). The history writer records it as two rows, a sent one naming
@@ -547,7 +591,8 @@ Left open:
   on a worker thread, and the stripped file is what is checked, scanned
   again, hashed, sized and written, so the ledger and the record describe
   the file kept; any other allowed file (PDF, Word, Excel, PowerPoint, text,
-  CSV, a calendar file, ZIP, BMP, SVG) is stored byte for byte.
+  CSV, a calendar file, ZIP, BMP) is stored byte for byte. A
+  JPEG, PNG, WebP or GIF embedded in an SVG is stripped too (see below).
 
   | Upload                                                                     | Where it is stored                                           |
   | -------------------------------------------------------------------------- | ------------------------------------------------------------ |
@@ -561,6 +606,7 @@ Left open:
   | Apparatus photos and documents                                             | `apparatus.py`, through `module_documents.store_as_document` |
   | Facility photos and documents                                              | `facilities.py` `_store_facility_file`, the same             |
   | Finance receipts (purchase, check and expense requests)                    | `finance.py` `_store_receipt`, the same                      |
+  | Files and signatures sent with a form                                      | `form_files.py` `store`, the same                            |
 
   **New behaviour on these paths: a JPEG or PNG whose structure cannot be
   read is refused** with the waiver path's 400 ("We couldn't read this photo.
@@ -636,22 +682,22 @@ Left open:
   template attachments only) is stored as filed; its format has no place for
   EXIF or GPS.
 
-- **An SVG email template attachment is stored as filed, and can carry a
-  photo with its location.** SVG is markup, and it may embed a JPEG or PNG
+- **An SVG email template attachment could carry a photo with its
+  location.** SVG is markup, and it may embed a JPEG or PNG
   as a `data:` URI, EXIF and GPS included. Only someone with
   `settings.manage` or `organization.update_settings` can upload one, and
   only to an email template. The 2026-12-09 decision named WebP and GIF;
   nothing parses SVG. ✅ **Owner decision 2026-12-15: SVG stays accepted on
   email templates, and a JPEG or PNG embedded in one as a `data:` URI is
-  stripped of its metadata as an uploaded photo is.** Recorded, not yet built.
+  stripped of its metadata as an uploaded photo is.** Built 2026-12-22 (#5570).
 
-- **An equipment-check signature is stored as the client sent it.**
+- **An equipment-check signature was stored as the client sent it.**
   `signature_data` on a check submission is the PNG data URI the form's
   signature pad draws, kept verbatim. The pad writes no metadata, but a direct
   API call could send a PNG carrying text or EXIF chunks of its own. It is a
   signature rather than a photo upload, so it was left out of the 2026-12-02
   change. ✅ **Owner decision 2026-12-15: the signature PNG goes through the
-  same metadata stripper as photos.** Recorded, not yet built.
+  same metadata stripper as photos.** Built 2026-12-22 (#5570).
 - ~~**HEIC: no gap on these paths today.**~~ ✅ **Owner decision 2026-12-09:
   every path above takes HEIC and converts it, as waiver photos are.** A
   HEIC or HEIF photo (by detected type) has its original malware-scanned,
@@ -824,7 +870,7 @@ An installation can now publish a website for its department's community
   way to the next; past 50 it reads "Showing the newest 50 of N posts". An
   older post stays on the website, but nobody can edit, unpublish or delete it
   without the API. **The decision:** add paging to the screen, or accept it
-  for a department that will rarely pass 50 posts. ✅ **Owner decision 2026-12-16: add a Load more control to the screen.** Recorded, not yet built.
+  for a department that will rarely pass 50 posts. ✅ **Owner decision 2026-12-16: add a Load more control to the screen.** Built 2026-12-22 (#5582).
 
 ### What would reopen this
 
@@ -1078,26 +1124,25 @@ What it depends on and leaves open:
 
 ## Dashboard Staffing Tiles — The Schedule Does Not Open Filtered (Found While Filming, 2026-12-18)
 
-The seven **Scheduling Operations** tiles on the dashboard
+The **Scheduling Operations** tiles on the dashboard
 (`components/dashboard/SchedulingWidgets.tsx`) are each counted from the
 tile's own saved filters: a horizon of 7 to 90 days, and optionally one
-station and one platoon. A click opens `/scheduling` with those filters in the
-query string (`horizon_days`, `station_id`, `platoon`, and
-`special_operations=true` on the Special Operations tile), and each tile's
+platoon. A click opens `/scheduling` with those filters in the
+query string (`horizon_days`, `platoon`), and each tile's
 accessible name ends "View filtered schedule."
 
-Nothing on the scheduling page reads those four parameters. It honours `tab`
+Nothing on the scheduling page reads those two parameters. It honours `tab`
 and `date` only, so a tile opens the right tab at today's date and shows
-**every** shift there: all stations, all platoons, special operations or not,
+**every** shift there: all platoons,
 and the page's own week or month rather than the tile's window. A captain whose
-tile counts 3 open slots at Station 2 lands on a list of every open slot in the
+tile counts 3 open slots for Platoon A lands on a list of every open slot in the
 department. Chapter 6 of the Fire Chief guide (THE STAFFING TILES ON YOUR
 DASHBOARD) says the schedule "opens already filtered to what that number
 counted", so that beat has not been filmed.
 
 Closing it is a feature rather than a fix. The Schedule, Open Shifts, Requests
 and Shift Reports tabs load their data four different ways, and none of them
-offers a station, platoon or special-operations filter today. A screen would
+offers a platoon filter today. A screen would
 need to apply the filter and also show it, with a way to clear it, or a member
 would be looking at a partial schedule with nothing to say so.
 
@@ -1109,7 +1154,32 @@ would be looking at a partial schedule with nothing to say so.
 - **Or narrow the promise.** The tile opens the relevant tab at today's date,
   its accessible name drops "filtered", and the script says so.
 
-✅ **Owner decision 2026-12-22: build the filters: each destination tab honours the tile's parameters and shows a "Filtered to …" chip with Clear.** Recorded, not yet built.
+✅ **Owner decision 2026-12-22: build the filters: each destination tab honours the tile's parameters and shows a "Filtered to …" chip with Clear.** Built 2026-12-22 (#5562): the lists are filtered by `app/services/shift_scope.py`, which also gives the tiles their window. The filters are the platoon and the days: on 2026-12-23 the owner chose to remove the Special Operations tile and the **Station** filter, because no screen records either on a shift.
+
+## Found by the December 21 – 22 Documentation Pass (2026-12-22)
+
+Found while checking the docs against the code for #5485 to #5546. None was
+fixed in this pass, except two video captures. The guides describe each as it
+is. Each was read from the code, not run.
+
+**Needs a fix or a decision:**
+
+- ✅ **Resolved 2026-12-22 (#5537). Event templates did not carry a restriction
+  or attendance mode** (#5524). They now do. A template made before then stays
+  open to everyone until it is edited.
+- **The restricted-event hint is ahead of the calendar** (#5524).
+  `AudienceSection.tsx` says members outside the audience "see only that the
+  room is busy", but no calendar or room schedule shows a busy block; they learn
+  of it only as "Private meeting" when their own booking clashes. The pull
+  request plans the blocks as a later change. **Fix needed:** build them, or
+  reword the hint. An event manager gets no marker on the calendar either.
+- ✅ **Resolved 2026-12-22 (#5537). A series' audience edit gave no warning**
+  (#5524). The series choice on a restricted event now says that a list you
+  change replaces that list on every later date.
+
+✅ **Owner decision 2026-12-23:** the Special Operations tile and the Station filter on these tiles were removed. No screen records either on a shift, so the tile always read 0.
+
+✅ **Owner decision 2026-12-23:** the Special Operations tile and the Station filter on these tiles were removed. No screen records either on a shift, so the tile always read 0.
 
 ## Found by the December 20 – 21 Documentation Pass (2026-12-21)
 
@@ -1119,14 +1189,14 @@ guides describe each as it is. Each was read from the code, not run.
 
 **Needs a fix or a decision:**
 
-- **Restricted events have no screen** (#5478). The backend hides a
-  restricted event from everyone outside its audience, but Create Event and
-  Edit Event have no control for the restriction, the audience, the attendance
-  mode or the virtual meeting link, and the calendar shows no marker although
-  `EventListItem.is_restricted` is sent for one. Until a screen exists they
-  are set through the API. **Decision needed:** build the controls, or hold
-  the feature back from the guides' audience.
-  ✅ **Owner decision 2026-12-22: build the controls: Create and Edit Event get the restriction, audience, attendance mode and meeting link, and the calendar marks a restricted event.** Recorded, not yet built.
+- ✅ **Resolved 2026-12-22 (#5524). Restricted events had no screen**
+  (#5478). Create Event, Edit Event and the training-event form now set the
+  restriction, the audience, the attendance mode and the meeting link. What is
+  left is listed under "Found by the December 21 – 22 Documentation Pass".
+  ✅ **Owner decision 2026-12-22: build the controls: Create and Edit Event get
+  the restriction, audience, attendance mode and meeting link, and the calendar
+  marks a restricted event.** Built: the form controls in #5524, the
+  calendar's lock and **Restricted** badge in #5562 (2026-12-22).
 - **Restricted meetings still count toward voting attendance** (#5478). The
   PR's notes record the owner's wish to leave them out, but
   `membership_tier_service._load_attendance` still counts them. **Fix needed.**
@@ -1144,7 +1214,7 @@ guides describe each as it is. Each was read from the code, not run.
   so they commit in the old zone with no warning. The guides tell the user to
   upload the file again. **Decision needed:** block or warn on such batches
   as standalone drafts are.
-  ✅ **Owner decision 2026-12-22: block such batches as standalone drafts are.** Recorded, not yet built.
+  ✅ **Owner decision 2026-12-22: block such batches as standalone drafts are.** Built 2026-12-22 (#5562); the batch's review page offers the re-read.
 - **The compliance settings route admits `settings.manage` alone**
   (`frontend/src/modules/training/routes.tsx`), but `GET /compliance/config`
   needs `training.manage` or `compliance.manage`
@@ -1157,7 +1227,7 @@ guides describe each as it is. Each was read from the code, not run.
   still says "Nothing is charged from them yet", though every held visit is now
   priced. **Decision needed:** whether a finance list of charges is planned;
   otherwise correct both strings.
-  ✅ **Owner decision 2026-12-22: no finance list of charges is planned; correct both strings.** Recorded, not yet built.
+  ✅ **Owner decision 2026-12-22: no finance list of charges is planned; correct both strings.** Built 2026-12-22 (#5562).
 - **The cover picker hides itself once a line's checks are used up** (#5494).
   After ten shortfall checks on a line in a day, `GrantCoverPicker.tsx` hides
   the cover box, so that member can only save without a cover for 24 hours.
@@ -1188,7 +1258,7 @@ only. The guides describe each as it is.
   to pay or cancel first. **Decision needed:** should an approved request with
   a hold or an unpaid stage block the lock, or be listed as a non-blocking
   open item the way cash advances are?
-  ✅ **Owner decision 2026-12-22: an approved request with a hold or an unpaid stage blocks the lock.** Recorded, not yet built.
+  ✅ **Owner decision 2026-12-22: an approved request with a hold or an unpaid stage blocks the lock.** Built 2026-12-22 (#5562). A request paid in full and waiting only for its completion claim does not block: it holds nothing, and the claim can be verified after the lock.
 - **No screen calls the event attendance roster** (#5474). The PR announced
   an officer roster screen, but nothing in the frontend calls
   `GET /compliance/event-requirements` or `GET /compliance/event-requirements/{id}/roster`
@@ -1196,7 +1266,7 @@ only. The guides describe each as it is.
   figures through the **Event Attendance Requirements** report (#5475) and
   each member's profile card. **Decision needed:** build the roster screen,
   or accept the report in its place and retire the two endpoints.
-  ✅ **Owner decision 2026-12-22: accept the report in its place and retire the two endpoints.** Recorded, not yet built.
+  ✅ **Owner decision 2026-12-22: accept the report in its place and retire the two endpoints.** Built 2026-12-22 (#5562).
 - **Engineers see every colleague's event attendance** (#5477). The card is
   shown to holders of View or Manage compliance records, and the default
   `engineer` rank holds `compliance.view`
@@ -1231,7 +1301,7 @@ each as it is.
   "Budget line “X” would be $250.00 over its $5,000.00 budget." Found by
   reading the code, not run. **Decision needed:** gate the field on
   `finance.view`, `finance.approve` or `finance.manage`, or accept it.
-  ✅ **Owner decision 2026-12-22: gate `grant_warnings` on `finance.view`, `finance.approve` or `finance.manage`; a requester sees grant line names only.** Recorded, not yet built.
+  ✅ **Owner decision 2026-12-22: gate `grant_warnings` on `finance.view`, `finance.approve` or `finance.manage`; a requester sees grant line names only.** Built (1b2bdde9). A viewer with `fundraising.view` also sees the figures.
 - **The NFC tag lookups still show other members' holders** (#5414).
   #5414 redacts `assigned_to_user_id` in `GET /inventory/lookup` for a
   member who is not staff. `POST /inventory/nfc/resolve` and
@@ -1296,7 +1366,7 @@ an owner decision, not a correction to wording.
   own default already flushes every commit, so only point-in-time recovery is
   lost. **Decision needed:** whether the ARM override should carry the same
   flags.
-  ✅ **Owner decision 2026-12-22: carry the same flags: `docker-compose.arm.yml` keeps binary logs for `MYSQL_BINLOG_EXPIRE_SECONDS` and flushes every commit.** Recorded, not yet built.
+  ✅ **Owner decision 2026-12-22: carry the same flags: `docker-compose.arm.yml` keeps binary logs for `MYSQL_BINLOG_EXPIRE_SECONDS` and flushes every commit.** Built in #5573.
 - **The Unraid templates still trade durability for speed** (#4990).
   `unraid/docker-compose-unraid.yml` and
   `unraid/docker-compose-build-from-source.yml` still pass `--skip-log-bin`
@@ -1305,7 +1375,7 @@ an owner decision, not a correction to wording.
   documented production path. `docs/BACKUP.md` and wiki `Backup-Recovery` say
   so. **Decision needed:** whether to change the templates, given the binary
   logs' disk use on a typical Unraid array.
-  ✅ **Owner decision 2026-12-22: durable by default: the Unraid templates flush every commit and keep binary logs for the expiry setting; the install guide notes the disk use.** Recorded, not yet built.
+  ✅ **Owner decision 2026-12-22: durable by default: the Unraid templates flush every commit and keep binary logs for the expiry setting; the install guide notes the disk use.** Built in #5573.
 
 ## Found by the December 4 – 5 Documentation Pass (2026-12-05)
 
@@ -1326,7 +1396,7 @@ correction to wording. The guides describe what the server does.
   allowed answers include Maybe. **Decision needed:** whether Maybe should
   withdraw the request (change the server) or leave it (narrow the warning to
   Going and the waitlist). Guides 02 and 04 follow the server.
-  ✅ **Owner decision 2026-12-22: Maybe leaves the request pending; the warning is narrowed to Going and the waitlist.** Recorded, not yet built.
+  ✅ **Owner decision 2026-12-22: Maybe leaves the request pending; the warning is narrowed to Going and the waitlist.** Built 2026-12-22 (#5586).
 - **Scheduled reminder delivery is not atomic with its database stamp.**
   Event reminders, post-shift validation, and end-of-shift summaries commit
   their delivery stamps per event or shift, so a later item cannot roll back
@@ -1340,7 +1410,7 @@ correction to wording. The guides describe what the server does.
   loses the email can only be sent a new one by rescheduling the screening,
   or given the directions by hand. Guide 13 says so. **Decision needed:**
   whether coordinators need a resend action on the screening record.
-  ✅ **Owner decision 2026-12-22: add a Resend action on the screening record, which emails the scheduled notice and link again without changing the date.** Recorded, not yet built.
+  ✅ **Owner decision 2026-12-22: add a Resend action on the screening record, which emails the scheduled notice and link again without changing the date.** Built 2026-12-22 (#5592).
 
 ## Found by the December 3 – 4 Documentation Pass (2026-12-04)
 
@@ -1361,7 +1431,7 @@ item below is a process gap.
   for `axe-core` `4.14.1` (or `>4.14.0` until upstream fixes it), or adapt the
   sweep to 4.14.1's undecidable results. ✅ **Owner decision 2026-12-15:
   add a Dependabot `ignore` for `axe-core` versions above 4.14.0, lifted once
-  upstream fixes it.** Recorded, not yet built.
+  upstream fixes it.** Built 2026-12-22 (#5582).
 
 ## Found by the December 2 – 3 Documentation Pass (2026-12-03)
 
@@ -1439,7 +1509,7 @@ stands.
   nothing. Guide 13 describes the behaviour as it is: change the date, or the
   status and back. **Decision:** make a re-save retry while no notice row
   exists for the date, or correct the docstring.
-  ✅ **Owner decision 2026-12-22: a plain re-save retries while no notice row exists for the date, as the docstring says.** Recorded, not yet built.
+  ✅ **Owner decision 2026-12-22: a plain re-save retries while no notice row exists for the date, as the docstring says.** Built 2026-12-22 (#5592).
 - **The screening email's date is zero-padded** (#4863). It uses `%B %d, %Y`,
   which prints "January 05, 2027". Cosmetic.
 - **An IP exception's owner-decision id points at the wrong entry.**
@@ -1494,7 +1564,7 @@ are open, and the guides describe the behaviour as it stands.
   checked. **Owner decision needed:** cancel only on the newly covered days,
   spare assignments the member made themselves, or keep the current rule and
   tell the member.
-  ✅ **Owner decision 2026-12-16: cancel only on the days an edit or extension newly adds to the leave, and tell the member; seats already held, self-signups included, stay.** Recorded, not yet built.
+  ✅ **Owner decision 2026-12-16: cancel only on the days an edit or extension newly adds to the leave, and tell the member; seats already held, self-signups included, stay.** _(Built 2026-12-22.)_
 - **Two rules for "on leave" on a training session** (CLAUDE.md pitfall
   #29). The **On leave** badge (`event_leave`) counts a training waiver that
   names _any_ requirement the session counts toward. The waiver card's
@@ -1502,7 +1572,7 @@ are open, and the guides describe the behaviour as it stands.
   _all_ of them. A member can see **On leave** while the card still offers
   **Request to be excused** without the warning. **Decision:** which rule is
   right. The other should then call it.
-  ✅ **Owner decision 2026-12-16: **On leave** only when the waiver covers every requirement the session counts toward; `event_leave` calls the waiver card's rule.** Recorded, not yet built.
+  ✅ **Owner decision 2026-12-16: **On leave** only when the waiver covers every requirement the session counts toward; `event_leave` calls the waiver card's rule.** _(Built 2026-12-22.)_ Only requirements that grade the member count, as on the card. Missed mandatory events keeps its own rule (owner decision 2026-11-08): a waiver naming any one of the session's requirements takes it off that list.
 - **The event page shows On leave on a cancelled or ended event.** The
   dashboard and the events list do not. It is cosmetic, but the screens
   disagree.
@@ -1605,7 +1675,7 @@ as it stands. The Website News limit is under the Public Website section above.
   voided. Guide 09 tells the officer to tell the member. **The decision:**
   whether the candidate should be told by the application. ✅ **Owner decision
   2026-12-15: the candidate's screen shows Voided, and they get an in-app
-  notice.** Recorded, not yet built.
+  notice.** Built 2026-12-22 (#5592).
 
 ## Found by the November 26 – 28 Documentation Pass (2026-11-29)
 
@@ -1696,33 +1766,33 @@ the guide must be revisited when it is made.
 
 - **Tier "Exempt from training requirements"** (TR2-6). Guides 01 and 02 said
   members at the tier are not graded. Only the member's own training report
-  honours it.
+  honours it. _(2026-12-22)_ Built: the exemption now
+  applies everywhere, and both guides say so.
 - **A whole month on leave** (TR2-5). Guide 02 said it is excused in full; the
-  one-month floor contradicts that for a monthly requirement and for a fully
-  excused period. _(2026-12-16)_ TR2-5 and TR2-6 were decided on 2026-12-15
-  (remove the floor; apply the tier exemption everywhere) and guide 02 says
-  so; both guides need revisiting again when the code is built.
+  one-month floor contradicted that. _(2026-12-22)_ The floor is removed and
+  guide 02 describes the code. TR2-6 (apply the tier exemption everywhere,
+  decided 2026-12-15) is not built; guides 01 and 02 need revisiting when it
+  is.
 - **When dues read Overdue** (FIN2-6). Guide 11 said the day after the due
-  date in four places; the code makes it the due date itself. If the decision
-  is to measure from the end of the due day, guide 11 and `wiki/Module-Finance`
-  go back to "the day after".
+  date in four places; the code made it the due date itself. _(2026-12-22)_ Built
+  as decided, from the end of the due day (#5561); guide 11 and
+  `wiki/Module-Finance` say "the day after" again.
 - **Time off approved after a shift** (SCH2-6). Guide 03 said every shift in
-  the dates is cancelled. A finalized shift now keeps the seat (SCH2-16); a
-  past shift not yet closed out still loses it.
-- **A Reference Check stage** (MP2-18). Guides 01 and 15 and the wiki
-  described it as working. It cannot be completed, it is Required by default,
-  and it is still offered as a Quick Preset. The guides give the two ways
-  round it.
-- **Signature and File Upload questions** (FORM2-4). Guide 07 listed both as
-  ordinary field types and its worked example had a driver sign with a
-  finger. On the form's link both are plain text boxes, so any existing form
-  with a Signature question has been collecting typed text.
+  the dates is cancelled. A finalized shift keeps the seat (SCH2-16), and
+  since 2026-12-22 so does any shift that has started.
+- **A Reference Check stage** (MP2-18, built in #5575). Guides 01 and 15 and
+  the wiki described it as working before it could be completed.
+- **Signature and File Upload questions** (FORM2-4, built in #5572). Guide 07
+  listed both as ordinary field types and its worked example had a driver sign
+  with a finger. On the form's link both were plain text boxes, so any form
+  with a Signature question collected typed text until then.
 - **A message sent "By status" to Leave or Inactive** (MSG2-13). Guide 07
   offered both as examples; they reach nobody.
 
 **Left as written, on purpose.** Guides 01 and 15 still say an applicant who
 was not elected cannot advance. MP2-19 records that a new election package
 lets them through; the guides state the intended rule until that is decided.
+(Built in #5568: only a new, decided ballot supersedes a "not elected" vote.)
 
 **Not settled by this pass.** `wiki/Module-Inventory.md` says My Checklists
 and the fleet board both treat an overnight shift's check as overdue only once
@@ -1780,7 +1850,7 @@ member quotes (#4583).
   renaming it changes more than certifications, and
   `training-matrix-certification.spec.ts` asserts the current word. Open for
   an owner decision: one word for both, or keep the pill as it is.
-  ✅ **Owner decision 2026-12-22: one word: the pill reads "Not recorded" for every requirement, and the spec changes with it.** Recorded, not yet built.
+  ✅ **Owner decision 2026-12-22: one word: the pill reads "Not recorded" for every requirement, and the spec changes with it.** Built 2026-12-22 (#5592).
 
 ## Found by the November 23 – 24 Documentation Pass (2026-11-24)
 
@@ -1811,7 +1881,7 @@ needs a change larger than a documentation pass makes.
   the address. Guide 02 says "on the request's page" without claiming a link.
   Open for an owner decision: link each row of **My Waiver Requests** to its
   request page, or move the document controls onto the session's card.
-  ✅ **Owner decision 2026-12-22: link each row of My Waiver Requests to its request page.** Recorded, not yet built.
+  ✅ **Owner decision 2026-12-22: link each row of My Waiver Requests to its request page.** Built 2026-12-22 (#5592).
 
 ## Apparatus Events — What the First Release Leaves Out (2026-11-16)
 
@@ -2216,7 +2286,7 @@ button's rule is then right), or the button counts the whole period (it needs
 the period's finalized total, which the filtered list does not carry). Until
 then, set **Show** to **All** to download.
 
-✅ **Owner decision 2026-12-16: the zip follows the **Show** filter; the status is sent to `export-pdfs`, and the button's rule is then right.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: the zip follows the **Show** filter; the status is sent to `export-pdfs`, and the button's rule is then right.** Built 2026-12-22 (#5592).
 
 ## Evaluations — Waiver Data Points in the Annual Review (2026-11-11)
 
@@ -2876,6 +2946,13 @@ an erasure request, a public-website question or a large upload knows it.
   erasure request against the account. A request that should reach the
   history record too has to be handled by the Historian by hand — editing or
   deleting the record (a published one is unpublished first).
+- **A member who leaves gets a history record automatically (owner decision,
+  2026-12-21).** So the rule above now covers every member who leaves while
+  History is on, not only those a Historian chose to record: anonymizing the
+  account leaves the draft, with the name and dates of service, for the
+  Historian to delete. Members who left before then, or while the module was
+  off, get no record, and later corrections to the account's Service History
+  are not carried across.
 - **"Public" is stored but not yet shown anywhere outside the app (owner
   decision: the public feed ships in phase 7).** Publishing to the public
   writes a cleared snapshot and the clearance list is enforced, but no public
@@ -3133,7 +3210,7 @@ Phase 8, station records (2026-12-07 spec), ships with these:
 
 From the department store follow-up
 ([W67b](workflow-review/W67b-department-store-follow-up.md)). Both were seen in
-the browser. Neither is fixed, because each changes what departments already
+the browser. Both were decided on 2026-12-16 and built on 2026-12-22; each changed what departments already
 see or rely on.
 
 - **Tracked stock is sold again in every order window (W67b-1, HIGH).**
@@ -3147,7 +3224,7 @@ see or rely on.
 
   Either changes the availability existing departments see.
 
-  ✅ **Owner decision 2026-12-16: (a), units on hand: an order lowers `stock_quantity` and a cancel restores it, across every window.** Recorded, not yet built.
+  ✅ **Owner decision 2026-12-16: (a), units on hand: an order lowers `stock_quantity` and a cancel restores it, across every window.** Built in #5561; since #5578 each order line records what it took, so a cancel returns nothing to a count that was started after the order.
 
 - **Money on an order the member cancels drops out of the books (W67b-2,
   HIGH).**
@@ -3162,7 +3239,7 @@ see or rely on.
   reported. The likely shape is to refuse it, notify staff on any member
   cancel, and list "cancelled with money held" on the admin hub.
 
-  ✅ **Owner decision 2026-12-16: a member may not cancel once money is recorded or reported; staff are notified of any member cancel; the admin hub lists orders cancelled with money held.** Recorded, not yet built.
+  ✅ **Owner decision 2026-12-16: a member may not cancel once money is recorded or reported; staff are notified of any member cancel; the admin hub lists orders cancelled with money held.** Built in #5561.
 
 ## Medical Screening — Gaps for the Owner (2026-11-02, updated 2026-11-03)
 
@@ -3627,7 +3704,7 @@ limitation:
 
 | Item                                                                                                                                                                                                                                                                                                  | Status                                                                                                                                   | Detail                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Several `config.py` settings have no reader anywhere in the backend**                                                                                                                                                                                                                               | ✅ Resolved (owner decision 2026-10-08: delete the dead settings; security review CI3-33-4)                                              | `RATE_LIMIT_PER_MINUTE`, `MAX_FILE_SIZE`, `STORAGE_TYPE`, `UPLOAD_DIR` and `DB_POOL_MIN` were declared in `app/core/config.py` and documented, but nothing read them: the per-scope rate limits are fixed in `security_middleware.py` (`RATE_LIMIT_DEFAULT` is the tunable one), every upload writer uses its own path under `/app/uploads`, and only `DB_POOL_MAX` reaches `create_async_engine`. **Resolved 2026-10-08:** the five fields are deleted and listed in `RETIRED_SETTINGS`, so a `.env` that still names one boots, ignores it and logs a warning asking for the line to be removed (pydantic-settings would otherwise refuse the unknown key). They are gone from the three Compose `environment:` blocks, `.env.example.full`, the Unraid templates and the wiki. `LDAP_*` remains a separate, documented case. See `docs/security-review/CI3-33-core-infra.md` (CI3-33-4).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| **Several `config.py` settings have no reader anywhere in the backend**                                                                                                                                                                                                                               | ✅ Resolved (owner decision 2026-10-08: delete the dead settings; security review CI3-33-4)                                              | `RATE_LIMIT_PER_MINUTE`, `MAX_FILE_SIZE`, `STORAGE_TYPE`, `UPLOAD_DIR` and `DB_POOL_MIN` were declared in `app/core/config.py` and documented, but nothing read them: the per-scope rate limits are fixed in `security_middleware.py` (`RATE_LIMIT_DEFAULT` looked like a tunable one but only configured a second limiter no route used, and was retired the same way on 2026-12-23), every upload writer uses its own path under `/app/uploads`, and only `DB_POOL_MAX` reaches `create_async_engine`. **Resolved 2026-10-08:** the five fields are deleted and listed in `RETIRED_SETTINGS`, so a `.env` that still names one boots, ignores it and logs a warning asking for the line to be removed (pydantic-settings would otherwise refuse the unknown key). They are gone from the three Compose `environment:` blocks, `.env.example.full`, the Unraid templates and the wiki. `LDAP_*` remains a separate, documented case. See `docs/security-review/CI3-33-core-infra.md` (CI3-33-4).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | **A failed public-portal authentication is never recorded, so its anomaly detector cannot fire**                                                                                                                                                                                                      | ✅ Resolved (owner decision 2026-10-11: nullable org/config, log every 401, unattributable rows platform-only)                           | `detect_anomalies` counts `public_portal_access_log` rows with `status_code == 401` per IP, but nothing wrote one: `authenticate_api_key` raises its 401 from the dependency, and an unknown key could not be filed under any organization while `organization_id`/`config_id` were NOT NULL. (The 429 half was recorded from 2026-09-24.) **Resolved 2026-10-11:** migration `e6d21e605d99` makes both columns nullable (downgrade deletes the platform-level rows, then restores NOT NULL). `authenticate_api_key` now writes and commits a 401 row for every refusal — no key, an unknown key, a revoked key, an expired key — through `_log_refusal`, which first runs the detector so the attempt that crosses its threshold (more than five failures from one IP in five minutes) is itself flagged. A key that was found but refused is attributed to its own department; one that matches no stored key is written with no organization and no config, and is **platform-level**: every per-organization reader (the Access Logs tab, the usage statistics) filters on `organization_id`, so no department sees it, while the detector, which counts by IP across the table, does. There is no platform-operator screen for these rows; they are read from the database or through the detector's flags in the server log. **Retention resolved 2026-10-12 (owner decision: a daily task deletes rows older than 90 days, successful and failed alike):** nothing had pruned `public_portal_access_log`, and writing every 401 made it grow with failed traffic too. The daily `prune_public_portal_access_log` scheduled task now deletes every row older than `PUBLIC_PORTAL_ACCESS_LOG_RETENTION_DAYS` (90), platform-level rows included, in batches of 1,000 committed one at a time. The detector and the usage tiles look back at most 30 days, so they are unaffected; the Access Logs tab and the all-time usage figures now cover 90 days (`docs/UPGRADING.md`, `tests/test_prune_public_portal_access_log.py`). Tested in `tests/test_public_portal_failed_auth_logging.py`, including the migration against a scratch table. See `docs/security-review/PUB-03-public-surface-webhooks.md` (PUB-8).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | **A member's phone and mobile are free text, and any text counts as "a number on file"**                                                                                                                                                                                                              | ✅ Resolved (owner decision 2026-10-05: lenient validation on new writes only, existing rows untouched; workflow review W04-7)           | Member phone and mobile now accept digits, spaces, dashes, dots, brackets, a leading `+` and an extension (`ext 4`, `x4`, `#4`), with 7–15 digits before the extension (`app/utils/phone_numbers.py`). Creating a member refuses anything else (`422`); `PATCH /users/{id}/contact-info` and `PATCH /users/{id}/profile` refuse a changed value that fails (`400`, naming the field) and pass one sent back unchanged, so a member whose stored number predates the rule can still save the rest of their profile. Stored values were not rewritten, so the Notifications tab's `hasMobileOnFile` can still count a legacy non-number as a mobile on file until it is edited. (`tests/test_member_phone_validation.py`.)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | **Two positions can share a name, and nothing tells them apart where they are assigned**                                                                                                                                                                                                              | ✅ Resolved (owner decision 2026-10-05: refuse duplicates on create/rename, existing duplicates left and flagged; workflow review W05-5) | Creating, cloning or renaming a position to a name another position in the organization already uses — compared trimmed and case-insensitively — is refused with `409` (`RoleManagementService._assert_position_name_free`, which locks the organization row so two concurrent creates cannot both pass). Positions that already share a name are not touched: saving one without renaming it still works, and Role Management marks each with **Same name as another position** and its internal name (slug) so an administrator can rename one apart. No unique index or migration, because existing duplicates would block it. Onboarding's position setup writes its own rows and is not covered. (`tests/test_position_name_uniqueness.py`.)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
@@ -4793,7 +4870,7 @@ says whether one will be. Two questions are open:
 - **Should a membership number be required when numbering is off?** If so, the rule belongs on `POST /users`, so that both paths and any API caller meet it.
 - **What happens to members already stored without one?** They can be found by a query and given numbers from each profile; no bulk assignment was checked.
 
-✅ **Owner decision 2026-12-15: a membership number is optional everywhere when automatic numbering is off.** Add Member stops requiring one, matching import and `POST /users`. No members are stored, so nothing needs numbering. Recorded, not yet built.
+✅ **Owner decision 2026-12-15: a membership number is optional everywhere when automatic numbering is off.** Add Member stops requiring one, matching import and `POST /users`. No members are stored, so nothing needs numbering. Built 2026-12-22 (#5582).
 
 ## Department Contact Details — Settings Stores Them However They Are Typed (W06-6, 2026-11-08)
 
@@ -4818,7 +4895,7 @@ Three questions are open, the same three as the emergency-contact entry below:
 - **Refuse a bad value, or save it and flag the field** under the 2026-11-05 forms decision?
 - **What happens to values already stored?**
 
-✅ **Owner decision 2026-12-15: the Settings path applies the onboarding website check and the W04-7 phone rule, and refuses a bad value.** No installation exists, so no stored values need settling. Recorded, not yet built.
+✅ **Owner decision 2026-12-15: the Settings path applies the onboarding website check and the W04-7 phone rule, and refuses a bad value.** No installation exists, so no stored values need settling. Built 2026-12-22 (#5582).
 
 ## Emergency Contacts — The Phone Has No Format Check (W04-12, 2026-11-08)
 
@@ -4837,7 +4914,7 @@ member. Three questions are open:
 - **What happens to contacts already stored?** They are encrypted (`emergency_contacts` is an encrypted column), so finding bad ones means decrypting each.
 - **Follow the 2026-11-05 forms decision?** A contact with a bad phone could be kept and flagged rather than refused.
 
-✅ **Owner decision 2026-12-15: the W04-7 rule applies to emergency-contact phones, and a bad number is refused.** No contacts are stored, so none need checking. Recorded, not yet built.
+✅ **Owner decision 2026-12-15: the W04-7 rule applies to emergency-contact phones, and a bad number is refused.** No contacts are stored, so none need checking. Built 2026-12-22 (#5582).
 
 ## Suggestion Boxes — What Anonymity Does and Does Not Cover (2026-09-23)
 
@@ -5234,6 +5311,18 @@ of `sensitive_answers.view` (see "Sensitive Fields" in
 
 `sensitive_answers.view` is granted to no seeded position, so a department
 that wants its membership committee to read these answers grants it by hand.
+
+## Uploads — A File Is Received Before Its Sender Is Checked (2026-12-22)
+
+FastAPI parses a multipart form before any dependency or handler runs. So every
+upload endpoint, including the applicant's one on the public status page, takes
+in the whole request before it checks the session, the status link or the hourly
+limit. A caller who will be refused can still make the server receive up to
+`MAX_REQUEST_BODY_SIZE` (60 MB). Nothing from a refused request is scanned or
+stored.
+
+✅ **Owner decision 2026-12-22: accepted.** The request ceiling already applies,
+and the applicant's endpoint is no more exposed than the others.
 
 ## Prospective Members — Follow-up Form Links (2026-10-29)
 
@@ -6507,12 +6596,12 @@ What exists is two feeds. Each member's shifts come from `CalendarSubscribeCard`
 on the My Shifts tab (`/api/public/v1/calendar/{token}.ics`). The department's
 published events come from the **iCalendar (ICS)** integration card, which
 shows one URL with a copy button and a **Reset link** control
-(`/api/public/v1/calendar/org/{token}.ics`). The integration's stored
-`included_event_types` narrows that feed by event type, but no screen sets it,
-so in practice the card's link carries every published event. There is no
-training-only feed and no per-filter list of URLs. The department feed carries
-no shifts; an `include_shifts` setting that was accepted and stored but read by
-nothing was removed on 2026-10-23.
+(`/api/public/v1/calendar/org/{token}.ics`). The card's **Settings** choose
+which event types that feed carries (none ticked means all) and whether it
+includes duty shifts, which show times and platoon only (built 2026-11-01; see
+"Integrations — Connecting iCalendar (ICS) Does Nothing"). It is still one feed
+per department: there is no separate training-only feed and no per-filter list
+of URLs.
 
 The guide-03 subscribe card is deliberately not captured because expanding it
 exposes the calendar feed's bearer credential; the same applies to a connected
@@ -6959,10 +7048,11 @@ images will have to be taken by hand.
 
 ## Inventory — Scanning Has No Screen Of Its Own (2026-08-10)
 
-`inventoryService.lookupByCode` (`GET /inventory/lookup`) has exactly one
-consumer: `InventoryScanModal`, which is opened with `mode="checkout"` or
-`mode="return"` already decided and a member already chosen. There is no
-"scan an item, then pick what to do with it" screen anywhere — no Scan button
+Checking an item out or in by scan goes through `InventoryScanModal`, which is
+opened with `mode="checkout"` or `mode="return"` already decided and a member
+already chosen. The other screens that look up a scanned code (Put Away, the
+storage-area contents check and the label check) each do one fixed job. There
+is no "scan an item, then pick what to do with it" screen anywhere — no Scan button
 on `/inventory`, no route, no component. `docs/training/05-inventory.md`
 described one, including quick-action buttons (Check Out, Return, View
 Details) that exist nowhere; the section now documents the real flow.
@@ -7430,8 +7520,8 @@ Still open, each the owner's call:
 - A `training.view_all` holder without `training.manage` sees the member view
   rather than a read-only roster.
 
-**Deferred by the owner (2026-10-05):** the member's view of a cohort is not
-being built now; the cohort page stays officer-only until it is.
+An earlier answer (2026-10-05) had deferred the member's view; the 2026-11-01
+decision above replaced it.
 
 ## Elections — Manual Ballot Batch Listing Has No Bound (2026-09-02)
 
@@ -9687,7 +9777,9 @@ remove those assignments and claims first.
   apparatus when the shift names none). The two diverge only when both carry
   seats and they differ; a seat offered from the apparatus list that the shift
   lacks is refused — 400 for a built-in seat, as before, and 422 for a custom
-  one.
+  one. ✅ **Resolved (2026-12-23).** `apparatus_positions` is now the shift's own
+  seats, and the apparatus's only when the shift names none, so the crew board
+  offers what the server grants.
 - **Server-rendered seat names use a title-cased token for a custom seat**
   (`position_label`), not the label chosen under Position Names — notification
   bodies and printed rosters read "Rescue Tech" for a seat the screens call
@@ -11990,7 +12082,7 @@ log but does not move the vehicle), or refuse a lower one outright. Either
 needs a way through for a replaced or corrected odometer, such as an officer
 override on the apparatus edit.
 
-✅ **Owner decision 2026-12-15: a status change also only ever raises the reading; lowering it takes an officer on the apparatus edit, with a reason, audited.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: a status change also only ever raises the reading; lowering it takes an officer on the apparatus edit, with a reason, audited.** Built 2026-12-22 (#5583).
 
 ### AP2-14 — Re-activating a former member's operator record skips the current-member check
 
@@ -12004,7 +12096,7 @@ notes and dates on them can still be corrected.
 counts as a new certification, and so refuses a former member the way adding
 one does.
 
-✅ **Owner decision 2026-12-15: setting an operator record back to active or certified refuses a member who is not current, as adding one does.** Notes and dates stay editable. Recorded, not yet built.
+✅ **Owner decision 2026-12-15: setting an operator record back to active or certified refuses a member who is not current, as adding one does.** Notes and dates stay editable. Built 2026-12-22 (#5583).
 
 ### AP2-15 — Apparatus custom-field definitions are stored and never read
 
@@ -12042,7 +12134,7 @@ in the meantime, making stock that does not exist issuable.
 stale edit with a conflict the editor shows, and say how the officer resolves
 it; or send the quantity only when the officer changed it.
 
-✅ **Owner decision 2026-12-16: the edit sends the quantity it loaded, and a stale edit is refused with a conflict and the form reloads current figures.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: the edit sends the quantity it loaded, and a stale edit is refused with a conflict and the form reloads current figures.** Built in #5565.
 
 ### INV2-12 — Stock changes leave no movement record
 
@@ -12054,7 +12146,7 @@ trail; only reorder receipts and recalls do.
 **The decision:** whether to add a movement ledger, which is a new table and a
 write on every stock-changing path.
 
-✅ **Owner decision 2026-12-16: add the movement ledger (what, how much, from, to, who), written on every stock-changing path.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: add the movement ledger (what, how much, from, to, who), written on every stock-changing path.** Built in #5564.
 
 ### INV2-13 — Retried stock requests apply twice
 
@@ -12066,7 +12158,7 @@ database holds unique.
 **The decision:** give these requests the same key, which changes the API on
 both sides.
 
-✅ **Owner decision 2026-12-16: deliveries, pool issues and partial returns carry the same unique idempotency key receiving uses.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: deliveries, pool issues and partial returns carry the same unique idempotency key receiving uses.** Built in #5578.
 
 ### INV2-14 — An item's quantity and its lots can drift apart
 
@@ -12078,7 +12170,7 @@ was left in the item's quantity becomes on-hand stock.
 **The decision:** refuse a quantity edit on a lot-stocked item, and refuse (or
 warn before) deleting a lot that still holds units.
 
-✅ **Owner decision 2026-12-16: a quantity edit on a lot-stocked item is refused, and a lot still holding units cannot be deleted.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: a quantity edit on a lot-stocked item is refused, and a lot still holding units cannot be deleted.** Built in #5565.
 
 ### INV2-15 — The dashboard's expiring count and the expiring list disagree
 
@@ -12108,7 +12200,7 @@ the live record.
 correction. Or keep items added after approval out of the snapshot, as
 follow-ups rather than part of what was adopted.
 
-✅ **Owner decision 2026-12-16: no action item is added to approved minutes;** a late item goes through a reopen. Recorded, not yet built.
+✅ **Owner decision 2026-12-16: no action item is added to approved minutes;** a late item goes through a reopen. Built in #5568.
 
 ### MM6-19 — How is an approved meeting's attendance corrected?
 
@@ -12122,7 +12214,7 @@ un-approve one.
 the correction path is (an un-approve action with a reason, or an audited
 attendance correction).
 
-✅ **Owner decision 2026-12-16: attendance on approved minutes is locked;** a correction is a reopen with a stated reason, audited. Recorded, not yet built.
+✅ **Owner decision 2026-12-16: attendance on approved minutes is locked;** a correction is a reopen with a stated reason, audited. Built in #5568.
 
 ### MM6-20 — When is the quorum result settled?
 
@@ -12137,7 +12229,7 @@ today's membership, so it can read "met, 6 present, 10 required".
 the required count. And whether a manual override of the result stays, and if
 so, whether it is marked as one.
 
-✅ **Owner decision 2026-12-16: approval recomputes and stores the quorum and required count;** a manual override is kept and marked with who set it and why. Recorded, not yet built.
+✅ **Owner decision 2026-12-16: approval recomputes and stores the quorum and required count;** a manual override is kept and marked with who set it and why. Built in #5578.
 
 ### MM6-21 — Where does a carried-forward item live between meetings?
 
@@ -12150,7 +12242,7 @@ manager's open count includes it.
 **The decision:** show the carried copy to its assignee from the moment it is
 carried, or keep reminding about the original until the copy is approved.
 
-✅ **Owner decision 2026-12-16: a carried-forward copy is shown and reminded to its assignee from the moment it is carried.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: a carried-forward copy is shown and reminded to its assignee from the moment it is carried.** Built 2026-12-22 (#5586).
 
 ### MM6-22 — Reminders that can repeat
 
@@ -12162,7 +12254,7 @@ still open. Both need a stored stamp, which is a migration.
 **The decision:** whether a repeat is acceptable, or the stamp is worth a
 column.
 
-✅ **Owner decision 2026-12-16: add a sent-stamp column so reminders and re-approval emails are not repeated.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: add a sent-stamp column so reminders and re-approval emails are not repeated.** Built in #5563. A re-approval still emails an item handed to a different member since.
 
 ## Equipment Checks — Decisions From App Review B7 Pass 6 (2026-11-26)
 
@@ -12181,7 +12273,7 @@ question is about the draft itself.
 **The decision:** whether a failed or out-of-service line alerts officers and
 flags the apparatus whatever the check's overall result.
 
-✅ **Owner decision 2026-12-15: any failed or out-of-service line alerts officers and flags the apparatus, whatever the check's overall result.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: any failed or out-of-service line alerts officers and flags the apparatus, whatever the check's overall result.** Built in #5565.
 
 ### EC2-20 — What clears an apparatus's deficiency flag?
 
@@ -12195,7 +12287,7 @@ service.
 **The decision:** one rule for both, most likely the board's (the flag clears
 only when every checklist's latest check is free of open findings).
 
-✅ **Owner decision 2026-12-15: the fleet board's rule for both: the flag clears only when every checklist's latest check is free of open findings.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: the fleet board's rule for both: the flag clears only when every checklist's latest check is free of open findings.** Built 2026-12-22 (#5583).
 
 ### EC2-21 — Completing a check twice at once
 
@@ -12208,7 +12300,7 @@ migration that must first settle any duplicates already stored.
 
 **The decision:** approve the migration, or accept the race as rare.
 
-✅ **Owner decision 2026-12-15: approved: the unique-key migration on (check, template item), settling stored duplicates first.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: approved: the unique-key migration on (check, template item), settling stored duplicates first.** Built in #5563, with the check and its results locked while a completion is filed.
 
 ### EC2-22 — Which checklists does history judge against?
 
@@ -12223,7 +12315,7 @@ nobody was offered.
 **The decision:** whether history is judged against the checklist that applied
 at the time (which means recording it) or against today's set.
 
-✅ **Owner decision 2026-12-15: record the checklist revision on each occasion and judge history against it.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: record the checklist revision on each occasion and judge history against it.** Built in #5569: `equipment_check_occasions` holds what each started shift owed, written every 15 minutes and just before a checklist changes. Two limits: shifts from before the upgrade are recorded from the checklists published at the upgrade, and the shift detail page's own list of outstanding checklists still reads today's.
 
 ### EC2-23 — Does "required" block filing a check?
 
@@ -12234,7 +12326,7 @@ to crews) will. A required item answered "not applicable" passes.
 **The decision:** whether a required item must be answered, by the server,
 before a check can be filed, and whether "not applicable" counts as an answer.
 
-✅ **Owner decision 2026-12-15: the server refuses a check with a required item unanswered, and "not applicable" is not accepted on a required item.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: the server refuses a check with a required item unanswered, and "not applicable" is not accepted on a required item.** Built in #5565.
 
 ### EC2-24 — Editing a checklist while a crew is using it
 
@@ -12245,13 +12337,13 @@ after its retry limit. The revision the crew worked from is never compared.
 **The decision:** whether a check already started may be filed against the
 revision it began on.
 
-✅ **Owner decision 2026-12-15: a check already started, or queued offline, files against the revision it began on.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: a check already started, or queued offline, files against the revision it began on.** Built in #5578.
 
 ## Integrations — Decisions and Open Defects From App Review B12 Pass 6 (2026-11-26)
 
 Details in `docs/app-review/integrations.md` → Pass 6.
 
-### INT2-13 — A calendar outage strands the soonest events (defect, open)
+### INT2-13 — A calendar outage strands the soonest events (defect, fixed)
 
 When Google or Microsoft is unreachable, each sync pass charges the failure to
 the next event due, and upcoming events go first. After a few hours the next
@@ -12260,15 +12352,15 @@ the provider coming back, nor reconnecting, nor Retry republishes them. The
 fix is to stop counting an outage against an event, or to retry failed events
 once a pass succeeds again.
 
-✅ **Owner decision 2026-12-16: fix as described: a capped backoff that never ends (at most 6 hours apart), and Retry and reconnect reset spent rows.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: fix as described: a capped backoff that never ends (at most 6 hours apart), and Retry and reconnect reset spent rows.** Built in #5573.
 
-### INT2-14 — Calendar health says healthy while events are missing (defect, open)
+### INT2-14 — Calendar health says healthy while events are missing (defect, fixed)
 
 The connection's health is reset to healthy by any pass in which nothing new
 failed, including the pass after an event's last attempt. So a calendar can
 read healthy, with no errors, while events are missing from it.
 
-✅ **Owner decision 2026-12-16: fix as described: health stays failed while any event is spent.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: fix as described: health stays failed while any event is spent.** Built in #5573.
 
 ### INT2-15 — Should training records be announced to chat?
 
@@ -12278,7 +12370,7 @@ names a member and their training to a third-party service.
 
 **The decision:** keep announcing completions, or stop announcing training.
 
-✅ **Owner decision 2026-12-16: stop announcing training to chat and webhooks.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: stop announcing training to chat and webhooks.** Built 2026-12-22 (#5596).
 
 ### INT2-16 — Is a Microsoft 365 client ID secret?
 
@@ -12289,7 +12381,7 @@ client ID is not a credential on its own.
 **The decision:** store it in plain settings so the screen can show it, or
 keep it encrypted and let the screen treat a blank as "keep".
 
-✅ **Owner decision 2026-12-16: keep the client ID encrypted, as today; a blank field on save means "keep the stored value", so it need not be retyped.** The owner asked for the more secure storage. Recorded, not yet built.
+✅ **Owner decision 2026-12-16: keep the client ID encrypted, as today; a blank field on save means "keep the stored value", so it need not be retyped.** The owner asked for the more secure storage. Confirmed on 2026-12-22 as already the behaviour (since INT2-18): the settings form sends a blank ID as omitted, the schema accepts that, and the stored ID stays. `tests/test_microsoft_365_settings_save.py` covers it.
 
 ### INT2-17 — Chat settings that do nothing
 
@@ -12299,7 +12391,7 @@ name, that nothing reads. No screen offers them.
 **The decision:** remove them, or make them choose what is announced and
 where.
 
-✅ **Owner decision 2026-12-16: remove them.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: remove them.** Built 2026-12-22 (#5596).
 
 ## Forms — Decisions and Open Defects From App Review B13 Pass 6 (2026-11-26)
 
@@ -12324,7 +12416,7 @@ submission's own transaction, so it needs its own change and tests.
 registration (as the RSVP screen does unless an officer overrides) or lets it
 through.
 
-✅ **Owner decision 2026-12-16: register through the RSVP service, and a phase-gate warning refuses the registration unless an officer overrides.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: register through the RSVP service, and a phase-gate warning refuses the registration unless an officer overrides.** Built 2026-12-22 (#5596).
 
 ### FORM2-4 — File and signature answers cannot be submitted
 
@@ -12340,7 +12432,7 @@ starter template includes a file question.
 answer) or stop offering file and signature questions. Raising the cap would
 put 10 MB answers in a JSON column.
 
-✅ **Owner decision 2026-12-16: store uploads and signatures as documents, with a link in the answer.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: store uploads and signatures as documents, with a link in the answer.** Built in #5572: each is filed in the **Form Uploads** folder, and a sensitive question's in a folder only `sensitive_answers.view` opens. A file or signature is not kept with a follow-up form's saved draft, and the outreach feedback screen shows its name only; open it from the form's submissions.
 
 ### FORM2-5 — Answers are shown HTML-escaped
 
@@ -12353,7 +12445,7 @@ applicant's record.
 **The decision:** unescape answers where they are shown, or stop escaping at
 storage (the screens already escape on output) and migrate the stored answers.
 
-✅ **Owner decision 2026-12-16: stop escaping at storage and migrate the stored answers;** the screens already escape on output. Recorded, not yet built.
+✅ **Owner decision 2026-12-16: stop escaping at storage and migrate the stored answers;** the screens already escape on output. Built in #5572.
 
 ### FORM2-6 — Starter templates create required choice questions with no choices
 
@@ -12366,7 +12458,7 @@ form being published.
 **The decision:** ship choices with the templates, refuse or warn when
 publishing a required choice question with no choices, or both.
 
-✅ **Owner decision 2026-12-16: both: the templates ship with choices, and publishing is refused while a required choice question has none.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: both: the templates ship with choices, and publishing is refused while a required choice question has none.** Built 2026-12-22 (#5596).
 
 ### FORM2-7 — "Notify on submission" is stored and never read
 
@@ -12376,7 +12468,7 @@ when a form is submitted. No screen offers the setting.
 
 **The decision:** wire an email sender, or remove the two columns.
 
-✅ **Owner decision 2026-12-16: wire the email sender, with the setting on the form screen.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: wire the email sender, with the setting on the form screen.** Built 2026-12-22 (#5596).
 
 ### FORM2-8 — A repeat application replaces the answers on the applicant's stage
 
@@ -12388,7 +12480,7 @@ submission.
 
 **The decision:** keep every set of answers, or keep the first.
 
-✅ **Owner decision 2026-12-16: keep every set of answers, showing the newest.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: keep every set of answers, showing the newest.** Built 2026-12-22 (#5596).
 
 ### FORM2-9 — An equipment-assignment form assigns gear without an inventory permission
 
@@ -12401,7 +12493,7 @@ permission.
 **The decision:** keep it as is, or require the integration's submitter to hold
 an inventory permission (or the form to be signed-in only).
 
-✅ **Owner decision 2026-12-16: an equipment-assignment form must be signed-in only.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: an equipment-assignment form must be signed-in only.** Built 2026-12-22 (#5576). Reprocessing an older submission nobody signed in for is refused too.
 
 ## Notifications — Decisions From App Review B11 Pass 6 (2026-11-26)
 
@@ -12418,7 +12510,7 @@ alert (and push) every day until it is fixed.
 **The decision:** mark the in-app escalation as sent on its own, and decide
 whether a failed email is retried the next day or dropped.
 
-✅ **Owner decision 2026-12-16: mark the in-app escalation sent on its own; a failed email is retried the next day, at most three times.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: mark the in-app escalation sent on its own; a failed email is retried the next day, at most three times.** Built in #5578.
 
 ### NOTIF2-13 — Certification alerts after a renewal
 
@@ -12431,7 +12523,7 @@ compliance screens already treat a renewal as replacing the old certificate.
 **The decision:** how two records count as the same certificate (the same
 course, or the same course name), so the alerts follow the compliance rule.
 
-✅ **Owner decision 2026-12-15: a later record supersedes an earlier one when it is for the same course, or, without a course, has the same course name,** and the superseded record's alerts stop. Recorded, not yet built.
+✅ **Owner decision 2026-12-15: a later record supersedes an earlier one when it is for the same course, or, without a course, has the same course name,** and the superseded record's alerts stop. _(Built 2026-12-22.)_ The rule is `not_renewed` / `newest_per_card` in `certification_currency.py`, read by the alerts, the expiring list, the admin hub, My Training and every report. "Later" is the later completion date, as the compliance grader picks its record. A record linked to a course and one with no course match on the course name; two different courses of one name are two certificates. Only a certificate (a record with a certificate number, an expiration date or the Certification type) replaces a certificate. A later class of the same name with none of these leaves the certificate, and its alerts, in place until the new card is recorded. A certification requirement is graded from the same record (`current_certificate`), so it reads expired in that case too; with no certificate on record at all, the latest matching class still counts.
 
 ### NOTIF2-14 — Which notifications reach the lock screen
 
@@ -12444,7 +12536,7 @@ lock screen" reads as covering all of them.
 **The decision:** extend push to every source, or say on the settings screen
 which notifications push.
 
-✅ **Owner decision 2026-12-16: extend push to every source.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: extend push to every source.** Built 2026-12-22 (#5596).
 
 ### NOTIF2-15 — Pinned notifications past the first page
 
@@ -12454,7 +12546,7 @@ the first page stays out of sight until "Load more".
 
 **The decision:** order pinned first on the server, or change the wording.
 
-✅ **Owner decision 2026-12-16: order pinned notifications first on the server.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: order pinned notifications first on the server.** Built 2026-12-22 (#5596).
 
 ### NOTIF2-16 — Push after signing out on a shared device
 
@@ -12465,7 +12557,7 @@ does this deliberately.
 
 **The decision:** keep it, or release push on sign-out.
 
-✅ **Owner decision 2026-12-16: release push on sign-out.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: release push on sign-out.** Built 2026-12-22 (#5570). A member who wants push on that device turns it on again after signing back in.
 
 ## Grants & Fundraising — Decisions From App Review B14 Pass 6 (2026-11-26)
 
@@ -12490,7 +12582,7 @@ Reproduced both: 0 tasks each.
 missing tasks) when the dates or reporting frequency are entered after award,
 or leave generation to a deliberate "Generate tasks" action.
 
-✅ **Owner decision 2026-12-16: compliance tasks are generated when a grant is created as Awarded, and missing tasks are added when dates or a frequency arrive later.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: compliance tasks are generated when a grant is created as Awarded, and missing tasks are added when dates or a frequency arrive later.** Built in #5561.
 
 ### GF2-4 — What the grant report counts as overdue
 
@@ -12513,7 +12605,7 @@ since the 2020 revision; check the current rule before relying on either figure.
 **The decision:** use the entered final-report date when there is one, and
 what default to use when there is not.
 
-✅ **Owner decision 2026-12-16: closeout is due on the entered Final Report Due date, otherwise 120 days after the period ends (2 CFR 200.344).** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: closeout is due on the entered Final Report Due date, otherwise 120 days after the period ends (2 CFR 200.344).** Built in #5561.
 
 ### GF2-6 — The report's spending by category does not add up to Total Spent
 
@@ -12522,7 +12614,7 @@ expenditure with no budget line counts in the total and in no bar.
 
 **The decision:** add an "Unassigned" category, or require a budget line.
 
-✅ **Owner decision 2026-12-16: add an "Unassigned" spending category so the categories add up to Total Spent.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: add an "Unassigned" spending category so the categories add up to Total Spent.** Built 2026-12-22 (#5581).
 
 ### GF2-7 — Changing a pledge's donor locks the gifts already paid toward it
 
@@ -12533,7 +12625,7 @@ donor").
 **The decision:** refuse the donor change while another donor's gifts are
 linked, or check the donor only when a gift is newly linked or its donor changes.
 
-✅ **Owner decision 2026-12-16: a pledge's donor change is refused while another donor's gifts are linked to it (decided with GF2-33).** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: a pledge's donor change is refused while another donor's gifts are linked to it (decided with GF2-33).** Built in #5561.
 
 ### GF2-8 — The Budget tab's Total Spent disagrees with the overspend banner
 
@@ -12545,7 +12637,7 @@ the tab shows nothing spent and money remaining.
 **The decision:** show the server's total on the tab, with an "Uncharged" row so
 the lines still reconcile, or another wording.
 
-✅ **Owner decision 2026-12-16: the Budget tab shows the server's Total Spent, with an "Uncharged" row.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: the Budget tab shows the server's Total Spent, with an "Uncharged" row.** Built 2026-12-22 (#5581).
 
 ## Members — Decisions From App Review B21 Pass 6 (2026-11-26)
 
@@ -12564,7 +12656,9 @@ archived one (reproduced). The restored member gets `*` back.
 status route does. This narrows who may restore a member, so it waits for your
 sign-off. It is the recommended fix.
 
-✅ **Owner decision 2026-12-15: apply the same account ceiling and step-up to undo-drop and reactivate as the status route.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: apply the same account ceiling and step-up to undo-drop and reactivate as the status route.** Undo-drop has both, and reactivate has the step-up. **Built 2026-12-22** (#5570).
+
+✅ **Owner decision 2026-12-21, replacing the ceiling for a member who returns:** a member manager may bring back a former officer, who comes back as a regular member. **Built 2026-12-21** (`rejoin_access_service.py`) for both Reactivate and a status change out of dropped or retired: where the old rank and positions reach beyond the officer's own permissions, both are removed, the base Member position is kept, and `member_access_removed_on_return` is audit-logged with what went. Somebody who holds that access gives it back. An officer whose access covers the member returns them unchanged. Moving a former officer between dropped and retired is still refused. Tests: `tests/test_returning_officer_access.py`.
 
 ### ORU2-6 — Two definitions of "on leave"
 
@@ -12577,7 +12671,7 @@ record, grants no training waiver, and blocks sign-in (reproduced).
 **The decision:** which one is the source of truth. At minimum, the widget
 should count only leaves covering today.
 
-✅ **Owner decision 2026-12-15: leave records covering today are the source of truth for "on leave".** The admin hub tile and the leave widget count leaves whose dates cover today. Recorded, not yet built.
+✅ **Owner decision 2026-12-15: leave records covering today are the source of truth for "on leave".** The admin hub tile and the leave widget count leaves whose dates cover today. _(Built 2026-12-22.)_ A leave that has ended or not begun is left out of both.
 
 ### ORU2-7 — Overlapping leaves
 
@@ -12589,7 +12683,7 @@ member's own request path extends an overlapping leave instead (owner decision
 **The decision:** refuse an overlapping leave, or extend the existing one as
 the request path does.
 
-✅ **Owner decision 2026-12-15: an officer's overlapping leave extends the existing one,** as the member's request path does. Recorded, not yet built.
+✅ **Owner decision 2026-12-15: an officer's overlapping leave extends the existing one,** as the member's request path does. _(Built 2026-12-22.)_ The leave keeps its type, reason and training setting, and the officer is told it was extended. Dates touching two leaves are refused, as on the request path.
 
 ### ORU2-8 — Undo-drop can turn a suspension into leave
 
@@ -12601,7 +12695,7 @@ suspension.
 **The decision:** limit the restore status to what the status before the drop
 allows, or keep leave as an allowed restore.
 
-✅ **Owner decision 2026-12-15: leave stays an allowed undo-drop restore, including after a suspension.** The code comment saying undo-drop must not launder a suspension is to be corrected to match. Recorded, not yet built.
+✅ **Owner decision 2026-12-15: leave stays an allowed undo-drop restore, including after a suspension.** The code comment saying undo-drop must not launder a suspension is to be corrected to match. Built 2026-12-22 (#5582).
 
 ### ORU2-9 — Position counts include deleted members
 
@@ -12611,7 +12705,7 @@ members.
 
 **The decision:** whether deleted members should be counted or listed at all.
 
-✅ **Owner decision 2026-12-15: deleted members are left out** of position counts, holder lists and the delete warning. Recorded, not yet built.
+✅ **Owner decision 2026-12-15: deleted members are left out** of position counts, holder lists and the delete warning. Built 2026-12-22 (#5582).
 
 ### ORU2-10 — Two member totals
 
@@ -12643,7 +12737,7 @@ year's actuals.
 **The decision:** refuse a line from another year at create, update and submit
 (expense lines too), or allow it for open years only and refuse locked ones.
 
-✅ **Owner decision 2026-12-16: a request or expense line must use a budget line from its own fiscal year, checked on create, update and submit.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: a request or expense line must use a budget line from its own fiscal year, checked on create, update and submit.** Built in #5561.
 
 ### FIN2-4 — Dues can be stored twice for one member and schedule
 
@@ -12654,7 +12748,7 @@ Adding one needs a migration that settles any duplicates already stored (pitfall
 
 **The decision:** whether to add the key, and how to merge existing duplicates.
 
-✅ **Owner decision 2026-12-16: add a unique key on `member_dues` (schedule, member);** nothing is stored, so nothing needs merging. Recorded, not yet built.
+✅ **Owner decision 2026-12-16: add a unique key on `member_dues` (schedule, member);** nothing is stored, so nothing needs merging. Built in #5563. An upgrade that finds two paid or waived records for one member and schedule stops and names them (see `docs/UPGRADING.md`).
 
 ### FIN2-5 — Waiving paid dues, and what the collection rate measures
 
@@ -12665,7 +12759,7 @@ can read 70% collected, and the dashboard repeats that figure.
 **The decision:** refuse waiving a paid record, and choose whether waived money
 leaves the collection rate's denominator.
 
-✅ **Owner decision 2026-12-16: waiving a paid record is refused, and waived money leaves the collection rate's denominator.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: waiving a paid record is refused, and waived money leaves the collection rate's denominator.** Built 2026-12-22 (`waive_dues` and `get_dues_summary` in `finance_service.py`).
 
 ### FIN2-6 — When dues become overdue
 
@@ -12679,7 +12773,7 @@ guide said dues show as Overdue the day after the due date (reproduced) until
 late fees are charged by a day and means guide 11 goes back to "the day after",
 or keep the start of the due day, which the guide now describes.
 
-✅ **Owner decision 2026-12-16: dues become overdue from the end of the due day;** guide 11 goes back to "the day after". Recorded, not yet built.
+✅ **Owner decision 2026-12-16: dues become overdue from the end of the due day;** guide 11 goes back to "the day after". Built in #5561.
 
 ### FIN2-7 — Mark Paid has no ceiling over the approved estimate
 
@@ -12691,7 +12785,7 @@ auto-approve-under and the dual-approval threshold were all judged on the estima
 **The decision:** cap the overrun (a percentage or dollar tolerance), or send a
 payment above the estimate (or past the next approval boundary) back for approval.
 
-✅ **Owner decision 2026-12-16: a payment more than 10% over the approved estimate goes back for approval.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: a payment more than 10% over the approved estimate goes back for approval.** Built in #5578.
 
 ### FIN2-8 — Overlapping fiscal years
 
@@ -12700,7 +12794,7 @@ is now refused.
 
 **The decision:** whether overlapping years should be refused.
 
-✅ **Owner decision 2026-12-16: overlapping fiscal years are refused.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: overlapping fiscal years are refused.** Built in #5561.
 
 ### FIN2-9 — The dues summary shows viewers the whole department
 
@@ -12711,7 +12805,7 @@ viewer sees department totals beside a list of their own dues.
 **The decision:** limit the summary to what the viewer's list shows, or accept
 department totals as visible to `finance.view`.
 
-✅ **Owner decision 2026-12-16: a non-manager's dues summary is limited to their own dues.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: a non-manager's dues summary is limited to their own dues.** Built 2026-12-22 (#5574).
 
 ## Scheduling — Decisions From App Review B19 Pass 6 (2026-11-26)
 
@@ -12726,7 +12820,7 @@ hours at finalize, but an unfinalized shift reports the inflated figure.
 **The decision:** cap a self check-out at the shift's end plus a grace period
 (and say so to the member), or keep the raw figure for the officer to correct.
 
-✅ **Owner decision 2026-12-15: a late self check-out credits at most one hour past the shift's end, and the member is told.** An officer can correct it. Recorded, not yet built.
+✅ **Owner decision 2026-12-15: a late self check-out credits at most one hour past the shift's end, and the member is told.** An officer can correct it. Built 2026-12-22 (`self_check_out_time` in `scheduling_service.py`; the NFC check-out uses the same path).
 
 ### SCH2-6 — Time off cancels seats on past, unfinalized shifts
 
@@ -12736,7 +12830,7 @@ not yet finalized still loses the member's seat, though they may have worked it.
 **The decision:** whether approval should touch only shifts that have not
 started, or leave this to the officer.
 
-✅ **Owner decision 2026-12-15: approving time off cancels seats only on shifts that have not started.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: approving time off cancels seats only on shifts that have not started.** _(Built 2026-12-22.)_ A leave of absence follows the same rule: a shift under way keeps its roster.
 
 **Partly built 2026-12-16 (#5354, SCH2-91):** a shift dated before the
 department's today is no longer touched, finalized or not. A shift dated
@@ -12752,7 +12846,7 @@ same moment each pass the overlap check. Closing it means locking the member
 **The decision:** whether the rare double booking is worth a member lock on
 every signup.
 
-✅ **Owner decision 2026-12-15: every signup takes a lock on the member, so two claims at once cannot double-book them.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: every signup takes a lock on the member, so two claims at once cannot double-book them.** Built in #5573.
 
 ### SCH2-8 — A failed template load offers the built-in templates
 
@@ -12763,7 +12857,7 @@ checklists. A failure reads as "no templates configured".
 **The decision:** show the failure and block Create Shift until templates
 load, or keep the fallback and label it.
 
-✅ **Owner decision 2026-12-15: show the failure with a retry, and block Create Shift until templates load.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: show the failure with a retry, and block Create Shift until templates load.** Built 2026-12-22 (#5592).
 
 ### SCH2-9 — A supervisor's time-off list disagrees with its count
 
@@ -12775,7 +12869,7 @@ appear (pitfall 29).
 **The decision:** show supervisors their crew's history (drop the client
 filter), or have the server return and count only the reviewable ones.
 
-✅ **Owner decision 2026-12-15: the server returns and counts only the requests the supervisor may review.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: the server returns and counts only the requests the supervisor may review.** _(Built 2026-12-22.)_ The server returns the supervisor's own requests, and their crew's pending ones only.
 
 ### SCH2-10 — The coverage report counts outreach shifts
 
@@ -12784,7 +12878,7 @@ exclude with `duty_shifts_only`.
 
 **The decision:** whether coverage means duty shifts only.
 
-✅ **Owner decision 2026-12-15: coverage means duty shifts only.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: coverage means duty shifts only.** Built 2026-12-22.
 
 ### SCH2-11 — Call Volume's average response is unweighted
 
@@ -12795,7 +12889,7 @@ per-period counts.
 **The decision:** have the backend return an overall per-call average, or
 relabel the figure.
 
-✅ **Owner decision 2026-12-15: the backend returns an overall per-call average.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: the backend returns an overall per-call average.** _(Built 2026-12-22.)_ `GET /scheduling/reports/call-volume` now answers `{periods, avg_response_seconds}`.
 
 ### SCH2-12 — The reports page and its endpoints ask for different grants
 
@@ -12806,7 +12900,7 @@ page to a 403.
 
 **The decision:** which permission the reports belong to.
 
-✅ **Owner decision 2026-12-15: `scheduling.report` owns the reports page;** Availability keeps `scheduling.assign`. Recorded, not yet built.
+✅ **Owner decision 2026-12-15: `scheduling.report` owns the reports page;** Availability keeps `scheduling.assign`. Built 2026-12-22 (#5574). An officer without `scheduling.manage` reaches the page and its hub card, and no other administration screen.
 
 ### SCH2-13 — A moved seat keeps `confirmed_at`
 
@@ -12816,7 +12910,7 @@ time, so the new holder reads as having confirmed.
 **The decision:** whether a moved seat should be unconfirmed until its new
 holder confirms.
 
-✅ **Owner decision 2026-12-15: a moved seat is unconfirmed until its new holder confirms.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: a moved seat is unconfirmed until its new holder confirms.** _(Built 2026-12-22.)_ Every swap, accepted offer, pick-up and one-way move clears it.
 
 ## Training — Decisions From App Review B18 Pass 6 (2026-11-26)
 
@@ -12833,7 +12927,7 @@ promises that a month the leave covers entirely is always excused.
 "nothing required means met" rule, which shifts and calls already have), or
 change the documented promise.
 
-✅ **Owner decision 2026-12-15: remove the one-month floor; a fully excused period counts as met.** Partly built: a period excused in full counts as met and reads Excused (`fully_excused` in `training_waiver_service.py`, checked by `_excused_for_whole_period` in `training_compliance.py`). The floor itself is still in `adjust_required`, so a period excused for all but part of a month still owes one month's share. _(Status checked 2026-12-20.)_
+✅ **Owner decision 2026-12-15: remove the one-month floor; a fully excused period counts as met.** Built 2026-12-22: `adjust_required` in `training_waiver_service.py` has no floor, a period excused in full reads Excused (`fully_excused`), and an hours target that prorates to nothing is met.
 
 ### TR2-6 — "Exempt from training requirements" on a membership tier is read by one report
 
@@ -12845,7 +12939,7 @@ compliance at all") does not hold. The report's check also swallows any error.
 **The decision:** apply the exemption where members are graded, or remove it
 from the report and the settings screen.
 
-✅ **Owner decision 2026-12-15: apply the tier exemption everywhere members are graded.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: apply the tier exemption everywhere members are graded.** _(Built 2026-12-22.)_ `ComplianceGrading.for_member` applies it, so the matrix, dashboard, profile card, My Training and the reports agree. A member exempt from everything reads Not applicable. A department requirement linked into a program reads complete there for an exempt member, and goes back to their real progress if their tier changes. A tier that is exempt is also left out when an event's "Mandatory for" is filled from its requirements.
 
 ### TR2-7 — Auto-approved self-reports can satisfy requirements
 
@@ -12858,7 +12952,7 @@ reviewer involved (reproduced).
 **The decision:** route a submission to review when any active requirement
 would credit it, or accept and document that auto-approval credits.
 
-✅ **Owner decision 2026-12-15: a self-report that any active requirement would credit goes to review, even under auto-approve.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: a self-report that any active requirement would credit goes to review, even under auto-approve.** _(Built 2026-12-22.)_ Any active requirement counts, not only those that grade the member today, because the record outlives a promotion or a change of membership type.
 
 ### TR2-8 — An officer can record their own completed training
 
@@ -12885,7 +12979,7 @@ existing decision from self-credited hours to a self-granted operational
 qualification. Not fixed here: changing it is the same owner decision already
 on file, now with a fuller account of what it is deciding.
 
-✅ **Owner decision 2026-12-15: an officer's own created, imported or edited training record needs a second officer,** which also covers qualifications it grants. Recorded, not yet built.
+✅ **Owner decision 2026-12-15: an officer's own created, imported or edited training record needs a second officer,** which also covers qualifications it grants. Built 2026-12-22 (#5576). The officer's rows in a group entry or an import are left out and named; the rest go in. In the Historical Data Import their rows stay pending for another officer. Voiding one's own record is still allowed.
 
 ### TR2-9 — My Training's Certifications section and Upcoming disagree
 
@@ -12898,7 +12992,7 @@ could filter on.
 **The decision:** show the newest per course in the section too, and leave
 voided records out on the server.
 
-✅ **Owner decision 2026-12-15: My Training shows the newest certificate per course, and the server leaves voided records out.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: My Training shows the newest certificate per course, and the server leaves voided records out.** _(Built 2026-12-22.)_
 
 ## Events — Decisions and Open Defects From App Review B17 Pass 6 (2026-11-26)
 
@@ -12914,7 +13008,7 @@ after). Training credit is withdrawn in the same case; admin hours are not.
 **The decision inside it:** whether an entry a supervisor already approved may
 be removed this way, or should go back to review.
 
-✅ **Owner decision 2026-12-16: re-finalizing withdraws admin hours no longer earned;** an approved entry goes back to Pending with a note. Recorded, not yet built.
+✅ **Owner decision 2026-12-16: re-finalizing withdraws admin hours no longer earned;** an approved entry goes back to Pending with a note. _(Built 2026-12-22.)_ `withdraw_unearned_event_entries` runs when attendance is finalized again: an entry an officer approved returns to Pending saying why; one nobody approved is removed. An entry already sent back is left alone, and its member cannot withdraw it: an officer settles it.
 
 ### EV2-8 — Changing an event's capacity and the waitlist
 
@@ -12939,7 +13033,12 @@ same check-out is refused.
 **The decision:** whether check-out is allowed after the window closes, and
 capping the measured time at the event's end either way.
 
-✅ **Owner decision 2026-12-16: no self check-out after a window event ends, and measured time is capped at the event's end.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: no self check-out after a window event ends, and measured time is capped at the event's end.** Built 2026-12-22 (#5586).
+
+Until an officer records the actual end, "ended" is the scheduled end. When a
+window event runs late and its later end is recorded afterwards, a member who
+left between the two is credited to the later one, because their tap was
+refused. Correct those members' times on the event page.
 
 ### EV2-10 — Self check-in needs no presence
 
@@ -12961,7 +13060,7 @@ promotes the waitlist when it moves someone off "going".
 **The decision:** skip existing responses as documented, or document the
 overwrite (and promote after it).
 
-✅ **Owner decision 2026-12-16: bulk add skips members who already responded, as documented.** Recorded, not yet built. #5317 (EV2-90, merged the same day) took the other option meanwhile: bulk add still overwrites an existing response and now moves the waitlist after it, so building this decision will reverse part of that change.
+✅ **Owner decision 2026-12-16: bulk add skips members who already responded, as documented.** Built 2026-12-22 (#5586). #5317 (EV2-90, merged the same day) took the other option meanwhile: bulk add still overwrites an existing response and now moves the waitlist after it, so building this decision will reverse part of that change.
 
 ### EV2-12 — The Past view shows the oldest past events
 
@@ -12972,7 +13071,7 @@ in that mode shows recent months empty.
 **The decision:** a newest-first sort on `/events` (or paging) for the Past
 view; there is no frontend-only fix.
 
-✅ **Owner decision 2026-12-16: the Past view sorts newest first on the server, with paging.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: the Past view sorts newest first on the server, with paging.** Built 2026-12-22 (#5586).
 
 ### EV2-13 — Record Times fills in the scheduled end
 
@@ -12983,7 +13082,7 @@ start closes check-in and locks attendance.
 **The decision:** pre-fill the end only once the event is over (or has a
 recorded end), if that matches how officers use it.
 
-✅ **Owner decision 2026-12-16: Record Times pre-fills the end only once the event is over or has a recorded end.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: Record Times pre-fills the end only once the event is over or has a recorded end.** Built 2026-12-22 (#5586).
 
 ### EV2-14 — A cancelled event has no header actions
 
@@ -12993,7 +13092,7 @@ hidden from the list by default.
 **The decision:** whether Delete and Duplicate should stay available on a
 cancelled event.
 
-✅ **Owner decision 2026-12-16: a cancelled event offers Delete and Duplicate;** editing stays off. Recorded, not yet built.
+✅ **Owner decision 2026-12-16: a cancelled event offers Delete and Duplicate;** editing stays off. Built 2026-12-22 (#5586).
 
 ## Admin Hours — Decisions From App Review B15 Pass 6 (2026-11-26)
 
@@ -13014,7 +13113,7 @@ but the review screen does not show the audit.
 mark such an edit as manual, or keep system notes out of the description the
 member can edit.
 
-✅ **Owner decision 2026-12-16: system notes are kept apart from the editable description, and a member's time edit marks the entry as manually changed for the reviewer.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: system notes are kept apart from the editable description, and a member's time edit marks the entry as manually changed for the reviewer.** Built 2026-12-22 (#5599).
 
 ### AH2-3 — A category with no session limit approves a session of any length
 
@@ -13025,7 +13124,7 @@ are capped at 24 hours.
 **The decision:** whether a session over 24 hours (or another length) on a
 category with no limit should go to Pending.
 
-✅ **Owner decision 2026-12-16: a session over 24 hours on a category with no limit goes to Pending.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: a session over 24 hours on a category with no limit goes to Pending.** Built 2026-12-22 (`clock_out` in `admin_hours_service.py`).
 
 ### AH2-4 — Approving one's own entries from Pending Review
 
@@ -13042,7 +13141,7 @@ were left for another approver ("Approved 1 entry (1 of your own left for
 another approver)"), from a new `skipped_self` count in the response. The
 controls are still offered on one's own entries.
 
-✅ **Owner decision 2026-12-16: Approve and selection are disabled, with a note, on one's own entries when self-approval is off.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: Approve and selection are disabled, with a note, on one's own entries when self-approval is off.** Built 2026-12-22 (#5574).
 
 ### AH2-5 — A retired category cannot be brought back from the screen
 
@@ -13051,7 +13150,7 @@ accepts it.
 
 **The decision:** add a Reactivate action, or keep retirement one-way.
 
-✅ **Owner decision 2026-12-16: add a Reactivate action.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: add a Reactivate action.** Built 2026-12-22 (#5582).
 
 ## Reports & Analytics — Decisions From App Review B16 Pass 6 (2026-11-26)
 
@@ -13094,7 +13193,7 @@ flagged reports.
 
 **The decision:** whether calls count before the report is approved.
 
-✅ **Owner decision 2026-12-16: count calls from approved reports only.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: count calls from approved reports only.** Built 2026-12-22 (#5581).
 
 ### RPT2-33 — Any member can post check-in metrics
 
@@ -13105,7 +13204,7 @@ dashboard.
 **The decision:** refuse the server-owned types on `/track`, or retire the
 route.
 
-✅ **Owner decision 2026-12-16: refuse the server-owned event types on `/track`.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: refuse the server-owned event types on `/track`.** Built 2026-12-22 (#5574).
 
 ### RPT2-34 — A certificate on its expiry day
 
@@ -13114,7 +13213,7 @@ day ("expiring soon"); training member stats count it as expired on that day.
 
 **The decision:** which one, for both.
 
-✅ **Owner decision 2026-12-16: valid through its expiry day, everywhere.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: valid through its expiry day, everywhere.** _(Built 2026-12-22.)_
 
 ### RPT2-35 — The QR analytics tab is shown to officers who cannot open it
 
@@ -13126,7 +13225,7 @@ offered.
 **The decision:** hide the tab without `analytics.view`, or grant it with
 `events.manage`.
 
-✅ **Owner decision 2026-12-16: hide the tab without `analytics.view`.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: hide the tab without `analytics.view`.** Built 2026-12-22 (#5574).
 
 ### RPT2-36 — Comparing a saved report with its previous period
 
@@ -13137,7 +13236,7 @@ This pass hides Compare on a saved report's run.
 **The decision:** whether to offer it there, computed from the period the
 server reports for the run.
 
-✅ **Owner decision 2026-12-16: offer Compare on a saved run, computed from the period the server reports.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: offer Compare on a saved run, computed from the period the server reports.** Built 2026-12-22 (#5581).
 
 ## Documents — Decisions From App Review B8 Pass 6 (2026-11-26)
 
@@ -13156,7 +13255,7 @@ to the whole department, whatever folder they used to sit in.
 **The decision:** fail closed (only full administrators read them), or treat
 them as General Documents. Either way, find and refile any that exist.
 
-✅ **Owner decision 2026-12-16: fail closed: only full administrators read a document with no folder; any found are refiled.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: fail closed: only full administrators read a document with no folder; any found are refiled.** Built 2026-12-22 (#5576). Migration dcb8a46ac50c filed the ones that existed. One that appears later, from a folder deleted in the database itself, is left for an administrator to move, because filing it in General Documents would open it to everyone.
 
 ### DOC2-14 — Minutes deleted after being published
 
@@ -13168,7 +13267,7 @@ returning nothing.
 **The decision:** refuse to delete minutes that were ever approved or
 published, or remove or mark the published copy when they are deleted.
 
-✅ **Owner decision 2026-12-16: refuse deleting minutes that were ever approved or published.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: refuse deleting minutes that were ever approved or published.** Built 2026-12-22 (#5576).
 
 ### DOC2-15 — Which folders may an upload go to?
 
@@ -13214,7 +13313,7 @@ This is a defect, not a choice. It is recorded here because it was not fixed
 in the review pass that found it. The fix is to retire a retry whose channel no
 longer applies, and to count the limit only when a send is actually attempted.
 
-✅ **Owner decision 2026-12-16: fix as described: retire a retry whose channel no longer applies, and count the limit only on a real send.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: fix as described: retire a retry whose channel no longer applies, and count the limit only on a real send.** Built 2026-12-22 (#5596).
 
 ### MSG2-13 — Statuses the audience picker offers but cannot reach
 
@@ -13225,7 +13324,7 @@ Retired almost nobody. The message posts with no warning.
 **The decision:** remove those statuses from the picker, or deliberately reach
 members on leave or inactive (by email, since they may not sign in).
 
-✅ **Owner decision 2026-12-16: remove those statuses from the picker.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: remove those statuses from the picker.** Built 2026-12-22 (#5596).
 
 ### MSG2-14 — Is a published message's audience fixed or live?
 
@@ -13239,7 +13338,9 @@ hide the message only for themselves.
 **The decision:** whether audiences stay as published or follow the roster,
 and whether clearing from the Dashboard is per member.
 
-✅ **Owner decision 2026-12-16: standing notices follow the roster, and the Dashboard's clear is per member.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: standing notices follow the roster, and the Dashboard's clear is per member.** Built 2026-12-22 (#5600).
+A standing notice is one marked "Keep in inbox after it is read"; every other message
+keeps the audience it was published to. The roster is read every 15 minutes.
 
 ### MSG2-15 — The author counts toward their own message
 
@@ -13248,7 +13349,7 @@ but is never sent the message.
 
 **The decision:** leave the author out of the audience, or send it to them.
 
-✅ **Owner decision 2026-12-16: leave the author out of the audience.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: leave the author out of the audience.** Built 2026-12-22 (#5596).
 
 ### MSG2-16 — Acknowledgments after an edit
 
@@ -13259,7 +13360,9 @@ pending, without telling them.
 **The decision:** whether a text change requires acknowledging again, and
 whether members are told when acknowledgment becomes required.
 
-✅ **Owner decision 2026-12-16: re-acknowledging is needed only when the editor ticks "ask again", and members are notified when acknowledgment becomes required.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: re-acknowledging is needed only when the editor ticks "ask again", and members are notified when acknowledgment becomes required.** Built 2026-12-22 (#5600).
+Asking again keeps the earlier acknowledgment on record. Both requests go by email and
+the in-app bell, never by text.
 
 ## Membership Pipeline — Decisions From App Review B9 Pass 6 (2026-11-26)
 
@@ -13280,7 +13383,7 @@ service call.
 **The decision:** how to send after the commit without carrying the password,
 for example by emailing a set-password link instead of the password itself.
 
-✅ **Owner decision 2026-12-16: after the conversion commits, email a set-password link, never the password.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: after the conversion commits, email a set-password link, never the password.** Built 2026-12-22 (#5570). The link works once, for seven days; Forgot Password covers a lost or expired one.
 
 ### MP2-18 — A Reference Check stage cannot be completed
 
@@ -13295,7 +13398,7 @@ references are verified" option has no effect.
 **The decision:** build a way to record references (who, contacted when,
 outcome), or stop enforcing the stage until there is one.
 
-✅ **Owner decision 2026-12-16: build reference recording (who, contacted when, outcome).** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: build reference recording (who, contacted when, outcome).** Built in #5575. Two choices were made without a ruling: someone who could not be reached does not count toward the number required, and an unfavorable reference stops auto-advance and bulk advance but not a coordinator's own **Advance**.
 
 ### MP2-19 — What undoes a failed membership vote?
 
@@ -13306,7 +13409,7 @@ applicant can then be advanced or converted.
 **The decision:** whether a decided vote can be superseded only by a new
 ballot, or a new package must say it is for a new vote and record why.
 
-✅ **Owner decision 2026-12-16: only a new, decided ballot supersedes a "not elected" vote;** a new package alone does not pass the gate. Recorded, not yet built.
+✅ **Owner decision 2026-12-16: only a new, decided ballot supersedes a "not elected" vote;** a new package alone does not pass the gate. Built in #5568.
 
 ### MP2-20 — What does an interview panel require?
 
@@ -13318,7 +13421,7 @@ template reads "require two interviews with positive recommendations".
 **The decision:** distinct interviewers or not, and whether every
 recommendation must qualify or just one. The template's wording should follow.
 
-✅ **Owner decision 2026-12-16: count distinct interviewers, and each counted interview needs a positive recommendation.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: count distinct interviewers, and each counted interview needs a positive recommendation.** Built in #5568.
 
 ### MP2-21 — The medical screening panel shows nothing
 
@@ -13329,7 +13432,7 @@ grading, as the interview stage does, which needs the server to report it.
 
 **The decision:** approve that addition to the applicant endpoint.
 
-✅ **Owner decision 2026-12-16: approved; the applicant endpoint reports the gate's own grading and the panel shows it.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: approved; the applicant endpoint reports the gate's own grading and the panel shows it.** Built 2026-12-22 (#5592).
 
 ### MP2-22 — Which moves trigger a stage's emails?
 
@@ -13341,7 +13444,7 @@ welcome email never sends it.
 **The decision:** which of creation, assign-stage and regress should run a
 stage's entry effects.
 
-✅ **Owner decision 2026-12-16: creation and assign-stage run a stage's entry effects; moving back does not.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: creation and assign-stage run a stage's entry effects; moving back does not.** Built 2026-12-22 (#5592).
 
 ### MP2-23 — What a closed or regressed application leaves behind
 
@@ -13355,7 +13458,7 @@ stage's entry effects.
 
 **The decision:** each of the four.
 
-✅ **Owner decision 2026-12-16: (1) a withdrawn or rejected applicant is pulled from the ballot before voting opens, and once it is open is left out of the tally; (2) moving back clears approvals and checklist ticks for the stage moved to and every later stage; (3) one member, one required approval position; (4) a same-name match is a warning an officer can override, and the message is corrected.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: (1) a withdrawn or rejected applicant is pulled from the ballot before voting opens, and once it is open is left out of the tally; (2) moving back clears approvals and checklist ticks for the stage moved to and every later stage; (3) one member, one required approval position; (4) a same-name match is a warning an officer can override, and the message is corrected.** Built in #5568.
 
 ## Compliance & Skills — Decisions From App Review B22 Pass 6 (2026-11-30)
 
@@ -13372,7 +13475,7 @@ outcome on such a sheet can fail.
 step (at save and publish), or treat a set pass mark with no percentage as not
 met. Either one changes how existing published templates of this shape grade.
 
-✅ **Owner decision 2026-12-15: a skills sheet with a pass mark but no scored steps is refused at save and publish.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: a skills sheet with a pass mark but no scored steps is refused at save and publish.** _(Built 2026-12-22.)_ A stored sheet of this shape keeps grading as it did until its next edit or publish.
 
 ### CS6-4 — A skill's allowed evaluators are not enforced
 
@@ -13384,7 +13487,7 @@ setting is stored but nothing reads it (Pitfall #19).
 **The decision:** enforce the list on shift sign-offs (refuse, or file the
 check-off as pending), or label the setting as not in effect.
 
-✅ **Owner decision 2026-12-15: enforce the allowed-evaluator list on shift sign-offs; a sign-off from outside the list stays pending.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: enforce the allowed-evaluator list on shift sign-offs; a sign-off from outside the list stays pending.** _(Built 2026-12-22.)_ The pending sign-off gives no competency and no credit until a named evaluator answers it under Skill sign-offs waiting for an evaluator, on the Skills Evaluations tab or Shift Reports. They sign it off or record it as not met. A skill that names nobody is still signed off by whoever files the report, and nobody decides their own.
 
 ### CS6-8 — A missed monthly compliance report is never generated
 
@@ -13393,7 +13496,7 @@ fails or does not happen, the month's report is never made.
 
 **The decision:** whether a later run in the same month should catch up.
 
-✅ **Owner decision 2026-12-15: a missed monthly compliance report catches up later that month.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: a missed monthly compliance report catches up later that month.** _(Built 2026-12-22.)_ Every run from the report day to the end of the month makes the report if it does not exist. A period that keeps failing keeps one failed row.
 
 ### CS6-9 — Voiding one of two passes clears the requirement
 
@@ -13403,7 +13506,7 @@ another validated, non-voided pass for the same member and requirement exists.
 **The decision:** keep the requirement met while another skills-test pass still
 credits it.
 
-✅ **Owner decision 2026-12-15: the requirement stays met while another validated, non-voided pass still credits it.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: the requirement stays met while another validated, non-voided pass still credits it.** _(Built 2026-12-22.)_
 
 ### CS6-F3 — Opening a live test writes to it
 
@@ -13414,7 +13517,7 @@ at a test from Records changes its resume count and save time.
 **The decision:** whether only the examiner's opening counts as a resume, and
 whether autosave should wait for a real change.
 
-✅ **Owner decision 2026-12-15: only the examiner's opening counts as a resume, and autosave writes only after a real change.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: only the examiner's opening counts as a resume, and autosave writes only after a real change.** _(Built 2026-12-22.)_
 
 ### CS6-F4 — Leaving the scoring screen loses up to 30 seconds of marks
 
@@ -13423,7 +13526,7 @@ out, so marks made since the last save are lost on leaving or refreshing.
 
 **The decision:** flush on leave, or ask before leaving with unsaved marks.
 
-✅ **Owner decision 2026-12-15: the scoring screen saves unsaved marks on the way out.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: the scoring screen saves unsaved marks on the way out.** _(Built 2026-12-22.)_ It saves on leaving the screen, on switching to another test, and when the page is hidden or closed. With no signal the marks go to the device's queue.
 
 ### CS6-F9 — The annual report colours its own thresholds
 
@@ -13435,7 +13538,7 @@ of 10 met reads green here and at risk there (Pitfall #29).
 **The decision:** the server sends a status per requirement and overall, or the
 colours are dropped. Either needs a backend field.
 
-✅ **Owner decision 2026-12-15: the server sends a status per requirement and overall, matching the dashboard, and the report colours by it.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: the server sends a status per requirement and overall, matching the dashboard, and the report colours by it.** _(Built 2026-12-22.)_ Requirements read as the dashboard does: at risk while any member they grade is unmet.
 
 ### CS6-F14 — Requirements-config page permissions disagree with its endpoints
 
@@ -13448,7 +13551,7 @@ officers can open screens whose data or actions are then refused.
 **The decision:** which permission owns this page, and aligning the endpoints
 and the route to it.
 
-✅ **Owner decision 2026-12-15: `compliance.manage` owns the page; the route and its config, report, email and delete endpoints are aligned to it.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: `compliance.manage` owns the page; the route and its config, report, email and delete endpoints are aligned to it.** Built 2026-12-22 (#5574). Previewing a monthly email that names members still also needs `training.manage`.
 
 ## Core Infrastructure — Decision From App Review B24 Pass 6 (2026-11-30)
 
@@ -13470,7 +13573,7 @@ cap lockouts per address, or use a plain window (as the address backstop does)
 for the per-account key while Redis is down. Either change alters the
 brute-force posture decided on 2026-11-01.
 
-✅ **Owner decision 2026-12-15: cap the number of per-account lockouts one address can hold in the in-memory fallback.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: cap the number of per-account lockouts one address can hold in the in-memory fallback.** Built 2026-12-22 (#5570). The cap is ten; past it an address keeps only the sliding window.
 
 ## Public Portal — Decisions From App Review B26 Pass 8 (2026-12-05)
 
@@ -13485,7 +13588,7 @@ three figures are offered as independent choices.
 **The decision:** hide the percentage whenever the goal is hidden, or warn about
 it beside the campaign's website controls.
 
-✅ **Owner decision 2026-12-16: when the goal is hidden, the progress bar and percentage are hidden too, on both pages, through `goal_view`.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: when the goal is hidden, the progress bar and percentage are hidden too, on both pages, through `goal_view`.** Built 2026-12-22 (#5581).
 
 ### PP8-5 (LOW) — An ended campaign stays on the public Support page
 
@@ -13495,7 +13598,7 @@ campaign whose `end_date` is over stays listed until an officer closes it.
 **The decision:** filter on `end_date` (in the department's timezone), or leave
 it to officers.
 
-✅ **Owner decision 2026-12-16: settled by GF2-32: the public Support page hides campaigns outside their dates.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: settled by GF2-32: the public Support page hides campaigns outside their dates.** Built 2026-12-22 (#5581).
 
 ### PP8-6 (LOW) — Over-long History paths still answer the JSON 422
 
@@ -13533,7 +13636,13 @@ For one department's archive this is acceptable today. It grows with the archive
 **The decision:** keep it, cache the loaded records for a short time, or move the
 paging into SQL.
 
-✅ **Owner decision 2026-12-16: move the paging into SQL.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: move the paging into SQL.** Built 2026-12-22 (#5598).
+Each list orders, filters by decade and pages in SQL and loads only its own page; a
+record's page loads that record and what it links to; What's New loads at most its
+limit of each kind; the sitemap reads ids only; an article list asks once for all of
+its covers. The timeline and "Today" still read every public event, apparatus, station
+and person, because their entries are built from all of them, but no longer the photos,
+documents or articles. An article's PDF is still rendered on each request.
 
 ## Public Portal — Decisions From App Review B26 Pass 6 (2026-11-30)
 
@@ -13549,7 +13658,7 @@ token or the account is anonymized.
 **The decision:** limit the feed to current members (`ACTIVE_ACCOUNT_STATUSES`,
 Pitfall #32), or clear the token when a member leaves.
 
-✅ **Owner decision 2026-12-16: the feed answers only for current members (`ACTIVE_ACCOUNT_STATUSES`).** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: the feed answers only for current members (`ACTIVE_ACCOUNT_STATUSES`).** Built 2026-12-22 (#5570).
 
 ### PP2-9 — Public lockouts apply only without Redis
 
@@ -13574,7 +13683,7 @@ documentation and the field catalogue promise a URL.
 **The decision:** return the logo's URL (this changes the shape for existing
 consumers), or document the data URI.
 
-✅ **Owner decision 2026-12-16: return the logo's URL, as the documentation promises.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: return the logo's URL, as the documentation promises.** Built 2026-12-22 (#5581).
 
 ### PP2-11 — Public counts and listings
 
@@ -13588,7 +13697,7 @@ consumers), or document the data URI.
 event stays listed until it ends. Both change what a department's website
 shows.
 
-✅ **Owner decision 2026-12-16: archived apparatus is left out of the public count, and a public event stays listed until it ends.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: archived apparatus is left out of the public count, and a public event stays listed until it ends.** Built 2026-12-22 (#5581).
 
 ## Frontend Shared — Decisions From App Review B27 Pass 6 (2026-11-30)
 
@@ -13604,7 +13713,7 @@ the address.
 **The decision:** show the entry whenever the module is on, or keep it as an
 administrator's entry point.
 
-✅ **Owner decision 2026-12-15: show the entry whenever the module is on.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: show the entry whenever the module is on.** Built 2026-12-22 (#5598).
 
 ### FE2-11 — A due date reads overdue on its own day
 
@@ -13616,7 +13725,7 @@ York. Grants already works around it locally.
 **The decision:** read date-only values in the department's zone (this changes
 which items are coloured overdue), or leave it.
 
-✅ **Owner decision 2026-12-15: read date-only values in the department's time zone.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: read date-only values in the department's time zone.** Built 2026-12-22 (#5598).
 
 ### FE2-12 — After one recovery reload, the next deployment shows the error page
 
@@ -13628,7 +13737,7 @@ the next deployment.
 **The decision:** allow another reload after a time window (for example 10
 minutes), accepting a rare second reload, or keep the once-per-tab rule.
 
-✅ **Owner decision 2026-12-15: allow another recovery reload after 10 minutes.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: allow another recovery reload after 10 minutes.** Built 2026-12-22 (#5598).
 
 ### FE2-13 — A list can be left past its last page
 
@@ -13640,7 +13749,7 @@ rows. Deleting already steps back a page there; completing does not.
 **The decision:** have the shared pager move back to the last page by itself
 (this touches every list that uses it), or fix each page as found.
 
-✅ **Owner decision 2026-12-15: the shared pager moves back to the last page by itself.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: the shared pager moves back to the last page by itself.** Built 2026-12-22 (#5598).
 
 ## Onboarding — Decisions From App Review B25 Pass 8 (2026-12-05)
 
@@ -13661,7 +13770,7 @@ minted, which means copying encrypted credentials between session rows;
 (b) have the wizard re-save every step on resume; or (c) correct the message and
 tell the operator which steps to redo.
 
-✅ **Owner decision 2026-12-16: a new setup session carries the lapsed session's saved steps forward, encrypted credentials included.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: a new setup session carries the lapsed session's saved steps forward, encrypted credentials included.** Built 2026-12-22 (#5598).
 
 ### ONB2-14 (LOW) — Four onboarding routes have no caller
 
@@ -13673,7 +13782,7 @@ session and CSRF and refuse after completion.
 
 **The decision:** remove them (an API surface change) or keep them as they are.
 
-✅ **Owner decision 2026-12-16: remove the four onboarding routes nothing calls.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: remove the four onboarding routes nothing calls.** Built 2026-12-22 (#5598).
 
 ### ONB2-15 (LOW) — Onboarding failure paths log raw exception text
 
@@ -13697,7 +13806,7 @@ so the error banner's Retry can only report "Password is required".
 **The decision:** keep the passwords until the next submit, or hide Retry on that
 page so the owner re-enters them.
 
-✅ **Owner decision 2026-12-16: keep the password fields after a failed owner creation until the next submit, so Retry works.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: keep the password fields after a failed owner creation until the next submit, so Retry works.** Built 2026-12-22 (#5598).
 
 ### ONB2-31 (LOW) — IT and backup contacts cannot be changed after setup
 
@@ -13712,7 +13821,7 @@ organization's settings by hand. Found while filming the setup guides
 **The decision:** add an IT contacts section to Settings, or drop the step's
 "keep them current" wording and say where the list lives.
 
-✅ **Owner decision 2026-12-16: add an IT & Backup Contacts section to Organization Settings.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: add an IT & Backup Contacts section to Organization Settings.** Built 2026-12-22 (#5598).
 
 ## Onboarding — Decisions From App Review B25 Pass 6 (2026-11-30)
 
@@ -13733,7 +13842,7 @@ status row.
 setup session (delete it, or have `validate_session` refuse) once setup
 completes. The second also closes any route added later.
 
-✅ **Owner decision 2026-12-15: end the setup session when setup completes,** so every setup route, including any added later, refuses afterwards. Recorded, not yet built.
+✅ **Owner decision 2026-12-15: end the setup session when setup completes,** so every setup route, including any added later, refuses afterwards. Built 2026-12-22 (#5570).
 
 ### ONB2-10 — Going back to File Storage can discard saved credentials
 
@@ -13747,7 +13856,7 @@ The choice page was changed earlier to stop exactly this overwrite.
 platform matches (`GET /session/data` already says whether storage is
 configured), or keep the current behaviour.
 
-✅ **Owner decision 2026-12-15: show "Credentials already saved" with a Keep option when the platform matches.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: show "Credentials already saved" with a Keep option when the platform matches.** Built 2026-12-22 (#5598).
 
 ## Security & Audit — Decisions From App Review B23 Pass 6 (2026-11-30)
 
@@ -13766,7 +13875,37 @@ screen calls these routes today; anyone holding `audit.view` can.
 should skip a new alert while an unresolved one of the same kind is open, and
 the status check should be capped or cached.
 
-✅ **Owner decision 2026-12-15: status reads raise no alerts.** The detectors skip a new alert while an unresolved one of the same kind is open, and the chain check is capped as the weekly report's is. Recorded, not yet built.
+✅ **Owner decision 2026-12-15: status reads raise no alerts.** The detectors skip a new alert while an unresolved one of the same kind is open, and the chain check is capped as the weekly report's is.
+
+✅ **Built 2026-12-22**, with one change the owner approved that day: "the same
+kind" means the same incident (for a hijack, the same sign-in and address), so
+an open alert cannot hide a different member's. A repeat is counted on the open
+alert. The status reads and the manual check verify the newest 200,000 audit
+rows. The manual check and the weekly archival task, which walks the whole
+chain, file the tampering alert; the reads do not.
+
+### Session-hijack alerts — what is only logged (owner decision 2026-12-22)
+
+An address change is written to the audit log (`session_network_changed`) and
+raises no alert, because a phone leaving Wi-Fi and a VPN switching on look the
+same as a stolen cookie. A CRITICAL alert needs a different browser or device
+at another address, or both addresses staying in use (three returns within
+five minutes). **Accepted:** somebody using a copied sign-in with the same
+kind of browser is only logged if the member has stopped using the app, or if
+they use it only briefly. A different browser at the _same_ address, for
+example on the station's own network, is not flagged either.
+
+### Sign-in and permission alerts — what is only logged (owner decision 2026-12-22)
+
+✅ **Built 2026-12-23.** A mistyped password and a single refused permission
+change are audited and raise no alert. The limits are in
+`AnomalyThresholds` (`wiki/Security-Overview.md` lists them). **Accepted:** up
+to 14 guesses an hour at one account from one or two addresses, up to 7 wrong
+two-factor codes an hour, and two
+different refused changes a day by one member, are only in the audit log. The
+account lockout and the refusal itself apply as before. Failed sign-ins are
+counted per server worker, so with several workers an attack can go further
+before it alerts; the address block after 50 failures is shared between them.
 
 ### SEC2-12 — Audit-log paging repeats a row
 
@@ -13778,7 +13917,7 @@ the last row of page 1 appears again and the total rises on every view.
 leave the viewer's own reads out of the default list. The read is recorded
 either way.
 
-✅ **Owner decision 2026-12-15: page behind a fixed anchor taken from the first load.** The viewer's own read is still recorded and listed. Recorded, not yet built.
+✅ **Owner decision 2026-12-15: page behind a fixed anchor taken from the first load.** The viewer's own read is still recorded and listed. Built 2026-12-22 (#5598).
 
 ### SEC2-13 — Error Monitor route permission
 
@@ -13792,7 +13931,7 @@ API would serve them.
 **The decision:** which permission owns the screen. Moving it to `audit.view`
 changes who can see members' error context.
 
-✅ **Owner decision 2026-12-15: `audit.view` owns the Error Monitor screen.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: `audit.view` owns the Error Monitor screen.** Built 2026-12-22 (#5570).
 
 ### SEC2-14 — The weekly security report sends right after it is re-enabled
 
@@ -13802,7 +13941,7 @@ on the next hourly tick, not at the next slot.
 
 **The decision:** whether a settings change should wait for the next slot.
 
-✅ **Owner decision 2026-12-15: a settings change waits for the next scheduled slot.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: a settings change waits for the next scheduled slot.** Built 2026-12-22 (#5598).
 
 ## Medical Screening — Decisions From App Review B1 Pass 7 (2026-11-30)
 
@@ -13819,7 +13958,7 @@ named there, with the screening that is lapsing.
 roster's population. This shortens the list and stops naming departed people
 beside PHI.
 
-✅ **Owner decision 2026-12-15: limit the expiring list and its MCP tool to the roster's population.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: limit the expiring list and its MCP tool to the roster's population.** Built 2026-12-22 (#5574). The reminder emails read the same list, so they are limited too.
 
 ### MS2-19 — The Records tab shows only the newest 100 records
 
@@ -13830,7 +13969,7 @@ from the screen.
 
 **The decision:** add paging, a subject or type filter, or both.
 
-✅ **Owner decision 2026-12-15: add paging with a count, and a person and screening-type filter.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: add paging with a count, and a person and screening-type filter.** Built 2026-12-22 (#5592).
 
 ### MS2-20 — No upper bound on a requirement's frequency, grace period or a record's dates
 
@@ -13842,7 +13981,7 @@ still stored and silently means "never due".
 a grace period of at most 3,650 days, dates before 2200). That refuses input the
 API accepts today.
 
-✅ **Owner decision 2026-12-15: bound them: a frequency of at most 1,200 months, a grace period of at most 3,650 days, and dates before 2200.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: bound them: a frequency of at most 1,200 months, a grace period of at most 3,650 days, and dates before 2200.** Built 2026-12-22 (#5592).
 
 ## Inventory — Decisions From App Review B3 Pass 7 (2026-11-30)
 
@@ -13858,7 +13997,7 @@ write-off on a pool item today, so this is reachable only through the API.
 **The decision:** refuse pool items, or give a write-off a quantity and close
 only the issuances it covers.
 
-✅ **Owner decision 2026-12-16: refuse write-offs on pool items.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: refuse write-offs on pool items.** Built in #5565.
 
 ### INV2-27 — A transfer skips what every other return does
 
@@ -13872,7 +14011,7 @@ A transfer writes the return condition onto the old record only. It does not:
 **The decision:** whether a damaged return should refuse the transfer, or
 transfer the item and quarantine it.
 
-✅ **Owner decision 2026-12-16: the transfer runs the full return (notices, notifications, auto-archive) and quarantines a damaged item instead of handing it on.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: the transfer runs the full return (notices, notifications, auto-archive) and quarantines a damaged item instead of handing it on.** Built in #5565.
 
 ### INV2-28 — The impact planner repeats its effect when run twice
 
@@ -13919,7 +14058,7 @@ which `/items` keeps behind `inventory.view_medical`.
 
 **The decision:** whether to carve medical items out of these lists.
 
-✅ **Owner decision 2026-12-16: carve medical items out of both lists without `inventory.view_medical`, as `/items` does.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: carve medical items out of both lists without `inventory.view_medical`, as `/items` does.** Built 2026-12-22 (#5574).
 
 ### INV2-31 — Write-off integrity
 
@@ -13933,7 +14072,7 @@ which `/items` keeps behind `inventory.view_medical`.
 **The decision:** whether to refuse duplicates and self-approval, and whether
 Lost or Stolen items leave the active set.
 
-✅ **Owner decision 2026-12-16: refuse a second pending write-off and self-approval; Lost and Stolen items leave the active set.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: refuse a second pending write-off and self-approval; Lost and Stolen items leave the active set.** Built in #5565.
 
 ### INV2-32 — An online shelf audit can be filed twice
 
@@ -13944,7 +14083,7 @@ with a new key, which duplicates its missing and unexpected lines.
 **The decision:** add a `client_submission_id` to the online create, which is
 an API change.
 
-✅ **Owner decision 2026-12-16: add a `client_submission_id` to the online create, reused by the offline replay.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: add a `client_submission_id` to the online create, reused by the offline replay.** Built in #5563.
 
 ## Apparatus — Decisions From App Review B2 Pass 7 (2026-11-30)
 
@@ -13959,7 +14098,7 @@ the event's waitlist.
 **The decision:** whether a crew seat should count as a volunteer RSVP, and
 whether a released seat should be offered to the waitlist.
 
-✅ **Owner decision 2026-12-15: a seated crew member's RSVP counts as a volunteer RSVP, and a released seat is offered to the event's waitlist.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: a seated crew member's RSVP counts as a volunteer RSVP, and a released seat is offered to the event's waitlist.** Built 2026-12-22 (#5583).
 
 ### AP2-23 — A member can hold seats on two overlapping nights
 
@@ -13969,7 +14108,7 @@ units at the same time on different events.
 **The decision:** whether overlapping crew seats should be refused, and whether
 an officer can override that.
 
-✅ **Owner decision 2026-12-15: overlapping crew seats are refused, with an officer override.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: overlapping crew seats are refused, with an officer override.** Built 2026-12-22 (#5583).
 
 ### AP2-24 — The RSVP screen does not know about crew seats
 
@@ -13979,7 +14118,7 @@ can end up counted twice.
 **The decision:** whether the RSVP screen should show the seat in place of
 asking.
 
-✅ **Owner decision 2026-12-15: the RSVP screen shows the member's seat in place of asking.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: the RSVP screen shows the member's seat in place of asking.** Built 2026-12-22 (#5583).
 
 ### AP2-25 — A member can leave their seat after the night has ended
 
@@ -13989,7 +14128,7 @@ themselves from the record of who rode after the night is over.
 **The decision:** whether leaving should end at the night's start or end, the
 same as claiming.
 
-✅ **Owner decision 2026-12-15: leaving a seat closes at the night's start, the same as claiming.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: leaving a seat closes at the night's start, the same as claiming.** Built 2026-12-22 (#5583).
 
 ## Apparatus — Decisions From App Review B2 Pass 8 (2026-12-04)
 
@@ -14007,7 +14146,7 @@ control was used.
 a coordinator's changes to someone else's seat are, the release path should
 write the same row the assignment path does.
 
-✅ **Owner decision 2026-12-15: every seat change is audited, self sign-ups and releases included.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: every seat change is audited, self sign-ups and releases included.** Built 2026-12-22 (#5576). Moving a member writes a row for each seat.
 
 ## Apparatus — Decisions From App Review B2 Pass 9 (2026-12-09)
 
@@ -14022,7 +14161,7 @@ that sets one up never receives a report (pitfall #19).
 **The decision:** build the scheduled sender, or retire the configs and their
 routes.
 
-✅ **Owner decision 2026-12-16: retire the apparatus report configs and their routes.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: retire the apparatus report configs and their routes.** Built 2026-12-22 (#5583). The unused table is still there; dropping it deletes data, so it waits for the owner.
 
 ### AP2-50 — Maintenance records and component notes are deleted with no trace
 
@@ -14031,7 +14170,7 @@ an NFPA review may ask for can vanish without a record of who removed it.
 
 **The decision:** soft-delete them, or write an audit row on delete.
 
-✅ **Owner decision 2026-12-16: write an audit row when a maintenance record or a component note is deleted.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: write an audit row when a maintenance record or a component note is deleted.** Built 2026-12-22 (#5576).
 
 ### AP2-51 — The label page pairs labels with ids by position
 
@@ -14043,7 +14182,7 @@ multi-select would mislabel a test print or drop a vehicle.
 **The decision:** have the preview return each item's id, a change to the
 shared label service and every module that prints labels.
 
-✅ **Owner decision 2026-12-16: the label preview returns each item's id, in the shared label service, for every module.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: the label preview returns each item's id, in the shared label service, for every module.** Built 2026-12-22 (#5583).
 
 ## Facilities — Decisions From App Review B4 Pass 9 (2026-12-10)
 
@@ -14062,7 +14201,7 @@ an insurance document record and nothing records who did it.
 Archive and restore, file deletes and the sensitive tier are the strongest
 candidates.
 
-✅ **Owner decision 2026-12-16: audit every facility write, the sensitive tier included.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: audit every facility write, the sensitive tier included.** Built 2026-12-22 (#5576). Rows hold ids and field names, never the values, so an account or policy number does not reach the audit log.
 
 ### FAC2-50 — Maintenance and inspection `attachments` take any reference
 
@@ -14087,7 +14226,7 @@ cannot list keys or revoke them, which need `facilities.edit` or
 **The decision:** whether issuing a credential should need edit or manage, as
 revoking does.
 
-✅ **Owner decision 2026-12-16: issuing a key or code needs `facilities.edit` or `facilities.manage`.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: issuing a key or code needs `facilities.edit` or `facilities.manage`.** Built 2026-12-22 (#5574).
 
 ## Facilities — Decisions From App Review B4 Pass 7 (2026-11-30)
 
@@ -14199,7 +14338,7 @@ no system folder to upload them to. New organizations do get it.
 organization, as `20260215_0200_add_apparatus_system_folder.py` did for
 Apparatus, or have the information page create it on first use.
 
-✅ **Owner decision 2026-12-16: a data migration creates the folder for every organization that lacks it.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: a data migration creates the folder for every organization that lacks it.** Built in #5563.
 
 ## Notifications — Decisions From App Review B11 Pass 8 (2026-12-05)
 
@@ -14216,7 +14355,7 @@ receive an enrollment-expired bell notice.
 withdraw a member's enrollments when they leave. The second changes records an
 officer may want kept.
 
-✅ **Owner decision 2026-12-15: skip members who are not current in both runs.** Enrollments are not withdrawn. Recorded, not yet built.
+✅ **Owner decision 2026-12-15: skip members who are not current in both runs.** Enrollments are not withdrawn. _(Built 2026-12-22.)_
 
 ### NOTIF2-38 — The end-of-shift summary can be sent repeatedly
 
@@ -14250,7 +14389,7 @@ sensitive evaluation result shown on a lock screen.
 **The decision:** keep the push generic ("A skills test result is ready") and
 leave the detail in-app, or keep it as it is.
 
-✅ **Owner decision 2026-12-16: generic push text; the detail stays in-app.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: generic push text; the detail stays in-app.** Built 2026-12-22 (#5570).
 
 ### NOTIF2-27 — One failing event re-sends an organization's reminders
 
@@ -14290,7 +14429,7 @@ This was read from the config and has not been confirmed in a browser.
 `script-src`, `frame-src` and `connect-src` for the public form routes, or
 render that CSP from configuration. Either way, confirm in a browser first.
 
-✅ **Owner decision 2026-12-16: render the public form routes' CSP from the configured CAPTCHA provider, and confirm it in a browser.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: render the public form routes' CSP from the configured CAPTCHA provider, and confirm it in a browser.** Built 2026-12-22 (#5576). nginx asks the backend for the provider on each of these pages. The password-reset page had the same fault and follows the same rule. Confirmed in Chromium through nginx on 2026-12-22 with a stand-in for the provider: its script and frame load on these pages and are blocked elsewhere. The live provider was not reachable from the test machine.
 
 ### FORM2-37 (MED, raised from LOW by security-review FORM-26 pass 17) — No time limit on matching a validation pattern
 
@@ -14328,7 +14467,7 @@ rule on this. Tracked here, not newly fixed in
 **The decision:** whether to cap pattern complexity, run the match with a time
 limit, or accept the risk because only admins write patterns.
 
-✅ **Owner decision 2026-12-16: run each match off the event loop with a time limit; on timeout the answer is refused with "we couldn't check this answer".** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: run each match off the event loop with a time limit; on timeout the answer is refused with "we couldn't check this answer".** Built 2026-12-22 (#5576). The match runs in a separate process that is stopped after two seconds. A thread was not enough: Python cannot interrupt a pattern match in one, and the match blocks every other thread while it runs.
 
 ### FORM2-38 (LOW) — Archiving a form does not check pipeline steps
 
@@ -14338,7 +14477,7 @@ archived form refuses submissions, so a stage using it stops working.
 
 **The decision:** refuse it, as delete does, or warn and allow it.
 
-✅ **Owner decision 2026-12-16: refuse it, as delete does.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: refuse it, as delete does.** Built in #5568.
 
 ### FORM2-39 (LOW) — Reprocessing an equipment assignment can assign the item again
 
@@ -14351,7 +14490,7 @@ old submission creates a new assignment and sends another notice
 **The decision:** keep a previous successful result on reprocess, as FORM2-10
 did for event requests, or refuse to reprocess a successful assignment.
 
-✅ **Owner decision 2026-12-16: refuse to reprocess a successful assignment.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: refuse to reprocess a successful assignment.** Built in #5568.
 
 ## Orgs, Roles & Users — Decisions From App Review B21 Pass 7 (2026-12-01)
 
@@ -14376,7 +14515,7 @@ ORU-7a.
 **The decision:** whether removing, deleting or renaming a role needs the same
 ceiling as granting it.
 
-✅ **Owner decision 2026-12-15: deleting, renaming or removing a role needs the same ceiling as granting it.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: deleting, renaming or removing a role needs the same ceiling as granting it.** Built 2026-12-22 (#5570).
 
 ### ORU2-35 (MED) — Anonymizing a member does not reach their audit history
 
@@ -14390,7 +14529,7 @@ into audit rows survives erasure.
 anonymized member (the hash chain is untouched), or record ids only when the
 row is written.
 
-✅ **Owner decision 2026-12-15: redact `event_data` when reading an anonymized member's audit history.** Stored rows and the hash chain are untouched. Recorded, not yet built.
+✅ **Owner decision 2026-12-15: redact `event_data` when reading an anonymized member's audit history.** Stored rows and the hash chain are untouched. Built 2026-12-22 (#5570).
 
 ### ORU2-36 (LOW) — A member's photo has no account ceiling
 
@@ -14400,7 +14539,7 @@ member applies the account ceiling.
 
 **The decision:** whether the photo routes apply it too.
 
-✅ **Owner decision 2026-12-15: the photo routes apply the account ceiling.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: the photo routes apply the account ceiling.** Built 2026-12-22 (#5570).
 
 ## Membership Pipeline — Decisions From App Review B9 Pass 8 (2026-12-05)
 
@@ -14422,7 +14561,7 @@ the hourly task finish what it finds (the application stays held in effect).
 Or release the applicant and flag them for a coordinator. Either way the hold
 column gains a value, so this is not a review fix.
 
-✅ **Owner decision 2026-12-16: keep a "starting" marker until the start commits, and the hourly task finishes what it finds.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: keep a "starting" marker until the start commits, and the hourly task finishes what it finds.** Built in #5568.
 
 ### MP2-47 — Closed recruitment and the form's application path disagree
 
@@ -14439,7 +14578,7 @@ recruitment is closed or let through like an officer's entry, and whether a
 submission that loses the race is refused (409) or kept and shown to a
 coordinator.
 
-✅ **Owner decision 2026-12-16: refuse signed-in applications while recruitment is closed; a submission that loses the race is kept and shown to a coordinator.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: refuse signed-in applications while recruitment is closed; a submission that loses the race is kept and shown to a coordinator.** Built in #5568.
 
 ### MP2-48 — Saving a stale pause screen pauses recruitment again
 
@@ -14454,7 +14593,7 @@ with 409 when the pipeline's state differs, so that the screen reloads.
 Alternatively, split "edit the pause" from "start a pause". Either is an API
 change.
 
-✅ **Owner decision 2026-12-16: the pause request sends the expected state; a mismatch is a 409 and the screen reloads.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: the pause request sends the expected state; a mismatch is a 409 and the screen reloads.** Built in #5568.
 
 ## Membership Pipeline — Decisions From App Review B9 Pass 7 (2026-11-30)
 
@@ -14480,7 +14619,7 @@ not commit, and have both callers use it. `enroll_member` itself commits and
 sends a notice, so it cannot be called mid-conversion. This changes the
 training module, so it is escalated rather than made a review fix.
 
-✅ **Owner decision 2026-12-16: approved; both callers use a shared, non-committing enrollment helper, and an inactive program is skipped.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: approved; both callers use a shared, non-committing enrollment helper, and an inactive program is skipped.** Built 2026-12-22 (#5592).
 
 ### MP2-31 — The delete-stage warning undercounts who is on the stage
 
@@ -14490,7 +14629,7 @@ stage to the foreign key's SET NULL.
 
 **The decision:** count on-hold applicants in `by_step`, or reword the warning.
 
-✅ **Owner decision 2026-12-16: count on-hold applicants too.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: count on-hold applicants too.** Built 2026-12-22 (#5592).
 
 ### MP2-32 — A required stage added ahead of existing applicants blocks their conversion
 
@@ -14501,7 +14640,7 @@ were never offered it.
 **The decision:** whether a new stage applies to applicants already past it,
 or is waived for them, as training's `apply_to_current_enrollments` asks.
 
-✅ **Owner decision 2026-12-16: waive a new stage for applicants already past it.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: waive a new stage for applicants already past it.** Built 2026-12-22 (#5592).
 
 ### MP2-33 — Viewing the status page resets the inactivity clock
 
@@ -14513,7 +14652,7 @@ inactive.
 **The decision:** whether a page view counts as activity. If not, the link's
 timestamp can be written without touching `updated_at`.
 
-✅ **Owner decision 2026-12-16: a page view is not activity; the link's timestamp is written without touching `updated_at`.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: a page view is not activity; the link's timestamp is written without touching `updated_at`.** Built 2026-12-22 (#5592).
 
 ## Events — How Events Are Calculated: App Review B17 Pass 10 (2026-12-15, in progress)
 
@@ -14547,7 +14686,7 @@ the start date is "no earlier than". (b) A start date that does not fit the
 pattern is refused, and the form says which day would. Daily, weekly,
 every-two-weeks and same-date patterns are unaffected either way.
 
-✅ **Owner decision 2026-12-16: a series start means "no earlier than" (the first fitting date), and the yearly step is fixed.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: a series start means "no earlier than" (the first fitting date), and the yearly step is fixed.** Built 2026-12-22 (#5586).
 
 ### EV2-83 (MED) — A member who checks in without a Going answer is counted three different ways
 
@@ -14600,7 +14739,7 @@ who checks themselves in at a full event is recorded as Going today, with no
 capacity check. Refuse it, record the member as present without a seat, or
 keep it as it is.
 
-✅ **Owner decision 2026-12-16: check-in keeps meaning Going (#5302); a waitlisted member who checks in at a full event is present without a seat, and their guests are dropped; a postponement restores the earlier answer; a self check-in with no RSVP at a full event is present without a seat.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: check-in keeps meaning Going (#5302); a waitlisted member who checks in at a full event is present without a seat, and their guests are dropped; a postponement restores the earlier answer; a self check-in with no RSVP at a full event is present without a seat.** _(Built 2026-12-22.)_ One rule, `mark_present`, covers every way of checking in, so a Maybe or Not going member, an officer's check-in and an approved attendance request follow it too. A member who fits when their guests do not is seated and the guests are dropped. After a postponement a member who had never answered stays Going, or joins the waitlist if they had no seat, and any freed seat goes to the waitlist.
 
 ### EV2-84 (MED) — A recorded actual start time does not change anyone's credit
 
@@ -14622,7 +14761,7 @@ credit. An officer who checks a member in after the start is recorded at the
 scheduled start (owner decision, 2026-11-16), which (a) would also need to
 follow.
 
-✅ **Owner decision 2026-12-16: (a): credit runs from the recorded actual start; self check-outs, officer check-ins and the signup-sheet mirror are recomputed from it.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: (a): credit runs from the recorded actual start; self check-outs, officer check-ins and the signup-sheet mirror are recomputed from it.** _(Built 2026-12-22.)_ `credit_start` in `volunteer_setup.py` is the one reading of it. Recording a later or earlier start moves the check-ins stored exactly at the old one or at the scheduled start, which are the ones an officer recorded; a member's own tap keeps its time. A volunteer asked to set up early still counts from the time they were asked to arrive. Already finalized events are not re-credited.
 
 ### EV2-86 (LOW/MED) — The dashboard's "Check-in Rate" counts answers that cannot be check-ins
 
@@ -14642,7 +14781,7 @@ time. An officer's check-in after the start is stored as the scheduled start,
 so every such row counts as zero minutes and pulls the average toward the
 start.
 
-✅ **Owner decision 2026-12-16: Check-in Rate is check-ins over Going for ended events, pooled; the officer check-in time is fixed for the minutes-before average.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: Check-in Rate is check-ins over Going for ended events, pooled; the officer check-in time is fixed for the minutes-before average.** Built 2026-12-22 (#5586).
 
 ### EV2-90 (LOW) — Add a member could free or queue a seat without the waitlist following
 
@@ -14699,7 +14838,7 @@ dozens for each member. The alternatives are one notice per member for the
 series ("Tuesday drills now start at 6pm, from 12 January"), or a notice for
 the next occurrence only.
 
-✅ **Owner decision 2026-12-16: a "this and future events" edit sends one notice per affected member for the series.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: a "this and future events" edit sends one notice per affected member for the series.** _(Built 2026-12-22.)_ One bell and one email each, naming the dates the member answered for. Drafts, dates already over and members who declined are left out.
 
 ### EV2-95 (MED) — "Remind everyone" reminded members on leave
 
@@ -14720,7 +14859,7 @@ passes. The default event length in settings is already limited to 30 days.
 **The decision:** whether an event's own length should have the same limit,
 or another.
 
-✅ **Owner decision 2026-12-16: an event's own length is capped at 30 days, the same limit as the default-length setting.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: an event's own length is capped at 30 days, the same limit as the default-length setting.** Built 2026-12-22 (#5586).
 
 ### EV2-98 (LOW) — An attendance correction is not held to the event it is for
 
@@ -14734,7 +14873,7 @@ of hours for a two-hour drill, and nothing on the page questions it.
 the event's length, warn and let the officer confirm, or leave corrections
 free as they are.
 
-✅ **Owner decision 2026-12-16: a correction whose times fall outside the event's day, or run longer than the event, needs the officer to confirm before it saves.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: a correction whose times fall outside the event's day, or run longer than the event, needs the officer to confirm before it saves.** _(Built 2026-12-22.)_ Edit Times and approving an attendance request answer 409 `correction_outside_event`; the screen asks, and saves with `confirm_outside_event`. The event is measured from the earlier of its scheduled and actual starts to the later of its two ends.
 
 ### EV2-99 (LOW/MED) — Moving one event's start can leave its RSVP deadline behind
 
@@ -14750,7 +14889,7 @@ only a new start leaves the stored deadline where it was, and so does
 rescheduling an outreach request whose event is already on the calendar. The
 API also accepts a deadline after the start; only the form refuses one.
 
-✅ **Owner decision 2026-12-16: the API matches the form: a new start carries the RSVP deadline the same distance (outreach reschedules included), and a deadline after the start is refused.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: the API matches the form: a new start carries the RSVP deadline the same distance (outreach reschedules included), and a deadline after the start is refused.** _(Built 2026-12-22.)_ Series edits follow the same rule for each date, and so do creating an event and creating a series. A late deadline stored before this does not refuse an edit that leaves both times alone.
 
 ### EV2-101 (LOW) — The request lead time was saved on every keystroke
 
@@ -14775,7 +14914,7 @@ scheduled reminder goes to every current member who is not on leave, including
 members who answered Not Going. The "Remind everyone" button on the event page
 goes only to members who have not answered. The two could follow one rule.
 
-✅ **Owner decision 2026-12-22: one rule: the scheduled reminder skips members who answered Not Going, as Remind everyone does.** Recorded, not yet built.
+✅ **Owner decision 2026-12-22: one rule: the scheduled reminder skips members who answered Not Going, as Remind everyone does.** Built 2026-12-22 (#5562). **Remind All Members** on the event page reached them too, and now follows the same rule.
 
 ### EV2-100 (LOW) — Small things seen in the events screens and not changed
 
@@ -14829,7 +14968,7 @@ them, (a) hold it on the waitlist until the member changes their response, or
 (b) admit the member alone and drop the guests. And whether Promote should be
 refused on a draft.
 
-✅ **Owner decision 2026-12-16: a party with guests stays on the waitlist after guests are turned off; Promote is refused on a draft.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: a party with guests stays on the waitlist after guests are turned off; Promote is refused on a draft.** Built 2026-12-22 (#5586).
 
 ### EV2-81 (LOW) — Two first RSVPs to different capped events can deadlock
 
@@ -15037,7 +15176,7 @@ department publishing the link, for example on its website.
 switch for it on the iCal integration, or leave the feed as the members'
 full calendar.
 
-✅ **Owner decision 2026-12-16: the iCal feed masks an outreach event's requester and venue by default; a switch on the iCal integration restores the detail.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: the iCal feed masks an outreach event's requester and venue by default; a switch on the iCal integration restores the detail.** Built 2026-12-22 (#5571): `include_outreach_details`, off unless a department turns it on.
 
 ## Events — Decisions From App Review B17 Pass 8 (2026-12-05)
 
@@ -15054,7 +15193,7 @@ responses would break those flows.
 **The decision:** a separate member-facing shape without the path, or a split
 between what organizers and members see.
 
-✅ **Owner decision 2026-12-16: members receive attachments without `file_path`; organizer flows keep it.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: members receive attachments without `file_path`; organizer flows keep it.** Built 2026-12-22 (#5574).
 
 ### EV2-45 (LOW) — "Declined without asking" accepts either event type
 
@@ -15065,7 +15204,7 @@ and the reverse. The only effect is on that member's own reminder.
 **The decision:** refuse an event of the other type on each route, or leave
 both routes accepting either.
 
-✅ **Owner decision 2026-12-16: each declined-without-asking route refuses the other event type.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: each declined-without-asking route refuses the other event type.** Built 2026-12-22 (#5586).
 
 ### EV2-59 (LOW) — A series decline asks to be excused from one session only
 
@@ -15106,7 +15245,7 @@ because setting one up before publishing may be intended.
 **The decision:** refuse to open a sheet for a draft, or keep the shift hidden
 until the event is published.
 
-✅ **Owner decision 2026-12-16: signups may be opened on a draft event, and stay hidden from members until it is published.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: signups may be opened on a draft event, and stay hidden from members until it is published.** Built 2026-12-22 (#5586).
 
 ### EV2-39 (LOW) — Event-change notices reach members who have left
 
@@ -15134,7 +15273,7 @@ the officer has started typing by then, the input is lost.
 **The decision:** skip the template once the form has changed, or show the
 form only after the template has loaded.
 
-✅ **Owner decision 2026-12-16: a template link shows the form only once the template has loaded.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: a template link shows the form only once the template has loaded.** Built 2026-12-22 (#5586).
 
 ### EV2-41 (LOW) — The edit form sends back the event's custom fields as loaded
 
@@ -15147,7 +15286,7 @@ fields was not traced, so leaving them out is a decision.
 **The decision:** send `custom_fields` only when the form changes them, or
 keep them as part of the save.
 
-✅ **Owner decision 2026-12-16: saving sends custom fields only when the form changed them,** as EV2-34 did for attachments. Recorded, not yet built.
+✅ **Owner decision 2026-12-16: saving sends custom fields only when the form changed them,** as EV2-34 did for attachments. Built 2026-12-22 (#5586).
 
 ## Compliance & Skills — Decisions From App Review B22 Pass 8 (2026-12-05)
 
@@ -15167,7 +15306,7 @@ quarter (a new report period, so a change to report generation and storage),
 or keep the monthly report and say on the settings screen that it covers the
 last month of the quarter.
 
-✅ **Owner decision 2026-12-16: the quarterly compliance report covers the whole quarter.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: the quarterly compliance report covers the whole quarter.** _(Built 2026-12-22.)_ A quarterly report can also be generated by hand. Reports already stored keep the month they covered.
 
 ## Compliance & Skills — Decisions From App Review B22 Pass 7 (2026-12-01)
 
@@ -15185,7 +15324,7 @@ waits for a release like any other.
 **The decision:** confirm that a returned test needs releasing again. The
 alternative is to refuse Release until a test is validated.
 
-✅ **Owner decision 2026-12-16: confirmed: returning a skills test withdraws its release.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: confirmed: returning a skills test withdraws its release.** Built 2026-12-22 (#5592).
 
 ### CS7-10 (LOW) — "Email this report to…" also sends to the standing list
 
@@ -15196,7 +15335,7 @@ the typed addresses, and the report's `emailed_to` is replaced.
 **The decision:** whether a manual re-send goes only to the typed addresses, or
 also to the standing list (and then says so).
 
-✅ **Owner decision 2026-12-16: "Email this report to" goes only to the addresses typed.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: "Email this report to" goes only to the addresses typed.** Built 2026-12-22 (#5592).
 
 ### CS7-11 (LOW) — A skills test can be opened for a member who has left
 
@@ -15208,7 +15347,7 @@ archived member, and validating it credits their pipeline.
 **The decision:** whether creating a test refuses a candidate who is not a
 current member (`ACTIVE_ACCOUNT_STATUSES`), and whether an officer may override.
 
-✅ **Owner decision 2026-12-16: opening a skills test for a member who has left is refused, with no override.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: opening a skills test for a member who has left is refused, with no override.** _(Built 2026-12-22.)_ Practice tests are refused too, and so is a test for a member who is on leave, inactive or suspended: the picker already offered only current members.
 
 ## Finance — Decisions From App Review B20 Pass 8 (2026-12-05)
 
@@ -15238,7 +15377,7 @@ finds its connection changed should stop, or continue against the new
 company. The code stops; continuing may post a run's remaining entries to a
 company it did not start in.
 
-✅ **Owner decision 2026-12-16: confirmed: a QuickBooks sync stops if the company changes mid-run.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: confirmed: a QuickBooks sync stops if the company changes mid-run.** Already shipped in #4978.
 
 ## Finance — Decisions From App Review B20 Pass 7 (2026-12-01)
 
@@ -15255,7 +15394,7 @@ reverses it.
 **The decision:** whether deleting a return waits for, or is refused during, a
 running transactions export (the export's scope lock would do either).
 
-✅ **Owner decision 2026-12-16: deleting a return is refused while a transactions export is running.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: deleting a return is refused while a transactions export is running.** Built in #5561.
 
 ### FIN2-34 (LOW) — Approval steps that share an order
 
@@ -15267,7 +15406,7 @@ seven-day expiry is already running.
 **The decision:** whether steps with the same order are parallel (both may act
 at once) or a configuration error to refuse when steps are saved.
 
-✅ **Owner decision 2026-12-16: approval steps that share an order are refused on save.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: approval steps that share an order are refused on save.** Built in #5561.
 
 ### FIN2-35 (LOW) — The review's Approved total ignores leadership's amounts
 
@@ -15279,7 +15418,7 @@ column has no total, so the Approved total is not what the draft lines hold.
 **The decision:** which figure the total shows: both, or leadership's amount
 where there is one. No stored amount changes either way.
 
-✅ **Owner decision 2026-12-16: the Approved total uses leadership's amount where one is set, otherwise the Treasurer's.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: the Approved total uses leadership's amount where one is set, otherwise the Treasurer's.** Built 2026-12-22 (#5581).
 
 ### FIN2-36 (LOW) — Renumbering chain steps is not atomic
 
@@ -15290,7 +15429,7 @@ requests already waiting are approved in (see FIN2-34).
 **The decision:** whether to move reordering into one server request, which
 changes how approval order is stored.
 
-✅ **Owner decision 2026-12-16: reordering chain steps is one atomic server request.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: reordering chain steps is one atomic server request.** Built in #5561.
 
 ### FIN2-37 (LOW) — "Leave them out" on the QuickBooks re-import prompt downloads nothing
 
@@ -15301,7 +15440,7 @@ downloads nothing and says nothing.
 **The decision:** relabel it as a plain cancel, or make it export without
 those payments, which changes what reaches the books.
 
-✅ **Owner decision 2026-12-16: "Leave them out" is relabelled Cancel.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: "Leave them out" is relabelled Cancel.** Built 2026-12-22 (#5581).
 
 ## Admin Hours — Decisions From App Review B15 Pass 7 (2026-12-01)
 
@@ -15319,7 +15458,7 @@ row can summarise a long period.
 **The decision:** a per-row ceiling (and what it is), or a preview warning
 above a threshold that the importer must acknowledge.
 
-✅ **Owner decision 2026-12-16: the preview flags a row over 1,000 hours for the importer to confirm, and refuses a row over 10,000 hours.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: the preview flags a row over 1,000 hours for the importer to confirm, and refuses a row over 10,000 hours.** Built 2026-12-22 (#5582).
 
 ### AH2-28 (LOW) — An event-hour mapping's event type is not checked
 
@@ -15331,7 +15470,7 @@ audited, and then never matches an event.
 **The decision:** restrict `event_type` to the `EventType` values (and decide
 what `custom_category` may hold), or only add the length limits.
 
-✅ **Owner decision 2026-12-16: `event_type` must be one of the department's event types, and `custom_category` gets a length limit.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: `event_type` must be one of the department's event types, and `custom_category` gets a length limit.** Built 2026-12-22 (#5582).
 
 ### AH2-29 (LOW) — The admin-hours free-text fields have no length limit
 
@@ -15342,7 +15481,7 @@ The historical import already truncates to 5,000 characters.
 
 **The decision:** the limit. A limit refuses input that is accepted today.
 
-✅ **Owner decision 2026-12-16: 5,000 characters on the description, rejection reason and category description,** matching the import. Recorded, not yet built.
+✅ **Owner decision 2026-12-16: 5,000 characters on the description, rejection reason and category description,** matching the import. Built 2026-12-22 (#5582).
 
 ## Grants & Fundraising — Decisions From App Review B14 Pass 9 (2026-12-10)
 
@@ -15361,7 +15500,7 @@ review, although whatever prompted the anonymity may still apply.
 anonymity, on both, or keep the approval as an approval of the text alone.
 Resetting means some names drop off a live page until approved again.
 
-✅ **Owner decision 2026-12-16: an approved public donor name needs review again on both triggers.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: an approved public donor name needs review again on both triggers.** Built 2026-12-22 (#5581).
 
 ### GF2-49 (LOW) — A campaign's public address keeps the name it was created under
 
@@ -15375,7 +15514,10 @@ it.
 the campaign has never been listed (or at any time, accepting broken links),
 or keep it fixed.
 
-✅ **Owner decision 2026-12-16: a campaign's public address can be changed until the campaign is first listed.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: a campaign's public address can be changed until the campaign is first listed.** Built 2026-12-22 (#5600).
+"First listed" is when the campaign is marked for the website, Active and past its start
+date, whether or not the website itself is switched on yet. Existing campaigns marked for
+the website count as listed.
 
 ## Grants & Fundraising — Decisions From App Review B14 Pass 8 (2026-12-05)
 
@@ -15395,7 +15537,7 @@ _Pass 9 (2026-12-10):_ each listed campaign now also has a page of its own
 (`/support/<public_slug>`) and a sitemap entry, under the same rule, so an
 ended campaign keeps those too.
 
-✅ **Owner decision 2026-12-16: the public Support page hides a campaign outside its dates, in the department's timezone.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: the public Support page hides a campaign outside its dates, in the department's timezone.** Built 2026-12-22 (#5581).
 
 ### GF2-33 — A pledge's donor can change under linked gifts
 
@@ -15406,7 +15548,7 @@ donor"). Refusing the change could stop an officer correcting a mistake.
 **The decision:** refuse it, refuse it only while gifts are linked, or allow it
 and relink.
 
-✅ **Owner decision 2026-12-16: a pledge's donor change is refused while another donor's gifts are linked to it (decided with GF2-7).** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: a pledge's donor change is refused while another donor's gifts are linked to it (decided with GF2-7).** Built in #5561.
 
 ### GF2-34 — Two "awarded" updates can each generate compliance tasks
 
@@ -15417,7 +15559,7 @@ read on a path with eager loads.
 **The decision:** whether to take that change now; a duplicate set is
 removable by hand.
 
-✅ **Owner decision 2026-12-16: take the row-lock fix, so two "awarded" updates generate one task set.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: take the row-lock fix, so two "awarded" updates generate one task set.** Built in #5561.
 
 ### GF2-35 — View-only users can tie some anonymous gifts to donors
 
@@ -15428,7 +15570,7 @@ anonymous donation pays toward. Related to GF2-28.
 **The decision:** mask notes and the pledge's donor for view-only users, or
 accept the exposure.
 
-✅ **Owner decision 2026-12-16: notes and pledge donors that would reveal an anonymous gift are masked for view-only users.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: notes and pledge donors that would reveal an anonymous gift are masked for view-only users.** Built 2026-12-22 (#5574).
 
 ## Grants & Fundraising — Decisions From App Review B14 Pass 7 (2026-12-01)
 
@@ -15451,7 +15593,7 @@ edit there survives.
 Zeffy's own figure changed. The latter means returning early when the net
 equals the applied amount.
 
-✅ **Owner decision 2026-12-16: the Zeffy sync changes a donation only when Zeffy's own figure changed.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: the Zeffy sync changes a donation only when Zeffy's own figure changed.** Built in #5561.
 
 ### GF2-28 (LOW-MED) — The Zeffy payments list shows an anonymous gift's payer to view-only members
 
@@ -15466,7 +15608,7 @@ the donor was not checked against Zeffy.
 gifts, or for every view-only caller. Either way, stop copying the receipt URL
 into `notes`.
 
-✅ **Owner decision 2026-12-16: payer and receipt are masked on anonymous gifts for view-only callers, and the receipt URL is no longer copied into notes.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: payer and receipt are masked on anonymous gifts for view-only callers, and the receipt URL is no longer copied into notes.** Built 2026-12-22 (#5574).
 
 ### GF2-29 (LOW) — Changes to money are not audit-logged
 
@@ -15478,7 +15620,7 @@ trace than a webhook.
 **The decision:** whether to audit these, with ids, old and new amounts and
 status only.
 
-✅ **Owner decision 2026-12-16: hand edits to donations, pledges, budget lines and expenditures are audit-logged.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: hand edits to donations, pledges, budget lines and expenditures are audit-logged.** Built 2026-12-22 (#5576). A row never says who gave: a changed donor is named only as a changed field.
 
 ### GF2-30 (LOW) — Database errors can log plaintext donor names
 
@@ -15492,7 +15634,7 @@ only as ciphertext.
 **The decision:** set the engine flag. It changes logging for the whole
 application.
 
-✅ **Owner decision 2026-12-16: set `hide_parameters` so database errors do not log donor names.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: set `hide_parameters` so database errors do not log donor names.** Built 2026-12-22 (#5570).
 
 ## Messaging — Decisions From App Review B10 Pass 8 (2026-12-05)
 
@@ -15529,7 +15671,7 @@ uncertain and was not reproduced.
 **The decision:** use real records and attachments only when the test goes to
 the admin's own address. Either way, validate `to_email` as an email.
 
-✅ **Owner decision 2026-12-16: real records and attachments only when the test goes to the admin's own address, and `to_email` is validated as an email.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: real records and attachments only when the test goes to the admin's own address, and `to_email` is validated as an email.** Built 2026-12-22 (#5571). A test to any other address uses sample officers and a sample recipient too, and a comma list is refused.
 
 ### MSG2-24 — Scheduled emails send, then stamp, unstated
 
@@ -15541,7 +15683,7 @@ batch waits on the lock timeout.
 **The decision:** confirm at-least-once for scheduled notices, and say so in
 the code, or stamp a sending state first.
 
-✅ **Owner decision 2026-12-16: stamp a sending state first (at most once), so the row lock is not held through the send.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: stamp a sending state first (at most once), so the row lock is not held through the send.** Built in #5578.
 
 ### MSG2-25 — The footer library is saved whole
 
@@ -15551,7 +15693,7 @@ save silently overwrites the first's.
 **The decision:** whether to add a version check. On a single-department
 install, two admins editing footers at once may be acceptable.
 
-✅ **Owner decision 2026-12-16: add a version check.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: add a version check.** Built in #5573.
 
 ### MSG2-26 — The email-templates screen asks for less than its routes allow
 
@@ -15563,7 +15705,7 @@ scheduled emails and history all accept `settings.manage` or
 **The decision:** open the screen to `organization.update_settings` as well,
 in the route, the navigation and the three route registries.
 
-✅ **Owner decision 2026-12-16: open the screen to `organization.update_settings` too, in the route, the navigation and the three registries.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: open the screen to `organization.update_settings` too, in the route, the navigation and the three registries.** Built 2026-12-22 (#5596).
 
 ## Integrations — Decisions From App Review B12 Pass 9 (2026-12-10)
 
@@ -15582,7 +15724,7 @@ treat a blank URL as "keep the saved one", as it does for the chat webhooks.
 **The decision:** encrypt the generic webhook URL (a migration and a settings
 change), or keep showing it to the administrators who can already change it.
 
-✅ **Owner decision 2026-12-16: encrypt the generic webhook URL (with a migration of stored rows); a blank URL on save keeps the saved one.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: encrypt the generic webhook URL (with a migration of stored rows); a blank URL on save keeps the saved one.** Built 2026-12-22 (#5577).
 
 ## Integrations — Decisions From App Review B12 Pass 8 (2026-12-05)
 
@@ -15600,7 +15742,7 @@ pass at itself.
 stranded but never wedges the pass), and whether Retry or a reconnect resets
 rows that are already spent.
 
-✅ **Owner decision 2026-12-16: fix as described: a capped backoff that never ends (at most 6 hours apart), and Retry and reconnect reset spent rows.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: fix as described: a capped backoff that never ends (at most 6 hours apart), and Retry and reconnect reset spent rows.** Built in #5573.
 
 ### INT2-41 — Whether a spent delete keeps the card failing
 
@@ -15610,7 +15752,7 @@ reconnect clears it, so counting it would keep the card failing until then.
 
 **The decision:** count it (accurate, but sticky), or leave it out as now.
 
-✅ **Owner decision 2026-12-16: leave it out, and show "N removals pending" on the card.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: leave it out, and show "N removals pending" on the card.** Built 2026-12-22 (#5596).
 
 ### INT2-42 — Salesforce authorize returns JSON to a signed-out browser
 
@@ -15621,7 +15763,7 @@ own refusals redirect back to the screen, but the permission dependency's
 **The decision:** move it to a POST-start route like the calendar flows, which
 changes the API shape, or leave it.
 
-✅ **Owner decision 2026-12-16: move it to a POST-start route like the calendar flows.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: move it to a POST-start route like the calendar flows.** Built 2026-12-22 (#5571): `POST /integrations/salesforce/oauth/start` returns the sign-in address, and the authorize route is gone.
 
 ## Integrations — Decisions From App Review B12 Pass 7 (2026-12-01)
 
@@ -15657,7 +15799,7 @@ returns the existing row on a repeat (pitfall #36).
 
 It is flagged rather than changed because it is a payments path.
 
-✅ **Owner decision 2026-12-16: drop the Redis replay check (the unique key on the provider id already guards), and a redelivery applies a row that was recorded but not applied.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: drop the Redis replay check (the unique key on the provider id already guards), and a redelivery applies a row that was recorded but not applied.** Built in #5561.
 
 ### INT2-26 (LOW, auth) — The Salesforce OAuth flow is weaker than the calendar flows
 
@@ -15673,7 +15815,7 @@ In `salesforce_sync.py`:
 
 **The decision:** bring it into line with the calendar flows (pitfall #29).
 
-✅ **Owner decision 2026-12-16: bring it into line with the calendar flows.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: bring it into line with the calendar flows.** Built 2026-12-22 (#5571): both use the same attempt and callback checks in `calendar_oauth_common`, PKCE included.
 
 ### INT2-28 (MED, security) — Webhook URLs reach the logs through httpx's request line
 
@@ -15691,7 +15833,7 @@ webhook's own warnings from repeating the URL; this line is outside it.
 - redact the path of known webhook hosts at the filter;
 - or log through the integration client with the URL masked.
 
-✅ **Owner decision 2026-12-16: redact the path of known webhook hosts at the log filter.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: redact the path of known webhook hosts at the log filter.** Built 2026-12-22 (#5571). A generic webhook can point at any host, so its sender names the host to the filter before each send. Sentry reports are redacted the same way.
 
 ### INT2-27 (LOW) — A rotated Salesforce refresh token is thrown away
 
@@ -15702,7 +15844,7 @@ working after its first use.
 **The decision:** whether to support rotation now, or to document that it
 must stay off.
 
-✅ **Owner decision 2026-12-16: support rotation; a new refresh token in a refresh response is stored.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: support rotation; a new refresh token in a refresh response is stored.** Built 2026-12-22 (#5571).
 
 ## Scheduling — Decisions From App Review B19 Pass 7 (2026-12-01)
 
@@ -15720,7 +15862,7 @@ the attendance lock that refuses other changes to a finalized shift.
 (the proposed rule: it may not, and the officer adds missed hours through the
 close-out correction instead).
 
-✅ **Owner decision 2026-12-15: a report on a finalized shift may not record attendance;** missed hours go through the close-out correction. Recorded, not yet built.
+✅ **Owner decision 2026-12-15: a report on a finalized shift may not record attendance;** missed hours go through the close-out correction. _(Built 2026-12-22.)_ The report is refused, and the crew list says why instead of offering the member. Close-out also drafts no report for a trainee who did not attend.
 
 ### SCH2-40 (LOW/MED) — An officer can approve their own outside shift
 
@@ -15731,7 +15873,7 @@ may be intended, but under "approval required" it is self-vouching.
 **The decision:** whether an officer may approve or restore their own outside
 shift.
 
-✅ **Owner decision 2026-12-15: under "approval required", an officer may not approve or restore their own outside shift.** With approval off nothing changes. Recorded, not yet built.
+✅ **Owner decision 2026-12-15: under "approval required", an officer may not approve or restore their own outside shift.** With approval off nothing changes. Built 2026-12-22 (#5574).
 
 ### SCH2-41 (LOW/MED) — Logging an outside shift has no idempotency key
 
@@ -15742,7 +15884,7 @@ a unique rule on member, date, unit and start time, or a client request id.
 **The decision:** which key, given that two genuine shifts on one unit on one
 day are possible.
 
-✅ **Owner decision 2026-12-15: a client request id is the idempotency key,** so a retry returns the first entry and two genuine shifts on one unit and day still log. Recorded, not yet built.
+✅ **Owner decision 2026-12-15: a client request id is the idempotency key,** so a retry returns the first entry and two genuine shifts on one unit and day still log. Built in #5563 (`client_request_id`).
 
 ### SCH2-42 (LOW/MED) — A submitted shift evaluation can be rewritten without history
 
@@ -15754,7 +15896,7 @@ can be replaced and attributed to the officer with no trace.
 **The decision:** whether a submitted evaluation is final, editable with a
 history, or editable only by its author.
 
-✅ **Owner decision 2026-12-15: a submitted evaluation stays editable, and every change is kept with its author and shown.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: a submitted evaluation stays editable, and every change is kept with its author and shown.** _(Built 2026-12-22.)_ `ShiftEvaluationVersion` holds the answers each change replaced, who changed them and when. Everyone who may open the evaluation, the evaluated member included, sees the list. A save that alters nothing adds no entry, a draft keeps none, and changes made before 2026-12-22 were not recorded.
 
 ### SCH2-43 (LOW) — A report's hours and calls follow different rules
 
@@ -15765,7 +15907,7 @@ figure to the whole crew.
 **The decision:** whether an officer's hours correction is kept, as the call
 count's is.
 
-✅ **Owner decision 2026-12-15: an officer's hours correction on a report is kept, as the call count's is.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: an officer's hours correction on a report is kept, as the call count's is.** _(Built 2026-12-22.)_ Each member's row has its own hours, filled in from attendance; a changed figure is saved as entered. The shift-level hours are used only for a member with none recorded.
 
 ### SCH2-44 (LOW) — Flagging an approved report keeps its credit
 
@@ -15774,7 +15916,7 @@ requirement credit it released.
 
 **The decision:** whether flagging an approved report withdraws its credit.
 
-✅ **Owner decision 2026-12-15: flagging an approved report withdraws its credit,** which returns if it is approved again. Recorded, not yet built.
+✅ **Owner decision 2026-12-15: flagging an approved report withdraws its credit,** which returns if it is approved again. _(Built 2026-12-22.)_ The sign-offs the report recorded stay on file and credit nothing until it is approved again; competency is not raised twice.
 
 ## Training — Decisions From App Review B18 Pass 9 (2026-12-11)
 
@@ -15812,7 +15954,7 @@ and tests pin it.
 **The decision:** keep the spec's dates, or start both from the day after, so
 that every source dates the first day out.
 
-✅ **Owner decision 2026-12-16: start from the day after, so every source dates a lapse from the first day out.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: start from the day after, so every source dates a lapse from the first day out.** _(Built 2026-12-22.)_
 
 ## Scheduling — Found by the Line-by-Line Review, Pass 10 (2026-12-15)
 
@@ -15840,7 +15982,7 @@ for needs. The options are to leave it (today's behaviour: the trainee is
 supervised and is not counted as crew), to gate a training seat whenever its
 own seat is marked, or to let a department mark training seats separately.
 
-✅ **Owner decision 2026-12-15: a training seat is held to medical clearance whenever the seat it trains for is.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: a training seat is held to medical clearance whenever the seat it trains for is.** _(Built 2026-12-22.)_ The badges, the date-change check and the seat override cover training seats too.
 
 ### SCH2-74 (LOW) — The signup picker offers a seat the clearance gate will refuse
 
@@ -15860,7 +16002,7 @@ Fixed in #5297 and not repeated here: three texts that described rules the
 code no longer has (SCH2-75), and close-out writing an override to the audit
 log when nothing was waived (SCH2-76).
 
-✅ **Owner decision 2026-12-15: the member's own signup picker leaves out seats the clearance gate would refuse;** officers still see every seat. Recorded, not yet built.
+✅ **Owner decision 2026-12-15: the member's own signup picker leaves out seats the clearance gate would refuse;** officers still see every seat. _(Built 2026-12-22.)_ Applied to the seat picker, the calendar, the Open Shifts tab and the dashboard, under **Block** only.
 
 ### SCH2-77 (LOW) — A swap request for a specific shift is filed before anyone checks the member could work it
 
@@ -15912,7 +16054,7 @@ attendance and no calls.
 staff the shift (today's behaviour), or are held to the crew, the shift
 officer and `scheduling.manage`.
 
-✅ **Owner decision 2026-12-15: attendance and calls are held to the shift's crew, its officer and `scheduling.manage`.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: attendance and calls are held to the shift's crew, its officer and `scheduling.manage`.** Built 2026-12-22 (#5574).
 
 ### SCH2-81 (MEDIUM) — Naming a shift officer seats them without the checks every other seat gets
 
@@ -15938,7 +16080,7 @@ would lose that.
 as seating a member from the roster (overlap, leave, time off, eligibility
 for the officer seat), to some of them, or stays as it is.
 
-✅ **Owner decision 2026-12-15: naming a shift officer checks leave, approved time off and eligibility for the officer seat, but not overlap,** so one duty officer can still be named on two units' shifts. The displaced officer's move gets the same checks. Recorded, not yet built.
+✅ **Owner decision 2026-12-15: naming a shift officer checks leave, approved time off and eligibility for the officer seat, but not overlap,** so one duty officer can still be named on two units' shifts. The displaced officer's move gets the same checks. _(Built 2026-12-22.)_ A member already in the officer seat is not checked again. Where the displaced officer cannot take the seat they would move to, the save is refused.
 
 ### SCH2-83 (LOW) — The scheduling summary counts signup sheets as shifts
 
@@ -15952,7 +16094,7 @@ and month figures; that is fixed in #5309, SCH2-82.)
 **The decision:** whether the three counts are duty shifts only, to match
 the hours figure, or stay as every shift and sheet on record.
 
-✅ **Owner decision 2026-12-15: the three shift counts are duty shifts only, matching the hours figure.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: the three shift counts are duty shifts only, matching the hours figure.** Built 2026-12-22.
 
 ### SCH2-84 (MEDIUM) — A shift officer who leaves the crew is still the shift's officer
 
@@ -16013,7 +16155,7 @@ officer or the requester outside the system.
 - leave it with the officer, and change the notice to say an officer will
   decide and whom to speak to.
 
-✅ **Owner decision 2026-12-16: the named colleague accepts first, and only then does the request reach an officer; declining closes it.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: the named colleague accepts first, and only then does the request reach an officer; declining closes it.** _(Built 2026-12-22.)_ Until the colleague accepts, officers do not see the request in their queue or counts and cannot approve or deny it. The colleague may still decline after accepting, until an officer decides. Accepting is refused once either seat has changed hands. An exchange the colleague declined first, or that was withdrawn or expired unanswered, never reaches an officer either: it and its reason stay with the two members.
 
 ### SCH2-90 (LOW) — A shift cancelled after members checked in leaves their hours pending for good
 
@@ -16076,7 +16218,7 @@ approve.
 - no retry: give the shift paths the same audit record, and correct a
   failure by hand when one is recorded.
 
-✅ **Owner decision 2026-12-16: a scheduled task recomputes evaluation credit for the shifts and entries whose re-sync failed, from their state when it runs.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: a scheduled task recomputes evaluation credit for the shifts and entries whose re-sync failed, from their state when it runs.** _(Built 2026-12-22.)_ `evaluation_credit_retry` runs hourly. The shift paths now write the same audit record as outside shifts, and that record is what the task works from, for 30 days.
 
 ### SCH2-99 (LOW) — A CC'd address gets one copy of the shift reminder per crew member
 
@@ -16139,7 +16281,7 @@ a time-off request, an assignment and a shift (`reason`, `notes`,
 schema. The database column limits them, and an over-long value is refused
 with a general error, not one that names the field.
 
-✅ **Owner decision 2026-12-22: add max lengths matching the columns to those request schemas, so an over-long value is refused with an error naming the field.** Recorded, not yet built.
+✅ **Owner decision 2026-12-22: add max lengths matching the columns to those request schemas, so an over-long value is refused with an error naming the field.** Built 2026-12-22 (#5592).
 
 Seen alongside SCH2-90: the close-out attendance and call saves accepted a
 cancelled shift where the roster's own attendance form refuses one. They
@@ -16175,7 +16317,7 @@ leaves active. The options are to leave them (today's behaviour, with the
 officer moving the member by hand), to tell the shift officer, or to release
 the seat. Completing the program might also offer the member the real seat.
 
-✅ **Owner decision 2026-12-16: when an enrollment leaves active, release its future training seats and tell each shift's officer.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: when an enrollment leaves active, release its future training seats and tell each shift's officer.** _(Built 2026-12-22.)_ Completing, withdrawing, expiring, and deactivating or deleting the program all release them, unless another active program trains the member for that seat. A shift with no officer named tells the department's coverage roles, and the member is told too.
 
 ## Orgs, Roles & Users — Decisions From App Review B21 Pass 9 (2026-12-11)
 
@@ -16195,7 +16337,7 @@ give up the reason.
 
 ORU2-34 to ORU2-36 (pass 7) and ORU2-5 to ORU2-10 (pass 6) are unchanged.
 
-✅ **Owner decision 2026-12-16: a failed welcome-email log keeps the error class and the SMTP reply code only, not the provider's text.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: a failed welcome-email log keeps the error class and the SMTP reply code only, not the provider's text.** Built 2026-12-22 (#5570).
 
 ### Roles — a rank's mirror position does not set the rank's access (2026-12-14)
 
@@ -16211,7 +16353,7 @@ edit changes nothing a member gets from their **Rank** field.
 edits the rank's access; or keep the built-in list and stop offering the
 mirror position's boxes as editable.
 
-✅ **Owner decision 2026-12-16: make the rank read its stored mirror position, so Role Management edits the rank's access.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: make the rank read its stored mirror position, so Role Management edits the rank's access.** Built 2026-12-22 (#5570). A rank with no mirror position still uses the built-in list.
 
 ## Compliance & Skills — Decisions From App Review B22 Pass 9 (2026-12-11)
 
@@ -16235,7 +16377,7 @@ compliant; only the label differs.
 started), or the requirement reads as not started (or a failed state) until a
 pass, perhaps "In progress" only while an attempt is open or attempts remain.
 
-✅ **Owner decision 2026-12-16: a failed online knowledge test reads In progress while retries remain.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: a failed online knowledge test reads In progress while retries remain.** _(Built 2026-12-22.)_ In progress now means a test is being taken, is waiting for review, or can be taken again. Attempts are counted against `max_attempts` as starting one counts them: online attempts only, not a score an officer entered.
 
 ## Finance — Decisions From App Review B20 Pass 9 (2026-12-11)
 
@@ -16261,7 +16403,7 @@ not a fix in a review pass.
 **The decision:** whether to read the lines under the lock in
 `get_expense_report` for every locked caller, or only in `submit_expense_report`.
 
-✅ **Owner decision 2026-12-16: expense lines are re-read under the report's lock in every caller that takes it.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: expense lines are re-read under the report's lock in every caller that takes it.** Built in #5561.
 
 ## Core Infra — Decisions From App Review B24 Pass 9 (2026-12-11)
 
@@ -16299,7 +16441,7 @@ happen is caught up.
 
 CI2-9 (pass 8), CI2-5 and CI2-6 (pass 6) are unchanged.
 
-✅ **Owner decision 2026-12-16: record each daily task's last-run day in Redis beside the scheduler claim.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: record each daily task's last-run day in Redis beside the scheduler claim.** Built in #5573. Only a run that finished without an error is recorded, so a restart later that day gives a failed one another try.
 
 ## Security, Audit & IP — Decisions From App Review B23 Pass 9 (2026-12-11)
 
@@ -16324,7 +16466,7 @@ empty list.
 SEC8-4 (pass 8), SEC7-6 and SEC7-7 (pass 7), and SEC2-11 to SEC2-14 (pass 6)
 are unchanged.
 
-✅ **Owner decision 2026-12-16: severity is typed as `SeverityLevel` after lower-casing; an unknown value gets a 422.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: severity is typed as `SeverityLevel` after lower-casing; an unknown value gets a 422.** Built 2026-12-22 (#5598).
 
 ## Public Portal — Decisions From App Review B26 Pass 9 (2026-12-11)
 
@@ -16341,7 +16483,7 @@ gives the goal away (goal ≈ raised × 100 / percent).
 both pages, because both read `goal_view` in
 `backend/app/services/public_site_fundraising.py`.
 
-✅ **Owner decision 2026-12-16: follows PP8-4: with the goal hidden, the bar and percentage are hidden too.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: follows PP8-4: with the goal hidden, the bar and percentage are hidden too.** Built 2026-12-22 (#5581).
 
 ### PP9-4 (LOW) — Each view of a campaign page reads up to 2,000 gifts
 
@@ -16357,7 +16499,7 @@ example until the next review or the next completed gift).
 
 PP8-4, PP8-5, PP8-6, PP8-F3, PP8-F4, PP7-6 and PP2-8 to PP2-11 are unchanged.
 
-✅ **Owner decision 2026-12-16: cache approved donor names per campaign, refreshed on the next name review or completed gift.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: cache approved donor names per campaign, refreshed on the next name review or completed gift.** Built 2026-12-22 (#5581).
 
 ## Onboarding — Decisions From App Review B25 Pass 9 (2026-12-11)
 
@@ -16407,7 +16549,7 @@ loads the app afresh.
 
 FE2-10 to FE2-13 (pass 6) are unchanged.
 
-✅ **Owner decision 2026-12-16: signing out reloads the page, clearing the previous member's screens.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: signing out reloads the page, clearing the previous member's screens.** Built 2026-12-22 (#5570). When the server has not confirmed the sign-out, the reload waits until it does.
 
 ## Training — Decisions From App Review B18 Pass 8 (2026-12-05)
 
@@ -16446,7 +16588,7 @@ exemption from the report, without a log.
 
 **The decision:** log the error and carry on, or refuse the report.
 
-✅ **Owner decision 2026-12-16: log the error and carry on: the report runs without tier exemptions and says the tiers could not be read.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: log the error and carry on: the report runs without tier exemptions and says the tiers could not be read.** _(Built 2026-12-22.)_
 
 ## Training — Decisions From App Review B18 Pass 7 (2026-12-01)
 
@@ -16475,7 +16617,7 @@ email the channel of record.
 
 **The decision:** which of these send email, with what templates.
 
-✅ **Owner decision 2026-12-15: deadline passed, recertification reset and program completed send email; enrolled and phase advanced stay in-app.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: deadline passed, recertification reset and program completed send email; enrolled and phase advanced stay in-app.** _(Built 2026-12-22.)_ All three follow the member's Training reminders email preference and are sent beside the bell notice.
 
 ### TR2-26 (MED-LOW) — A member can undo an officer's sign-off on their own requirement
 
@@ -16487,7 +16629,7 @@ reopens a completed enrollment. Only an officer can put it back.
 **The decision:** whether a member may change the status of a requirement an
 officer has already satisfied (the proposed rule: they may not).
 
-✅ **Owner decision 2026-12-15: a member may not change the status of a requirement an officer verified or waived.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: a member may not change the status of a requirement an officer verified or waived.** _(Built 2026-12-22.)_ This covers a requirement an officer marked complete as well. The same change closed a gap found on the way: a member could waive a department requirement linked to their own program, or lift a waiver on one.
 
 ### TR2-27 (LOW) — A new requirement's year defaults to this year
 
@@ -16515,7 +16657,7 @@ the retyped minutes themselves are a choice someone made.
 **The decision:** whether the type may change once a version has been approved,
 and if so whether moving away from executive needs a stated reason.
 
-✅ **Owner decision 2026-12-16: the meeting type is locked once any version of the minutes is approved.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: the meeting type is locked once any version of the minutes is approved.** Built 2026-12-22 (#5586).
 
 ### MM7-9 — A meeting's waiver list shows waivers that no longer count
 
@@ -16527,7 +16669,7 @@ therefore says "waived" for a member the dashboard counts as present.
 **The decision:** whether the list should mark such a waiver as superseded, by
 the same rule the tally uses.
 
-✅ **Owner decision 2026-12-16: the waiver list marks a waiver superseded by the tally's rule.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: the waiver list marks a waiver superseded by the tally's rule.** Built 2026-12-22 (#5586).
 
 ### MM7-10 — A decline reminder is not resent after the session moves
 
@@ -16539,7 +16681,7 @@ session".
 **The decision:** confirm the rule holds across a reschedule, or key the
 reminder on the deadline.
 
-✅ **Owner decision 2026-12-16: the decline reminder is keyed on the deadline;** a reschedule sends a fresh one. Recorded, not yet built.
+✅ **Owner decision 2026-12-16: the decline reminder is keyed on the deadline;** a reschedule sends a fresh one. Built 2026-12-22 (#5599). A member who chose not to ask is asked again too when the session moves.
 
 ## Elections — Decisions From App Review B5 Pass 8 (2026-11-30)
 
@@ -16558,7 +16700,7 @@ attendance-required items:
 
 **The decision:** re-check links live, or correct the documented rule.
 
-✅ **Owner decision 2026-12-16: links re-check eligibility live,** matching the in-app vote and the 2026-11-13 rule. Recorded, not yet built.
+✅ **Owner decision 2026-12-16: links re-check eligibility live,** matching the in-app vote and the 2026-11-13 rule. Built in #5568.
 
 ### ELEC2-31 — A retried paper-ballot request records the batch twice
 
@@ -16569,7 +16711,7 @@ and Void Batch limit the damage but do not prevent it.
 **The decision:** whether to add a client-supplied batch key, which is an API
 change.
 
-✅ **Owner decision 2026-12-16: add a client-supplied batch key,** so a resubmitted batch is recorded once. Recorded, not yet built.
+✅ **Owner decision 2026-12-16: add a client-supplied batch key,** so a resubmitted batch is recorded once. Built in #5563 (`client_batch_key`); the same key with different counts, or for a batch voided since, is refused.
 
 ### ELEC2-32 — An older election's quorum count ignores tier attendance
 
@@ -16582,7 +16724,7 @@ agree.
 **The decision:** whether to correct the count for such elections, which would
 change the quorum outcome they display.
 
-✅ **Owner decision 2026-12-16: correct the count to respect tier attendance.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: correct the count to respect tier attendance.** Built in #5568.
 
 ## Elections — Decisions From App Review B5 Pass 9 (2026-12-05)
 
@@ -16601,7 +16743,7 @@ meeting rules a tied motion fails.
 the election's tie policy. That changes the outcome of every tied motion, so
 it is not made here.
 
-✅ **Owner decision 2026-12-16: a tie on an Approve/Deny item always fails, whatever the election's tie policy.** Partly built 2026-12-16 (#5368): under the default co-winners policy a tied Yes/No item now has no winner, and the results screen, close email and certified PDF read it as failed. Whether every other tie policy also fails a tied motion has not been checked against this decision (documentation pass of 2026-12-17).
+✅ **Owner decision 2026-12-16: a tie on an Approve/Deny item always fails, whatever the election's tie policy.** Built for the default co-winners policy 2026-12-16 (#5368), and for every other tie policy in #5568.
 
 ### ELEC2-41 — What a motion reads when quorum was not met
 
@@ -16612,7 +16754,7 @@ agrees with the membership-package status.
 **The decision:** keep "Motion failed", or say "No valid vote" for an item
 decided by no quorum.
 
-✅ **Owner decision 2026-12-16: a motion decided by no quorum reads "No valid vote (quorum not met)".** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: a motion decided by no quorum reads "No valid vote (quorum not met)".** Built in #5568.
 
 ## Elections — Decisions From App Review B5 Pass 9 (2026-12-10)
 
@@ -16637,7 +16779,7 @@ attestation counter on the batch row, which needs a migration.
 **The decision:** which of the two, and whether a stuck batch should be
 re-evaluated when it is listed.
 
-✅ **Owner decision 2026-12-16: a locking read of the attestation count (every writer already holds the election and batch locks in the same order), and a stuck pending batch is re-evaluated when listed.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: a locking read of the attestation count (every writer already holds the election and batch locks in the same order), and a stuck pending batch is re-evaluated when listed.** Built in #5568.
 
 ### ELEC2-48 (LOW) — Two nominations of the same member can both be stored
 
@@ -16651,7 +16793,7 @@ person at once can therefore both succeed, and the nominee appears twice.
 duplicates already stored, pitfall #35), or accept the rare duplicate, which a
 manager can remove before Close Nominations.
 
-✅ **Owner decision 2026-12-16: add the unique key on election, member and position, settling stored duplicates first.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: add the unique key on election, member and position, settling stored duplicates first.** Built in #5563.
 
 ### ELEC2-49 (LOW) — A manager can add a candidate after the slate is frozen
 
@@ -16666,7 +16808,7 @@ already voted never saw the name.
 open ballot as removal does, or whether officers rely on it to add a late
 candidate.
 
-✅ **Owner decision 2026-12-16: Add Candidate is refused once the slate is frozen or voting is open,** as removal is. Recorded, not yet built.
+✅ **Owner decision 2026-12-16: Add Candidate is refused once the slate is frozen or voting is open,** as removal is. Built in #5568.
 
 ### ELEC2-50 (MED) — A merge chain stored before the ELEC2-42 fix still loses votes
 
@@ -16704,7 +16846,7 @@ per truck, in which case the prefill, the seal shortcut and the restock
 figures can all be per truck, or keep one shared figure, in which case the
 seal shortcut should not confirm a count on a shared checklist.
 
-✅ **Owner decision 2026-12-16: a shared checklist tracks one running quantity per truck, so the prefill, the seal shortcut and the restock figures are all per truck.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: a shared checklist tracks one running quantity per truck, so the prefill, the seal shortcut and the restock figures are all per truck.** Built in #5569. Figures recorded on a shared checklist before the change are kept but no longer read: nothing says which truck they came from, so each truck reads as uncounted until it is next counted. A check outside a shift that is filed for no apparatus sets no truck's figures. A checklist changed from shared to one truck keeps that truck's figures, and one changed from one truck to shared, or to another truck, leaves its figures with the truck they were recorded on. A Date line that a truck has its own date for can be published on a shared checklist with no date of its own, and a crew can date a line that has none on record.
 
 ## Core Infrastructure — Decisions From App Review B24 Pass 8 (2026-12-05)
 
@@ -16723,7 +16865,7 @@ totals read low for those phones.
 crawler that writes its name differently would then be counted, or to leave the
 heuristic erring towards leaving clicks out.
 
-✅ **Owner decision 2026-12-16: narrow the bot term to the way crawlers write it.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: narrow the bot term to the way crawlers write it.** Built 2026-12-22 (#5581).
 
 ## Security, Audit & IP — Decisions From App Review B23 Pass 8 (2026-12-05)
 
@@ -16740,7 +16882,7 @@ the application's delete routes, so this is not clearly an omission.
 its export (a change to who can act at a given moment, and the Error Monitor
 would need to handle the step-up prompt), or stay as it is.
 
-✅ **Owner decision 2026-12-16: `DELETE /errors` requires step-up, and the Error Monitor handles the prompt.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: `DELETE /errors` requires step-up, and the Error Monitor handles the prompt.** Built 2026-12-22 (#5570).
 
 ## Security, Audit & IP — Decisions From App Review B23 Pass 7 (2026-12-01)
 
@@ -16762,7 +16904,7 @@ needs no backfill), with the sweep writing `None` and the response schema
 `Optional[str]`. Recommended; it is flagged rather than done because it is a
 schema change.
 
-✅ **Owner decision 2026-12-15: approved: the migration making `performed_by` nullable,** with the sweep writing `None` and the response schema `Optional[str]`. Recorded, not yet built.
+✅ **Owner decision 2026-12-15: approved: the migration making `performed_by` nullable,** with the sweep writing `None` and the response schema `Optional[str]`. Built in #5563.
 
 ### SEC7-7 (LOW) — An approved exception outlives the member it was granted for
 
@@ -16777,7 +16919,7 @@ only.
 (`ACTIVE_ACCOUNT_STATUSES`), revoke a member's exceptions when they leave, check
 the member in the allow decision, or some combination.
 
-✅ **Owner decision 2026-12-15: refuse approval for a member who is not current, and revoke a member's exceptions when they leave.** The allow decision is not changed. Recorded, not yet built.
+✅ **Owner decision 2026-12-15: refuse approval for a member who is not current, and revoke a member's exceptions when they leave.** The allow decision is not changed. Built 2026-12-22 (#5570). Leaving means dropped, retired, archived or deleted; a pending request is rejected.
 
 ## Equipment Check — Decisions From App Review B7 Pass 7 (2026-11-30)
 
@@ -16795,7 +16937,7 @@ empty fleet (EC2-31, EC2-34), but the role still cannot see the board.
 **The decision:** drop `scheduling.manage` from the routes and the card, or
 have the endpoints accept it.
 
-✅ **Owner decision 2026-12-15: drop `scheduling.manage` from the routes and the card;** `inventory.check_view` owns the board. Recorded, not yet built.
+✅ **Owner decision 2026-12-15: drop `scheduling.manage` from the routes and the card;** `inventory.check_view` owns the board. Built 2026-12-22 (#5583).
 
 ### EC2-37 — Cloning a checklist copies one truck's identity onto another
 
@@ -16809,7 +16951,7 @@ date.
 configuration, and whether cloning a compartment inside one checklist does the
 same.
 
-✅ **Owner decision 2026-12-15: a clone clears the per-unit fields (serial, lot, expiry) and keeps only the configuration, compartment clones included.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: a clone clears the per-unit fields (serial, lot, expiry) and keeps only the configuration, compartment clones included.** Built 2026-12-22 (#5583).
 
 ### EC2-38 — A used-up or corrected lot leaves a phantom expiry date
 
@@ -16823,7 +16965,7 @@ item's own `expiration_date`, which `_soonest_expiration` falls back to.
 **The decision:** keep the item's date in step with its lots, or stop using it
 as a fallback once any lot has existed.
 
-✅ **Owner decision 2026-12-15: stop using the item's own date as a fallback once any lot has existed.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: stop using the item's own date as a fallback once any lot has existed.** Built 2026-12-22 (#5599).
 
 ### EC2-39 — Re-linking or unlinking a catalog item hides lots from recall
 
@@ -16836,7 +16978,7 @@ ordering.
 **The decision:** refuse to re-link or unlink while lots are aboard, or key
 recall on the lot's own catalog item.
 
-✅ **Owner decision 2026-12-15: key recall on the lot's own catalog item.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: key recall on the lot's own catalog item.** Built 2026-12-22 (#5599).
 
 ### EC2-40 — Pending and no-show assignees are reminded
 
@@ -16846,7 +16988,7 @@ Submitting a check refuses anyone not assigned or confirmed.
 
 **The decision:** whether pending members should be reminded.
 
-✅ **Owner decision 2026-12-15: pending assignees are reminded; no-shows are not reminded or listed.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: pending assignees are reminded; no-shows are not reminded or listed.** Built 2026-12-22 (#5583).
 
 ### EC2-41 — An edit hides the truck's stock from the supply officer
 
@@ -16858,7 +17000,7 @@ truck disappears until someone republishes.
 **The decision:** whether the supply views should read the last published
 version, or count a draft's stock.
 
-✅ **Owner decision 2026-12-15: the supply views read the last published version.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: the supply views read the last published version.** Built 2026-12-22 (#5599). An item deleted in the edit leaves the supply views at once, because its count and lots go with it.
 
 ## Reports & Analytics — Decisions From App Review B16 Pass 7 (2026-12-01)
 
@@ -16878,7 +17020,7 @@ figures people already read.
 **The decision:** show the latest record per member and course (and count
 only certificates), or keep the full history and label it so.
 
-✅ **Owner decision 2026-12-16: the latest record per member and course, certificates only, in the report and member stats.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: the latest record per member and course, certificates only, in the report and member stats.** _(Built 2026-12-22.)_
 
 ### RPT2-60 (LOW) — The overview's average training hours mixes populations
 
@@ -16905,7 +17047,7 @@ not before the **Templates & periods** back link or the sidebar does. The app us
 **The decision:** move to a data router so `useBlocker` can be used, or guard
 the builder's own links with `useConfirm`.
 
-✅ **Owner decision 2026-12-16: guard the builder's own links with `useConfirm`.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: guard the builder's own links with `useConfirm`.** Built 2026-12-22 (#5581).
 
 ### RPT2-62 (LOW) — A scheduled report's partial send failure is not retried
 
@@ -16918,7 +17060,7 @@ where platform analytics now counts 30.
 **The decision:** retry the failed recipients (and when), and whether the
 period should be 30 whole days.
 
-✅ **Owner decision 2026-12-16: retry failed recipients hourly, up to three times, and "last 30 days" covers 30 whole days.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: retry failed recipients hourly, up to three times, and "last 30 days" covers 30 whole days.** Built in #5578.
 
 ## Elections — Five Counting and Ballot Decisions From App Review B5 Pass 7 (2026-11-24)
 
@@ -16990,7 +17132,7 @@ races, or the race is reported as unverifiable without it.
 failed quorum leads to a runoff, and whether a post-close correction should
 re-run either step.
 
-✅ **Owner decision 2026-12-16: a runoff only for a tie or no majority (with runoffs on); none for unfilled seats or a failed quorum; a void after close re-runs the runoff check and the package sync.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: a runoff only for a tie or no majority (with runoffs on); none for unfilled seats or a failed quorum; a void after close re-runs the runoff check and the package sync.** Built in #5568.
 
 ### ELEC2-21 — What should a ranked-choice result show?
 
@@ -17028,7 +17170,7 @@ appears only on create. If records should be movable (a work order filed under
 the wrong station), the update schemas need `facility_id`, validated in-org and
 with the record's system re-checked against the new facility.
 
-✅ **Owner decision 2026-12-16: records are movable;** the update schemas take `facility_id`, checked in-org, with the record's system re-checked against the new facility. Recorded, not yet built.
+✅ **Owner decision 2026-12-16: records are movable;** the update schemas take `facility_id`, checked in-org, with the record's system re-checked against the new facility. Built in #5563: the picker is back on the edit dialogs of the two cross-facility pages, and moving a maintenance record there removes its system link.
 
 ### FAC2-11 — Which inspection is current, and what does a missed one look like?
 
@@ -17120,7 +17262,7 @@ amount on an item that has no recorded cost, which leaves the amount NULL.
 **The decision:** whether an applied charge may be reversed, and by whom; then
 make the screen or the backend say the same thing.
 
-✅ **Owner decision 2026-12-16: `inventory.manage` may reverse an applied charge with a reason, audited, and the screen says so;** "charged" requires an amount. Recorded, not yet built.
+✅ **Owner decision 2026-12-16: `inventory.manage` may reverse an applied charge with a reason, audited, and the screen says so;** "charged" requires an amount. Built in #5565.
 
 ### INV2-64 — Lint suppressions already in the tree
 
@@ -17174,4 +17316,4 @@ submissions for people; to read the counter without incrementing it on the
 caught path, at the cost of a second Redis call; or to accept this, since it
 only appears once the form is already at its limit.
 
-✅ **Owner decision 2026-12-16: a honeypot-caught submission reads the day's counter without spending it, so at the limit it is refused like a person's.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: a honeypot-caught submission reads the day's counter without spending it, so at the limit it is refused like a person's.** Built 2026-12-22 (#5596).

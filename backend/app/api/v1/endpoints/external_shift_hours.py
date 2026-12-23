@@ -433,11 +433,12 @@ async def log_external_shift(
     """Log a shift the caller worked outside the department's schedule.
 
     Authentication only: a member logs their own time, and the entry is
-    always stamped with the caller as its member.
+    always stamped with the caller as its member. Sending the same
+    ``client_request_id`` again returns the entry already logged.
     """
     service = ExternalShiftHoursService(db)
     try:
-        entry = await service.create(
+        entry, created = await service.log(
             str(current_user.organization_id),
             str(current_user.id),
             payload.model_dump(),
@@ -445,7 +446,9 @@ async def log_external_shift(
     except ValueError as e:
         raise HTTPException(status_code=400, detail=safe_error_detail(e))
     await _reload_caller_if_expired(db, current_user)
-    await _audit(db, "external_shift_hours_logged", current_user, entry)
+    # A resend of an entry already logged is not a second one.
+    if created:
+        await _audit(db, "external_shift_hours_logged", current_user, entry)
     return ExternalShiftHoursService.serialize(entry, member=current_user)
 
 
@@ -509,6 +512,7 @@ async def delete_my_external_shift(
         )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=safe_error_detail(e))
+    await _reload_caller_if_expired(db, current_user)
     entry = ensure_found(entry, _ENTRY)
     await _audit(db, "external_shift_hours_deleted", current_user, entry)
 

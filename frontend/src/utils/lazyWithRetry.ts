@@ -11,8 +11,10 @@
  *     failure, performing a full page reload so the browser fetches the
  *     new HTML with updated chunk references.
  *  3. Using sessionStorage to prevent infinite reload loops — if a
- *     reload was already attempted for the same page, the error is
- *     re-thrown and caught by the ErrorBoundary instead.
+ *     reload was already attempted for the same page in the last 10 minutes,
+ *     the error is re-thrown and caught by the ErrorBoundary instead. After
+ *     that a missing chunk means another deployment, so a station terminal
+ *     left open on one page recovers from each of them.
  *
  * The guard is cleared only when that error is handed to the ErrorBoundary.
  * Clearing it when the app boots — which App.tsx once did — runs before the
@@ -26,6 +28,15 @@ import { isChunkLoadError } from './chunkLoadError';
 import { reloadForNewVersion } from './serviceWorkerUpdate';
 
 const RELOAD_KEY = 'chunk_reload';
+const RELOAD_WINDOW_MS = 10 * 60 * 1000;
+
+/** Whether this page already reloaded itself recently enough that another would be a loop. */
+const reloadedRecently = (path: string): boolean => {
+  const [at = '', ...rest] = (sessionStorage.getItem(RELOAD_KEY) ?? '').split('|');
+  const elapsed = Date.now() - Number(at);
+  // A clock set back reads as recent: the guard's job is to stop a loop.
+  return rest.join('|') === path && elapsed < RELOAD_WINDOW_MS;
+};
 
 /**
  * Drop-in replacement for `React.lazy()` that retries failed dynamic
@@ -46,16 +57,15 @@ export function lazyWithRetry<T extends ComponentType<any>>(
       return importFn().catch((retryError: unknown) => {
         // If this is a chunk-load failure, try a full page reload
         if (isChunkLoadError(retryError)) {
-          const reloadedPage = sessionStorage.getItem(RELOAD_KEY);
           const currentPath = window.location.pathname + window.location.search;
 
-          if (reloadedPage !== currentPath) {
-            // First failure on this page — reload to get fresh HTML. On an
+          if (!reloadedRecently(currentPath)) {
+            // First failure on this page in a while — reload to get fresh HTML. On an
             // installed PWA the reload must go through the service worker
             // update first: a bare reload would be served the OLD precached
             // index.html, hit the same missing chunk, and dump the user on
             // the ErrorBoundary.
-            sessionStorage.setItem(RELOAD_KEY, currentPath);
+            sessionStorage.setItem(RELOAD_KEY, `${Date.now()}|${currentPath}`);
             void reloadForNewVersion();
 
             // Return a never-resolving promise to prevent React from

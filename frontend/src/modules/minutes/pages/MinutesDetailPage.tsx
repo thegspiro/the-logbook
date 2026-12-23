@@ -69,6 +69,7 @@ import { PersonPicker } from '../components/PersonPicker';
 import { SectionMotion } from '../components/SectionMotion';
 import { RevisionsPanel } from '../components/RevisionsPanel';
 import { SignaturesPanel } from '../components/SignaturesPanel';
+import { QuorumResult } from '../components/QuorumResult';
 import { SuggestChangeForm } from '../components/SuggestChangeForm';
 import { SuggestionsPanel } from '../components/SuggestionsPanel';
 import { useMinutesSuggestions } from '../hooks/useMinutesSuggestions';
@@ -1088,7 +1089,8 @@ const MinutesDetail: React.FC = () => {
                   View in Documents
                 </Link>
               )}
-              {minutes.status === 'draft' && (
+              {/* Published once, they are part of the record: the server refuses. */}
+              {minutes.status === 'draft' && !minutes.published_document_id && (
                 <button
                   onClick={() => {
                     void handleDelete();
@@ -1130,17 +1132,7 @@ const MinutesDetail: React.FC = () => {
                 <div className="text-theme-text-primary font-medium">{formatDateTime(minutes.adjourned_at, tz)}</div>
               </div>
             )}
-            {minutes.quorum_met !== null && minutes.quorum_met !== undefined && (
-              <div>
-                <span className="text-theme-text-muted">Quorum:</span>
-                <div
-                  className={`font-medium ${minutes.quorum_met ? 'text-green-700 dark:text-green-300' : 'text-red-700 dark:text-red-300'}`}
-                >
-                  {minutes.quorum_met ? 'Met' : 'Not Met'}
-                  {minutes.quorum_count !== null && ` (${minutes.quorum_count})`}
-                </div>
-              </div>
-            )}
+            <QuorumResult minutes={minutes} canEdit={Boolean(canManage && isEditable)} onChanged={reloadAfterChange} />
           </div>
 
           <AttendancePanel

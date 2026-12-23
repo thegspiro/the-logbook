@@ -8,7 +8,7 @@ equipment check submissions.
 import asyncio
 import base64
 from datetime import date, datetime, timezone
-from typing import Any, List, Optional
+from typing import Annotated, Any, List, Optional
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from sqlalchemy import select
@@ -27,9 +27,11 @@ from app.core.database import get_db
 from app.core.utils import safe_error_detail
 from app.models.training import ShiftEquipmentCheck, ShiftEquipmentCheckItem
 from app.models.user import Organization, User
+from app.schemas.column_bounds import INT32_MAX
 from app.schemas.equipment_check import (
     ApparatusInventoryResponse,
     AutoLinkResponse,
+    ChecklistApparatusOption,
     CheckLogResponse,
     CheckTemplateCompartmentClone,
     CheckTemplateCompartmentCreate,
@@ -42,6 +44,7 @@ from app.schemas.equipment_check import (
     CheckTemplateItemCreate,
     CheckTemplateItemResponse,
     CheckTemplateItemUpdate,
+    CompartmentCloneResponse,
     CompartmentReplaceRequest,
     ComplianceReportResponse,
     CrossTemplateLinkRequest,
@@ -81,7 +84,9 @@ from app.services.equipment_check_service import (
     EquipmentCheckService,
 )
 from app.services.equipment_readiness_service import EquipmentReadinessService
+from app.services.truck_stock_service import TruckStockService
 from app.services.upload_scanning import reject_if_malicious
+from app.utils.check_types import check_type_label, status_label
 from app.utils.image_processing import optimize_image
 from app.utils.org_timezone import resolve_scheduling_timezone
 
@@ -184,6 +189,13 @@ async def list_templates(
 )
 async def get_template(
     template_id: str,
+    revision: int | None = Query(
+        None,
+        ge=1,
+        le=INT32_MAX,
+        description="Return the checklist as it was at this content revision, "
+        "to resume a check that was started on it.",
+    ),
     db: AsyncSession = Depends(get_db),
     # EC-7: view OR submit (see get_shift_checklists). This is the endpoint the
     # check form itself loads — the member taps "Start Check" on a checklist
@@ -198,8 +210,13 @@ async def get_template(
             "inventory.check_manage",
         )
     ),
+    apparatus_id: Annotated[str | None, Query(max_length=36)] = None,
 ):
-    """Get a specific template with all compartments and items."""
+    """Get a specific template with all compartments and items.
+
+    ``apparatus_id`` is the truck being checked: on a checklist several trucks
+    share, the counts, lots and dates returned are that truck's.
+    """
     service = EquipmentCheckService(db)
     permissions = _collect_user_permissions(current_user)
     visible_positions = None
@@ -211,6 +228,18 @@ async def get_template(
         visible_positions = await service.get_user_check_positions(
             str(current_user.id), str(current_user.organization_id)
         )
+    if revision is not None:
+        started_on = await service.get_template_revision(
+            template_id,
+            str(current_user.organization_id),
+            revision,
+            visible_positions=visible_positions,
+            submitter_user_id=str(current_user.id),
+            apparatus_id=apparatus_id,
+        )
+        if not started_on:
+            raise HTTPException(status_code=404, detail="Template not found")
+        return started_on
     template = await service.get_template(
         template_id,
         current_user.organization_id,
@@ -218,10 +247,39 @@ async def get_template(
         # A restricted member resuming their own incomplete check can still
         # load the template even if it was deactivated after they started.
         submitter_user_id=str(current_user.id),
+        apparatus_id=apparatus_id,
     )
     if not template:
         raise HTTPException(status_code=404, detail="Template not found")
     return template
+
+
+@router.get(
+    "/templates/{template_id}/apparatus",
+    response_model=list[ChecklistApparatusOption],
+)
+async def get_template_apparatus(
+    template_id: str,
+    db: AsyncSession = Depends(get_db),
+    # The same readers as the template itself: a member starting a check
+    # outside a shift is asked which of these it is for.
+    current_user: User = Depends(
+        require_permission(
+            "inventory.check_view",
+            "inventory.check_submit",
+            "inventory.check_manage",
+        )
+    ),
+):
+    """List the apparatus a shared checklist can be filled in for.
+
+    Empty when the checklist was written for one apparatus. Not found for a
+    checklist the caller could not open, which would otherwise name its trucks.
+    """
+    await get_template(template_id, db=db, current_user=current_user)
+    return await TruckStockService(db).trucks_to_check(
+        str(current_user.organization_id), template_id
+    )
 
 
 @router.put(
@@ -670,7 +728,7 @@ async def replace_compartments(
 
 @router.post(
     "/compartments/{compartment_id}/clone",
-    response_model=CheckTemplateCompartmentResponse,
+    response_model=CompartmentCloneResponse,
     status_code=201,
 )
 async def clone_compartment(
@@ -680,12 +738,16 @@ async def clone_compartment(
     current_user: User = Depends(require_permission("inventory.check_manage")),
 ):
     """Atomically clone a compartment and its complete item graph."""
-    compartment = await EquipmentCheckService(db).clone_compartment(
+    compartment, nested = await EquipmentCheckService(db).clone_compartment(
         compartment_id, str(current_user.organization_id), data.sort_order
     )
     if not compartment:
         raise HTTPException(status_code=404, detail="Compartment not found")
-    return compartment
+    response = CompartmentCloneResponse.model_validate(compartment)
+    response.nested = [
+        CheckTemplateCompartmentResponse.model_validate(child) for child in nested
+    ]
+    return response
 
 
 @router.put("/templates/{template_id}/compartments/reorder", status_code=200)
@@ -924,6 +986,17 @@ async def reorder_items(
 # =====================================================================
 # Shift Check Endpoints
 # =====================================================================
+
+
+def _may_continue(
+    user: User, overall_status: Optional[str], checked_by: Optional[str]
+) -> bool:
+    """Whether this member may work on a check, as complete_incomplete_check
+    decides it. A screen offering another member's part-finished check led to
+    "Check not found" after the crew had filled it in."""
+    if overall_status != "incomplete" or str(checked_by) == str(user.id):
+        return True
+    return _has_permission("inventory.check_manage", _collect_user_permissions(user))
 
 
 @router.get(
@@ -1184,10 +1257,20 @@ async def get_my_checklists(
         str(current_user.id), current_user.organization_id
     )
 
+    names = await service._get_user_name_map(
+        [
+            cl["check"].checked_by
+            for cl in raw
+            if cl.get("check") and cl["check"].checked_by
+        ]
+    )
     results = []
     for cl in raw:
         tmpl = cl["template"]
         check = cl.get("check")
+        may_continue = check is None or _may_continue(
+            current_user, check.overall_status, check.checked_by
+        )
 
         status = "not_started"
         if check:
@@ -1200,6 +1283,8 @@ async def get_my_checklists(
             {
                 "shiftId": cl["shift_id"],
                 "shiftDate": str(cl.get("shift_date") or ""),
+                # Which truck a checklist several of them share is about here.
+                "apparatusId": cl.get("apparatus_id"),
                 "apparatusName": cl.get("apparatus_name", ""),
                 "templateId": tmpl.id,
                 "templateName": tmpl.name,
@@ -1208,6 +1293,11 @@ async def get_my_checklists(
                 # Decided by the service from the shift's end time; both member
                 # screens show it rather than re-deriving it from shiftDate.
                 "isOverdue": bool(cl.get("is_overdue")),
+                "canContinue": may_continue,
+                # Named only where it explains why there is nothing to open.
+                "startedByName": (
+                    None if may_continue or not check else names.get(check.checked_by)
+                ),
                 "totalItems": (
                     check.total_items
                     if check
@@ -1227,6 +1317,7 @@ async def get_my_checklists(
                 "checkId": (
                     check.id if check and check.overall_status == "incomplete" else None
                 ),
+                "templateRevision": check.template_revision if check else None,
             }
         )
 
@@ -1608,6 +1699,7 @@ async def export_csv(
     date_from: date | None = Query(None),
     date_to: date | None = Query(None),
     apparatus_id: str | None = Query(None),
+    item_name: str | None = Query(None),
     template_item_id: str | None = Query(None),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("inventory.check_view")),
@@ -1664,7 +1756,7 @@ async def export_csv(
                     a.get("fail_count", 0),
                     local_ts(a.get("last_check_date", "")),
                     a.get("last_checked_by", ""),
-                    a.get("has_deficiency", False),
+                    "Yes" if a.get("has_deficiency") else "No",
                 ]
             )
 
@@ -1674,6 +1766,7 @@ async def export_csv(
             date_from=date_from,
             date_to=date_to,
             apparatus_id=apparatus_id,
+            item_name=item_name,
             limit=10000,
             # Exports are records of note: checkers by legal name.
             legal_names=True,
@@ -1697,8 +1790,8 @@ async def export_csv(
                     f.get("apparatus_name", ""),
                     f.get("compartment_name", ""),
                     f.get("item_name", ""),
-                    f.get("check_type", ""),
-                    f.get("status", ""),
+                    check_type_label(f.get("check_type")),
+                    status_label(f.get("check_type"), f.get("status")),
                     f.get("notes", ""),
                     f.get("checked_by_name", ""),
                 ]
@@ -1743,6 +1836,7 @@ async def export_csv(
         report_type,
         "csv",
         apparatus_id=apparatus_id,
+        item_name=item_name,
         template_item_id=template_item_id,
         date_from=date_from.isoformat() if date_from else None,
         date_to=date_to.isoformat() if date_to else None,
@@ -1763,6 +1857,7 @@ async def export_pdf(
     date_from: date | None = Query(None),
     date_to: date | None = Query(None),
     apparatus_id: str | None = Query(None),
+    item_name: str | None = Query(None),
     check_id: str | None = Query(None),
     signature_lines: bool = Query(False),
     db: AsyncSession = Depends(get_db),
@@ -1811,6 +1906,7 @@ async def export_pdf(
             date_from=date_from,
             date_to=date_to,
             apparatus_id=apparatus_id,
+            item_name=item_name,
             limit=10000,
             # Exports are records of note: checkers by legal name.
             legal_names=True,
@@ -1824,6 +1920,7 @@ async def export_pdf(
             generated_by=prepared_by,
             report_number=report_number,
             signature_lines=signature_lines,
+            item_name=item_name,
         )
         filename = "equipment_check_failures.pdf"
 
@@ -1901,6 +1998,7 @@ async def export_pdf(
         "pdf",
         check_id=check_id if report_type == "check-detail" else None,
         apparatus_id=apparatus_id,
+        item_name=item_name,
         date_from=date_from_str,
         date_to=date_to_str,
         report_number=report_number,
@@ -2034,6 +2132,7 @@ async def report_item_used(
             "inventory.check_submit", "inventory.check_manage", "inventory.manage"
         )
     ),
+    apparatus_id: Annotated[str | None, Query(max_length=36)] = None,
 ):
     """Report a checklist item used or pulled, at the time it happened.
 
@@ -2041,13 +2140,17 @@ async def report_item_used(
     gap for the next crew's check to discover.
     """
     service = EquipmentCheckService(db)
-    result = await service.report_item_used(
-        template_item_id=template_item_id,
-        organization_id=str(current_user.organization_id),
-        user=current_user,
-        note=data.note,
-        quantity_used=data.quantity_used,
-    )
+    try:
+        result = await service.report_item_used(
+            template_item_id=template_item_id,
+            organization_id=str(current_user.organization_id),
+            user=current_user,
+            note=data.note,
+            quantity_used=data.quantity_used,
+            apparatus_id=apparatus_id,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=safe_error_detail(e))
     if result is None:
         raise HTTPException(status_code=404, detail="Checklist item not found")
     return result
@@ -2065,6 +2168,7 @@ async def get_item_deployed_lots(
             "inventory.check_view", "inventory.check_submit", "inventory.view"
         )
     ),
+    apparatus_id: Annotated[str | None, Query(max_length=36)] = None,
 ):
     """Which lots are on the truck for this position, and how many of each.
 
@@ -2072,10 +2176,14 @@ async def get_item_deployed_lots(
     order consumption is applied in.
     """
     service = EquipmentCheckService(db)
-    result = await service.get_item_deployed_lots(
-        template_item_id=template_item_id,
-        organization_id=str(current_user.organization_id),
-    )
+    try:
+        result = await service.get_item_deployed_lots(
+            template_item_id=template_item_id,
+            organization_id=str(current_user.organization_id),
+            apparatus_id=apparatus_id,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=safe_error_detail(e))
     if result is None:
         raise HTTPException(status_code=404, detail="Checklist item not found")
     return result
@@ -2095,6 +2203,7 @@ async def update_deployed_lot(
             "inventory.check_submit", "inventory.check_manage", "inventory.manage"
         )
     ),
+    apparatus_id: Annotated[str | None, Query(max_length=36)] = None,
 ):
     """Correct one lot aboard — count, lot number and expiration together.
 
@@ -2121,6 +2230,7 @@ async def update_deployed_lot(
             user=current_user,
             updates=updates,
             allow_metadata_change=can_manage_lot_metadata,
+            apparatus_id=apparatus_id,
         )
     except PermissionError as e:
         raise HTTPException(status_code=403, detail=safe_error_detail(e))
@@ -2144,6 +2254,7 @@ async def set_item_quantity(
             "inventory.check_submit", "inventory.check_manage", "inventory.manage"
         )
     ),
+    apparatus_id: Annotated[str | None, Query(max_length=36)] = None,
 ):
     """Set how many of this item are on the truck right now.
 
@@ -2158,6 +2269,7 @@ async def set_item_quantity(
             organization_id=str(current_user.organization_id),
             user=current_user,
             quantity=data.quantity,
+            apparatus_id=apparatus_id,
         )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=safe_error_detail(e))
@@ -2176,14 +2288,19 @@ async def clear_item_restock(
     current_user: User = Depends(
         require_permission("inventory.check_manage", "inventory.manage")
     ),
+    apparatus_id: Annotated[str | None, Query(max_length=36)] = None,
 ):
     """Withdraw a restock report — restocked by hand, or raised in error."""
     service = EquipmentCheckService(db)
-    result = await service.clear_item_restock(
-        template_item_id=template_item_id,
-        organization_id=str(current_user.organization_id),
-        user=current_user,
-    )
+    try:
+        result = await service.clear_item_restock(
+            template_item_id=template_item_id,
+            organization_id=str(current_user.organization_id),
+            user=current_user,
+            apparatus_id=apparatus_id,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=safe_error_detail(e))
     if result is None:
         raise HTTPException(status_code=404, detail="Checklist item not found")
     return result
@@ -2226,6 +2343,7 @@ async def swap_item_lot(
             "inventory.check_submit", "inventory.check_manage", "inventory.manage"
         )
     ),
+    apparatus_id: Annotated[str | None, Query(max_length=36)] = None,
 ):
     """Swap a ready-stock lot onto the apparatus for a checklist item.
 
@@ -2268,6 +2386,7 @@ async def swap_item_lot(
             disposition=data.disposition.value if data.disposition else None,
             allow_first_link=can_link_catalog,
             enforce_submitter_limits=not can_link_catalog,
+            apparatus_id=apparatus_id,
         )
     except PermissionError as e:
         raise HTTPException(status_code=403, detail=safe_error_detail(e))

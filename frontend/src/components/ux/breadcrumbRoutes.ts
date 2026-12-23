@@ -67,6 +67,7 @@ import {
   MEMBERS_SETTINGS_IDS_GATE,
   MEMBERS_SETTINGS_RANKS_GATE,
   MEMBERS_SETTINGS_TIERS_GATE,
+  MEMBERS_SETTINGS_DEPARTURE_GATE,
   MEMBERS_SETTINGS_LEAVE_GATE,
   MEMBERS_SETTINGS_SUSPENSION_GATE,
   MEMBERS_SETTINGS_VISIBILITY_GATE,
@@ -123,6 +124,7 @@ export const BREADCRUMB_ROUTES: Record<string, BreadcrumbRoute> = {
   '/learning': {},
   '/locations': {},
   '/medical-screening': { permissions: ['medical_screening.view'] },
+  '/medical-screening/first-annuals': { permissions: ['medical_screening.approve_gap'] },
   '/medical-supplies': { permissions: MEDICAL_VIEW_PERMISSIONS },
   '/members': {},
   '/messages': {},
@@ -167,7 +169,7 @@ export const BREADCRUMB_ROUTES: Record<string, BreadcrumbRoute> = {
   '/grants/donations': { permissions: ['fundraising.view'] },
   '/grants/opportunities': { permissions: ['fundraising.view'] },
   '/inventory/admin/checklists': { permissions: ['inventory.check_manage'] },
-  '/inventory/checklists': { permissions: ['inventory.check_view', 'scheduling.manage'] },
+  '/inventory/checklists': { permissions: ['inventory.check_view'] },
   // Registered for their labels, and so the hub-card agreement test covers
   // them: both are Inventory Administration cards sitting outside the hub's URL
   // space, and "checkouts" is not what either the card or the page calls this.
@@ -209,6 +211,7 @@ export const BREADCRUMB_ROUTES: Record<string, BreadcrumbRoute> = {
   '/members/admin/settings/tiers': { label: 'Membership Tiers', permissions: MEMBERS_SETTINGS_TIERS_GATE },
   '/members/admin/settings/leave': { label: 'Leave of Absence', permissions: MEMBERS_SETTINGS_LEAVE_GATE },
   '/members/admin/settings/suspension': { label: 'Suspension', permissions: MEMBERS_SETTINGS_SUSPENSION_GATE },
+  '/members/admin/settings/leaving': { label: 'Leaving Members', permissions: MEMBERS_SETTINGS_DEPARTURE_GATE },
   '/members/admin/settings/hours-board': { label: 'Hours Board', permissions: MEMBERS_SETTINGS_HOURS_BOARD_GATE },
   '/members/admin/settings/evoc': { label: 'EVOC Levels', permissions: MEMBERS_SETTINGS_EVOC_GATE },
   '/scheduling/admin/positions': { label: 'Who Can Fill What', permissions: ['scheduling.manage'] },

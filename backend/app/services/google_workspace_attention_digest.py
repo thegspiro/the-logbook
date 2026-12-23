@@ -64,6 +64,7 @@ from app.services.integration_services.microsoft_365_service import (
     client_secret_warning_level,
 )
 from app.services.officer_alert_copies import add_in_app_copies
+from app.utils.org_locks import lock_organization_row
 from app.utils.org_timezone import org_today
 
 # Stored under the Google-era key whichever directory is connected: renaming it
@@ -97,9 +98,15 @@ def _last_digest_day(organization: Organization) -> Optional[date]:
         return None
 
 
-def _record_digest(
-    organization: Organization, today: date, secret_warned: Optional[str]
+async def _record_digest(
+    db: AsyncSession,
+    organization: Organization,
+    today: date,
+    secret_warned: Optional[str],
 ) -> None:
+    # The task loaded the organization before the emails went out, so its
+    # settings may be older than a change saved while they were sending.
+    await lock_organization_row(db, organization.id)
     # A deep copy reassigned whole: a nested mutation of a JSON column is not
     # seen by SQLAlchemy (CLAUDE.md pitfall #12).
     current = copy.deepcopy(organization.settings or {})
@@ -404,6 +411,6 @@ async def send_google_workspace_attention_digest(
                 type(exc).__name__,
             )
     if sent_total:
-        _record_digest(organization, today, secret_warned)
+        await _record_digest(db, organization, today, secret_warned)
         await db.commit()
     return sent_total

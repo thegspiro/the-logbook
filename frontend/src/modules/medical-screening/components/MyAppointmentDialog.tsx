@@ -72,7 +72,13 @@ export const MyAppointmentDialog: React.FC<MyAppointmentDialogProps> = ({ item, 
         scheduled_time: time || undefined,
         notify,
       });
-      toast.success(notify ? 'Appointment saved. A confirmation is on its way.' : 'Appointment saved.');
+      if (mine.confirmation_sent) {
+        toast.success('Appointment saved. A confirmation is on its way.');
+      } else if (notify) {
+        toast.success('Appointment saved. No confirmation was emailed, so note the date and time yourself.');
+      } else {
+        toast.success('Appointment saved.');
+      }
       onSaved(mine);
     } catch (err: unknown) {
       setFromApiError(err, 'Your appointment could not be saved. Try again.');

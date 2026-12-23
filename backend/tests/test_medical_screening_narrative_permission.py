@@ -17,6 +17,7 @@ from datetime import date, timedelta
 from types import SimpleNamespace
 
 import pytest
+from fastapi import Response
 from sqlalchemy import select, text
 
 from app.api.dependencies import PaginationParams
@@ -99,6 +100,7 @@ async def scene(db_session, setup_org_and_admin):
 
 async def _list(db_session, caller):
     return await ep.list_records(
+        response=Response(),
         user_id=None,
         prospect_id=None,
         screening_type=None,

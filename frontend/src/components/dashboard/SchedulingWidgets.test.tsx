@@ -40,7 +40,6 @@ const summary = {
   pending_staffing_changes: 4,
   incomplete_closeouts: 5,
   workload_imbalance: 6,
-  special_operations: 7,
   scheduling_enabled: true,
 };
 
@@ -70,14 +69,27 @@ describe('SchedulingWidgets', () => {
     expect(screen.getByLabelText('Pending Changes: 4. View filtered schedule.')).toBeInTheDocument();
     expect(screen.getByLabelText('Incomplete Closeouts: 5. View filtered schedule.')).toBeInTheDocument();
     expect(screen.getByLabelText('Workload Balance: 6. View filtered schedule.')).toBeInTheDocument();
-    expect(screen.getByLabelText('Special Operations: 7. View filtered schedule.')).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /View filtered schedule/ })).toHaveLength(6);
     expect(getWidgetSummary).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens Today’s Staffing on today alone, and the other tiles on their window', async () => {
+    getWidgetPreferences.mockResolvedValue({ widgets: { today_staffing: { horizon_days: 30, platoon: 'A' } } });
+    const user = userEvent.setup();
+    renderWidget();
+
+    await user.click(await screen.findByLabelText('Today’s Staffing: 11. View filtered schedule.'));
+    expect(new URLSearchParams(window.location.search).get('horizon_days')).toBe('1');
+    expect(new URLSearchParams(window.location.search).get('platoon')).toBe('A');
+
+    await user.click(screen.getByLabelText('Open Slots: 3. View filtered schedule.'));
+    expect(new URLSearchParams(window.location.search).get('horizon_days')).toBe('14');
   });
 
   it('requests one summary for each distinct saved filter set', async () => {
     getWidgetPreferences.mockResolvedValue({
       widgets: {
-        today_staffing: { horizon_days: 30, station_id: 'station-1' },
+        today_staffing: { horizon_days: 30, platoon: 'B' },
         open_slots: { horizon_days: 14, platoon: 'A' },
       },
     });
@@ -86,11 +98,9 @@ describe('SchedulingWidgets', () => {
 
     await screen.findByLabelText('Today’s Staffing: 11. View filtered schedule.');
     expect(getWidgetSummary).toHaveBeenCalledTimes(3);
-    expect(getWidgetSummary).toHaveBeenCalledWith(expect.objectContaining({ station_id: 'station-1' }));
+    expect(getWidgetSummary).toHaveBeenCalledWith(expect.objectContaining({ platoon: 'B' }));
     expect(getWidgetSummary).toHaveBeenCalledWith(expect.objectContaining({ platoon: 'A' }));
-    expect(getWidgetSummary.mock.calls.some(([filters]) => !('station_id' in filters) && !('platoon' in filters))).toBe(
-      true
-    );
+    expect(getWidgetSummary.mock.calls.some(([filters]) => !('platoon' in filters))).toBe(true);
   });
 
   it('shows the disabled state instead of actionable totals', async () => {
@@ -103,35 +113,30 @@ describe('SchedulingWidgets', () => {
   it('saves defaults for the selected widget and reloads validated preferences', async () => {
     getWidgetPreferences.mockResolvedValue({
       widgets: {},
-      available_station_ids: ['station-1', 'station-2'],
       available_platoons: ['A', 'B'],
     });
     const user = userEvent.setup();
     renderWidget();
     await screen.findByLabelText('Today’s Staffing: 11. View filtered schedule.');
-    await user.selectOptions(screen.getByLabelText('Station'), 'station-1');
     await user.selectOptions(screen.getByLabelText('Platoon'), 'A');
     await user.selectOptions(screen.getByLabelText('Days'), '30');
     await user.click(screen.getByRole('button', { name: 'Save defaults' }));
     await waitFor(() =>
       expect(saveWidgetPreferences).toHaveBeenCalledWith({
-        widgets: { today_staffing: { station_id: 'station-1', platoon: 'A', horizon_days: 30 } },
+        widgets: { today_staffing: { platoon: 'A', horizon_days: 30 } },
       })
     );
     expect(toastSuccess).toHaveBeenCalledWith('Widget defaults saved');
   });
 
-  it('offers only the stations and platoons the department has, with an all option', async () => {
+  it('offers only the platoons the department has, with an all option', async () => {
     getWidgetPreferences.mockResolvedValue({
       widgets: {},
-      available_station_ids: [],
       available_platoons: ['A', 'B'],
     });
     renderWidget();
     await screen.findByLabelText('Today’s Staffing: 11. View filtered schedule.');
 
-    // No shift carries a station, so a station filter could only ever be refused.
-    expect(screen.queryByLabelText('Station')).not.toBeInTheDocument();
     const platoon = screen.getByLabelText('Platoon');
     expect(platoon.tagName).toBe('SELECT');
     expect([...(platoon as HTMLSelectElement).options].map((o) => o.textContent)).toEqual(['All platoons', 'A', 'B']);

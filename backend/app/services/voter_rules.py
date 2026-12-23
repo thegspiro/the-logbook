@@ -296,7 +296,8 @@ def row_wait_reason(outcome: RowWait) -> Optional[str]:
         # Month first ("Apr 30, 2027"), as the profile card shows dates;
         # %-d is not portable.
         return (
-            f"{outcome.label} members may vote {outcome.months} months after "
+            f"{outcome.label} members may vote {outcome.months} "
+            f"{'month' if outcome.months == 1 else 'months'} after "
             f"{since}; eligible from {day:%b} {day.day}, {day.year}"
         )
     return None

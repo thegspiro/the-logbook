@@ -84,10 +84,15 @@ describe('the gauge card', () => {
     lastLevelReading: 1850,
   };
 
+  it('shows how to take the reading, where the checklist says', () => {
+    setup([{ ...cylinder, description: 'Open the valve before you read it.' }]);
+    expect(screen.getByText('Open the valve before you read it.')).toBeVisible();
+  });
+
   it('puts the threshold and the last reading beside the box, because the trend is the point', () => {
     setup([cylinder]);
     expect(screen.getByText('Swap below 1500 psi')).toBeVisible();
-    expect(screen.getByText('Last shift 1850 psi')).toBeVisible();
+    expect(screen.getByText('Last check 1850 psi')).toBeVisible();
   });
 
   it('fails a reading under the threshold, and says what that opens', () => {
@@ -99,7 +104,7 @@ describe('the gauge card', () => {
     expect(onAnswer).toHaveBeenLastCalledWith('o2', { levelReading: 900, status: 'fail' });
 
     setup([cylinder], { o2: { levelReading: 900, status: 'fail' } });
-    expect(screen.getByText(/opens a swap task/)).toBeVisible();
+    expect(screen.getByText(/shows as a fault on the finished check/)).toBeVisible();
   });
 
   it('treats an emptied box as unread, not as an empty cylinder', async () => {
@@ -851,6 +856,14 @@ describe('a Present line', () => {
   it('opens no fault detail when absent — missing explains itself', () => {
     setup([chocks], { chocks: { status: 'fail' } });
     expect(screen.queryByLabelText('What happened')).not.toBeInTheDocument();
+  });
+});
+
+describe('a Date line with no date on record', () => {
+  it('asks for the date on the unit aboard', () => {
+    setup([{ id: 'pads', name: 'AED pads', checkType: 'expiry', takesReplacementDate: true }]);
+    expect(screen.getByTestId('replacement-open-pads')).toHaveTextContent('Add the date on the unit aboard');
+    expect(screen.getByRole('button', { name: 'Confirm' })).toBeDisabled();
   });
 });
 

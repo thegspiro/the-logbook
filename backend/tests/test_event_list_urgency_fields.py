@@ -63,6 +63,40 @@ class TestResolveCreditedHours:
         assert hours == 2.0
         assert label == "Drill"
 
+    def test_the_figure_is_on_the_quarter_hour_like_the_credit(self):
+        # A 52-minute event credits 52 minutes, which every hours screen shows
+        # as 0.75. Rounded to a tenth it read 0.9, which prints as 1 hour.
+        start = datetime(2026, 9, 15, 18, 0, tzinfo=dt_timezone.utc)
+        event = make_event(
+            start_datetime=start, end_datetime=start + timedelta(minutes=52)
+        )
+        mappings = {("event_type", "business_meeting"): [(100, "Drill")]}
+        hours, _label = EventService._resolve_credited_hours(event, mappings)
+        assert hours == 0.75
+
+    def test_a_split_adds_up_the_parts_each_category_is_credited(self):
+        # 75 minutes split 70/30 enters 53 and 22 minutes, every minute of
+        # the event: 1.0 + 0.25. Cut separately they were 52 and 22, a
+        # minute short, and read 0.75 + 0.25.
+        start = datetime(2026, 9, 15, 18, 0, tzinfo=dt_timezone.utc)
+        event = make_event(
+            start_datetime=start, end_datetime=start + timedelta(minutes=75)
+        )
+        mappings = {("event_type", "business_meeting"): [(70, "A"), (30, "B")]}
+        hours, _label = EventService._resolve_credited_hours(event, mappings)
+        assert hours == 1.25
+
+    def test_a_whole_minute_span_is_not_cut_short_by_float_hours(self):
+        # 123 minutes at 80% is 98 minutes, 1.75 hours. Through float hours
+        # the span read 122 minutes, 97 mapped, 1.5.
+        start = datetime(2026, 9, 15, 18, 0, tzinfo=dt_timezone.utc)
+        event = make_event(
+            start_datetime=start, end_datetime=start + timedelta(minutes=123)
+        )
+        mappings = {("event_type", "business_meeting"): [(80, "Drill")]}
+        hours, _label = EventService._resolve_credited_hours(event, mappings)
+        assert hours == 1.75
+
     def test_partial_mapping_credits_its_share(self):
         mappings = {("event_type", "business_meeting"): [(50, "Drill")]}
         hours, label = EventService._resolve_credited_hours(make_event(), mappings)
@@ -120,14 +154,15 @@ class TestResolveCreditedHours:
         assert hours is None
         assert label is None
 
-    def test_rounds_to_a_single_decimal(self):
+    def test_rounds_to_the_quarter_hour(self):
         start = datetime(2026, 9, 1, 19, 0, tzinfo=dt_timezone.utc)
         event = make_event(
             start_datetime=start, end_datetime=start + timedelta(minutes=100)
         )
         mappings = {("event_type", "business_meeting"): [(100, "Drill")]}
         hours, _ = EventService._resolve_credited_hours(event, mappings)
-        assert hours == 1.7
+        # 100 minutes: 1.67 hours, shown as 1.75 wherever the credit appears.
+        assert hours == 1.75
 
 
 class TestAnnotateListItems:

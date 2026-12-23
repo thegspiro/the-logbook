@@ -91,9 +91,13 @@ async def _draft(world: _World, user: User, meeting_id: str) -> dict[str, Any]:
 
 
 async def _document(world: _World, name: str, folder: DocumentFolder | None = None):
+    if folder is None:
+        folder = DocumentFolder(organization_id=world.org_id, name="Meeting papers")
+        world.db.add(folder)
+        await world.db.flush()
     document = Document(
         organization_id=world.org_id,
-        folder_id=folder.id if folder else None,
+        folder_id=folder.id,
         name=name,
         uploaded_by=world.secretary.id,
     )

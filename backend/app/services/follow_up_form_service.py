@@ -27,7 +27,6 @@ for a coordinator rather than applied, and the person filling in the form is
 not told why: saying so would confirm that the address belongs to an applicant.
 """
 
-import html as html_lib
 import re
 import secrets
 from dataclasses import dataclass
@@ -41,6 +40,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.config import settings
+from app.core.utils import generate_uuid
+from app.models.document import Document
 from app.models.forms import FieldType, Form, FormField, FormStatus, FormSubmission
 from app.models.membership_pipeline import (
     PROSPECT_IDENTITY_FIELDS,
@@ -52,6 +53,7 @@ from app.models.membership_pipeline import (
 )
 from app.models.user import Organization, User
 from app.schemas.membership_pipeline import PublicFollowUpFormField
+from app.services import form_files
 from app.services.forms_service import FormsService
 from app.services.prospect_assignment_service import ProspectAssignmentService
 
@@ -132,15 +134,15 @@ def _now() -> datetime:
 def display_answer(field: FormField, raw: Any) -> str:
     """A stored answer as a person reads it.
 
-    Answers are stored HTML-escaped (FormsService escapes every value), so they
-    are unescaped for a screen that escapes on its own. A choice is shown by
-    its option label rather than its stored value, and a signature as "Signed"
-    rather than as the image data it is stored as.
+    A choice is shown by its option label rather than its stored value, a file
+    by its name, and a signature as "Signed".
     """
-    text = html_lib.unescape(str(raw)) if raw is not None else ""
+    text = str(raw) if raw is not None else ""
     field_type = getattr(field.field_type, "value", field.field_type)
     if field_type == FieldType.SIGNATURE.value:
         return "Signed" if text else ""
+    if form_files.is_file_answer(raw):
+        return str(form_files.answer_text(raw))
     labels = {
         str(option.get("value")): str(option.get("label") or option.get("value"))
         for option in (field.options or [])
@@ -156,19 +158,13 @@ def display_answer(field: FormField, raw: Any) -> str:
 
 
 def _record_value(prospect: ProspectiveMember, field: str) -> Optional[str]:
-    """What the applicant record holds for ``field``, as the form shows it.
-
-    Values copied from an interest form were stored HTML-escaped (FormsService
-    escapes every answer), so they are unescaped here: the form must show the
-    applicant "O'Brien", and comparing against the escaped text would report
-    every apostrophe as a change.
-    """
+    """What the applicant record holds for ``field``, as the form shows it."""
     value = getattr(prospect, field, None)
     if value is None:
         return None
     if isinstance(value, date):
         return value.isoformat()
-    return html_lib.unescape(str(value))
+    return str(value)
 
 
 class FollowUpFormService:
@@ -535,6 +531,7 @@ class FollowUpFormService:
                     "field_id": fid,
                     "label": field.label,
                     "answer": display_answer(field, raw),
+                    "has_file": form_files.is_file_answer(raw),
                     "is_sensitive": is_sensitive,
                 }
             )
@@ -543,6 +540,32 @@ class FollowUpFormService:
             "form_name": form.name if form else None,
             "answers": answers,
         }
+
+    async def answer_file(
+        self, prospect_id: str, request_id: str, field_id: str, organization_id: str
+    ) -> Optional[Tuple[Dict[str, Any], bool, FormSubmission]]:
+        """The file given for one answer of a submitted form, whether the
+        answer is sensitive, and the submission; None when there is no file."""
+        found = (
+            await self.db.execute(
+                select(FormSubmission)
+                .join(
+                    ProspectFormRequest,
+                    ProspectFormRequest.submission_id == FormSubmission.id,
+                )
+                .where(
+                    ProspectFormRequest.id == request_id,
+                    ProspectFormRequest.prospect_id == prospect_id,
+                    ProspectFormRequest.organization_id == str(organization_id),
+                    FormSubmission.organization_id == str(organization_id),
+                )
+            )
+        ).scalar_one_or_none()
+        if found is None:
+            return None
+        sensitive_ids = await FormsService(self.db).sensitive_field_ids(found.form_id)
+        answer, is_sensitive = form_files.linked_answer(found, field_id, sensitive_ids)
+        return (answer, is_sensitive, found) if answer is not None else None
 
     async def package_answers(
         self, prospect_id: str, organization_id: str
@@ -664,7 +687,9 @@ class FollowUpFormService:
             ProspectFormRequest.token_hash == ProspectiveMember.hash_status_token(token)
         )
         if lock:
-            query = query.with_for_update()
+            # populate_existing: submit() reads the request before it locks
+            # it, and the row already in the session would keep its old stamp.
+            query = query.with_for_update().execution_options(populate_existing=True)
         request = (await self.db.execute(query)).scalar_one_or_none()
         if request is None or not request.step_id or not request.form_id:
             return None
@@ -680,7 +705,9 @@ class FollowUpFormService:
             .options(selectinload(ProspectiveMember.pipeline))
         )
         if lock:
-            prospect_query = prospect_query.with_for_update()
+            prospect_query = prospect_query.with_for_update().execution_options(
+                populate_existing=True
+            )
         prospect = (await self.db.execute(prospect_query)).scalar_one_or_none()
         if prospect is None or prospect.status not in OPEN_STATUSES:
             return None
@@ -789,7 +816,13 @@ class FollowUpFormService:
         resolved = await self.resolve(token, lock=True)
         if resolved is None:
             return None
-        known = {str(f.id): f for f in resolved.form.fields}
+        # A file is kept only when the form is sent: a draft is text, and
+        # cutting a file to that length would keep something unreadable.
+        known = {
+            str(f.id): f
+            for f in resolved.form.fields
+            if not form_files.is_file_field(f)
+        }
         draft: Dict[str, str] = {}
         for field_id, value in data.items():
             if field_id not in known or value is None:
@@ -819,6 +852,22 @@ class FollowUpFormService:
         """
         from app.services.membership_pipeline_service import MembershipPipelineService
 
+        # Files are read and scanned before the rows are locked: a scan can
+        # take seconds.
+        resolved = await self.resolve(token)
+        if resolved is None:
+            return None
+        try:
+            data, files = await form_files.prepare(
+                self.db,
+                data,
+                resolved.form.fields,
+                FormsService._visible_field_ids(resolved.form.fields, data),
+                organization_id=str(resolved.request.organization_id),
+            )
+        except form_files.FormFileError as exc:
+            raise FollowUpFormError(str(exc))
+
         resolved = await self.resolve(token, lock=True)
         if resolved is None:
             return None
@@ -841,11 +890,13 @@ class FollowUpFormService:
             ):
                 raise FollowUpFormError(f"'{field.label}' is required")
 
-        sanitized, error = FormsService._sanitize_submission_data(data, form.fields)
+        sanitized, error = await FormsService.sanitize_submission(data, form.fields)
         if error:
             raise FollowUpFormError(error)
 
-        updates, changes = self._record_updates(prospect, form.fields, sanitized)
+        updates, changes = self._record_updates(
+            prospect, form.fields, form_files.text_answers(sanitized)
+        )
         email_change = next((c for c in changes if c["field"] == "email"), None)
         if email_change is not None and email_change["applied"]:
             if await self._email_taken(prospect, str(email_change["new"])):
@@ -859,6 +910,7 @@ class FollowUpFormService:
 
         plain, sensitive = FormsService._split_sensitive(sanitized, form.fields)
         submission = FormSubmission(
+            id=generate_uuid(),
             organization_id=prospect.organization_id,
             form_id=form.id,
             data=plain,
@@ -871,45 +923,62 @@ class FollowUpFormService:
             # the applicant record above, through the form's own mapping.
             integration_processed=True,
         )
-        self.db.add(submission)
-        await self.db.flush()
+        stored: List[Document] = []
+        try:
+            await form_files.store(
+                self.db,
+                files,
+                stored,
+                organization_id=str(prospect.organization_id),
+                submission_id=str(submission.id),
+                form=form,
+                kept_ids=sanitized.keys(),
+            )
+            self.db.add(submission)
+            await self.db.flush()
 
-        contact_fields = sorted(
-            c["field"] for c in changes if c["field"] in CONTACT_FIELDS
-        )
-        stamp = _now()
-        # The applicant now chose the details the self-access guard would
-        # match a member on, so it stops trusting them (ADV2-10).
-        if any(
-            c["applied"] and c["field"] in PROSPECT_IDENTITY_FIELDS for c in changes
-        ):
-            prospect.identity_edited_by_applicant_at = stamp
-        request.submission_id = submission.id
-        request.submitted_at = stamp
-        request.changes = changes or None
-        request.contact_changed = bool(contact_fields)
-        # The answers now live on the submission; the draft has no further use.
-        request.draft_data = None
+            contact_fields = sorted(
+                c["field"] for c in changes if c["field"] in CONTACT_FIELDS
+            )
+            stamp = _now()
+            # The applicant now chose the details the self-access guard would
+            # match a member on, so it stops trusting them (ADV2-10).
+            if any(
+                c["applied"] and c["field"] in PROSPECT_IDENTITY_FIELDS for c in changes
+            ):
+                prospect.identity_edited_by_applicant_at = stamp
+            request.submission_id = submission.id
+            request.submitted_at = stamp
+            request.changes = changes or None
+            request.contact_changed = bool(contact_fields)
+            # The answers now live on the submission; the draft has no further use.
+            request.draft_data = None
 
-        pipeline = MembershipPipelineService(self.db)
-        await pipeline._log_activity(
-            prospect_id=str(prospect.id),
-            action="follow_up_form_submitted",
-            # Field names only: the activity log is plain JSON, and the old
-            # and new values are kept encrypted on the request.
-            details={
-                "request_id": str(request.id),
-                "step_id": str(step.id),
-                "step_name": step.name,
-                "form_id": str(form.id),
-                "form_name": form.name,
-                "submission_id": str(submission.id),
-                "changed_fields": [c["field"] for c in changes if c["applied"]],
-                "unapplied_fields": [c["field"] for c in changes if not c["applied"]],
-            },
-        )
-        await self.db.commit()
+            pipeline = MembershipPipelineService(self.db)
+            await pipeline._log_activity(
+                prospect_id=str(prospect.id),
+                action="follow_up_form_submitted",
+                # Field names only: the activity log is plain JSON, and the old
+                # and new values are kept encrypted on the request.
+                details={
+                    "request_id": str(request.id),
+                    "step_id": str(step.id),
+                    "step_name": step.name,
+                    "form_id": str(form.id),
+                    "form_name": form.name,
+                    "submission_id": str(submission.id),
+                    "changed_fields": [c["field"] for c in changes if c["applied"]],
+                    "unapplied_fields": [
+                        c["field"] for c in changes if not c["applied"]
+                    ],
+                },
+            )
+            await self.db.commit()
+        except BaseException:
+            await form_files.discard(stored)
+            raise
 
+        await FormsService(self.db).email_new_submission(submission, form)
         if email_change is not None and email_change["applied"]:
             await self._notify_previous_address(prospect, old_email)
         told = await self._notify_coordinators_of_submission(
@@ -951,7 +1020,7 @@ class FollowUpFormService:
             fid = str(field.id)
             if not column or field.is_sensitive or fid not in sanitized:
                 continue
-            new_text = html_lib.unescape(str(sanitized[fid])).strip()
+            new_text = str(sanitized[fid]).strip()
             old_text = _record_value(prospect, column)
             if new_text == (old_text or "").strip():
                 continue

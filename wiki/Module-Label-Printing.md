@@ -45,14 +45,14 @@ Whatever the list says, the server also refuses:
 
 ### Labels
 
-| Labels for               | Print page                              | Permission (any of)                                      |
-| ------------------------ | --------------------------------------- | -------------------------------------------------------- |
-| Inventory items          | `/inventory/print-labels`               | `inventory.manage`                                       |
-| Storage areas (shelves…) | `/inventory/storage-areas/print-labels` | `inventory.manage`                                       |
-| Apparatus                | `/apparatus/print-labels`               | `apparatus.view`, `apparatus.manage`                     |
-| Facilities               | `/facilities/print-labels`              | `facilities.view`, `facilities.manage`                   |
-| Members                  | `/members/print-labels`                 | `members.manage`, `members.manage_id_cards`              |
-| Prospective members      | `/prospective-members/print-labels`     | `prospective_members.view`, `prospective_members.manage` |
+| Labels for               | Print page                              | Permission (any of)                         |
+| ------------------------ | --------------------------------------- | ------------------------------------------- |
+| Inventory items          | `/inventory/print-labels`               | `inventory.manage`                          |
+| Storage areas (shelves…) | `/inventory/storage-areas/print-labels` | `inventory.manage`                          |
+| Apparatus                | `/apparatus/print-labels`               | `apparatus.view`, `apparatus.manage`        |
+| Facilities               | `/facilities/print-labels`              | `facilities.view`, `facilities.manage`      |
+| Members                  | `/members/print-labels`                 | `members.manage`, `members.manage_id_cards` |
+| Prospective members      | `/prospective-members/print-labels`     | `prospective_members.view_all`              |
 
 Each page is reached from its own module — for example **Print Labels** on the
 inventory list or an item, or the selection bar on the applicant pipeline.
@@ -201,8 +201,10 @@ message. **Check status** on the printer's row in Label Printers asks on demand.
   roll before the next shift rather than during it.
 - **A printer that answers nothing** is reported as such, never as healthy.
   Older firmware that cannot answer the query says fault reporting is
-  unavailable on **Check status**; after a print, the page shows an ordinary
-  success message, which means only that the job was accepted.
+  unavailable on **Check status**. After printing a label, the page says that
+  delivery could not be confirmed and to check the tray; after printing a shift
+  roster or check sheet it shows an ordinary success message, which means only
+  that the job was accepted.
 
 ## Gotchas
 

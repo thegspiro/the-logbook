@@ -58,9 +58,20 @@ def _member(status, **kw):
         membership_number=kw.get("membership_number"),
         previous_membership_number=kw.get("previous_membership_number"),
         archived_at=None,
+        member_status="regular",
+        membership_type="active",
         status_changed_at=None,
         status_change_reason=None,
     )
+
+
+@pytest.fixture(autouse=True)
+def history_record_sync(monkeypatch):
+    """The past-member record is updated from the database, which these tests
+    script call by call; test_history_member_sync.py covers it for real."""
+    returned = AsyncMock()
+    monkeypatch.setattr(svc.HistoryMemberSync, "member_returned", returned)
+    return returned
 
 
 @pytest.fixture(autouse=True)
@@ -153,6 +164,33 @@ class TestAutoArchiveTransition:
         assert info["new_status"] == UserStatus.ARCHIVED.value
         db.commit.assert_awaited()
 
+    async def test_the_archived_member_is_not_named_as_the_one_who_did_it(
+        self, monkeypatch
+    ):
+        """The history read "by <the member>" for an archive nobody made."""
+        audit = AsyncMock()
+        monkeypatch.setattr("app.core.audit.log_audit_event", audit)
+        member = _member(UserStatus.DROPPED_VOLUNTARY)
+        db = _db(
+            _result(scalar_one=member),
+            _result(scalar_one=None),
+            _result(scalar_one=None),
+            _result(scalar_one=None),
+            _result(scalar_one=None),
+            _result(scalars_all=[]),  # NFC cards to sync: none
+            _result(scalar_one=None),  # org lookup
+            _result(scalars_all=[]),
+        )
+
+        await svc.check_and_auto_archive(db, member.id, "org")
+
+        assert audit.await_args is not None
+        logged = audit.await_args.kwargs
+        assert logged["event_data"]["target_user_id"] == member.id
+        assert logged.get("user_id") is None
+        assert logged["organization_id"] == "org"
+        assert logged["username"] == "system"
+
 
 class TestTheArchiveNoticeIsTheTemplate:
     async def _archive(self, monkeypatch, switched_off):
@@ -181,7 +219,7 @@ class TestTheArchiveNoticeIsTheTemplate:
         admin = SimpleNamespace(
             id="qm-1",
             email="qm@example.test",
-            roles=[SimpleNamespace(slug="quartermaster")],
+            positions=[SimpleNamespace(slug="quartermaster")],
             notification_preferences=None,
         )
         member = _member(UserStatus.DROPPED_VOLUNTARY, display_name="Jane <Q>")
@@ -192,6 +230,7 @@ class TestTheArchiveNoticeIsTheTemplate:
             _result(scalar_one=None),
             _result(scalar_one=None),
             _result(scalars_all=[]),  # NFC cards to sync: none
+            _result(scalars_all=[]),  # IP exceptions to close: none
             _result(scalar_one=None),  # org lookup
             _result(scalars_all=[admin]),
         )

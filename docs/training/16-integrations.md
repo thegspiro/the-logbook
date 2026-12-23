@@ -107,7 +107,7 @@ search", as if none existed.
 | Category           | Integration        | What it does today                                                                               |
 | ------------------ | ------------------ | ------------------------------------------------------------------------------------------------ |
 | **Calendar**       | iCalendar (ICS)    | A subscribe link to the department's published events — see [below](#icalendar-ics-feed)         |
-| **Messaging**      | Slack              | Posts new events, shifts and training records to a channel                                       |
+| **Messaging**      | Slack              | Posts new events and shifts to a channel                                                         |
 | **Messaging**      | Discord            | The same, to a Discord channel                                                                   |
 | **Messaging**      | Microsoft Teams    | The same, to a Teams channel                                                                     |
 | **CRM**            | Salesforce         | Sends members, events and training to Salesforce; brings contacts edited there back to members   |
@@ -115,7 +115,7 @@ search", as if none existed.
 | **Scheduling**     | Cal.com            | Shows bookings and moves applicants on after a meeting                                           |
 | **Payments**       | PayPal             | Matches incoming store payments to Department Store orders                                       |
 | **Payments**       | Zeffy              | Reads donations, event tickets and memberships sold through Zeffy into fundraising and dues      |
-| **Automation**     | Generic Webhooks   | Sends a signed message to a web address when an event, shift or training record is created       |
+| **Automation**     | Generic Webhooks   | Sends a signed message to a web address when an event or shift is created                        |
 | **Safety**         | NWS Weather Alerts | Shows severe weather alerts for your zone on the dashboard, in the bell or by email              |
 | **Access Control** | NFC ID Cards       | ID cards with a tap-in chip, and a check-in station that reads them                              |
 | **Access Control** | Google Workspace   | Creates a Google account for each applicant converted to a member; suspends it when they leave   |
@@ -125,7 +125,9 @@ search", as if none existed.
 ### Coming Soon
 
 These cards carry a **Coming Soon** badge and have no **Connect** button.
-Nothing can be set up for them yet.
+Nothing can be set up for them yet. **Google Calendar** and **Microsoft
+Outlook** also read Coming Soon until whoever runs your server turns calendar
+publishing on; see [Calendar Integrations](#calendar-integrations).
 
 | Integration                   | Planned for                                                            |
 | ----------------------------- | ---------------------------------------------------------------------- |
@@ -291,12 +293,11 @@ Never enter or store the Run As user's password.
 The saved interactive sign-in is thrown away and nothing else changes. The next
 sync signs in with the Connected App's own client ID and secret.
 
-> **Check it yourself (INT2-27): leave refresh-token rotation off.** The
-> Logbook does not keep a new refresh token that Salesforce hands back. If
-> your Connected App has refresh-token rotation turned on, the interactive
-> connection stops working after its first renewal. Keep rotation off, or use
-> the service account. The owner decided on 2026-12-16 that a new refresh token
-> will be kept, so rotation can be left on; that is not built yet.
+**Refresh-token rotation** can be on or off in your Connected App.
+_(2026-12-22)_ When Salesforce hands back a new refresh token, The Logbook keeps
+it for the next sync. Before, a connection with rotation on stopped working
+after its first renewal; if yours did, use **Re-authorize with Salesforce**
+once.
 
 **Before the first push**, run the readiness check and preview (below). Also
 create the recommended Logbook ID fields in Salesforce. Contacts can be matched
@@ -320,8 +321,8 @@ by email without them, but tasks and events may be duplicated.
    - **Pull from Salesforce** — **Contacts → Members**. This needs the sync
      direction set to **Pull** or **Bidirectional**
 2. Select the button you want. A message reports how many records succeeded
-   and how many failed. That message is the only place a run's counts appear;
-   the integration's **Details** page shows whether each run succeeded.
+   and how many failed. The integration's **Details** page keeps the last 50
+   runs, each with its counts or its error.
 3. Below the columns, **Check readiness** and **Preview member sync** show
    what a push would do before you run one.
 
@@ -530,13 +531,13 @@ Venmo, Cash App, Zelle, cash and checks.
 
 ### Configuration
 
-| Field                                             | What to enter                                                                                                                                                                                  |
-| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Environment**                                   | **Sandbox (testing)** or **Live**. Starts on sandbox. Sandbox and live credentials do not mix                                                                                                  |
-| **Client ID** / **Client Secret**                 | From a REST app at [developer.paypal.com](https://developer.paypal.com) → **Apps & Credentials**. Stored securely and never shown again                                                        |
-| **Webhook ID**                                    | **Required.** PayPal gives you this when you add the webhook (below). Without it, payments cannot be checked and are refused                                                                   |
-| **Settle orders automatically**                   | On at first. See the matching rules below                                                                                                                                                      |
-| **PayPal.Me link** / **Account email** (optional) | Where members send money when the store uses the connected account (**Store → Settings → Payments**). PayPal cannot report these, so you enter them. The link must be a paypal.me link or name |
+| Field                                             | What to enter                                                                                                                                                                                |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Environment**                                   | **Sandbox (testing)** or **Live**. Starts on sandbox. Sandbox and live credentials do not mix                                                                                                |
+| **Client ID** / **Client Secret**                 | From a REST app at [developer.paypal.com](https://developer.paypal.com) → **Apps & Credentials**. Stored securely and never shown again                                                      |
+| **Webhook ID**                                    | **Required.** PayPal gives you this when you add the webhook (below). Without it, payments cannot be checked and are refused                                                                 |
+| **Settle orders automatically**                   | On at first. See the matching rules below                                                                                                                                                    |
+| **PayPal.Me link** / **Account email** (optional) | Where members send money when the store uses the connected account (**Store Settings → Payments**). PayPal cannot report these, so you enter them. The link must be a paypal.me link or name |
 
 **To change any of these later**, select **Settings** on the connected PayPal
 card. The environment, Webhook ID and automatic settlement show their saved
@@ -610,16 +611,12 @@ REST app. Without it the daily check cannot see your payments, and your error
 monitoring reports it. PayPal's search runs a few hours behind, so a missed
 payment appears the next day.
 
-> **Check it yourself (INT2-25): a payment message that failed once may
-> wait for the daily check.** If The Logbook hit an error while recording a
-> PayPal payment, PayPal sends it again, and a resend within 10 minutes is
-> taken as a duplicate and dropped. The payment then appears only through the
-> daily check — so without **Transaction Search** it never appears. A payment
-> recorded but not applied to its order also stays unapplied. If a member says
-> they paid and the order still reads unpaid, look for the payment on the
-> store console's **Payments** tab (below) and select **Apply to order**.
-> The owner decided on 2026-12-16 that a resend will no longer be dropped,
-> and will apply a payment recorded but not applied; that is not built yet.
+_(2026-12-22)_ If The Logbook hit an error while recording a PayPal payment,
+PayPal sends it again, and the resend finishes the job: a payment not yet
+recorded is recorded, and one recorded but not applied to its order is applied.
+If the order was settled another way in the meantime, the payment waits on the
+store console's **Payments** tab under **Needs a decision**. Before, a resend
+within 10 minutes was dropped as a duplicate.
 
 ### Getting the Order Number onto the Payment
 
@@ -836,7 +833,7 @@ See [Microsoft 365 Integration](../../wiki/Integration-Microsoft-365.md) for set
 ### Google Calendar
 
 The Logbook creates one calendar for the department, named after it (for
-example _Falls Church Fire Events_), in a Google account an administrator
+example _Oakville Fire Events_), in a Google account an administrator
 signs in with, and publishes the department's events to it, **one way**.
 Members subscribe to that calendar in Google. Nothing is read back from
 Google, and no contacts or emails are exchanged.
@@ -888,22 +885,19 @@ the sign-in — the password changed, access was removed in the Google account,
 or the grant expired. Select **Reconnect with Google**; publishing continues
 into the same calendar if it still exists.
 
-> **Known problems after an outage** _(recorded 2026-11-26, open)_. If Google
-> or Microsoft cannot be reached for a few hours, the events due soonest use
-> up their attempts and stay off the calendar. They are not published when the
-> service comes back, when you reconnect, or with **Retry**. After an outage,
-> compare the calendar with the next few days' events. This applies to
-> Microsoft Outlook too. (INT2-13 in `docs/KNOWN_LIMITATIONS.md`.) The owner
-> decided on 2026-12-16 that such events will keep being retried, at most six
-> hours apart, and that **Retry** and reconnecting will publish them; that is
-> not built yet.
+> **After an outage** _(#5573)_. If Google or Microsoft cannot be reached,
+> each event that could not be published is tried again, first after a few
+> minutes and then less often, but never more than six hours apart. It is
+> published once the service is back. To publish the waiting events straight
+> away, select **Retry**, or reconnect to the same calendar. The card reads as
+> failed while any event is still waiting. This applies to Microsoft Outlook
+> too.
 >
 > _(2026-12-06)_ The health page now shows such a sync as failed, naming how
 > many events could not be published. Before, it could read **Healthy** with
 > no errors while they were missing. An event that could not be removed from
-> the calendar is not counted yet; the owner decided on 2026-12-16 that it
-> will stay out of that count and the card will show "N removals pending"
-> instead (INT2-41, not built yet).
+> the calendar does not mark the card as failing _(2026-12-22)_: the card shows
+> **N removals pending** instead. Reconnect the calendar to clear any that stay.
 >
 > _(2026-12-06)_ Disconnecting, or saving the calendar's settings, while a
 > sync is running now sticks. Before, the sync could write its older copy
@@ -986,13 +980,13 @@ back to the event in The Logbook. It leaves out drafts and cancelled events,
 and never carries an event's description, who is going, RSVP answers or custom
 fields. **Disconnect** stops the link; connecting again makes a new one.
 
-> **Check it yourself (EV2-67): an outreach event shows the requester.** An
-> event scheduled from a public request is in the feed under its own title,
-> such as "Station Tour — _requester's name_", at the address the requester
-> gave. Your public website and public calendar show it only as **Community
-> outreach event**. Do not post the feed's link anywhere public. The owner
-> decided on 2026-12-16 that the feed will hide the requester and address by
-> default, with a switch on this card to show them; that is not built yet.
+**Outreach events** _(2026-12-22)_. An event made from a public outreach request
+is in the feed as **Community outreach event** with no location, as on your
+public website and public calendar. To show its own title (which names the
+requester) and the address they gave, tick **Show who asked for an outreach
+event, and where it is** under **Settings** on this card. Tick it only if the
+link stays inside the department: anyone who has the link reads what the feed
+shows.
 
 Only people who can manage integrations see the link or can reset it. Each
 reset is recorded in the audit log.
@@ -1006,6 +1000,8 @@ iCalendar card, select **Settings**.
   type. Drafts and cancelled events are never published.
 - Tick **Include duty shifts** to add each scheduled shift's date, times and
   platoon. Who is assigned and shift notes are never published.
+- Tick **Show who asked for an outreach event, and where it is** to publish
+  those events in full. Unticked, they read **Community outreach event**.
 
 Saved settings apply the next time a subscribed calendar refreshes; the feed
 link does not change. The feed covers 30 days back to a year ahead, on the
@@ -1064,14 +1060,11 @@ Discord address ending `?wait=true` (which answers 200) were reported failed
 even though the message posted, and each send counted against the card's
 health.
 
-> **Check it yourself (INT2-28): webhook addresses reach the system
-> log.** A Slack, Discord, Teams or generic webhook address carries its secret
-> in the address itself, and each send writes the full address into the
-> server's log. Anyone who can read those logs can post to your channel. Ask
-> your IT administrator to restrict who reads the logs, and replace the
-> webhook in Slack, Discord or Teams if the logs were shared. The owner
-> decided on 2026-12-16 that the log will leave out the secret part of these
-> addresses; that is not built yet.
+_(2026-12-22)_ A Slack, Discord, Teams or generic webhook address carries its
+secret in the address itself, so the system log records only the receiving
+server's name. Logs written before this update hold full addresses: if anyone
+outside your IT team could read them, replace the webhook in Slack, Discord or
+Teams.
 
 ### What gets posted
 
@@ -1081,25 +1074,15 @@ A connected chat integration posts when someone:
   until it is published _(2026-11-26; before, the draft was posted when it was
   created and nothing was posted when it was published)_
 - creates a shift (making shifts from a pattern posts one summary)
-- adds a **completed** training record. The post reads "_member_ completed
-  _course_", so a record added on its own as scheduled, cancelled or failed is
-  not posted _(2026-11-26; before, every new record was posted as a
-  completion)_. Adding several at once posts one summary to the chat channel,
-  "_N_ completed training record(s) were added.", which counts the completed
-  ones, and nothing when none is completed _(2026-12-05; before, it counted
-  every record added, whatever its status)_
+  _(2026-12-10)_ **Event and shift times read in your department's time zone**,
+  written the way emailed times are, for example "January 15, 2026 at 07:00 PM
+  CST". Before, a post's **When** showed the stored UTC time as raw text, such
+  as `2026-01-16T01:00:00+00:00`, hours off for most departments. The generic
+  webhook is unchanged: it still sends `start_time` and `end_time` in ISO 8601,
+  for a program to read.
 
-_(2026-12-10)_ **Event and shift times read in your department's time zone**,
-written the way emailed times are, for example "January 15, 2026 at 07:00 PM
-CST". Before, a post's **When** showed the stored UTC time as raw text, such
-as `2026-01-16T01:00:00+00:00`, hours off for most departments. The generic
-webhook is unchanged: it still sends `start_time` and `end_time` in ISO 8601,
-for a program to read.
-
-The training post names a member and a course in a service outside The
-Logbook. The owner decided on 2026-12-16 that training will no longer be
-posted to chat or webhooks (INT2-15 in `docs/KNOWN_LIMITATIONS.md`); until
-that is built, it still is.
+**Training is not posted** _(2026-12-22; before, a completed record was)_. The
+post named a member and a course in a service outside The Logbook.
 
 **You cannot choose which of these post.** A chat integration has one setting,
 the webhook address. Nothing else is posted: not new members, not equipment
@@ -1158,11 +1141,7 @@ trail above leads back to **Integrations** and **Historical Data Import**
 _(2026-12-14; the **All integrations** and **All historical imports** links
 are gone)_.
 
-> **Screenshot needed**: `16-40-historical-import-upload-zone` — at 1280px,
-> the **Historical Data Import** upload form with a file chosen and a source
-> system typed, and under **Times in the file** "Times are read in the
-> department's time zone, America/New York. Export the file in that time
-> zone."
+![The Historical Data Import upload form with a CSV chosen and Hours database typed as the source system; under Times in the file it says times are read in the department's time zone, America/New York, and to export the file in that time zone](./images/16-40-historical-import-upload-zone.png)
 
 _(2026-12-06)_ If the list of imports cannot be loaded, the page says _"The
 imports could not be loaded."_ with **Try again**, instead of "No imports
@@ -1476,26 +1455,22 @@ A generic webhook sends signed messages to a web address that you choose.
 | **Secret**            | Optional. Lets the receiving system check a message is genuine |
 | **Send these events** | Which events to send. Leave all unticked to send every one     |
 
-> **Check it yourself (INT2-43): the Webhook URL is shown
-> back in full.** Unlike a Slack, Discord or Teams address, which is stored
-> encrypted and never shown again, a generic webhook's **Webhook URL** is shown
-> to everyone who can manage integrations. If your receiving system puts a
-> token in the address, treat everyone with that permission as holding it.
-> The owner decided on 2026-12-16 that it will be stored encrypted, and
-> that leaving the box blank on save will keep the saved address; that is not
-> built yet.
+> **The Webhook URL is never shown back** _(2026-12-22)_. It is stored
+> encrypted, like a Slack, Discord or Teams address, because it often carries
+> the receiving system's token. In **Settings** the box is empty: leave it
+> blank to keep the saved address, or type a new one to replace it.
 
 The Logbook sends a message when one of these happens. They are the same
 events Slack, Discord and Teams are told about:
 
-| Event                      | Event name          | Sent when                                                                          |
-| -------------------------- | ------------------- | ---------------------------------------------------------------------------------- |
-| An event is created        | `event.created`     | Someone creates a calendar event, or publishes a draft _(2026-11-26)_              |
-| A shift is created         | `shift.created`     | Someone creates a shift                                                            |
-| A training record is added | `training.recorded` | A completed training record is added _(2026-11-26; scheduled ones no longer send)_ |
+| Event               | Event name      | Sent when                                                             |
+| ------------------- | --------------- | --------------------------------------------------------------------- |
+| An event is created | `event.created` | Someone creates a calendar event, or publishes a draft _(2026-11-26)_ |
+| A shift is created  | `shift.created` | Someone creates a shift                                               |
 
 **Test** sends one `test.ping` message, so you can check your system receives
-it before anything real happens. A webhook connected before 2026-10-29 has no
+it before anything real happens. To change the events later, choose
+**Settings** on the card _(2026-12-22)_; you no longer have to disconnect. A webhook connected before 2026-10-29 has no
 events ticked, so it is sent all of them.
 
 ### When delivery fails
@@ -1509,8 +1484,7 @@ events ticked, so it is sent all of them.
   After that it gives up. The message is not kept or sent later.
 - _(2026-12-01)_ The failure warnings in the system log name only the
   receiving server, not the full address, because the address often carries a
-  token. (The address still reaches the log another way; see the INT2-28 note
-  under [Microsoft Teams](#microsoft-teams).)
+  token.
 
 Without a **Secret**, messages are sent unsigned. The receiving system then
 cannot tell a message from The Logbook apart from one sent by someone else.
@@ -1551,11 +1525,10 @@ The body of the test message:
 
 The other events carry the same three keys, with these fields in `data`:
 
-| Event name          | `data` fields                                              |
-| ------------------- | ---------------------------------------------------------- |
-| `event.created`     | `title`, `event_type`, `start_time` (ISO 8601), `location` |
-| `shift.created`     | `type`, `start_time`, `end_time` (ISO 8601), `crew`        |
-| `training.recorded` | `member_name`, `course_name`, `hours`                      |
+| Event name      | `data` fields                                              |
+| --------------- | ---------------------------------------------------------- |
+| `event.created` | `title`, `event_type`, `start_time` (ISO 8601), `location` |
+| `shift.created` | `type`, `start_time`, `end_time` (ISO 8601), `crew`        |
 
 Answer with any 2xx status, such as 200 or 204.
 
@@ -1986,7 +1959,7 @@ content do pass through.
 ### Setting it up
 
 1. **Integrations → Claude (MCP) → Connect.** Choose the access mode. Leave the
-   three data switches off unless you want them.
+   four data switches off unless you want them.
 2. **Issue a service key** from the **Service key** panel. Copy it at once; it
    is shown only once.
 3. Give the key to whoever sets up the Claude client, with your Logbook's
@@ -2167,8 +2140,9 @@ Full setup detail, including Claude Code and Claude Desktop clients, is on the
 
 ## Monitoring Integration Health
 
-On the Integrations page, each card shows only whether it is **Connected**. To
-see how an integration is doing, select **Details** on its card. The health
+On the Integrations page, a card reads **Connected**, or a red **Failing** or
+amber **Recent failure** when its last runs failed. To see how an integration
+is doing, select **Details** on its card. The health
 page is titled with the integration's name and its category, with its status
 badge on the right; the trail above leads back to **Integrations**
 _(2026-12-14; it replaces the **All integrations** link)_. It shows:
@@ -2199,8 +2173,8 @@ key or email address.
 | Problem                                                    | What to do                                                                                                                                                                                 |
 | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Test** reports a failure                                 | Check the details you entered have not expired or changed, then select **Test** again. Open **Details** for the last error                                                                 |
-| Google Calendar or Outlook reads Coming Soon               | Calendar publishing is turned off on the server (`CALENDAR_SYNC_ENABLED`); Outlook cannot be connected yet either way. See [Calendar Integrations](#calendar-integrations)                 |
-| Google Calendar reads Reconnect required                   | Select **Reconnect with Google** on the card. See [Google Calendar](#google-calendar)                                                                                                      |
+| Google Calendar or Outlook reads Coming Soon               | Calendar publishing is turned off on the server (`CALENDAR_SYNC_ENABLED`). Ask whoever runs it to turn it on. See [Calendar Integrations](#calendar-integrations)                          |
+| Google Calendar or Outlook reads Reconnect required        | Select **Reconnect with Google** or **Reconnect with Microsoft** on the card                                                                                                               |
 | Salesforce sync reports missing fields                     | Run **Check readiness**. Create the missing fields in Salesforce, or tick **Skip custom fields my Salesforce org hasn't created yet**                                                      |
 | Webhook test never arrives                                 | Check the address is public and starts with `https://`. Ask whoever runs the receiving system to check it answers                                                                          |
 | Weather alerts not showing                                 | Only Severe and Extreme alerts are shown, and only on the channels ticked in the integration's settings. Check the zone with **Test**                                                      |
@@ -2296,7 +2270,7 @@ work differently from what they describe.
 - **Google Calendar publishes one way, to a calendar The Logbook creates.**
   Older notes describe choosing one of your existing calendars and two-way
   sync. Neither exists: connecting creates a new department calendar, and
-  nothing is read back from Google. Outlook cannot be connected yet.
+  nothing is read back from Google. Outlook works the same way.
 - **There are no event choices for Slack, Discord or Teams.** Older notes
   describe ticking New Member, Training Completed, Event Scheduled or Shift
   Change. A chat integration takes only a webhook address, and posts new
@@ -2310,11 +2284,11 @@ work differently from what they describe.
   Coming Soon list. The NREMT and ImageTrend cards read **NREMT Verification**
   and **ImageTrend**.
 - **The Salesforce panel has no Status tab, last-sync time or sync history.**
-  A run's counts appear once, in a message. The buttons are named by what they
-  send, such as **Members → Contacts**, not "Push Members". There is no **View
+  Those are on the integration's **Details** page. The buttons are named by
+  what they send, such as **Members → Contacts**, not "Push Members". There is no **View
   Field Mappings** button.
-- **The health indicators moved.** Cards no longer show green, yellow, grey or
-  red health marks. Health is on each integration's **Details** page.
+- **The health indicators changed.** A card shows **Connected**, **Recent
+  failure** or **Failing** in words. The rest is on its **Details** page.
 - **Test is on the card.** The connect window has no **Test Connection**
   button; connect first, then select **Test** on the card.
 - **Training provider integrations are under Settings & Data.** Older notes

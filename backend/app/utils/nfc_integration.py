@@ -25,7 +25,7 @@ NFC_INTEGRATION_TYPE = "nfc-id-cards"
 
 _DISABLED_MESSAGE = (
     "NFC ID cards are not enabled for this organization. "
-    "An administrator can turn them on under Settings → Integrations."
+    "An administrator can turn them on under Administration → Integrations."
 )
 
 

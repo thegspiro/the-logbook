@@ -2,7 +2,11 @@
  * Clipboard helper shared by pages that copy kiosk URLs and codes.
  */
 
-/** Copy text to clipboard with fallback for non-HTTPS contexts */
+/**
+ * Copy text to clipboard with fallback for non-HTTPS contexts.
+ *
+ * Rejects when neither way worked. Say "copied" only after it resolves.
+ */
 export async function copyToClipboard(text: string): Promise<void> {
   if (navigator.clipboard) {
     try {
@@ -21,7 +25,8 @@ export async function copyToClipboard(text: string): Promise<void> {
   document.body.appendChild(textarea);
   textarea.select();
   try {
-    document.execCommand('copy');
+    // Reports a refusal by returning false, not by throwing.
+    if (!document.execCommand('copy')) throw new Error('The browser refused to copy');
   } finally {
     document.body.removeChild(textarea);
   }

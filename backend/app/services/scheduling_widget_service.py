@@ -6,14 +6,28 @@ from collections import Counter
 from datetime import date, datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.training import AssignmentStatus, Shift, ShiftAssignment, ShiftStatus
+from app.models.training import (
+    AssignmentStatus,
+    Shift,
+    ShiftAssignment,
+    ShiftStatus,
+    SwapRequestStatus,
+    TimeOffStatus,
+)
 from app.models.user import Organization
+from app.services.scheduling_service import (
+    SchedulingService,
+    closeout_backlog_criteria,
+)
+from app.services.shift_scope import MAX_SCOPE_WINDOW_DAYS, shift_in_window
 from app.utils.positions import normalize_stored_positions, training_seat_tokens
 
-MAX_WIDGET_WINDOW_DAYS = 93
+MAX_WIDGET_WINDOW_DAYS = MAX_SCOPE_WINDOW_DAYS
+# More pending requests than any department has waiting at once.
+REQUEST_LIMIT = 1000
 ACTIVE_ASSIGNMENTS = {
     AssignmentStatus.ASSIGNED.value,
     AssignmentStatus.CONFIRMED.value,
@@ -78,7 +92,6 @@ class SchedulingWidgetService:
         organization_id: str,
         start: date,
         end: date,
-        station_id: str | None = None,
         platoon: str | None = None,
         shift_type: str | None = None,
         position: str | None = None,
@@ -94,11 +107,8 @@ class SchedulingWidgetService:
         query = select(Shift).where(
             Shift.organization_id == organization_id,
             Shift.status == ShiftStatus.SCHEDULED.value,
-            Shift.start_time < window_end,
-            Shift.end_time > window_start,
+            shift_in_window(window_start, window_end),
         )
-        if station_id:
-            query = query.where(Shift.station_id == station_id)
         if platoon:
             query = query.where(Shift.platoon == platoon)
         shifts = list((await self.db.execute(query)).scalars().all())
@@ -170,30 +180,41 @@ class SchedulingWidgetService:
             open_slots += missing
             gaps += int(missing > 0 and _as_utc(shift.start_time) >= today_end)
 
-        pending = sum(
-            item.assignment_status == AssignmentStatus.PENDING.value
-            for item in assignments
+        pending = await self._waiting_on_officers(
+            organization_id,
+            {str(shift_id) for shift_id in shift_ids},
+            start,
+            end,
+            # Only a platoon, type or position filter narrows whose time off
+            # counts; without one every request in the window does.
+            (
+                {str(item.user_id) for item in assignments}
+                if platoon or shift_type or position
+                else None
+            ),
         )
-        incomplete = sum(
-            not shift.is_finalized
-            and shift.end_time is not None
-            and _as_utc(shift.end_time) < datetime.now(timezone.utc)
-            for shift in shifts
+        # The whole backlog, not the window: a shift from last week that was
+        # never closed out is the one that most needs somebody.
+        backlog = (
+            select(func.count())
+            .select_from(Shift)
+            .where(
+                closeout_backlog_criteria(
+                    organization_id,
+                    (org.settings or {}) if org else {},
+                    datetime.now(timezone.utc),
+                )
+            )
         )
+        if platoon:
+            backlog = backlog.where(Shift.platoon == platoon)
+        incomplete = (await self.db.execute(backlog)).scalar() or 0
         loads = Counter(
             str(item.user_id)
             for item in assignments
             if item.assignment_status in ACTIVE_ASSIGNMENTS
         )
         imbalance = (max(loads.values()) - min(loads.values())) if len(loads) > 1 else 0
-        special = sum(
-            (
-                bool((shift.activities or {}).get("special_operations"))
-                if isinstance(shift.activities, dict)
-                else False
-            )
-            for shift in shifts
-        )
         return {
             "timezone": timezone_name,
             "window_start": window_start,
@@ -204,9 +225,39 @@ class SchedulingWidgetService:
             "pending_staffing_changes": pending,
             "incomplete_closeouts": incomplete,
             "workload_imbalance": imbalance,
-            "special_operations": special,
             "scheduling_enabled": True,
         }
+
+    async def _waiting_on_officers(
+        self,
+        organization_id: str,
+        shift_ids: set[str],
+        start: date,
+        end: date,
+        member_ids: set[str] | None,
+    ) -> int:
+        """Swap and time-off requests in the window that await an officer.
+
+        Read through the officers' own lists, so the tile counts what the
+        Requests tab it opens shows.
+        """
+        service = SchedulingService(self.db)
+        swaps, _ = await service.get_swap_requests(
+            organization_id, status=SwapRequestStatus.PENDING, limit=REQUEST_LIMIT
+        )
+        time_off, _ = await service.get_time_off_requests(
+            organization_id, status=TimeOffStatus.PENDING, limit=REQUEST_LIMIT
+        )
+        return sum(
+            str(swap.offering_shift_id) in shift_ids
+            or str(swap.requesting_shift_id) in shift_ids
+            for swap in swaps
+        ) + sum(
+            item.start_date <= end
+            and item.end_date >= start
+            and (member_ids is None or str(item.user_id) in member_ids)
+            for item in time_off
+        )
 
     @staticmethod
     def _empty(timezone_name, window_start, window_end, enabled) -> dict:
@@ -220,6 +271,5 @@ class SchedulingWidgetService:
             "pending_staffing_changes": 0,
             "incomplete_closeouts": 0,
             "workload_imbalance": 0,
-            "special_operations": 0,
             "scheduling_enabled": enabled,
         }

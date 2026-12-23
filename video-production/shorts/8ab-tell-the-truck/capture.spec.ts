@@ -1,7 +1,7 @@
 import { test, type Locator, type Page, type Route } from '@playwright/test';
 
 import { signIn, TEST_USER } from '../../../frontend/src/e2e/helpers';
-import { SCALE, SCREEN, ZONE, centre, prepare, recordShots, settle, tap } from '../../lib/recorder';
+import { SCALE, SCREEN, ZONE, centre, choose, prepare, recordShots, settle, tap } from '../../lib/recorder';
 
 /**
  * Short 8AB — "You Used the Last One — Tell the Truck".
@@ -141,8 +141,7 @@ test('capture 8ab-tell-the-truck', async ({ page }) => {
       await settle(page);
       const rig = page.locator('#apparatus-select');
       await rig.waitFor();
-      await tap(page, rig);
-      await rig.selectOption('app-e1');
+      await choose(page, rig, 'app-e1');
       await seen(tourniquets).waitFor();
     });
     await shot('minus', async () => {

@@ -9,6 +9,7 @@ const mockGetTemplates = vi.fn();
 const mockGenerate = vi.fn();
 const mockCreatePattern = vi.fn();
 const mockUpdatePattern = vi.fn();
+const mockPlatoonsEnabled = vi.fn((): boolean => false);
 vi.mock('../../modules/scheduling/services/api', () => ({
   schedulingService: {
     getPatterns: (...a: unknown[]) => mockGetPatterns(...a) as unknown,
@@ -23,7 +24,7 @@ vi.mock('../../modules/scheduling/store/schedulingStore', () => ({
   useSchedulingStore: () => ({
     members: [],
     loadMembers: vi.fn(),
-    platoonsEnabled: false,
+    platoonsEnabled: mockPlatoonsEnabled(),
     loadSettings: vi.fn(),
   }),
 }));
@@ -64,6 +65,8 @@ const TEMPLATE = {
 };
 
 beforeEach(() => {
+  mockPlatoonsEnabled.mockReset();
+  mockPlatoonsEnabled.mockReturnValue(false);
   mockGetPatterns.mockReset();
   mockGetPatterns.mockResolvedValue([PATTERN]);
   mockGetTemplates.mockReset();
@@ -90,7 +93,7 @@ describe('PatternsTab', () => {
     expect(screen.getByRole('button', { name: /Fire Dept Presets/ })).toHaveAttribute('aria-pressed', 'false');
 
     await user.selectOptions(screen.getByLabelText('Pattern Type'), 'platoon');
-    for (const name of ['Days On', 'Days Off', 'Rotation Cycle', 'Pattern Name *', 'Description']) {
+    for (const name of ['Days On', 'Days Off', 'Pattern Name *', 'Description']) {
       expect(screen.getByLabelText(name)).toBeInTheDocument();
     }
     expect(screen.getByLabelText('Shift Template *')).toBeInTheDocument();
@@ -561,5 +564,136 @@ describe('PatternsTab with a paused pattern', () => {
     await user.click(screen.getByRole('button', { name: 'Resume Summer Reserve Rotation' }));
 
     expect(mockUpdatePattern).toHaveBeenCalledWith('pat-paused', { is_active: true });
+  });
+});
+
+describe('a new pattern generates what the form says', () => {
+  const NIGHT = {
+    ...TEMPLATE,
+    id: 'tpl-2',
+    name: 'Night Shift A',
+    start_time_of_day: '19:00',
+    end_time_of_day: '07:00',
+  };
+
+  const openManual = async (type: string) => {
+    const user = userEvent.setup();
+    renderWithRouter(<PatternsTab />);
+    await user.click(await screen.findByRole('button', { name: 'New Pattern' }));
+    await user.click(screen.getByRole('button', { name: /Manual Setup/ }));
+    await user.selectOptions(screen.getByLabelText('Pattern Type'), type);
+    await user.type(screen.getByLabelText('Pattern Name *'), 'New one');
+    await user.type(screen.getByLabelText('Start Date *'), '2026-10-01');
+    await user.selectOptions(screen.getByLabelText('Shift Template *'), 'tpl-1');
+    return user;
+  };
+  const create = (user: ReturnType<typeof userEvent.setup>) =>
+    user.click(screen.getByRole('button', { name: 'Create Pattern' }));
+
+  it('works the cycle out from the days on and off, the numbers generation follows', async () => {
+    const user = await openManual('platoon');
+    await user.clear(screen.getByLabelText('Days On'));
+    await user.type(screen.getByLabelText('Days On'), '4');
+    await user.clear(screen.getByLabelText('Days Off'));
+    await user.type(screen.getByLabelText('Days Off'), '4');
+    expect(screen.getByText(/The rotation repeats every 8 days\./)).toBeInTheDocument();
+    await create(user);
+    expect(mockCreatePattern).toHaveBeenCalledWith(
+      expect.objectContaining({ days_on: 4, days_off: 4, rotation_days: 8 })
+    );
+  });
+
+  it('takes no days off as an answer, and refuses a blank', async () => {
+    const user = await openManual('platoon');
+    await user.clear(screen.getByLabelText('Days Off'));
+    await create(user);
+    expect(mockCreatePattern).not.toHaveBeenCalled();
+    await user.type(screen.getByLabelText('Days Off'), '0');
+    await create(user);
+    expect(mockCreatePattern).toHaveBeenCalledWith(
+      expect.objectContaining({ days_on: 1, days_off: 0, rotation_days: 1 })
+    );
+  });
+
+  it('asks for the dates of a Custom Dates pattern and sends them', async () => {
+    const user = await openManual('custom');
+    await create(user);
+    expect(mockToastError).toHaveBeenCalledWith('Add at least one date');
+    expect(mockCreatePattern).not.toHaveBeenCalled();
+
+    for (const date of ['2026-12-25', '2026-10-31']) {
+      await user.type(screen.getByLabelText('Shift Dates *'), date);
+      await user.click(screen.getByRole('button', { name: 'Add date' }));
+    }
+    await create(user);
+    expect(mockCreatePattern).toHaveBeenCalledWith(
+      expect.objectContaining({
+        pattern_type: 'custom',
+        schedule_config: { dates: ['2026-10-31', '2026-12-25'] },
+      })
+    );
+  });
+
+  it('refuses a date the pattern would never reach', async () => {
+    const user = await openManual('custom');
+    await user.type(screen.getByLabelText('Shift Dates *'), '2026-09-30');
+    await user.click(screen.getByRole('button', { name: 'Add date' }));
+    await create(user);
+    expect(mockToastError).toHaveBeenCalledWith("Sep 30, 2026 is outside the pattern's start and end dates");
+    expect(mockCreatePattern).not.toHaveBeenCalled();
+  });
+
+  it('refuses a weekly pattern with no day chosen', async () => {
+    const user = await openManual('weekly');
+    for (const day of ['Mon', 'Tue', 'Wed', 'Thu', 'Fri']) await user.click(screen.getByRole('button', { name: day }));
+    await create(user);
+    expect(mockToastError).toHaveBeenCalledWith('Choose at least one active day');
+    expect(mockCreatePattern).not.toHaveBeenCalled();
+  });
+
+  it('will not build the night shifts of a rotation from the day template', async () => {
+    mockGetTemplates.mockResolvedValue([TEMPLATE, NIGHT]);
+    const user = userEvent.setup();
+    renderWithRouter(<PatternsTab />);
+    await user.click(await screen.findByRole('button', { name: 'New Pattern' }));
+    await user.click(await screen.findByRole('button', { name: /^6-Day Schedule/ }));
+    await user.selectOptions(screen.getByLabelText(/Day Shift Template/), 'tpl-1');
+    await user.type(screen.getByLabelText('Start Date *'), '2026-10-01');
+    await create(user);
+    expect(mockToastError).toHaveBeenCalledWith('Choose a night shift template');
+    expect(mockCreatePattern).not.toHaveBeenCalled();
+  });
+
+  it('says when the platoons do not share the cycle evenly', async () => {
+    mockPlatoonsEnabled.mockReturnValue(true);
+    const user = userEvent.setup();
+    renderWithRouter(<PatternsTab />);
+    await user.click(await screen.findByRole('button', { name: 'New Pattern' }));
+    await user.click(await screen.findByRole('button', { name: /^24-Hour On/ }));
+    expect(screen.getByText('Exactly one platoon is on duty for each shift.')).toBeInTheDocument();
+
+    await user.selectOptions(screen.getByLabelText('Number of platoons'), '2');
+    expect(screen.queryByText('Exactly one platoon is on duty for each shift.')).not.toBeInTheDocument();
+    expect(screen.getByText(/some shifts have no platoon on duty and are not created/)).toBeInTheDocument();
+  });
+});
+
+describe('the pattern list', () => {
+  it('shows the rotation generation follows, not the stored number', async () => {
+    mockGetPatterns.mockResolvedValue([{ ...PATTERN, days_on: 1, days_off: 1, rotation_days: 3 }]);
+    renderWithRouter(<PatternsTab />);
+    expect(await screen.findByText('2 days')).toBeInTheDocument();
+    expect(screen.queryByText('3 days')).not.toBeInTheDocument();
+  });
+
+  it('says it could not load instead of saying there are none', async () => {
+    mockGetPatterns.mockRejectedValueOnce(new Error('down'));
+    const user = userEvent.setup();
+    renderWithRouter(<PatternsTab />);
+    expect(await screen.findByRole('alert')).toHaveTextContent('The shift patterns could not be loaded.');
+    expect(screen.queryByText('No patterns yet')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('A-Shift 24/48')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });

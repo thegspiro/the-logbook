@@ -116,7 +116,7 @@ export const BudgetTransactionList: React.FC<BudgetTransactionListProps> = ({
     );
   } else if (loading && rows.length === 0) {
     body = <Skeleton className="h-10 w-full" />;
-  } else if (rows.length === 0) {
+  } else if (rows.length === 0 && (total === 0 || page === 1)) {
     body = (
       <EmptyState
         compact
@@ -174,7 +174,7 @@ export const BudgetTransactionList: React.FC<BudgetTransactionListProps> = ({
             );
           })}
         </ul>
-        {total > TRANSACTIONS_PAGE_SIZE && (
+        {(total > TRANSACTIONS_PAGE_SIZE || page > 1) && (
           <Pagination
             className="mt-4"
             currentPage={page}

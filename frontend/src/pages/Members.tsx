@@ -218,7 +218,7 @@ const Members: React.FC = () => {
   const [sortDirection, setSortDirection] = useState<SortDirection>(() => rememberedFilters?.sortDirection ?? null);
 
   // Pagination state (#11)
-  const [currentPage, setCurrentPage] = useState(1);
+  const [requestedPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState<number>(() => {
     const remembered = rememberedFilters?.pageSize;
     return remembered !== undefined && (PAGE_SIZE_OPTIONS as readonly number[]).includes(remembered)
@@ -442,6 +442,12 @@ const Members: React.FC = () => {
     () => statusOptionsFor(tiers, members.map((m) => m.member_status ?? m.membership_type ?? '').filter(Boolean)),
     [tiers, members]
   );
+  // A remembered status can name a tier the department has since removed. The
+  // picker has no option for it, so it would show "All" over an empty list.
+  useEffect(() => {
+    if (loading || filterMemberStatus === 'all') return;
+    if (!memberStatusOptions.some((option) => option.value === filterMemberStatus)) setFilterMemberStatus('all');
+  }, [loading, filterMemberStatus, memberStatusOptions]);
   const anyClassUnset = useMemo(
     () => members.some((m) => effectiveMemberClass(m.member_class, m.membership_type) === undefined),
     [members]
@@ -452,6 +458,9 @@ const Members: React.FC = () => {
   // numbered anyone yet. Officers keep it: they are the ones who fill it in.
   const showMemberNumber = canManageMembers || members.some((m) => m.membership_number);
 
+  // Removing the last member of the last page leaves the page asked for past
+  // the end, which would read as an empty roster.
+  const currentPage = Math.min(requestedPage, Math.max(1, Math.ceil(filteredMembers.length / pageSize)));
   const paginatedMembers = useMemo(() => {
     const start = (currentPage - 1) * pageSize;
     return filteredMembers.slice(start, start + pageSize);
@@ -509,16 +518,29 @@ const Members: React.FC = () => {
   }, []);
 
   const toggleSelectAll = useCallback(() => {
-    if (selectedIds.size === paginatedMembers.length) {
-      setSelectedIds(new Set());
-    } else {
-      setSelectedIds(new Set(paginatedMembers.map((m) => m.id)));
-    }
-  }, [paginatedMembers, selectedIds.size]);
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      const pageSelected = paginatedMembers.every((m) => prev.has(m.id));
+      for (const m of paginatedMembers) {
+        if (pageSelected) next.delete(m.id);
+        else next.add(m.id);
+      }
+      return next;
+    });
+  }, [paginatedMembers]);
+
+  // What the bulk actions act on: a member selected and then filtered out of
+  // the list is not counted, printed or exported while the officer cannot see
+  // them, and comes back with the filter.
+  const selectedMembers = useMemo(
+    () => filteredMembers.filter((m) => selectedIds.has(m.id)),
+    [filteredMembers, selectedIds]
+  );
+  const selectedIdList = selectedMembers.map((m) => m.id).join(',');
 
   // #48: CSV export for members (also used for bulk export of selected)
   const handleExportCSV = useCallback(() => {
-    const exportSet = selectedIds.size > 0 ? filteredMembers.filter((m) => selectedIds.has(m.id)) : filteredMembers;
+    const exportSet = selectedMembers.length > 0 ? selectedMembers : filteredMembers;
     const headers = ['First Name', 'Last Name', 'Username', 'Email', 'Status', 'Membership #', 'Hire Date'];
     // With Time in seat on, the export carries what the roster shows beside
     // each name, so the file answers the question the filter was set for.
@@ -531,7 +553,7 @@ const Members: React.FC = () => {
         m.last_name || '',
         m.username || '',
         m.email || '',
-        m.status || '',
+        userStatusLabel(m.status),
         m.membership_number || '',
         m.hire_date ? formatDate(m.hire_date, tz) : '',
       ];
@@ -542,7 +564,7 @@ const Members: React.FC = () => {
       return row;
     });
     downloadCsv(buildCsv([headers, ...rows]), `members-${getTodayLocalDate(tz)}.csv`);
-  }, [filteredMembers, selectedIds, tz, seatHours, seatHoursFor]);
+  }, [filteredMembers, selectedMembers, tz, seatHours, seatHoursFor]);
 
   const openMemberProfile = useCallback(
     (memberId: string) => {
@@ -675,13 +697,13 @@ const Members: React.FC = () => {
             </div>
 
             {/* Filter */}
-            <div className="flex items-center space-x-2">
-              <Filter className="text-theme-text-muted h-5 w-5" />
+            <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center md:w-auto">
+              <Filter className="text-theme-text-muted hidden h-5 w-5 shrink-0 sm:block" aria-hidden="true" />
               <select
                 aria-label="Filter by status"
                 value={filterStatus}
                 onChange={(e) => changeFilterStatus(e.target.value)}
-                className="form-input"
+                className="form-input sm:w-auto"
               >
                 {canManageMembers && <option value={CURRENT_MEMBERS_FILTER}>All Current</option>}
                 <option value="all">All Statuses</option>
@@ -696,7 +718,7 @@ const Members: React.FC = () => {
                 aria-label="Filter by member class"
                 value={filterClass}
                 onChange={(e) => setFilterClass(e.target.value)}
-                className="form-input"
+                className="form-input sm:w-auto"
               >
                 <option value="all">All Classes</option>
                 {(Object.values(MemberClass) as MemberClass[]).map((value) => (
@@ -710,7 +732,7 @@ const Members: React.FC = () => {
                 aria-label="Filter by membership status"
                 value={filterMemberStatus}
                 onChange={(e) => setFilterMemberStatus(e.target.value)}
-                className="form-input"
+                className="form-input col-span-2 sm:w-auto"
               >
                 <option value="all">All Membership Statuses</option>
                 {memberStatusOptions.map((opt) => (
@@ -853,6 +875,15 @@ const Members: React.FC = () => {
                           {member.phone}
                         </div>
                       )}
+                      {contactInfoEnabled.enabled &&
+                        contactInfoEnabled.show_mobile &&
+                        member.mobile &&
+                        !(contactInfoEnabled.show_phone && member.phone) && (
+                          <div className="flex items-center gap-1">
+                            <Phone className="h-3 w-3" />
+                            {member.mobile}
+                          </div>
+                        )}
                       {contactInfoEnabled.enabled && contactInfoEnabled.show_email && member.email && (
                         <div className="flex items-center gap-1 break-all">
                           <Mail className="h-3 w-3 shrink-0" />
@@ -898,21 +929,21 @@ const Members: React.FC = () => {
             </div>
 
             {/* Bulk action bar (#33) */}
-            {canPrintBadges && selectedIds.size > 0 && (
+            {canPrintBadges && selectedMembers.length > 0 && (
               <div className="mb-3 hidden items-center gap-3 rounded-lg border border-blue-500/30 bg-blue-500/10 px-4 py-2 md:flex">
                 <span className="text-sm font-medium text-blue-700 dark:text-blue-300">
-                  {selectedIds.size} selected
+                  {selectedMembers.length} selected
                 </span>
                 <div className="ml-auto flex items-center gap-2">
                   <button
-                    onClick={() => void navigate(`/members/print-labels?ids=${[...selectedIds].join(',')}`)}
+                    onClick={() => void navigate(`/members/print-labels?ids=${selectedIdList}`)}
                     className="inline-flex items-center gap-1 rounded-sm bg-emerald-700 px-3 py-1.5 text-xs text-white transition-colors hover:bg-emerald-800"
                   >
                     <Printer className="h-3 w-3" />
                     Print Badges
                   </button>
                   <button
-                    onClick={() => void navigate(`/members/print-id-cards?ids=${[...selectedIds].join(',')}`)}
+                    onClick={() => void navigate(`/members/print-id-cards?ids=${selectedIdList}`)}
                     className="inline-flex items-center gap-1 rounded-sm bg-emerald-700 px-3 py-1.5 text-xs text-white transition-colors hover:bg-emerald-800"
                   >
                     <CreditCard className="h-3 w-3" />
@@ -955,10 +986,12 @@ const Members: React.FC = () => {
                         <th scope="col" className="w-10 py-3 pr-1 pl-4">
                           <input
                             type="checkbox"
-                            checked={paginatedMembers.length > 0 && selectedIds.size === paginatedMembers.length}
+                            checked={
+                              paginatedMembers.length > 0 && paginatedMembers.every((m) => selectedIds.has(m.id))
+                            }
                             onChange={toggleSelectAll}
                             className="border-theme-input-border focus:ring-theme-focus-ring rounded-sm text-blue-600"
-                            aria-label="Select all members"
+                            aria-label="Select all members on this page"
                           />
                         </th>
                       )}
@@ -1099,21 +1132,25 @@ const Members: React.FC = () => {
                                   {member.phone}
                                 </div>
                               )}
-                              {contactInfoEnabled.show_mobile && member.mobile && !member.phone && (
-                                <div className="text-theme-text-secondary mb-1 flex items-center">
-                                  <Phone className="mr-1 h-3 w-3" />
-                                  {member.mobile}
-                                </div>
-                              )}
+                              {contactInfoEnabled.show_mobile &&
+                                member.mobile &&
+                                !(contactInfoEnabled.show_phone && member.phone) && (
+                                  <div className="text-theme-text-secondary mb-1 flex items-center">
+                                    <Phone className="mr-1 h-3 w-3" />
+                                    {member.mobile}
+                                  </div>
+                                )}
                               {contactInfoEnabled.show_email && member.email && (
                                 <div className="text-theme-text-muted flex items-center text-xs break-all">
                                   <Mail className="mr-1 h-3 w-3 shrink-0" />
                                   {member.email}
                                 </div>
                               )}
-                              {!member.phone && !member.mobile && !member.email && (
-                                <span className="text-theme-text-muted">-</span>
-                              )}
+                              {!(contactInfoEnabled.show_phone && member.phone) &&
+                                !(contactInfoEnabled.show_mobile && member.mobile) &&
+                                !(contactInfoEnabled.show_email && member.email) && (
+                                  <span className="text-theme-text-muted">-</span>
+                                )}
                             </div>
                           </td>
                         )}

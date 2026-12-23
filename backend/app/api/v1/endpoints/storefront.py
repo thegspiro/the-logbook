@@ -1204,6 +1204,10 @@ async def list_orders(
             "pending-verification queue"
         ),
     ),
+    cancelled_with_money: bool = Query(
+        False,
+        description="Only cancelled orders that still hold a recorded payment",
+    ),
     page: int = Query(1, ge=1),
     page_size: int = Query(25, ge=1, le=200),
     db: AsyncSession = Depends(get_db),
@@ -1221,6 +1225,7 @@ async def list_orders(
         submitted_within_hours=submitted_within_hours,
         open_only=open_only,
         exclude_cancelled=exclude_cancelled,
+        cancelled_with_money=cancelled_with_money,
         page=page,
         page_size=page_size,
     )

@@ -12,7 +12,6 @@ from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 from pydantic.alias_generators import to_camel
 from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.utils import list_within_detail_limit
@@ -28,6 +27,7 @@ from app.services.qualification_service import (
     is_department_code,
     known_qualification_codes,
 )
+from app.utils.org_locks import FIRST_USE_DEFAULTS, lock_organization_scope
 from app.utils.positions import (
     canonical_position,
     custom_seat_labels,
@@ -338,7 +338,7 @@ async def load_medical_clearance_rule(
 async def load_custom_positions(
     db: AsyncSession, organization_id: Any
 ) -> List[Dict[str, Any]]:
-    """The department's own seats (Scheduling → Position Names), settled.
+    """The department's own seats (Position Names in the settings), settled.
 
     The one read behind both the label a notification prints for a custom
     seat and the certifications that confer one. Filtered to the department,
@@ -435,6 +435,9 @@ class SchedulingModuleConfigService:
         The panel owns every field and sends them all on each save, so this
         is a wholesale write — no merge, no exclude_unset ambiguity.
         """
+        # Before the qualification locks below: the scope lock comes first.
+        row = await self._row_to_replace(organization_id)
+
         # A seat may list one of the department's own qualifications. The
         # schema let any department-shaped code through, because whose it is
         # needs the database: here it is refused unless this department
@@ -469,9 +472,9 @@ class SchedulingModuleConfigService:
                     )
                 )
 
-        row = await self._get_row(organization_id)
         if row is None:
-            row = await self._create_row(organization_id)
+            row = SchedulingModuleConfig(organization_id=str(organization_id))
+            self.db.add(row)
 
         # by_alias keeps nested keys camelCase in the JSON columns (the wire
         # shape the frontend reads back verbatim); scalar columns take the
@@ -502,32 +505,23 @@ class SchedulingModuleConfigService:
         settings, _ = await self.get_settings(organization_id)
         return settings
 
-    async def _create_row(self, organization_id: str) -> SchedulingModuleConfig:
-        """Insert the organization's row, or adopt one a concurrent save inserted.
+    async def _row_to_replace(
+        self, organization_id: str
+    ) -> Optional[SchedulingModuleConfig]:
+        """The stored row, or None once no other save can be creating it.
 
-        The first save for an organization is a get-or-create, and the unique
-        index on ``organization_id`` is what decides between two saves that
-        both found no row — the settings screen issues two on its first load
-        when it migrates a browser's local copy. The savepoint keeps the
-        loser's session usable, and the loser then writes over the winner's
-        row, which is what a wholesale replace means for two saves anyway.
-
-        The re-read must lock: under InnoDB's REPEATABLE READ a plain SELECT
-        answers from the snapshot taken at this transaction's first read,
-        which is the one that found no row. A locking read sees the committed
-        row and holds it for the write that follows.
+        Only a department's first save finds nothing, and the settings screen
+        can send two at once when it migrates a browser's local copy. Those
+        take turns here, so the later one replaces the row the earlier one
+        made. Letting them all insert and catching the duplicate does not
+        work: from three up InnoDB answers with a deadlock, which ends the
+        whole transaction, savepoint included.
         """
-        row = SchedulingModuleConfig(organization_id=str(organization_id))
-        try:
-            async with self.db.begin_nested():
-                self.db.add(row)
-                await self.db.flush()
-        except IntegrityError:
-            existing = await self._get_row(organization_id, for_update=True)
-            if existing is None:
-                raise
-            return existing
-        return row
+        row = await self._get_row(organization_id)
+        if row is not None:
+            return row
+        await lock_organization_scope(self.db, organization_id, FIRST_USE_DEFAULTS)
+        return await self._get_row(organization_id, for_update=True)
 
     async def reset_settings(self, organization_id: str) -> None:
         """Delete the organization's stored settings (back to defaults)."""

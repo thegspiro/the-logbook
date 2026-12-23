@@ -171,3 +171,22 @@ describe('PositionNamesCard', () => {
     expect(screen.getByRole('note')).toHaveTextContent(/Not in effect yet/);
   });
 });
+
+describe('removing a custom position', () => {
+  it('takes its medical clearance rule with it, and leaves the other seats', async () => {
+    const settings: ShiftSettings = {
+      ...DEFAULT_SETTINGS,
+      customPositions: [{ value: 'swimmer', label: 'Swimmer' }],
+      medicalClearancePositions: ['driver', 'swimmer'],
+    };
+    mockCatalogue.mockReset();
+    mockCatalogue.mockResolvedValue({ built_in: [], department: [] });
+    const onSettingsChange = vi.fn<(updater: (prev: ShiftSettings) => ShiftSettings) => void>();
+    const user = userEvent.setup();
+    render(<PositionNamesCard settings={settings} onSettingsChange={onSettingsChange} allPositionOptions={[]} />);
+
+    await user.click(screen.getByRole('button', { name: /remove.*swimmer/i }));
+
+    expect(onSettingsChange.mock.calls[0]?.[0](settings).medicalClearancePositions).toEqual(['driver']);
+  });
+});

@@ -82,6 +82,18 @@ async def _mixed(db: AsyncSession, data: dict, *, anonymous: bool = True) -> Non
     await db.flush()
 
 
+async def _restrict_chief(db: AsyncSession, data: dict) -> None:
+    """Only administrative members may vote for Chief; the voters are not."""
+    await db.execute(
+        text("UPDATE elections SET position_eligibility = :rules WHERE id = :id"),
+        {
+            "rules": json.dumps({"Chief": {"voter_types": ["administrative"]}}),
+            "id": data["election_id"],
+        },
+    )
+    await db.flush()
+
+
 async def _token(db: AsyncSession, data: dict, user_key: str, **snapshots) -> str:
     _row, raw = await ElectionService(db)._generate_voting_token(
         user_id=uuid.UUID(data[user_key]),
@@ -132,6 +144,7 @@ class TestTokenBallotCarriesPositions(TestElectionSetup):
     ):
         data = setup_election
         await _mixed(db_session, data)
+        await _restrict_chief(db_session, data)
         raw = await _token(
             db_session,
             data,
@@ -163,11 +176,13 @@ class TestTokenBallotCarriesPositions(TestElectionSetup):
         assert vote.position == "Chief"
         assert vote.candidate_id == data["candidate_b_id"]
 
-    async def test_the_positions_snapshot_still_governs(
+    async def test_a_position_the_voter_may_not_vote_for_is_refused(
         self, db_session: AsyncSession, setup_election
     ):
         data = setup_election
-        raw = await _token(db_session, data, "user3_id", eligible_positions=[])
+        await _mixed(db_session, data)
+        await _restrict_chief(db_session, data)
+        raw = await _token(db_session, data, "user3_id", eligible_positions=["Chief"])
 
         result, err = await ElectionService(db_session).submit_ballot_with_token(
             token=raw,

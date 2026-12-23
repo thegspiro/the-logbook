@@ -22,13 +22,11 @@ from fastapi.exceptions import RequestValidationError
 from loguru import logger
 from pydantic import ValidationError
 from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError, OperationalError
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import (
     PaginationParams,
-    _collect_user_permissions,
-    _has_permission,
     get_current_user,
     require_permission,
 )
@@ -36,7 +34,13 @@ from app.api.v1.endpoints.documents import DOCUMENT_FILE_RULES
 from app.core.audit import log_audit_event
 from app.core.database import get_db
 from app.core.utils import ensure_found, safe_error_detail
-from app.models.apparatus import Apparatus, ApparatusDocument, ApparatusPhoto
+from app.models.apparatus import (
+    Apparatus,
+    ApparatusComponentNote,
+    ApparatusDocument,
+    ApparatusMaintenance,
+    ApparatusPhoto,
+)
 from app.models.document import Document, DocumentFolder
 from app.models.facilities import SHARED_DOCUMENT_PREFIX, shared_document_id
 from app.models.user import User
@@ -77,9 +81,6 @@ from app.schemas.apparatus import (  # Apparatus Type; Apparatus Status; Main Ap
     ApparatusPhotoBase,
     ApparatusPhotoCreate,
     ApparatusPhotoResponse,
-    ApparatusReportConfigCreate,
-    ApparatusReportConfigResponse,
-    ApparatusReportConfigUpdate,
     ApparatusResponse,
     ApparatusServiceProviderCreate,
     ApparatusServiceProviderResponse,
@@ -1086,6 +1087,12 @@ async def delete_maintenance_record(
     """
     service = ApparatusService(db)
 
+    apparatus_id = await db.scalar(
+        select(ApparatusMaintenance.apparatus_id).where(
+            ApparatusMaintenance.id == record_id,
+            ApparatusMaintenance.organization_id == str(current_user.organization_id),
+        )
+    )
     deleted = await service.delete_maintenance_record(
         record_id=record_id,
         organization_id=current_user.organization_id,
@@ -1095,6 +1102,18 @@ async def delete_maintenance_record(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Maintenance record not found"
         )
+    # The row is gone for good, so this is the only trace of who removed it
+    # (owner decision 2026-12-16, AP2-50).
+    await log_audit_event(
+        db=db,
+        event_type="apparatus_maintenance_record_deleted",
+        event_category="apparatus",
+        severity="warning",
+        event_data={"record_id": record_id, "apparatus_id": apparatus_id},
+        user_id=str(current_user.id),
+        username=current_user.username,
+    )
+    await db.commit()
 
 
 # ============================================================================
@@ -1182,6 +1201,9 @@ async def list_operators(
     apparatus_id: str | None = Query(None, description="Filter by apparatus"),
     user_id: str | None = Query(None, description="Filter by user"),
     is_active: bool | None = Query(True, description="Filter by active status"),
+    include_inactive: bool = Query(
+        False, description="List every operator, active or not"
+    ),
     pagination: PaginationParams = Depends(),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(
@@ -1199,7 +1221,7 @@ async def list_operators(
         organization_id=current_user.organization_id,
         apparatus_id=apparatus_id,
         user_id=user_id,
-        is_active=is_active,
+        is_active=None if include_inactive else is_active,
         skip=pagination.skip,
         limit=pagination.limit,
     )
@@ -1550,13 +1572,8 @@ async def _referenced_document_id(
         # Re-filing moves the document behind apparatus rights, which is a
         # write to it: reading it is not enough, or anyone with apparatus.edit
         # could pull a document they may only view into a vehicle's folder.
-        # An unfiled document has no folder to grant that write, so it takes
-        # the library's own right (can_access_document admits any reader).
-        if not _has_permission("documents.manage", _collect_user_permissions(user)):
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Not authorized to file this document",
-            )
+        # An unfiled document has no folder to grant that write; only a full
+        # administrator gets past can_access_document above with one.
         folder = await _filing_folder(db, apparatus, user, sub_folder)
         document.folder_id = folder.id
         await db.flush()
@@ -2431,171 +2448,6 @@ async def get_nfpa_summary(
 
 
 # ============================================================================
-# Report Config Endpoints
-# ============================================================================
-
-
-@router.get(
-    "/report-configs",
-    response_model=list[ApparatusReportConfigResponse],
-    tags=["Report Configs"],
-)
-async def list_report_configs(
-    is_active: bool | None = Query(None, description="Filter by active status"),
-    report_type: str | None = Query(None, description="Filter by report type"),
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(
-        require_permission("apparatus.view", "apparatus.manage")
-    ),
-):
-    """
-    List report configurations
-
-    **Authentication required**
-    **Permissions required:** apparatus.view or apparatus.manage
-    """
-    service = ApparatusService(db)
-    configs = await service.list_report_configs(
-        organization_id=current_user.organization_id,
-        is_active=is_active,
-        report_type=report_type,
-    )
-    return configs
-
-
-@router.get(
-    "/report-configs/{config_id}",
-    response_model=ApparatusReportConfigResponse,
-    tags=["Report Configs"],
-)
-async def get_report_config(
-    config_id: str,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(
-        require_permission("apparatus.view", "apparatus.manage")
-    ),
-):
-    """
-    Get a specific report config
-
-    **Authentication required**
-    **Permissions required:** apparatus.view or apparatus.manage
-    """
-    service = ApparatusService(db)
-    config = await service.get_report_config(
-        config_id=config_id,
-        organization_id=current_user.organization_id,
-    )
-
-    if not config:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Report config not found"
-        )
-
-    return config
-
-
-@router.post(
-    "/report-configs",
-    response_model=ApparatusReportConfigResponse,
-    status_code=status.HTTP_201_CREATED,
-    tags=["Report Configs"],
-)
-async def create_report_config(
-    config_data: ApparatusReportConfigCreate,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_permission("apparatus.manage")),
-):
-    """
-    Create a report configuration
-
-    **Authentication required**
-    **Permissions required:** apparatus.manage
-    """
-    service = ApparatusService(db)
-
-    try:
-        config = await service.create_report_config(
-            config_data=config_data,
-            organization_id=current_user.organization_id,
-            created_by=current_user.id,
-        )
-    except ValueError as e:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(e)
-        )
-
-    return config
-
-
-@router.patch(
-    "/report-configs/{config_id}",
-    response_model=ApparatusReportConfigResponse,
-    tags=["Report Configs"],
-)
-async def update_report_config(
-    config_id: str,
-    config_data: ApparatusReportConfigUpdate,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_permission("apparatus.manage")),
-):
-    """
-    Update a report configuration
-
-    **Authentication required**
-    **Permissions required:** apparatus.manage
-    """
-    service = ApparatusService(db)
-
-    try:
-        config = await service.update_report_config(
-            config_id=config_id,
-            config_data=config_data,
-            organization_id=current_user.organization_id,
-        )
-    except ValueError as e:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(e)
-        )
-
-    if not config:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Report config not found"
-        )
-
-    return config
-
-
-@router.delete(
-    "/report-configs/{config_id}",
-    status_code=status.HTTP_204_NO_CONTENT,
-    tags=["Report Configs"],
-)
-async def delete_report_config(
-    config_id: str,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_permission("apparatus.manage")),
-):
-    """
-    Delete a report configuration
-
-    **Authentication required**
-    **Permissions required:** apparatus.manage
-    """
-    service = ApparatusService(db)
-
-    deleted = await service.delete_report_config(
-        config_id=config_id,
-        organization_id=current_user.organization_id,
-    )
-
-    if not deleted:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Report config not found"
-        )
-
-
-# ============================================================================
 # Service Provider Endpoints
 # ============================================================================
 
@@ -3124,10 +2976,38 @@ async def delete_component_note(
     **Permissions required:** apparatus.manage
     """
     service = ApparatusService(db)
-    if not await service.delete_component_note(note_id, current_user.organization_id):
+    parents = (
+        await db.execute(
+            select(
+                ApparatusComponentNote.apparatus_id,
+                ApparatusComponentNote.component_id,
+            ).where(
+                ApparatusComponentNote.id == note_id,
+                ApparatusComponentNote.organization_id
+                == str(current_user.organization_id),
+            )
+        )
+    ).one_or_none()
+    if parents is None or not await service.delete_component_note(
+        note_id, current_user.organization_id
+    ):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Component note not found"
         )
+    await log_audit_event(
+        db=db,
+        event_type="apparatus_component_note_deleted",
+        event_category="apparatus",
+        severity="warning",
+        event_data={
+            "note_id": note_id,
+            "apparatus_id": parents.apparatus_id,
+            "component_id": parents.component_id,
+        },
+        user_id=str(current_user.id),
+        username=current_user.username,
+    )
+    await db.commit()
 
 
 # ============================================================================
@@ -3273,16 +3153,11 @@ async def list_evoc_levels(
     # Auto-seed the standard EVOC 1-4 ladder if the org has none yet. Without
     # levels on file, apparatus carry no EVOC requirement and the driver
     # qualification checks silently pass everyone.
-    try:
-        seeded = await service.seed_defaults(current_user.organization_id)
-        if seeded:
-            await db.commit()
-    except IntegrityError:
-        # Two first-reads raced (two tabs, or a page issuing parallel loads)
-        # and both passed the empty-ladder check. The unique index on
-        # (organization_id, level_number) settles it; keep the winner's rows
-        # rather than turning an org's very first read into a 500.
-        await db.rollback()
+    #
+    # Committed whether or not this request seeded it: a first read that waited
+    # for another one's ladder cannot see it until its own transaction ends.
+    await service.seed_defaults(current_user.organization_id)
+    await db.commit()
 
     return await service.list_levels(
         organization_id=current_user.organization_id,
@@ -3760,7 +3635,7 @@ async def revoke_driver_exception(
 # every one of them: GET /apparatus/maintenance-types resolved here with
 # apparatus_id="maintenance-types" and 404'd as "Apparatus not found", taking
 # maintenance, fuel-logs, equipment, operators, nfpa-compliance, components,
-# component-notes, service-providers, report-configs and
+# component-notes, service-providers and
 # evoc-levels down with it — the whole apparatus detail read API. Keep these
 # handlers below every literal route in this file.
 # ============================================================================

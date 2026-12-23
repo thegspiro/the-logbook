@@ -41,6 +41,8 @@ interface StoreOrdersTabProps {
   initialSubmittedWithinHours?: number | undefined;
   /** Exclude fulfilled and cancelled orders from the initial queue. */
   initialOpenOnly?: boolean;
+  /** Only cancelled orders still holding a payment, from the hub's queue. */
+  initialCancelledWithMoney?: boolean;
 }
 
 const ordersLabel = (count: number): string => `${count} ${count === 1 ? 'order' : 'orders'}`;
@@ -52,6 +54,7 @@ export const StoreOrdersTab: React.FC<StoreOrdersTabProps> = ({
   initialOrderId,
   initialSubmittedWithinHours,
   initialOpenOnly,
+  initialCancelledWithMoney,
 }) => {
   const tz = useTimezone();
   const [orders, setOrders] = useState<StoreOrder[]>([]);
@@ -66,6 +69,7 @@ export const StoreOrdersTab: React.FC<StoreOrdersTabProps> = ({
   const [search, setSearch] = useState('');
   const [submittedWithinHours, setSubmittedWithinHours] = useState<number | undefined>(initialSubmittedWithinHours);
   const [openOnly, setOpenOnly] = useState(initialOpenOnly ?? false);
+  const [cancelledWithMoney, setCancelledWithMoney] = useState(initialCancelledWithMoney ?? false);
   const [selected, setSelected] = useState<string[]>([]);
   const [bulkStatus, setBulkStatus] = useState<string>(StoreOrderStatus.READY_FOR_PICKUP);
   const [bulkPaymentMethod, setBulkPaymentMethod] = useState('');
@@ -101,6 +105,7 @@ export const StoreOrdersTab: React.FC<StoreOrdersTabProps> = ({
         search: search.trim() || undefined,
         submittedWithinHours,
         openOnly: openOnly || undefined,
+        cancelledWithMoney: cancelledWithMoney || undefined,
         // Cancelling leaves `payment_status` untouched, so a cancelled order
         // keeps PENDING_VERIFICATION for ever — and recording a payment
         // against a cancelled order is refused, so the row is work nobody can
@@ -130,7 +135,17 @@ export const StoreOrdersTab: React.FC<StoreOrdersTabProps> = ({
       // last would otherwise clear it while the current fetch is still running.
       if (sequence === loadSequence.current) setLoading(false);
     }
-  }, [methodFilter, openOnly, page, paymentFilter, search, statusFilter, submittedWithinHours, windowFilter]);
+  }, [
+    cancelledWithMoney,
+    methodFilter,
+    openOnly,
+    page,
+    paymentFilter,
+    search,
+    statusFilter,
+    submittedWithinHours,
+    windowFilter,
+  ]);
 
   useEffect(() => {
     void load();
@@ -261,6 +276,23 @@ export const StoreOrdersTab: React.FC<StoreOrdersTabProps> = ({
             className="btn-ghost btn-sm"
             onClick={() => {
               setOpenOnly(false);
+              setPage(1);
+            }}
+          >
+            Clear
+          </button>
+        </div>
+      )}
+      {cancelledWithMoney && (
+        <div className="card-secondary mb-3 flex items-center justify-between gap-3 px-3 py-2 text-sm">
+          <span className="text-theme-text-secondary">
+            Showing cancelled orders with money to refund. Open one and record the refund once the money has gone back.
+          </span>
+          <button
+            type="button"
+            className="btn-ghost btn-sm"
+            onClick={() => {
+              setCancelledWithMoney(false);
               setPage(1);
             }}
           >
@@ -467,7 +499,7 @@ export const StoreOrdersTab: React.FC<StoreOrdersTabProps> = ({
         <div className="flex justify-center py-12" role="status" aria-live="polite">
           <Loader2 className="text-theme-text-muted h-6 w-6 animate-spin" />
         </div>
-      ) : orders.length === 0 ? (
+      ) : orders.length === 0 && (total === 0 || page === 1) ? (
         <EmptyState
           icon={ShoppingBag}
           title="No orders"

@@ -7,6 +7,7 @@ const getStaffing = vi.fn();
 const openStaffing = vi.fn();
 const getVolunteerSeats = vi.fn();
 const sendVolunteerCall = vi.fn();
+const getOutreachRoles = vi.fn();
 
 vi.mock('../../services/api', () => ({
   eventService: {
@@ -27,15 +28,12 @@ vi.mock('../../services/api', () => ({
     preview: () => Promise.resolve({ recipients: 12, skipped_opted_out: 1 }),
   },
   eventRequestService: {
-    getOutreachRoles: () =>
-      Promise.resolve([
-        { value: 'greeter', label: 'Greeter' },
-        { value: 'educator', label: 'Educator' },
-      ]),
+    getOutreachRoles: () => getOutreachRoles() as unknown,
   },
 }));
 
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
+import toast from 'react-hot-toast';
 
 import { ConfirmProvider } from '../../contexts/ConfirmContext';
 import EventStaffingCard from './EventStaffingCard';
@@ -59,6 +57,20 @@ describe('EventStaffingCard', () => {
     openStaffing.mockReset();
     getVolunteerSeats.mockReset();
     sendVolunteerCall.mockReset();
+    getOutreachRoles.mockReset();
+    getOutreachRoles.mockResolvedValue([
+      { value: 'greeter', label: 'Greeter' },
+      { value: 'educator', label: 'Educator' },
+    ]);
+  });
+
+  it('does not call roles it could not load missing', async () => {
+    getStaffing.mockResolvedValue(EMPTY);
+    getOutreachRoles.mockRejectedValue(new Error('down'));
+    renderCard();
+
+    expect(await screen.findByText(/outreach roles could not be loaded/)).toBeInTheDocument();
+    expect(screen.queryByText(/No outreach roles are configured/)).not.toBeInTheDocument();
   });
 
   it('opens a sheet starting from a request type preset', async () => {
@@ -134,12 +146,19 @@ describe('EventStaffingCard', () => {
       );
     });
 
-    it('tells the organizer of a draft that publishing opens them', async () => {
+    it('saves the roles of a draft, which opens signups when it is published', async () => {
+      const user = userEvent.setup();
       getStaffing.mockResolvedValue(WAITING);
+      openStaffing.mockResolvedValue(WAITING);
       renderCard({ isDraft: true });
 
       expect(await screen.findByTestId('planned-staffing-note')).toHaveTextContent(
-        'Signups open on their own when you publish it, or you can open them now.'
+        'Members will see signups for these roles when you publish the event.'
+      );
+      expect(screen.queryByRole('button', { name: 'Open signups' })).not.toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Save roles' }));
+      await waitFor(() =>
+        expect(toast.success).toHaveBeenCalledWith('Saved. Members can sign up once the event is published.')
       );
     });
 

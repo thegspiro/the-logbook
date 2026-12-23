@@ -10,15 +10,19 @@ import type {
   ScreeningRequirement,
   ScreeningRequirementCreate,
   ScreeningRequirementUpdate,
+  ScreeningPosition,
   ScreeningRecord,
   ScreeningRecordCreate,
+  ScreeningRecordPage,
   ScreeningRecordUpdate,
   ScreeningCharge,
   ScreeningChargeUpdate,
   ComplianceRoster,
-  ComplianceStanding,
+  ComplianceRosterFilter,
   ComplianceSummary,
   ExpiringScreening,
+  ScreeningBirthdaySet,
+  ScreeningLongGap,
   ScreeningSubjects,
   ScreeningInfoPage,
   ScreeningInfoPageUpdate,
@@ -59,6 +63,13 @@ export const medicalScreeningService = {
     await api.delete(`${BASE}/requirements/${id}`);
   },
 
+  async listPositions(): Promise<ScreeningPosition[]> {
+    const { data } = await api.get<ScreeningPosition[]>(`${BASE}/positions`);
+    // expectArray, as for the subjects: an empty picker would read as "this
+    // department has no positions".
+    return expectArray(data, 'positions');
+  },
+
   // --- Records ---
 
   async listRecords(params?: {
@@ -66,15 +77,29 @@ export const medicalScreeningService = {
     prospect_id?: string;
     screening_type?: string;
     status?: string;
-  }): Promise<ScreeningRecord[]> {
-    const { data } = await api.get<ScreeningRecord[]>(`${BASE}/records`, {
+    skip?: number;
+    limit?: number;
+  }): Promise<ScreeningRecordPage> {
+    const response = await api.get<ScreeningRecord[]>(`${BASE}/records`, {
       params,
     });
-    return asArray(data);
+    const records = asArray(response.data);
+    const total = Number.parseInt(String(response.headers['x-total-count'] ?? ''), 10);
+    // Without the header, count what is known to exist up to this page.
+    return { records, total: Number.isNaN(total) ? (params?.skip ?? 0) + records.length : total };
   },
 
-  async listSubjects(): Promise<ScreeningSubjects> {
-    const { data } = await api.get<ScreeningSubjects>(`${BASE}/subjects`);
+  /** Emails the appointment and its link again; the record does not change. */
+  async resendScheduleNotice(id: string): Promise<void> {
+    await api.post(`${BASE}/records/${id}/resend-notice`);
+  },
+
+  /** `includeRecorded` adds everyone with a record on file, closed applicants too. */
+  async listSubjects(includeRecorded = false): Promise<ScreeningSubjects> {
+    const { data } = await api.get<ScreeningSubjects>(
+      `${BASE}/subjects`,
+      includeRecorded ? { params: { include_recorded: true } } : undefined
+    );
     // expectArray, not asArray: an empty picker reads as "this department has
     // no members", so a malformed body must surface as a load error instead.
     return {
@@ -110,7 +135,22 @@ export const medicalScreeningService = {
 
   // --- Compliance ---
 
-  async getComplianceRoster(standing?: ComplianceStanding): Promise<ComplianceRoster> {
+  /** Fills a blank birthday only; refused when one is on file. */
+  async addBirthday(payload: ScreeningBirthdaySet): Promise<void> {
+    await api.put(`${BASE}/birthdays`, payload);
+  },
+
+  async listLongGaps(): Promise<ScreeningLongGap[]> {
+    const { data } = await api.get<ScreeningLongGap[]>(`${BASE}/long-gaps`);
+    return expectArray(data, 'first annuals');
+  },
+
+  async decideLongGap(recordId: string, approved: boolean): Promise<ScreeningLongGap[]> {
+    const { data } = await api.put<ScreeningLongGap[]>(`${BASE}/long-gaps/${recordId}`, { approved });
+    return expectArray(data, 'first annuals');
+  },
+
+  async getComplianceRoster(standing?: ComplianceRosterFilter): Promise<ComplianceRoster> {
     const { data } = await api.get<ComplianceRoster>(`${BASE}/compliance`, {
       params: standing ? { standing } : undefined,
     });

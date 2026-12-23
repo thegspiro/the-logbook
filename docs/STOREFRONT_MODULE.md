@@ -239,6 +239,14 @@ screen reads it as owed by nobody. The dialog and **My Orders** always did,
 and since 2026-12-20 the admin **Orders** list (`StoreOrdersTab.tsx`) leaves
 the "$… due" off a cancelled row as well as its **Mark paid** button.
 
+**A member's own cancel** (`POST /store/orders/mine/{id}/cancel`, W67b-2,
+2026-12-22) is refused once money is in: a recorded payment, a reported one
+awaiting verification, or a provider payment matched to the order but not yet
+applied. Staff can still cancel such an order. Every member cancel tells the
+store's managers in the app and by email. Cancelled orders with
+`amount_paid > 0` are an attention item on the admin hub, which opens
+`GET /store/orders?cancelled_with_money=true`.
+
 **Cancelling and fulfilling a window** (W67b-12, 2026-11-21):
 
 - **Cancelling a window** (`POST /store/windows/{id}/cancel`, `storefront.manage`;
@@ -483,7 +491,7 @@ administrator why.
 Optional. A department that connects its own PayPal **Business** account gets
 inbound capture notifications, and matching orders settle themselves.
 
-Set it up under **Settings → Integrations → PayPal**. Full walkthrough:
+Set it up under **Integrations → PayPal**. Full walkthrough:
 [STOREFRONT_PAYPAL.md](./STOREFRONT_PAYPAL.md).
 
 A payment applies automatically only when **both** hold:
@@ -542,7 +550,8 @@ listed separately.
 <!-- /video -->
 
 Email via `storefront_notification_service.py`. Every notice the module sends
-is switched by exactly one setting, so the Notifications panel is a complete
+is switched by exactly one setting, except the member-cancellation notice to
+staff, so the Notifications panel is a complete
 list of the store's outbound mail:
 
 | Notice                                                  | Goes to                              | Setting                        |
@@ -552,6 +561,7 @@ list of the store's outbound mail:
 | Payment receipt — payment recorded, waived, or refunded | The member                           | `send_payment_receipts`        |
 | Payment reminder                                        | Members with a balance, after N days | `send_payment_reminders`       |
 | New-order alert                                         | Store managers + `notify_emails`     | `notify_admins_on_order`       |
+| A member cancelled their order                          | Store managers + `notify_emails`     | None: always sent (2026-12-22) |
 | Ordering is open                                        | Every active member                  | `send_window_opened`           |
 | Last call — closing soon                                | Every active member, N hours before  | `send_window_closing_reminder` |
 | Ordering has closed                                     | Everyone who ordered in that window  | `send_window_closed`           |
@@ -765,6 +775,13 @@ would read as a vendor sheet that quietly undoes the policy.
 availability and then writing is a race two members can both win on a Sunday
 night when the window is about to close; ordering the locks by id avoids
 deadlocking against each other.
+
+**Stock is units on hand** (W67b-1, 2026-12-22). An order lowers
+`stock_quantity` on the product, and on the option when the option keeps its own
+count; cancelling the order or its window restores both. The count is shared by
+every order window. Saving a product changes a count only when the request
+carries it, so an edit opened before an order does not put the sold units back.
+A window's own quantity limit still counts that window's orders.
 
 **Payment status is separate from fulfillment status.** See
 [Order lifecycle](#order-lifecycle).

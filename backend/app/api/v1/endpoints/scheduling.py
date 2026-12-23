@@ -18,6 +18,7 @@ from fastapi import (
     Response,
     status,
 )
+from loguru import logger
 from sqlalchemy import func
 from sqlalchemy import inspect as sa_inspect
 from sqlalchemy import select
@@ -26,6 +27,7 @@ from sqlalchemy.orm import selectinload
 
 from app.api.dependencies import (
     PaginationParams,
+    ShiftScopeParams,
     get_current_user,
     require_permission,
     user_has_permission,
@@ -181,6 +183,7 @@ from app.services.sheet_waitlist_service import join_waitlist, leave_waitlist
 from app.services.shift_completion_service import reports_filed_by_shift_officer
 from app.services.shift_eligibility_service import ShiftEligibilityService
 from app.services.shift_evaluation_service import ShiftEvaluationService
+from app.services.shift_scope import ShiftScope
 from app.services.standing_shift_service import MAX_SERIES_DAYS, StandingShiftService
 from app.services.suspension_policy import (
     SUSPENDED_FROM_EVENTS,
@@ -190,6 +193,7 @@ from app.services.suspension_policy import (
     may_attend_events,
     may_work_shifts,
 )
+from app.utils.db_retry import DEADLOCK_ATTEMPTS, reload_user_after_deadlock
 from app.utils.delete_outcome import set_delete_outcome
 from app.utils.hours import hours_from_minutes
 from app.utils.model_updates import apply_updates
@@ -917,6 +921,32 @@ async def _visible_shift(service: SchedulingService, current_user: User, shift_i
     return shift
 
 
+async def _ensure_shift_record_reader(
+    service: SchedulingService, current_user: User, shift
+) -> None:
+    """Hold who-checked-in-when and what-calls-ran to the people on the shift.
+
+    Owner decision 2026-12-15 (SCH2-79): the shift's crew, its officer and
+    ``scheduling.manage``. Opening a shift is wider than this: someone who may
+    staff it, or could sign up for it, needs its crew but not its records.
+    """
+    if user_has_permission(current_user, "scheduling.manage") or _is_shift_officer(
+        shift, current_user
+    ):
+        return
+    seated = await service.member_seated_shift_ids(
+        current_user.id, current_user.organization_id, [shift.id]
+    )
+    if str(shift.id) not in seated:
+        raise HTTPException(
+            status_code=403,
+            detail=(
+                "Attendance and calls are shown to the shift's crew, its "
+                "officer and scheduling administrators"
+            ),
+        )
+
+
 # ============================================
 # Shift Endpoints
 # ============================================
@@ -1029,11 +1059,13 @@ async def get_open_shifts(
     start_date: str | None = None,
     end_date: str | None = None,
     apparatus_id: str | None = None,
+    shift_scope: ShiftScopeParams = ShiftScope(),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
     """
-    Get upcoming shifts (optionally filtered by date range and apparatus).
+    Get upcoming shifts, optionally filtered by date range, apparatus and the
+    dashboard staffing tiles' filters (platoon, days from today).
 
     For a member, "open" means a seat *they* can claim — a shift whose only
     empty seats are positions they are not cleared for is not listed. A holder
@@ -1082,6 +1114,7 @@ async def get_open_shifts(
     # refused at signup with a message about a race that had not happened.
     # `scheduling.manage` keeps the department-wide view it has always had:
     # this tab is also how a scheduling admin finds the gaps.
+    bound_scope = await shift_scope.bind(db, current_user.organization_id)
     if user_has_permission(current_user, "scheduling.manage"):
         shifts_list = await service.get_open_shifts(
             current_user.organization_id,
@@ -1090,6 +1123,7 @@ async def get_open_shifts(
             apparatus_id=apparatus_id,
             exclude_user_id=str(current_user.id),
             outreach_end_date=outreach_end,
+            scope=bound_scope,
         )
     else:
         shifts_list = await service.get_claimable_shifts(
@@ -1099,6 +1133,7 @@ async def get_open_shifts(
             end,
             apparatus_id=apparatus_id,
             outreach_end_date=outreach_end,
+            scope=bound_scope,
         )
 
     return await _enrich_shifts(service, current_user.organization_id, shifts_list)
@@ -1862,9 +1897,13 @@ async def get_attendance(
         require_permission("scheduling.view", "scheduling.manage")
     ),
 ):
-    """Get all attendance records for a shift the caller can open."""
+    """Get all attendance records for a shift.
+
+    Answered for the shift's crew, its officer and scheduling.manage.
+    """
     service = SchedulingService(db)
-    await _visible_shift(service, current_user, shift_id)
+    shift = await _visible_shift(service, current_user, shift_id)
+    await _ensure_shift_record_reader(service, current_user, shift)
     attendance = await service.get_shift_attendance(
         shift_id, current_user.organization_id
     )
@@ -1962,6 +2001,7 @@ async def member_check_out(
             detail=error or "Unable to check out",
         )
     enriched = await service.enrich_attendance_records([result])
+    enriched[0]["check_out_capped"] = result.check_out_capped
     return enriched[0]
 
 
@@ -2162,6 +2202,9 @@ async def get_active_shift_for_apparatus(
             detail="No active shift found for this apparatus",
         )
     shift_dict = {c.name: getattr(shift, c.name) for c in shift.__table__.columns}
+    # The handoff is for the crew (get_shift_handoff checks the roster); this
+    # is open to any member holding the apparatus's tag.
+    shift_dict.pop("pass_down_notes", None)
     apparatus_ids = [shift.apparatus_id] if shift.apparatus_id else []
     apparatus_map = await service._get_apparatus_map(
         current_user.organization_id, apparatus_ids
@@ -2418,40 +2461,19 @@ WIDGET_KEYS = {
     "pending_staffing_changes",
     "incomplete_closeouts",
     "workload_balance",
-    "special_operations",
 }
 
 
-async def _available_widget_filters(db: AsyncSession, organization_id):
-    stations = set(
-        (
-            await db.execute(
-                select(Shift.station_id)
-                .where(
-                    Shift.organization_id == organization_id,
-                    Shift.station_id.is_not(None),
-                )
-                .distinct()
-            )
+async def _available_platoons(db: AsyncSession, organization_id) -> set[str]:
+    platoons = await db.scalars(
+        select(Shift.platoon)
+        .where(
+            Shift.organization_id == organization_id,
+            Shift.platoon.is_not(None),
         )
-        .scalars()
-        .all()
+        .distinct()
     )
-    platoons = set(
-        (
-            await db.execute(
-                select(Shift.platoon)
-                .where(
-                    Shift.organization_id == organization_id,
-                    Shift.platoon.is_not(None),
-                )
-                .distinct()
-            )
-        )
-        .scalars()
-        .all()
-    )
-    return stations, platoons
+    return {platoon for platoon in platoons if platoon is not None}
 
 
 # Department-wide staffing reporting: coverage gaps, incomplete closeouts and
@@ -2464,7 +2486,6 @@ async def _available_widget_filters(db: AsyncSession, organization_id):
 async def get_scheduling_widget_summary(
     start_date: date,
     end_date: date,
-    station_id: str | None = Query(None, max_length=100),
     platoon: str | None = Query(None, max_length=20),
     shift_type: str | None = Query(None, max_length=50),
     position: str | None = Query(None, max_length=50),
@@ -2474,18 +2495,13 @@ async def get_scheduling_widget_summary(
     """Return purpose-built staffing totals for one bounded, scoped window."""
     if end_date < start_date or (end_date - start_date).days >= MAX_WIDGET_WINDOW_DAYS:
         raise HTTPException(status_code=422, detail="Date window must be 1 to 93 days")
-    stations, platoons = await _available_widget_filters(
-        db, current_user.organization_id
-    )
-    if station_id and station_id not in stations:
-        raise HTTPException(status_code=422, detail="Station is not available")
+    platoons = await _available_platoons(db, current_user.organization_id)
     if platoon and platoon not in platoons:
         raise HTTPException(status_code=422, detail="Platoon is not available")
     return await SchedulingWidgetService(db).summarize(
         str(current_user.organization_id),
         start_date,
         end_date,
-        station_id,
         platoon,
         shift_type,
         position,
@@ -2501,9 +2517,7 @@ async def get_scheduling_widget_preferences(
     current_user: User = Depends(require_permission("scheduling.manage")),
 ):
     """Return saved defaults, dropping resources that are no longer accessible."""
-    stations, platoons = await _available_widget_filters(
-        db, current_user.organization_id
-    )
+    platoons = await _available_platoons(db, current_user.organization_id)
     raw = (current_user.notification_preferences or {}).get(
         "scheduling_dashboard_widgets", {}
     )
@@ -2512,14 +2526,11 @@ async def get_scheduling_widget_preferences(
         if key not in WIDGET_KEYS or not isinstance(value, dict):
             continue
         item = dict(value)
-        if item.get("station_id") not in stations:
-            item.pop("station_id", None)
         if item.get("platoon") not in platoons:
             item.pop("platoon", None)
         clean[key] = item
     return {
         "widgets": clean,
-        "available_station_ids": sorted(stations),
         "available_platoons": sorted(platoons),
     }
 
@@ -2534,12 +2545,8 @@ async def save_scheduling_widget_preferences(
     unknown = set(payload.widgets) - WIDGET_KEYS
     if unknown:
         raise HTTPException(status_code=422, detail="Unknown scheduling widget")
-    stations, platoons = await _available_widget_filters(
-        db, current_user.organization_id
-    )
+    platoons = await _available_platoons(db, current_user.organization_id)
     for value in payload.widgets.values():
-        if value.station_id and value.station_id not in stations:
-            raise HTTPException(status_code=422, detail="Station is not available")
         if value.platoon and value.platoon not in platoons:
             raise HTTPException(status_code=422, detail="Platoon is not available")
     preferences = copy.deepcopy(current_user.notification_preferences or {})
@@ -2598,9 +2605,13 @@ async def list_shift_calls(
         require_permission("scheduling.view", "scheduling.manage")
     ),
 ):
-    """List all calls for a shift the caller can open."""
+    """List all calls for a shift.
+
+    Answered for the shift's crew, its officer and scheduling.manage.
+    """
     service = SchedulingService(db)
-    await _visible_shift(service, current_user, shift_id)
+    shift = await _visible_shift(service, current_user, shift_id)
+    await _ensure_shift_record_reader(service, current_user, shift)
     calls = await service.get_shift_calls(shift_id, current_user.organization_id)
     return calls
 
@@ -2609,15 +2620,21 @@ async def list_shift_calls(
 async def get_call(
     call_id: UUID,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_permission("scheduling.view")),
+    current_user: User = Depends(
+        require_permission("scheduling.view", "scheduling.manage")
+    ),
 ):
-    """Get a specific call by ID, on a shift the caller can open."""
+    """Get a specific call by ID.
+
+    Answered for the shift's crew, its officer and scheduling.manage.
+    """
     service = SchedulingService(db)
     call = ensure_found(
         await service.get_shift_call_by_id(call_id, current_user.organization_id),
         "Call",
     )
-    await _visible_shift(service, current_user, call.shift_id)
+    shift = await _visible_shift(service, current_user, call.shift_id)
+    await _ensure_shift_record_reader(service, current_user, shift)
     return call
 
 
@@ -3265,8 +3282,9 @@ async def create_assignment(
     """Create a shift assignment.
 
     When assigning a driver position, EVOC eligibility is checked and
-    any warnings are returned in the ``evoc_warnings`` field. These are
-    soft warnings — they do not block the assignment.
+    any warnings are returned in the ``evoc_warnings`` field. They do not
+    block the assignment unless the department enforces EVOC, in which case
+    an unqualified driver is refused.
 
     **Permissions required:** scheduling.assign, or being the shift's officer.
     On a community outreach signup sheet, scheduling.assign_outreach also
@@ -3502,7 +3520,10 @@ async def delete_assignment(
     service = SchedulingService(db)
     await _authorize_assignment_management(service, current_user, assignment_id)
     success, error = await service.delete_assignment(
-        assignment_id, current_user.organization_id, actor=_roster_actor(current_user)
+        assignment_id,
+        current_user.organization_id,
+        actor=_roster_actor(current_user),
+        removed_by=current_user.id,
     )
     if not success:
         raise HTTPException(
@@ -3590,6 +3611,7 @@ async def list_swap_requests(
     current_user: User = Depends(
         require_permission("scheduling.swap", "scheduling.manage")
     ),
+    shift_scope: ShiftScopeParams = ShiftScope(),
 ):
     """List shift swap requests.
 
@@ -3597,6 +3619,11 @@ async def list_swap_requests(
     only sees their own; the flag matters for an officer, whose org-wide page
     can push their own pending offer past the page limit — the board asks the
     question "what is waiting on me", not "what is outstanding anywhere".
+
+    An exchange joins the org-wide page once its named colleague accepts it.
+
+    The staffing-tile filters keep swaps that offer or ask for a matching
+    shift.
     """
     service = SchedulingService(db)
     swap_status = None
@@ -3607,12 +3634,15 @@ async def list_swap_requests(
             raise HTTPException(
                 status_code=400, detail=f"Invalid status: {status_filter}"
             )
+    bound_scope = await shift_scope.bind(db, current_user.organization_id)
     if user_has_permission(current_user, "scheduling.manage") and not mine:
         requests, total = await service.get_swap_requests(
             current_user.organization_id,
             status=swap_status,
             skip=pagination.skip,
             limit=pagination.limit,
+            viewer_id=current_user.id,
+            scope=bound_scope,
         )
     else:
         requests, total = await service.get_swap_requests_for_user(
@@ -3621,6 +3651,7 @@ async def list_swap_requests(
             status=swap_status,
             skip=pagination.skip,
             limit=pagination.limit,
+            scope=bound_scope,
         )
     return {
         "items": await service.enrich_swap_requests(requests),
@@ -3737,8 +3768,8 @@ async def get_swap_request(
     """Get a specific swap request"""
     service = SchedulingService(db)
     if user_has_permission(current_user, "scheduling.manage"):
-        result = await service.get_swap_request_by_id(
-            request_id, current_user.organization_id
+        result = await service.get_swap_request_for_officer(
+            request_id, current_user.organization_id, current_user.id
         )
     else:
         result = await service.get_swap_request_for_user_by_id(
@@ -3806,7 +3837,7 @@ async def respond_to_swap_offer(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Accept or decline a seat a colleague offered you.
+    """Accept or decline a seat, or an exchange, a colleague offered you.
 
     Member self-service, and deliberately not the manager review above: that
     one refuses participants by design. Accepting a one-way offer grants no
@@ -3814,6 +3845,8 @@ async def respond_to_swap_offer(
     signing up, in one step, both already unprivileged. Without it a targeted
     offer cannot complete at all: manager review reads a set target as "there
     must be a shift coming back" and rejects an offer that has none.
+
+    Accepting an exchange moves nobody: it sends the request to an officer.
     """
     service = SchedulingService(db)
     try:
@@ -3879,8 +3912,13 @@ async def list_time_off_requests(
     current_user: User = Depends(
         require_permission("scheduling.view", "scheduling.manage")
     ),
+    shift_scope: ShiftScopeParams = ShiftScope(),
 ):
-    """List time-off requests"""
+    """List time-off requests.
+
+    The staffing-tile filters keep requests that overlap the window, from
+    members rostered on a matching shift when they name a platoon.
+    """
     service = SchedulingService(db)
     time_off_status = None
     if status_filter:
@@ -3890,6 +3928,7 @@ async def list_time_off_requests(
             raise HTTPException(
                 status_code=400, detail=f"Invalid status: {status_filter}"
             )
+    bound_scope = await shift_scope.bind(db, current_user.organization_id)
     if user_has_permission(current_user, "scheduling.manage"):
         requests, total = await service.get_time_off_requests(
             current_user.organization_id,
@@ -3897,29 +3936,28 @@ async def list_time_off_requests(
             user_id=user_id,
             skip=pagination.skip,
             limit=pagination.limit,
+            scope=bound_scope,
         )
     else:
         # The authenticated identity, never a client-provided user_id, defines
-        # the member scope: the caller's own requests, plus those of the
-        # members they supervise today, whose requests they may decide (owner
-        # decision 2026-11-01). A user_id narrows that scope and never widens
-        # it -- one outside it reads the caller's own, as it always has.
+        # the member scope: the caller's own requests, plus the pending ones
+        # of the members they supervise today, which they may decide (owner
+        # decisions 2026-11-01 and 2026-12-15). A user_id narrows that scope
+        # and never widens it -- one outside it reads the caller's own, as it
+        # always has.
         crew = await MemberSupervisorService(db).current_crew_ids(
             str(current_user.organization_id), str(current_user.id)
         )
-        if user_id is not None and str(user_id) in crew:
-            scope = [str(user_id)]
-        elif user_id is None and crew:
-            scope = [str(current_user.id), *crew]
-        else:
-            scope = []
-        if scope:
+        one_member = user_id is not None and str(user_id) in crew
+        if one_member or (user_id is None and crew):
             requests, total = await service.get_time_off_requests(
                 current_user.organization_id,
                 status=time_off_status,
-                user_ids=scope,
+                user_id=None if one_member else current_user.id,
+                supervised_ids=[str(user_id)] if one_member else crew,
                 skip=pagination.skip,
                 limit=pagination.limit,
+                scope=bound_scope,
             )
         else:
             requests, total = await service.get_time_off_requests_for_user(
@@ -3928,6 +3966,7 @@ async def list_time_off_requests(
                 status=time_off_status,
                 skip=pagination.skip,
                 limit=pagination.limit,
+                scope=bound_scope,
             )
     return {
         "items": await _time_off_items(service, current_user, requests),
@@ -4401,7 +4440,11 @@ async def get_call_volume_report(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("scheduling.report")),
 ):
-    """Get call volume report for a date range"""
+    """Get call volume report for a date range
+
+    ``periods`` holds one row per day, week or month; ``avg_response_seconds``
+    beside it is the average over every call in the range.
+    """
     start, end = _parse_and_validate_report_dates(start_date, end_date)
     service = SchedulingService(db)
     report = await service.get_call_volume_report(
@@ -4476,7 +4519,39 @@ async def signup_for_shift(
     underlying seat stays a plain ``volunteer`` so capacity, coverage and the
     calendar read the sheet as the ordinary open shift it is.
     """
-    service = SchedulingService(db)
+    user_id = str(current_user.id)
+    organization_id = str(current_user.organization_id)
+    # Many members claim seats at once when a month's shifts are published, and
+    # two of them can deadlock (see the held-seats read in
+    # _validate_assignment_candidate). Nothing was saved for the one refused,
+    # so the whole request runs again.
+    for attempt in range(1, DEADLOCK_ATTEMPTS + 1):
+        service = SchedulingService(db)
+        try:
+            return await _sign_up_for_shift(service, db, shift_id, signup, current_user)
+        except HTTPException:
+            if (
+                service.last_assignment_deadlocked is not True
+                or attempt == DEADLOCK_ATTEMPTS
+            ):
+                raise
+        logger.warning(
+            "Deadlock signing up for shift {} (attempt {}); retrying",
+            shift_id,
+            attempt,
+        )
+        await reload_user_after_deadlock(db, user_id, organization_id)
+    raise RuntimeError("Retry exhausted")  # pragma: no cover
+
+
+async def _sign_up_for_shift(
+    service: SchedulingService,
+    db: AsyncSession,
+    shift_id: UUID,
+    signup: ShiftSignupRequest,
+    current_user: User,
+) -> dict:
+    """One attempt at ``signup_for_shift``."""
     shift = await service.get_shift_by_id(shift_id, current_user.organization_id)
     if not shift:
         raise HTTPException(status_code=404, detail="Shift not found")
@@ -4602,6 +4677,7 @@ async def withdraw_from_shift(
         UUID(user_assignment.id),
         current_user.organization_id,
         actor=_roster_actor(current_user),
+        removed_by=current_user.id,
     )
     if not success:
         raise HTTPException(
@@ -4718,7 +4794,9 @@ async def _withdraw_member(
     mine = next((a for a in assignments if str(a.user_id) == str(user_id)), None)
     if not mine:
         return False, "Not assigned"
-    return await service.delete_assignment(UUID(mine.id), organization_id, actor=actor)
+    return await service.delete_assignment(
+        UUID(mine.id), organization_id, actor=actor, removed_by=user_id
+    )
 
 
 @router.get("/standing-shifts/preview", response_model=StandingShiftPreviewResponse)
@@ -5148,8 +5226,8 @@ async def get_eligible_positions(
     When ``shift_id`` is provided, the result is intersected with the
     shift's defined positions and accounts for the shift's
     ``open_to_all_members`` flag, and ``open_positions`` narrows it further to
-    the seats nobody has claimed yet — what a signup picker should offer, since
-    the seat cap refuses the rest.
+    the seats nobody has claimed yet and the member could take — what a signup
+    picker should offer, since signing up for the rest is refused.
 
     **Authentication required**
     """
@@ -5219,6 +5297,21 @@ async def get_eligible_positions(
                     for position in open_positions
                     if str(position).casefold() not in trainer_only
                 ]
+        if shift is not None:
+            # Nor a seat the department's medical clearance gate would refuse.
+            uncleared = (
+                await scheduling_service.clearance_gated_seats(
+                    current_user.id,
+                    current_user.organization_id,
+                    [shift],
+                    {str(shift.id): open_positions},
+                )
+            ).get(str(shift.id), set())
+            open_positions = [
+                position
+                for position in open_positions
+                if str(position).casefold() not in uncleared
+            ]
 
     return EligiblePositionsResponse(
         positions=positions,
@@ -5271,18 +5364,19 @@ async def get_eligible_positions_bulk(
         organization_id=current_user.organization_id,
         shift_ids=requested,
     )
-    # The calendar claims straight from this answer, so the trainer rule is
-    # applied here as it is to the single-shift picker above: a seat beside a
-    # training seat is offered only to a member holding the trainer card.
+    # The calendar claims straight from this answer, so the trainer rule and
+    # the medical clearance gate are applied here as they are to the
+    # single-shift picker above: a seat beside a training seat is offered only
+    # to a member holding the trainer card, and one the gate would refuse the
+    # member is not offered.
     scheduling_service = SchedulingService(db)
-    training_shifts = (
+    shifts = (
         list(
             (
                 await db.execute(
                     select(Shift).where(
                         Shift.id.in_(list(eligible)),
                         Shift.organization_id == str(current_user.organization_id),
-                        Shift.training_positions.isnot(None),
                     )
                 )
             )
@@ -5293,14 +5387,20 @@ async def get_eligible_positions_bulk(
         else []
     )
     trainer_only = await scheduling_service.trainer_gated_seats(
-        current_user.id, current_user.organization_id, training_shifts
+        current_user.id,
+        current_user.organization_id,
+        [shift for shift in shifts if shift.training_positions is not None],
     )
-    for shift_id, seats in trainer_only.items():
-        eligible[shift_id] = [
-            position
-            for position in eligible.get(shift_id, [])
-            if str(position).casefold() not in seats
-        ]
+    uncleared = await scheduling_service.clearance_gated_seats(
+        current_user.id, current_user.organization_id, shifts, eligible
+    )
+    for withheld in (trainer_only, uncleared):
+        for shift_id, seats in withheld.items():
+            eligible[shift_id] = [
+                position
+                for position in eligible.get(shift_id, [])
+                if str(position).casefold() not in seats
+            ]
     return eligible
 
 

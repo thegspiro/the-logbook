@@ -10,13 +10,12 @@ inactive/archived members. DB mocked; no MySQL.
 import inspect
 from datetime import datetime
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
 
 import pytest
 from fastapi import HTTPException
 from pydantic import ValidationError
-from sqlalchemy.exc import IntegrityError
 
 from app.api.v1.endpoints import operational_ranks as ranks_ep
 from app.core.permissions import get_rank_default_permissions
@@ -88,12 +87,11 @@ def _db(side_effect):
 
 
 def _seed_db(org_type="fire_department", count=0):
-    """A db whose first execute answers the count, the second the agency type.
-
-    ``seed_defaults`` reads ``Organization.organization_type`` to choose which
-    ranks to write, so the order of these two matters.
+    """A db answering ``seed_defaults``'s statements in order: the count, the
+    department's lock, the count again under it, and
+    ``Organization.organization_type``, which chooses the ranks to write.
     """
-    return _db([_scalar(count), _one(org_type)])
+    return _db([_scalar(count), MagicMock(), _scalar(count), _one(org_type)])
 
 
 class TestSeedDefaults:
@@ -124,38 +122,15 @@ class TestSeedDefaults:
         chief.eligible_positions.append("mutated")
         assert "mutated" not in deputy.eligible_positions
 
-    async def test_concurrent_first_seed_rolls_back_instead_of_500(self):
-        # Regression: two concurrent first-loads for a brand-new org can both
-        # pass the count==0 check; the loser's flush hits the unique
-        # constraint. Must return [] rather than let an IntegrityError escape
-        # as an uncaught 500.
-        db = _seed_db()
-        db.flush = AsyncMock(side_effect=IntegrityError("stmt", {}, Exception("dup")))
+    async def test_a_first_load_that_waited_for_another_seeds_nothing(self):
+        # Empty when first counted, seeded by the time the lock was free.
+        # tests/test_first_use_defaults_race.py drives the race itself.
+        db = _db([_scalar(0), MagicMock(), _scalar(len(DEFAULT_RANKS))])
 
         out = await OperationalRankService(db).seed_defaults("org-1")
 
         assert out == []
-        db.refresh.assert_not_called()
-
-    async def test_concurrent_first_seed_uses_savepoint_not_full_rollback(self):
-        # A plain session-wide db.rollback() here would expire every object
-        # in the request's identity map, including `current_user` loaded
-        # earlier by get_current_user on the same request-scoped session --
-        # the endpoint's next access to current_user.organization_id would
-        # then need an implicit refresh outside the async greenlet context
-        # and raise MissingGreenlet (the same bug class as the
-        # reopen-attendance 500). The fix must use a SAVEPOINT
-        # (begin_nested), which only expires objects modified within it, and
-        # must never call the full session rollback() directly.
-        db = _seed_db()
-        db.flush = AsyncMock(side_effect=IntegrityError("stmt", {}, Exception("dup")))
-        db.rollback = AsyncMock()
-
-        out = await OperationalRankService(db).seed_defaults("org-1")
-
-        assert out == []
-        db.begin_nested.assert_called_once()
-        db.rollback.assert_not_awaited()
+        db.add.assert_not_called()
 
 
 class TestCrud:
@@ -321,8 +296,11 @@ class TestCrud:
 
     async def test_delete_succeeds(self):
         rank = SimpleNamespace(id="r1", rank_code="captain", display_name="Captain")
-        # The member count, then the org chart seats naming the rank.
-        db = _db([_one(rank), _scalar(0), _scalars([])])
+        # The member count, the org chart seats naming the rank, then the
+        # training requirements, saved impact plans and hours board lists.
+        db = _db(
+            [_one(rank), _scalar(0), _scalars([]), _rows([]), _rows([]), _one(None)]
+        )
         assert await OperationalRankService(db).delete_rank("r1", "org-1") is True
         db.delete.assert_awaited()
         db.commit.assert_awaited()
@@ -345,12 +323,25 @@ class TestCrud:
         db.commit.assert_not_awaited()
 
     async def test_delete_endpoint_returns_visible_assignment_error(self):
-        rank = SimpleNamespace(id="r1", rank_code="captain", display_name="Captain")
-        db = _db([_one(rank), _scalar(1)])
+        rank = SimpleNamespace(
+            id="r1",
+            rank_code="captain",
+            display_name="Captain",
+            description=None,
+            sort_order=3,
+            is_active=True,
+            eligible_positions=[],
+        )
+        db = _db([_one(rank), _one(rank), _scalar(1)])
         user = SimpleNamespace(organization_id="org-1")
 
         with pytest.raises(HTTPException) as exc_info:
-            await ranks_ep.delete_rank(uuid4(), db=db, current_user=user)
+            await ranks_ep.delete_rank(
+                request=MagicMock(client=None, headers={}),
+                rank_id=uuid4(),
+                db=db,
+                current_user=user,
+            )
 
         assert exc_info.value.status_code == 400
         assert "assigned to 1 member" in exc_info.value.detail
@@ -385,13 +376,24 @@ class TestCrud:
             positions=[SimpleNamespace(permissions=["*"])],
         )
 
-        response = await ranks_ep.update_rank(
-            request=MagicMock(client=None, headers={}),
-            rank_id=rank_id,
-            data=RankUpdate(rank_code="company_captain"),
-            db=db,
-            current_user=user,
-        )
+        # What each code grants is read from its stored mirror position, which
+        # is not under test here either.
+        with (
+            patch(
+                "app.api.v1.endpoints.users.rank_permissions_for",
+                new=AsyncMock(return_value=[]),
+            ),
+            patch.object(
+                ranks_ep, "stored_rank_permissions", new=AsyncMock(return_value={})
+            ),
+        ):
+            response = await ranks_ep.update_rank(
+                request=MagicMock(client=None, headers={}),
+                rank_id=rank_id,
+                data=RankUpdate(rank_code="company_captain"),
+                db=db,
+                current_user=user,
+            )
 
         assert response.rank_code == "company_captain"
         assert response.eligible_positions == ["captain", "officer"]
@@ -533,7 +535,7 @@ class TestValidateRanks:
     async def test_accepts_custom_organization_rank(self):
         db = _db(
             [
-                _rows([("station_captain",)]),
+                _rows([("station_captain", True)]),
                 _rows(
                     [
                         SimpleNamespace(
@@ -580,7 +582,7 @@ class TestValidateRanks:
     async def test_surfaces_truly_unknown_value(self):
         db = _db(
             [
-                _rows([("station_captain",)]),
+                _rows([("station_captain", True)]),
                 _rows(
                     [
                         SimpleNamespace(
@@ -780,7 +782,7 @@ class TestIsKnownRank:
     """
 
     async def test_a_stored_row_is_known(self):
-        db = _db([_rows([("custom_rank",)])])
+        db = _db([_rows([("custom_rank", True)])])
         service = OperationalRankService(db)
         assert await service.is_known_rank("org-1", "custom_rank") is True
 
@@ -857,7 +859,7 @@ class TestResolveRankCodeCanonicalizes:
         assert await service.resolve_rank_code("org-1", spelling) == "firefighter"
 
     async def test_a_stored_row_returns_its_own_spelling(self):
-        db = _db([_rows([("station_captain",)])])
+        db = _db([_rows([("station_captain", True)])])
         service = OperationalRankService(db)
         assert (
             await service.resolve_rank_code("org-1", "STATION_CAPTAIN")
@@ -884,7 +886,7 @@ class TestResolveRankCodeCanonicalizes:
         member who cannot sign up for anything. The ladder is read whole and
         compared folded, so the query carries no rank-code predicate at all.
         """
-        db = _db([_rows([("Custom_Rank",)])])
+        db = _db([_rows([("Custom_Rank", True)])])
         service = OperationalRankService(db)
         assert await service.resolve_rank_code("org-1", "custom_rank") == (
             "Custom_Rank"
@@ -923,12 +925,12 @@ class TestADeletedSeedRungIsRefused:
     """
 
     async def test_a_seeded_code_missing_from_a_stored_ladder_is_refused(self):
-        db = _db([_rows([("fire_chief",), ("captain",)])])
+        db = _db([_rows([("fire_chief", True), ("captain", True)])])
         service = OperationalRankService(db)
         assert await service.resolve_rank_code("org-1", "firefighter") is None
 
     async def test_a_seeded_code_the_ladder_kept_still_resolves(self):
-        db = _db([_rows([("fire_chief",), ("firefighter",)])])
+        db = _db([_rows([("fire_chief", True), ("firefighter", True)])])
         service = OperationalRankService(db)
         assert await service.resolve_rank_code("org-1", "Firefighter") == (
             "firefighter"
@@ -942,6 +944,34 @@ class TestADeletedSeedRungIsRefused:
         assert await service.resolve_rank_code("org-1", "emt") == "emt"
 
     async def test_is_known_rank_follows_the_same_rule(self):
-        db = _db([_rows([("captain",)])])
+        db = _db([_rows([("captain", True)])])
         service = OperationalRankService(db)
         assert await service.is_known_rank("org-1", "emt") is False
+
+
+class TestRankNamesAndCodes:
+    """A blank code or name was accepted, and a null reached a NOT NULL column."""
+
+    @pytest.mark.parametrize("field", ["rank_code", "display_name"])
+    def test_a_blank_value_is_refused(self, field):
+        values = {"rank_code": "captain", "display_name": "Captain", field: "   "}
+        with pytest.raises(ValidationError):
+            RankCreate(**values)
+        with pytest.raises(ValidationError):
+            RankUpdate(**{field: "   "})
+
+    def test_surrounding_spaces_are_dropped(self):
+        created = RankCreate(rank_code=" captain ", display_name=" Captain ")
+        assert (created.rank_code, created.display_name) == ("captain", "Captain")
+        assert RankUpdate(display_name=" Captain ").display_name == "Captain"
+
+    @pytest.mark.parametrize(
+        "field", ["rank_code", "display_name", "sort_order", "is_active"]
+    )
+    def test_an_update_refuses_a_null_the_column_cannot_hold(self, field):
+        with pytest.raises(ValidationError, match="cannot be null"):
+            RankUpdate(**{field: None})
+
+    def test_an_update_may_clear_the_description(self):
+        update = RankUpdate(description=None)
+        assert update.model_dump(exclude_unset=True) == {"description": None}

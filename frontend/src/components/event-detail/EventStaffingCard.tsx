@@ -42,6 +42,7 @@ const EventStaffingCard: React.FC<EventStaffingCardProps> = ({ eventId, isPast =
   const [loadError, setLoadError] = useState<string | null>(null);
   const [roles, setRoles] = useState<OutreachRole[]>([]);
   const [types, setTypes] = useState<OutreachEventTypeConfig[]>([]);
+  const [rolesFailed, setRolesFailed] = useState(false);
   const [presetType, setPresetType] = useState('');
   // The rows as the organizer left them; null until they touch the form, so
   // the starting rows below can follow whatever loads last.
@@ -76,6 +77,7 @@ const EventStaffingCard: React.FC<EventStaffingCardProps> = ({ eventId, isPast =
       } catch {
         // Without the vocabulary the form offers nothing to pick; the sheet
         // itself still loads above.
+        setRolesFailed(true);
       }
     };
     void loadConfig();
@@ -99,7 +101,12 @@ const EventStaffingCard: React.FC<EventStaffingCardProps> = ({ eventId, isPast =
     setBusy(true);
     try {
       setStaffing(await eventService.openStaffing(eventId, { roles: needs }));
-      toast.success('Volunteer signups are open on the schedule.');
+      setNeeds(null);
+      toast.success(
+        isDraft
+          ? 'Saved. Members can sign up once the event is published.'
+          : 'Volunteer signups are open on the schedule.'
+      );
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Could not open volunteer signups.'));
     } finally {
@@ -225,7 +232,7 @@ const EventStaffingCard: React.FC<EventStaffingCardProps> = ({ eventId, isPast =
             {planned.length > 0 && (
               <p className="text-theme-text-secondary text-sm" data-testid="planned-staffing-note">
                 {isDraft
-                  ? 'These roles were set when the event was created. Signups open on their own when you publish it, or you can open them now.'
+                  ? 'Members will see signups for these roles when you publish the event. You can change the roles until then.'
                   : 'These roles were set when the event was created, but signups are not open. Open them when you are ready.'}
               </p>
             )}
@@ -250,6 +257,7 @@ const EventStaffingCard: React.FC<EventStaffingCardProps> = ({ eventId, isPast =
               </div>
             )}
             <StaffingRolesEditor
+              rolesFailed={rolesFailed}
               roles={roles}
               needs={needs}
               onChange={setNeeds}
@@ -260,7 +268,15 @@ const EventStaffingCard: React.FC<EventStaffingCardProps> = ({ eventId, isPast =
                   disabled={busy || needs.length === 0 || staffingNeedsInvalid(needs)}
                   className="btn-primary"
                 >
-                  {busy ? 'Opening…' : 'Open signups'}
+                  {isDraft
+                    ? busy
+                      ? 'Saving…'
+                      : planned.length > 0
+                        ? 'Save roles'
+                        : 'Open signups when published'
+                    : busy
+                      ? 'Opening…'
+                      : 'Open signups'}
                 </button>
               }
             />

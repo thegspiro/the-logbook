@@ -7,7 +7,7 @@ PHI-bearing documents.
 
 ## What produces a PDF
 
-Everything is rendered on the server with **ReportLab** (`reportlab==5.1.2`),
+Everything is rendered on the server with **ReportLab** (`reportlab==5.1.3`),
 with **pypdf** for appending attachments to minutes. Nothing converts HTML to
 PDF, and the frontend has no PDF library: every PDF and report CSV is
 downloaded from the server.
@@ -20,8 +20,9 @@ downloaded from the server.
 | Training compliance, individual, member bundle  | `ReportExportService` in `training_enhancement_service.py` | **`app/utils/pdf_report_kit.py`** |
 | Equipment-check compliance, failures, one check | `app/services/equipment_check_pdf.py`                      | **`pdf_report_kit.py`**           |
 | Inventory impact plan                           | `app/utils/impact_plan_pdf.py`                             | its own                           |
+| History article (PDF or Word)                   | `app/services/history_article_export.py`                   | its own                           |
 | Labels, member ID cards                         | `label_renderer.py`, `id_card_renderer.py`                 | canvas, fixed stock sizes         |
-| Reports page: all 13 reports, PDF/CSV/Excel     | `app/services/report_export.py` via `POST /reports/export` | **`pdf_report_kit.py`**           |
+| Reports page: all 15 reports, PDF/CSV/Excel     | `app/services/report_export.py` via `POST /reports/export` | **`pdf_report_kit.py`**           |
 
 ## Rules for a PDF
 
@@ -383,10 +384,3 @@ Recorded in `docs/KNOWN_LIMITATIONS.md` under "PDF Reports".
   evaluation, certified results and the pre-meeting package): each is laid
   out twice, the first pass counting the pages. Minutes count their own pages
   only; attachment PDFs appended after them carry no minutes footer.
-
-## Roadmap (owner decisions of 2026-11-09)
-
-- **Phase 3, fonts and archival records** — **done 2026-11-10**; see
-  "Fonts" and "Archival records (PDF/A)" above.
-- **Phase 4, Reports page** — **done 2026-11-15**; see "Reports page
-  downloads" above.

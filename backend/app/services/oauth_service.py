@@ -13,6 +13,7 @@ Account policy (configured for this deployment):
   be in the allowlist.
 """
 
+import asyncio
 from typing import Optional, Tuple
 from urllib.parse import urlencode
 
@@ -154,7 +155,9 @@ class GoogleOAuthService:
         if not id_token_str:
             raise GoogleOAuthError("missing_id_token")
 
-        return self._verify_id_token(id_token_str)
+        # google-auth fetches the signing keys synchronously; keep it off the
+        # event loop.
+        return await asyncio.to_thread(self._verify_id_token, id_token_str)
 
     @staticmethod
     def _verify_id_token(id_token_str: str) -> dict:
@@ -289,7 +292,8 @@ class MicrosoftOAuthService:
         if not id_token_str:
             raise MicrosoftOAuthError("missing_id_token")
 
-        return self._verify_id_token(id_token_str)
+        # PyJWKClient fetches the key set synchronously; keep it off the loop.
+        return await asyncio.to_thread(self._verify_id_token, id_token_str)
 
     @staticmethod
     def _verify_id_token(id_token_str: str) -> dict:
@@ -476,8 +480,6 @@ class AuthentikOAuthService:
         id_token_str = resp.json().get("id_token")
         if not id_token_str:
             raise AuthentikOAuthError("missing_id_token")
-
-        import asyncio
 
         # PyJWKClient fetches the key set synchronously; keep it off the loop.
         return await asyncio.to_thread(

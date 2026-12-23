@@ -10,7 +10,7 @@ import os
 import signal
 import time
 from contextlib import asynccontextmanager, contextmanager
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Optional
 from zoneinfo import ZoneInfo
 
@@ -19,9 +19,6 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.utils import is_body_allowed_for_status_code
 from loguru import logger
-from slowapi import Limiter
-from slowapi.errors import RateLimitExceeded
-from slowapi.util import get_remote_address
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.cors import CORSMiddleware
 from starlette.routing import Route
@@ -68,25 +65,7 @@ from app.mcp.constants import MCP_MOUNT_PATH
 from app.mcp.server import build_server as build_mcp_server
 from app.mcp.server import create_session_manager as create_mcp_session_manager
 from app.mcp.transport import McpEndpoint
-
-# Create rate limiter instance (uses Redis if available, falls back to in-memory)
-# SEC: Use settings.REDIS_URL which respects REDIS_SSL (rediss:// scheme).
-_rate_limit_storage_uri = settings.REDIS_URL if settings.REDIS_PASSWORD else "memory://"
-limiter = Limiter(
-    key_func=get_remote_address,
-    default_limits=[settings.RATE_LIMIT_DEFAULT],
-    storage_uri=_rate_limit_storage_uri,
-)
-
-# SEC: In-memory rate limiting is per-process — with multiple workers,
-# each has independent counters, effectively multiplying the rate limit.
-if _rate_limit_storage_uri == "memory://":
-    import logging as _logging
-
-    _logging.getLogger("security").warning(
-        "Rate limiter using in-memory storage (per-process). "
-        "Set REDIS_PASSWORD to use Redis for shared rate limiting across workers."
-    )
+from app.services.notification_push import register as register_notification_push
 
 setup_logging(
     log_level=settings.LOG_LEVEL,
@@ -460,6 +439,20 @@ SEED_DATA_FILES = [
     "20260306_0200_seed_nfpa_facility_data.py",
 ]
 
+# The tables those files write. Rows here are all a first start can leave
+# behind if it stops before the revision is stamped, so they are the only rows
+# the fresh-install path may drop.
+SEEDED_TABLES = frozenset(
+    {
+        "apparatus_types",
+        "apparatus_statuses",
+        "apparatus_maintenance_types",
+        "facility_types",
+        "facility_statuses",
+        "facility_maintenance_types",
+    }
+)
+
 
 def _cleanup_duplicate_revisions(versions_dir, refuse_duplicates=False):
     """
@@ -700,6 +693,40 @@ def _run_migration_file(engine_or_conn, migration_path):
             ctx = MigrationContext.configure(conn)
             with Operations.context(ctx):
                 module.upgrade()
+
+
+def _refuse_to_drop_data(engine) -> None:
+    """Stop startup when the fresh-install path would drop somebody's rows.
+
+    A missing or initial revision only suggests a new database. A dump loaded
+    without ``alembic_version``, a stamp reset by hand, or ``DB_NAME`` pointed
+    at another application's database look the same, and the next step drops
+    every table.
+    """
+    from sqlalchemy import inspect, text
+
+    quote = engine.dialect.identifier_preparer.quote
+    holding_rows = []
+    with engine.connect() as conn:
+        for name in sorted(inspect(conn).get_table_names()):
+            if name == "alembic_version" or name in SEEDED_TABLES:
+                continue
+            if conn.execute(text(f"SELECT 1 FROM {quote(name)} LIMIT 1")).first():
+                holding_rows.append(name)
+    if not holding_rows:
+        return
+
+    shown = ", ".join(holding_rows[:10])
+    if len(holding_rows) > 10:
+        shown += f" and {len(holding_rows) - 10} more"
+    raise RuntimeError(
+        "This database has no usable migration revision, so it looks like a new "
+        f"installation, but it already holds data in: {shown}. Refusing to drop "
+        "its tables; nothing has been changed. If this is a Logbook database, "
+        "restore a complete backup, or put back the revision it was at "
+        "(alembic stamp <revision>); see docs/BACKUP.md. If it belongs to "
+        "another application, point DB_NAME at an empty database."
+    )
 
 
 def _fast_path_init(engine, alembic_cfg, base_dir, head_revision=None):
@@ -1199,6 +1226,7 @@ def run_migrations():
         # a partial failure leaves orphaned tables. The retry drops everything
         # and starts from a clean slate, recovering without manual intervention.
         if current_rev == INITIAL_SQL_REVISION or current_rev is None:
+            _refuse_to_drop_data(engine)
             max_attempts = 2
             for attempt in range(1, max_attempts + 1):
                 try:
@@ -1384,6 +1412,40 @@ def run_migrations():
             logger.debug("Could not close migration lock connection", exc_info=True)
 
 
+async def _check_audit_chain(db) -> None:
+    """Verify the audit log's hash chain, and repair the old hashing bug."""
+    from app.core.audit import audit_logger, verify_audit_log_integrity
+
+    result = await verify_audit_log_integrity(db)
+    # The check wrote its own audit row. Commit it before any repair: a repair
+    # refuses a tampered row by raising, and would take that record with it.
+    await db.commit()
+    if result["verified"]:
+        logger.info(
+            f"✓ Audit log integrity verified ({result['total_checked']} entries)"
+        )
+        return
+
+    error_count = len(result.get("errors", []))
+    logger.warning(
+        f"Audit log hash mismatches detected ({error_count} entries). "
+        "Rehashing chain..."
+    )
+    try:
+        rehashed = await audit_logger.rehash_chain(db)
+        await db.commit()
+    except ValueError as e:
+        logger.critical(f"AUDIT LOG INTEGRITY FAILURE: {e}")
+        return
+    if rehashed > 0:
+        logger.info(f"✓ Rehashed {rehashed} audit log entries, chain is now consistent")
+    else:
+        logger.critical(
+            f"⚠ AUDIT LOG INTEGRITY FAILURE: {error_count} issues could not be "
+            "resolved!"
+        )
+
+
 def validate_security_configuration():
     """
     Validate security configuration on startup.
@@ -1501,6 +1563,8 @@ async def lifespan(app: FastAPI):
         "Checking encryption keys, secrets, and security settings to ensure safe operation.",
     )
     validate_security_configuration()
+
+    register_notification_push()
 
     # Connect to database
     startup_status.set_phase(
@@ -1677,6 +1741,10 @@ async def lifespan(app: FastAPI):
         logger.warning(f"Could not load the saved email link domain: {e}")
     await link_domain_listener.start()
 
+    from app.core.background_claim import new_claim_owner
+
+    _claim_owner = new_claim_owner()
+
     # Helper: use Redis SETNX to ensure a background task runs on only one worker.
     # Returns True if this worker should run the task.
     async def _try_claim_background_task(task_name: str, ttl: int = 300) -> bool:
@@ -1687,7 +1755,7 @@ async def lifespan(app: FastAPI):
 
                 key = claim_key(task_name)
                 claimed = await cache_manager.redis_client.set(
-                    key, str(_worker_pid), nx=True, ex=ttl
+                    key, _claim_owner, nx=True, ex=ttl
                 )
                 return bool(claimed)
         except Exception:
@@ -1698,7 +1766,7 @@ async def lifespan(app: FastAPI):
     async def _renew_background_task_claim(task_name: str, ttl: int) -> bool:
         """Extend this worker's claim; False means it no longer holds it.
 
-        The renewal is a compare-and-swap against the stored PID rather than a
+        The renewal is a compare-and-swap against the stored owner rather than a
         plain ``SET``, because a plain SET silently takes the claim back from
         whichever worker owns it now — see app/core/background_claim.py for the
         trace. A caller that gets False must stop the work it thought it owned.
@@ -1715,7 +1783,7 @@ async def lifespan(app: FastAPI):
             return True
         try:
             return await renew_claim(
-                cache_manager.redis_client, task_name, str(_worker_pid), ttl
+                cache_manager.redis_client, task_name, _claim_owner, ttl
             )
         except Exception as e:
             logger.warning(
@@ -1740,11 +1808,7 @@ async def lifespan(app: FastAPI):
                 logger.info(
                     f"Starting background audit log verification (worker PID {_worker_pid})..."
                 )
-                from app.core.audit import (
-                    audit_logger,
-                    seal_audit_chain,
-                    verify_audit_log_integrity,
-                )
+                from app.core.audit import seal_audit_chain
                 from app.core.database import async_session_factory
 
                 # Rows committed before the last shutdown may never have been
@@ -1756,26 +1820,7 @@ async def lifespan(app: FastAPI):
                 except Exception as e:
                     logger.warning(f"Could not seal pending audit rows: {e}")
                 async with async_session_factory() as db:
-                    integrity_result = await verify_audit_log_integrity(db)
-                    if integrity_result["verified"]:
-                        logger.info(
-                            f"✓ Audit log integrity verified ({integrity_result['total_checked']} entries)"
-                        )
-                    else:
-                        error_count = len(integrity_result.get("errors", []))
-                        logger.warning(
-                            f"Audit log hash mismatches detected ({error_count} entries) — rehashing chain..."
-                        )
-                        rehashed = await audit_logger.rehash_chain(db)
-                        await db.commit()
-                        if rehashed > 0:
-                            logger.info(
-                                f"✓ Rehashed {rehashed} audit log entries, chain is now consistent"
-                            )
-                        else:
-                            logger.critical(
-                                f"⚠ AUDIT LOG INTEGRITY FAILURE: {error_count} issues could not be resolved!"
-                            )
+                    await _check_audit_chain(db)
             except Exception as e:
                 logger.warning(f"Could not verify audit log integrity: {e}")
 
@@ -1920,6 +1965,7 @@ async def lifespan(app: FastAPI):
         reminders, etc.) so they work out-of-the-box without external cron."""
         from app.core.database import async_session_factory
         from app.services.scheduled_task_timetable import (
+            apply_recorded_days,
             build_timetable,
             department_timezone,
             rebase_timetable,
@@ -1968,9 +2014,42 @@ async def lifespan(app: FastAPI):
             async with async_session_factory() as db:
                 tz = await department_timezone(db, tz)
             rebase_timetable(task_schedule, datetime.now(tz))
+            apply_recorded_days(
+                task_schedule,
+                await _recorded_task_days(
+                    [e.name for e in task_schedule if e.set_time is not None]
+                ),
+            )
             tz = await _run_scheduled_task_cycles(
                 task_schedule, TASK_RUNNERS, check_interval, claim_ttl, tz
             )
+
+    async def _recorded_task_days(task_names: list[str]) -> dict[str, date]:
+        """The day each set-time task last covered, as far as Redis knows.
+
+        Without an answer every task passed today is caught up, as it was
+        before the days were recorded: a repeated reminder is a nuisance, and
+        one never sent is not.
+        """
+        from app.core.background_claim import read_last_run_days
+
+        if not (cache_manager.is_connected and cache_manager.redis_client):
+            return {}
+        try:
+            return await read_last_run_days(cache_manager.redis_client, task_names)
+        except Exception as e:
+            logger.warning(f"Could not read when scheduled tasks last ran: {e}")
+            return {}
+
+    async def _record_task_day(task_name: str, day: date) -> None:
+        from app.core.background_claim import record_last_run_day
+
+        if not (cache_manager.is_connected and cache_manager.redis_client):
+            return
+        try:
+            await record_last_run_day(cache_manager.redis_client, task_name, day)
+        except Exception as e:
+            logger.warning(f"Could not record that '{task_name}' ran: {e}")
 
     async def _run_scheduled_task_cycles(
         task_schedule: list,
@@ -1984,9 +2063,13 @@ async def lifespan(app: FastAPI):
         Returns on claim loss, which sends the caller back to waiting for it,
         with the department's timezone as last read.
         """
+        from app.core.background_claim import claim_kept_alive
         from app.core.database import async_session_factory
         from app.services.scheduled_task_timetable import department_timezone
-        from app.services.scheduled_tasks import result_activity_total
+        from app.services.scheduled_tasks import (
+            result_activity_total,
+            result_reports_error,
+        )
 
         while True:
             # Read each pass, so a timezone changed in settings moves the set
@@ -2005,8 +2088,17 @@ async def lifespan(app: FastAPI):
                 if not runner:
                     continue
 
+                finished = False
                 try:
-                    async with async_session_factory() as db:
+                    async with (
+                        claim_kept_alive(
+                            lambda: _renew_background_task_claim(
+                                "scheduled_task_loop", claim_ttl
+                            ),
+                            claim_ttl / 3,
+                        ),
+                        async_session_factory() as db,
+                    ):
                         result = await runner(db)
                         log_msg = (
                             f"Scheduled task '{task_name}' completed: " f"{result}"
@@ -2014,10 +2106,16 @@ async def lifespan(app: FastAPI):
                         # Only log if something happened
                         if result_activity_total(result) > 0:
                             logger.info(log_msg)
+                    finished = not result_reports_error(result)
                 except Exception as e:
                     logger.error(f"Scheduled task '{task_name}' failed: {e}")
 
                 entry.mark_run(now, now_local)
+                # After the run, so one cut short by a shutdown is caught up,
+                # and only a clean one: a restart after a failed run gives the
+                # task its other chance that day.
+                if finished and entry.last_slot_day is not None:
+                    await _record_task_day(task_name, entry.last_slot_day)
 
                 # Many tasks can be due on one pass (the first after startup,
                 # or a busy morning). Renew inside the batch: the full set can
@@ -2081,9 +2179,7 @@ async def lifespan(app: FastAPI):
 
         for _claim in ("scheduled_email_loop", "scheduled_task_loop"):
             try:
-                await release_claim(
-                    cache_manager.redis_client, _claim, str(_worker_pid)
-                )
+                await release_claim(cache_manager.redis_client, _claim, _claim_owner)
             except Exception as e:
                 logger.debug(f"Could not release the '{_claim}' claim: {e}")
     await ws_manager.stop_listener()
@@ -2111,39 +2207,6 @@ app = FastAPI(
     lifespan=lifespan,
     redirect_slashes=False,
 )
-
-# Attach rate limiter to application
-app.state.limiter = limiter
-
-
-def _rate_limit_handler_with_code(request: Request, exc: Exception):
-    """slowapi's stock handler, plus the support code and a `detail` body.
-
-    The stock handler answers with ``{"error": ...}``, which the frontend's
-    `toAppError()` does not read — members saw a bare status text. Using
-    ``detail`` matches every other error response, and ``code`` gives IT a
-    stable reference (LB-SYS-003).
-
-    Starlette types every handler as taking ``Exception``; it is registered for
-    ``RateLimitExceeded`` only, so anything else is re-raised untouched.
-    """
-    if not isinstance(exc, RateLimitExceeded):
-        raise exc
-    response = JSONResponse(
-        {
-            "detail": f"Rate limit exceeded: {exc.detail}",
-            "code": ErrorCode.SYS_RATE_LIMITED.value,
-        },
-        status_code=429,
-    )
-    view_rate_limit = getattr(request.state, "view_rate_limit", None)
-    if view_rate_limit is not None:
-        response = request.app.state.limiter._inject_headers(response, view_rate_limit)
-    return response
-
-
-app.add_exception_handler(RateLimitExceeded, _rate_limit_handler_with_code)
-
 
 # Custom validation error handler — returns user-friendly messages
 # without leaking internal schema/field details.
@@ -2366,7 +2429,12 @@ app.add_middleware(
         "Accept",
         "Origin",
     ],
-    expose_headers=["X-Request-ID", "X-CSRF-Token", "X-Delete-Outcome"],
+    expose_headers=[
+        "X-Request-ID",
+        "X-CSRF-Token",
+        "X-Delete-Outcome",
+        "X-Total-Count",
+    ],
 )
 
 # Compression

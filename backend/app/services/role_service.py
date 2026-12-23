@@ -10,7 +10,7 @@ from typing import Any, Dict, List, Optional, Set
 from uuid import uuid4
 
 from loguru import logger
-from sqlalchemy import delete, func, insert, select
+from sqlalchemy import Select, delete, func, insert, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -20,8 +20,8 @@ from app.core.permissions import (
     POSITION_KINDS,
     default_positions_for,
     describe_invalid_permission_grants,
-    get_rank_default_permissions,
     invalid_permission_grants,
+    member_rank_permissions,
     permission_matches,
     permission_matches_any,
 )
@@ -123,11 +123,7 @@ class RoleManagementService:
             }
 
             if include_user_count:
-                count_result = await db.execute(
-                    select(func.count())
-                    .select_from(user_roles)
-                    .where(user_roles.c.position_id == role.id)
-                )
+                count_result = await db.execute(self._holder_count(role.id))
                 role_dict["user_count"] = count_result.scalar() or 0
 
             role_list.append(role_dict)
@@ -519,11 +515,7 @@ class RoleManagementService:
         ).all()
 
         # Get count of affected users before deletion
-        count_result = await db.execute(
-            select(func.count())
-            .select_from(user_roles)
-            .where(user_roles.c.position_id == str(role_id))
-        )
+        count_result = await db.execute(self._holder_count(str(role_id)))
         affected_users = count_result.scalar() or 0
 
         await assert_role_change_retains_administrator(
@@ -635,6 +627,23 @@ class RoleManagementService:
     # User-Role Assignments
     # ============================================
 
+    @staticmethod
+    def _holder_count(role_id: str) -> Select[int]:
+        """How many members hold a position, leaving out deleted ones (ORU2-9).
+
+        The one count behind the positions list and the delete warning; the
+        holders list below applies the same rule.
+        """
+        return (
+            select(func.count())
+            .select_from(user_roles)
+            .join(User, User.id == user_roles.c.user_id)
+            .where(
+                user_roles.c.position_id == role_id,
+                User.deleted_at.is_(None),
+            )
+        )
+
     async def get_users_with_role(
         self,
         db: AsyncSession,
@@ -648,6 +657,7 @@ class RoleManagementService:
             .where(
                 user_roles.c.position_id == role_id,
                 User.organization_id == organization_id,
+                User.deleted_at.is_(None),
             )
             .order_by(User.last_name, User.first_name)
         )
@@ -911,7 +921,7 @@ class RoleManagementService:
                 for role in roles_result.scalars().all():
                     resulting_permissions.update(role.permissions or [])
             if user.rank:
-                resulting_permissions.update(get_rank_default_permissions(user.rank))
+                resulting_permissions.update(member_rank_permissions(user))
             await assert_positions_retain_administrator(
                 db,
                 str(user.organization_id),

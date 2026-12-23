@@ -343,6 +343,18 @@ describe('RoleManagementPage', () => {
       );
     });
 
+    it('says "1 member" when one person holds the position', async () => {
+      vi.mocked(roleService.getRoles).mockResolvedValue([{ ...memberRole, user_count: 1 }]);
+      const user = userEvent.setup();
+      renderWithRouter(<RoleManagementPage />);
+
+      await user.click(await screen.findByRole('button', { name: /^Edit\b/ }));
+      await user.click(screen.getByRole('checkbox', { name: /Manage events/ }));
+      await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+
+      expect(await screen.findByRole('button', { name: 'Apply to 1 member' })).toBeInTheDocument();
+    });
+
     it('does not save when the officer keeps editing', async () => {
       const user = userEvent.setup();
       renderWithRouter(<RoleManagementPage />);
@@ -663,17 +675,15 @@ describe('RoleManagementPage — what editing a rank mirror changes', () => {
     vi.mocked(roleService.getPermissionsByCategory).mockResolvedValue([]);
   });
 
-  // A member's rank access comes from the built-in rank list
-  // (get_rank_default_permissions), not from this stored position, so
-  // "edit its permissions here" promised a change that never reached them.
-  it('does not say that editing the position changes what the rank grants', async () => {
+  // A rank reads its stored mirror position (owner decision 2026-12-16), so
+  // an edit here reaches every member holding the rank.
+  it('says that editing the position changes what the rank grants', async () => {
     vi.mocked(roleService.getRoles).mockResolvedValue([
       { ...fixedSystemRole, id: 'captain-role', name: 'Captain', slug: 'captain', mirrors_rank: true },
     ]);
     renderWithRouter(<RoleManagementPage />);
 
     expect(await screen.findByText('Mirrors a rank')).toBeInTheDocument();
-    expect(screen.queryByText(/edit its permissions here/)).not.toBeInTheDocument();
-    expect(screen.getByText(/Editing it here does not change what the Captain rank grants/)).toBeInTheDocument();
+    expect(screen.getByText(/editing it here changes what everyone with the Captain rank can do/)).toBeInTheDocument();
   });
 });

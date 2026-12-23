@@ -42,7 +42,7 @@ from app.services.auth_service import (
     PASSWORD_CHANGE_FAILURE_SAME_AS_CURRENT,
     PASSWORD_CHANGE_FAILURE_WEAK,
 )
-from app.utils.security_notifications import _send_security_email
+from app.utils.security_notifications import deliver_security_notice
 
 pytestmark = pytest.mark.integration
 
@@ -171,23 +171,16 @@ class TestChangePasswordSuccess:
             db=db_session,
         )
 
-        notices = (
-            (
-                await db_session.execute(
-                    select(NotificationLog).where(
-                        NotificationLog.recipient_id == user.id,
-                        NotificationLog.category == "security",
-                    )
-                )
-            )
-            .scalars()
-            .all()
+        # In-app and email both go after the response, on sessions of their own,
+        # and swallow their own failures: a notice cannot turn a saved change
+        # into an error.
+        assert [t.func for t in tasks.tasks] == [deliver_security_notice]
+        assert tasks.tasks[0].args[:4] == (
+            str(user.organization_id),
+            str(user.id),
+            user.email,
+            "Your password was changed",
         )
-        assert [n.subject for n in notices] == ["Your password was changed"]
-        # The email goes after the response, on its own session, and swallows
-        # its own failures — it cannot turn a saved change into an error.
-        assert [t.func for t in tasks.tasks] == [_send_security_email]
-        assert tasks.tasks[0].args[1] == user.email
 
 
 class TestChangePasswordRefusals:
@@ -277,6 +270,7 @@ class TestTokenResetAttribution:
         await auth_ep.reset_password(
             reset_data=PasswordReset(token=token, new_password=_NEW),
             request=_request(),
+            background_tasks=BackgroundTasks(),
             db=db_session,
         )
 
@@ -294,6 +288,7 @@ class TestTokenResetAttribution:
             await auth_ep.reset_password(
                 reset_data=PasswordReset(token=bogus, new_password=_NEW),
                 request=_request(),
+                background_tasks=BackgroundTasks(),
                 db=db_session,
             )
         await db_session.rollback()

@@ -164,6 +164,11 @@ export interface AdminPreview {
   flag_conflicts: number;
   problems: string[];
   problem_count: number;
+  /** Rows over 1,000 hours, which the importer confirms before the commit. */
+  long_rows?: string[] | undefined;
+  long_row_count?: number | undefined;
+  /** Names exactly those rows; sent back as the confirmation. */
+  long_rows_key?: string | null | undefined;
   members: AdminMember[];
   member_options: { id: string; name: string; membership_number: string; status: string }[];
   can_commit: boolean;
@@ -242,6 +247,7 @@ export interface TrainingPreview {
     records_created?: number;
     provider_duplicates_skipped?: number;
     provider_unmatched_skipped?: number;
+    own_records_skipped?: number;
     members_created?: number;
   } | null;
 }
@@ -527,7 +533,7 @@ export interface StaffingHoursMatch {
 }
 
 export interface StaffingCommitPreview {
-  /** shifts, shift_seats, events, upcoming_events, check_ins, outreach_seats, assigned_unfilled */
+  /** shifts, shift_seats, events, upcoming_events, check_ins, rsvps, outreach_seats, assigned_unfilled */
   counts: Record<string, number>;
   hours_match: StaffingHoursMatch;
   /** Seats left out, by reason. */

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import userEvent from '@testing-library/user-event';
 import { ConfirmProvider } from '../../../contexts/ConfirmContext';
@@ -174,8 +174,125 @@ describe('ApparatusFormPage (batch 23)', () => {
     expect(await screen.findByText('Apparatus list')).toBeInTheDocument();
   });
 
+  describe('lowering a stored reading (AP2-13)', () => {
+    const metered = { ...existing, currentMileage: 12000, currentHours: 300 };
+    const mileage = () => screen.findByRole('spinbutton', { name: /Current Mileage/ });
+    const reason = () => screen.queryByRole('textbox', { name: /Reason for Lowering/ });
+
+    it('asks why, and sends the reason with it', async () => {
+      store.currentApparatus = metered;
+      updateApparatus.mockResolvedValue({});
+      const user = userEvent.setup();
+      renderAt('/apparatus/app-1/edit');
+      await user.clear(await mileage());
+      await user.type(await mileage(), '40');
+
+      await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+      // The rest of the form is saved; the reading waits for its reason.
+      await waitFor(() => expect(updateApparatus).toHaveBeenCalledTimes(1));
+      expect(updateApparatus.mock.calls[0]?.[1]).not.toHaveProperty('currentMileage');
+      expect(reason()).toHaveAccessibleDescription(/Say why the reading is going down/);
+
+      await user.type(screen.getByRole('textbox', { name: /Reason for Lowering/ }), 'Odometer replaced');
+      await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+      await waitFor(() => expect(updateApparatus).toHaveBeenCalledTimes(2));
+      const sent: unknown = updateApparatus.mock.calls[1]?.[1];
+      expect(sent).toMatchObject({ currentMileage: 40, readingCorrectionReason: 'Odometer replaced' });
+      expect(sent).not.toHaveProperty('currentHours');
+    });
+
+    it('still clears the reading once its reason is given', async () => {
+      store.currentApparatus = metered;
+      updateApparatus.mockResolvedValue({});
+      const user = userEvent.setup();
+      renderAt('/apparatus/app-1/edit');
+      await user.clear(await mileage());
+      await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+      await waitFor(() => expect(updateApparatus).toHaveBeenCalledTimes(1));
+
+      await user.type(screen.getByRole('textbox', { name: /Reason for Lowering/ }), 'Odometer removed');
+      await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+      await waitFor(() => expect(updateApparatus).toHaveBeenCalledTimes(2));
+      expect(updateApparatus.mock.calls[1]?.[1]).toMatchObject({
+        currentMileage: null,
+        readingCorrectionReason: 'Odometer removed',
+      });
+    });
+
+    it('asks nothing for a higher reading, and leaves an untouched one out', async () => {
+      store.currentApparatus = metered;
+      updateApparatus.mockResolvedValue({});
+      const user = userEvent.setup();
+      renderAt('/apparatus/app-1/edit');
+      await user.clear(await mileage());
+      await user.type(await mileage(), '12001');
+      expect(reason()).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+      await waitFor(() => expect(updateApparatus).toHaveBeenCalledTimes(1));
+      const sent: unknown = updateApparatus.mock.calls[0]?.[1];
+      expect(sent).toMatchObject({ currentMileage: 12001 });
+      expect(sent).not.toHaveProperty('readingCorrectionReason');
+      expect(sent).not.toHaveProperty('currentHours');
+    });
+  });
+
   it('caps the unit number at the server limit', async () => {
     renderAt('/apparatus/new');
     expect(await screen.findByRole('textbox', { name: /^Unit Number/ })).toHaveAttribute('maxlength', '50');
+  });
+});
+
+describe('ApparatusFormPage shows what is on file', () => {
+  beforeEach(() => {
+    localStorage.setItem('has_session', 'true');
+    updateApparatus.mockReset();
+    updateApparatus.mockResolvedValue(existing);
+  });
+
+  afterEach(() => {
+    store.currentApparatus = null;
+  });
+
+  it('fills the number boxes from decimals sent as text, and a stored 0', async () => {
+    store.currentApparatus = { ...existing, currentHours: '1234.50', purchasePrice: '650000.00', currentMileage: 0 };
+    renderAt('/apparatus/app-1/edit');
+    expect(await screen.findByRole('spinbutton', { name: 'Current Hours' })).toHaveValue(1234.5);
+    expect(screen.getByRole('spinbutton', { name: 'Purchase Price' })).toHaveValue(650000);
+    expect(screen.getByRole('spinbutton', { name: 'Current Mileage' })).toHaveValue(0);
+  });
+
+  it('takes the current value the Overview shows', async () => {
+    store.currentApparatus = { ...existing, currentValue: '90000.00' };
+    renderAt('/apparatus/app-1/edit');
+    expect(await screen.findByRole('spinbutton', { name: 'Current Value' })).toHaveValue(90000);
+  });
+
+  it('leaves a cleared minimum staffing empty and asks for it', async () => {
+    store.currentApparatus = existing;
+    const user = userEvent.setup();
+    renderAt('/apparatus/app-1/edit');
+    const box = await screen.findByRole('spinbutton', { name: /^Minimum Staffing/ });
+    await user.clear(box);
+    expect(box).toHaveValue(null);
+    await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+    expect(await screen.findByText('Minimum staffing is required')).toBeInTheDocument();
+  });
+
+  it('names a type and status that are no longer offered', async () => {
+    store.currentApparatus = {
+      ...existing,
+      apparatusTypeId: 'type-old',
+      apparatusType: { id: 'type-old', name: 'Snorkel' },
+      statusId: 'st-sold',
+      statusRecord: { id: 'st-sold', name: 'Sold' },
+      isArchived: true,
+    };
+    renderAt('/apparatus/app-1/edit');
+    expect(await screen.findByRole('combobox', { name: /^Apparatus Type/ })).toHaveDisplayValue(/^Snorkel/);
+    const status = screen.getByRole('combobox', { name: /^Status/ });
+    expect(status).toHaveDisplayValue(/^Sold/);
+    // It has left the fleet, and the server refuses it a working status.
+    expect(within(status).queryByRole('option', { name: 'In Service' })).not.toBeInTheDocument();
   });
 });

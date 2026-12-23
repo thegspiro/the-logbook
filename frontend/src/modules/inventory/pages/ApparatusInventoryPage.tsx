@@ -19,6 +19,7 @@
  */
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { DialogPanel } from '@/components/ux/DialogPanel';
 import { useSearchParams } from 'react-router';
 import {
   AlertTriangle,
@@ -51,7 +52,6 @@ import LotsAboardPanel from '../../../modules/inventory/components/LotsAboardPan
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { formatCalendarDate, formatDateTime } from '../../../utils/dateFormatting';
 import { useTimezone } from '../../../hooks/useTimezone';
-import { useOverlaySurface } from '../../../hooks/useOverlaySurface';
 import { OperationsPageHeader } from '../../../components/operations/OperationsPageHeader';
 import { LoadErrorAlert } from '../components/LoadErrorAlert';
 
@@ -86,13 +86,19 @@ const FILTER_PREDICATES: Record<InventoryFilter, (item: ApparatusInventoryItem) 
   expiring: isExpiringSoon,
 };
 
+/** How many units a counted position is under its target. */
+const shortfallOf = (item: ApparatusInventoryItem): number =>
+  item.targetQuantity == null ? 0 : Math.max(0, item.targetQuantity - (item.quantityOnTruck ?? item.targetQuantity));
+
 const ApparatusInventoryPage: React.FC<ApparatusInventoryPageProps> = ({ apparatusId }) => {
   const tz = useTimezone();
   const { checkPermission } = useAuthStore();
-  // Swapping stock and withdrawing a restock report are manage-gated on the
-  // server (they rewrite the supply record); offering them to a submit-only
-  // member would end every tap in a 403.
+  // Withdrawing a restock report is manage-gated on the server. Putting stock on
+  // the truck is not: a member who submits checks may fill a position's
+  // shortfall, and no more than that.
   const canManageStock = checkPermission('inventory.check_manage') || checkPermission('inventory.manage');
+  const canSubmitChecks = checkPermission('inventory.check_submit');
+  const canSwap = (item: ApparatusInventoryItem) => canManageStock || (canSubmitChecks && shortfallOf(item) > 0);
   const [searchParams, setSearchParams] = useSearchParams();
   const embedded = apparatusId !== undefined;
   const selectedId = apparatusId ?? searchParams.get('apparatus') ?? '';
@@ -115,7 +121,6 @@ const ApparatusInventoryPage: React.FC<ApparatusInventoryPageProps> = ({ apparat
   // The lots aboard for one position, opened from its "N lots" row.
   const [lotsTarget, setLotsTarget] = useState<ItemDeployedLots | null>(null);
   // Takes the fixed mobile bottom bar off this overlay while it is open.
-  useOverlaySurface(Boolean(lotsTarget) || Boolean(swapTarget));
   const [lotsBusy, setLotsBusy] = useState(false);
 
   useEffect(() => {
@@ -156,7 +161,7 @@ const ApparatusInventoryPage: React.FC<ApparatusInventoryPageProps> = ({ apparat
   // Sequenced: switching rigs while the first is still loading must not let
   // its slower answer land under the rig picked after it. A failure is said
   // in place of the list — before, the page simply went blank.
-  const load = useCallback(async (targetId: string) => {
+  const load = useCallback(async (targetId: string, { quiet = false }: { quiet?: boolean } = {}) => {
     const seq = ++loadSeq.current;
     setLoadError(null);
     if (!targetId) {
@@ -164,7 +169,9 @@ const ApparatusInventoryPage: React.FC<ApparatusInventoryPageProps> = ({ apparat
       setLoading(false);
       return;
     }
-    setLoading(true);
+    // A refresh after a change keeps the list on screen: swapping it for the
+    // spinner on every tap of a counter lost the crew's place in it.
+    if (!quiet) setLoading(true);
     try {
       const next = await equipmentCheckService.getApparatusInventory(targetId);
       if (seq !== loadSeq.current) return;
@@ -189,6 +196,10 @@ const ApparatusInventoryPage: React.FC<ApparatusInventoryPageProps> = ({ apparat
     setSearchParams(id ? { apparatus: id } : {}, { replace: true });
   };
 
+  // Stock that expired on the shelf is listed by the server and refused by it.
+  const swapLimit = swapTarget && !canManageStock ? shortfallOf(swapTarget) : undefined;
+  const swappableLots = (swapTarget?.readyLots ?? []).filter((lot) => !lot.isExpired);
+
   const items = useMemo(() => inventory?.compartments.flatMap((c) => c.items) ?? [], [inventory]);
   const needingRestock = items.filter(FILTER_PREDICATES.restock).length;
   // Expired and expiring are counted apart. Lumping them reads as "two items
@@ -208,10 +219,10 @@ const ApparatusInventoryPage: React.FC<ApparatusInventoryPageProps> = ({ apparat
   const reportUsed = async (item: ApparatusInventoryItem, note: string) => {
     setBusyItemId(item.templateItemId);
     try {
-      await equipmentCheckService.reportItemUsed(item.templateItemId, note);
+      await equipmentCheckService.reportItemUsed(item.templateItemId, note, undefined, selectedId);
       toast.success('Reported — the supply officer sees this now');
       setLastChangeFailed(false);
-      await load(selectedId);
+      await load(selectedId, { quiet: true });
     } catch (err: unknown) {
       setLastChangeFailed(true);
       toast.error(getErrorMessage(err, 'Failed to report the item'));
@@ -233,12 +244,12 @@ const ApparatusInventoryPage: React.FC<ApparatusInventoryPageProps> = ({ apparat
     setBusyItemId(item.templateItemId);
     try {
       if (delta < 0) {
-        await equipmentCheckService.reportItemUsed(item.templateItemId, undefined, -delta);
+        await equipmentCheckService.reportItemUsed(item.templateItemId, undefined, -delta, selectedId);
       } else {
-        await equipmentCheckService.setItemQuantity(item.templateItemId, current + delta);
+        await equipmentCheckService.setItemQuantity(item.templateItemId, current + delta, selectedId);
       }
       setLastChangeFailed(false);
-      await load(selectedId);
+      await load(selectedId, { quiet: true });
     } catch (err: unknown) {
       setLastChangeFailed(true);
       toast.error(getErrorMessage(err, 'Failed to update the count'));
@@ -250,7 +261,7 @@ const ApparatusInventoryPage: React.FC<ApparatusInventoryPageProps> = ({ apparat
   const openLots = async (item: ApparatusInventoryItem) => {
     setLotsBusy(true);
     try {
-      setLotsTarget(await equipmentCheckService.getItemDeployedLots(item.templateItemId));
+      setLotsTarget(await equipmentCheckService.getItemDeployedLots(item.templateItemId, selectedId));
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Failed to load the lots on this truck'));
     } finally {
@@ -271,16 +282,23 @@ const ApparatusInventoryPage: React.FC<ApparatusInventoryPageProps> = ({ apparat
     lotId: string,
     changes: { quantity: number; lotNumber?: string; expirationDate?: string }
   ) => {
-    if (!lotsTarget) return;
+    if (!lotsTarget) return false;
     setLotsBusy(true);
     try {
-      const updated = await equipmentCheckService.updateDeployedLot(lotsTarget.templateItemId, lotId, changes);
+      const updated = await equipmentCheckService.updateDeployedLot(
+        lotsTarget.templateItemId,
+        lotId,
+        changes,
+        selectedId
+      );
       setLotsTarget(updated);
       setLastChangeFailed(false);
-      await load(selectedId);
+      await load(selectedId, { quiet: true });
+      return true;
     } catch (err: unknown) {
       setLastChangeFailed(true);
       toast.error(getErrorMessage(err, 'Failed to update the lot'));
+      return false;
     } finally {
       setLotsBusy(false);
     }
@@ -289,10 +307,10 @@ const ApparatusInventoryPage: React.FC<ApparatusInventoryPageProps> = ({ apparat
   const clearRestock = async (item: ApparatusInventoryItem) => {
     setBusyItemId(item.templateItemId);
     try {
-      await equipmentCheckService.clearItemRestock(item.templateItemId);
+      await equipmentCheckService.clearItemRestock(item.templateItemId, selectedId);
       toast.success('Restock report withdrawn');
       setLastChangeFailed(false);
-      await load(selectedId);
+      await load(selectedId, { quiet: true });
     } catch (err: unknown) {
       setLastChangeFailed(true);
       toast.error(getErrorMessage(err, 'Failed to withdraw the report'));
@@ -304,11 +322,11 @@ const ApparatusInventoryPage: React.FC<ApparatusInventoryPageProps> = ({ apparat
   const swapLot = async (item: ApparatusInventoryItem, lot: ReadyLot, quantity: number) => {
     setBusyItemId(item.templateItemId);
     try {
-      await equipmentCheckService.swapItemLot(item.templateItemId, lot.id, quantity);
+      await equipmentCheckService.swapItemLot(item.templateItemId, lot.id, quantity, undefined, selectedId);
       toast.success('Fresh stock is on the truck');
       setSwapTarget(null);
       setLastChangeFailed(false);
-      await load(selectedId);
+      await load(selectedId, { quiet: true });
     } catch (err: unknown) {
       setLastChangeFailed(true);
       toast.error(getErrorMessage(err, 'Failed to swap in stock'));
@@ -444,21 +462,23 @@ const ApparatusInventoryPage: React.FC<ApparatusInventoryPageProps> = ({ apparat
                 {item.targetQuantity != null ? 'Flag' : 'Used'}
               </button>
             )}
-            {/* Disabled (not hidden) without a manage permission: the swap
-                endpoint is manage-gated, and the tooltip says who records it
-                instead of letting the tap end in a 403. */}
+            {/* Disabled (not hidden) when the server would refuse the swap: the
+                tooltip says who records it instead of letting the tap fail. */}
             {item.inventoryItemId && (
               <button
                 type="button"
-                disabled={busy || !canManageStock}
+                disabled={busy || !canSwap(item)}
                 onClick={() => {
                   setSwapTarget(item);
                   // Default to the shortfall: filling the gap is what the
                   // member came here to do, so it should need no arithmetic.
-                  const short = (item.targetQuantity ?? 1) - (item.quantityOnTruck ?? item.targetQuantity ?? 0);
-                  setSwapQuantity(Math.max(1, short));
+                  setSwapQuantity(Math.max(1, shortfallOf(item)));
                 }}
-                title={canManageStock ? undefined : 'Swaps from stock are recorded by an officer or the quartermaster'}
+                title={
+                  canSwap(item)
+                    ? undefined
+                    : 'You can refill a short item. Other swaps are recorded by an officer or the quartermaster'
+                }
                 className="mobile-touch-target flex items-center gap-1 text-xs font-medium text-blue-900 hover:text-blue-900 disabled:cursor-not-allowed disabled:opacity-40 dark:text-blue-300 dark:hover:text-blue-200"
               >
                 <Repeat className="h-3.5 w-3.5" aria-hidden="true" /> Swap
@@ -644,7 +664,11 @@ const ApparatusInventoryPage: React.FC<ApparatusInventoryPageProps> = ({ apparat
         }
         message={
           usedTarget?.targetQuantity != null
-            ? 'Puts this on the supply officer\u2019s worklist without changing the count \u2014 use the minus button for units actually used.'
+            ? `Puts this on the supply officer\u2019s worklist without changing the count. ${
+                usedTarget.deployedLots.length > 0
+                  ? 'Open its lots to correct the number aboard.'
+                  : 'Use the minus button for units actually used.'
+              }`
             : "This puts the item on the supply officer's worklist right away. A note helps whoever restocks it."
         }
         label="Note"
@@ -661,11 +685,21 @@ const ApparatusInventoryPage: React.FC<ApparatusInventoryPageProps> = ({ apparat
       />
 
       {lotsTarget && (
-        <div className="modal-overlay z-[60] flex items-end justify-center p-0 sm:items-center sm:p-4">
-          <div className="bg-theme-surface-modal border-theme-surface-border flex max-h-[85dvh] w-full flex-col overflow-hidden rounded-t-2xl border shadow-xl sm:max-w-md sm:rounded-2xl">
+        <div
+          className="modal-overlay z-[60] flex items-end justify-center p-0 sm:items-center sm:p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="truck-lots-title"
+        >
+          <DialogPanel
+            onClose={() => setLotsTarget(null)}
+            className="flex max-h-[85dvh] w-full flex-col overflow-hidden rounded-b-none p-0 sm:max-w-md sm:rounded-b-xl"
+          >
             <div className="border-theme-surface-border flex items-center justify-between border-b px-4 py-3">
               <div className="min-w-0">
-                <h3 className="text-theme-text-primary truncate text-sm font-semibold">{lotsTarget.itemName}</h3>
+                <h3 id="truck-lots-title" className="text-theme-text-primary truncate text-sm font-semibold">
+                  {lotsTarget.itemName}
+                </h3>
                 <p className="text-theme-text-muted truncate text-xs">
                   {lotsTarget.quantityOnTruck ?? 0}
                   {lotsTarget.targetQuantity != null ? `/${lotsTarget.targetQuantity}` : ''}
@@ -673,6 +707,7 @@ const ApparatusInventoryPage: React.FC<ApparatusInventoryPageProps> = ({ apparat
                 </p>
               </div>
               <button
+                data-dialog-close
                 type="button"
                 onClick={() => setLotsTarget(null)}
                 className="text-theme-text-muted hover:text-theme-text-primary p-1.5"
@@ -690,19 +725,30 @@ const ApparatusInventoryPage: React.FC<ApparatusInventoryPageProps> = ({ apparat
                 onRemove={(lotId) => updateLot(lotId, { quantity: 0 })}
               />
             </div>
-          </div>
+          </DialogPanel>
         </div>
       )}
 
       {swapTarget && (
-        <div className="modal-overlay z-[60] flex items-end justify-center p-0 sm:items-center sm:p-4">
-          <div className="bg-theme-surface-modal border-theme-surface-border flex max-h-[85dvh] w-full flex-col overflow-hidden rounded-t-2xl border shadow-xl sm:max-w-md sm:rounded-2xl">
+        <div
+          className="modal-overlay z-[60] flex items-end justify-center p-0 sm:items-center sm:p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="truck-swap-title"
+        >
+          <DialogPanel
+            onClose={() => setSwapTarget(null)}
+            className="flex max-h-[85dvh] w-full flex-col overflow-hidden rounded-b-none p-0 sm:max-w-md sm:rounded-b-xl"
+          >
             <div className="border-theme-surface-border flex items-center justify-between border-b px-4 py-3">
               <div className="min-w-0">
-                <h3 className="text-theme-text-primary truncate text-sm font-semibold">Replace from ready stock</h3>
+                <h3 id="truck-swap-title" className="text-theme-text-primary truncate text-sm font-semibold">
+                  Put ready stock on the truck
+                </h3>
                 <p className="text-theme-text-muted truncate text-xs">{swapTarget.itemName}</p>
               </div>
               <button
+                data-dialog-close
                 type="button"
                 onClick={() => setSwapTarget(null)}
                 className="text-theme-text-muted hover:text-theme-text-primary p-1.5"
@@ -712,7 +758,7 @@ const ApparatusInventoryPage: React.FC<ApparatusInventoryPageProps> = ({ apparat
               </button>
             </div>
             <div className="pb-safe space-y-2 overflow-auto px-4 py-3 sm:pb-3">
-              {swapTarget.targetQuantity != null && swapTarget.readyLots.length > 0 && (
+              {swapTarget.targetQuantity != null && swappableLots.length > 0 && (
                 <div className="flex items-center justify-between gap-3 pb-1">
                   <label htmlFor="swap-quantity" className="text-theme-text-secondary text-xs">
                     How many to put on the truck
@@ -721,18 +767,21 @@ const ApparatusInventoryPage: React.FC<ApparatusInventoryPageProps> = ({ apparat
                     id="swap-quantity"
                     type="number"
                     min="1"
+                    max={swapLimit}
                     className="form-input w-20"
                     value={swapQuantity}
-                    onChange={(e) => setSwapQuantity(Math.max(1, Number(e.target.value) || 1))}
+                    onChange={(e) =>
+                      setSwapQuantity(Math.min(swapLimit ?? Infinity, Math.max(1, Number(e.target.value) || 1)))
+                    }
                   />
                 </div>
               )}
-              {swapTarget.readyLots.length === 0 ? (
+              {swappableLots.length === 0 ? (
                 <p className="text-theme-text-muted py-8 text-center text-sm">
                   No in-date stock on hand. Report it used so the supply officer knows to order it.
                 </p>
               ) : (
-                swapTarget.readyLots.map((lot) => (
+                swappableLots.map((lot) => (
                   <div
                     key={lot.id}
                     className="border-theme-surface-border flex items-center justify-between gap-3 rounded-lg border p-3"
@@ -760,7 +809,7 @@ const ApparatusInventoryPage: React.FC<ApparatusInventoryPageProps> = ({ apparat
                 ))
               )}
             </div>
-          </div>
+          </DialogPanel>
         </div>
       )}
     </div>

@@ -47,7 +47,6 @@ SECTIONS: tuple[tuple[str, str, str], ...] = (
     (TYPE_STATIONS, "Stations", "stations"),
 )
 SECTION_BY_SLUG = {slug: (kind, label) for kind, label, slug in SECTIONS}
-_SLUG = {kind: slug for kind, _, slug in SECTIONS}
 
 #: The parts of History the website has pages for.
 WEBSITE_PARTS = (
@@ -313,12 +312,13 @@ def person_view(
     }
 
 
-def people_paths(records: PublicRecords) -> list[str]:
-    """The address of each public person, for the sitemap. Called only
-    while the people section is public."""
-    return [f"/history/people/{member_id}" for member_id in sorted(records.people)][
-        :SITEMAP_PEOPLE
-    ]
+async def people_paths(
+    service: HistoryPublicService, records: PublicRecords
+) -> list[str]:
+    """The address of each public person, for the sitemap; none while the
+    people section is off."""
+    ids = await service.public_ids(records.settings, TYPE_PEOPLE, SITEMAP_PEOPLE)
+    return [f"/history/people/{member_id}" for member_id in ids]
 
 
 # ----------------------------------------------------------------------
@@ -741,19 +741,15 @@ async def section_record(
     return _article_record(await service.article_view(article, records), zone)
 
 
-def section_paths(records: PublicRecords) -> list[str]:
+async def section_paths(
+    service: HistoryPublicService, records: PublicRecords
+) -> list[str]:
     """The address of each public record that has a page, for the sitemap.
-    A part that is switched off loaded no records and adds none."""
-    by_kind: dict[str, dict[str, Any]] = {
-        TYPE_ARTICLES: records.articles,
-        TYPE_EVENTS: records.events,
-        TYPE_PHOTOS: records.media,
-        TYPE_DOCUMENTS: records.documents,
-        TYPE_APPARATUS: records.apparatus,
-        TYPE_STATIONS: records.stations,
-    }
-    return [
-        f"/history/{_SLUG[kind]}/{record_id}"
-        for kind, found in by_kind.items()
-        for record_id in sorted(found)
-    ][:SITEMAP_PEOPLE]
+    A part that is switched off adds none."""
+    paths: list[str] = []
+    for kind, _, slug in SECTIONS:
+        ids = await service.public_ids(
+            records.settings, kind, SITEMAP_PEOPLE - len(paths)
+        )
+        paths.extend(f"/history/{slug}/{record_id}" for record_id in ids)
+    return paths

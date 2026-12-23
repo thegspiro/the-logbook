@@ -388,6 +388,33 @@ class TestReviewFindings:
 
         assert chart[0]["holders"] == []
 
+    @pytest.mark.parametrize(
+        ("status", "listed"),
+        [
+            ("dropped_voluntary", False),
+            ("retired", False),
+            ("archived", False),
+            ("leave", True),
+        ],
+    )
+    async def test_a_hand_listed_member_who_left_is_not_published(
+        self, db_session: AsyncSession, setup_org_and_admin, status, listed
+    ):
+        # Dropping or retiring a member changes the status and leaves
+        # deleted_at empty, so only the linked holders used to drop out.
+        org_id, admin_id = setup_org_and_admin
+        service = OrgChartService(db_session)
+        await _add(service, org_id, "Fire Chief", holders=[{"user_id": admin_id}])
+        await db_session.execute(
+            text("UPDATE users SET status = :status WHERE id = :id"),
+            {"status": status, "id": admin_id},
+        )
+        await db_session.flush()
+
+        chart = await service.get_chart(org_id, include_unpublished=True)
+
+        assert bool(chart[0]["holders"]) is listed
+
     async def test_the_parent_a_seat_leaves_is_renumbered_too(
         self, db_session: AsyncSession, setup_org_and_admin
     ):

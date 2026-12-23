@@ -17,6 +17,7 @@ from fastapi import BackgroundTasks, HTTPException
 from sqlalchemy import select
 
 from app.api.v1.endpoints.users import create_member, update_user_profile
+from app.core.permissions import get_rank_default_permissions
 from app.models.user import Organization, Role, User, UserStatus
 from app.schemas.user import AdminUserCreate, UserUpdate
 from tests.fake_request import fake_request
@@ -34,6 +35,17 @@ class _Result:
 
     def scalar_one_or_none(self):
         return self.value
+
+
+@pytest.fixture(autouse=True)
+def _no_stored_mirrors(monkeypatch):
+    """No stored mirror position, so each rank grants its registry defaults."""
+    monkeypatch.setattr(
+        "app.services.admin_continuity_service.rank_permissions_for",
+        AsyncMock(
+            side_effect=lambda _db, _org, rank: get_rank_default_permissions(rank)
+        ),
+    )
 
 
 def _caller():
@@ -54,6 +66,7 @@ def _target(rank=None):
         member_status=None,
         membership_type="active",
         membership_type_changed_at=None,
+        emergency_contacts=None,
         status=UserStatus.ACTIVE,
         status_changed_at=None,
         status_change_reason=None,
@@ -82,7 +95,9 @@ class TestProfileUpdate:
             patch(
                 f"{USERS}.OperationalRankService",
                 return_value=SimpleNamespace(
-                    resolve_rank_code=AsyncMock(side_effect=lambda _org, code: code)
+                    resolve_rank_code=AsyncMock(
+                        side_effect=lambda _org, code, held_rank: code
+                    )
                 ),
             ),
             patch(f"{USERS}.log_audit_event", new=AsyncMock()),

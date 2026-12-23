@@ -9,6 +9,7 @@ from typing import Any
 
 from loguru import logger
 
+from app.core.logging import protect_webhook_url
 from app.services.integration_services.base import create_integration_client
 from app.utils.url_validator import assert_outbound_url_safe
 
@@ -40,6 +41,7 @@ async def send_discord_notification(
     if embeds:
         payload["embeds"] = embeds
 
+    protect_webhook_url(webhook_url)
     async with create_integration_client() as client:
         response = await client.post(webhook_url, json=payload)
         # 204 by default; a URL ending ?wait=true answers 200 with the message.
@@ -109,17 +111,4 @@ def format_shift_embed(shift: dict[str, Any]) -> dict[str, Any]:
         "title": f"🚒 {shift_type} Update",
         "fields": fields,
         "color": COLOR_ORANGE,
-    }
-
-
-def format_training_embed(record: dict[str, Any]) -> dict[str, Any]:
-    """Format a training completion as a Discord embed."""
-    member = record.get("member_name", "A member")
-    course = record.get("course_name", "training")
-    hours = record.get("hours", 0)
-
-    return {
-        "title": "📋 Training Completed",
-        "description": f"**{member}** completed **{course}** ({hours} hours)",
-        "color": COLOR_GREEN,
     }

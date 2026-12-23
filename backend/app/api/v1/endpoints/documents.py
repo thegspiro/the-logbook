@@ -24,7 +24,12 @@ from app.core.utils import (
     handle_service_errors,
     safe_error_detail,
 )
-from app.models.document import HISTORY_DOCUMENT_SOURCE_TYPE, Document, DocumentStatus
+from app.models.document import (
+    FORM_DOCUMENT_SOURCE_TYPE,
+    HISTORY_DOCUMENT_SOURCE_TYPE,
+    Document,
+    DocumentStatus,
+)
 from app.models.minute import MeetingMinutes, MinutesAttachment
 from app.models.user import Position, User
 from app.schemas.documents import (
@@ -136,6 +141,12 @@ DOCUMENT_FILE_RULES = FileRules(
 _HISTORY_MANAGED = (
     "This document is catalogued in History. Edit, move or delete it there."
 )
+# A form answer links its file, so moving the file out of the folder that
+# guards it, or deleting it, would leave the answer open to the wrong people
+# or pointing at nothing.
+_FORMS_MANAGED = (
+    "This file belongs to a form response. Open or delete the response in Forms."
+)
 _HISTORY_FOLDER = (
     "The History folder is filled through History, which catalogues each "
     "document and makes the copy members read. Upload it there instead."
@@ -151,11 +162,13 @@ _HISTORY_FOLDER_TREE = (
 )
 
 
-def _refuse_history_document(document) -> None:
+def _refuse_module_document(document) -> None:
     if document.source_type == HISTORY_DOCUMENT_SOURCE_TYPE:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail=_HISTORY_MANAGED
         )
+    if document.source_type == FORM_DOCUMENT_SOURCE_TYPE:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=_FORMS_MANAGED)
 
 
 # ============================================
@@ -529,6 +542,7 @@ async def list_documents(
         skip=pagination.skip,
         limit=pagination.limit,
         accessible_folder_ids=accessible,
+        include_unfiled=service.reads_unfiled_documents(current_user),
     )
     # Fill in the uploader/folder names the response declares (else the
     # "Uploaded by …" attribution never renders).
@@ -953,7 +967,7 @@ async def update_document(
         existing, current_user.organization_id, current_user, require_write=True
     ):
         raise HTTPException(status_code=404, detail="Document not found")
-    _refuse_history_document(existing)
+    _refuse_module_document(existing)
     update_data = doc.model_dump(exclude_unset=True)
     # An explicit folder_id: null used to move a document to "unfiled", where
     # anyone with documents.view could read it -- a way out of every gated
@@ -1032,7 +1046,7 @@ async def delete_document(
         existing, current_user.organization_id, current_user, require_write=True
     ):
         raise HTTPException(status_code=404, detail="Document not found")
-    _refuse_history_document(existing)
+    _refuse_module_document(existing)
     # Snapshot actor fields before delete_document: its post-commit file
     # cleanup rolls back db on a cleanup-commit error, expiring current_user.
     actor_id = str(current_user.id)

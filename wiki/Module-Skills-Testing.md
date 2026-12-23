@@ -228,12 +228,10 @@ To work the queue: **Skills Test Records**, status filter **Needs Validation**
 - **Send back to examiner** — reopens an unvalidated submission with every mark
   intact (reason of at least 10 characters). The candidate is not told. Since
   2026-12-01 it also withdraws any earlier release, so the corrected result
-  waits for a release under "on release" (CS7-4, for the owner to confirm).
-- **Void result** — the rejection path (see below). The candidate is not told
-  either: an unvalidated submission that is voided keeps reading **Awaiting
-  validation** to them, in the list rows as well as on the result page
-  _(2026-11-30, SKT17-1)_. Since 2026-12-13 the void dialogs and the officer
-  panel say so, rather than warning that the member can read the reason.
+  waits for a release under "on release".
+- **Void result** — the rejection path (see below). The candidate's list and
+  result page read **Voided** and they get an in-app notice _(2026-12-22)_, without
+  the reason, the officer's name or the outcome. The void dialogs say so.
 
 ## Practice mode
 
@@ -349,10 +347,8 @@ Both open in a new tab, so a pop-up blocker can stop them silently.
   tab "No templates found". _(2026-12-08)_ Start Skill Test's template list,
   the member's own result and opening a test do the same; before, they read
   "No published templates found" or that the result "isn't one of yours".
-- **A test for a member who has left** — the picker lists current members
-  only, but the API accepts any candidate in the department, and validating
-  the test credits their pipeline (CS7-11, open). Check the candidate before
-  validating.
+- **A test for a member who has left** — refused, practice included, for anyone
+  whose account is not active or probationary (CS7-11, 2026-12-22).
 
 More: [Troubleshooting](Troubleshooting#skills-testing-module-issues).
 

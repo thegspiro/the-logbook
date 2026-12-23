@@ -5,7 +5,6 @@ Handles first-time system setup and configuration.
 This module guides users through initial setup and can be disabled once complete.
 """
 
-import copy
 from datetime import UTC, datetime
 from typing import Any, Dict, Iterable, List, Optional
 from uuid import UUID
@@ -24,7 +23,6 @@ from app.core.seed_admin_hours import seed_admin_hours_data
 from app.core.utils import (
     generate_display_code,
     generate_uuid,
-    list_within_detail_limit,
 )
 from app.models.facilities import Facility, FacilityStatus, FacilityType
 from app.models.location import Location
@@ -33,6 +31,7 @@ from app.models.training import BasicApparatus
 from app.models.user import IdentifierType, Organization, OrganizationType, Role, User
 from app.schemas.organization import MembershipTierSettings
 from app.services.auth_service import AuthService
+from app.services.document_service import DocumentService
 from app.services.grant_federal_programs import seed_federal_program_opportunities
 from app.services.location_service import (
     LocationService,
@@ -62,8 +61,6 @@ ONBOARDING_CORE_MODULES = ["members", "events", "documents", "forms"]
 # as "Always on" (ALWAYS_ON_MODULE_IDS in the frontend registry). Custom Forms
 # is core (shown with the others) but not always on: the step offers Skip, it
 # is a stored ModuleSettings field, and Settings → Modules can turn it off.
-# configure_modules used to force the whole core list on, so it stored Forms on
-# where the completion step honoured the skip.
 # tests/test_onboarding_module_defaults.py holds it to both of those.
 ONBOARDING_ALWAYS_ON_MODULES = ["members", "events", "documents"]
 
@@ -169,10 +166,9 @@ def modules_from_setup_answers(enabled: Iterable[str]) -> dict[str, bool]:
     answers do name stays on even if today's wizard no longer offers it, so a
     choice recorded by an older setup is not dropped.
 
-    The one rule for every writer of setup answers:
-    ``OnboardingService.configure_modules``, the completion step's copy of the
-    session into the organization, and ``OrganizationService``'s one-time build
-    from the legacy onboarding record.
+    The one rule for every writer of setup answers: the completion step's copy
+    of the session into the organization, and ``OrganizationService``'s
+    one-time build from the legacy onboarding record.
     """
     from app.schemas.organization import ModuleSettings
 
@@ -993,7 +989,7 @@ class OnboardingService:
             # Seed data may be missing — attempt auto-creation
             from app.services.facilities_service import FacilitiesService
 
-            await FacilitiesService(self.db)._ensure_system_defaults()
+            await FacilitiesService(self.db)._ensure_system_defaults(str(org.id))
             facility_type = await _find_type(default_type_name) or await _find_type(
                 None
             )
@@ -1612,55 +1608,6 @@ class OnboardingService:
         await self.db.refresh(user, attribute_names=["updated_at"])
         return user
 
-    async def configure_modules(self, enabled_modules: List[str]) -> Dict[str, bool]:
-        """
-        Configure which modules are enabled.
-
-        Writes to **both** OnboardingStatus.enabled_modules (for onboarding
-        state tracking) and Organization.settings.modules (the canonical
-        source of truth used by the rest of the application).
-
-        Args:
-            enabled_modules: List of module names to enable
-
-        Returns:
-            Dictionary of module name to enabled status
-        """
-        # Only the modules the server keeps on regardless are forced; a
-        # skipped Custom Forms stays skipped, as it does on completion.
-        always_on_modules = list(ONBOARDING_ALWAYS_ON_MODULES)
-        available_modules = sorted(ONBOARDING_ACCEPTED_MODULE_IDS)
-
-        # Validate modules
-        invalid_modules = [m for m in enabled_modules if m not in available_modules]
-        if invalid_modules:
-            raise ValueError(
-                list_within_detail_limit("Invalid modules: ", invalid_modules)
-            )
-
-        final_modules = list(set(enabled_modules) | set(always_on_modules))
-
-        # Update onboarding status
-        status = await self.get_onboarding_status()
-        if status:
-            status.enabled_modules = final_modules
-            await self._mark_step_completed(status, "modules")
-
-        # ── Also persist to Organization.settings.modules (canonical store) ──
-        modules_dict = modules_from_setup_answers(final_modules)
-
-        result = await self.db.execute(
-            select(Organization).order_by(Organization.created_at.asc()).limit(1)
-        )
-        org = result.scalar_one_or_none()
-        if org:
-            settings_dict = copy.deepcopy(org.settings or {})
-            settings_dict["modules"] = modules_dict
-            org.settings = settings_dict
-            await self.db.flush()
-
-        return {module: module in final_modules for module in available_modules}
-
     async def verify_database_connection(self) -> Dict[str, Any]:
         """
         Verify database connectivity and configuration
@@ -1739,7 +1686,11 @@ class OnboardingService:
         # Seed default data for the new organization
         await self._seed_default_data(owner_username=status.admin_username)
 
-        # Log completion
+        # No member is signed in to attribute this to, so the department is named
+        # outright: a row with neither never appears in its audit log.
+        organization_id = await self.db.scalar(
+            select(Organization.id).order_by(Organization.created_at.asc()).limit(1)
+        )
         await log_audit_event(
             db=self.db,
             event_type="onboarding.completed",
@@ -1750,6 +1701,7 @@ class OnboardingService:
                 "admin_user": status.admin_username,
                 "enabled_modules": status.enabled_modules,
             },
+            organization_id=organization_id,
         )
 
         # Refresh server-computed updated_at to prevent MissingGreenlet
@@ -1820,11 +1772,12 @@ class OnboardingService:
             pass
 
     async def _seed_default_data(self, *, owner_username: Optional[str]):
-        """Seed default admin hours categories and event mappings.
+        """Seed admin hours categories, event mappings and document folders.
 
-        Seeds the department's standard hour-tracking categories so they are
-        available immediately after setup, credited to the System Owner the
-        wizard recorded (*owner_username*). An unscoped ``select(User)`` here
+        Seeds the department's standard hour-tracking categories and its
+        standard Documents folders so they are available immediately after
+        setup, credited to the System Owner the wizard recorded
+        (*owner_username*). An unscoped ``select(User)`` here
         credited whichever account the database returned first, which could
         be an IT contact created moments earlier at this same completion.
         """
@@ -1863,8 +1816,14 @@ class OnboardingService:
                     result["categories_count"],
                     result["mappings_created"],
                 )
+                # Nothing else creates these until somebody files a document
+                # or publishes minutes, and other screens (the physicals Info
+                # Page, for one) send people to a folder by name before then.
+                await DocumentService(self.db).add_missing_system_folders(
+                    org.id, user.id
+                )
         except Exception as e:
-            logger.warning("Non-critical: failed to seed admin hours defaults: {}", e)
+            logger.warning("Non-critical: failed to seed default data: {}", e)
 
     async def get_system_info(self) -> Dict[str, Any]:
         """

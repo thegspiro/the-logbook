@@ -129,6 +129,30 @@ export function soonestExpiration(item: CheckTemplateItem): string | undefined {
 }
 
 /**
+ * The line with its lot number and date read from the lots aboard.
+ *
+ * Its own pair describes units with no lot recorded, and is cleared once lots
+ * are. A reader of the pair alone would then show no date, and pass an expired
+ * unit, on exactly the lines whose stock is tracked best.
+ */
+export function withLotAboard(item: CheckTemplateItem): CheckTemplateItem {
+  const lots = item.lotsAboard ?? [];
+  const first = lots[0];
+  if (!first) return item;
+  const soonest = lots.reduce(
+    (found, lot) =>
+      lot.expirationDate && (!found.expirationDate || lot.expirationDate < found.expirationDate) ? lot : found,
+    first
+  );
+  const { lotNumber: _lotNumber, expirationDate: _expirationDate, ...line } = item;
+  return {
+    ...line,
+    ...(soonest.lotNumber ? { lotNumber: soonest.lotNumber } : {}),
+    ...(soonest.expirationDate ? { hasExpiration: true, expirationDate: soonest.expirationDate } : {}),
+  };
+}
+
+/**
  * Whether a crew may date the replacement unit they put in on this line.
  *
  * Only a Date line the inventory does not track. A linked line, or one with
@@ -179,15 +203,22 @@ export function targetQuantity(item: Pick<CheckTemplateItem, 'requiredQuantity' 
  * is blank — a count low enough to alert leadership is never a pass. Par is
  * deliberately absent: short of par is a restock line, not a failure.
  *
- * Mirrors `EquipmentCheckService._pass_floor`; keep the two in step, or the
- * form will offer a pass the server refuses.
+ * A required count with neither still fails at zero, because a required item
+ * that is missing is a failure (EC2-23); a line set up to hold none does not.
+ *
+ * Mirrors `EquipmentCheckService._template_floor`; keep the two in step, or
+ * the form will offer a pass the server refuses.
  */
 export function passFloor(
-  requiredQuantity: number | null | undefined,
-  criticalMinimumQuantity: number | null | undefined
+  item: Pick<
+    CheckTemplateItem,
+    'checkType' | 'isRequired' | 'requiredQuantity' | 'criticalMinimumQuantity' | 'expectedQuantity'
+  >
 ): number | null {
-  const floors = [requiredQuantity, criticalMinimumQuantity].filter((v): v is number => v != null);
-  return floors.length > 0 ? Math.max(...floors) : null;
+  const floors = [item.requiredQuantity, item.criticalMinimumQuantity].filter((v): v is number => v != null);
+  if (floors.length > 0) return Math.max(...floors);
+  const isCount = normalizeCheckType(item.checkType) === CheckType.COUNT;
+  return isCount && item.isRequired && item.expectedQuantity !== 0 ? 1 : null;
 }
 
 /**
@@ -383,6 +414,11 @@ export interface CheckTemplateItem {
    * them — one date cannot describe what is in the bag.
    */
   lotsAboard?: DeployedLot[];
+  /**
+   * On a checklist trucks share: some truck has its own date recorded on this
+   * line, so the checklist needs none of its own to be published.
+   */
+  datedPerTruck?: boolean;
   hasExpiration: boolean;
   expirationDate?: string;
   expirationWarningDays: number;
@@ -599,6 +635,11 @@ export interface CheckTemplateCompartment {
   updatedAt?: string;
 }
 
+/** A cloned location, with the copies made of the locations inside it. */
+export interface ClonedCompartment extends CheckTemplateCompartment {
+  nested?: CheckTemplateCompartment[];
+}
+
 export interface CheckTemplateCompartmentCreate {
   name: string;
   description?: string | undefined;
@@ -671,6 +712,11 @@ export interface EquipmentCheckTemplateUpdate {
   assigned_positions?: string[] | undefined;
   is_active?: boolean | undefined;
   sort_order?: number | undefined;
+  /**
+   * With `is_active: false`: this save starts an edit, so the supply views
+   * keep the version last published. Without it, the checklist is out of use.
+   */
+  draft_edit?: boolean | undefined;
 }
 
 // ============================================================================
@@ -758,6 +804,8 @@ export interface CheckSealSubmit {
 
 export interface ShiftEquipmentCheckCreate {
   template_id: string;
+  /** The checklist version the crew answered, so an edit made meanwhile does not refuse the check. */
+  content_revision?: number | undefined;
   check_timing: string;
   client_submission_id?: string | undefined;
   items: CheckItemResultSubmit[];
@@ -768,6 +816,8 @@ export interface ShiftEquipmentCheckCreate {
 
 export interface StandaloneEquipmentCheckCreate {
   template_id: string;
+  /** See ShiftEquipmentCheckCreate. */
+  content_revision?: number | undefined;
   apparatus_id?: string | undefined;
   check_timing: string;
   items: CheckItemResultSubmit[];
@@ -816,6 +866,8 @@ export interface ShiftEquipmentCheckRecord {
   organizationId: string;
   shiftId?: string;
   templateId?: string;
+  /** The checklist version this check was filed against. */
+  templateRevision?: number | null;
   apparatusId?: string;
   checkedBy?: string;
   checkedByName?: string;
@@ -872,7 +924,8 @@ export function isChecklistSubmitted(status: string): boolean {
 
 export interface CheckItemHistory {
   checkId: string;
-  shiftId: string;
+  /** Null for a check done outside a shift. */
+  shiftId?: string | null;
   shiftDate?: string;
   status: string;
   /** The line's type when it was answered. Absent on a server before 2026-10-18. */
@@ -945,7 +998,8 @@ export interface MemberComplianceReportRecord {
 
 export interface ComplianceReport {
   totalChecks: number;
-  passRate: number;
+  /** Over finished checks; null when the range holds none. */
+  passRate: number | null;
   overdueCount: number;
   avgItemsPerCheck: number;
   apparatus: ApparatusComplianceRecord[];
@@ -1327,6 +1381,8 @@ export interface CheckLogEntry {
   templateId: string;
   templateName: string;
   checkTiming: string;
+  /** Which revision of the checklist this check was judged against. */
+  templateRevision?: number | null;
   status: CheckOutcome;
   checkedAt?: string;
   checkedBy?: string;

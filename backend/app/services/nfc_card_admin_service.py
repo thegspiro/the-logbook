@@ -33,6 +33,7 @@ from app.models.user import ACTIVE_ACCOUNT_STATUSES, Organization, User
 from app.services.nfc_card_status_sync import BLOCKED_MEMBER_STATUSES
 from app.services.nfc_tag_service import NfcTagService
 from app.utils.member_names import format_display_name
+from app.utils.org_locks import lock_organization_row
 from app.utils.sql_results import rows_affected
 
 SETTINGS_KEY = "nfc_id_cards"
@@ -523,15 +524,21 @@ class NfcCardAdminService:
     ) -> Tuple[List[Dict[str, Any]], List[Dict[str, str]]]:
         """Apply one status to many cards, card by card.
 
-        A card the rules refuse (a lost card being reactivated, an id that is
-        not this organization's) is reported and skipped; the rest still
-        change. ``update_tag`` raises before it modifies anything, so a refused
+        A card the rules refuse (a lost card being reactivated, one already in
+        that status, an id that is not this organization's) is reported and
+        skipped; the rest still change. ``update_tag`` raises before it modifies anything, so a refused
         card leaves nothing half-written in the shared transaction.
         """
         updated: List[Dict[str, Any]] = []
         failed: List[Dict[str, str]] = []
         updates: Dict[str, Any] = {"status": status, "revoked_reason": revoked_reason}
         for tag_id in dict.fromkeys(str(t) for t in tag_ids):
+            current = await self._cards.get_tag(tag_id, str(organization_id))
+            if current is not None and current.status == status:
+                failed.append(
+                    {"id": tag_id, "detail": f"This card is already {status.value}"}
+                )
+                continue
             try:
                 card = await self._cards.update_tag(
                     tag_id, str(organization_id), dict(updates)
@@ -553,7 +560,9 @@ class NfcCardAdminService:
     async def update_settings(
         self, organization_id: str, *, tap_retention_months: int
     ) -> Dict[str, Any]:
-        org = await self._org(organization_id)
+        org = await lock_organization_row(self.db, organization_id)
+        if org is None:
+            raise ValueError("Organization not found")
         # Deep copy, then reassign and flag: the section is a nested dict, and
         # a shallow copy would share it with SQLAlchemy's committed state and
         # turn the write into a silent no-op (Pitfall #12).

@@ -48,6 +48,7 @@ from app.schemas.minute import (
     MotionResponse,
     MotionUpdate,
     PublishingStatusResponse,
+    QuorumOverride,
     SectionEntry,
     SignatureSlotResponse,
     TemplateCreate,
@@ -447,7 +448,7 @@ async def delete_minutes(
     current_user: User = Depends(require_permission("minutes.manage")),
 ):
     """
-    Delete meeting minutes (only drafts)
+    Delete meeting minutes (only drafts that were never approved or published)
 
     **Authentication required**
     **Requires permission: minutes.manage**
@@ -1206,6 +1207,10 @@ def _build_response(minutes) -> MinutesResponse:
         attendance_listing=minutes.attendance_listing,
         quorum_met=minutes.quorum_met,
         quorum_count=minutes.quorum_count,
+        quorum_required=minutes.quorum_required,
+        quorum_override_reason=minutes.quorum_override_reason,
+        quorum_override_by_name=minutes.quorum_override_by_name,
+        quorum_override_at=minutes.quorum_override_at,
         event_id=minutes.event_id,
         meeting_id=minutes.meeting_id,
         template_id=minutes.template_id,
@@ -1413,6 +1418,76 @@ async def get_quorum_status(
         minutes_id, current_user.organization_id
     )
     return result
+
+
+@router.put("/{minutes_id}/quorum-override", response_model=MinutesResponse)
+async def override_quorum_result(
+    minutes_id: str,
+    data: QuorumOverride,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("minutes.manage")),
+):
+    """
+    Record whether quorum was met by hand, with the reason.
+
+    The result, who set it and why stay with the minutes and are kept when
+    they are approved. Refused on approved minutes.
+
+    Requires `minutes.manage` permission.
+    """
+    async with handle_service_errors("Failed to set the quorum result"):
+        minutes = await MinuteService(db).override_quorum(
+            minutes_id,
+            current_user.organization_id,
+            current_user,
+            quorum_met=data.quorum_met,
+            reason=data.reason,
+        )
+    minutes = ensure_found(minutes, "Meeting minutes")
+    await log_audit_event(
+        db=db,
+        event_type="minutes_quorum_overridden",
+        event_category="meetings",
+        severity="warning",
+        event_data={
+            "minutes_id": minutes_id,
+            "quorum_met": data.quorum_met,
+            "reason": data.reason,
+        },
+        user_id=str(current_user.id),
+    )
+    return await _respond(db, current_user, minutes)
+
+
+@router.delete("/{minutes_id}/quorum-override", response_model=MinutesResponse)
+async def clear_quorum_override(
+    minutes_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("minutes.manage")),
+):
+    """
+    Clear a quorum result set by hand and return to the calculated one.
+
+    Requires `minutes.manage` permission.
+    """
+    async with handle_service_errors("Failed to clear the quorum result"):
+        minutes = await MinuteService(db).override_quorum(
+            minutes_id,
+            current_user.organization_id,
+            current_user,
+            quorum_met=None,
+            reason=None,
+        )
+    minutes = ensure_found(minutes, "Meeting minutes")
+    await log_audit_event(
+        db=db,
+        event_type="minutes_quorum_override_cleared",
+        event_category="meetings",
+        severity="info",
+        event_data={"minutes_id": minutes_id},
+        user_id=str(current_user.id),
+    )
+    return await _respond(db, current_user, minutes)
 
 
 @router.patch("/{minutes_id}/quorum-config")

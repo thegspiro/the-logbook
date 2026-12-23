@@ -19,6 +19,7 @@ from fastapi import HTTPException
 
 from app.api.v1.endpoints import users as users_endpoint
 from app.models.user import UserStatus
+from app.services.contact_copy_erasure import ContactCopyErasure
 from app.services.instructor_erasure import InstructorErasure
 from app.services.member_documents import MemberDocumentErasure
 from app.services.member_files import FileRemoval, MemberFiles
@@ -42,6 +43,16 @@ def _db(*results):
     db.commit = AsyncMock()
     db.rollback = AsyncMock()
     return db
+
+
+@pytest.fixture(autouse=True)
+def _no_ip_exceptions(monkeypatch):
+    """tests/test_ip_exceptions_follow_the_member.py covers closing them."""
+    monkeypatch.setattr(
+        users_endpoint.ip_security_service,
+        "close_exceptions_for_departed_member",
+        AsyncMock(return_value=0),
+    )
 
 
 def _member(**kw):
@@ -130,6 +141,12 @@ class TestDeleteUserHard:
             users_endpoint,
             "erase_member_from_notifications",
             AsyncMock(return_value=NotificationErasure()),
+        )
+        # And the store orders and sent emails in test_contact_copy_erasure.py.
+        monkeypatch.setattr(
+            users_endpoint,
+            "erase_member_contact_copies",
+            AsyncMock(return_value=ContactCopyErasure()),
         )
         monkeypatch.setattr(
             users_endpoint,
@@ -554,8 +571,10 @@ class TestAssignUserRoles:
             current_user=_member(id="coordinator-1"),
         )
 
-        checked = ceiling.await_args.args[1]
-        assert checked == [driver]
+        granted, removed = ceiling.await_args_list
+        assert granted.args[1] == [driver]
+        # The second call holds what is taken away, which here is nothing.
+        assert removed.args[1] == []
 
     async def test_the_audit_row_names_what_was_added_and_removed(self, monkeypatch):
         """W11-13: the row stored only the resulting ids, so the member's

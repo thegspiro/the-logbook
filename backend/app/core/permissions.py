@@ -16,7 +16,7 @@ Terminology
 
 from collections.abc import Callable, Iterable, Sequence
 from enum import Enum
-from typing import NamedTuple, TypeVar
+from typing import Any, NamedTuple, TypeVar
 
 
 class PermissionCategory(str, Enum):
@@ -305,6 +305,14 @@ MEDICAL_SCREENING_MANAGE = Permission(
 MEDICAL_SCREENING_VIEW_DETAILS = Permission(
     "medical_screening.view_details",
     "View the clinical detail of medical screenings (provider, results, notes)",
+    PermissionCategory.COMPLIANCE,
+)
+# Owner decision 2026-12-22: the Chief may let a new member's first annual fall
+# more than 13 months after their entry screening. It opens that list only,
+# names and dates, and no screening record or result.
+MEDICAL_SCREENING_APPROVE_GAP = Permission(
+    "medical_screening.approve_gap",
+    "Allow more than 13 months between an entry screening and the first annual",
     PermissionCategory.COMPLIANCE,
 )
 
@@ -968,6 +976,7 @@ ALL_PERMISSIONS: list[Permission] = [
     MEDICAL_SCREENING_VIEW,
     MEDICAL_SCREENING_VIEW_DETAILS,
     MEDICAL_SCREENING_MANAGE,
+    MEDICAL_SCREENING_APPROVE_GAP,
     SCHEDULING_VIEW,
     SCHEDULING_MANAGE,
     SCHEDULING_ASSIGN,
@@ -1714,6 +1723,10 @@ OPERATIONAL_RANKS: dict[str, dict] = {
             TRAINING_CONFIGURE.name,
             TRAINING_VIEW_ANALYTICS.name,
             COMPLIANCE_MANAGE.name,
+            # The Chief alone, and nothing else in Medical Screening: which
+            # members' screening records the Chief may read stays the
+            # department's choice.
+            MEDICAL_SCREENING_APPROVE_GAP.name,
             SCHEDULING_MANAGE.name,
             SCHEDULING_ASSIGN.name,
             SCHEDULING_SWAP.name,
@@ -2099,6 +2112,26 @@ def get_rank_default_permissions(rank: str) -> list[str]:
         permissions: list[str] = rank_def["default_permissions"]
         return permissions
     return []
+
+
+def member_rank_permissions(user: Any) -> list[str]:
+    """What *user*'s operational rank grants them.
+
+    The rank's stored mirror position is the authority, so an edit on Role
+    Management reaches every member holding the rank — including an edit that
+    empties it. ``User.stored_rank_permissions`` loads that list with the
+    member; it is ``None`` when the organization has no mirror for the rank,
+    and only then do the registry's defaults apply.
+    """
+    if not user.rank:
+        return []
+    stored = getattr(user, "stored_rank_permissions", None)
+    # A department can name its own rank after an office ("Safety Officer").
+    # That office's position is not the rank's mirror.
+    mirrored = str(user.rank).lower() in RANK_MIRRORING_POSITION_SLUGS
+    if mirrored and isinstance(stored, list):
+        return stored
+    return get_rank_default_permissions(str(user.rank))
 
 
 # ============================================
@@ -3213,6 +3246,26 @@ DEFAULT_POSITIONS["youth_firesetter_interventionist"] = {
     "kind": POSITION_KIND_OFFICE,
     "permissions": list(DEFAULT_POSITIONS["member"]["permissions"])
     + [YOUTH_FIRESETTER_MANAGE.name],
+}
+
+# Whoever runs the department's physicals (owner request, 2026-12-21): the
+# baseline, as its own copy (pitfall #23), plus medical screening. These are
+# health records, so no other seeded position holds them; a department widens
+# that itself. tests/test_physicals_coordinator_position.py holds the set, and
+# migration 5d1a7c93e0b4 gives existing departments the position.
+DEFAULT_POSITIONS["physicals_coordinator"] = {
+    "name": "Physicals Coordinator",
+    "slug": "physicals_coordinator",
+    "description": "Books physicals, records results and tracks medical clearance",
+    "is_system": True,
+    "priority": 55,
+    "kind": POSITION_KIND_OFFICE,
+    "permissions": list(DEFAULT_POSITIONS["member"]["permissions"])
+    + [
+        MEDICAL_SCREENING_VIEW.name,
+        MEDICAL_SCREENING_VIEW_DETAILS.name,
+        MEDICAL_SCREENING_MANAGE.name,
+    ],
 }
 
 

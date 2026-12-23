@@ -29,7 +29,10 @@ from sqlalchemy import String, cast, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.api.attendance_lock import attendance_lock_http_error
+from app.api.attendance_lock import (
+    attendance_lock_http_error,
+    correction_confirm_http_error,
+)
 from app.api.dependencies import (
     get_current_user,
     require_permission,
@@ -140,7 +143,9 @@ from app.services.event_organizer_service import (
 )
 from app.services.event_request_service import get_pipeline_settings
 from app.services.event_service import (
+    ALREADY_ANSWERED,
     BULK_ADD_MAX_SIZE,
+    CHANGES_MEMBERS_ARE_TOLD_OF,
     DEFAULT_ALLOWED_RSVP_STATUSES,
     PHASE_GATE_PREFIX,
     EventNotFoundError,
@@ -148,7 +153,10 @@ from app.services.event_service import (
     FinalizeOutcome,
     SeriesPhaseGateWarning,
     attendance_lock_reason,
+    crew_seat_label,
+    describe_changes,
     members_to_tell_of_a_change,
+    promotable_party,
     resolve_attendee_visibility,
     rsvp_seats,
 )
@@ -204,6 +212,7 @@ from app.services.upload_scanning import reject_if_malicious
 from app.utils import download_names
 from app.utils.contact_visibility import load_contact_policy
 from app.utils.model_updates import apply_updates
+from app.utils.org_locks import lock_organization_row
 from app.utils.org_scoping import assert_current_members, assert_in_org
 from app.utils.org_timezone import resolve_scheduling_timezone
 from app.utils.outreach_reminders import DEFAULTS as OUTREACH_REMINDER_DEFAULTS
@@ -222,8 +231,10 @@ def _event_error(
     with the request, the event is closed. The sentinel prefix is stripped so
     the client shows the sentence and not the marker.
     """
-    return attendance_lock_http_error(error) or HTTPException(
-        status_code=default_status, detail=error
+    return (
+        attendance_lock_http_error(error)
+        or correction_confirm_http_error(error)
+        or HTTPException(status_code=default_status, detail=error)
     )
 
 
@@ -521,6 +532,28 @@ async def _audit_training_details_created(
     )
 
 
+def _may_edit_event(event: Event, user: User) -> bool:
+    return user_has_permission(
+        user, EVENT_MANAGER_PERMISSION
+    ) or training_manager_administers(event, user)
+
+
+def _attachments_for(event: Event, user: User) -> Optional[List[Dict[str, Any]]]:
+    """The event's attachments as ``user`` may see them.
+
+    ``file_path`` is where the file sits in storage. The forms that copy an
+    event send it back, so whoever may edit the event keeps it; a member
+    downloads by attachment id and has no use for it (owner decision
+    2026-12-16, EV2-44).
+    """
+    if event.attachments is None or _may_edit_event(event, user):
+        return event.attachments
+    return [
+        {key: value for key, value in attachment.items() if key != "file_path"}
+        for attachment in event.attachments
+    ]
+
+
 def _build_event_response(event: Event, **extra_fields) -> EventResponse:
     """Build an EventResponse from an Event model, including location and allowed_rsvp_statuses."""
     location_name = None
@@ -753,6 +786,7 @@ def _build_rsvp_response(rsvp, user=None, event=None) -> RSVPResponse:
         checked_in=rsvp.checked_in,
         checked_in_at=rsvp.checked_in_at,
         checked_out_at=rsvp.checked_out_at,
+        present_without_seat=bool(getattr(rsvp, "present_without_seat", False)),
         attendance_duration_minutes=rsvp.attendance_duration_minutes,
         early_check_in_minutes=rsvp.early_check_in_minutes,
         credited_check_in_at=(
@@ -890,6 +924,7 @@ async def list_events(
     include_drafts: bool = False,
     mandatory_only: bool = False,
     recurrence_series_id: UUID | None = None,
+    newest_first: bool = False,
     skip: int = Query(0, ge=0),
     limit: int = Query(100, ge=1, le=500),
     db: AsyncSession = Depends(get_db),
@@ -910,6 +945,9 @@ async def list_events(
 
     Use `recurrence_series_id` (a series' first event) to list that series
     alone: the first event and every occurrence created from it.
+
+    Events come soonest first. `newest_first` reverses that, for paging back
+    through past events from the most recent.
 
     **Authentication required**
     """
@@ -939,6 +977,7 @@ async def list_events(
         include_draft_types=draft_types if include_drafts else None,
         mandatory_only=mandatory_only,
         recurrence_series_id=recurrence_series_id,
+        newest_first=newest_first,
         skip=skip,
         limit=limit,
     )
@@ -1558,10 +1597,7 @@ async def update_event_settings(
     **Authentication required**
     **Requires permission: events.manage**
     """
-    result = await db.execute(
-        select(Organization).where(Organization.id == current_user.organization_id)
-    )
-    org = result.scalar_one_or_none()
+    org = await lock_organization_row(db, current_user.organization_id)
     if not org:
         raise HTTPException(status_code=404, detail="Organization not found")
 
@@ -1918,9 +1954,10 @@ async def get_event(
     # whenever two RSVPs land in the same second — MySQL's DATETIME column is
     # only second-precision, so that tie is routine, not an edge case.
     #
-    # Filtered to the parties promotion can actually reach, using the same
-    # rule promote_from_waitlist applies: a party needing more seats than the
-    # event holds is passed over there, so counting it here would put a
+    # Filtered to the parties promotion can actually reach, by the rule
+    # promote_from_waitlist applies: a party needing more seats than the event
+    # holds, or bringing guests to an event that no longer takes them, is
+    # passed over there, so counting it here would put a
     # position on somebody who will never be promoted and shift everybody
     # behind them by one. The two have to agree or the number is a guess.
     # (New RSVPs of that size are refused outright; these rows exist only where
@@ -1929,12 +1966,7 @@ async def get_event(
         (r for r in (event.rsvps or []) if r.status == RSVPStatus.WAITLISTED),
         key=lambda r: (r.responded_at, r.id),
     )
-    if event.max_attendees:
-        waitlisted = [
-            r for r in all_waitlisted if 1 + (r.guest_count or 0) <= event.max_attendees
-        ]
-    else:
-        waitlisted = all_waitlisted
+    waitlisted = [r for r in all_waitlisted if promotable_party(event, r)]
     waitlist_count = len(waitlisted)
     # Seats, not members: the cap counts 1 + guest_count per going RSVP, so the
     # capacity bar has to as well or it reports room the RSVP path will refuse.
@@ -1958,9 +1990,19 @@ async def get_event(
     # that cannot happen". Without it a member whose party outgrew the event
     # would be told they will be moved up automatically, which is not true for
     # them — they need to hear that their party is too large, not a reassurance.
-    user_waitlist_exceeds_capacity = any(
-        str(r.user_id) == str(current_user.id) for r in all_waitlisted
-    ) and not any(str(r.user_id) == str(current_user.id) for r in waitlisted)
+    # A party held back only by its guests has something to do about it, so it
+    # is told that instead.
+    own_waiting = next(
+        (r for r in all_waitlisted if str(r.user_id) == str(current_user.id)), None
+    )
+    user_waitlist_exceeds_capacity = bool(
+        own_waiting
+        and event.max_attendees
+        and 1 + (own_waiting.guest_count or 0) > event.max_attendees
+    )
+    user_waitlist_held_for_guests = bool(
+        own_waiting and own_waiting.guest_count and not event.allow_guests
+    )
 
     # Both names are resolved only on the detail view, which is the one screen
     # that shows who closed the event and who organized it. Rows backfilled from
@@ -1997,7 +2039,7 @@ async def get_event(
         )
     )
 
-    return _build_event_response(
+    response = _build_event_response(
         event,
         counts_toward_attendance=counts_toward_attendance,
         rsvp_count=rsvp_count,
@@ -2014,10 +2056,7 @@ async def get_event(
         ).may_review(event, current_user),
         attendance_access=access,
         can_correct_attendance_times=may_correct_attendance_times(event, access),
-        can_edit_event=(
-            user_has_permission(current_user, EVENT_MANAGER_PERMISSION)
-            or training_manager_administers(event, current_user)
-        ),
+        can_edit_event=_may_edit_event(event, current_user),
         can_reopen_attendance=(
             user_has_permission(current_user, "events.reopen_attendance")
             or training_manager_administers(event, current_user)
@@ -2058,9 +2097,13 @@ async def get_event(
             if user_rsvp
             else None
         ),
+        user_crew_seat=await crew_seat_label(
+            db, event.id, current_user.id, current_user.organization_id
+        ),
         waitlist_count=waitlist_count,
         user_waitlist_position=user_waitlist_position,
         user_waitlist_exceeds_capacity=user_waitlist_exceeds_capacity,
+        user_waitlist_held_for_guests=user_waitlist_held_for_guests,
         occupied_seats=occupied_seats,
         user_rsvp=(
             UserRSVPSummary(
@@ -2076,36 +2119,8 @@ async def get_event(
             else None
         ),
     )
-
-
-# The fields whose change members who answered are told of, each with the
-# word the notice uses, in the order an event is read. A location is either
-# typed or picked from the department's locations; the edit form's picker
-# writes location_id, so a move to another station is a change of location
-# exactly as a retyped address is.
-CHANGES_MEMBERS_ARE_TOLD_OF = {
-    "title": "title",
-    "start_datetime": "start time",
-    "end_datetime": "end time",
-    "location": "location",
-    "location_id": "location",
-}
-
-
-def _describe_changes(old_values: dict, event: Event) -> str:
-    """Which of the fields an edit sent now differ, as the notice names them.
-
-    The edit form sends every field on every save, so a field's presence in
-    the request says nothing; its value is compared.
-    """
-    changed: list[str] = []
-    for field, word in CHANGES_MEMBERS_ARE_TOLD_OF.items():
-        if field not in old_values:
-            continue
-        if str(old_values[field]) != str(getattr(event, field, None)):
-            if word not in changed:
-                changed.append(word)
-    return ", ".join(changed)
+    response.attachments = _attachments_for(event, current_user)
+    return response
 
 
 @router.patch("/{event_id}", response_model=EventResponse)
@@ -2208,7 +2223,7 @@ async def update_event(
         # an event that is a draft after the save: members cannot open one,
         # and /notify and Send reminders refuse it for the same reason.
         if changed_significant and notify_ids and not event.is_draft:
-            changes_desc = _describe_changes(old_values, event)
+            changes_desc = describe_changes(old_values, event)
             if changes_desc:
                 try:
                     # Inside the guard: the edit is already saved, and the
@@ -2327,6 +2342,12 @@ async def update_future_events(
             service.last_training_plans,
             scope="this_and_future",
         )
+        # Non-fatal: the edit is saved, and a notice that cannot be built must
+        # not report it as failed.
+        try:
+            await service.tell_of_series_change(current_user.organization_id)
+        except Exception as notify_err:
+            logger.error("Failed to tell members of a series edit: {}", notify_err)
 
         return {
             "message": f"Successfully updated {updated_count} event(s)",
@@ -3323,8 +3344,9 @@ async def bulk_add_attendees(
     """
     Bulk-add multiple attendees to an event (manager action)
 
-    Adds RSVPs for each user_id with the given status.
-    Skips users who already have an RSVP. Returns the count of created RSVPs.
+    Adds RSVPs for each user_id with the given status. A member who already
+    has an RSVP, whatever the answer, is left as they are and counted in
+    `skipped_count`.
 
     **Authentication required**
     **Allowed: events.manage; training.manage on a Training event; or the
@@ -3343,10 +3365,8 @@ async def bulk_add_attendees(
 
     service = EventService(db)
     created_count = 0
+    skipped_count = 0
     errors = []
-    # Every answer is set before the waitlist moves: promoting between rows
-    # confirmed, and notified, a member this same request went on to change.
-    changed: list[Any] = []
 
     # Pre-fetch all users in a single query to avoid N+1
     user_results = await db.execute(
@@ -3374,7 +3394,7 @@ async def bulk_add_attendees(
             )
             continue
 
-        rsvp, error = await service.manager_add_attendee(
+        _rsvp, error = await service.manager_add_attendee(
             event_id=event_id,
             user_id=user_id,
             organization_id=current_user.organization_id,
@@ -3382,9 +3402,11 @@ async def bulk_add_attendees(
             status=data.status,
             checked_in=False,
             notes=None,
-            fill_freed_seats=False,
+            skip_existing=True,
         )
-        if error:
+        if error == ALREADY_ANSWERED:
+            skipped_count += 1
+        elif error:
             # A finalize can land between the up-front lock check and this
             # row; the row reports the sentence, never the internal marker.
             errors.append(
@@ -3395,12 +3417,6 @@ async def bulk_add_attendees(
             )
         else:
             created_count += 1
-            changed.append(rsvp)
-
-    if any(getattr(rsvp, "freed_seats", False) for rsvp in changed):
-        await service.fill_freed_seats(
-            event_id, current_user.organization_id, moved=changed
-        )
 
     await log_audit_event(
         db=db,
@@ -3411,6 +3427,7 @@ async def bulk_add_attendees(
             "event_id": str(event_id),
             "user_count": len(data.user_ids),
             "created_count": created_count,
+            "skipped_count": skipped_count,
             "acting_as": access,
         },
         user_id=str(current_user.id),
@@ -3419,6 +3436,7 @@ async def bulk_add_attendees(
 
     return BulkAddAttendeesResponse(
         created_count=created_count,
+        skipped_count=skipped_count,
         errors=errors,
     )
 
@@ -3435,7 +3453,8 @@ async def override_rsvp_attendance(
     Override attendance details for an RSVP (manager action)
 
     Allows managers to correct check-in/check-out times and credit hours
-    for attendees who had issues with the automated system.
+    for attendees who had issues with the automated system. With
+    ``add_member``, a member who never answered is added in the same write.
 
     **Authentication required**
     **Allowed: events.manage; training.manage on a Training event; or the
@@ -3472,6 +3491,7 @@ async def override_rsvp_attendance(
             "override_fields": list(
                 override_data.model_dump(exclude_unset=True).keys()
             ),
+            "added_member": getattr(rsvp, "was_added", False),
             "acting_as": access,
         },
         user_id=str(current_user.id),
@@ -3533,12 +3553,26 @@ async def promote_from_waitlist(
     """
     Promote the next waitlisted user to 'going' status (manager action)
 
-    Finds the earliest waitlisted RSVP (by responded_at) and promotes it.
+    Finds the earliest waitlisted RSVP (by responded_at) that can be seated and
+    promotes it. Refused on a draft: the member would be told about an event
+    they cannot open. A party with guests is passed over while the event does
+    not allow guests.
 
     **Authentication required**
     **Requires permission: events.manage**
     """
     service = EventService(db)
+    is_draft = await db.scalar(
+        select(Event.is_draft).where(
+            Event.id == str(event_id),
+            Event.organization_id == str(current_user.organization_id),
+        )
+    )
+    if is_draft:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Publish the event before promoting anyone from its waitlist.",
+        )
     rsvp = await service.promote_from_waitlist(
         event_id=event_id,
         organization_id=current_user.organization_id,
@@ -3868,14 +3902,22 @@ async def get_event_volunteer_seats(
         org,
         str(current_user.id),
     )
-    from app.services.scheduling_service import SchedulingService
+    from app.services.scheduling_service import SchedulingService, SignupActor
 
     service = SchedulingService(db)
     shift = await service.get_shift_by_id(
         state["shift_id"], current_user.organization_id
     )
     waitable = await waitable_roles(service, shift, state, waitlist)
-    return seat_board(state, str(current_user.id), waitlist, waitable)
+    board = seat_board(state, str(current_user.id), waitlist, waitable)
+    board["signup_closed_reason"] = (
+        await service.signup_closed_reason(
+            shift, str(current_user.organization_id), SignupActor.MEMBER
+        )
+        if shift is not None
+        else None
+    )
+    return board
 
 
 @router.post(
@@ -3896,7 +3938,9 @@ async def open_event_staffing_sheet(
     an outreach event with no request behind it. Members claim a role from
     Scheduling → Open Shifts. Refused for an event that came from a request
     (its sheet is opened from the request), a cancelled event, an event that is
-    not an outreach event, and an event that already has one.
+    not an outreach event, and an event that already has one. On a draft the
+    roles are saved as `planned_roles` and the sheet opens when the event is
+    published, so members see nothing before then.
 
     **Authentication required**
     **Requires permission: events.manage**
@@ -4085,7 +4129,11 @@ async def reopen_attendance(
         username=current_user.username,
     )
 
-    return _build_event_response(event)
+    # Reopening has its own permission, so the caller may not be able to edit
+    # the event, and only an editor is given where its files are stored.
+    response = _build_event_response(event)
+    response.attachments = _attachments_for(event, current_user)
+    return response
 
 
 @router.post("/{event_id}/end-event", response_model=EndEventResponse)
@@ -4856,10 +4904,12 @@ async def list_event_attachments(
     """
     List all attachments for an event
 
+    ``file_path`` is included only for whoever may edit the event.
+
     **Requires permission: events.view or events.manage**
     """
     event = await _load_event_for_attachment_read(db, event_id, current_user)
-    return event.attachments or []
+    return _attachments_for(event, current_user) or []
 
 
 @router.get("/{event_id}/attachments/{attachment_id}/download")
@@ -5436,7 +5486,7 @@ async def send_event_reminders(
     Send reminders for an event.
 
     - **non_respondents**: only members who have not RSVP'd
-    - **all**: every active member in the organization
+    - **all**: every active member who has not answered Not Going
     """
     if body.reminder_type not in ("non_respondents", "all"):
         raise HTTPException(

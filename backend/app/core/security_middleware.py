@@ -7,11 +7,13 @@ input sanitization, and other security features.
 
 import hashlib
 import html
+import math
 import re
 import secrets
 import time
 from collections import OrderedDict
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 
 from fastapi import Depends, HTTPException, Request, status
 from loguru import logger
@@ -70,6 +72,13 @@ class RateLimiter:
     # still rejected on the count-based check regardless.
     _MAX_LOCKOUTS = 10_000
 
+    # Lockouts one group (an address, for the per-account sign-in key) may
+    # hold at once (CI2-6, owner decision 2026-12-15). Without it one address
+    # could hold about 150 by typing a new username each time, and some 67
+    # addresses filled _MAX_LOCKOUTS, which then refused every new sign-in.
+    # Ten covers the members mistyping at one station.
+    _MAX_LOCKOUTS_PER_GROUP = 10
+
     # Minimum interval between full periodic sweeps (seconds).
     _EVICTION_INTERVAL = 60
 
@@ -97,6 +106,11 @@ class RateLimiter:
 
     def __init__(self):
         self._keys: dict[str, _KeyState] = {}
+        # Lockouts held per caller-named group (one address), each with its
+        # expiry. Only a persisted lockout is entered here, so this never
+        # holds more than the lockout table does, plus what has expired since
+        # the last sweep.
+        self._group_lockouts: dict[str, dict[str, float]] = {}
         self._last_eviction: float = 0.0
         # Cached count of records whose lockout_until is set and unexpired.
         # Incremented immediately on every successful insertion (so a burst
@@ -244,6 +258,9 @@ class RateLimiter:
             for scope, _ in soonest:
                 del self._saturation_reject_until[scope]
 
+        for group in list(self._group_lockouts):
+            self._live_group_lockouts(group, now)
+
         # Full, exact recompute of the active-lockout count. This is the
         # other half (besides _refresh_active_lockout_count) of keeping
         # the throttled per-call verify from drifting stale indefinitely
@@ -254,6 +271,19 @@ class RateLimiter:
             if st.lockout_until is not None and st.lockout_until > now
         )
         self._last_lockout_verify = now
+
+    def _live_group_lockouts(self, group: str, now: float) -> int:
+        """Drop ``group``'s expired lockouts and count the rest."""
+        held = {
+            key: until
+            for key, until in self._group_lockouts.get(group, {}).items()
+            if until > now
+        }
+        if held:
+            self._group_lockouts[group] = held
+        else:
+            self._group_lockouts.pop(group, None)
+        return len(held)
 
     def _refresh_active_lockout_count(self, now: float) -> bool:
         """Recompute self._active_lockout_count exactly, throttled
@@ -292,6 +322,7 @@ class RateLimiter:
         max_requests: int = 5,
         window_seconds: int = 60,
         lockout_seconds: int = 1800,  # 30 minutes
+        lockout_group: str | None = None,
     ) -> tuple[bool, str | None]:
         """
         Check if a request should be rate limited
@@ -301,6 +332,11 @@ class RateLimiter:
             max_requests: Maximum requests allowed in window
             window_seconds: Time window in seconds
             lockout_seconds: Lockout duration after exceeding limits
+            lockout_group: What the key belongs to (one address, for a
+                per-account key). A group holds at most
+                _MAX_LOCKOUTS_PER_GROUP lockouts; past that its keys get the
+                plain sliding window, so one address cannot fill the shared
+                lockout table by naming many accounts.
 
         Returns:
             (is_limited, reason)
@@ -359,6 +395,21 @@ class RateLimiter:
         ]
 
         if len(filtered_requests) >= max_requests:
+            if (
+                lockout_group is not None
+                and lockout_seconds > 0
+                and self._live_group_lockouts(lockout_group, current_time)
+                >= self._MAX_LOCKOUTS_PER_GROUP
+            ):
+                # Refused by the window alone. Not a saturated table, so it
+                # raises no scope-wide signal and nobody else is affected.
+                self._keys[key] = _KeyState(
+                    request_times=filtered_requests,
+                    window_seconds=window_seconds,
+                    lockout_until=None,
+                )
+                return True, "Too many requests. Please try again later."
+
             # Too many requests. By this point `key` is guaranteed not to
             # already hold an unexpired lockout — the branch above already
             # returned early if it did — so this is always a *new* entry.
@@ -382,7 +433,8 @@ class RateLimiter:
             just_verified = self._last_lockout_verify == current_time
 
             if self._active_lockout_count < self._MAX_LOCKOUTS:
-                lockout_until: float | None = current_time + lockout_seconds
+                locked_until = current_time + lockout_seconds
+                lockout_until: float | None = locked_until
                 # A lockout_seconds=0 caller's own lockout_until equals
                 # current_time, which the read-side check (current_time <
                 # lockout_until) already treats as immediately expired —
@@ -396,6 +448,9 @@ class RateLimiter:
                 # fallback instead of its own per-key lockout.
                 if lockout_seconds > 0:
                     self._active_lockout_count += 1
+                    if lockout_group is not None:
+                        held = self._group_lockouts.setdefault(lockout_group, {})
+                        held[key] = locked_until
             else:
                 # Saturated: this violator's own lockout can't be
                 # persisted. Extend this scope's saturation-reject signal
@@ -459,6 +514,21 @@ class RateLimiter:
         )
 
         return False, None
+
+    def retry_after(self, key: str, window_seconds: int) -> int:
+        """Seconds until ``key`` may try again, for a request just refused.
+
+        Not every refusal is a lockout: past an address's share of them, or in
+        a full table, only the window applies. The sign-in page holds its form
+        for as long as the header says.
+        """
+        now = time.time()
+        state = self._keys.get(key)
+        until = max(
+            (state.lockout_until if state else None) or 0.0,
+            self._saturation_reject_until.get(self._scope_of(key), 0.0),
+        )
+        return math.ceil(until - now) if until > now else window_seconds
 
 
 # Global rate limiter instance
@@ -568,6 +638,31 @@ async def daily_cap_exceeded(scope: str, limit: int) -> bool:
         return bool(count > limit)
     except Exception as exc:
         logger.warning("Daily-cap check failed (allowing): {}", exc)
+        return False
+
+
+async def daily_cap_reached(scope: str, limit: int) -> bool:
+    """Whether *scope*'s next call to :func:`daily_cap_exceeded` would be refused.
+
+    Reads the day's count and spends nothing, for a caller that must answer as
+    the counted path would without using up the allowance. Fails open like the
+    counted check.
+    """
+    from datetime import datetime, timezone
+
+    from loguru import logger
+
+    from app.core.cache import cache_manager
+
+    if limit <= 0 or not (cache_manager.is_connected and cache_manager.redis_client):
+        return False
+
+    day = datetime.now(timezone.utc).strftime("%Y%m%d")
+    try:
+        count = await cache_manager.redis_client.get(f"daily_cap:{scope}:{day}")
+        return int(count or 0) >= limit
+    except Exception as exc:
+        logger.warning("Daily-cap read failed (allowing): {}", exc)
         return False
 
 
@@ -1038,6 +1133,7 @@ async def check_rate_limit(
         if not account:
             raise ValueError("across_addresses needs an account to count")
         identifier = f"*#{account}"
+        lockout_group = None
     else:
         # Use the proxy-aware client IP so that, behind a reverse proxy (nginx,
         # Docker, load balancer), each real client gets its own bucket. Keying on
@@ -1047,6 +1143,7 @@ async def check_rate_limit(
         # headers from configured TRUSTED_PROXY_IPS, so it is not spoofable.
         client_ip = get_client_ip(request)
         identifier = f"{client_ip}#{account}" if account else client_ip
+        lockout_group = f"{scope}:{client_ip}" if account else None
 
     # Try Redis-backed sliding-window rate limiting first
     try:
@@ -1087,16 +1184,18 @@ async def check_rate_limit(
         max_requests=max_requests,
         window_seconds=window_seconds,
         lockout_seconds=lockout_seconds,
+        lockout_group=lockout_group,
     )
 
     if is_limited:
+        retry_after = rate_limiter.retry_after(f"{scope}:{identifier}", window_seconds)
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             # With no lockout the limiter's own reason ("locked for 0
             # minutes") would be wrong.
             detail=(reason if lockout_seconds else None)
             or "Too many requests. Please try again later.",
-            headers={"Retry-After": str(lockout_seconds or window_seconds)},
+            headers={"Retry-After": str(retry_after)},
         )
 
 
@@ -1919,17 +2018,16 @@ class SecurityMonitoringMiddleware:
         # disabling both the session-hijack and data-exfiltration monitoring
         # below.
         user_id = None
+        sign_in = None
 
-        # session_id is only ever used as an in-memory dict key inside
-        # SecurityMonitoringService.detect_session_hijack (never a DB lookup)
-        # — it just needs to stay stable across requests in one login session
-        # and differ across logins/devices. X-Session-ID is never sent by
-        # regular authenticated clients (it's onboarding-only), so hijack
-        # detection still never ran for real users even after the timing fix
-        # above (Codex, PR #1917). Derive it from the same credential
-        # get_current_user authenticates with instead, using the same
-        # cookie-then-header resolution order — hashed so the raw token
-        # itself never lands in memory or logs.
+        # The fallback identity of this sign-in, used only when the route
+        # authenticated without get_current_user recording its session row
+        # (read below, after self.app()). It changes at every token renewal.
+        # Derived from the same credential get_current_user authenticates
+        # with, in the same cookie-then-header order, and hashed so the raw
+        # token never lands in memory or logs. X-Session-ID is not usable:
+        # only onboarding sends it (Codex, PR #1917).
+        started_at = datetime.now(timezone.utc)
         raw_token = request.cookies.get("access_token")
         if not raw_token:
             auth_header = request.headers.get("authorization", "")
@@ -1966,12 +2064,15 @@ class SecurityMonitoringMiddleware:
                 request.state, "authenticated_user"
             ):
                 user_id = str(request.state.authenticated_user.id)
+                sign_in = getattr(request.state, "sign_in", None)
         except Exception:
             pass
 
         # Check for session hijacking on authenticated requests. Detection
         # only — never gates the response, so running it after rather than
         # before is a pure availability fix, not a behavior change.
+        if sign_in is not None:
+            session_id = sign_in.id
         if user_id and session_id and client_ip:
             try:
                 from app.core.database import async_session_factory
@@ -1984,6 +2085,9 @@ class SecurityMonitoringMiddleware:
                         current_ip=client_ip,
                         user_agent=user_agent or "",
                         user_id=user_id,
+                        sign_in_ip=sign_in.ip_address if sign_in else None,
+                        sign_in_user_agent=sign_in.user_agent if sign_in else None,
+                        observed_at=started_at,
                     )
                     # This is a bare AsyncSession context manager, not the
                     # get_session() request dependency — nothing else commits

@@ -89,8 +89,6 @@ COLUMN_BACKED = [
     "app.schemas.apparatus:ApparatusMaintenanceUpdate.next_due_hours=ApparatusMaintenance.next_due_hours",
     "app.schemas.apparatus:ApparatusMaintenanceUpdate.next_due_mileage=ApparatusMaintenance.next_due_mileage",
     "app.schemas.apparatus:ApparatusPhotoCreate.file_size=ApparatusPhoto.file_size",
-    "app.schemas.apparatus:ApparatusReportConfigBase.data_range_days=ApparatusReportConfig.data_range_days",
-    "app.schemas.apparatus:ApparatusReportConfigUpdate.data_range_days=ApparatusReportConfig.data_range_days",
     "app.schemas.apparatus:ApparatusStatusBase.sort_order=ApparatusStatus.sort_order",
     "app.schemas.apparatus:ApparatusStatusChange.current_hours=Apparatus.current_hours",
     "app.schemas.apparatus:ApparatusStatusChange.current_mileage=Apparatus.current_mileage",
@@ -355,17 +353,13 @@ COLUMN_BACKED = [
     # app.schemas.medical_screening
     "app.schemas.medical_screening:ScreeningRequirementBase.frequency_months=ScreeningRequirement.frequency_months",
     "app.schemas.medical_screening:ScreeningRequirementBase.grace_period_days=ScreeningRequirement.grace_period_days",
-    "app.schemas.medical_screening:ScreeningRequirementUpdate.frequency_months=ScreeningRequirement.frequency_months",
-    "app.schemas.medical_screening:ScreeningRequirementUpdate.grace_period_days=ScreeningRequirement.grace_period_days",
     # app.schemas.membership_pipeline
     "app.schemas.membership_pipeline:PipelineStepBase.inactivity_timeout_days=MembershipPipelineStep.inactivity_timeout_days",
     "app.schemas.membership_pipeline:PipelineStepBase.sort_order=MembershipPipelineStep.sort_order",
     "app.schemas.membership_pipeline:PipelineStepUpdate.inactivity_timeout_days=MembershipPipelineStep.inactivity_timeout_days",
     "app.schemas.membership_pipeline:PipelineStepUpdate.sort_order=MembershipPipelineStep.sort_order",
     # app.schemas.minute
-    "app.schemas.minute:MinutesBase.quorum_count=MeetingMinutes.quorum_count",
     "app.schemas.minute:MinutesUpdate.expected_version=MeetingMinutes.edit_version",
-    "app.schemas.minute:MinutesUpdate.quorum_count=MeetingMinutes.quorum_count",
     "app.schemas.minute:MotionBase.votes_abstain=Motion.votes_abstain",
     "app.schemas.minute:MotionBase.votes_against=Motion.votes_against",
     "app.schemas.minute:MotionBase.votes_for=Motion.votes_for",
@@ -569,6 +563,11 @@ NOT_COLUMN_BACKED = {
 # schemas (a donation or pledge above $0 and at most $1,000,000; everything else
 # at most $100,000,000). See app/schemas/grant.py, MAX_GIFT_AMOUNT / MAX_AMOUNT.
 POLICY_BOUNDED = [
+    # Owner decision MS2-20: beyond these a typo reads as never due.
+    "app.schemas.medical_screening:ScreeningRequirementCreate.frequency_months=ScreeningRequirement.frequency_months",
+    "app.schemas.medical_screening:ScreeningRequirementCreate.grace_period_days=ScreeningRequirement.grace_period_days",
+    "app.schemas.medical_screening:ScreeningRequirementUpdate.frequency_months=ScreeningRequirement.frequency_months",
+    "app.schemas.medical_screening:ScreeningRequirementUpdate.grace_period_days=ScreeningRequirement.grace_period_days",
     # A week ordinal is 1 to 5 or -1 (app/schemas/recurrence_fields.py): no month
     # has any other, so the column's range was never the right bound for it.
     "app.schemas.event:RecurringEventCreate.recurrence_week_ordinal=Event.recurrence_week_ordinal",
@@ -657,7 +656,6 @@ DOMAIN_BOUNDED = {
     "app.api.v1.endpoints.elections:ElectionSettingsUpdate.default_victory_percentage": _RANGES[
         "pct"
     ],
-    "app.api.v1.onboarding:NotificationsConfig.smtp_port": _RANGES["port"],
     "app.schemas.organization:EmailServiceSettings.smtp_port": _RANGES["port"],
     "app.schemas.course_cohort:CohortScheduleConfig.meeting_days": _RANGES["weekday"],
     "app.schemas.course_cohort:CourseClassAutofill.meeting_days": _RANGES["weekday"],

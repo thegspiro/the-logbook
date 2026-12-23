@@ -47,7 +47,7 @@ describe('checklist settings layout', () => {
     );
   });
 
-  it('saves the whole timing block the moment a switch is flipped', async () => {
+  it('saves the moment a switch is flipped', async () => {
     const user = userEvent.setup();
     renderWithRouter(<ChecklistSettingsPage />);
 
@@ -55,9 +55,11 @@ describe('checklist settings layout', () => {
 
     await waitFor(() =>
       expect(updateSettings).toHaveBeenCalledWith({
-        shift_reports: { checklist_timing: { ...SAVED, end_of_shift_enabled: true } },
+        shift_reports: { checklist_timing: { end_of_shift_enabled: true } },
       })
     );
+    // Only what changed: the other three may have been changed elsewhere since
+    // this page loaded, and sending them would put the old values back.
     expect(screen.getByRole('switch', { name: 'End-of-shift checklists' })).toBeChecked();
   });
 
@@ -71,6 +73,17 @@ describe('checklist settings layout', () => {
     expect(opens).toHaveValue('2');
     expect(opens).toHaveAccessibleDescription('hours early');
     expect(closes).toHaveAccessibleDescription('hours late');
+  });
+
+  it('says "hour" for one hour', async () => {
+    getSettings.mockResolvedValue({
+      shift_reports: { checklist_timing: { ...SAVED, checkin_opens_hours_before: 1, checkin_closes_hours_after: 1 } },
+    });
+    renderWithRouter(<ChecklistSettingsPage />);
+
+    const opens = await screen.findByRole('textbox', { name: 'Opens before the start' });
+    await waitFor(() => expect(opens).toHaveAccessibleDescription('hour early'));
+    expect(screen.getByRole('textbox', { name: 'Closes after the end' })).toHaveAccessibleDescription('hour late');
   });
 
   it('groups the controls under their section headings', async () => {

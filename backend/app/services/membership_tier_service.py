@@ -36,6 +36,8 @@ from app.models.user import (
     MemberServicePeriod,
     Organization,
     User,
+    UserStatus,
+    account_status_for_membership,
     sync_account_status_with_membership,
 )
 from app.services.admin_continuity_service import (
@@ -50,6 +52,7 @@ from app.services.member_service_history_service import (
 from app.utils.membership import (
     LEGACY_MEMBERSHIP_TYPES,
     VOTER_TYPE_LABELS,
+    MemberStatus,
     canonical_member_status,
     configured_tiers,
     derive_membership_type,
@@ -57,6 +60,7 @@ from app.utils.membership import (
     member_standing,
     ranks_as_from_tiers,
     split_membership_type,
+    standing_from,
     tier_for_member,
     tier_for_status,
     voter_type_decided_by_class,
@@ -428,7 +432,8 @@ def wait_ineligibility_reason(outcome: WaitOutcome) -> Optional[str]:
         # Month first ("Apr 30, 2027"), as the profile card's
         # formatCalendarDate shows the same date; %-d is not portable.
         return (
-            f"{label} members may vote {outcome.months} months after becoming "
+            f"{label} members may vote {outcome.months} "
+            f"{'month' if outcome.months == 1 else 'months'} after becoming "
             f"{label.lower()}; eligible from {day:%b} {day.day}, {day.year}"
         )
     return None
@@ -673,6 +678,32 @@ class MembershipTierService:
         """
         return ranks_as_from_tiers(
             configured_tiers(organization.settings if organization else None)
+        )
+
+    async def status_on_return(self, member: Any) -> UserStatus:
+        """The account status "back to active" means for this member.
+
+        Standing drives the status only when the standing is written, and a
+        member's standing does not change while they are away. Without asking
+        again on the way back, a member who was on probation when they went on
+        leave returned as a full member nobody had promoted.
+        """
+        standing = canonical_member_status(
+            standing_from(member.member_status, member.membership_type)
+        )
+        ranks_as: Dict[str, str] = {}
+        if standing is not None and standing not in MemberStatus.ALL:
+            organization = (
+                await self.db.execute(
+                    select(Organization).where(
+                        Organization.id == str(member.organization_id)
+                    )
+                )
+            ).scalar_one_or_none()
+            ranks_as = self.ranks_as_by_tier(organization)
+        return (
+            account_status_for_membership(standing, UserStatus.ACTIVE, ranks_as)
+            or UserStatus.ACTIVE
         )
 
     _current_standing = staticmethod(member_standing)

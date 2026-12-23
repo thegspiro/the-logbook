@@ -173,8 +173,8 @@ export interface ResolvedSchedulingAdminArea extends SchedulingAdminArea {
  * `visibleCards` must already be filtered through the viewer's grants and the
  * department's modules — this does no gating of its own beyond Headline
  * Metrics, which is not a card. An area left with no destinations is dropped,
- * except Overview, whose Dashboard is the hub page every viewer of the header
- * can open.
+ * and so is Overview for a viewer without `scheduling.manage`: its Dashboard is
+ * the hub page, which a holder of `scheduling.report` alone cannot open.
  */
 export function schedulingAdminAreasFor(
   visibleCards: SchedulingHubCard[],
@@ -182,6 +182,8 @@ export function schedulingAdminAreasFor(
 ): ResolvedSchedulingAdminArea[] {
   return SCHEDULING_ADMIN_AREAS.map((area) => {
     if (area.id === 'overview') {
+      // The dashboard's route, and the metrics' read and write, all require it.
+      if (!canManage) return { ...area, destinations: [] };
       const destinations: SchedulingAdminDestination[] = [
         {
           id: 'dashboard',
@@ -191,25 +193,22 @@ export function schedulingAdminAreasFor(
           path: '/scheduling/admin',
           outside: false,
         },
-      ];
-      // Its read and its write both require `scheduling.manage`.
-      if (canManage) {
-        destinations.push({
+        {
           id: 'metrics',
           label: 'Headline Metrics',
           hint: 'Choose the figures shown at the top of this page',
           icon: Gauge,
           path: SCHEDULING_HEADLINE_METRICS_PATH,
           outside: false,
-        });
-      }
+        },
+      ];
       return { ...area, destinations };
     }
     return {
       ...area,
       destinations: visibleCards.filter((card) => card.section === area.section).map(destinationFromCard),
     };
-  }).filter((area) => area.id === 'overview' || area.destinations.length > 0);
+  }).filter((area) => area.destinations.length > 0);
 }
 
 /**

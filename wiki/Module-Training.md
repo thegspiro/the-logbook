@@ -110,7 +110,10 @@ guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-train
   skill row pinned on top; member names wrap within a 7rem column instead of
   truncating
 - **Expiring Certifications** — Tiered alerts at 90/60/30/7 days with
-  escalation for expired certs
+  escalation for expired certs. The in-app half of an escalation goes out once;
+  if its email fails it is tried again on each of the next three days, then
+  given up _(2026-12-22, #5578, NOTIF2-12)_. Before, everyone was alerted
+  again every day while mail was down
 - **Monthly Training Emails** _(2026-12-09, #5095)_ — a member summary to
   every graded member, an out-of-compliance report to the training officer's
   positions, and a chief's escalation of members past a requirement's limit.
@@ -162,8 +165,8 @@ guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-train
   which it leaves out and why, and warns when they would pass the member's
   limit _(2026-12-05, #4973)_. The event's **Attendance** tab shows
   **Excuse pending**, **Excused**, **Excuse denied** or **Excuse expired**
-  beside a decliner, never the reason. A decliner who has not asked is reminded once, 24 hours
-  before the deadline, in the app and by email (Training and certification
+  beside a decliner, never the reason. A decliner who has not asked is reminded once for each deadline
+  (a moved session is reminded about again, MM7-10, 2026-12-22), 24 hours before it, in the app and by email (Training and certification
   reminders). With the policy off, the event page says the department does
   not take requests instead of showing nothing; a request's history names the
   officer whose move or cancellation reopened or voided it _(2026-12-02,
@@ -230,8 +233,9 @@ guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-train
   model (reaction, learning, behavior, results)
 - **Multi-Agency Training** — Joint training coordination across departments
   with shared records and mutual aid tracking
-- **xAPI (Tin Can) Integration** — Learning Record Store integration; statements
-  are queued and sent by `POST /training/xapi/process`. _(2026-12-15)_ A
+- **xAPI (Tin Can) Integration** — Takes in statements from outside learning
+  systems and turns the completions into training records
+  (`POST /training/xapi/process`). _(2026-12-15)_ A
   completion is credited at most `XAPI_MAX_CREDITED_HOURS` (48); a longer
   reported duration is capped and the record's notes say so. ISO-8601
   durations read weeks and days as well as the time part; a year or month
@@ -1334,6 +1338,11 @@ and `calls` stays fed by shift reports only, so nothing is counted twice. The
 shared table is `EVALUATION_REQUIREMENT_TARGETS` in
 `app/services/shift_evaluation_rules.py`.
 
+- **Every change to a submitted evaluation is kept** (2026-12-22, SCH2-42,
+  migration `f3a8d15c7e42`). `ShiftEvaluationService._save` locks the row and
+  writes the replaced answers to `shift_evaluation_versions` (encrypted) with
+  the person and time; `evaluation_changes` turns them into the before-and-after
+  list on the detail response.
 - **Frozen at shift end** (#4312, migration `611204dcf8d1`). After a department
   shift ends, `ShiftEvaluationService._requirements` stores each crew member's
   requirements in `shifts.evaluation_requirements` (nullable JSON, NULL = not
@@ -1613,10 +1622,8 @@ stays visible for a manual Ctrl+P.
   `?name=` query parameter rather than the record, and reads "Member" when the
   caller omits it — rank, station and membership dates are not on the sheet.
   The label is coloured by standing — green for `green`, red for `red`, amber
-  for `yellow`, grey for `not_applicable`. An **exempt** member has no modifier
-  rule of its own, so it falls back to the base
-  `.member-training-print__compliance` colour, the same `#92400e` amber
-  `yellow` uses: exempt and yellow are indistinguishable on the sheet
+  for `yellow`, grey for `not_applicable`, `exempt` and
+  `not_current_member`
 - Four counts: Total Hours, Hours This Year, Active Certifications, Completed
   Courses
 - One aggregate compliance row — Requirements Met (`met / total`), Expiring
@@ -1785,7 +1792,7 @@ full-screen, with an `sr-only` heading on each screen.
 - **Flagged for the owner** (`docs/KNOWN_LIMITATIONS.md`): TR2-33 (Shift
   Compliance and training rolling windows start on different days), TR2-34
   (reversing an approval commits partway), TR2-35 (a broken tier setting is
-  ignored without a log).
+  now logged and named on the report, 2026-12-22).
 
 **App review B22 pass 8** (#4981; `docs/app-review/compliance-skills.md`):
 
@@ -1800,9 +1807,8 @@ full-screen, with an `sr-only` heading on each screen.
   History** show a failed load with **Try again** instead of "No published
   templates found", "isn't one of yours" or "No reports generated yet"; four
   compliance officer dashboard sections gain **Try again** (CS8-F1 to F5).
-- **Flagged** (CS8-5): a **Quarterly** auto report covers the last month of
-  the quarter, not the quarter. Owner decision 2026-12-16: it will cover the
-  whole quarter; not yet built.
+- **Built 2026-12-22** (CS8-5): a **Quarterly** auto report covers the whole
+  quarter, and a missed report is caught up later that month (CS6-8).
 
 ---
 
@@ -1819,7 +1825,7 @@ and standing, but no screen shows it as met:
 | ------------------ | ------------------------------------------------------------------------------------ |
 | My Training's card | "Excused for the whole period", footer **Excused**, grey clock, no progress bar      |
 | Compliance Matrix  | `CellTone.EXCUSED`, neutral pill, "Excused for the whole period", legend **Excused** |
-| Printed matrix     | `Exc` (the printed key does not list it yet)                                         |
+| Printed matrix     | `Exc`, listed in the key under the table                                             |
 
 On 2026-11-30 the same case was `not_applicable` ("Not applicable: excused for
 the whole period", "Nothing owed for this period", legend **Not graded**); a
@@ -1831,7 +1837,7 @@ is now **No sessions yet**. The API adds `excused` to the matrix cell
 **App review B22 pass 7** (#4852; `docs/app-review/compliance-skills.md`):
 
 - **Load failures are no longer empty lists.** Skills Test Records (and its
-  Needs Validation queue), Skill Test Templates, the member's Available Tests
+  Needs Validation queue), Skills Test Templates, the member's Available Tests
   and My Results, Skill Evaluations, the Practical Skills setting and Monthly
   Status show the error with **Try again** (`LoadFailedNotice`). The skills
   store sequences its list loads and clears the rows on failure
@@ -1843,15 +1849,13 @@ is now **No sessions yet**. The API adds `excused` to the matrix cell
   Send in the stored-report Email dialog. Release is hidden on a result still
   awaiting acceptance.
 - **Skills-test routes lock the row** for save, release and cancel. Return
-  clears `released_at` / `released_by` (CS7-4, for owner confirmation). The
+  clears `released_at` / `released_by` (CS7-4). The
   emailed scorecard matches results as the scorecard does; a duplicate's name
   is trimmed to fit "(Copy)"; a racing offline create answers as a replay.
 - **Admin hours in the compliance officer's reports** use the department's
   day with a half-open end, as `admin_hours_service` does, not UTC.
-- **Check it yourself:** CS7-10, "Email this report to…" also sends to
-  `report_email_recipients` (owner decision 2026-12-16: only the addresses
-  typed; not yet built); CS7-11, `POST /training/skills-testing/tests`
-  accepts a candidate who is not a current member.
+- "Email this report to…" sends only to the addresses typed _(2026-12-22,
+  CS7-10)_; it used to add `report_email_recipients`.
 
 ---
 
@@ -2152,7 +2156,7 @@ The write paths behind them refuse a **newly chosen** former member with a 400
 "Only current members can be chosen as …" (`assert_current_members` in
 `app/utils/org_scoping.py`, which lets the record's stored ids through via
 `keep` and gives the same message for a former, deleted or other-org id):
-instructor qualification create, `POST /shift-completion/batch` with no
+instructor qualification create, `POST /training/shift-reports/batch` with no
 linked shift, and the lead instructor on training-event create/edit and
 `POST /training/sessions` / `/recurring`. Cohort generation skips a former
 member with the warning "A selected member is no longer a current member."
@@ -2182,7 +2186,8 @@ template may have left since.
   `_get_custom_annual_window`, and the matrix, the dashboard tally, My
   Training, the profile card and the notices answered 500 for the whole
   department. `_clamped_date` now holds each day to its month's length in its
-  own year. The schemas and the form still accept such a pair.
+  own year. Since 2026-12-08 the schemas also refuse a day the month never has
+  (TR2-32).
 - **Member stats read a certificate as in force on its expiration day**
   (`TrainingService` user stats: active `>= today`, expired `< today`), as the
   grader does.
@@ -2198,16 +2203,19 @@ template may have left since.
   edit (Update, Cancel, or deleting that submission) empties the form, so the
   next Submit does not file a second copy.
 - **Member Visibility Settings.** A refused save now says why.
-- **Decided, not yet built** (TR2-5 to TR2-9, owner decisions 2026-12-15, in
-  `docs/KNOWN_LIMITATIONS.md` → "Training — Decisions From App Review B18
-  Pass 6"): remove the one-month floor on leave proration so a fully excused
-  period counts as met; apply the tier's "Exempt from training requirements"
-  everywhere members are graded; send a self-report any active requirement
-  would credit to review even under auto-approve; require a second officer
+- **Leave proration has no one-month floor** _(2026-12-22, TR2-5)_: a period
+  excused for all but part of a month owes only that part, and a fully
+  excused period counts as met.
+- **Built 2026-12-22** (TR2-6, TR2-7, TR2-9; owner decisions 2026-12-15): the
+  tier's "Exempt from training requirements" applies everywhere members are
+  graded (`TierExemptions` in `training_compliance.py`); a self-report any
+  active requirement would credit goes to review even under auto-approve; My
+  Training shows the newest certificate per course and the server leaves voided
+  records out.
+- **Decided, not yet built** (TR2-8, in `docs/KNOWN_LIMITATIONS.md` →
+  "Training — Decisions From App Review B18 Pass 6"): require a second officer
   for an officer's own created, imported or edited record (qualifications
-  included); show the newest certificate per course on My Training and leave
-  voided records out on the server. Until built, the behaviour described
-  above stands.
+  included).
 
 ## Certification expiry on the matrix, its CSV and printout _(2026-11-23)_
 
@@ -2461,28 +2469,28 @@ heat map (`GET /training/competency/department`) and the per-position
 
 ## Cross-Module Connections
 
-| Source            | Target             | Connection                                                                                                                                         | Mechanism                                                               |
-| ----------------- | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| Events            | Training           | Finalizing a Training event's attendance writes each attendee's training record                                                                    | `training_session.event_id`, `training_records.source_event_id`         |
-| Course Cohorts    | Events             | Generating a cohort creates one Event per syllabus class, in one transaction                                                                       | `course_cohort_classes.event_id` (`SET NULL`)                           |
-| Course Cohorts    | Training Sessions  | Each generated event carries a linked session with the class's credit hours and pipeline linkage                                                   | `course_cohort_classes.training_session_id`                             |
-| Course Cohorts    | Training Pipelines | The roster is enrolled in the cohort's program; a generated pipeline mirrors the syllabus (phases = sections, one `courses` requirement per class) | `course_cohort_members.enrollment_id`, `training_courses.program_id`    |
-| Course Cohorts    | Events (RSVP)      | Roster members are RSVP'd to every class so it lands on their calendar; a late joiner gets only the classes still to come                          | `event_rsvps` written at generation / add-member                        |
-| Events            | Training           | RSVP / self-check-in to a session in a phase ahead of the member's current phase → soft override warning                                           | Pipeline phase gate                                                     |
-| Training Sessions | Training Pipelines | Approved session advances its linked requirement (or the program's requirements in the session's category)                                         | `training_session.program_id` / `requirement_id` / `category_id`        |
-| Skills Testing    | Training Pipelines | A validated pass on a skills test linked to a requirement completes that pipeline requirement                                                      | Requirement linkage                                                     |
-| Knowledge Tests   | Training Pipelines | A finalized attempt records its score on eligible linked `knowledge_test` requirements and a pass can satisfy a milestone                          | `update_requirement_progress`                                           |
-| Training          | Users              | Compliance per member                                                                                                                              | `GET /training/compliance-summary/{user_id}`                            |
-| Training          | Scheduling         | Shift completion reports → Training credit; Shift Compliance grades shift-credited requirements                                                    | `POST /training/shift-reports`, `shift_credited`                        |
-| Training          | Apparatus          | EVOC levels link to the training program that certifies them                                                                                       | `evoc_levels.training_program_id`                                       |
-| Locations         | Training           | Training session location                                                                                                                          | `training_session.location` FK                                          |
-| Member Leaves     | Training Waivers   | Auto-create waiver from LOA                                                                                                                        | `leave.exempt_from_training_waiver` → auto-link                         |
-| Training          | Dashboard          | Training compliance metrics, expiring certs                                                                                                        | `GET /dashboard/stats` includes training data                           |
-| Training          | Reports            | Cross-module report generation                                                                                                                     | `POST /reports/generate` with training report types                     |
-| Training          | Notifications      | Submission, approval, cert expiry alerts                                                                                                           | In-app + email notifications                                            |
-| Training          | Multi-Agency       | Joint sessions across organizations                                                                                                                | `POST /training/multi-agency`                                           |
-| Training          | External LRS       | xAPI statement delivery                                                                                                                            | `POST /training/xapi/statements`, sent by `POST /training/xapi/process` |
-| Training          | Compliance         | ISO readiness, attestations, annual reports                                                                                                        | `GET /compliance/iso-readiness`                                         |
+| Source                    | Target             | Connection                                                                                                                                         | Mechanism                                                            |
+| ------------------------- | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Events                    | Training           | Finalizing a Training event's attendance writes each attendee's training record                                                                    | `training_session.event_id`, `training_records.source_event_id`      |
+| Course Cohorts            | Events             | Generating a cohort creates one Event per syllabus class, in one transaction                                                                       | `course_cohort_classes.event_id` (`SET NULL`)                        |
+| Course Cohorts            | Training Sessions  | Each generated event carries a linked session with the class's credit hours and pipeline linkage                                                   | `course_cohort_classes.training_session_id`                          |
+| Course Cohorts            | Training Pipelines | The roster is enrolled in the cohort's program; a generated pipeline mirrors the syllabus (phases = sections, one `courses` requirement per class) | `course_cohort_members.enrollment_id`, `training_courses.program_id` |
+| Course Cohorts            | Events (RSVP)      | Roster members are RSVP'd to every class so it lands on their calendar; a late joiner gets only the classes still to come                          | `event_rsvps` written at generation / add-member                     |
+| Events                    | Training           | RSVP / self-check-in to a session in a phase ahead of the member's current phase → soft override warning                                           | Pipeline phase gate                                                  |
+| Training Sessions         | Training Pipelines | Approved session advances its linked requirement (or the program's requirements in the session's category)                                         | `training_session.program_id` / `requirement_id` / `category_id`     |
+| Skills Testing            | Training Pipelines | A validated pass on a skills test linked to a requirement completes that pipeline requirement                                                      | Requirement linkage                                                  |
+| Knowledge Tests           | Training Pipelines | A finalized attempt records its score on eligible linked `knowledge_test` requirements and a pass can satisfy a milestone                          | `update_requirement_progress`                                        |
+| Training                  | Users              | Compliance per member                                                                                                                              | `GET /training/compliance-summary/{user_id}`                         |
+| Training                  | Scheduling         | Shift completion reports → Training credit; Shift Compliance grades shift-credited requirements                                                    | `POST /training/shift-reports`, `shift_credited`                     |
+| Training                  | Apparatus          | EVOC levels link to the training program that certifies them                                                                                       | `evoc_levels.training_program_id`                                    |
+| Locations                 | Training           | Training session location                                                                                                                          | `training_session.location` FK                                       |
+| Member Leaves             | Training Waivers   | Auto-create waiver from LOA                                                                                                                        | `leave.exempt_from_training_waiver` → auto-link                      |
+| Training                  | Dashboard          | Training compliance metrics, expiring certs                                                                                                        | `GET /dashboard/stats` includes training data                        |
+| Training                  | Reports            | Cross-module report generation                                                                                                                     | `POST /reports/generate` with training report types                  |
+| Training                  | Notifications      | Submission, approval, cert expiry alerts                                                                                                           | In-app + email notifications                                         |
+| Training                  | Multi-Agency       | Joint sessions across organizations                                                                                                                | `POST /training/multi-agency`                                        |
+| External learning systems | Training           | xAPI completions become training records                                                                                                           | `POST /training/xapi/statements`, then `POST /training/xapi/process` |
+| Training                  | Compliance         | ISO readiness, attestations, annual reports                                                                                                        | `GET /compliance/iso-readiness`                                      |
 
 ---
 

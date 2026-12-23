@@ -782,6 +782,7 @@ async def get_grade_spread(
 @router.get("/export-pdfs")
 async def export_period_pdfs(
     period_id: str = Query(min_length=1, max_length=36),
+    status: Optional[Literal["in_progress", "finalized"]] = None,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("evaluations.view_all")),
     _stepup: User = Depends(require_stepup),
@@ -790,14 +791,16 @@ async def export_period_pdfs(
     copy the signatures attest to, without any later response. Requires
     ``evaluations.view_all`` and a recently re-verified session, since it
     hands over a period's personnel records at once (owner decision
-    2026-11-22). Audited, and watched as a bulk export; a period of another
+    2026-11-22). ``status`` narrows it as the list's Show filter does (owner
+    decision 2026-12-16); only a finalized evaluation is signed, so
+    ``in_progress`` holds none. Audited, and watched as a bulk export; a period of another
     department answers 404.
 
     **Permissions required:** evaluations.view_all
     """
     async with handle_service_errors("Failed to prepare the PDFs"):
         bundle = await EvaluationDocumentService(db).period_bundle(
-            current_user.organization_id, current_user, period_id
+            current_user.organization_id, current_user, period_id, status=status
         )
     content, count = ensure_found(bundle, "Review period")
     await _audit(

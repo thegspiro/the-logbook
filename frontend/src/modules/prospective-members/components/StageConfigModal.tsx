@@ -69,7 +69,13 @@ import MeetingConfig from './stage-config/MeetingConfig';
 import AutomatedEmailConfig from './stage-config/AutomatedEmailConfig';
 import ReferenceCheckStageConfig from './stage-config/ReferenceCheckConfig';
 import FollowUpFormConfig from './stage-config/FollowUpFormConfig';
+import ApproverPositionsConfig from './stage-config/ApproverPositionsConfig';
 import InterviewerPositionsConfig from './stage-config/InterviewerPositionsConfig';
+
+/** The longest a stage may hold an applicant before the sweep; the server's own limit. */
+const MAX_TIMEOUT_OVERRIDE_DAYS = 730;
+/** The server files a document under this name, and refuses a longer one. */
+const DOCUMENT_NAME_MAX_LENGTH = 100;
 
 interface StageConfigModalProps {
   isOpen: boolean;
@@ -256,7 +262,6 @@ const STAGE_PRESETS: StagePreset[] = [
     config: () => ({
       required_count: 3,
       reference_types: ['Professional', 'Personal'],
-      collect_method: 'manual' as const,
       require_all_before_advance: true,
     }),
   },
@@ -279,7 +284,7 @@ const STAGE_PRESETS: StagePreset[] = [
   {
     label: 'Interview Panel',
     name: 'Interview Panel',
-    description: 'Require two interviews with positive recommendations.',
+    description: 'Require interviews by two different members, each recommending the applicant.',
     stageType: 'interview_requirement',
     config: () => ({
       required_count: 2,
@@ -658,6 +663,18 @@ export const StageConfigModal: React.FC<StageConfigModalProps> = ({ isOpen, onCl
       if (c.include_welcome && !c.welcome_message?.trim()) {
         newErrors.welcome_message = 'Welcome message cannot be empty when enabled';
       }
+      // The email leaves out a section with nothing in it, without a word.
+      if (c.include_faq_link && !c.faq_url?.trim()) {
+        newErrors.faq_url = 'Enter the FAQ link, or untick it';
+      }
+      if (
+        c.include_next_meeting &&
+        !c.next_meeting_event_type &&
+        !c.next_meeting_event_id &&
+        !c.next_meeting_details?.trim()
+      ) {
+        newErrors.next_meeting = 'Choose an event or enter the meeting details, or untick the next meeting';
+      }
     }
 
     if (stageType === StageTypeConst.REFERENCE_CHECK) {
@@ -686,9 +703,9 @@ export const StageConfigModal: React.FC<StageConfigModalProps> = ({ isOpen, onCl
       const c = config as MultiApprovalConfig;
       const roles = (c.required_approvers ?? []).map((role) => role.trim()).filter(Boolean);
       if (roles.length === 0) {
-        newErrors.required_approvers = 'At least one approver role is required';
-      } else if (new Set(roles).size !== roles.length) {
-        newErrors.required_approvers = 'Approver roles must be unique';
+        newErrors.required_approvers = 'At least one approver position is required';
+      } else if (new Set(roles.map((role) => role.toLowerCase())).size !== roles.length) {
+        newErrors.required_approvers = 'Each approver position can be listed once';
       }
     }
 
@@ -708,6 +725,8 @@ export const StageConfigModal: React.FC<StageConfigModalProps> = ({ isOpen, onCl
     if (hasTimeoutOverride) {
       if (!Number.isFinite(timeoutOverrideDays) || timeoutOverrideDays < 1) {
         newErrors.timeout_override = 'Timeout override must be at least 1 day';
+      } else if (timeoutOverrideDays > MAX_TIMEOUT_OVERRIDE_DAYS || !Number.isInteger(timeoutOverrideDays)) {
+        newErrors.timeout_override = `Timeout override must be a whole number of days, up to ${MAX_TIMEOUT_OVERRIDE_DAYS}`;
       }
     }
 
@@ -749,6 +768,11 @@ export const StageConfigModal: React.FC<StageConfigModalProps> = ({ isOpen, onCl
       const validIds = new Set(allIds);
       finalConfig = { ...emailCfg, section_order: order.filter((id) => validIds.has(id)) };
     }
+    if (stageType === StageTypeConst.CHECKLIST) {
+      // A row left blank is an item nobody can tick knowingly.
+      const checklist = config as ChecklistConfig;
+      finalConfig = { ...checklist, items: checklist.items.filter((item) => item.label.trim()) };
+    }
     if (stageType === StageTypeConst.MULTI_APPROVAL) {
       // Save what validate() graded: a padded role matches no holder, and a
       // blank one is a signer nobody can be, so either would hold the stage
@@ -757,6 +781,16 @@ export const StageConfigModal: React.FC<StageConfigModalProps> = ({ isOpen, onCl
       finalConfig = {
         ...approvalCfg,
         required_approvers: approvalCfg.required_approvers.map((role) => role.trim()).filter(Boolean),
+      };
+    }
+
+    if (stageType === StageTypeConst.DOCUMENT_UPLOAD) {
+      // A row left blank names nothing to upload, so it is not a requirement.
+      const docCfg = config as DocumentStageConfig;
+      finalConfig = {
+        ...docCfg,
+        required_document_types: docCfg.required_document_types.filter((name) => name.trim()),
+        applicant_document_types: (docCfg.applicant_document_types ?? []).filter((name) => name.trim()),
       };
     }
 
@@ -957,25 +991,60 @@ export const StageConfigModal: React.FC<StageConfigModalProps> = ({ isOpen, onCl
                   <div>
                     <label className="text-theme-text-muted mb-2 block text-sm">Required Document Types</label>
                     {docConfig.required_document_types.map((docType, idx) => (
-                      <div key={idx} className="mb-2 flex items-center gap-2">
+                      <div key={idx} className="mb-2 flex flex-wrap items-center gap-2">
                         <input
                           type="text"
+                          maxLength={DOCUMENT_NAME_MAX_LENGTH}
                           value={docType}
                           onChange={(e) => {
                             const updated = [...docConfig.required_document_types];
                             updated[idx] = e.target.value;
-                            setConfig({ ...docConfig, required_document_types: updated });
+                            // The tick is kept by name, so it follows a rename.
+                            setConfig({
+                              ...docConfig,
+                              required_document_types: updated,
+                              applicant_document_types: (docConfig.applicant_document_types ?? []).map((name) =>
+                                name === docType ? e.target.value : name
+                              ),
+                            });
                           }}
                           placeholder="e.g., Photo ID, Background Check"
                           aria-label={`Document type ${idx + 1}`}
-                          className="bg-theme-surface-hover border-theme-surface-border text-theme-text-primary placeholder-theme-text-muted focus:ring-theme-focus-ring flex-1 rounded-lg border px-4 py-2 focus:ring-2 focus:outline-hidden"
+                          className="bg-theme-surface-hover border-theme-surface-border text-theme-text-primary placeholder-theme-text-muted focus:ring-theme-focus-ring min-w-40 flex-1 rounded-lg border px-4 py-2 focus:ring-2 focus:outline-hidden"
                         />
+                        {docConfig.signing_provider !== 'documenso' && (
+                          <label className="text-theme-text-secondary flex items-center gap-2 text-sm">
+                            <input
+                              type="checkbox"
+                              checked={(docConfig.applicant_document_types ?? []).includes(docType)}
+                              disabled={!docType.trim()}
+                              onChange={(e) => {
+                                const others = (docConfig.applicant_document_types ?? []).filter(
+                                  (name) => name !== docType
+                                );
+                                setConfig({
+                                  ...docConfig,
+                                  applicant_document_types: e.target.checked ? [...others, docType] : others,
+                                });
+                              }}
+                              aria-label={`Applicant can upload document type ${idx + 1}`}
+                              className="form-checkbox"
+                            />
+                            Applicant can upload
+                          </label>
+                        )}
                         {docConfig.required_document_types.length > 1 && (
                           <button
                             type="button"
                             onClick={() => {
                               const updated = docConfig.required_document_types.filter((_, i) => i !== idx);
-                              setConfig({ ...docConfig, required_document_types: updated });
+                              setConfig({
+                                ...docConfig,
+                                required_document_types: updated,
+                                applicant_document_types: (docConfig.applicant_document_types ?? []).filter((name) =>
+                                  updated.includes(name)
+                                ),
+                              });
                             }}
                             className="text-theme-text-muted transition-colors hover:text-red-700 dark:hover:text-red-400"
                             aria-label={`Remove document type ${idx + 1}`}
@@ -997,6 +1066,13 @@ export const StageConfigModal: React.FC<StageConfigModalProps> = ({ isOpen, onCl
                     >
                       <Plus className="h-3 w-3" aria-hidden="true" /> Add document type
                     </button>
+                    {docConfig.signing_provider !== 'documenso' && (
+                      <p className="text-theme-text-muted mt-2 text-xs">
+                        Tick a document to ask the applicant for it on their status page, while they are on this stage.
+                        The department can upload any of them.
+                        {!publicVisible && ' This stage is hidden from the status page, so the applicant is not asked.'}
+                      </p>
+                    )}
                     {errors.document_types && (
                       <p className="mt-1 text-sm text-red-700 dark:text-red-400">{errors.document_types}</p>
                     )}
@@ -1020,7 +1096,8 @@ export const StageConfigModal: React.FC<StageConfigModalProps> = ({ isOpen, onCl
                     Auto-advance when documents are uploaded
                   </label>
                   <p className="text-theme-text-muted ml-6 text-xs">
-                    Automatically complete this step and advance the prospect when documents are uploaded.
+                    Automatically complete this step and advance the prospect once every required document is on file,
+                    including any the applicant uploads. Leave this off to look at them first.
                   </p>
                   {isIntegrationConnected('documenso') && (
                     <div className="border-theme-surface-border mt-2 rounded-lg border border-dashed p-3">
@@ -1041,7 +1118,7 @@ export const StageConfigModal: React.FC<StageConfigModalProps> = ({ isOpen, onCl
                         }}
                         className="bg-theme-surface-hover border-theme-surface-border text-theme-text-primary focus:ring-theme-focus-ring w-full rounded-lg border px-4 py-2.5 focus:ring-2 focus:outline-hidden"
                       >
-                        <option value="upload">Upload — applicant uploads files</option>
+                        <option value="upload">Upload — files are uploaded here</option>
                         <option value="documenso">Documenso — send for e-signature</option>
                       </select>
                       {docConfig.signing_provider === 'documenso' && (
@@ -1287,7 +1364,7 @@ export const StageConfigModal: React.FC<StageConfigModalProps> = ({ isOpen, onCl
                 <div className="space-y-4">
                   <div>
                     <label htmlFor="stage-interview-count" className="text-theme-text-muted mb-2 block text-sm">
-                      Required Number of Interviews
+                      Required Number of Interviewers
                     </label>
                     <input
                       id="stage-interview-count"
@@ -1326,7 +1403,8 @@ export const StageConfigModal: React.FC<StageConfigModalProps> = ({ isOpen, onCl
                       <option value="recommend_with_reservations">Recommend with Reservations</option>
                     </select>
                     <p className="text-theme-text-muted mt-1 text-xs">
-                      If set, at least one interview must have this recommendation (or better) to advance.
+                      If set, that many different interviewers must each give this recommendation (or better) before the
+                      applicant can advance. A member&apos;s latest recommendation is the one that counts.
                     </p>
                   </div>
                   <InterviewerPositionsConfig
@@ -1337,7 +1415,8 @@ export const StageConfigModal: React.FC<StageConfigModalProps> = ({ isOpen, onCl
                   />
                   <p className="text-theme-text-muted text-xs">
                     Interviews are recorded on the applicant&apos;s Interview page. The applicant cannot advance past
-                    this stage until the required number is recorded, and an interview from each required position.
+                    this stage until that many different members have interviewed them, including one from each required
+                    position. Two interviews by the same member count once.
                   </p>
                   <label className="text-theme-text-secondary flex items-center gap-2 text-sm">
                     <input
@@ -1349,8 +1428,8 @@ export const StageConfigModal: React.FC<StageConfigModalProps> = ({ isOpen, onCl
                     Auto-advance when interview requirement is met
                   </label>
                   <p className="text-theme-text-muted ml-6 text-xs">
-                    Automatically complete this step and advance the prospect when the required number of interviews are
-                    recorded.
+                    Automatically complete this step and advance the prospect when enough different members have
+                    interviewed them.
                   </p>
                 </div>
               )}
@@ -1359,51 +1438,14 @@ export const StageConfigModal: React.FC<StageConfigModalProps> = ({ isOpen, onCl
               {stageType === StageTypeConst.MULTI_APPROVAL && (
                 <div className="space-y-4">
                   <div>
-                    <label className="text-theme-text-muted mb-2 block text-sm">Required Approver Roles</label>
+                    <label className="text-theme-text-muted mb-2 block text-sm">Required Approver Positions</label>
                     <p className="text-theme-text-muted mb-2 text-xs">
-                      All listed roles must sign off before this stage advances.
+                      Someone holding each listed position must sign off before this stage advances.
                     </p>
-                    {multiApprovalConfig.required_approvers.map((role, idx) => (
-                      <div key={idx} className="mb-2 flex items-center gap-2">
-                        <input
-                          type="text"
-                          value={role}
-                          onChange={(e) => {
-                            const updated = [...multiApprovalConfig.required_approvers];
-                            updated[idx] = e.target.value;
-                            setConfig({ ...multiApprovalConfig, required_approvers: updated });
-                          }}
-                          placeholder="e.g., chief, president, safety_officer"
-                          aria-label={`Approver role ${idx + 1}`}
-                          className="bg-theme-surface-hover border-theme-surface-border text-theme-text-primary placeholder-theme-text-muted focus:ring-theme-focus-ring flex-1 rounded-lg border px-4 py-2 focus:ring-2 focus:outline-hidden"
-                        />
-                        {multiApprovalConfig.required_approvers.length > 1 && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const updated = multiApprovalConfig.required_approvers.filter((_, i) => i !== idx);
-                              setConfig({ ...multiApprovalConfig, required_approvers: updated });
-                            }}
-                            className="text-theme-text-muted transition-colors hover:text-red-700 dark:hover:text-red-400"
-                            aria-label={`Remove approver role ${idx + 1}`}
-                          >
-                            <Trash2 className="h-4 w-4" aria-hidden="true" />
-                          </button>
-                        )}
-                      </div>
-                    ))}
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setConfig({
-                          ...multiApprovalConfig,
-                          required_approvers: [...multiApprovalConfig.required_approvers, ''],
-                        })
-                      }
-                      className="flex items-center gap-1 text-sm text-red-700 transition-colors hover:text-red-700 dark:text-red-400 dark:hover:text-red-300"
-                    >
-                      <Plus className="h-3 w-3" aria-hidden="true" /> Add approver role
-                    </button>
+                    <ApproverPositionsConfig
+                      value={multiApprovalConfig.required_approvers}
+                      onChange={(required_approvers) => setConfig({ ...multiApprovalConfig, required_approvers })}
+                    />
                     {errors.required_approvers && (
                       <p className="mt-1 text-sm text-red-700 dark:text-red-400">{errors.required_approvers}</p>
                     )}
@@ -1561,7 +1603,7 @@ export const StageConfigModal: React.FC<StageConfigModalProps> = ({ isOpen, onCl
                   <input
                     type="number"
                     min={1}
-                    max={730}
+                    max={MAX_TIMEOUT_OVERRIDE_DAYS}
                     value={timeoutOverrideDays}
                     onChange={(e) => setTimeoutOverrideDays(Math.max(1, Number(e.target.value)))}
                     aria-label="Timeout override days"
@@ -1569,6 +1611,9 @@ export const StageConfigModal: React.FC<StageConfigModalProps> = ({ isOpen, onCl
                   />
                   <span className="text-theme-text-muted text-sm">days before marked inactive</span>
                 </div>
+              )}
+              {errors.timeout_override && (
+                <p className="mt-1 ml-6 text-sm text-red-700 dark:text-red-400">{errors.timeout_override}</p>
               )}
             </div>
 

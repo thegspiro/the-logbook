@@ -11,7 +11,7 @@ from decimal import Decimal
 from typing import Dict, Iterable, List, NamedTuple, Optional, Sequence, Set, Tuple
 
 from dateutil.relativedelta import relativedelta
-from sqlalchemy import Select, and_, or_, select
+from sqlalchemy import ColumnElement, Select, and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.utils import generate_uuid
@@ -19,6 +19,8 @@ from app.models.medical_screening import (
     ScreeningBillingCadence,
     ScreeningCharge,
     ScreeningChargePayer,
+    ScreeningDueBasis,
+    ScreeningInvoice,
     ScreeningRecord,
     ScreeningRequirement,
     ScreeningStatus,
@@ -33,7 +35,9 @@ from app.schemas.medical_screening import (
     DutyClearanceState,
     ExpiringScreening,
     MyComplianceSummary,
+    ScreeningAppliesTo,
     ScreeningChargeUpdate,
+    ScreeningPosition,
     ScreeningPositionCost,
     ScreeningRecordCreate,
     ScreeningRecordUpdate,
@@ -48,6 +52,14 @@ from app.services.screening_costs import (
     position_costs_for_storage,
     stored_position_costs,
 )
+from app.services.screening_due_rule import (
+    due_basis,
+    longest_entry_gap,
+    next_due,
+    positive_months,
+    settle_due_rule,
+)
+from app.services.screening_invoice_service import frozen_by_paid_invoice
 from app.services.screening_member_view import get_member_view
 from app.utils.member_names import format_display_name
 from app.utils.model_updates import apply_updates
@@ -55,6 +67,54 @@ from app.utils.org_scoping import assert_in_org
 from app.utils.org_timezone import resolve_org_today
 
 _RECORD_SCAN_BATCH_SIZE = 256
+
+
+class PositionScopeError(ValueError):
+    """A position a requirement cannot be limited to.
+
+    A ``ValueError`` so any caller that handles those still does; the
+    requirement endpoints answer it as a 422 on ``applies_to_roles``.
+    """
+
+
+class _PositionLookup(NamedTuple):
+    """One department's positions, and the ways text can name them.
+
+    ``names`` and ``slugs`` go from id to value; the rest go from a spelling
+    to the ids answering to it: the exact name (case-folded), the name key and
+    the slug key (:func:`_role_key`).
+    """
+
+    names: Dict[str, str]
+    slugs: Dict[str, str]
+    by_exact: Dict[str, Set[str]]
+    by_name: Dict[str, Set[str]]
+    by_slug: Dict[str, Set[str]]
+
+    def named(self, text: str) -> Set[str]:
+        """The ids ``text`` could mean; more than one when it is ambiguous.
+
+        The name as typed beats the name with separators folded ("EMT-B" and
+        "EMT B" can both exist), and a name beats a slug: a renamed position
+        keeps its old slug, and a new position may since have taken its old
+        name.
+        """
+        key = _role_key(text)
+        return (
+            self.by_exact.get(text.strip().casefold())
+            or self.by_name.get(key)
+            or self.by_slug.get(key)
+            or set()
+        )
+
+    def scoped_to(self, stored: str) -> Set[str]:
+        """The ids one ``applies_to_roles`` entry means.
+
+        An exact slug is what the form saves and is unique in a department, so
+        it settles the question before any name is compared.
+        """
+        exact = {row_id for row_id, slug in self.slugs.items() if slug == stored}
+        return exact or self.named(stored)
 
 
 class PositionCostError(ValueError):
@@ -122,6 +182,34 @@ def _requirement_roles(requirement: ScreeningRequirement) -> Set[str]:
     return {key for role in roles if isinstance(role, str) and (key := _role_key(role))}
 
 
+def _named_scope(
+    requirement: ScreeningRequirement, positions: _PositionLookup
+) -> List[ScreeningAppliesTo]:
+    """The positions a requirement is limited to, as they are named now.
+
+    An entry that answers to no position is kept and flagged: it is why the
+    requirement reaches fewer members than its list suggests.
+    """
+    stored = requirement.applies_to_roles
+    if not isinstance(stored, (list, tuple)):
+        return []
+    scope: Dict[str, ScreeningAppliesTo] = {}
+    for entry in stored:
+        if not isinstance(entry, str) or not _role_key(entry):
+            continue
+        matches = positions.scoped_to(entry)
+        for row_id in sorted(matches, key=lambda i: positions.names[i]):
+            slug = positions.slugs[row_id]
+            scope.setdefault(
+                slug, ScreeningAppliesTo(slug=slug, name=positions.names[row_id])
+            )
+        if not matches:
+            scope.setdefault(
+                entry, ScreeningAppliesTo(slug=entry, name=entry, removed=True)
+            )
+    return list(scope.values())
+
+
 def _applicable_requirements(
     requirements: List[ScreeningRequirement],
     held_positions: Optional[Set[str]],
@@ -172,6 +260,18 @@ def _subject_key(record: ScreeningRecord) -> Tuple[str, str]:
     return ("prospect", str(record.prospect_id or ""))
 
 
+def _by_subject_and_requirement(
+    records: Iterable[ScreeningRecord],
+) -> Dict[Tuple[Tuple[str, str], str], List[ScreeningRecord]]:
+    """Linked records by whose they are and what they count toward."""
+    grouped: Dict[Tuple[Tuple[str, str], str], List[ScreeningRecord]] = {}
+    for record in records:
+        if record.requirement_id is not None:
+            key = (_subject_key(record), str(record.requirement_id))
+            grouped.setdefault(key, []).append(record)
+    return grouped
+
+
 def _in_effect(record: ScreeningRecord, day: date) -> bool:
     """Whether a result has taken effect by ``day``.
 
@@ -181,43 +281,6 @@ def _in_effect(record: ScreeningRecord, day: date) -> bool:
     undated result keeps counting as it always has (it ranks lowest).
     """
     return record.completed_date is None or record.completed_date <= day
-
-
-def deciding_records(
-    records: Iterable[ScreeningRecord],
-    as_of: date,
-) -> Dict[Tuple[Tuple[str, str], str], ScreeningRecord]:
-    """The record that decides each (subject, requirement) on ``as_of``.
-
-    The same partition and ordering ``_grade`` uses — a result (passed,
-    completed, waived or failed, ``_DECIDING_STATUSES``) linked to the
-    requirement and in effect by that day, most recent by ``_recency`` — so
-    the expiring list and the grade agree (pitfall #29). A record any later
-    result supersedes is not an impending lapse, and a record linked to
-    nothing decides nothing.
-
-    This replaces a correlated SQL ``EXISTS``: the status is ciphertext since
-    MS-18, so the database cannot tell a result from a booking.
-    """
-    latest: Dict[Tuple[Tuple[str, str], str], ScreeningRecord] = {}
-    for record in records:
-        if (
-            record.requirement_id is None
-            or record.status not in _DECIDING_STATUSES
-            or not _in_effect(record, as_of)
-        ):
-            continue
-        key = (_subject_key(record), str(record.requirement_id))
-        current = latest.get(key)
-        if current is None or _recency(record) > _recency(current):
-            latest[key] = record
-    return latest
-
-
-def _positive_months(months: Optional[int]) -> Optional[int]:
-    # The column accepts any int32; a zero or negative frequency describes no
-    # recurrence, so it falls back to "no expiration" rather than a past date.
-    return months if months and months > 0 else None
 
 
 def _grace_days(requirement: Optional[ScreeningRequirement]) -> int:
@@ -230,43 +293,26 @@ def _grace_days(requirement: Optional[ScreeningRequirement]) -> int:
     return days if isinstance(days, int) and days > 0 else 0
 
 
-def _effective_expiration(
-    record: ScreeningRecord,
-    requirement: Optional[ScreeningRequirement],
-) -> Tuple[Optional[date], bool]:
-    """When ``record`` falls due, and whether that date came from a frequency.
-
-    A record's own expiration date always wins. A record saved without one
-    falls due ``frequency_months`` after it was completed (W71-1, owner
-    decision), the frequency of ``requirement`` — the requirement the record
-    is linked to, the only one it can satisfy. A record with no completed
-    date, or whose requirement has no frequency, stays compliant indefinitely.
-    Months are calendar months, clamped to the month's last day, the same rule
-    as the record form's ``addCalendarMonths``.
-    """
-    if record.expiration_date:
-        return record.expiration_date, False
-    if not record.completed_date:
-        return None, False
-    months = _positive_months(requirement.frequency_months if requirement else None)
-    if months is None:
-        return None, False
-    return record.completed_date + relativedelta(months=months), True
-
-
 class ScreeningDeadline(NamedTuple):
     """When a satisfying record falls due and when it stops counting.
 
-    ``due`` is the record's expiration date, or the one its requirement's
-    frequency derives (``from_frequency``). ``lapses_on`` is the last day it
-    still counts: ``due`` plus the requirement's ``grace_period_days`` (MS-16,
-    owner decision 2026-11-01: a member is compliant during the grace period).
-    All three are ``None``/``False`` for a record that never falls due.
+    ``due`` is the record's expiration date, or the one its requirement
+    derives (``from_frequency``). ``lapses_on`` is the last day it still
+    counts: ``due`` plus the requirement's ``grace_period_days`` (MS-16, owner
+    decision 2026-11-01: a member is compliant during the grace period). All
+    are ``None``/``False`` for a record that never falls due.
+
+    ``missing_birthday`` says why ``due`` is None: the requirement is due by
+    birth month and there is no birthday on file. ``held_from`` is the date
+    the requirement would give, when ``due`` was brought forward because the
+    Chief has not allowed the longer gap.
     """
 
     due: Optional[date]
     from_frequency: bool
     lapses_on: Optional[date]
+    missing_birthday: bool = False
+    held_from: Optional[date] = None
 
     def is_compliant(self, today: date) -> bool:
         return self.lapses_on is None or self.lapses_on >= today
@@ -276,8 +322,18 @@ class ScreeningDeadline(NamedTuple):
         return self.due is not None and self.due < today and self.is_compliant(today)
 
 
+_NO_DEADLINE = ScreeningDeadline(None, False, None)
+
+
+def is_entry_screening(record: ScreeningRecord) -> bool:
+    """Whether a member's record is the screening they had as an applicant."""
+    return bool(record.prospect_id and record.user_id)
+
+
 def screening_deadline(
-    record: ScreeningRecord, requirement: Optional[ScreeningRequirement]
+    record: ScreeningRecord,
+    requirement: Optional[ScreeningRequirement],
+    birth_month: Optional[int] = None,
 ) -> ScreeningDeadline:
     """The one due-date rule for a record graded against its requirement.
 
@@ -285,6 +341,12 @@ def screening_deadline(
     ``get_expiring_soon`` (the expiring list, and the MCP tool built on it), so
     no two screens can disagree about when a screening is due or lapses
     (pitfall #29).
+
+    A record's own expiration date always wins. A record saved without one
+    falls due as its requirement says (``next_due``): so long after it was
+    completed (W71-1, owner decision), or on the requirement's date or month.
+    A record with no completed date, or whose requirement has no frequency,
+    never falls due.
     """
     # Dates past the end of the calendar are entered on purpose ("never
     # expires" as 9999-12-31) or by typo (a frequency in the thousands of
@@ -292,29 +354,145 @@ def screening_deadline(
     # department's roster, every member's own dashboard and the reminder run.
     # A due date beyond the calendar never falls due; a grace period that runs
     # past it never lapses.
-    try:
-        due, from_frequency = _effective_expiration(record, requirement)
-    except (OverflowError, ValueError):
-        return ScreeningDeadline(None, False, None)
-    if due is None:
-        return ScreeningDeadline(None, False, None)
+    held_from: Optional[date] = None
+    if record.expiration_date:
+        due, from_frequency = record.expiration_date, False
+    elif record.completed_date and requirement is not None:
+        try:
+            answer = next_due(record.completed_date, requirement, birth_month)
+            cap = longest_entry_gap(record.completed_date, requirement)
+        except (OverflowError, ValueError):
+            return _NO_DEADLINE
+        if answer.due is None:
+            return _NO_DEADLINE._replace(missing_birthday=answer.missing_birthday)
+        due, from_frequency = answer.due, True
+        if (
+            cap is not None
+            and due > cap
+            and is_entry_screening(record)
+            and record.long_gap_approved_at is None
+        ):
+            due, held_from = cap, due
+    else:
+        return _NO_DEADLINE
     try:
         lapses_on = due + timedelta(days=_grace_days(requirement))
     except OverflowError:
         lapses_on = date.max
-    return ScreeningDeadline(due, from_frequency, lapses_on)
+    return ScreeningDeadline(due, from_frequency, lapses_on, held_from=held_from)
 
 
 def _recency(record: ScreeningRecord) -> Tuple[date, datetime, str]:
     """Sort key for "most recent": completed date, then entry time, then id.
 
     An undated record ranks lowest; a same-day tie goes to the one entered
-    later. ``_grade`` and ``deciding_records`` both rank by it.
+    later.
     """
     created = record.created_at or datetime(1, 1, 1, tzinfo=timezone.utc)
     if created.tzinfo is None:
         created = created.replace(tzinfo=timezone.utc)
     return (record.completed_date or date.min, created, str(record.id))
+
+
+class EntryGap(NamedTuple):
+    """An entry screening whose next due date is past the 13-month limit."""
+
+    record: ScreeningRecord
+    requirement: ScreeningRequirement
+    entry_date: date
+    standard_due: date
+    extended_due: date
+
+
+class AwaitingVisit(NamedTuple):
+    """A visit the doctor has not answered yet."""
+
+    record_id: str
+    subject_name: str
+    visited_on: date
+
+
+class CurrentResult(NamedTuple):
+    """Where one person stands on one requirement, from their records.
+
+    ``record`` decides it: the latest result, or a visit still waiting on the
+    doctor that counts meanwhile. ``waiting`` is the latest visit no result has
+    answered yet, whether it counts or not.
+    """
+
+    record: Optional[ScreeningRecord]
+    satisfying: bool
+    deadline: ScreeningDeadline
+    waiting: Optional[ScreeningRecord]
+
+    def is_compliant(self, today: date) -> bool:
+        return self.satisfying and self.deadline.is_compliant(today)
+
+
+def current_result(
+    records: Iterable[ScreeningRecord],
+    requirement: ScreeningRequirement,
+    as_of: date,
+    birth_month: Optional[int] = None,
+) -> CurrentResult:
+    """Grade one person's ``records`` against ``requirement`` on ``as_of``.
+
+    The single place a set of records becomes a standing. Records linked to
+    another requirement, and ones dated after ``as_of``, are ignored; the
+    status is ciphertext since MS-18, so this cannot be SQL.
+
+    * A result (passed, completed, waived or failed) replaces what came before
+      it, so a failure revokes an earlier pass at once.
+    * A visit waiting on the doctor (pending review) takes over only while the
+      one before it still counted on the day of the visit, its grace period
+      included (owner decision, 2026-12-22): going on time keeps a member
+      compliant until the doctor says otherwise. A visit after the last one
+      lapsed, after a failure, or by someone never cleared does not clear them.
+    """
+    linked = [
+        r
+        for r in records
+        if r.requirement_id is not None
+        and str(r.requirement_id) == str(requirement.id)
+        and _in_effect(r, as_of)
+        and (
+            r.status in _DECIDING_STATUSES
+            or (
+                r.status == ScreeningStatus.PENDING_REVIEW.value
+                and r.completed_date is not None
+            )
+        )
+    ]
+    linked.sort(key=_recency)
+    current = CurrentResult(None, False, _NO_DEADLINE, None)
+    for record in linked:
+        if record.status in _DECIDING_STATUSES:
+            satisfying = record.status in _SATISFYING_STATUSES
+            current = CurrentResult(
+                record,
+                satisfying,
+                # A failed result has no expiration to report, even when a row
+                # saved before W71b-7 carries one: a date beside it reads as a
+                # clearance.
+                (
+                    screening_deadline(record, requirement, birth_month)
+                    if satisfying
+                    else _NO_DEADLINE
+                ),
+                None,
+            )
+        elif record.completed_date is not None and current.is_compliant(
+            record.completed_date
+        ):
+            current = CurrentResult(
+                record,
+                True,
+                screening_deadline(record, requirement, birth_month),
+                record,
+            )
+        else:
+            current = current._replace(waiting=record)
+    return current
 
 
 #: A satisfying screening due within this many days — or past due and inside
@@ -328,10 +506,19 @@ DUTY_NOT_CLEARED: DutyClearanceState = "not_cleared"
 DUTY_NOT_APPLICABLE: DutyClearanceState = "not_applicable"
 
 
+def _roster_row_matches(row: ComplianceRosterRow, standing: Optional[str]) -> bool:
+    if standing == "awaiting_result":
+        return row.awaiting_result_count > 0
+    if standing == "missing_birthday":
+        return row.missing_birthday
+    return standing is None or row.standing == standing
+
+
 def _grade(
     requirements: List[ScreeningRequirement],
     records: List[ScreeningRecord],
     today: date,
+    birth_month: Optional[int] = None,
 ) -> Tuple[List[ComplianceItem], int, int, int]:
     """Grade one subject's records against the active requirements.
 
@@ -353,35 +540,10 @@ def _grade(
     self_recorded_count = 0
 
     for req in requirements:
-        # The most recent result linked to this requirement decides — the
-        # same ordering and partition as `deciding_records`, so the
-        # expiring list and this grade agree. A failure therefore leaves the
-        # requirement unmet until a later satisfying record supersedes it.
-        matching_records = [
-            r
-            for r in records
-            if r.requirement_id is not None
-            and str(r.requirement_id) == str(req.id)
-            and r.status in _DECIDING_STATUSES
-            and _in_effect(r, today)
-        ]
-        matching_records.sort(key=_recency, reverse=True)
-
-        latest = matching_records[0] if matching_records else None
-        satisfying = (
-            latest
-            if latest is not None and latest.status in _SATISFYING_STATUSES
-            else None
-        )
-        # A failed result has no expiration to report, even when a row saved
-        # before W71b-7 carries one: a date beside it reads as a clearance.
-        deadline = (
-            screening_deadline(satisfying, req)
-            if satisfying is not None
-            else ScreeningDeadline(None, False, None)
-        )
-        is_compliant = satisfying is not None and deadline.is_compliant(today)
-        in_grace = satisfying is not None and deadline.in_grace(today)
+        current = current_result(records, req, today, birth_month)
+        latest, deadline = current.record, current.deadline
+        is_compliant = current.is_compliant(today)
+        in_grace = current.satisfying and deadline.in_grace(today)
         days_until_exp = (
             (deadline.due - today).days if deadline.due is not None else None
         )
@@ -398,7 +560,10 @@ def _grade(
         if expiring_soon:
             expiring_soon_count += 1
 
-        self_recorded = bool(latest and latest.self_recorded)
+        # A visit still waiting is the one an officer acts on next, so the badge
+        # speaks of it even when it does not decide the standing.
+        named = current.waiting or latest
+        self_recorded = bool(named and named.self_recorded)
         if is_compliant:
             compliant_count += 1
             if self_recorded:
@@ -419,6 +584,19 @@ def _grade(
                 grace_period_ends=deadline.lapses_on if in_grace else None,
                 status=latest.status if latest else None,
                 self_recorded=self_recorded,
+                due_basis=due_basis(req),
+                awaiting_result_since=(
+                    current.waiting.completed_date if current.waiting else None
+                ),
+                # Said of the person, not the record: someone never screened
+                # needs a birthday on file too.
+                missing_birthday=(
+                    due_basis(req) == ScreeningDueBasis.BIRTH_MONTH.value
+                    and birth_month is None
+                ),
+                due_without_chief_approval=(
+                    deadline.held_from if is_compliant else None
+                ),
             )
         )
 
@@ -455,6 +633,14 @@ def visit_cost(
 #: window is what bounds the work; a fiscal year planned from today never
 #: needs more, and an end date in year 9999 must not tie up the server.
 MAX_FORECAST_YEARS = 3
+
+
+#: Refusal for a change to a visit a paid clinic invoice covers.
+PAID_INVOICE_MESSAGE = (
+    "This visit is on a clinic invoice that has been paid, so its date, cost "
+    "and payer can no longer change. Ask the treasurer to mark the invoice "
+    "open first if it needs correcting."
+)
 
 
 def visit_held_on(record: ScreeningRecord, today: date) -> Optional[date]:
@@ -586,7 +772,8 @@ class MedicalScreeningService:
         """
         if not entries:
             return None
-        names, by_exact, by_name, by_slug = await self._position_lookup(organization_id)
+        positions = await self._position_lookup(organization_id)
+        names = positions.names
         seen: Set[str] = set()
         prices: List[PositionCost] = []
         for index, entry in enumerate(entries):
@@ -603,16 +790,8 @@ class MedicalScreeningService:
                         "this price or choose a current position.",
                     )
             else:
-                key = _role_key(entry.position)
-                # The name as typed beats the name with separators folded
-                # ("EMT-B" and "EMT B" can both exist), and a name beats a
-                # slug: a renamed position keeps its old slug,
-                # and a new position may since have taken its old name. Two
-                # positions on the same tier are a guess this refuses to make.
-                exact = entry.position.strip().casefold()
-                matches = (
-                    by_exact.get(exact) or by_name.get(key) or by_slug.get(key) or set()
-                )
+                # Two positions answering alike are a guess this refuses to make.
+                matches = positions.named(entry.position)
                 if len(matches) > 1:
                     raise PositionCostError(
                         index,
@@ -638,14 +817,52 @@ class MedicalScreeningService:
             )
         return position_costs_for_storage(prices)
 
-    async def _position_lookup(
-        self, organization_id: str
-    ) -> Tuple[
-        Dict[str, str], Dict[str, Set[str]], Dict[str, Set[str]], Dict[str, Set[str]]
-    ]:
-        """This department's positions: id to name, then the exact name
-        (case-folded), the name key and the slug key to the ids answering to
-        each."""
+    async def _settle_applies_to(
+        self, organization_id: str, entries: Optional[Sequence[str]]
+    ) -> Optional[List[str]]:
+        """The stored form of the positions a requirement is limited to.
+
+        Slugs, because a position's slug never changes: a requirement stored
+        under a name would stop applying to anyone once the position was
+        renamed, and members who owe the screening would read as compliant.
+        For the same reason an entry matching no position is refused rather
+        than stored. Raises :class:`PositionScopeError`.
+        """
+        wanted = [entry.strip() for entry in entries or [] if entry.strip()]
+        if not wanted:
+            return None
+        positions = await self._position_lookup(organization_id)
+        slugs: List[str] = []
+        for entry in wanted:
+            matches = positions.scoped_to(entry)
+            if not matches:
+                raise PositionScopeError(
+                    f"No position named {entry!r}; choose a position the "
+                    "department has."
+                )
+            if len(matches) > 1:
+                raise PositionScopeError(
+                    f"More than one position answers to {entry!r}; use the "
+                    "position's full name."
+                )
+            slug = positions.slugs[next(iter(matches))]
+            if slug not in slugs:
+                slugs.append(slug)
+        return slugs
+
+    async def list_positions(self, organization_id: str) -> List[ScreeningPosition]:
+        """The department's positions, by name, for the requirement form."""
+        rows = await self.db.execute(
+            select(Position.id, Position.name, Position.slug)
+            .where(Position.organization_id == organization_id)
+            .order_by(Position.name, Position.id)
+        )
+        return [
+            ScreeningPosition(id=str(row_id), name=name, slug=slug)
+            for row_id, name, slug in rows.all()
+        ]
+
+    async def _position_lookup(self, organization_id: str) -> _PositionLookup:
         rows = await self.db.execute(
             select(Position.id, Position.name, Position.slug).where(
                 Position.organization_id == organization_id
@@ -654,11 +871,13 @@ class MedicalScreeningService:
         # Name and slug both lead to the position, so "Interior Firefighter"
         # and "interior_ff" are one position priced twice, not two.
         names: Dict[str, str] = {}
+        slugs: Dict[str, str] = {}
         by_exact: Dict[str, Set[str]] = {}
         by_name: Dict[str, Set[str]] = {}
         by_slug: Dict[str, Set[str]] = {}
         for row_id, name, slug in rows.all():
             names[str(row_id)] = name or slug or ""
+            slugs[str(row_id)] = slug or ""
             if (name or "").strip():
                 by_exact.setdefault((name or "").strip().casefold(), set()).add(
                     str(row_id)
@@ -667,21 +886,23 @@ class MedicalScreeningService:
                 by_name.setdefault(_role_key(name or ""), set()).add(str(row_id))
             if _role_key(slug or ""):
                 by_slug.setdefault(_role_key(slug or ""), set()).add(str(row_id))
-        return names, by_exact, by_name, by_slug
+        return _PositionLookup(names, slugs, by_exact, by_name, by_slug)
 
     async def present_requirements(
         self,
         organization_id: str,
         requirements: Sequence[ScreeningRequirement],
     ) -> List[ScreeningRequirementResponse]:
-        """Requirements as the API returns them, position prices named now.
+        """Requirements as the API returns them, positions named as they are now.
 
         A stored price carries the position's name from when it was saved; a
         rename since would otherwise show the old name beside the position's
         id, and a form editing that row would be editing a different position
         from the one it shows. A price whose position is gone is flagged.
+        The positions a requirement applies to are named and flagged likewise.
         """
-        names, _, _, _ = await self._position_lookup(organization_id)
+        positions = await self._position_lookup(organization_id)
+        names = positions.names
         presented: List[ScreeningRequirementResponse] = []
         for requirement in requirements:
             response = ScreeningRequirementResponse.model_validate(requirement)
@@ -691,6 +912,7 @@ class MedicalScreeningService:
                     price.position = current
                 else:
                     price.position_removed = True
+            response.applies_to_positions = _named_scope(requirement, positions)
             presented.append(response)
         return presented
 
@@ -701,10 +923,17 @@ class MedicalScreeningService:
     ) -> ScreeningRequirement:
         """Create a new screening requirement.
 
-        Raises ``ValueError`` for a position price the department cannot use.
+        Raises ``ValueError`` for a position, or a position price, the
+        department cannot use.
         """
+        applies_to = await self._settle_applies_to(
+            organization_id, data.applies_to_roles
+        )
         position_costs = await self._settle_position_costs(
             organization_id, data.position_costs
+        )
+        due_rule = settle_due_rule(
+            data.due_basis, data.due_month, data.due_day, data.frequency_months
         )
         requirement = ScreeningRequirement(
             id=generate_uuid(),
@@ -713,7 +942,8 @@ class MedicalScreeningService:
             screening_type=data.screening_type,
             description=data.description,
             frequency_months=data.frequency_months,
-            applies_to_roles=data.applies_to_roles,
+            **due_rule._asdict(),
+            applies_to_roles=applies_to,
             is_active=data.is_active,
             grace_period_days=data.grace_period_days,
             required_for_duty=data.required_for_duty,
@@ -738,14 +968,44 @@ class MedicalScreeningService:
         data: ScreeningRequirementUpdate,
     ) -> Optional[ScreeningRequirement]:
         """Update a screening requirement."""
-        requirement = await self.get_requirement(requirement_id, organization_id)
+        updates = data.model_dump(exclude_unset=True)
+        repricing = bool(
+            updates.keys() & {"standard_cost", "position_costs", "billing_cadence"}
+        )
+        # Locked first when the terms change: charging the held visits below
+        # locks records, and a record save locks its requirement before its
+        # record (_lock_linked_requirement). Taking the requirement after the
+        # records here would let the two deadlock.
+        requirement = await self.get_requirement(
+            requirement_id, organization_id, for_update=repricing
+        )
         if not requirement:
             return None
-        updates = data.model_dump(exclude_unset=True)
+        if repricing:
+            # A visit whose day has come but that no one has listed yet has
+            # no charge, and would be priced when it gets one. Charge those
+            # now, at the terms in force on their day, before the new terms
+            # replace them.
+            await self.charge_held_visits(organization_id)
         if "position_costs" in updates:
             # Replaced whole, through the same check a create gets.
             updates["position_costs"] = await self._settle_position_costs(
                 organization_id, data.position_costs
+            )
+        if "applies_to_roles" in updates:
+            updates["applies_to_roles"] = await self._settle_applies_to(
+                organization_id, data.applies_to_roles
+            )
+        if updates.keys() & {"due_basis", "due_month", "due_day", "frequency_months"}:
+            # Checked together with what is stored: a frequency alone can break
+            # a due date set earlier.
+            updates.update(
+                settle_due_rule(
+                    updates.get("due_basis") or due_basis(requirement),
+                    updates.get("due_month", requirement.due_month),
+                    updates.get("due_day", requirement.due_day),
+                    updates.get("frequency_months", requirement.frequency_months),
+                )._asdict()
             )
         # name and screening_type are NOT NULL columns; an explicit null on
         # either used to reach db.flush() unguarded and 500 as a raw
@@ -887,6 +1147,38 @@ class MedicalScreeningService:
         result = await self.db.execute(query.where(ScreeningRecord.id.in_(page_ids)))
         return list(result.scalars().all())
 
+    async def count_records(
+        self,
+        organization_id: str,
+        user_id: Optional[str] = None,
+        prospect_id: Optional[str] = None,
+        screening_type: Optional[str] = None,
+        status: Optional[str] = None,
+    ) -> int:
+        """How many records ``list_records`` finds with the same filters."""
+        filters = [ScreeningRecord.organization_id == organization_id]
+        if user_id:
+            filters.append(ScreeningRecord.user_id == user_id)
+        if prospect_id:
+            filters.append(ScreeningRecord.prospect_id == prospect_id)
+        if not status and not screening_type:
+            total = await self.db.scalar(
+                select(func.count()).select_from(ScreeningRecord).where(*filters)
+            )
+            return int(total or 0)
+        # Both columns are ciphertext (MS-18), so SQL cannot count a match.
+        rows = await self.db.execute(
+            select(ScreeningRecord.screening_type, ScreeningRecord.status).where(
+                *filters
+            )
+        )
+        return sum(
+            1
+            for record_type, record_status in rows
+            if (not screening_type or record_type == screening_type)
+            and (not status or record_status == status)
+        )
+
     async def get_record(
         self, record_id: str, organization_id: str
     ) -> Optional[ScreeningRecord]:
@@ -902,19 +1194,42 @@ class MedicalScreeningService:
         screening_record: Optional[ScreeningRecord] = result.scalar_one_or_none()
         return screening_record
 
-    async def list_subjects(self, organization_id: str) -> ScreeningSubjects:
+    async def list_subjects(
+        self, organization_id: str, *, include_recorded: bool = False
+    ) -> ScreeningSubjects:
         """Members and prospects a new screening record can be filed against.
 
         Backs the Add Record picker (MS-13). Org-scoped; names only. Bounded by
         the roster and the open pipeline rather than paged, because a picker
         that silently omits someone is worse than a long list.
+
+        ``include_recorded`` adds everyone with a record on file whatever their
+        standing now, for the Person filter over the records list: that list
+        keeps a withdrawn applicant's or a former member's records.
         """
+        member_scope: ColumnElement[bool] = and_(
+            User.deleted_at.is_(None), User.status.in_(_SCREENABLE_MEMBER_STATUSES)
+        )
+        prospect_scope: ColumnElement[bool] = ProspectiveMember.status.in_(
+            _SCREENABLE_PROSPECT_STATUSES
+        )
+        if include_recorded:
+            on_file = ScreeningRecord.organization_id == organization_id
+            member_scope = or_(
+                member_scope,
+                User.id.in_(select(ScreeningRecord.user_id).where(on_file)),
+            )
+            prospect_scope = or_(
+                prospect_scope,
+                ProspectiveMember.id.in_(
+                    select(ScreeningRecord.prospect_id).where(on_file)
+                ),
+            )
         member_rows = await self.db.execute(
             select(User.id, User.first_name, User.last_name, User.preferred_name)
             .where(
                 User.organization_id == organization_id,
-                User.deleted_at.is_(None),
-                User.status.in_(_SCREENABLE_MEMBER_STATUSES),
+                member_scope,
             )
             .order_by(User.last_name, User.first_name, User.id)
         )
@@ -926,7 +1241,7 @@ class MedicalScreeningService:
             )
             .where(
                 ProspectiveMember.organization_id == organization_id,
-                ProspectiveMember.status.in_(_SCREENABLE_PROSPECT_STATUSES),
+                prospect_scope,
             )
             .order_by(
                 ProspectiveMember.last_name,
@@ -1146,10 +1461,17 @@ class MedicalScreeningService:
         )
 
     async def delete_record(self, record_id: str, organization_id: str) -> bool:
-        """Delete a screening record."""
+        """Delete a screening record.
+
+        Raises ``ValueError`` for a visit a paid clinic invoice covers:
+        deleting it would take its cost out of money already spent.
+        """
         record = await self.get_record(record_id, organization_id)
         if not record:
             return False
+        charge = await self._locked_charge(record)
+        if charge is not None and await frozen_by_paid_invoice(self.db, charge):
+            raise ValueError(PAID_INVOICE_MESSAGE)
         await self.db.delete(record)
         await self.db.flush()
         return True
@@ -1202,15 +1524,44 @@ class MedicalScreeningService:
             .with_for_update()
             .execution_options(populate_existing=True)
         )
-        result = await self.db.execute(
-            select(ScreeningCharge)
-            .where(
-                ScreeningCharge.screening_record_id == record.id,
-                ScreeningCharge.organization_id == record.organization_id,
-            )
-            .with_for_update()
+        # Invoice before charge: the order the invoice side takes them in
+        # (ScreeningInvoiceService.set_charges and marking paid), so a save
+        # here and a payment there serialize instead of deadlocking. The
+        # invoice is found by a plain read, then share-locked before the
+        # charge is.
+        charge_filter = (
+            ScreeningCharge.screening_record_id == record.id,
+            ScreeningCharge.organization_id == record.organization_id,
         )
-        return result.scalar_one_or_none()
+        invoice_id = (
+            await self.db.execute(
+                select(ScreeningCharge.invoice_id).where(*charge_filter)
+            )
+        ).scalar_one_or_none()
+        if invoice_id is not None:
+            await self.db.execute(
+                select(ScreeningInvoice.id)
+                .where(
+                    ScreeningInvoice.id == invoice_id,
+                    ScreeningInvoice.organization_id == record.organization_id,
+                )
+                .with_for_update(read=True)
+            )
+        charge = (
+            await self.db.execute(
+                select(ScreeningCharge)
+                .where(*charge_filter)
+                .with_for_update()
+                .execution_options(populate_existing=True)
+            )
+        ).scalar_one_or_none()
+        if charge is not None and charge.invoice_id != invoice_id:
+            # Put on (or moved to) an invoice between the two reads. Taking
+            # that invoice's lock now would be the deadlocking order.
+            raise ValueError(
+                "This visit was just matched to a clinic invoice. Save it again."
+            )
+        return charge
 
     async def sync_charge(
         self, record: ScreeningRecord, *, reprice: bool = False
@@ -1229,6 +1580,16 @@ class MedicalScreeningService:
         held_on = visit_held_on(
             record, await resolve_org_today(self.db, record.organization_id)
         )
+        if charge is not None and await frozen_by_paid_invoice(self.db, charge):
+            # The money is spent: the visit stays as it was paid for.
+            terms = await self._visit_terms(record) if reprice else None
+            if (
+                held_on != charge.visit_date
+                or terms is not None
+                and (charge.standard_cost, charge.billing_cadence) != terms
+            ):
+                raise ValueError(PAID_INVOICE_MESSAGE)
+            return charge
         if held_on is None:
             if charge is not None:
                 await self.db.delete(charge)
@@ -1255,6 +1616,47 @@ class MedicalScreeningService:
         await self.db.flush()
         await self.db.refresh(charge)
         return charge
+
+    async def charge_held_visits(self, organization_id: str) -> int:
+        """Charge visits whose recorded date has arrived since they were saved.
+
+        A result saved with a date still to come has no charge until that
+        day (:func:`visit_held_on`), and nothing else revisits it then. The
+        invoice screens call this before listing visits, so a visit is there
+        to match once its day comes. Idempotent: :meth:`sync_charge` locks the
+        record and the charge's unique key holds one charge per visit.
+
+        Looks back a year, which covers any clinic's billing cycle; status is
+        ciphertext (MS-18), so a booking or waiver with a date is read and
+        passed over in Python. Returns how many charges were made.
+        """
+        today = await resolve_org_today(self.db, organization_id)
+        records = (
+            (
+                await self.db.execute(
+                    select(ScreeningRecord)
+                    .outerjoin(
+                        ScreeningCharge,
+                        ScreeningCharge.screening_record_id == ScreeningRecord.id,
+                    )
+                    .where(
+                        ScreeningRecord.organization_id == organization_id,
+                        ScreeningRecord.completed_date.is_not(None),
+                        ScreeningRecord.completed_date <= today,
+                        ScreeningRecord.completed_date >= today - timedelta(days=366),
+                        ScreeningCharge.id.is_(None),
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        made = 0
+        for record in records:
+            if visit_held_on(record, today) is not None:
+                if await self.sync_charge(record) is not None:
+                    made += 1
+        return made
 
     async def get_charge(
         self, record_id: str, organization_id: str
@@ -1299,6 +1701,19 @@ class MedicalScreeningService:
         changes = data.model_dump(exclude_unset=True)
         if changes.get("paid_by") is not None:
             changes["paid_by"] = ScreeningChargePayer(changes["paid_by"])
+        altered = {
+            key for key, value in changes.items() if getattr(charge, key) != value
+        }
+        if altered and await frozen_by_paid_invoice(self.db, charge):
+            raise ValueError(PAID_INVOICE_MESSAGE)
+        if (
+            charge.invoice_id is not None
+            and changes.get("paid_by") == ScreeningChargePayer.MEMBER
+        ):
+            raise ValueError(
+                "This visit is on a clinic invoice, so the department paid "
+                "for it. Take it off the invoice first if the member paid."
+            )
         if "cost_override" in changes and changes["cost_override"] != (
             charge.cost_override
         ):
@@ -1354,6 +1769,37 @@ class MedicalScreeningService:
             held.setdefault(str(member_id), set()).add(str(position_id))
         return held
 
+    async def _birth_months(
+        self,
+        organization_id: str,
+        requirements: Iterable[ScreeningRequirement],
+        subject: Optional[Tuple[str, str]] = None,
+    ) -> Dict[Tuple[str, str], int]:
+        """The month each person was born in, for birth-month requirements.
+
+        Keyed as :func:`_subject_key`; one person when ``subject`` is given.
+        Empty when no requirement asks, so a birthday is never decrypted for
+        nothing, and only the month leaves this method.
+        """
+        if not any(
+            due_basis(r) == ScreeningDueBasis.BIRTH_MONTH.value for r in requirements
+        ):
+            return {}
+        months: Dict[Tuple[str, str], int] = {}
+        for kind, model in (("user", User), ("prospect", ProspectiveMember)):
+            if subject is not None and subject[0] != kind:
+                continue
+            query = select(model.id, model.date_of_birth).where(
+                model.organization_id == organization_id,
+                model.date_of_birth.isnot(None),
+            )
+            if subject is not None:
+                query = query.where(model.id == subject[1])
+            for person_id, born in (await self.db.execute(query)).all():
+                if born is not None:
+                    months[(kind, str(person_id))] = born.month
+        return months
+
     async def applicable_requirements(
         self, organization_id: str, user_id: Optional[str] = None
     ) -> List[ScreeningRequirement]:
@@ -1396,12 +1842,13 @@ class MedicalScreeningService:
         )
 
         today = await resolve_org_today(self.db, organization_id)
-        items, compliant_count, expiring_soon_count, self_recorded_count = _grade(
-            requirements, records, today
-        )
-
         subject_type = "user" if user_id else "prospect"
         subject_id = user_id or prospect_id or ""
+        subject = (subject_type, str(subject_id))
+        birth_months = await self._birth_months(organization_id, requirements, subject)
+        items, compliant_count, expiring_soon_count, self_recorded_count = _grade(
+            requirements, records, today, birth_months.get(subject)
+        )
 
         # MS-2: resolve the subject's display name (was always blank).
         names = await self._resolve_names(
@@ -1444,6 +1891,9 @@ class MedicalScreeningService:
         ``standing`` narrows the rows: ``not_compliant`` (any requirement unmet
         — expired or never recorded), ``expiring_soon`` (all met, at least one
         lapsing within 30 days) or ``compliant`` (all met, none lapsing soon).
+        Two more cut across those: ``awaiting_result`` (a visit still without
+        the doctor's answer) and ``missing_birthday`` (due by birth month, with
+        no birthday on file).
         The totals always describe the whole roster.
 
         With no active requirement every row is ``not_applicable`` and every
@@ -1462,6 +1912,7 @@ class MedicalScreeningService:
         subjects = await self.list_subjects(organization_id)
         records = await self.list_records(organization_id)
         today = await resolve_org_today(self.db, organization_id)
+        birth_months = await self._birth_months(organization_id, requirements)
 
         by_user: Dict[str, List[ScreeningRecord]] = {}
         by_prospect: Dict[str, List[ScreeningRecord]] = {}
@@ -1486,8 +1937,11 @@ class MedicalScreeningService:
                     if subject_type == "user" and held_by_member is not None
                     else requirements
                 )
-                _, compliant, expiring, _ = _grade(
-                    applicable, held.get(str(person.id), []), today
+                items, compliant, expiring, _ = _grade(
+                    applicable,
+                    held.get(str(person.id), []),
+                    today,
+                    birth_months.get((subject_type, str(person.id))),
                 )
                 not_met = len(applicable) - compliant
                 rows.append(
@@ -1498,6 +1952,10 @@ class MedicalScreeningService:
                         compliant_count=compliant,
                         non_compliant_count=not_met,
                         expiring_soon_count=expiring,
+                        awaiting_result_count=sum(
+                            1 for i in items if i.awaiting_result_since is not None
+                        ),
+                        missing_birthday=any(i.missing_birthday for i in items),
                         standing=(
                             "not_applicable"
                             if not applicable
@@ -1520,7 +1978,9 @@ class MedicalScreeningService:
             not_compliant=totals["not_compliant"],
             expiring_soon=totals["expiring_soon"],
             compliant=totals["compliant"],
-            rows=[row for row in rows if standing is None or row.standing == standing],
+            awaiting_result=sum(1 for row in rows if row.awaiting_result_count),
+            missing_birthday=sum(1 for row in rows if row.missing_birthday),
+            rows=[row for row in rows if _roster_row_matches(row, standing)],
         )
 
     async def duty_clearance(
@@ -1596,6 +2056,7 @@ class MedicalScreeningService:
             by_user.setdefault(str(record.user_id), []).append(record)
 
         day = as_of or await resolve_org_today(self.db, organization_id)
+        birth_months = await self._birth_months(organization_id, duty)
         states: Dict[str, DutyClearanceState] = {}
         for member in members:
             applicable = (
@@ -1606,7 +2067,12 @@ class MedicalScreeningService:
             if not applicable:
                 states[member] = DUTY_NOT_APPLICABLE
                 continue
-            _, compliant, _, _ = _grade(applicable, by_user.get(member, []), day)
+            _, compliant, _, _ = _grade(
+                applicable,
+                by_user.get(member, []),
+                day,
+                birth_months.get(("user", member)),
+            )
             states[member] = (
                 DUTY_CLEARED if compliant == len(applicable) else DUTY_NOT_CLEARED
             )
@@ -1714,6 +2180,7 @@ class MedicalScreeningService:
                     self_recorded=bool(record.self_recorded),
                     status=record.status,
                     expiration_from_frequency=deadline.from_frequency,
+                    due_basis=due_basis(requirement),
                     in_grace_period=in_grace,
                     grace_period_ends=deadline.lapses_on if in_grace else None,
                 )
@@ -1766,7 +2233,7 @@ class MedicalScreeningService:
         Soonest due first, then by record id so a paged caller sees a stable
         order. Every record linked to an active requirement is loaded and the
         deciding one per subject and requirement is picked in Python
-        (``deciding_records``): the status is ciphertext since MS-18, so SQL
+        (``current_result``): the status is ciphertext since MS-18, so SQL
         can neither keep only satisfying results nor drop superseded ones. The
         window is ``screening_deadline``'s, applied per record, so the date
         rule lives in one place.
@@ -1786,27 +2253,24 @@ class MedicalScreeningService:
         if members_only:
             criteria.append(ScreeningRecord.user_id.isnot(None))
         rows = await self.db.execute(select(ScreeningRecord).where(*criteria))
-        linked = [
-            record
-            for record in rows.scalars().all()
-            if str(record.requirement_id) in requirements
-        ]
-        current = [
-            record
-            for record in deciding_records(linked, as_of=today).values()
-            if record.status in _SATISFYING_STATUSES
-        ]
-
+        birth_months = await self._birth_months(organization_id, requirements.values())
         due: List[Tuple[ScreeningRecord, ScreeningRequirement, ScreeningDeadline]] = []
-        for record in current:
-            requirement = requirements[str(record.requirement_id)]
-            deadline = screening_deadline(record, requirement)
+        for (subject, requirement_id), held_records in _by_subject_and_requirement(
+            rows.scalars().all()
+        ).items():
+            requirement = requirements.get(requirement_id)
+            if requirement is None:
+                continue
+            current = current_result(
+                held_records, requirement, today, birth_months.get(subject)
+            )
             if (
-                deadline.due is not None
-                and deadline.due <= cutoff
-                and deadline.is_compliant(today)
+                current.record is not None
+                and current.deadline.due is not None
+                and current.deadline.due <= cutoff
+                and current.is_compliant(today)
             ):
-                due.append((record, requirement, deadline))
+                due.append((current.record, requirement, current.deadline))
         # The roster's position scope (``_applicable_requirements``), so the
         # expiring list under it names no screening the roster does not grade:
         # a member who gave up the position a requirement is scoped to was
@@ -1820,8 +2284,135 @@ class MedicalScreeningService:
                 if not record.user_id
                 or _applicable_requirements([req], held.get(str(record.user_id), set()))
             ]
+        # The roster's people too: a member who left or a prospect who withdrew
+        # is on no roster, so they are not named here beside their screening
+        # (owner decision 2026-12-15, MS2-18). A converted prospect's record
+        # carries both ids and stays while either is current.
+        if due:
+            subjects = await self.list_subjects(organization_id)
+            members = {str(person.id) for person in subjects.members}
+            prospects = {str(person.id) for person in subjects.prospects}
+            due = [
+                item
+                for item in due
+                if str(item[0].user_id) in members
+                or str(item[0].prospect_id) in prospects
+            ]
         due.sort(key=lambda item: (item[2].due, str(item[0].id)))
         return due
+
+    async def awaiting_results(
+        self, organization_id: str, today: date
+    ) -> List[AwaitingVisit]:
+        """Every visit the roster shows as waiting on the doctor."""
+        requirements = await self.list_requirements(organization_id, is_active=True)
+        if not requirements:
+            return []
+        by_id = {str(req.id): req for req in requirements}
+        subjects = await self.list_subjects(organization_id)
+        names = {
+            (kind, str(person.id)): person.name
+            for kind, people in (
+                ("user", subjects.members),
+                ("prospect", subjects.prospects),
+            )
+            for person in people
+        }
+        held = (
+            await self._position_keys(organization_id)
+            if any(_requirement_roles(req) for req in requirements)
+            else {}
+        )
+        rows = await self.db.execute(
+            select(ScreeningRecord).where(
+                ScreeningRecord.organization_id == organization_id,
+                ScreeningRecord.requirement_id.isnot(None),
+            )
+        )
+        birth_months = await self._birth_months(organization_id, requirements)
+        waiting: List[AwaitingVisit] = []
+        for (subject, requirement_id), records in _by_subject_and_requirement(
+            rows.scalars().all()
+        ).items():
+            requirement = by_id.get(requirement_id)
+            if requirement is None or subject not in names:
+                continue
+            if subject[0] == "user" and not _applicable_requirements(
+                [requirement], held.get(subject[1], set())
+            ):
+                continue
+            visit = current_result(
+                records, requirement, today, birth_months.get(subject)
+            ).waiting
+            if visit is not None and visit.completed_date is not None:
+                waiting.append(
+                    AwaitingVisit(str(visit.id), names[subject], visit.completed_date)
+                )
+        return waiting
+
+    async def entry_screening_gaps(self, organization_id: str) -> List[EntryGap]:
+        """Members whose first annual falls past the limit after their entry
+        screening, allowed or not; see ``screening_long_gaps``.
+        """
+        dated = [
+            req
+            for req in await self.list_requirements(organization_id, is_active=True)
+            if due_basis(req) != ScreeningDueBasis.AFTER_VISIT.value
+        ]
+        if not dated:
+            return []
+        today = await resolve_org_today(self.db, organization_id)
+        members = {
+            person.id for person in (await self.list_subjects(organization_id)).members
+        }
+        rows = await self.db.execute(
+            select(ScreeningRecord).where(
+                ScreeningRecord.organization_id == organization_id,
+                ScreeningRecord.user_id.isnot(None),
+                ScreeningRecord.requirement_id.isnot(None),
+            )
+        )
+        by_key = _by_subject_and_requirement(rows.scalars().all())
+        birth_months = await self._birth_months(organization_id, dated)
+        held = (
+            await self._position_keys(organization_id)
+            if any(_requirement_roles(req) for req in dated)
+            else {}
+        )
+        gaps: List[EntryGap] = []
+        for (subject, requirement_id), records in by_key.items():
+            requirement = next((r for r in dated if str(r.id) == requirement_id), None)
+            if (
+                requirement is None
+                or subject[1] not in members
+                or not _applicable_requirements(
+                    [requirement], held.get(subject[1], set())
+                )
+            ):
+                continue
+            month = birth_months.get(subject)
+            current = current_result(records, requirement, today, month)
+            record = current.record
+            if (
+                record is None
+                or not current.satisfying
+                or not is_entry_screening(record)
+                or record.completed_date is None
+                or record.expiration_date is not None
+            ):
+                continue
+            try:
+                extended = next_due(record.completed_date, requirement, month).due
+                standard = longest_entry_gap(record.completed_date, requirement)
+            except (OverflowError, ValueError):
+                continue
+            if extended is not None and standard is not None and extended > standard:
+                gaps.append(
+                    EntryGap(
+                        record, requirement, record.completed_date, standard, extended
+                    )
+                )
+        return gaps
 
     async def expected_visits(
         self,
@@ -1940,55 +2531,60 @@ class MedicalScreeningService:
                 key = (str(record.user_id), str(requirement.id))
                 booked_on.setdefault(key, []).append(visit_on)
 
-        # A visit held and awaiting review grades nothing yet
-        # (``deciding_records`` skips it, as compliance must), but it is a
-        # visit the member has had. When it is newer than their latest result
-        # the next renewal counts from it, as from a booking; a later failure
-        # projects a repeat again. One dated ahead has not happened.
-        awaiting: Dict[Tuple[str, str], ScreeningRecord] = {}
-        for record in records:
-            if (
-                record.status == ScreeningStatus.PENDING_REVIEW.value
-                and record.user_id
-                and record.requirement_id
-                and record.completed_date is not None
-                and record.completed_date <= today
-            ):
-                key = (str(record.user_id), str(record.requirement_id))
-                if key not in awaiting or _recency(record) > _recency(awaiting[key]):
-                    awaiting[key] = record
-
-        deciding = deciding_records(
-            (r for r in records if r.user_id and str(r.user_id) in members),
-            as_of=today,
+        by_key = _by_subject_and_requirement(
+            r for r in records if r.user_id and str(r.user_id) in members
         )
+        birth_months = await self._birth_months(organization_id, requirements)
+
+        def renewal(
+            day: date, requirement: ScreeningRequirement, member_id: str
+        ) -> Optional[date]:
+            """When the visit after one on ``day`` is due; None for never.
+
+            A member with no birthday on file is still going to be screened,
+            so the forecast counts the frequency from the visit.
+            """
+            try:
+                answer = next_due(
+                    day, requirement, birth_months.get(("user", member_id))
+                )
+                if not answer.missing_birthday:
+                    return answer.due
+                months = positive_months(requirement.frequency_months)
+                return day + relativedelta(months=months) if months else None
+            except (OverflowError, ValueError):
+                return None
+
         for member_id in sorted(members):
             held = held_by_member.get(member_id, set())
             for requirement in _applicable_requirements(requirements, held):
                 cost = visit_cost(requirement, ids_by_member.get(member_id, set()))
-                latest = deciding.get((("user", member_id), str(requirement.id)))
-                months = _positive_months(requirement.frequency_months)
-                pending = awaiting.get((member_id, str(requirement.id)))
+                current = current_result(
+                    by_key.get((("user", member_id), str(requirement.id)), []),
+                    requirement,
+                    today,
+                    birth_months.get(("user", member_id)),
+                )
                 due = start
-                # Ranked as ``deciding_records`` ranks, so a repeat entered
-                # later the same day is the newer visit.
-                if pending is not None and (
-                    latest is None or _recency(pending) > _recency(latest)
-                ):
-                    reviewed_on = pending.completed_date or start
-                    if months is None:
-                        # A one-time screening already had: nothing more.
-                        continue
-                    try:
-                        due = max(reviewed_on + relativedelta(months=months), start)
-                    except (OverflowError, ValueError):
-                        continue
-                elif latest is not None and latest.status in _SATISFYING_STATUSES:
-                    deadline = screening_deadline(latest, requirement).due
-                    if deadline is None:
+                # A visit waiting on the doctor is one the member has had,
+                # whether or not it clears them, so the next is a cycle later;
+                # a failure projects a repeat again.
+                had = current.waiting or (
+                    current.record if current.satisfying else None
+                )
+                if had is not None:
+                    following = (
+                        current.deadline.due
+                        if had is current.record
+                        and not current.deadline.missing_birthday
+                        else renewal(
+                            had.completed_date or start, requirement, member_id
+                        )
+                    )
+                    if following is None:
                         # Met and never falls due: nothing to pay for.
                         continue
-                    due = max(deadline, start)
+                    due = max(following, start)
                 bookings = sorted(booked_on.get((member_id, str(requirement.id)), []))
                 while bookings or due <= end:
                     # A booking stands in for this cycle's visit -- even one
@@ -1999,12 +2595,10 @@ class MedicalScreeningService:
                     else:
                         visits.append(ExpectedVisit(requirement, cost, due, False))
                         anchor = due
-                    if months is None:
+                    following = renewal(anchor, requirement, member_id)
+                    if following is None:
                         break
-                    try:
-                        due = anchor + relativedelta(months=months)
-                    except (OverflowError, ValueError):
-                        break
+                    due = following
         return visits
 
     async def _resolve_names(

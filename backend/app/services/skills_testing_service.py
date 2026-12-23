@@ -21,6 +21,9 @@ from uuid import UUID
 from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.utils.edit_window import as_utc
+from app.utils.rounding import round_half_up
+
 if TYPE_CHECKING:
     from app.models.skills_testing import SkillTemplate, SkillTest
 
@@ -240,6 +243,33 @@ def _criterion_point_value(
     return DEFAULT_CRITERION_WEIGHT
 
 
+PASS_MARK_WITHOUT_POINTS = (
+    "This skill sheet has a passing percentage but no step that earns points, "
+    "so the pass mark could never fail anyone. Score at least one step, turn "
+    "on scoring for pass/fail steps, or clear the passing percentage."
+)
+
+
+def pass_mark_has_no_points(
+    sections: Any, passing_percentage: float | None, score_pass_fail: bool
+) -> bool:
+    """Whether a sheet sets a pass mark that no step can count toward.
+
+    With no point-earning step a test has no percentage, and
+    :func:`calculate_test_result` reads a missing percentage as meeting the
+    mark. Saving or publishing such a sheet is refused (owner decision CS6-3).
+    """
+    if passing_percentage is None:
+        return False
+    return not any(
+        _criterion_point_value(criterion, score_pass_fail) is not None
+        for section in (sections or [])
+        if isinstance(section, dict)
+        for criterion in (section.get("criteria") or [])
+        if isinstance(criterion, dict)
+    )
+
+
 def _criterion_deduction(criterion: dict[str, Any], score_pass_fail: bool) -> float:
     """Points this criterion takes off the total when it is failed.
 
@@ -433,7 +463,9 @@ def build_score_breakdown(
         # and a negative percentage is not a mark anyone can act on. The
         # deductions are reported in full alongside, so the clamp hides nothing.
         net_earned = max(total_earned - total_deducted, 0.0)
-        percentage: float | None = round((net_earned / total_available) * 100, 1)
+        percentage: float | None = round_half_up(
+            (net_earned / total_available) * 100, 1
+        )
     else:
         # Templates built entirely from pass/fail, checklist or timed steps
         # carry no point pool. Older clients wrote a per-section percentage;
@@ -445,7 +477,7 @@ def build_score_breakdown(
             if isinstance(sr, dict) and sr.get("section_score") is not None
         ]
         percentage = (
-            round(sum(section_scores) / len(section_scores), 1)
+            round_half_up(sum(section_scores) / len(section_scores), 1)
             if section_scores
             else None
         )
@@ -970,11 +1002,39 @@ async def apply_test_pass_to_pipeline(
         logger.error(f"Failed to apply skills-test pipeline progress: {e}")
 
 
+async def _latest_standing_pass(
+    db: AsyncSession, voided: SkillTest, requirement_id: str
+) -> datetime | None:
+    """When the newest validated pass other than *voided* was validated.
+
+    Read after the void has committed, so that of two passes voided at once
+    the later one sees neither.
+    """
+    from sqlalchemy import func, select
+
+    from app.models import skills_testing as models
+
+    latest = await db.execute(
+        select(func.max(models.SkillTest.validated_at)).where(
+            models.SkillTest.organization_id == str(voided.organization_id),
+            models.SkillTest.candidate_id == str(voided.candidate_id),
+            models.SkillTest.requirement_id == str(requirement_id),
+            models.SkillTest.id != str(voided.id),
+            models.SkillTest.is_practice.is_(False),
+            models.SkillTest.status == models.SkillTestStatus.COMPLETED.value,
+            models.SkillTest.result == models.SkillTestResult.PASS.value,
+            models.SkillTest.validated_at.isnot(None),
+        )
+    )
+    return as_utc(latest.scalar_one_or_none())
+
+
 async def revert_test_pass_from_pipeline(
     db: AsyncSession,
     candidate_id: str,
     requirement_id: str,
     organization_id: UUID | str,
+    voided_test: SkillTest | None = None,
 ) -> None:
     """Release the requirement a now-voided passing test had credited.
 
@@ -993,10 +1053,18 @@ async def revert_test_pass_from_pipeline(
     member never earned. ``WAIVED`` is deliberately left alone: a waiver is an
     officer's own decision, not something this test granted.
 
+    With ``voided_test``, a requirement stays met while another official,
+    validated pass by the member stands (owner decision CS6-9), if that pass
+    was validated in the enrollment's current cycle. One from before a
+    recertification reset earned the cycle that reset ended, not this one. For
+    the same reason voiding a pass from an earlier cycle takes nothing from
+    this one.
+
     Runs after the void has committed; failures are logged, never surfaced,
     since the void itself is already saved.
     """
     from sqlalchemy import select
+    from sqlalchemy.orm import selectinload
 
     from app.models.training import (
         EnrollmentStatus,
@@ -1010,6 +1078,7 @@ async def revert_test_pass_from_pipeline(
     try:
         rows = await db.execute(
             select(RequirementProgress)
+            .options(selectinload(RequirementProgress.enrollment))
             .join(
                 ProgramEnrollment,
                 RequirementProgress.enrollment_id == ProgramEnrollment.id,
@@ -1030,8 +1099,21 @@ async def revert_test_pass_from_pipeline(
         if not progress_rows:
             return
 
+        voided_at = latest_pass = None
+        if voided_test is not None:
+            voided_at = as_utc(voided_test.validated_at)
+            latest_pass = await _latest_standing_pass(db, voided_test, requirement_id)
         service = TrainingProgramService(db)
         for progress in progress_rows:
+            if voided_test is not None:
+                enrollment = progress.enrollment
+                cycle_start = as_utc(
+                    enrollment.cycle_started_at or enrollment.enrolled_at
+                )
+                if voided_at and cycle_start and voided_at < cycle_start:
+                    continue
+                if latest_pass and (cycle_start is None or latest_pass >= cycle_start):
+                    continue
             _, error = await service.update_requirement_progress(
                 progress_id=progress.id,
                 organization_id=organization_id,
@@ -1207,15 +1289,9 @@ def resolve_result_view(
         return RESULT_VIEW_PENDING
 
     # SKT4-6: voiding overwrites status to VOIDED, which fails both checks
-    # above regardless of whether the test was ever validated first — an
-    # unvalidated submission an officer rejects (void_test's own "rejection
-    # path for a member-run result an officer declines to validate") would
-    # otherwise fall through to the resolved disclosure tier and become fully
-    # readable to the candidate. notify_candidate_result_voided already
-    # encodes the correct rule ("an unvalidated official result was only a
-    # pending placeholder, so even its withdrawal ... must remain
-    # undisclosed") — mirrored here so the read path agrees with the
-    # notification path instead of contradicting it.
+    # above, so a submission an officer rejected unvalidated would otherwise
+    # fall through to the resolved tier and hand over its scores. The outcome
+    # stays withheld; that it was voided does not (redact_test_for_view).
     if (
         getattr(test, "status", None) == SkillTestStatus.VOIDED.value
         and getattr(test, "validated_at", None) is None
@@ -1244,11 +1320,7 @@ def redact_test_for_view(payload: dict[str, Any], view: str) -> dict[str, Any]:
     Mutates nothing the caller passed in: section results are rebuilt rather
     than edited, so the ORM's loaded JSON is never touched (Pitfall #12).
     """
-    from app.models.skills_testing import (
-        ResultDisclosure,
-        SkillTestResult,
-        SkillTestStatus,
-    )
+    from app.models.skills_testing import ResultDisclosure, SkillTestResult
 
     if view == RESULT_VIEW_PENDING:
         withheld = dict(payload)
@@ -1271,31 +1343,13 @@ def redact_test_for_view(payload: dict[str, Any], view: str) -> dict[str, Any]:
         # what a test that was never returned carries — so a returned one is
         # indistinguishable from a clean one, which is the point.
         withheld["return_count"] = 0
-        # SKT4-6 follow-up: an unvalidated void reaches this branch too (see
-        # resolve_result_view), but voiding is the one transition among the
-        # pending-reachable ones that both changes ``status`` to a value a
-        # withheld reader must not see and stamps a reason/officer name none
-        # of the fields above touch. Reads as an ordinary awaiting-validation
-        # submission instead — exactly what notify_candidate_result_voided
-        # already treats this state as (it does not even notify), so the read
-        # path stops contradicting it.
-        if withheld.get("status") == SkillTestStatus.VOIDED.value:
-            withheld["status"] = SkillTestStatus.COMPLETED.value
-            withheld["void_reason"] = None
-            withheld["voided_at"] = None
-            withheld["voided_by"] = None
-            withheld["voided_by_name"] = None
-            # `pending_validation` is computed by the response builder from
-            # `is_pending_validation(test)` *before* this redaction runs, and
-            # that helper keys on status == "completed" — false for the
-            # still-voided ORM row. Left alone, the redacted payload would
-            # read status="completed" with pending_validation=False, which is
-            # indistinguishable from a genuinely decided result: the frontend
-            # renders exactly that combination as final and displays the
-            # rewritten "incomplete" result as a failure, the opposite of
-            # "undisclosed". Setting it true here matches the status this
-            # branch impersonates.
-            withheld["pending_validation"] = True
+        # An unvalidated void reaches this branch too. The candidate is told it
+        # was voided (SKT17-1, owner decision 2026-12-15), so the status and
+        # date stay. The officer's reason and name do not: a reason such as
+        # "scored too low to be right" is the outcome in words.
+        withheld["void_reason"] = None
+        withheld["voided_by"] = None
+        withheld["voided_by_name"] = None
         return withheld
 
     if view != ResultDisclosure.SCORES.value:
@@ -1435,6 +1489,7 @@ async def notify_candidate_result_available(
             f"Your {template_name} skills test has been reviewed and recorded: "
             f"{_result_headline(test)}.{notes_line}"
         ),
+        push_body="A skills test result is ready",
     )
 
 
@@ -1446,42 +1501,49 @@ async def notify_candidate_result_voided(
     org_config: Any | None,
     organization_id: Any,
 ) -> bool:
-    """Tell the candidate a result of theirs was withdrawn. Returns whether it sent.
+    """Tell the candidate a test of theirs was voided. Returns whether it sent.
 
-    Same visibility gate as the release notification: a member who was never
-    shown the result has nothing to reconcile, and telling them one was voided
+    Same visibility gate as the release notification: where the department
+    shows members nothing, or has not released this test, saying one was voided
     would disclose by implication the evaluation the policy withheld.
+
+    A test voided before an officer accepted it was on the candidate's list as
+    awaiting validation, so they are told that it was voided (SKT17-1, owner
+    decision 2026-12-15) without the reason, which can give the outcome away.
     """
     if getattr(test, "is_practice", False):
-        return False
-
-    # The endpoint calls this after changing the status to ``voided``. Preserve
-    # the validation gate that applied immediately before that transition: an
-    # unvalidated official result was only a pending placeholder, so even its
-    # withdrawal (and reason) must remain undisclosed.
-    if getattr(test, "validated_at", None) is None:
         return False
 
     view = candidate_result_view(test, template, org_config)
     from app.models.skills_testing import ResultDisclosure
 
-    if view not in (ResultDisclosure.SCORES.value, ResultDisclosure.FULL.value):
-        return False
-
     template_name = getattr(template, "name", None) or "Skills test"
-    reason = (getattr(test, "void_reason", None) or "").strip()
+    if view == RESULT_VIEW_PENDING:
+        subject = f"Skills test voided: {template_name}"
+        message = (
+            f"Your {template_name} skills test was voided before a training "
+            "officer accepted it. It counts toward nothing. Ask a training "
+            "officer whether you should test again."
+        )
+    elif view in (ResultDisclosure.SCORES.value, ResultDisclosure.FULL.value):
+        reason = (getattr(test, "void_reason", None) or "").strip()
+        subject = f"Skills test result withdrawn: {template_name}"
+        message = (
+            f"Your {template_name} skills test result has been voided and no "
+            "longer counts toward your record."
+            + (f" Reason: {reason}" if reason else "")
+        )
+    else:
+        return False
 
     return await _log_candidate_notification(
         db,
         organization_id=organization_id,
         candidate_id=str(test.candidate_id),
         test_id=str(test.id),
-        subject=f"Skills test result withdrawn: {template_name}",
-        message=(
-            f"Your {template_name} skills test result has been voided and no "
-            "longer counts toward your record."
-            + (f" Reason: {reason}" if reason else "")
-        ),
+        subject=subject,
+        message=message,
+        push_body="A skills test result was updated",
     )
 
 
@@ -1493,8 +1555,14 @@ async def _log_candidate_notification(
     test_id: str,
     subject: str,
     message: str,
+    push_body: str,
 ) -> bool:
-    """Write one in-app notification to the candidate, swallowing any failure."""
+    """Write one in-app notification to the candidate, swallowing any failure.
+
+    A push shows on a lock screen, and the device may be a shared station
+    computer, so it carries ``push_body`` and nothing about the outcome or
+    which test it was (NOTIF2-22, owner decision 2026-12-16).
+    """
     try:
         from app.models.notification import NotificationCategory, NotificationChannel
         from app.services.notifications_service import NotificationsService
@@ -1511,6 +1579,7 @@ async def _log_candidate_notification(
                 "delivered": True,
                 "sent_at": datetime.now(timezone.utc),
             },
+            push_text=("Skills test", push_body),
         )
         if error:
             logger.error(f"Skills-test candidate notification failed: {error}")

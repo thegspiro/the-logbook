@@ -83,6 +83,20 @@ beforeEach(() => {
 });
 
 describe('ShiftSeatList', () => {
+  it('gives no verdict on the member while their seats are being looked up', () => {
+    renderList({ eligiblePositions: [], eligibility: 'loading' });
+    expect(screen.getByText(/Checking which seats you can take/)).toBeInTheDocument();
+    expect(screen.queryByText(/not cleared/)).not.toBeInTheDocument();
+  });
+
+  it('offers to look again when the lookup failed', async () => {
+    const onRetryEligibility = vi.fn();
+    renderList({ eligiblePositions: [], eligibility: 'failed', onRetryEligibility });
+    expect(screen.queryByText(/not cleared/)).not.toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Try again' }));
+    expect(onRetryEligibility).toHaveBeenCalledTimes(1);
+  });
+
   it('shows how short the crew is', () => {
     renderList({ shift: shift({ roster: [seat('u1', 'officer', 'Dana Ruiz')], attendee_count: 1 }) });
     expect(screen.getByText('3 of 4 seats open')).toBeInTheDocument();
@@ -269,6 +283,22 @@ describe('a pending offer of this seat', () => {
     });
     expect(screen.getByText(/Offered to T\. Nguyen/i)).toBeInTheDocument();
     expect(screen.getByText(/still yours until they accept/i)).toBeInTheDocument();
+  });
+
+  it('says an exchange also needs an officer', () => {
+    const mine = shift({ roster: [seat(ME, 'driver', 'You')], attendee_count: 1 });
+    renderList({
+      shift: mine,
+      offerFromMe: offer({
+        requesting_user_id: ME,
+        target_user_id: 'u9',
+        target_user_name: 'T. Nguyen',
+        requesting_shift_id: 'shift-2',
+      }),
+      onCancelOffer,
+    });
+    expect(screen.getByText('Exchange asked of T. Nguyen')).toBeInTheDocument();
+    expect(screen.getByText(/still yours until they accept and an officer approves/i)).toBeInTheDocument();
   });
 
   it("hides give-up while the member's own offer is still standing", async () => {

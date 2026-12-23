@@ -122,6 +122,27 @@ describe('custom position name', () => {
     expect(custom).toMatchObject({ id: 'social_media_manager', name: 'Social Media Manager' });
   });
 
+  it('gives a name with punctuation the id the Positions screen would', async () => {
+    const user = userEvent.setup();
+    renderStep();
+
+    await createCustom(user, "Chief's Aide / Driver");
+    await user.click(screen.getByRole('button', { name: /continue to stations/i }));
+
+    await waitFor(() => expect(savePositionsConfig).toHaveBeenCalled());
+    const payload = savePositionsConfig.mock.calls[0]?.[0] as { positions: { id: string; name: string }[] };
+    expect(payload.positions.find((p) => p.name === "Chief's Aide / Driver")?.id).toBe('chief_s_aide_driver');
+  });
+
+  it('refuses a name with nothing an id can be made from', async () => {
+    const user = userEvent.setup();
+    renderStep();
+
+    await createCustom(user, '---');
+
+    expect(toastError).toHaveBeenCalledWith('Use at least one letter or number in the position name');
+  });
+
   it('stops at the lengths the backend accepts', async () => {
     const user = userEvent.setup();
     renderStep();

@@ -57,7 +57,7 @@ export const DriverBlockedDialog: React.FC<DriverBlockedDialogProps> = ({
   blockedReason,
 }) => {
   const checkPermission = useAuthStore((state) => state.checkPermission);
-  const { ranks } = useRanks();
+  const { ranks } = useRanks(false);
 
   // Requesting is gated the same way the endpoint is, so the form is absent
   // rather than present-and-failing for a member who cannot raise one.

@@ -299,7 +299,7 @@ export const InventoryKioskPage: React.FC = () => {
               .
             </>
           ) : (
-            'An administrator can connect NFC ID Cards under Settings → Integrations.'
+            'An administrator can connect NFC ID Cards under Administration → Integrations.'
           )}
         </div>
       </div>

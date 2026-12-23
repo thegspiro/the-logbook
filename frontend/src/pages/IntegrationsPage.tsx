@@ -83,8 +83,13 @@ import { AdminPageHeader } from '../components/admin/AdminPageHeader';
 const WEBHOOK_EVENT_OPTIONS = [
   { value: 'event.created', label: 'An event is created' },
   { value: 'shift.created', label: 'A shift is created' },
-  { value: 'training.recorded', label: 'A training record is added' },
 ] as const;
+
+/** Whether a stored choice names only events that are no longer sent. */
+const sendsNoWebhookEvent = (chosen: unknown): boolean =>
+  Array.isArray(chosen) &&
+  chosen.length > 0 &&
+  !chosen.some((name) => WEBHOOK_EVENT_OPTIONS.some((option) => option.value === name));
 
 /** Event types the department feed can be limited to (backend EventType). */
 const ICAL_EVENT_TYPE_OPTIONS: readonly EventType[] = Object.values(EventType);
@@ -391,6 +396,9 @@ const isActivation = (integrationType: string): boolean => ACTIVATION_TYPES.has(
 const SALESFORCE_CONNECT_ERRORS: Record<string, string> = {
   access_denied: 'Salesforce sign-in was cancelled or refused. Connect again to retry.',
   invalid_state: 'The sign-in took too long or was finished in another browser. Connect again to retry.',
+  settings_changed: 'The Salesforce settings were changed during the sign-in. Connect again to use the new ones.',
+  expired_state: 'The sign-in took too long. Connect again to retry.',
+  not_authorized: 'Your access to manage integrations changed before the sign-in finished, so nothing was connected.',
 };
 const salesforceConnectError = (code: string): string =>
   SALESFORCE_CONNECT_ERRORS[code] ??
@@ -493,6 +501,10 @@ const IntegrationsPage: React.FC = () => {
   const [genericWebhookSecret, setGenericWebhookSecret] = useState('');
   /** Events the Generic Webhook is sent; none ticked means all of them. */
   const [webhookEventTypes, setWebhookEventTypes] = useState<string[]>([]);
+  // Sent only once changed: an empty list means every event, which a webhook
+  // whose only event was retired never chose.
+  const [webhookEventTypesChanged, setWebhookEventTypesChanged] = useState(false);
+  const [webhookSendsNothing, setWebhookSendsNothing] = useState(false);
   const [importFormat, setImportFormat] = useState('csv');
   const [sfInstanceUrl, setSfInstanceUrl] = useState('');
   const [sfClientId, setSfClientId] = useState('');
@@ -526,6 +538,7 @@ const IntegrationsPage: React.FC = () => {
   const [mcpOauthEnabled, setMcpOauthEnabled] = useState(false);
   const [icalEventTypes, setIcalEventTypes] = useState<string[]>([]);
   const [icalIncludeShifts, setIcalIncludeShifts] = useState(false);
+  const [icalOutreachDetails, setIcalOutreachDetails] = useState(false);
   const [gwsServiceAccountKey, setGwsServiceAccountKey] = useState('');
   const [gwsKeyFileName, setGwsKeyFileName] = useState('');
   const [gwsAdminEmail, setGwsAdminEmail] = useState('');
@@ -712,9 +725,11 @@ const IntegrationsPage: React.FC = () => {
     setGenericWebhookSecret('');
     setWebhookEventTypes(
       Array.isArray(stored['event_types'])
-        ? stored['event_types'].filter((e): e is string => typeof e === 'string')
+        ? stored['event_types'].filter((e): e is string => WEBHOOK_EVENT_OPTIONS.some((option) => option.value === e))
         : []
     );
+    setWebhookEventTypesChanged(false);
+    setWebhookSendsNothing(sendsNoWebhookEvent(stored['event_types']));
     setImportFormat('csv');
     // Seeded from what is stored, so a save from Settings or a reconnection
     // does not put the sync direction, matching or auto-sync back to defaults.
@@ -756,6 +771,7 @@ const IntegrationsPage: React.FC = () => {
         : []
     );
     setIcalIncludeShifts(stored['include_shifts'] === true);
+    setIcalOutreachDetails(stored['include_outreach_details'] === true);
     // The key is never echoed back; a blank one on save means "keep it".
     setGwsServiceAccountKey('');
     setGwsKeyFileName('');
@@ -804,13 +820,21 @@ const IntegrationsPage: React.FC = () => {
       case 'nemsis-export':
         return { state_code: stateCode, agency_id: agencyId };
       case 'generic-webhook':
-        return { url: genericWebhookUrl, secret: genericWebhookSecret, event_types: webhookEventTypes };
+        return {
+          url: genericWebhookUrl,
+          secret: genericWebhookSecret,
+          ...(webhookEventTypesChanged ? { event_types: webhookEventTypes } : {}),
+        };
       case 'epcr-import':
         return { import_format: importFormat };
       case 'ical':
         // Both sent on every save: an empty list is "every event type", and
         // omitting it would keep the previous selection.
-        return { included_event_types: icalEventTypes, include_shifts: icalIncludeShifts };
+        return {
+          included_event_types: icalEventTypes,
+          include_shifts: icalIncludeShifts,
+          include_outreach_details: icalOutreachDetails,
+        };
       case 'documenso':
         return {
           api_base_url: documensoBaseUrl.trim() || undefined,
@@ -1234,11 +1258,11 @@ const IntegrationsPage: React.FC = () => {
     setSaving(integrationId, true);
     try {
       // Persist the entered config (instance URL, environment, match strategy,
-      // and any Connected App credentials) so the authorize endpoint can read
+      // and any Connected App credentials) so the connect endpoint can read
       // them, then hand off to Salesforce's consent screen. The OAuth callback
       // marks the integration connected and stores the refresh token.
       await integrationsService.updateIntegration(integrationId, getConfigFromForm('salesforce'));
-      window.location.href = integrationsService.getSalesforceOAuthUrl();
+      window.location.href = await integrationsService.startSalesforceConnect();
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Failed to start Salesforce connection'));
       setSaving(integrationId, false);
@@ -1444,9 +1468,16 @@ const IntegrationsPage: React.FC = () => {
                 type="url"
                 value={genericWebhookUrl}
                 onChange={(e) => setGenericWebhookUrl(e.target.value)}
-                placeholder="https://example.com/webhook"
+                placeholder={editingSettings ? 'Leave blank to keep the saved address' : 'https://example.com/webhook'}
+                aria-describedby="webhook-url-hint"
                 className={inputClass}
               />
+              <p id="webhook-url-hint" className="text-theme-text-muted mt-1 text-xs">
+                Stored encrypted and never shown again.
+                {editingSettings
+                  ? ' Leave it blank to keep the saved address.'
+                  : ' When connecting again after a disconnect, leave it blank to keep the saved address.'}
+              </p>
             </div>
             <div>
               <label htmlFor="webhook-secret" className={labelClass}>
@@ -1462,6 +1493,7 @@ const IntegrationsPage: React.FC = () => {
               />
               <p className="text-theme-text-muted mt-1 text-xs">
                 If set, each request is signed with HMAC-SHA256 in the X-Webhook-Signature header.
+                {editingSettings && ' Leave it blank to keep the saved secret, if one was entered.'}
               </p>
             </div>
             <fieldset>
@@ -1473,19 +1505,35 @@ const IntegrationsPage: React.FC = () => {
                       type="checkbox"
                       className="form-checkbox"
                       checked={webhookEventTypes.includes(option.value)}
-                      onChange={(e) =>
+                      onChange={(e) => {
+                        setWebhookEventTypesChanged(true);
                         setWebhookEventTypes((current) =>
                           e.target.checked
                             ? [...current, option.value]
                             : current.filter((value) => value !== option.value)
-                        )
-                      }
+                        );
+                      }}
                     />
                     <span className="text-theme-text-primary">{option.label}</span>
                     <code className="text-theme-text-muted text-xs">{option.value}</code>
                   </label>
                 ))}
               </div>
+              {webhookSendsNothing && !webhookEventTypesChanged && (
+                <div className="alert-warning mt-2 text-sm">
+                  <p>
+                    This webhook was set to an event that is no longer sent, so it receives nothing. Tick the events it
+                    should receive, or send it every event.
+                  </p>
+                  <button
+                    type="button"
+                    className="btn-secondary btn-sm mt-2"
+                    onClick={() => setWebhookEventTypesChanged(true)}
+                  >
+                    Send every event
+                  </button>
+                </div>
+              )}
               <p className="text-theme-text-muted mt-1 text-xs">
                 Leave all unticked to send every event. Each request carries the event name in its event_type field and
                 the X-Webhook-Event header.
@@ -1532,6 +1580,22 @@ const IntegrationsPage: React.FC = () => {
                 <span className="text-theme-text-muted block text-xs">
                   Adds each scheduled shift&apos;s times and platoon. Who is assigned and shift notes are never
                   published.
+                </span>
+              </span>
+            </label>
+            <label className="text-theme-text-primary flex items-start gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={icalOutreachDetails}
+                onChange={(e) => setIcalOutreachDetails(e.target.checked)}
+                className="form-checkbox mt-0.5"
+              />
+              <span>
+                Show who asked for an outreach event, and where it is
+                <span className="text-theme-text-muted block text-xs">
+                  Off, an event made from an outreach request reads &quot;Community outreach event&quot; with no
+                  location, as on your public calendar. On, anyone with the link sees the requester&apos;s name and the
+                  address they gave.
                 </span>
               </span>
             </label>
@@ -2757,6 +2821,7 @@ const IntegrationsPage: React.FC = () => {
                     <>
                       {(integration.integration_type === 'claude-mcp' ||
                         integration.integration_type === 'ical' ||
+                        integration.integration_type === 'generic-webhook' ||
                         integration.integration_type === 'zeffy' ||
                         integration.integration_type === 'paypal' ||
                         integration.integration_type === 'calcom' ||
@@ -2789,6 +2854,14 @@ const IntegrationsPage: React.FC = () => {
                             </span>
                           </span>
                         )}
+                      {(integration.removals_pending ?? 0) > 0 && (
+                        <span
+                          className="bg-theme-surface-secondary text-theme-text-secondary flex items-center space-x-1 rounded-lg px-3 py-1.5 text-sm"
+                          title="Cancelled events still in the external calendar. Reconnect to clear any that stay."
+                        >
+                          {integration.removals_pending} removal{integration.removals_pending === 1 ? '' : 's'} pending
+                        </span>
+                      )}
                       {isDirectory(integration.integration_type) && googleAttention.length > 0 && (
                         <button
                           onClick={() => setShowGoogleAttention(!showGoogleAttention)}

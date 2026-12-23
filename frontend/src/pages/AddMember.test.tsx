@@ -470,7 +470,7 @@ describe('AddMember', { timeout: 20_000 }, () => {
       expect(screen.getAllByLabelText(/^membership (number|id)/i)).toHaveLength(1);
     });
 
-    it('is required when nothing will be assigned automatically', async () => {
+    it('may be left blank when nothing will be assigned automatically either', async () => {
       mockPreviewNextMembershipId.mockResolvedValue({ enabled: true, next_id: null });
       const user = userEvent.setup();
       renderWithRouter(<AddMember />);
@@ -479,8 +479,16 @@ describe('AddMember', { timeout: 20_000 }, () => {
       await fillRequired(user, { membershipNumber: null });
       await user.click(screen.getByRole('button', { name: /save member/i }));
 
-      expect(await screen.findByText('Membership number is required')).toBeInTheDocument();
-      expect(mockCreateMember).not.toHaveBeenCalled();
+      await waitFor(() => expect(mockCreateMember).toHaveBeenCalled());
+      expect(mockCreateMember.mock.calls[0]?.[0]).not.toHaveProperty('membership_number');
+    });
+
+    it('says a blank stays blank when nothing will be assigned', async () => {
+      mockPreviewNextMembershipId.mockResolvedValue({ enabled: false, next_id: null });
+      renderWithRouter(<AddMember />);
+      const number = await screen.findByLabelText(/^membership number/i);
+      expect(number).toHaveAccessibleDescription(/a blank stays blank/i);
+      expect(number).not.toBeRequired();
     });
   });
 
@@ -628,9 +636,35 @@ describe('AddMember', { timeout: 20_000 }, () => {
       // W11-12: each rule says in text whether it is met; the icon is hidden.
       const rules = within(screen.getByRole('list', { name: 'Password rules' })).getAllByRole('listitem');
       const rule = (name: string) => rules.find((li) => li.textContent?.endsWith(name));
-      expect(rule('No runs like 123 or abc')).toHaveTextContent('Not met: No runs like 123 or abc');
+      expect(rule('No runs like 123, abc or qwerty')).toHaveTextContent('Not met: No runs like 123, abc or qwerty');
       expect(rule('At least 12 characters')).toHaveTextContent('Met: At least 12 characters');
       expect(mockCreateMember).not.toHaveBeenCalled();
+    });
+
+    it('builds a username the server accepts from a two-letter mailbox', async () => {
+      const user = userEvent.setup();
+      mockCreateMember.mockReset();
+      mockCreateMember.mockResolvedValue({ id: 'u2' });
+      renderWithRouter(<AddMember />);
+      await waitFor(() => expect(mockGetRoles).toHaveBeenCalled());
+
+      await fillRequired(user);
+      const email = screen.getByPlaceholderText('john.doe@example.com');
+      await user.clear(email);
+      await user.type(email, 'jo@dept.test');
+      await user.click(screen.getByRole('button', { name: /save member/i }));
+
+      await waitFor(() => expect(mockCreateMember).toHaveBeenCalled());
+      expect((mockCreateMember.mock.calls[0]?.[0] as { username: string }).username).toBe('jo_reyes');
+    });
+
+    it('leaves an untouched form without asking about unsaved changes', async () => {
+      const user = userEvent.setup();
+      renderWithRouter(<AddMember />);
+      await waitFor(() => expect(mockGetRoles).toHaveBeenCalled());
+
+      await user.click(screen.getByRole('button', { name: 'Cancel' }));
+      expect(screen.queryByText('Discard new member?')).not.toBeInTheDocument();
     });
 
     it('takes the next free username when the email-derived one is taken', async () => {
@@ -808,6 +842,19 @@ describe('AddMember — the position dropdown', () => {
 
   // The seeded Firefighter position sat in this dropdown beside the
   // Firefighter rank in the one above it, and the two did not agree.
+  // Choosing one sent a request the server refused, and raised a security alert.
+  it('lists a position the officer cannot give, but not as a choice', async () => {
+    mockGetRoles.mockResolvedValue([
+      { id: 'role-secretary', name: 'Secretary', slug: 'secretary', can_assign: true },
+      { id: 'role-treasurer', name: 'Treasurer', slug: 'treasurer', can_assign: false },
+    ]);
+    renderWithRouter(<AddMember />);
+
+    const position = screen.getByRole('combobox', { name: 'Position' });
+    expect(await within(position).findByRole('option', { name: 'Secretary' })).toBeEnabled();
+    expect(within(position).getByRole('option', { name: 'Treasurer (grants access you do not have)' })).toBeDisabled();
+  });
+
   it('leaves out the positions that mirror a rank, and says where a rank goes', async () => {
     mockGetRoles.mockResolvedValue([
       { id: 'role-member', name: 'Member', slug: 'member', mirrors_rank: false },

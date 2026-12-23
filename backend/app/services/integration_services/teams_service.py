@@ -9,6 +9,7 @@ from typing import Any
 
 from loguru import logger
 
+from app.core.logging import protect_webhook_url
 from app.services.integration_services.base import create_integration_client
 from app.utils.url_validator import assert_outbound_url_safe
 
@@ -67,6 +68,7 @@ async def send_teams_notification(
         ],
     }
 
+    protect_webhook_url(webhook_url)
     async with create_integration_client() as client:
         response = await client.post(webhook_url, json=payload)
         # A Workflows (Power Automate) trigger answers 202 Accepted, the old
@@ -126,15 +128,3 @@ def format_shift_card(shift: dict[str, Any]) -> dict[str, Any]:
         lines.append(f"**Crew:** {', '.join(crew[:10])}")
 
     return {"title": f"🚒 {shift_type} Update", "message": "\n".join(lines)}
-
-
-def format_training_card(record: dict[str, Any]) -> dict[str, Any]:
-    """Format a training completion as a Teams Adaptive Card payload."""
-    member = record.get("member_name", "A member")
-    course = record.get("course_name", "training")
-    hours = record.get("hours", 0)
-
-    return {
-        "title": "📋 Training Completed",
-        "message": f"**{member}** completed **{course}** ({hours} hours)",
-    }

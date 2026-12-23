@@ -109,6 +109,19 @@ describe('FollowUpFormPage', () => {
     ).toHaveLength(1);
   });
 
+  it('says so when an answer could not be saved, and clears it once one is', async () => {
+    mockSaveDraft.mockRejectedValueOnce(httpError(503));
+    const user = userEvent.setup();
+    renderPage();
+    await user.type(await screen.findByLabelText('Street Address'), ' West');
+    await user.click(screen.getByRole('button', { name: /Save and finish later/i }));
+
+    expect(await screen.findByText(/Your latest answers are not saved yet/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Save and finish later/i }));
+    await waitFor(() => expect(screen.queryByText(/Your latest answers are not saved yet/)).not.toBeInTheDocument());
+  });
+
   it('asks for nothing that needs a session, so a signed-out applicant is not sent to sign in', async () => {
     renderPage();
     await screen.findByLabelText('Street Address');
@@ -193,6 +206,30 @@ describe('FollowUpFormPage', () => {
 
     expect(mockSaveDraft).toHaveBeenCalledTimes(1);
     expect(mockSaveDraft).toHaveBeenCalledWith(TOKEN, { street: '9 New Lane' });
+  });
+
+  it('leaves a chosen file out of the draft, says so, and sends it on submit (FORM2-4)', async () => {
+    mockGetForm.mockResolvedValue({
+      ...structuredClone(form),
+      fields: [field('street', 'Street Address'), field('resume', 'Resume', { field_type: 'file', sort_order: 1 })],
+    });
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByLabelText('Street Address');
+    expect(screen.getByText(/Files and signatures are sent only when you submit\./)).toBeInTheDocument();
+
+    await user.upload(
+      screen.getByLabelText(/Click to upload/),
+      new File(['hello'], 'resume.pdf', { type: 'application/pdf' })
+    );
+    await screen.findByText('resume.pdf');
+    await user.click(screen.getByRole('button', { name: 'Save and finish later' }));
+    expect(mockSaveDraft).toHaveBeenCalledWith(TOKEN, { street: '12 Old Road' });
+
+    await user.click(screen.getByRole('button', { name: 'Submit' }));
+    await waitFor(() => expect(mockSubmit).toHaveBeenCalledTimes(1));
+    const [, answers] = mockSubmit.mock.calls[0] as [string, Record<string, string>];
+    expect(answers.resume).toContain(btoa('hello'));
   });
 
   it('saves straight away when asked to finish later', async () => {

@@ -7,7 +7,8 @@ department's "<Organization> Events" calendar and marks the integration
 connected, after which the ``calendar_sync`` task publishes to it. The
 provider modules (``google_calendar_oauth_service``,
 ``outlook_calendar_oauth_service``) supply the URLs, scopes and token
-exchange; everything here is provider-neutral.
+exchange; everything here is provider-neutral. Salesforce's connect uses the
+attempt and callback checks as well, but none of the calendar steps.
 
 A connect attempt is bound three ways, and the callback checks all of them:
 
@@ -43,7 +44,11 @@ from app.api.dependencies import user_has_permission
 from app.core.config import settings
 from app.models.integration import CalendarSyncMapping, Integration
 from app.models.user import User
-from app.services.calendar_sync_service import PAUSED_UNTIL_KEY, TOKEN_EXPIRES_KEY
+from app.services.calendar_sync_service import (
+    PAUSED_UNTIL_KEY,
+    TOKEN_EXPIRES_KEY,
+    retry_failed_now,
+)
 from app.services.integration_health import record_integration_run
 from app.services.integration_services.calendar_common import (
     CalendarAuthRevoked,
@@ -207,7 +212,9 @@ async def load_integration(
         Integration.integration_type == integration_type,
     )
     if lock:
-        stmt = stmt.with_for_update()
+        # Re-read under the lock: a row this session already holds may carry
+        # secrets another request has replaced, and saving it writes them all.
+        stmt = stmt.with_for_update().execution_options(populate_existing=True)
     result = await db.execute(stmt)
     integration: Integration | None = result.scalar_one_or_none()
     return integration
@@ -269,12 +276,16 @@ async def open_callback(
     nonce_cookie: str | None,
     code: str | None,
     error: str | None,
+    needs_calendar_sync: bool = True,
 ) -> CallbackAttempt:
     """Check a provider callback; raise ``CalendarOAuthError(reason)`` if refused.
 
     The pending attempt is consumed and committed before anything else
     happens, so the row lock is not held across the network and a replay
     finds nothing to use.
+
+    ``needs_calendar_sync`` is False for a provider that does not publish
+    calendars (Salesforce) and so ignores ``CALENDAR_SYNC_ENABLED``.
     """
     if not state:
         raise CalendarOAuthError(error or "access_denied")
@@ -295,7 +306,7 @@ async def open_callback(
     finally:
         await db.commit()
 
-    if not settings.CALENDAR_SYNC_ENABLED:
+    if needs_calendar_sync and not settings.CALENDAR_SYNC_ENABLED:
         raise CalendarOAuthError("unavailable")
     if error or not code:
         raise CalendarOAuthError(error or "access_denied")
@@ -388,6 +399,8 @@ async def finish_connect(
     created = calendar_id != previous_calendar
     if created:
         await forget_published(db, integration)
+    else:
+        await retry_failed_now(db, integration)
 
     integration.set_secret("refresh_token", tokens["refresh_token"])
     integration.set_secret("access_token", tokens["access_token"])

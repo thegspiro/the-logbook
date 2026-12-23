@@ -24,7 +24,7 @@ import hashlib
 import re
 from collections import Counter
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import datetime
 from typing import Dict, List, Mapping, Optional, Sequence, Tuple
 
 from app.services import historical_staffing_engine as engine
@@ -115,7 +115,13 @@ class Plan:
             "shift_seats": sum(len(p.seats) for p in shifts),
             "events": len(events),
             "upcoming_events": sum(1 for p in events if p.upcoming),
-            "check_ins": sum(1 for p in events for s in p.seats if s.attendance),
+            "check_ins": sum(
+                1 for p in events if not p.upcoming for s in p.seats if s.attendance
+            ),
+            # Attendance at an event still to come: signed up, not checked in.
+            "rsvps": sum(
+                1 for p in events if p.upcoming for s in p.seats if s.attendance
+            ),
             "outreach_seats": sum(
                 1 for p in events for s in p.seats if not s.attendance
             ),
@@ -130,18 +136,19 @@ def build_plan(
     decisions: mapping_rules.Decisions,
     seat_members: Mapping[str, str],
     unit_names: Sequence[str],
-    today: date,
+    now: datetime,
     *,
     include_unstaffed: bool,
 ) -> Plan:
     """What will be written. Only decided activities and titles count: a
-    suggestion the reviewer has not accepted writes nothing."""
+    suggestion the reviewer has not accepted writes nothing. ``now`` is the
+    department's clock."""
     skipped: Counter = Counter()
     for seat in joined.seats_missing_event + joined.seats_without_key:
         skipped[SKIP_NO_EVENT] += 1
 
     dated = [e.day for e in joined.events.values() if e.day is not None]
-    years = engine.usual_years(dated, today)
+    years = engine.usual_years(dated, now.date())
     by_event: Dict[str, List[engine.Seat]] = {}
     for seat in joined.seats:
         if seat.event_key in joined.events:
@@ -157,7 +164,7 @@ def build_plan(
         if engine.outside_usual_range(event.day, years):
             skipped[SKIP_OUTSIDE_RANGE] += len(seats)
             continue
-        upcoming = event.day > today
+        upcoming = event.is_upcoming(now)
         if not seats:
             if include_unstaffed:
                 planned.append(
@@ -204,15 +211,27 @@ def build_plan(
     return Plan(events=planned, skipped=skipped, unfilled=unfilled)
 
 
-def unit_of(activity: str, units: Sequence[Tuple[str, str]]) -> Optional[str]:
-    """The id of the department unit an activity names, by unit number or
-    name; the longest name wins, so "A106E" is not read as "A106"."""
+def unit_ids_of(activity: str, units: Sequence[Tuple[str, str]]) -> List[str]:
+    """The ids of the department unit an activity names, by unit number or
+    name; the longest name wins, so "A106E" is not read as "A106".
+
+    More than one id when the same unit is on both the basic list and the
+    full apparatus records: a shift may name either.
+    """
     squashed = re.sub(r"[^a-z0-9]", "", (activity or "").casefold())
-    best: Optional[Tuple[int, str]] = None
+    best = 0
+    found: List[str] = []
     for unit_id, name in units:
         key = re.sub(r"[^a-z0-9]", "", (name or "").casefold())
-        if len(key) < 3 or key not in squashed:
+        if len(key) < 3 or key not in squashed or len(key) < best:
             continue
-        if best is None or len(key) > best[0]:
-            best = (len(key), unit_id)
-    return best[1] if best else None
+        if len(key) > best:
+            best, found = len(key), []
+        if unit_id not in found:
+            found.append(unit_id)
+    return found
+
+
+def unit_of(activity: str, units: Sequence[Tuple[str, str]]) -> Optional[str]:
+    """The unit a new shift for this activity is put on, if it names one."""
+    return next(iter(unit_ids_of(activity, units)), None)

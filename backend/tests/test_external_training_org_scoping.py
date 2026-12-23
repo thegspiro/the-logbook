@@ -136,13 +136,18 @@ class TestTrainingRecordCategoryScoping:
             category_id=uuid4(),
         )
         with pytest.raises(HTTPException) as exc:
-            await create_record(record, MagicMock(), db, _user())
+            await create_record(record, db, _user())
         assert exc.value.status_code == 404
         assert "category" in exc.value.detail.lower()
         db.add.assert_not_called()
 
     async def test_update_rejects_foreign_category(self):
-        record = SimpleNamespace(id="r1", organization_id="org-1", voided_at=None)
+        record = SimpleNamespace(
+            id="r1",
+            organization_id="org-1",
+            user_id="another-member",
+            voided_at=None,
+        )
         db = MagicMock()
         # 1) record fetch (in-org), 2) category lookup -> not found.
         db.execute = AsyncMock(side_effect=[_one(record), _one(None)])

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../../test/utils';
 import { CheckLogPage } from './CheckLogPage';
@@ -117,6 +117,37 @@ describe('CheckLogPage', () => {
     mockCheckPermission.mockImplementation(FLEET_GRANTS);
   });
 
+  it('says the log could not be loaded rather than that nothing was expected', async () => {
+    mockGetCheckLog.mockReset();
+    mockGetCheckLog.mockRejectedValueOnce(new Error('Server is down'));
+    mockGetCheckLog.mockResolvedValue(makeResponse());
+    renderWithRouter(<CheckLogPage />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Server is down');
+    expect(screen.queryByText('Nothing in this window')).not.toBeInTheDocument();
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('table')).toBeInTheDocument();
+  });
+
+  it('keeps the newest window when an older request answers last', async () => {
+    let finishFirst: (value: CheckLogResponse) => void = () => undefined;
+    mockGetCheckLog.mockReset();
+    mockGetCheckLog.mockImplementationOnce(() => new Promise<CheckLogResponse>((resolve) => (finishFirst = resolve)));
+    mockGetCheckLog.mockResolvedValue(
+      makeResponse({ summary: { ...makeResponse().summary, expected: 7, completionRate: 50 } })
+    );
+    renderWithRouter(<CheckLogPage />);
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Last 7' }));
+    expect(await screen.findByText('50%')).toBeInTheDocument();
+
+    await act(async () => {
+      finishFirst(makeResponse());
+      await Promise.resolve();
+    });
+    expect(screen.getByText('50%')).toBeInTheDocument();
+  });
+
   it('opens on the grid for a fleet-scoped caller', async () => {
     renderWithRouter(<CheckLogPage />);
     expect(await screen.findByRole('table')).toBeInTheDocument();
@@ -130,6 +161,14 @@ describe('CheckLogPage', () => {
     await screen.findByText('Engine Daily Check');
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Grid/ })).not.toBeInTheDocument();
+  });
+
+  it('names the checklist revision a check was judged against', async () => {
+    mockGetCheckLog.mockResolvedValue(
+      makeResponse({ scope: 'own', rows: [], entries: [makeEntry({ templateRevision: 3 })] })
+    );
+    renderWithRouter(<CheckLogPage />);
+    expect(await screen.findByText('Revision 3')).toBeInTheDocument();
   });
 
   it('describes a member-scoped log as their own checks', async () => {
@@ -688,5 +727,22 @@ describe('CheckLogPage', () => {
       expect(within(banner).getByText('checks someone submitted')).toBeInTheDocument();
       expect(screen.queryByText('Rescue Daily Check')).not.toBeInTheDocument();
     });
+  });
+
+  it('shows the log when searching, since the grid cannot be searched', async () => {
+    window.history.replaceState({}, '', '/inventory/checklists/log');
+    mockGetCheckLog.mockResolvedValue(
+      makeResponse({ entries: [makeEntry(), makeEntry({ checkId: 'chk-2', shiftId: 's-2', unitLabel: 'T-9' })] })
+    );
+    const user = userEvent.setup();
+    renderWithRouter(<CheckLogPage />);
+    expect(await screen.findByRole('table')).toBeInTheDocument();
+    expect(screen.getByText('Due today')).toBeInTheDocument();
+
+    await user.type(screen.getByRole('textbox', { name: 'Filter the log' }), 'T-9');
+
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(screen.getByText('T-9')).toBeInTheDocument();
+    expect(screen.queryByText('E-1')).not.toBeInTheDocument();
   });
 });

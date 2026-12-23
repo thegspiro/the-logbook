@@ -45,6 +45,11 @@ from app.schemas.zeffy import (
     ZeffyStatusResponse,
     ZeffySyncResponse,
 )
+from app.services.donor_privacy import (
+    MANAGE_PERMISSION,
+    anonymous_gift_links,
+    mask_zeffy_payer,
+)
 from app.services.integration_services.zeffy_service import (
     ZeffyClient,
     ZeffyError,
@@ -394,10 +399,19 @@ async def list_zeffy_payments(
         )
     ).all()
     awaiting = await _awaiting_dues_confirmation(db, organization_id, rows)
+    # GF2-28: `/donations` hides who gave an anonymous gift from a view-only
+    # caller, and this row names the same payer beside that donation's id.
+    anonymous: set[str] = set()
+    if not user_has_permission(current_user, MANAGE_PERMISSION):
+        anonymous, _ = await anonymous_gift_links(
+            db, organization_id, donation_ids=[row.donation_id for row in rows]
+        )
     items = []
     for row in rows:
         item = ZeffyPaymentResponse.model_validate(row)
         item.awaiting_dues_confirmation = row.id in awaiting
+        if str(row.donation_id) in anonymous:
+            item = mask_zeffy_payer(item)
         items.append(item)
     return ZeffyPaymentListResponse(items=items, total=int(total or 0))
 

@@ -114,6 +114,7 @@ import {
   CheckType,
   TEMPLATE_TYPE_LABELS,
   CONTAINER_TYPE_PRESETS,
+  CHECK_TYPE_LABELS,
   CHECK_TYPE_STORES,
   containerTypeLabel,
   isPresetContainerType,
@@ -322,6 +323,8 @@ interface ItemFormState {
   expirationDate: string;
   expirationWarningDays: string;
   imageUrl: string;
+  /** Read only. See `CheckTemplateItem.datedPerTruck`. */
+  datedPerTruck?: boolean | undefined;
 }
 
 /**
@@ -345,6 +348,12 @@ function countOrderProblem(
   if (critical !== null && par !== null && critical > par) return 'Critical Min is above Par.';
   return null;
 }
+
+/** What identifies an item row on screen: its saved id, or its local key until it has one. */
+const itemKeyOf = (item: ItemFormState): string => item.id ?? item.clientKey;
+
+/** A section header or statement: read by the crew, never answered. */
+const isStructuralItem = (item: ItemFormState): boolean => item.checkType === 'header' || item.checkType === 'text';
 
 let nextItemKey = 0;
 const newItemKey = () => `local-item-${Date.now()}-${nextItemKey++}`;
@@ -413,6 +422,7 @@ function itemFormFromResponse(created: CheckTemplateItem): ItemFormState {
     expirationDate: created.expirationDate ?? '',
     expirationWarningDays: String(created.expirationWarningDays ?? 30),
     imageUrl: created.imageUrl ?? '',
+    datedPerTruck: created.datedPerTruck,
   };
 }
 
@@ -506,10 +516,42 @@ function wasLegacyPresentCheck(item: ItemFormState): boolean {
 /**
  * A Date line with no date to check. Blocks publishing, as the server does: a
  * crew cannot confirm a date that is not on record. A line linked to
- * inventory is exempt, because its dates come from the lots aboard.
+ * inventory is exempt, because its dates come from the lots aboard, and so is
+ * a shared checklist's line that a truck has its own date for.
  */
 function dateLineMissingDate(item: ItemFormState): boolean {
-  return item.checkType === 'expiry' && !item.expirationDate.trim() && !item.inventoryItemId;
+  return item.checkType === 'expiry' && !item.expirationDate.trim() && !item.inventoryItemId && !item.datedPerTruck;
+}
+
+type StockEdits = Map<string, Partial<Pick<ItemFormState, 'lotNumber' | 'hasExpiration' | 'expirationDate'>>>;
+
+/**
+ * The form with the dates and lots the server now has on each item. Changing
+ * which truck a checklist covers moves that truck's own off the items or onto
+ * them, so the ones the form loaded beforehand belong to something else.
+ * `edits` were typed for the truck it now covers, and stand.
+ */
+function withSavedStock(
+  compartments: CompartmentFormState[],
+  saved: EquipmentCheckTemplate,
+  edits: StockEdits
+): CompartmentFormState[] {
+  const byId = new Map((saved.compartments ?? []).flatMap((c) => (c.items ?? []).map((item) => [item.id, item])));
+  return compartments.map((comp) => ({
+    ...comp,
+    items: comp.items.map((item) => {
+      const now = item.id ? byId.get(item.id) : undefined;
+      if (!now) return item;
+      return {
+        ...item,
+        lotNumber: now.lotNumber ?? '',
+        hasExpiration: now.hasExpiration,
+        expirationDate: now.expirationDate ?? '',
+        datedPerTruck: now.datedPerTruck,
+        ...edits.get(now.id),
+      };
+    }),
+  }));
 }
 
 function compartmentFormFromResponse(compartment: CheckTemplateCompartment): CompartmentFormState {
@@ -671,6 +713,7 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
 
   // State
   const [form, setForm] = useState<TemplateFormState>(defaultTemplateForm);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [compartments, setCompartments] = useState<CompartmentFormState[]>([]);
   const compartmentsRef = useRef(compartments);
   compartmentsRef.current = compartments;
@@ -786,8 +829,10 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
   const [mobileAddTargetKey, setMobileAddTargetKey] = useState<string>('');
   const [highlightedItemKeys, setHighlightedItemKeys] = useState<Set<string>>(new Set());
 
-  // Bulk selection: per-compartment set of selected item indices
-  const [selectedItems, setSelectedItems] = useState<Record<string, Set<number>>>({});
+  // Bulk selection: per compartment, the keys of the ticked items. Keys, not
+  // row positions: a delete, move or drag shifts positions under the ticks, and
+  // a bulk Delete then took rows nobody had chosen.
+  const [selectedItems, setSelectedItems] = useState<Record<string, Set<string>>>({});
   const actionBarRef = useRef<HTMLDivElement>(null);
   const [actionBarHeight, setActionBarHeight] = useState(0);
   // The sticky top bar wraps to two or three rows depending on width and
@@ -847,8 +892,17 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
   // Load existing template
   // ---------------------------------------------------------------------------
 
+  /** The truck the server has this checklist on; blank when trucks share it. */
+  const savedApparatusIdRef = useRef('');
+  /**
+   * Dates and lots typed since another truck was chosen, by item id. Until
+   * Save changes the truck the items still hold the old one's, so these wait.
+   */
+  const stockEditsRef = useRef<StockEdits>(new Map());
+
   const loadTemplate = useCallback(async (id: string) => {
     setLoading(true);
+    setLoadError(null);
     try {
       const data: EquipmentCheckTemplate = await equipmentCheckService.getEquipmentCheckTemplate(id);
       setForm({
@@ -898,14 +952,17 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
             expirationDate: item.expirationDate ?? '',
             expirationWarningDays: String(item.expirationWarningDays ?? 30),
             imageUrl: item.imageUrl ?? '',
+            datedPerTruck: item.datedPerTruck,
           })),
         };
       });
+      savedApparatusIdRef.current = data.apparatusId ?? '';
+      stockEditsRef.current.clear();
       setCompartments(mapped);
       setExpandedCompartments(expanded);
       savedParentByIdRef.current = buildParentByIdMap(mapped);
     } catch (err: unknown) {
-      toast.error(getErrorMessage(err, 'Failed to load template'));
+      setLoadError(getErrorMessage(err, 'Failed to load template'));
     } finally {
       setLoading(false);
     }
@@ -937,6 +994,12 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
   // ---------------------------------------------------------------------------
   // Template metadata helpers
   // ---------------------------------------------------------------------------
+
+  /** The chosen truck, or none once the type no longer matches it. */
+  const apparatusIdForType = (apparatusId: string, apparatusType: string): string => {
+    const truck = apparatusOptions.find((option) => option.id === apparatusId);
+    return truck && apparatusType && truck.apparatus_type !== apparatusType ? '' : apparatusId;
+  };
 
   const updateForm = (patch: Partial<TemplateFormState>) => {
     setForm((prev) => ({ ...prev, ...patch }));
@@ -1172,6 +1235,47 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
     markDirty();
   };
 
+  /**
+   * Change one location's items, found by key against the current state.
+   *
+   * For every write that lands after an await: a position or an `items` array
+   * read before the request would put back what was there then, dropping
+   * anything added or typed while the server was answering.
+   */
+  const updateItemsByKey = (compartmentKey: string, change: (items: ItemFormState[]) => ItemFormState[]) => {
+    setCompartments((prev) =>
+      prev.map((comp) =>
+        (comp.id ?? comp.clientKey) === compartmentKey ? { ...comp, items: change(comp.items) } : comp
+      )
+    );
+    markDirty();
+  };
+
+  /**
+   * Stop every outstanding save for items about to be deleted.
+   *
+   * Pending edits are cancelled first, before anything is awaited, so no timer
+   * can fire into the gap; then whatever is already on the wire is waited out.
+   * Returns the cancelled edits, to be re-armed if the delete does not happen.
+   */
+  const quiesceItemSaves = async (itemIds: string[]): Promise<Array<[string, Record<string, unknown>]>> => {
+    const captured: Array<[string, Record<string, unknown>]> = [];
+    for (const itemId of itemIds) {
+      const pending = autoSavePendingRef.current.get(itemId);
+      if (!pending) continue;
+      clearTimeout(pending.timer);
+      autoSavePendingRef.current.delete(itemId);
+      captured.push([itemId, pending.patch]);
+    }
+    const inFlight = itemIds.flatMap((itemId) => [...(autoSaveInFlightRef.current.get(itemId) ?? [])]);
+    if (inFlight.length > 0) await Promise.all(inFlight);
+    return captured;
+  };
+
+  const rearmItemSaves = (captured: Array<[string, Record<string, unknown>]>) => {
+    for (const [itemId, patch] of captured) scheduleAutoSaveItem(itemId, patch, { asFallback: true });
+  };
+
   const deleteCompartment = async (idx: number) => {
     const comp = compartments[idx];
     if (!comp) return;
@@ -1327,11 +1431,17 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
       parentCompartmentId: comp.parentCompartmentId,
       items: comp.items.map(({ id: _discardId, ...rest }) => ({ ...rest, clientKey: newItemKey() })),
     };
+    // The server copies the locations inside this one as well.
+    let nested: CompartmentFormState[] = [];
     if (comp.id) {
       try {
         await ensureDraftBeforeStructureEdit();
-        copy = compartmentFormFromResponse(await equipmentCheckService.cloneCompartment(comp.id, idx + 1));
-        if (copy.id) savedParentByIdRef.current.set(copy.id, copy.parentCompartmentId);
+        const cloned = await equipmentCheckService.cloneCompartment(comp.id, idx + 1);
+        copy = compartmentFormFromResponse(cloned);
+        nested = (cloned.nested ?? []).map(compartmentFormFromResponse);
+        for (const added of [copy, ...nested]) {
+          if (added.id) savedParentByIdRef.current.set(added.id, added.parentCompartmentId);
+        }
       } catch (err: unknown) {
         toast.error(getErrorMessage(err, 'Failed to duplicate compartment'));
         return;
@@ -1339,7 +1449,7 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
     }
     setCompartments((prev) => {
       const next = [...prev];
-      next.splice(idx + 1, 0, copy);
+      next.splice(idx + 1, 0, copy, ...nested);
       return next;
     });
     // `id ?? clientKey`, matching getCompKey: a clone of a SAVED location comes
@@ -1391,7 +1501,7 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
           expirationWarningDays: '30',
           imageUrl: '',
         };
-        updateCompartmentField(compartmentIdx, { items: [...comp.items, item] });
+        updateItemsByKey(comp.id, (items) => [...items, item]);
         toast.success('Header added');
       } catch (err: unknown) {
         toast.error(getErrorMessage(err, 'Failed to add header'));
@@ -1496,20 +1606,30 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
     )
       return;
 
+    if (saveOperationActive) {
+      toast.error('A save is in progress. Wait for it to finish, then try deleting again.');
+      return;
+    }
+
     if (item.id) {
+      const cancelledEdits = await quiesceItemSaves([item.id]);
       try {
         await ensureDraftBeforeStructureEdit();
         await equipmentCheckService.deleteCheckItem(item.id);
         toast.success('Item deleted');
       } catch (err: unknown) {
+        rearmItemSaves(cancelledEdits);
         toast.error(getErrorMessage(err, 'Failed to delete item'));
         return;
       }
+      if (cancelledEdits.length > 0) settleAutoSaveStatus();
     }
 
-    const updatedItems = comp.items.filter((_, i) => i !== itemIdx);
-    updateCompartmentField(compartmentIdx, { items: updatedItems });
-    if (comp.isInline && updatedItems.length === 0) await dropEmptyInlineGroup(comp.id ?? comp.clientKey);
+    const compKey = comp.id ?? comp.clientKey;
+    const removedKey = itemKeyOf(item);
+    updateItemsByKey(compKey, (items) => items.filter((entry) => itemKeyOf(entry) !== removedKey));
+    // Does nothing unless this emptied a group placed directly on the checklist.
+    if (comp.isInline) await dropEmptyInlineGroup(compKey);
   };
 
   const duplicateItem = async (compartmentIdx: number, itemIdx: number) => {
@@ -1535,17 +1655,21 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
       const { id: _discardId, ...rest } = item;
       copy = { ...rest, clientKey: newItemKey(), name: `${item.name} (copy)` };
     }
-    const updatedItems = [...comp.items];
-    updatedItems.splice(itemIdx + 1, 0, copy);
-    setCompartments((prev) => {
-      const next = [...prev];
-      const current = next[compartmentIdx];
-      if (!current) return prev;
-      const items = [...current.items];
-      items.splice(itemIdx + 1, 0, copy);
-      next[compartmentIdx] = { ...current, items };
+    const compKey = comp.id ?? comp.clientKey;
+    const originalKey = itemKeyOf(item);
+    const insertCopy = (items: ItemFormState[]) => {
+      const at = items.findIndex((entry) => itemKeyOf(entry) === originalKey);
+      const next = [...items];
+      next.splice(at === -1 ? next.length : at + 1, 0, copy);
       return next;
-    });
+    };
+    const currentItems = compartmentsRef.current.find((entry) => (entry.id ?? entry.clientKey) === compKey)?.items;
+    const updatedItems = insertCopy(currentItems ?? comp.items);
+    setCompartments((prev) =>
+      prev.map((entry) =>
+        (entry.id ?? entry.clientKey) === compKey ? { ...entry, items: insertCopy(entry.items) } : entry
+      )
+    );
     if (comp.id && item.id) {
       try {
         await ensureDraftBeforeStructureEdit();
@@ -1745,14 +1869,31 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
     return comp ? (comp.id ?? comp.clientKey) : `comp-${idx}`;
   };
 
+  /** Rows of a location that are ticked now, in list order. */
+  const selectedIndices = (compartmentIdx: number): number[] => {
+    const ticked = selectedItems[getCompKey(compartmentIdx)];
+    if (!ticked) return [];
+    return (compartments[compartmentIdx]?.items ?? []).flatMap((item, index) =>
+      ticked.has(itemKeyOf(item)) ? [index] : []
+    );
+  };
+
+  const allSelectedRequired = (compartmentIdx: number): boolean => {
+    const selected = selectedIndices(compartmentIdx);
+    return selected.length > 0 && selected.every((index) => compartments[compartmentIdx]?.items[index]?.isRequired);
+  };
+
   const toggleItemSelection = (compartmentIdx: number, itemIdx: number) => {
     const key = getCompKey(compartmentIdx);
+    const item = compartments[compartmentIdx]?.items[itemIdx];
+    if (!item) return;
+    const itemKey = itemKeyOf(item);
     setSelectedItems((prev) => {
       const current = new Set(prev[key] ?? []);
-      if (current.has(itemIdx)) {
-        current.delete(itemIdx);
+      if (current.has(itemKey)) {
+        current.delete(itemKey);
       } else {
-        current.add(itemIdx);
+        current.add(itemKey);
       }
       return { ...prev, [key]: current };
     });
@@ -1762,13 +1903,13 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
     const comp = compartments[compartmentIdx];
     if (!comp) return;
     const key = getCompKey(compartmentIdx);
-    const allIndices = new Set(comp.items.map((_, i) => i));
-    setSelectedItems((prev) => ({ ...prev, [key]: allIndices }));
+    const allKeys = new Set(comp.items.filter((item) => !item.saveStatus).map(itemKeyOf));
+    setSelectedItems((prev) => ({ ...prev, [key]: allKeys }));
   };
 
   const deselectAllItems = (compartmentIdx: number) => {
     const key = getCompKey(compartmentIdx);
-    setSelectedItems((prev) => ({ ...prev, [key]: new Set<number>() }));
+    setSelectedItems((prev) => ({ ...prev, [key]: new Set<string>() }));
   };
 
   const setMobileSelectionMode = (compartmentIdx: number, active: boolean) => {
@@ -1782,10 +1923,7 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
     if (!active) deselectAllItems(compartmentIdx);
   };
 
-  const getSelectedCount = (compartmentIdx: number): number => {
-    const key = getCompKey(compartmentIdx);
-    return selectedItems[key]?.size ?? 0;
-  };
+  const getSelectedCount = (compartmentIdx: number): number => selectedIndices(compartmentIdx).length;
 
   const bulkDeleteIdempotencyKeys = useRef<Record<string, { key: string; payload: string }>>({});
 
@@ -1793,10 +1931,10 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
     const comp = compartments[compartmentIdx];
     if (!comp) return;
     const key = getCompKey(compartmentIdx);
-    const selected = selectedItems[key];
-    if (!selected || selected.size === 0) return;
+    const selected = selectedIndices(compartmentIdx).flatMap((index) => comp.items[index] ?? []);
+    const count = selected.length;
+    if (count === 0) return;
 
-    const count = selected.size;
     if (
       !(await confirm({
         title: 'Delete selected items',
@@ -1807,12 +1945,28 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
     )
       return;
 
-    const itemIds = [...selected].map((itemIdx) => comp.items[itemIdx]?.id).filter((id): id is string => Boolean(id));
-    if (!comp.id || itemIds.length !== count) {
+    if (!comp.id) {
+      // Nothing here has reached the server yet, so there is nothing to ask it.
+      const removedKeys = new Set(selected.map(itemKeyOf));
+      updateItemsByKey(key, (items) => items.filter((item) => !removedKeys.has(itemKeyOf(item))));
+      deselectAllItems(compartmentIdx);
+      toast.success(`Deleted ${count} item${count !== 1 ? 's' : ''}`);
+      if (comp.isInline) await dropEmptyInlineGroup(key);
+      return;
+    }
+
+    if (saveOperationActive) {
+      toast.error('A save is in progress. Wait for it to finish, then try deleting again.');
+      return;
+    }
+
+    const itemIds = selected.map((item) => item.id).filter((id): id is string => Boolean(id));
+    if (itemIds.length !== count) {
       toast.error('Selected items must be saved before they can be deleted');
       return;
     }
 
+    const cancelledEdits = await quiesceItemSaves(itemIds);
     try {
       const payload = JSON.stringify(itemIds);
       const previousRequest = bulkDeleteIdempotencyKeys.current[key];
@@ -1822,15 +1976,13 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
       const result = await equipmentCheckService.deleteCheckItemsBulk(comp.id, itemIds, idempotencyKey);
       const requestedIds = new Set(itemIds);
       const deletedIds = new Set(result.deletedItemIds.filter((itemId) => requestedIds.has(itemId)));
-      const remainingItems = comp.items.filter((item) => !item.id || !deletedIds.has(item.id));
-      updateCompartmentField(compartmentIdx, {
-        items: remainingItems,
-      });
-      const undeletedIds = new Set(itemIds.filter((itemId) => !deletedIds.has(itemId)));
+      updateItemsByKey(key, (items) => items.filter((item) => !item.id || !deletedIds.has(item.id)));
       setSelectedItems((prev) => ({
         ...prev,
-        [key]: new Set(remainingItems.flatMap((item, index) => (item.id && undeletedIds.has(item.id) ? [index] : []))),
+        [key]: new Set(itemIds.filter((itemId) => !deletedIds.has(itemId))),
       }));
+      rearmItemSaves(cancelledEdits.filter(([itemId]) => !deletedIds.has(itemId)));
+      if (cancelledEdits.length > 0) settleAutoSaveStatus();
       const deletedCount = deletedIds.size;
       if (deletedCount !== itemIds.length) {
         toast.error(
@@ -1840,8 +1992,9 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
       }
       delete bulkDeleteIdempotencyKeys.current[key];
       toast.success(`Deleted ${deletedCount} item${deletedCount !== 1 ? 's' : ''}`);
-      if (comp.isInline && remainingItems.length === 0) await dropEmptyInlineGroup(key);
+      if (comp.isInline) await dropEmptyInlineGroup(key);
     } catch (err) {
+      rearmItemSaves(cancelledEdits);
       toast.error(getErrorMessage(err, `Could not delete ${count} item${count !== 1 ? 's' : ''}`));
     }
   };
@@ -2001,9 +2154,7 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
         ...(payload.checkType ? { checkType: payload.checkType } : {}),
         ...(payload.hasExpiration ? { hasExpiration: true } : {}),
       };
-      updateCompartmentField(compartmentIdx, {
-        items: [...comp.items, item],
-      });
+      updateItemsByKey(key, (items) => [...items, item]);
       highlight(item.clientKey);
     }
   };
@@ -2050,12 +2201,12 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
         const result = await equipmentCheckService.addCheckItemsBulk(comp.id, payload, idempotencyKey);
         delete bulkIdempotencyKeys.current[requestKey];
         const newItems = result.items.map(itemFormFromResponse);
-        updateCompartmentField(compartmentIdx, { items: [...comp.items, ...newItems] });
+        updateItemsByKey(key, (items) => [...items, ...newItems]);
         toast.success(`Added ${result.createdCount} item${result.createdCount !== 1 ? 's' : ''}`);
         // A pasted list arrives as bare names. Matching them is one click
         // away in a menu nobody opens mid-build, so ask here, while the list
         // is in front of the person who typed it.
-        const unlinked = newItems.filter((i) => i.checkType !== 'header' && !i.inventoryItemId).length;
+        const unlinked = newItems.filter((i) => !isStructuralItem(i) && !i.inventoryItemId).length;
         if (templateId && unlinked > 0) {
           setPasteLinkPrompts((prev) => ({ ...prev, [key]: unlinked }));
         }
@@ -2112,7 +2263,7 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
         const result = await equipmentCheckService.addCheckItemsBulk(comp.id, items, idempotencyKey);
         delete bulkIdempotencyKeys.current[requestKey];
         const newItems = result.items.map(itemFormFromResponse);
-        updateCompartmentField(compartmentIdx, { items: [...comp.items, ...newItems] });
+        updateItemsByKey(key, (items) => [...items, ...newItems]);
         toast.success(`Added ${preset.label} (${result.createdCount} items)`);
       } catch (err: unknown) {
         toast.error(getErrorMessage(err, 'Failed to add preset items'));
@@ -2148,9 +2299,8 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
   const bulkSetCheckType = (compartmentIdx: number, checkType: CheckType) => {
     const comp = compartments[compartmentIdx];
     if (!comp) return;
-    const key = getCompKey(compartmentIdx);
-    const selected = selectedItems[key];
-    if (!selected || selected.size === 0) return;
+    const selected = new Set(selectedIndices(compartmentIdx));
+    if (selected.size === 0) return;
 
     setCompartments((prev) => {
       const next = [...prev];
@@ -2186,9 +2336,8 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
   const bulkToggleRequired = (compartmentIdx: number, required: boolean) => {
     const comp = compartments[compartmentIdx];
     if (!comp) return;
-    const key = getCompKey(compartmentIdx);
-    const selected = selectedItems[key];
-    if (!selected || selected.size === 0) return;
+    const selected = new Set(selectedIndices(compartmentIdx));
+    if (selected.size === 0) return;
 
     setCompartments((prev) => {
       const next = [...prev];
@@ -2231,7 +2380,7 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
     if (inlineEditKey === null) return;
     const trimmed = inlineEditValue.trim();
     if (trimmed) {
-      updateItemField(compartmentIdx, itemIdx, { name: trimmed });
+      updateItemFieldWithAutoSave(compartmentIdx, itemIdx, { name: trimmed });
     }
     setInlineEditKey(null);
     setInlineEditValue('');
@@ -2377,6 +2526,21 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
           : undefined;
       if (patch.imageUrl !== undefined) apiPatch.image_url = blankToNull(patch.imageUrl);
 
+      if (form.apparatusId !== savedApparatusIdRef.current) {
+        const { lotNumber, hasExpiration, expirationDate } = patch;
+        stockEditsRef.current.set(item.id, {
+          ...stockEditsRef.current.get(item.id),
+          ...(lotNumber !== undefined ? { lotNumber } : {}),
+          ...(hasExpiration !== undefined ? { hasExpiration } : {}),
+          ...(expirationDate !== undefined ? { expirationDate } : {}),
+        });
+        delete apiPatch.lot_number;
+        delete apiPatch.has_expiration;
+        delete apiPatch.expiration_date;
+      } else {
+        stockEditsRef.current.delete(item.id);
+      }
+
       if (Object.keys(apiPatch).length > 0) {
         // A catalog link is one deliberate click, not typing, so it has nothing
         // to gain from the debounce and something to lose: creating the item
@@ -2473,7 +2637,7 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
         if (comp.isHeader) continue;
         for (const item of comp.items) {
           // A dateless Date line is a blocker, not a warning; see dateLineMissingDate.
-          if (item.hasExpiration && !item.expirationDate.trim() && item.checkType !== 'expiry') {
+          if (item.hasExpiration && !item.expirationDate.trim() && !item.datedPerTruck && item.checkType !== 'expiry') {
             warnings.push(`"${item.name || 'Untitled'}" has expiration enabled but no date set.`);
           }
           const orderProblem = item.checkType === 'count' ? countOrderProblem(item) : null;
@@ -2489,9 +2653,9 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
       }
       if (publish && warnings.length > 0) {
         const proceed = await confirm({
-          title: 'Save with warnings?',
-          message: `${warnings.join('\n\n')}\n\nYou can save anyway and fix these later.`,
-          confirmLabel: 'Save anyway',
+          title: 'Publish with warnings?',
+          message: `${warnings.join('\n\n')}\n\nYou can publish anyway and fix these later.`,
+          confirmLabel: 'Publish anyway',
           cancelLabel: 'Go back',
           variant: 'warning',
         });
@@ -2503,13 +2667,15 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
         // An emptied group of items placed directly on the checklist is dropped
         // rather than saved: it has no heading to show it exists, so a crew
         // would never see it and an author would never find it.
-        const keptCompartments = compartments.filter((c) => !isEmptyInlineGroup(c));
+        let keptCompartments = compartments.filter((c) => !isEmptyInlineGroup(c));
         const compartmentPayloads: CheckTemplateCompartmentCreate[] = keptCompartments
-          .filter((c) => !c.id) // Only include unsaved compartments in create payload
-          .map(compartmentCreateFromForm);
+          // Numbered by their place on the whole checklist, not among the new
+          // ones alone, or a location added at the bottom is saved near the top.
+          .map(compartmentCreateFromForm)
+          .filter((_, position) => !keptCompartments[position]?.id);
 
         if (isEditing && templateId) {
-          await equipmentCheckService.updateEquipmentCheckTemplate(templateId, {
+          const saved = await equipmentCheckService.updateEquipmentCheckTemplate(templateId, {
             name: form.name.trim(),
             // Explicit nulls, not omissions: this is an update, and the backend
             // dumps it with exclude_unset. Omitting a cleared field left the old
@@ -2524,7 +2690,19 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
             apparatus_type: form.apparatusType || null,
             apparatus_id: form.apparatusId || null,
             is_active: false,
+            // The start of an edit, not taking the checklist out of use: the
+            // supply views stay on the published version until it is replaced.
+            draft_edit: true,
           });
+          if (form.apparatusId !== savedApparatusIdRef.current) {
+            // Into the form as well as this save: if a later request fails,
+            // the retry no longer changes the truck and sends what is shown.
+            savedApparatusIdRef.current = form.apparatusId;
+            const edits: StockEdits = new Map(stockEditsRef.current);
+            keptCompartments = withSavedStock(keptCompartments, saved, edits);
+            setCompartments((current) => withSavedStock(current, saved, edits));
+          }
+          stockEditsRef.current.clear();
 
           for (const comp of compartments) {
             if (comp.id && isEmptyInlineGroup(comp)) {
@@ -2535,9 +2713,22 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
           }
 
           // Save any new compartments that haven't been persisted yet
-          for (const payload of compartmentPayloads) {
+          const unsaved = keptCompartments.filter((c) => !c.id);
+          for (const [index, payload] of compartmentPayloads.entries()) {
             await ensureDraftBeforeStructureEdit();
-            await equipmentCheckService.addCompartment(templateId, payload);
+            const created = await equipmentCheckService.addCompartment(templateId, payload);
+            // Take on the saved ids now. If a later step of this save fails,
+            // pressing Save again must update this location, not add it twice.
+            const saved = compartmentFormFromResponse(created);
+            savedParentByIdRef.current.set(created.id, saved.parentCompartmentId);
+            setCompartments((prev) =>
+              prev.map((entry) =>
+                entry.clientKey === unsaved[index]?.clientKey ? { ...saved, clientKey: entry.clientKey } : entry
+              )
+            );
+            setExpandedCompartments((prev) =>
+              prev.has(unsaved[index]?.clientKey ?? '') ? new Set(prev).add(created.id) : prev
+            );
           }
 
           // Update existing compartments and items in parallel. Compartment
@@ -2761,7 +2952,12 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
    *
    * Returns false when the caller should stop.
    */
-  const replaceAllCompartments = async (next: CompartmentFormState[]): Promise<boolean> => {
+  const replaceAllCompartments = async (
+    next: CompartmentFormState[],
+    /** For each entry, the position of the location it sits inside. Needs saved rows to name. */
+    parentPositions: ReadonlyArray<number | undefined> = []
+  ): Promise<boolean> => {
+    const nested = parentPositions.some((position) => position !== undefined);
     const persisted = compartments.map((comp) => comp.id).filter((id): id is string => Boolean(id));
     let staged = next;
     // An id only exists on a compartment loaded from a saved template, so
@@ -2774,7 +2970,7 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
     // no contents at all, and this screen showing contents nothing persisted.
     // The saved rows come back with ids, so Save then updates them instead of
     // creating a second copy.
-    if (persisted.length > 0 && templateId) {
+    if (templateId && (persisted.length > 0 || nested)) {
       try {
         await ensureDraftBeforeStructureEdit();
         const saved = await equipmentCheckService.replaceCompartments(templateId, next.map(compartmentCreateFromForm));
@@ -2784,7 +2980,13 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
         return false;
       }
     }
-    setCompartments(staged);
+    setCompartments(
+      staged.map((comp, position) => {
+        const parentPosition = parentPositions[position];
+        const parentId = parentPosition === undefined ? undefined : staged[parentPosition]?.id;
+        return parentId ? { ...comp, parentCompartmentId: parentId } : comp;
+      })
+    );
     // A bulk replace mints brand-new persisted rows with new ids --
     // savedParentByIdRef has to be rebuilt from `staged`, the same way the
     // initial load rebuilds it, or the new ids are simply absent from the
@@ -2866,15 +3068,20 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
   // ---------------------------------------------------------------------------
 
   const exportTemplateJson = () => {
+    const positionById = new Map(compartments.flatMap((c, position) => (c.id ? [[c.id, position] as const] : [])));
     const data = {
       name: form.name,
       description: form.description,
       checkTiming: form.checkTiming,
       templateType: form.templateType,
       apparatusType: form.apparatusType,
+      assignedPositions: form.assignedPositions,
       compartments: compartments.map((c) => ({
         name: c.name,
         description: c.description,
+        imageUrl: c.imageUrl || undefined,
+        // By position in this list: an id means nothing in another checklist.
+        storedInside: c.parentCompartmentId ? positionById.get(c.parentCompartmentId) : undefined,
         isHeader: c.isHeader || undefined,
         containerType: c.containerType || undefined,
         isSealed: c.isSealed,
@@ -2924,9 +3131,12 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
           checkTiming?: string;
           templateType?: string;
           apparatusType?: string;
+          assignedPositions?: unknown;
           compartments?: Array<{
             name: string;
             description?: string;
+            imageUrl?: string;
+            storedInside?: unknown;
             isHeader?: boolean;
             containerType?: string;
             isSealed?: boolean;
@@ -2944,7 +3154,8 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
           if (
             !(await confirm({
               title: 'Replace this template\u2019s contents?',
-              message: 'Importing discards every compartment and item currently on this template.',
+              message:
+                'Importing discards every compartment and item currently on this template, and replaces its name and details with the file\u2019s.',
               confirmLabel: 'Import',
               cancelLabel: 'Keep what I have',
               variant: 'warning',
@@ -2953,20 +3164,13 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
             return;
         }
 
-        if (data.name)
-          setForm((prev) => ({
-            ...prev,
-            name: data.name ?? prev.name,
-            description: data.description ?? prev.description,
-          }));
-
         const imported: CompartmentFormState[] = data.compartments.map((c) => ({
           clientKey: newCompartmentKey(),
           // A group placed directly on the checklist has no name to restore,
           // and "Untitled" would read as one that needs naming.
           name: c.isInline ? '' : c.name || 'Untitled',
           description: c.description ?? '',
-          imageUrl: '',
+          imageUrl: c.imageUrl ?? '',
           isHeader: Boolean(c.isHeader),
           containerType: c.containerType || 'compartment',
           isSealed: Boolean(c.isSealed),
@@ -2977,7 +3181,8 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
             name: (item.name as string) || '',
             description: (item.description as string) ?? '',
             checkType: normalizeCheckType(item.checkType as string),
-            isRequired: Boolean(item.isRequired),
+            // Left out means the default, as for an item added here.
+            isRequired: item.isRequired == null ? emptyItem().isRequired : Boolean(item.isRequired),
             requiredQuantity: item.requiredQuantity != null ? String(Number(item.requiredQuantity)) : '',
             expectedQuantity: item.expectedQuantity != null ? String(Number(item.expectedQuantity)) : '',
             criticalMinimumQuantity:
@@ -2995,8 +3200,38 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
           })),
         }));
 
-        if (!(await replaceAllCompartments(imported))) return;
-        toast.success(`Imported ${imported.length} compartment(s)`);
+        const sourceCompartments = data.compartments;
+        const parentPositions = sourceCompartments.map((c, position) =>
+          typeof c.storedInside === 'number' &&
+          c.storedInside !== position &&
+          sourceCompartments[c.storedInside] !== undefined &&
+          !c.isInline
+            ? c.storedInside
+            : undefined
+        );
+        if (!(await replaceAllCompartments(imported, parentPositions))) return;
+        setForm((prev) => {
+          const apparatusType = data.apparatusType ?? prev.apparatusType;
+          const { checkTiming, templateType, assignedPositions } = data;
+          return {
+            ...prev,
+            name: data.name || prev.name,
+            description: data.description ?? prev.description,
+            checkTiming:
+              checkTiming === 'start_of_shift' || checkTiming === 'end_of_shift' ? checkTiming : prev.checkTiming,
+            templateType:
+              templateType && templateType in TEMPLATE_TYPE_LABELS ? (templateType as TemplateType) : prev.templateType,
+            assignedPositions: Array.isArray(assignedPositions)
+              ? assignedPositions.filter((pos): pos is string => typeof pos === 'string')
+              : prev.assignedPositions,
+            apparatusType,
+            apparatusId: apparatusIdForType(prev.apparatusId, apparatusType),
+          };
+        });
+        toast.success(`Imported ${imported.length} location${imported.length === 1 ? '' : 's'}`);
+        if (!templateId && parentPositions.some((position) => position !== undefined)) {
+          toast('Locations stored inside another came in at the top level. Save, then move them back inside.');
+        }
       } catch {
         toast.error('Failed to parse template file');
       }
@@ -3014,6 +3249,7 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
         expectedQty: string;
         criticalMin: string;
         minToPass: string;
+        minLevel: string;
         levelUnit: string;
         countUnit: string;
       }[]
@@ -3040,23 +3276,48 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
           return;
         }
 
-        const rows = records.map((record) => ({
+        // A quantity cell holding words has no number to import; it is left
+        // blank and counted, so the notice below can say so.
+        let unreadableNumbers = 0;
+        const csvNumber = (record: Record<string, string>, ...names: string[]): string => {
+          const value = csvValue(record, ...names).trim();
+          if (value === '') return '';
+          const parsed = Number(value.replace(/,/g, ''));
+          if (Number.isFinite(parsed) && parsed >= 0) return String(parsed);
+          unreadableNumbers += 1;
+          return '';
+        };
+        const parsedRows = records.map((record) => ({
           compartment: csvValue(record, 'compartment', 'container', 'location'),
           name: csvValue(record, 'name', 'item', 'item name'),
           checkType: csvValue(record, 'check type', 'type') || 'function',
-          expectedQty: csvValue(record, 'expected qty', 'expected quantity', 'quantity', 'qty', 'par'),
-          criticalMin: csvValue(record, 'critical min', 'critical minimum', 'minimum'),
-          minToPass: csvValue(record, 'min to pass', 'min'),
+          expectedQty: csvNumber(record, 'expected qty', 'expected quantity', 'quantity', 'qty', 'par'),
+          criticalMin: csvNumber(record, 'critical min', 'critical minimum', 'minimum'),
+          minToPass: csvNumber(record, 'min to pass', 'min'),
+          minLevel: csvNumber(record, 'min level', 'minimum level'),
           levelUnit: csvValue(record, 'level unit', 'unit'),
           countUnit: csvValue(record, 'count unit'),
         }));
 
-        if (rows.every((r) => !r.name)) {
+        const rows = parsedRows.filter((row) => row.name.trim());
+
+        if (rows.length === 0) {
           toast.error('CSV must have a "Name" column identifying each item');
           return;
         }
 
         setCsvPreview(rows);
+        const skipped = parsedRows.length - rows.length;
+        if (skipped > 0) {
+          toast.error(
+            `${String(skipped)} row${skipped === 1 ? ' has' : 's have'} no item name and will not be imported`
+          );
+        }
+        if (unreadableNumbers > 0) {
+          toast.error(
+            `${String(unreadableNumbers)} quantit${unreadableNumbers === 1 ? 'y is' : 'ies are'} not a number and will be left blank`
+          );
+        }
       } catch {
         toast.error('Failed to parse CSV file');
       }
@@ -3129,6 +3390,8 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
         // moment it fell below par, which the department ruled is a restock.
         requiredQuantity: row.minToPass,
         criticalMinimumQuantity: row.criticalMin,
+        // A plain "Min" column is a level row's minimum too.
+        minLevel: checkType === CheckType.LEVEL ? row.minLevel || row.minToPass : '',
         levelUnit: row.levelUnit,
         // A plain "Unit" column names what a count row counts, too.
         countUnit: checkType === CheckType.COUNT ? row.countUnit || row.levelUnit : '',
@@ -3150,7 +3413,9 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
 
     if (!(await replaceAllCompartments(imported))) return;
     setCsvPreview(null);
-    toast.success(`Imported ${imported.length} compartment(s) with ${csvPreview.length} item(s) from CSV`);
+    toast.success(
+      `Imported ${imported.length} location${imported.length === 1 ? '' : 's'} with ${csvPreview.length} item${csvPreview.length === 1 ? '' : 's'} from CSV`
+    );
     // Imported rows are names on a page, not catalog links. Saying so here is
     // what stops a template looking finished while tracking nothing — the
     // "linked" count in the toolbar is the follow-up.
@@ -3274,7 +3539,8 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
 
   const stats = useMemo(() => {
     const realCompartments = compartments.filter((c) => !c.isHeader);
-    const allItems = realCompartments.flatMap((c) => c.items);
+    // Section headers and statements are read, not checked.
+    const allItems = realCompartments.flatMap((c) => c.items).filter((item) => !isStructuralItem(item));
     return {
       compartmentCount: realCompartments.length,
       totalItems: allItems.length,
@@ -3330,14 +3596,14 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
    * Derived from what is on screen rather than fetched, so it stays honest
    * while the template is being edited — adding an unlinked item should move
    * the number immediately, not after a save and a reload. Mirrors the
-   * backend's rule: a header is a caption and an unnamed row cannot be matched
-   * against anything, so neither counts against coverage.
+   * backend's rule: a header or statement names no object and an unnamed row
+   * cannot be matched against anything, so none counts against coverage.
    */
   const coverage = useMemo<LinkCoverage>(() => {
     const items = compartments
       .filter((c) => !c.isHeader)
       .flatMap((c) => c.items)
-      .filter((i) => i.checkType !== 'header' && i.name.trim());
+      .filter((i) => !isStructuralItem(i) && i.name.trim());
     const linked = items.filter((i) => Boolean(i.inventoryItemId)).length;
     return { linkable: items.length, linked, unlinked: items.length - linked };
   }, [compartments]);
@@ -3534,6 +3800,24 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
   // Render: Loading
   // ---------------------------------------------------------------------------
 
+  if (loadError) {
+    return (
+      <div className="mx-auto max-w-xl px-4 py-16 text-center" role="alert">
+        <h1 className="text-theme-text-primary text-lg font-semibold">This checklist could not be loaded</h1>
+        <p className="text-theme-text-secondary mt-1 text-sm">{loadError}</p>
+        <button
+          type="button"
+          className="btn-primary mt-4"
+          onClick={() => {
+            if (templateId) void loadTemplate(templateId);
+          }}
+        >
+          Try again
+        </button>
+      </div>
+    );
+  }
+
   if (loading) {
     return (
       <div className="flex items-center justify-center py-24" role="status" aria-live="polite">
@@ -3569,6 +3853,8 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
         {text}
       </p>
     );
+    // Distinct from the row's own ids: both can be on the page at once.
+    const fieldId = (field: string) => `item-editor-${field}-${itemKeyOf(item)}`;
     const requiredLabelId = `item-required-${item.id ?? item.clientKey}`;
     return (
       <div className="space-y-3">
@@ -3576,8 +3862,11 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
         {/* Name + Description */}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
-            <label className={labelClass}>{isHeader ? 'Header Title' : 'Name'}</label>
+            <label className={labelClass} htmlFor={fieldId('name')}>
+              {isHeader ? 'Header Title' : 'Name'}
+            </label>
             <input
+              id={fieldId('name')}
               type="text"
               className={inputClass}
               placeholder={isHeader ? 'e.g. Medical Supplies' : 'Item name'}
@@ -3586,8 +3875,11 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
             />
           </div>
           <div className="hidden sm:block">
-            <label className={labelClass}>{isHeader ? 'Subtitle' : 'Description'}</label>
+            <label className={labelClass} htmlFor={fieldId('description')}>
+              {isHeader ? 'Subtitle' : 'Description'}
+            </label>
             <input
+              id={fieldId('description')}
               type="text"
               className={inputClass}
               placeholder={isHeader ? 'Optional subtitle shown below the header' : 'Optional description'}
@@ -3606,8 +3898,11 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
             >
               {/* Check Type */}
               <div className={phone ? 'col-span-2' : undefined}>
-                <label className={labelClass}>Check Type</label>
+                <label className={labelClass} htmlFor={fieldId('check-type')}>
+                  Check Type
+                </label>
                 <select
+                  id={fieldId('check-type')}
                   className={selectClass}
                   value={item.checkType}
                   onChange={(e) =>
@@ -3684,9 +3979,12 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
               {item.checkType === 'count' && (
                 <>
                   <div>
-                    <label className={labelClass}>Par</label>
+                    <label className={labelClass} htmlFor={fieldId('par')}>
+                      Par
+                    </label>
                     {!phone && fieldHint('Restock up to this; short of par is not a failure')}
                     <input
+                      id={fieldId('par')}
                       type="number"
                       className={inputClass}
                       min="0"
@@ -3699,9 +3997,12 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
                     {phone && fieldHint('Restock up to this')}
                   </div>
                   <div>
-                    <label className={labelClass}>Min to Pass</label>
+                    <label className={labelClass} htmlFor={fieldId('min-to-pass')}>
+                      Min to Pass
+                    </label>
                     {!phone && fieldHint('Below this count, the line fails')}
                     <input
+                      id={fieldId('min-to-pass')}
                       type="number"
                       className={inputClass}
                       min="0"
@@ -3714,12 +4015,13 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
                     {phone && fieldHint('Below this fails')}
                   </div>
                   <div>
-                    <label className={labelClass}>
+                    <label className={labelClass} htmlFor={fieldId('critical-min')}>
                       <AlertTriangle className="mr-1 inline h-3.5 w-3.5 text-red-500" />
                       Critical Min
                     </label>
                     {!phone && fieldHint('Below this, the line fails and leadership is alerted')}
                     <input
+                      id={fieldId('critical-min')}
                       type="number"
                       className={inputClass}
                       min="0"
@@ -3801,8 +4103,11 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
               {item.checkType === 'level' && (
                 <>
                   <div>
-                    <label className={labelClass}>Min Level</label>
+                    <label className={labelClass} htmlFor={fieldId('min-level')}>
+                      Min Level
+                    </label>
                     <input
+                      id={fieldId('min-level')}
                       type="number"
                       className={inputClass}
                       min="0"
@@ -3813,9 +4118,12 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className={labelClass}>Unit</label>
+                    <label className={labelClass} htmlFor={fieldId('level-unit')}>
+                      Unit
+                    </label>
                     <div className={phone ? 'flex flex-col gap-1.5' : 'flex gap-1.5'}>
                       <select
+                        id={fieldId('level-unit')}
                         className={selectClass}
                         value={
                           LEVEL_UNIT_PRESETS.includes(item.levelUnit as (typeof LEVEL_UNIT_PRESETS)[number])
@@ -3856,8 +4164,11 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
                   {/* A new row on a phone, so Serial and Lot pair with each other
                       rather than Serial filling the gap beside Critical Min. */}
                   <div className={phone ? 'col-start-1' : undefined}>
-                    <label className={labelClass}>Serial #</label>
+                    <label className={labelClass} htmlFor={fieldId('serial')}>
+                      Serial #
+                    </label>
                     <input
+                      id={fieldId('serial')}
                       autoCapitalize="none"
                       autoCorrect="off"
                       spellCheck={false}
@@ -3869,8 +4180,11 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className={labelClass}>Lot #</label>
+                    <label className={labelClass} htmlFor={fieldId('lot')}>
+                      Lot #
+                    </label>
                     <input
+                      id={fieldId('lot')}
                       type="text"
                       className={inputClass}
                       placeholder="Lot number"
@@ -3883,11 +4197,12 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
 
               {/* Image URL */}
               <div className="hidden sm:block">
-                <label className={labelClass}>
+                <label className={labelClass} htmlFor={fieldId('image')}>
                   <Image className="mr-1 inline h-3.5 w-3.5" />
                   Image URL
                 </label>
                 <input
+                  id={fieldId('image')}
                   type="text"
                   className={inputClass}
                   placeholder="https://..."
@@ -3903,11 +4218,12 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
 
             {/* Inventory link — connects to the catalog for ready-stock + swaps */}
             <div>
-              <label className={labelClass}>
+              <label className={labelClass} htmlFor={fieldId('inventory')}>
                 <Package className="mr-1 inline h-3.5 w-3.5" />
                 Linked Inventory Item
               </label>
               <InventoryItemPicker
+                controlProps={{ id: fieldId('inventory') }}
                 value={item.inventoryItemId || undefined}
                 canCreateInventory={canManageInventory}
                 canCreateMedical={canManageMedical}
@@ -3950,8 +4266,11 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
               {(item.hasExpiration || item.checkType === 'expiry') && (
                 <>
                   <div>
-                    <label className={labelClass}>Expiration Date</label>
+                    <label className={labelClass} htmlFor={fieldId('expiration-date')}>
+                      Expiration Date
+                    </label>
                     <input
+                      id={fieldId('expiration-date')}
                       type="date"
                       className={`${inputClass} ${dateLineMissingDate(item) ? 'border-amber-500' : ''}`}
                       aria-invalid={dateLineMissingDate(item)}
@@ -3962,13 +4281,22 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className={labelClass}>Warning Days</label>
+                    <label className={labelClass} htmlFor={fieldId('warning-days')}>
+                      Warning Days
+                    </label>
                     <input
+                      id={fieldId('warning-days')}
                       type="number"
                       className={inputClass}
                       min="0"
                       placeholder="30"
                       value={item.expirationWarningDays}
+                      // Never blank in the record, so an emptied box takes the default rather
+                      // than showing nothing while the old number still applies.
+                      onBlur={() => {
+                        if (!item.expirationWarningDays.trim())
+                          updateItemFieldWithAutoSave(compIdx, itemIdx, { expirationWarningDays: '30' });
+                      }}
                       onChange={(e) =>
                         updateItemFieldWithAutoSave(compIdx, itemIdx, { expirationWarningDays: e.target.value })
                       }
@@ -3985,8 +4313,11 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
               </summary>
               <div className="space-y-3 pb-2">
                 <div>
-                  <label className={labelClass}>Description</label>
+                  <label className={labelClass} htmlFor={fieldId('description-more')}>
+                    Description
+                  </label>
                   <input
+                    id={fieldId('description-more')}
                     type="text"
                     className={inputClass}
                     placeholder="Optional description"
@@ -3995,11 +4326,12 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className={labelClass}>
+                  <label className={labelClass} htmlFor={fieldId('image-more')}>
                     <Image className="mr-1 inline h-3.5 w-3.5" />
                     Image URL
                   </label>
                   <input
+                    id={fieldId('image-more')}
                     type="text"
                     className={inputClass}
                     placeholder="https://..."
@@ -4035,7 +4367,7 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
     const anchorId = `item-row-${itemKey}`;
     const isItemExpanded = expandedItems.has(itemKey);
     const compKey = getCompKey(compIdx);
-    const isSelected = selectedItems[compKey]?.has(itemIdx) ?? false;
+    const isSelected = selectedItems[compKey]?.has(itemKey) ?? false;
     const isMobileSelectionMode = !isLaptop && mobileSelectionLocations.has(compKey);
     const isInlineEditing = inlineEditKey === itemKey;
     const itemCount = totalItems ?? compartments[compIdx]?.items.length ?? 0;
@@ -4445,6 +4777,9 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
                   onChange={(e) => updateItemFieldWithAutoSave(compIdx, itemIdx, { levelUnit: e.target.value })}
                 >
                   <option value="">unit</option>
+                  {item.levelUnit && !(LEVEL_UNIT_PRESETS as readonly string[]).includes(item.levelUnit) && (
+                    <option value={item.levelUnit}>{item.levelUnit}</option>
+                  )}
                   {LEVEL_UNIT_PRESETS.map((unit) => (
                     <option key={unit} value={unit}>
                       {unit}
@@ -4477,6 +4812,12 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
                     aria-label={`Expiration warning days for ${item.name.trim() || 'item'}`}
                     className={`${numberInputClass} w-8`}
                     value={item.expirationWarningDays}
+                    // Never blank in the record, so an emptied box takes the default rather
+                    // than showing nothing while the old number still applies.
+                    onBlur={() => {
+                      if (!item.expirationWarningDays.trim())
+                        updateItemFieldWithAutoSave(compIdx, itemIdx, { expirationWarningDays: '30' });
+                    }}
                     onChange={(e) =>
                       updateItemFieldWithAutoSave(compIdx, itemIdx, { expirationWarningDays: e.target.value })
                     }
@@ -4627,7 +4968,7 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
       for (let cursor = position + 1; cursor >= 0 && cursor < order.length; cursor += 1) {
         const entry = order[cursor];
         if (!entry || entry.comp.isHeader) break;
-        childCount += 1;
+        if (!entry.comp.isInline) childCount += 1;
       }
       return (
         <div
@@ -4698,10 +5039,8 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
       );
     }
 
-    const requiredCount = comp.items.filter((i) => i.isRequired).length;
-    const answerableCount = comp.items.filter(
-      (item) => item.checkType !== 'header' && item.checkType !== 'text'
-    ).length;
+    const requiredCount = comp.items.filter((i) => i.isRequired && !isStructuralItem(i)).length;
+    const answerableCount = comp.items.filter((item) => !isStructuralItem(item)).length;
     const isEmpty = answerableCount === 0;
     const inCustomContainer = customContainerKeys.has(key) || !isPresetContainerType(comp.containerType);
     const composeValue = composeValues[key] ?? '';
@@ -4887,7 +5226,7 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
               {/* Expanded, the items themselves are on screen below. */}
               {!isLaptop && !isExpanded && !isEmpty && (
                 <span className={`${itemCountBadgeClass} ml-auto`}>
-                  {comp.items.length} item{comp.items.length !== 1 ? 's' : ''}
+                  {answerableCount} item{answerableCount !== 1 ? 's' : ''}
                 </span>
               )}
 
@@ -4930,7 +5269,7 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
                   </>
                 ) : (
                   <span className={itemCountBadgeClass}>
-                    {comp.items.length} item{comp.items.length !== 1 ? 's' : ''}
+                    {answerableCount} item{answerableCount !== 1 ? 's' : ''}
                   </span>
                 ))}
               {isLaptop && requiredCount > 0 && (
@@ -5185,17 +5524,11 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => {
-                    const selected = selectedItems[key];
-                    const allRequired = selected && [...selected].every((i) => comp.items[i]?.isRequired);
-                    bulkToggleRequired(idx, !allRequired);
+                    bulkToggleRequired(idx, !allSelectedRequired(idx));
                   }}
                   className="touch:min-h-11 rounded-md border border-blue-300 px-3 text-xs font-medium text-blue-600 sm:px-2 sm:py-1 dark:border-blue-700 dark:text-blue-400"
                 >
-                  {(() => {
-                    const selected = selectedItems[key];
-                    const allRequired = selected && [...selected].every((i) => comp.items[i]?.isRequired);
-                    return allRequired ? 'Set Optional' : 'Set Required';
-                  })()}
+                  {allSelectedRequired(idx) ? 'Set Optional' : 'Set Required'}
                 </button>
                 <button
                   type="button"
@@ -5724,7 +6057,12 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
                   id="template-apparatus-type"
                   className={`${selectClass} min-w-0 flex-1`}
                   value={form.apparatusType}
-                  onChange={(e) => updateForm({ apparatusType: e.target.value })}
+                  onChange={(e) =>
+                    updateForm({
+                      apparatusType: e.target.value,
+                      apparatusId: apparatusIdForType(form.apparatusId, e.target.value),
+                    })
+                  }
                 >
                   <option value="">-- Select Type --</option>
                   {apparatusTypeOptions(
@@ -6027,10 +6365,14 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
     const target = field ?? row;
     window.setTimeout(() => target.focus({ preventScroll: true }), 0);
   };
+  const goToFirstBlocker = () => {
+    const first = blockers[0];
+    if (first) goToBlocker(first.anchorId, first.expandKey, first.focusId, first.editorTarget, first.addKey);
+  };
   const mobileSelection = compartments
     .map((compartment, index) => ({ index, key: getCompKey(index), compartment }))
     .find(({ key }) => mobileSelectionLocations.has(key));
-  const mobileSelectedCount = mobileSelection ? (selectedItems[mobileSelection.key]?.size ?? 0) : 0;
+  const mobileSelectedCount = mobileSelection ? getSelectedCount(mobileSelection.index) : 0;
 
   /**
    * The location the phone action bar's "Add item" opens.
@@ -6251,8 +6593,7 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
               setShowBlockerSheet(true);
               return;
             }
-            const first = blockers[0];
-            if (first) goToBlocker(first.anchorId, first.expandKey, first.focusId, first.editorTarget, first.addKey);
+            goToFirstBlocker();
           }}
           className="touch:min-h-11 rounded-full bg-amber-500/15 px-2.5 py-1 text-xs font-bold text-amber-800 hover:bg-amber-500/25 dark:text-amber-400"
         >
@@ -6277,13 +6618,11 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
             key: 'scope',
             Icon: Truck,
             label: `${TEMPLATE_TYPE_LABELS[form.templateType]}${
-              form.apparatusType
-                ? ` · ${
-                    form.apparatusId
-                      ? (apparatusOptions.find((a) => a.id === form.apparatusId)?.name ?? 'one unit')
-                      : `all ${form.apparatusType}s`
-                  }`
-                : ''
+              form.apparatusId
+                ? ` · ${apparatusOptions.find((a) => a.id === form.apparatusId)?.name ?? 'one unit'}`
+                : form.apparatusType
+                  ? ` · all ${apparatusTypeLabel(form.apparatusType)} units`
+                  : ''
             }`,
             set: true,
             capitalize: false,
@@ -6291,7 +6630,10 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
           {
             key: 'positions',
             Icon: Users,
-            label: form.assignedPositions.length > 0 ? form.assignedPositions.join(', ') : 'Whole crew',
+            label:
+              form.assignedPositions.length > 0
+                ? form.assignedPositions.map((pos) => POSITION_LABELS[pos] ?? pos).join(', ')
+                : 'Whole crew',
             set: form.assignedPositions.length > 0,
             capitalize: true,
           },
@@ -6847,21 +7189,10 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
                     className="text-theme-accent-blue min-h-11 disabled:opacity-40"
                     disabled={mobileSelectedCount === 0}
                     onClick={() => {
-                      const selected = selectedItems[mobileSelection.key];
-                      const allRequired =
-                        !!selected &&
-                        [...selected].every((index) => mobileSelection.compartment.items[index]?.isRequired);
-                      bulkToggleRequired(mobileSelection.index, !allRequired);
+                      bulkToggleRequired(mobileSelection.index, !allSelectedRequired(mobileSelection.index));
                     }}
                   >
-                    {(() => {
-                      const selected = selectedItems[mobileSelection.key];
-                      const allRequired =
-                        !!selected &&
-                        selected.size > 0 &&
-                        [...selected].every((index) => mobileSelection.compartment.items[index]?.isRequired);
-                      return allRequired ? 'Optional' : 'Required';
-                    })()}
+                    {allSelectedRequired(mobileSelection.index) ? 'Optional' : 'Required'}
                   </button>
                   <span aria-hidden="true">·</span>
                   <select
@@ -6871,7 +7202,8 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
                     disabled={mobileSelectedCount === 0}
                     onChange={(event) => {
                       const destination = Number(event.target.value);
-                      const selected = [...(selectedItems[mobileSelection.key] ?? [])].sort((a, b) => b - a);
+                      // In list order, so they arrive in the order they were in.
+                      const selected = selectedIndices(mobileSelection.index);
                       if (destination === MOVE_TO_NEW_INLINE)
                         void moveItemsToChecklist(mobileSelection.index, selected);
                       else
@@ -6945,11 +7277,7 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
                       Done
                     </button>
                   ) : blockingItems > 0 ? (
-                    <button
-                      type="button"
-                      className="text-theme-accent-blue min-h-11"
-                      onClick={() => setShowPreview(true)}
-                    >
+                    <button type="button" className="text-theme-accent-blue min-h-11" onClick={goToFirstBlocker}>
                       Review
                     </button>
                   ) : (
@@ -6989,7 +7317,13 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
       {/* Change Log Modal (admin only) */}
       {showChangelog && (
         <div className="modal-overlay z-50 flex items-center justify-center p-4">
-          <div className="modal-panel-scroll bg-theme-surface-modal w-full max-w-2xl overflow-hidden rounded-lg shadow-xl">
+          <DialogPanel
+            onClose={() => setShowChangelog(false)}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Change History"
+            className="modal-panel-scroll bg-theme-surface-modal w-full max-w-2xl overflow-hidden rounded-lg shadow-xl"
+          >
             <div className="border-theme-surface-border flex items-center justify-between border-b px-6 py-4">
               <h3 className="text-theme-text-primary text-lg font-semibold">
                 Change History{' '}
@@ -7000,6 +7334,7 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowChangelog(false)}
+                aria-label="Close"
                 className="text-theme-text-muted hover:text-theme-text-primary"
               >
                 <X className="h-5 w-5" />
@@ -7082,21 +7417,28 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
                 Close
               </button>
             </div>
-          </div>
+          </DialogPanel>
         </div>
       )}
 
       {/* CSV Preview Confirmation Modal */}
       {csvPreview && (
         <div className="modal-overlay z-50 flex items-center justify-center p-4">
-          <div className="modal-panel-scroll bg-theme-surface-modal w-full max-w-2xl overflow-hidden rounded-lg shadow-xl">
+          <DialogPanel
+            onClose={() => setCsvPreview(null)}
+            role="dialog"
+            aria-modal="true"
+            aria-label="CSV Import Preview"
+            className="modal-panel-scroll bg-theme-surface-modal w-full max-w-2xl overflow-hidden rounded-lg shadow-xl"
+          >
             <div className="border-theme-surface-border flex items-center justify-between border-b px-6 py-4">
               <h3 className="text-theme-text-primary text-lg font-semibold">
-                CSV Import Preview — {csvPreview.length} item(s)
+                CSV Import Preview — {csvPreview.length} item{csvPreview.length === 1 ? '' : 's'}
               </h3>
               <button
                 type="button"
                 onClick={() => setCsvPreview(null)}
+                aria-label="Close"
                 className="text-theme-text-muted hover:text-theme-text-primary"
               >
                 <X className="h-5 w-5" />
@@ -7124,7 +7466,7 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
                         {row.name}
                       </td>
                       <td data-label="Type" className="py-1.5 pr-3">
-                        {row.checkType}
+                        {CHECK_TYPE_LABELS[normalizeCheckType(row.checkType)]}
                       </td>
                       <td data-label="Par" className="py-1.5 pr-3">
                         {row.expectedQty || '—'}
@@ -7133,7 +7475,7 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
                           : ''}
                       </td>
                       <td data-label="Min to Pass" className="py-1.5 pr-3">
-                        {row.minToPass || '—'}
+                        {row.minToPass || row.minLevel || '—'}
                       </td>
                       <td data-label="Critical Min" className="py-1.5">
                         {row.criticalMin || '—'}
@@ -7156,10 +7498,10 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
                 onClick={() => void applyCsvImport()}
                 className="rounded-md bg-red-800 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-red-900"
               >
-                Import {csvPreview.length} Items
+                Import {csvPreview.length} {csvPreview.length === 1 ? 'Item' : 'Items'}
               </button>
             </div>
-          </div>
+          </DialogPanel>
         </div>
       )}
 

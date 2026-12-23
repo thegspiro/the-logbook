@@ -54,4 +54,14 @@ describe('DepartmentSetupPage', () => {
       'Mark as not reviewed'
     );
   });
+
+  it('says the checklist could not be loaded instead of showing no steps', async () => {
+    vi.mocked(organizationService.getSetupChecklist).mockReset();
+    vi.mocked(organizationService.getSetupChecklist).mockRejectedValue(new Error('down'));
+    renderWithRouter(<DepartmentSetupPage />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('The setup checklist could not be loaded.');
+    expect(screen.queryByText('Setup Progress')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+  });
 });

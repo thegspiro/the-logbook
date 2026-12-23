@@ -25,7 +25,7 @@ export const CHECK_TYPES = [
 
 export const CHECK_TYPE_HELP: Record<string, string> = {
   level:
-    'A reading against a threshold — O2, fuel, coolant, battery volts. The number is kept, so the trend over shifts stays visible. Under the threshold fails the item and opens a swap task.',
+    'A reading against a threshold — O2, fuel, coolant, battery volts. The number is kept, so the trend over shifts stays visible. Under the threshold fails the item.',
   function:
     'Something switched on and watched — suction, lights and siren, radio, monitor. Write the test on the item so two people run it the same way. A fail always takes a note and a photo, neither of which blocks the walk.',
   count:
@@ -187,7 +187,7 @@ export const VEHICLE_PRESETS: Record<string, VehiclePreset> = {
           },
           { name: 'Siren', checkType: 'function', description: 'Switch it on and confirm it works.' },
           { name: 'Horn', checkType: 'function', description: 'Switch it on and confirm it works.' },
-          { name: 'Mirrors', checkType: 'function', description: 'Switch it on and confirm it works.' },
+          { name: 'Mirrors', checkType: 'function', description: 'Confirm they are clean, secure and adjusted.' },
           {
             name: 'Windshield wipers / washer',
             checkType: 'function',
@@ -237,20 +237,32 @@ export const VEHICLE_PRESETS: Record<string, VehiclePreset> = {
       {
         name: 'Brakes & Drivetrain',
         items: [
-          { name: 'Service brakes', checkType: 'function', description: 'Switch it on and confirm it works.' },
-          { name: 'Parking brake', checkType: 'function', description: 'Switch it on and confirm it works.' },
+          {
+            name: 'Service brakes',
+            checkType: 'function',
+            description: 'Press the pedal and confirm the brakes hold.',
+          },
+          { name: 'Parking brake', checkType: 'function', description: 'Set it and confirm it holds.' },
           {
             name: 'Transmission (all gears)',
             checkType: 'function',
-            description: 'Switch it on and confirm it works.',
+            description: 'Shift through each gear and confirm it engages.',
           },
-          { name: 'Steering responsiveness', checkType: 'function', description: 'Switch it on and confirm it works.' },
+          {
+            name: 'Steering responsiveness',
+            checkType: 'function',
+            description: 'Turn the wheel both ways and confirm it responds.',
+          },
         ],
       },
       {
         name: 'Safety & Cab Interior',
         items: [
-          { name: 'Seat belts', checkType: 'function', description: 'Switch it on and confirm it works.' },
+          {
+            name: 'Seat belts',
+            checkType: 'function',
+            description: 'Pull each one out and confirm it locks and latches.',
+          },
           { name: 'SCBA mounted & secured', checkType: 'presence', description: 'Confirm the item is in place.' },
           { name: 'Radio(s) operational', checkType: 'function', description: 'Switch it on and confirm it works.' },
           {
@@ -276,7 +288,7 @@ export const VEHICLE_PRESETS: Record<string, VehiclePreset> = {
           },
           { name: 'Siren', checkType: 'function', description: 'Switch it on and confirm it works.' },
           { name: 'Horn', checkType: 'function', description: 'Switch it on and confirm it works.' },
-          { name: 'Mirrors', checkType: 'function', description: 'Switch it on and confirm it works.' },
+          { name: 'Mirrors', checkType: 'function', description: 'Confirm they are clean, secure and adjusted.' },
           {
             name: 'Tire condition & pressure',
             checkType: 'function',
@@ -308,13 +320,13 @@ export const VEHICLE_PRESETS: Record<string, VehiclePreset> = {
           {
             name: 'Aerial extends & retracts',
             checkType: 'function',
-            description: 'Switch it on and confirm it works.',
+            description: 'Extend and retract it and confirm it works.',
           },
-          { name: 'Aerial rotation', checkType: 'function', description: 'Switch it on and confirm it works.' },
+          { name: 'Aerial rotation', checkType: 'function', description: 'Rotate it both ways and confirm it works.' },
           {
             name: 'Outriggers / stabilizers deploy',
             checkType: 'function',
-            description: 'Switch it on and confirm it works.',
+            description: 'Extend and retract them and confirm they work.',
           },
           { name: 'Aerial hydraulic fluid level', checkType: 'level' },
           {
@@ -328,10 +340,22 @@ export const VEHICLE_PRESETS: Record<string, VehiclePreset> = {
       {
         name: 'Brakes & Drivetrain',
         items: [
-          { name: 'Service brakes', checkType: 'function', description: 'Switch it on and confirm it works.' },
-          { name: 'Parking brake', checkType: 'function', description: 'Switch it on and confirm it works.' },
-          { name: 'Transmission', checkType: 'function', description: 'Switch it on and confirm it works.' },
-          { name: 'Steering responsiveness', checkType: 'function', description: 'Switch it on and confirm it works.' },
+          {
+            name: 'Service brakes',
+            checkType: 'function',
+            description: 'Press the pedal and confirm the brakes hold.',
+          },
+          { name: 'Parking brake', checkType: 'function', description: 'Set it and confirm it holds.' },
+          {
+            name: 'Transmission',
+            checkType: 'function',
+            description: 'Shift through each gear and confirm it engages.',
+          },
+          {
+            name: 'Steering responsiveness',
+            checkType: 'function',
+            description: 'Turn the wheel both ways and confirm it responds.',
+          },
         ],
       },
     ],
@@ -375,7 +399,7 @@ export const VEHICLE_PRESETS: Record<string, VehiclePreset> = {
           {
             name: 'Stretcher locks & operation',
             checkType: 'function',
-            description: 'Switch it on and confirm it works.',
+            description: 'Raise, lower and lock it, and confirm it holds.',
           },
           { name: 'O2 system / regulators', checkType: 'function', description: 'Switch it on and confirm it works.' },
           { name: 'Suction unit', checkType: 'function', description: 'Switch it on and confirm it works.' },
@@ -400,10 +424,22 @@ export const VEHICLE_PRESETS: Record<string, VehiclePreset> = {
       {
         name: 'Brakes & Drivetrain',
         items: [
-          { name: 'Service brakes', checkType: 'function', description: 'Switch it on and confirm it works.' },
-          { name: 'Parking brake', checkType: 'function', description: 'Switch it on and confirm it works.' },
-          { name: 'Transmission', checkType: 'function', description: 'Switch it on and confirm it works.' },
-          { name: 'Steering responsiveness', checkType: 'function', description: 'Switch it on and confirm it works.' },
+          {
+            name: 'Service brakes',
+            checkType: 'function',
+            description: 'Press the pedal and confirm the brakes hold.',
+          },
+          { name: 'Parking brake', checkType: 'function', description: 'Set it and confirm it holds.' },
+          {
+            name: 'Transmission',
+            checkType: 'function',
+            description: 'Shift through each gear and confirm it engages.',
+          },
+          {
+            name: 'Steering responsiveness',
+            checkType: 'function',
+            description: 'Turn the wheel both ways and confirm it responds.',
+          },
         ],
       },
     ],
@@ -420,7 +456,7 @@ export const VEHICLE_PRESETS: Record<string, VehiclePreset> = {
             description: 'Switch it on and confirm it works.',
           },
           { name: 'Siren / horn', checkType: 'function', description: 'Switch it on and confirm it works.' },
-          { name: 'Mirrors', checkType: 'function', description: 'Switch it on and confirm it works.' },
+          { name: 'Mirrors', checkType: 'function', description: 'Confirm they are clean, secure and adjusted.' },
           {
             name: 'Tire condition & pressure',
             checkType: 'function',
@@ -455,7 +491,7 @@ export const VEHICLE_PRESETS: Record<string, VehiclePreset> = {
           {
             name: 'Dump valves / portable tank connections',
             checkType: 'function',
-            description: 'Switch it on and confirm it works.',
+            description: 'Open and close them and confirm they work.',
           },
           { name: 'Foam concentrate level', checkType: 'level' },
           {
@@ -473,14 +509,22 @@ export const VEHICLE_PRESETS: Record<string, VehiclePreset> = {
       {
         name: 'Brakes & Drivetrain',
         items: [
-          { name: 'Service brakes', checkType: 'function', description: 'Switch it on and confirm it works.' },
-          { name: 'Parking brake', checkType: 'function', description: 'Switch it on and confirm it works.' },
+          {
+            name: 'Service brakes',
+            checkType: 'function',
+            description: 'Press the pedal and confirm the brakes hold.',
+          },
+          { name: 'Parking brake', checkType: 'function', description: 'Set it and confirm it holds.' },
           {
             name: 'Transmission (all gears)',
             checkType: 'function',
-            description: 'Switch it on and confirm it works.',
+            description: 'Shift through each gear and confirm it engages.',
           },
-          { name: 'Steering responsiveness', checkType: 'function', description: 'Switch it on and confirm it works.' },
+          {
+            name: 'Steering responsiveness',
+            checkType: 'function',
+            description: 'Turn the wheel both ways and confirm it responds.',
+          },
         ],
       },
     ],
@@ -497,7 +541,7 @@ export const VEHICLE_PRESETS: Record<string, VehiclePreset> = {
             description: 'Switch it on and confirm it works.',
           },
           { name: 'Siren / horn', checkType: 'function', description: 'Switch it on and confirm it works.' },
-          { name: 'Mirrors', checkType: 'function', description: 'Switch it on and confirm it works.' },
+          { name: 'Mirrors', checkType: 'function', description: 'Confirm they are clean, secure and adjusted.' },
           {
             name: 'Tire condition & pressure',
             checkType: 'function',
@@ -566,10 +610,22 @@ export const VEHICLE_PRESETS: Record<string, VehiclePreset> = {
       {
         name: 'Brakes & Drivetrain',
         items: [
-          { name: 'Service brakes', checkType: 'function', description: 'Switch it on and confirm it works.' },
-          { name: 'Parking brake', checkType: 'function', description: 'Switch it on and confirm it works.' },
-          { name: 'Transmission', checkType: 'function', description: 'Switch it on and confirm it works.' },
-          { name: 'Steering responsiveness', checkType: 'function', description: 'Switch it on and confirm it works.' },
+          {
+            name: 'Service brakes',
+            checkType: 'function',
+            description: 'Press the pedal and confirm the brakes hold.',
+          },
+          { name: 'Parking brake', checkType: 'function', description: 'Set it and confirm it holds.' },
+          {
+            name: 'Transmission',
+            checkType: 'function',
+            description: 'Shift through each gear and confirm it engages.',
+          },
+          {
+            name: 'Steering responsiveness',
+            checkType: 'function',
+            description: 'Turn the wheel both ways and confirm it responds.',
+          },
         ],
       },
     ],
@@ -596,7 +652,7 @@ export const VEHICLE_PRESETS: Record<string, VehiclePreset> = {
             checkType: 'function',
             description: 'Confirm the item passes inspection.',
           },
-          { name: '4WD / AWD engagement', checkType: 'function', description: 'Switch it on and confirm it works.' },
+          { name: '4WD / AWD engagement', checkType: 'function', description: 'Engage it and confirm it works.' },
         ],
       },
       {
@@ -675,7 +731,7 @@ export const VEHICLE_PRESETS: Record<string, VehiclePreset> = {
           {
             name: 'Steering & throttle response',
             checkType: 'function',
-            description: 'Switch it on and confirm it works.',
+            description: 'Work both and confirm they respond.',
           },
           { name: 'Kill switch / lanyard', checkType: 'presence', description: 'Confirm the item is in place.' },
           { name: 'Propeller condition', checkType: 'function', description: 'Confirm the item passes inspection.' },
@@ -707,7 +763,7 @@ export const VEHICLE_PRESETS: Record<string, VehiclePreset> = {
             description: 'Switch it on and confirm it works.',
           },
           { name: 'Siren / horn', checkType: 'function', description: 'Switch it on and confirm it works.' },
-          { name: 'Mirrors', checkType: 'function', description: 'Switch it on and confirm it works.' },
+          { name: 'Mirrors', checkType: 'function', description: 'Confirm they are clean, secure and adjusted.' },
           {
             name: 'Tire condition & pressure',
             checkType: 'function',
@@ -741,10 +797,22 @@ export const VEHICLE_PRESETS: Record<string, VehiclePreset> = {
       {
         name: 'Brakes & Drivetrain',
         items: [
-          { name: 'Service brakes', checkType: 'function', description: 'Switch it on and confirm it works.' },
-          { name: 'Parking brake', checkType: 'function', description: 'Switch it on and confirm it works.' },
-          { name: 'Transmission', checkType: 'function', description: 'Switch it on and confirm it works.' },
-          { name: 'Steering responsiveness', checkType: 'function', description: 'Switch it on and confirm it works.' },
+          {
+            name: 'Service brakes',
+            checkType: 'function',
+            description: 'Press the pedal and confirm the brakes hold.',
+          },
+          { name: 'Parking brake', checkType: 'function', description: 'Set it and confirm it holds.' },
+          {
+            name: 'Transmission',
+            checkType: 'function',
+            description: 'Shift through each gear and confirm it engages.',
+          },
+          {
+            name: 'Steering responsiveness',
+            checkType: 'function',
+            description: 'Turn the wheel both ways and confirm it responds.',
+          },
         ],
       },
     ],
@@ -761,7 +829,7 @@ export const VEHICLE_PRESETS: Record<string, VehiclePreset> = {
             description: 'Switch it on and confirm it works.',
           },
           { name: 'Siren / horn', checkType: 'function', description: 'Switch it on and confirm it works.' },
-          { name: 'Mirrors', checkType: 'function', description: 'Switch it on and confirm it works.' },
+          { name: 'Mirrors', checkType: 'function', description: 'Confirm they are clean, secure and adjusted.' },
           {
             name: 'Tire condition & pressure',
             checkType: 'function',
@@ -785,10 +853,22 @@ export const VEHICLE_PRESETS: Record<string, VehiclePreset> = {
       {
         name: 'Brakes & Drivetrain',
         items: [
-          { name: 'Service brakes', checkType: 'function', description: 'Switch it on and confirm it works.' },
-          { name: 'Parking brake', checkType: 'function', description: 'Switch it on and confirm it works.' },
-          { name: 'Transmission', checkType: 'function', description: 'Switch it on and confirm it works.' },
-          { name: 'Steering responsiveness', checkType: 'function', description: 'Switch it on and confirm it works.' },
+          {
+            name: 'Service brakes',
+            checkType: 'function',
+            description: 'Press the pedal and confirm the brakes hold.',
+          },
+          { name: 'Parking brake', checkType: 'function', description: 'Set it and confirm it holds.' },
+          {
+            name: 'Transmission',
+            checkType: 'function',
+            description: 'Shift through each gear and confirm it engages.',
+          },
+          {
+            name: 'Steering responsiveness',
+            checkType: 'function',
+            description: 'Turn the wheel both ways and confirm it responds.',
+          },
         ],
       },
     ],
@@ -867,7 +947,11 @@ export const EQUIPMENT_PRESETS: Record<string, EquipmentPreset> = {
       { name: 'Attack line (1.75")', checkType: 'function', description: 'Confirm the item passes inspection.' },
       { name: 'Supply line (5")', checkType: 'function', description: 'Confirm the item passes inspection.' },
       { name: 'Backup line (2.5")', checkType: 'function', description: 'Confirm the item passes inspection.' },
-      { name: 'Nozzle (combination)', checkType: 'function', description: 'Switch it on and confirm it works.' },
+      {
+        name: 'Nozzle (combination)',
+        checkType: 'function',
+        description: 'Open, close and change the pattern, and confirm it works.',
+      },
       { name: 'Nozzle (smooth bore)', checkType: 'presence', description: 'Confirm the item is in place.' },
       { name: 'Wye / gated valve', checkType: 'presence', description: 'Confirm the item is in place.' },
       { name: 'Spanner wrenches', checkType: 'presence', description: 'Confirm the item is in place.' },

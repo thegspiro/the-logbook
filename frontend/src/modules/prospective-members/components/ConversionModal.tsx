@@ -24,16 +24,26 @@ import {
   Briefcase,
   Users,
 } from 'lucide-react';
+import { isAxiosError } from 'axios';
 import toast from 'react-hot-toast';
-import type { Applicant, ConvertGoogleAccountOutcome, EmergencyContact, PipelineConversionConfig } from '../types';
+import { StageType } from '../../../constants/enums';
+import type {
+  Applicant,
+  ConvertApplicantRequest,
+  ConvertApplicantResponse,
+  ConvertGoogleAccountOutcome,
+  EmergencyContact,
+  PipelineConversionConfig,
+} from '../types';
 import { StepProgressStatus } from '../types';
 import { applicantService, pipelineService } from '../services/api';
 import { userService } from '../../../services/api';
 import { useProspectiveMembersStore } from '../store/prospectiveMembersStore';
 import TargetRolePicker from './TargetRolePicker';
+import { useConfirm } from '../../../contexts/ConfirmContext';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { formatDate, getTodayLocalDate } from '../../../utils/dateFormatting';
-import { getErrorMessage } from '../../../utils/errorHandling';
+import { getErrorDetail, getErrorMessage } from '../../../utils/errorHandling';
 import { ADMINISTRATIVE_RANK_HINT, canonicalMemberStatus } from '../../../utils/membership';
 import { useMembershipTierOptions } from '../../../hooks/useMembershipTierOptions';
 import type { MembershipTierName } from '../../../types/user';
@@ -75,7 +85,7 @@ const PasswordOutcome: React.FC<{ delivery: PasswordDelivery; welcomeEmailSent: 
   if (delivery === 'email' && welcomeEmailSent) {
     return (
       <p className="text-theme-text-muted mb-4 text-center text-sm">
-        A welcome email with a temporary password was sent to {name}.
+        A welcome email with a link to choose a password was sent to {name}.
       </p>
     );
   }
@@ -129,6 +139,16 @@ const GoogleOutcome: React.FC<{ outcome: ConvertGoogleAccountOutcome }> = ({ out
   );
 };
 
+/**
+ * Whether a refused conversion is the same-name warning, which the coordinator
+ * may answer, rather than a refusal. An email match is a refusal.
+ */
+const isNameMatch = (err: unknown): boolean => {
+  if (!isAxiosError<{ detail?: unknown }>(err) || err.response?.status !== 409) return false;
+  const detail = err.response.data?.detail;
+  return typeof detail === 'object' && detail !== null && 'reason' in detail && detail.reason === 'name_match';
+};
+
 interface ConversionModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -137,6 +157,7 @@ interface ConversionModalProps {
 
 export const ConversionModal: React.FC<ConversionModalProps> = ({ isOpen, onClose, applicant }) => {
   const tz = useTimezone();
+  const { confirm } = useConfirm();
   const { refreshPipelineView, currentPipeline } = useProspectiveMembersStore();
 
   // Wizard state
@@ -264,6 +285,14 @@ export const ConversionModal: React.FC<ConversionModalProps> = ({ isOpen, onClos
   const completedStages = applicant.stage_history.filter((s) => s.status === StepProgressStatus.COMPLETED).length;
   const totalStages = applicant.total_stages;
 
+  // Converting is how the last stage is approved, so its own rule applies.
+  const noteRequired =
+    applicant.current_stage_type === StageType.MANUAL_APPROVAL &&
+    applicant.current_stage_required === true &&
+    applicant.current_stage_config !== undefined &&
+    'require_notes' in applicant.current_stage_config &&
+    applicant.current_stage_config.require_notes;
+
   const isAdministrative = memberClass === MemberClass.ADMINISTRATIVE;
 
   const handleConvert = async () => {
@@ -279,14 +308,29 @@ export const ConversionModal: React.FC<ConversionModalProps> = ({ isOpen, onClos
       }
     }
     setPasswordError(null);
+    // Half a contact cannot be saved, and was dropped without a word.
+    const contactName = emergencyContact.name.trim();
+    const contactPhone = emergencyContact.phone.trim();
+    if (Boolean(contactName) !== Boolean(contactPhone)) {
+      toast.error(
+        contactName
+          ? `Add a phone number for ${contactName}, or clear the emergency contact.`
+          : 'Add a name for the emergency contact, or clear the phone number.'
+      );
+      return;
+    }
+    if (noteRequired && !notes.trim()) {
+      toast.error('This stage needs a note with the approval. Add one, then convert.');
+      return;
+    }
     setIsConverting(true);
     try {
       const emergencyContacts: EmergencyContact[] = [];
-      if (emergencyContact.name && emergencyContact.phone) {
+      if (contactName && contactPhone) {
         emergencyContacts.push({ ...emergencyContact, is_primary: true });
       }
 
-      const result = await applicantService.convertToMember(applicant.id, {
+      const request: ConvertApplicantRequest = {
         target_membership_type: applicant.target_membership_type || 'regular',
         member_class: memberClass,
         member_status: memberStatus,
@@ -299,7 +343,24 @@ export const ConversionModal: React.FC<ConversionModalProps> = ({ isOpen, onClos
         rank: rank || undefined,
         station: station || undefined,
         emergency_contacts: emergencyContacts.length > 0 ? emergencyContacts : undefined,
-      });
+      };
+      let result: ConvertApplicantResponse;
+      try {
+        result = await applicantService.convertToMember(applicant.id, request);
+      } catch (err: unknown) {
+        if (!isNameMatch(err)) throw err;
+        const differentPerson = await confirm({
+          title: 'Same name as an existing member',
+          message:
+            getErrorDetail(err) ??
+            'A member with this name is already on file. Convert only if this is another person.',
+          confirmLabel: 'Different person, convert',
+          cancelLabel: 'Go back and check',
+          variant: 'warning',
+        });
+        if (!differentPerson) return;
+        result = await applicantService.convertToMember(applicant.id, { ...request, confirm_name_match: true });
+      }
       setConversionResult({ ...result, delivery: passwordDelivery });
       // Both halves: a conversion empties the applicant out of the open list
       // and moves two header counts (active down, converted up). Refreshing
@@ -463,13 +524,20 @@ export const ConversionModal: React.FC<ConversionModalProps> = ({ isOpen, onClos
                   <div className="space-y-1">
                     {applicant.stage_history.map((sh) => (
                       <div key={sh.id} className="flex items-center gap-2 text-xs">
-                        {sh.completed_at ? (
+                        {sh.status === StepProgressStatus.COMPLETED ? (
                           <CheckCircle2 className="h-3 w-3 text-emerald-700 dark:text-emerald-400" />
                         ) : (
                           <div className="border-theme-surface-border h-3 w-3 rounded-full border" />
                         )}
-                        <span className={sh.completed_at ? 'text-theme-text-secondary' : 'text-theme-text-muted'}>
+                        <span
+                          className={
+                            sh.status === StepProgressStatus.COMPLETED
+                              ? 'text-theme-text-secondary'
+                              : 'text-theme-text-muted'
+                          }
+                        >
                           {sh.stage_name}
+                          {sh.status === StepProgressStatus.SKIPPED && ' (skipped)'}
                         </span>
                       </div>
                     ))}
@@ -669,7 +737,7 @@ export const ConversionModal: React.FC<ConversionModalProps> = ({ isOpen, onClos
                       className="mt-0.5"
                     />
                     <span>
-                      Email them a temporary password
+                      Email them a link to choose a password
                       {welcomeEmailAvailable === false && (
                         <span className="text-theme-text-muted block text-xs">
                           Unavailable: email isn&apos;t set up for this department.
@@ -760,7 +828,7 @@ export const ConversionModal: React.FC<ConversionModalProps> = ({ isOpen, onClos
                     htmlFor="conversion-notes"
                     className="text-theme-text-secondary mb-1 block text-sm font-medium"
                   >
-                    Notes (optional)
+                    Notes {noteRequired ? '(required by this stage)' : '(optional)'}
                   </label>
                   <textarea
                     id="conversion-notes"

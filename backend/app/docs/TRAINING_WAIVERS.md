@@ -18,9 +18,10 @@ calculations, and what members see on their end.
    creates a linked training waiver** with matching dates. Changes to the
    leave's dates sync to the linked waiver, and deactivating the leave also
    deactivates the waiver.
-3. The system counts how many **calendar months** fall within the leave period.
-4. Every rolling-period requirement (annual hours, quarterly shifts, etc.) has
-   its required value **reduced proportionally**:
+3. The system works out which **calendar months** the leave excuses, by the
+   department's **Months on leave** setting.
+4. Every counted requirement with a time period (annual hours, quarterly
+   shifts, etc.) has its required value **reduced proportionally**:
 
        adjusted_required = base_required x (active_months / total_months)
 
@@ -32,9 +33,10 @@ calculations, and what members see on their end.
 
 ## Step-by-Step: Granting a Leave of Absence
 
-### From the Waiver Management Page (recommended)
+### From the Waivers page
 
-1. Navigate to **Members > Admin > Waivers** (or use the sidebar link).
+1. Open **Waivers** in the Administration part of the side menu
+   (`/members/admin/waivers`).
 2. Click the **Create Waiver** tab.
 3. Fill in the form:
 
@@ -73,24 +75,22 @@ that excuses meetings but not shifts is not possible today; see
 
 - The **New Member** leave type is designed for long-service members who are exempt from certain training requirements. It functions identically to other leave types for calculation purposes.
 
-### From the Member Lifecycle page (alternative)
+The leave appears under **Active Waivers** straight away, and the member's
+requirements are adjusted the next time they are read.
 
-1. Navigate to **Administration > Member Lifecycle**.
-2. Select the **Leave of Absence** tab.
-3. Click the **Add Leave of Absence** button (top-right).
-4. Fill in the form (Member, Leave Type, Start/End Date, Reason).
-5. Click **Create Leave**.
+### When a member asks for leave
 
-The leave immediately appears in the table and the system begins excluding
-covered months from all compliance calculations.
+If the department takes leave requests (**Leave of Absence** in the Members
+settings), a member asks from their own profile with **Ask for leave**. Approving
+the request records the leave, with the same effect as one an officer creates.
 
 ### Managing existing leaves
 
-- **View inactive leaves**: Toggle the _Show inactive leaves_ checkbox above
-  the table to include previously deactivated leaves.
-- **Deactivate a leave**: Click the **Deactivate** button on an active leave
-  row. This performs a soft-delete; the record is kept for audit history but
-  no longer affects calculations.
+- **See past leaves**: The **All Waivers** tab lists every leave and waiver,
+  including expired and deactivated ones.
+- **Deactivate a leave**: Click **Deactivate** on its row. This performs a
+  soft-delete; the record is kept for audit history but no longer affects
+  calculations.
 
 ---
 
@@ -99,8 +99,12 @@ covered months from all compliance calculations.
 On the member's **My Training** page, each affected requirement shows a blue
 info banner:
 
-> Adjusted for 2 waived months of leave (originally 24 hrs, adjusted to 20 hrs
-> for 10 active months)
+> Adjusted for 2 months on leave (originally 24 hrs, adjusted to 20 hrs for 10
+> active months)
+
+The note says "waived months" for months excused by a training waiver rather
+than a leave. A shift or call target that comes down to zero reads "so nothing
+is owed for this period".
 
 The progress bar and compliance percentage reflect the adjusted (lower) target.
 
@@ -113,23 +117,29 @@ in the sidebar as yellow cards showing the leave type, date range, and reason.
 
 ### What counts as a "waived month"?
 
-A calendar month is waived if the leave covers **15 or more days** of that
-month. For example:
+The department chooses, with **Months on leave** on the compliance settings
+page (`leave_month_rule`):
 
-- Leave from Jan 1 – Jan 31 → January is waived (31 days covered).
-- Leave from Jan 10 – Jan 25 → January is waived (16 days covered).
-- Leave from Jan 20 – Jan 31 → January is **not** waived (12 days covered).
+| Setting                       | A month partly covered by leave                               |
+| ----------------------------- | ------------------------------------------------------------- |
+| **Full month** (the default)  | is excused in full, however few days the leave covers         |
+| **15-day rule: proportional** | is excused by the share of its days on leave                  |
+| **15-day rule: half**         | is half excused at 15 or more days, and owed in full below 15 |
+
+A month covered from its first day to its last is always excused in full. For
+example, a leave from Jan 20 to Jan 31 (12 days) excuses all of January under
+**Full month**, 12/31 of it under **proportional**, and none of it under
+**half**.
 
 ### Overlapping leaves
 
-If a member has multiple overlapping leave records (e.g., two leaves that both
-cover March), the month is only counted once. The system uses a set of
-(year, month) tuples to deduplicate.
+Overlapping leaves are merged by day before the rule is applied, so no day
+counts twice.
 
 ### Which requirements are affected?
 
-Leaves of absence created through the Member Lifecycle page apply to **all**
-training requirements.
+Leaves of absence apply to **all** training requirements, unless the leave was
+recorded without the _Training Requirements_ box.
 
 Training-specific waivers (created via the `/training/waivers` API) can
 optionally target specific requirement IDs via the `requirement_ids` field.
@@ -137,25 +147,27 @@ When `requirement_ids` is null, the waiver applies to all requirements.
 
 ### Requirement types that are adjusted
 
-| Requirement Type  | Adjusted Field                                            |
-| ----------------- | --------------------------------------------------------- |
-| **Hours**         | `required_hours` is reduced proportionally.               |
-| **Shifts**        | `required_shifts` is reduced proportionally.              |
-| **Calls**         | `required_calls` is reduced proportionally.               |
-| **Courses**       | Not adjusted (completion is binary, not proportional).    |
-| **Certification** | Not adjusted (you either have a valid cert or you don't). |
+| Requirement type                      | Adjusted field                                                      |
+| ------------------------------------- | ------------------------------------------------------------------- |
+| **Hours**                             | `required_hours` is reduced proportionally.                         |
+| **Shifts**, **Calls**                 | The target is reduced proportionally, then rounded down.            |
+| **Evaluated shifts, evaluated calls** | The target is reduced proportionally, then rounded down.            |
+| **Transports**, **Refusals**          | The target is reduced proportionally, then rounded down.            |
+| **Courses**                           | Not reduced (completion is binary, not proportional).               |
+| **Certification**                     | Not reduced (the member either holds a valid certification or not). |
 
 ### Frequency-based evaluation windows
 
 The adjustment is applied within the requirement's evaluation window:
 
-| Frequency | Window                                                     |
-| --------- | ---------------------------------------------------------- |
-| Annual    | Jan 1 – Dec 31 of the requirement year                     |
-| Quarterly | Current quarter (3-month window)                           |
-| Monthly   | Current calendar month                                     |
-| Biannual  | Two-year window (certification-based, no hours adjustment) |
-| One-time  | No window (no adjustment applies)                          |
+| Frequency | Window                                                 |
+| --------- | ------------------------------------------------------ |
+| Annual    | Jan 1 – Dec 31 of the requirement year                 |
+| Quarterly | Current quarter (3-month window)                       |
+| Monthly   | Current calendar month                                 |
+| Biannual  | The requirement's year and the calendar year before it |
+| Rolling   | The last N whole calendar months                       |
+| One-time  | No window (no adjustment applies)                      |
 
 ---
 
@@ -177,7 +189,7 @@ The waiver adjustment is applied consistently across all compliance views:
 
 ### Member Leaves of Absence (Membership Module)
 
-These are the endpoints used by the Member Lifecycle UI.
+These are the endpoints the Waivers page uses for leaves.
 
 | Method   | Endpoint                                    | Permission                   | Description                                                  |
 | -------- | ------------------------------------------- | ---------------------------- | ------------------------------------------------------------ |
@@ -307,13 +319,14 @@ in the `attendance_waiver_decline_reminder` category and an email under
 the event page. Only departments whose policy for that workflow is enabled;
 cancelled and draft events and members outside `ACTIVE_ACCOUNT_STATUSES` are
 skipped, as are members who declined without asking (above). Once per
-member, session and workflow, enforced by the unique key on
+member, session, workflow and deadline, enforced by the unique key on
 `attendance_waiver_decline_reminders`; claimed before sending, so a crash loses
-a reminder rather than repeating one, and a session whose deadline later moves
-is not reminded about again. Members who never answered are not reminded. The
+a reminder rather than repeating one. A session whose deadline later moves is
+reminded about again, including a member who declined without asking: the
+question is about the session at its new time (owner decision MM7-10). Members who never answered are not reminded. The
 text never carries the RSVP note. `app/services/attendance_waiver_decline_reminders.py`,
 scheduled task `attendance_waiver_decline_reminders` (`*/15 * * * *`; table
-added by migration `5d2e8a17c4b9`).
+added by migration `5d2e8a17c4b9`, `deadline_at` by `c4e8b1f7a620`).
 
 **Who decides.** The current holders of the chosen positions are asked. If
 that leaves nobody (no positions chosen, the positions are vacant, or the only
@@ -715,16 +728,14 @@ requests shown, never a name or anything a request says.
 through May 31. The department requires 24 hours of training per rolling
 12-month period.
 
-1. The training officer navigates to **Member Lifecycle > Leave of Absence**
-   and creates a leave for Smith:
+1. An officer opens **Waivers > Create Waiver** and records a leave for Smith:
    - Type: Medical
    - Start: 2026-03-01
    - End: 2026-05-31
    - Reason: "Shoulder surgery recovery"
 
-2. The system identifies that March, April, and May are each covered by
-
-   > = 15 days, so **3 months are waived**.
+2. March, April and May are each covered in full, so **3 months are waived**
+   whichever **Months on leave** setting the department uses.
 
 3. Smith's annual training requirement is adjusted:
    - Total months: 12
@@ -786,7 +797,7 @@ There are two ways a meeting can be excluded from a member's attendance:
    URL and the audit log). This sets `waiver_reason` on the `MeetingAttendee`
    record. An approved member request (below) sets the same waiver.
 
-2. **Leave of Absence**: Created via Member Lifecycle. Automatically excludes
+2. **Leave of Absence**: Created on the Waivers page. Automatically excludes
    all meetings whose date falls within the leave period — no need to grant
    individual per-meeting waivers.
 
@@ -862,9 +873,9 @@ set), the system automatically creates a linked training waiver:
    an existing LOA that has a linked waiver, the linked waiver is deactivated.
    If set back to `false`, a new waiver is created.
 
-This ensures that creating an LOA from the Member Lifecycle page or the Waiver
-Management page both produce consistent results without requiring manual
-creation of separate training waivers.
+This ensures that an LOA created on the Waivers page and one created by approving a
+member's request give the same result, with no separate training waiver to
+create by hand.
 
 ---
 
@@ -876,8 +887,7 @@ No. When you create a Leave of Absence (from any UI), the system
 automatically creates a linked training waiver unless you explicitly opt out
 with the `exempt_from_training_waiver` flag. You only need a separate
 standalone Training Waiver if you want to waive specific requirements while
-keeping others active (use the "Training Only" option in the Waiver Management
-page).
+keeping others active (tick only _Training Requirements_ on the Waivers page).
 
 **Q: What happens if I deactivate a leave?**
 
@@ -887,8 +897,9 @@ Their compliance status is recalculated on the next page load.
 
 **Q: Can a leave cover only part of a month?**
 
-Yes, but for **training**, a month is only excluded from calculations if the
-leave covers 15 or more days of that month. For **meeting attendance**, any
+Yes. For **training**, what a partly covered month excuses depends on the
+department's **Months on leave** setting: the whole month by default. See
+[What counts as a "waived month"](#what-counts-as-a-waived-month). For **meeting attendance**, any
 meeting whose date falls within the leave period is excluded regardless of how
 many days the leave covers in that month.
 

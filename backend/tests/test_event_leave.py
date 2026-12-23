@@ -2,10 +2,10 @@
 
 Owner decisions 2026-11-30 and 2026-12-01: for a training session or business
 meeting, a member on an active leave of absence that day, or (for a training
-session) under an active training waiver that is blanket or names a
-requirement the session counts toward, is shown "On leave" rather than asked
-to RSVP, and RSVP reminders skip them. Derived, never stored. The rule is the
-"missed mandatory events" one (EventService._excused_by_training_waiver).
+session) under an active training waiver that is blanket or names every
+requirement the session counts toward (owner decision 2026-12-16), is shown
+"On leave" rather than asked to RSVP, and RSVP reminders skip them. Derived,
+never stored. The rule is the waiver card's (attendance_waiver_service).
 """
 
 import uuid
@@ -166,6 +166,54 @@ class TestTheRule:
 
         assert (await _away(db_session, dept))["drill"] == set()
 
+    async def test_a_waiver_must_name_every_requirement_the_session_counts_toward(
+        self, db_session, dept
+    ):
+        """Owner decision 2026-12-16: the waiver card's rule. One of two is
+        not leave, because the card still offers to excuse the member."""
+        both = await make_session(
+            db_session,
+            dept.org,
+            DRILL,
+            link=[dept.drills, dept.other_req],
+            title="Drill and EMS",
+        )
+        event = as_leave_event(await db_session.get(Event, both))
+        db_session.add(_waiver(dept, [str(dept.drills.id)]))
+        await db_session.flush()
+
+        assert (
+            await on_leave_by_event(db_session, dept.org, [dept.member], [event]) == {}
+        )
+
+        db_session.add(_waiver(dept, [str(dept.drills.id), str(dept.other_req.id)]))
+        await db_session.flush()
+
+        assert await on_leave_by_event(
+            db_session, dept.org, [dept.member], [event]
+        ) == {both: {dept.member}}
+
+    async def test_a_requirement_that_does_not_grade_the_member_is_not_needed(
+        self, db_session, dept
+    ):
+        officers_only = await make_requirement(
+            db_session, dept.org, name="Officers", applies_to_all=False
+        )
+        both = await make_session(
+            db_session,
+            dept.org,
+            DRILL,
+            link=[dept.drills, officers_only],
+            title="Drill for all",
+        )
+        event = as_leave_event(await db_session.get(Event, both))
+        db_session.add(_waiver(dept, [str(dept.drills.id)]))
+        await db_session.flush()
+
+        assert await on_leave_by_event(
+            db_session, dept.org, [dept.member], [event]
+        ) == {both: {dept.member}}
+
 
 class TestTheScreens:
     async def test_the_list_and_detail_flag_the_member_on_leave(self, db_session, dept):
@@ -259,8 +307,26 @@ class TestScheduledReminders:
         assert dept.member in recipients
         assert dept.other in recipients
 
+    async def test_the_all_audience_skips_a_member_who_answered_not_going(
+        self, db_session, dept
+    ):
+        """Owner decision 2026-12-22 (EV2-103). The member who declined is not
+        the one on leave, so leave cannot be what drops them."""
+        recipients = await self._run_all_audience(
+            db_session, dept, answer=None, other_answer=RSVPStatus.NOT_GOING
+        )
+        assert dept.other not in recipients
+
+    async def test_the_all_audience_still_reminds_a_member_who_answered_maybe(
+        self, db_session, dept
+    ):
+        recipients = await self._run_all_audience(
+            db_session, dept, answer=None, other_answer=RSVPStatus.MAYBE
+        )
+        assert dept.other in recipients
+
     @staticmethod
-    async def _run_all_audience(db_session, dept, answer):
+    async def _run_all_audience(db_session, dept, answer, other_answer=None):
 
         now = datetime.now(timezone.utc)
         event = Event(
@@ -282,6 +348,10 @@ class TestScheduledReminders:
         )
         if answer is not None:
             db_session.add(_rsvp(dept, event.id, answer))
+        if other_answer is not None:
+            other = _rsvp(dept, event.id, other_answer)
+            other.user_id = dept.other
+            db_session.add(other)
         await db_session.commit()
 
         with patch.object(

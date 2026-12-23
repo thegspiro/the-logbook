@@ -44,6 +44,12 @@ class UserLogin(BaseModel):
     username: str = Field(..., min_length=3, max_length=100)
     password: str = Field(..., min_length=1, max_length=128)
 
+    @field_validator("username", mode="before")
+    @classmethod
+    def strip_username(cls, v: Any) -> Any:
+        """A phone keyboard adds a space after a suggested word."""
+        return v.strip() if isinstance(v, str) else v
+
     @field_validator("username")
     @classmethod
     def validate_username(cls, v: str) -> str:
@@ -53,7 +59,7 @@ class UserLogin(BaseModel):
             # Basic email validation - more thorough validation happens in auth service
             if not re.match(r"^[^@]+@[^@]+\.[^@]+$", v):
                 raise ValueError("Invalid email format")
-            return v.lower().strip()
+            return v.lower()
         # For usernames, only allow safe characters
         if not SIGN_IN_USERNAME_PATTERN.match(v):
             raise ValueError(

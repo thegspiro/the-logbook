@@ -159,3 +159,16 @@ describe('OperatorModal member picker', () => {
     expect(screen.queryByPlaceholderText('Enter user ID')).not.toBeInTheDocument();
   });
 });
+
+describe('OperatorsTab certification', () => {
+  it('says a certification has expired instead of calling the driver certified', () => {
+    renderTab([operator({ certificationExpiration: '2020-01-15' })]);
+    expect(screen.getByText(/^Certification expired/)).toBeInTheDocument();
+    expect(screen.queryByText(/^Certified •/)).not.toBeInTheDocument();
+  });
+
+  it('gives no expiration for a certification the driver does not have', () => {
+    renderTab([operator({ isCertified: false, certificationExpiration: '2090-01-15' })]);
+    expect(screen.getByText('Not Certified')).toBeInTheDocument();
+  });
+});

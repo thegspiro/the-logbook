@@ -19,10 +19,11 @@ from typing import Any, Dict, List, Optional, Tuple
 from uuid import UUID
 
 from loguru import logger
-from sqlalchemy import func, select
+from sqlalchemy import Select, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.core.utils import safe_error_detail
 from app.models.inventory import (
     CheckOutRecord,
     ClearanceLineDisposition,
@@ -35,6 +36,32 @@ from app.models.inventory import (
 )
 from app.models.user import User
 from app.utils.org_scoping import assert_in_org
+
+
+def settled_clearance_sources(
+    user_id: str, organization_id: str, *source_types: str
+) -> Select[str]:
+    """The ids of what a clearance settled without the member returning it.
+
+    Written off or waived: the department has decided it is not coming back.
+    The assignment, loan or issuance row stays open, so whatever asks "what
+    does this former member still owe" has to leave these out itself.
+    """
+    return (
+        select(DepartureClearanceItem.source_id)
+        .join(
+            DepartureClearance,
+            DepartureClearance.id == DepartureClearanceItem.clearance_id,
+        )
+        .where(
+            DepartureClearance.user_id == user_id,
+            DepartureClearance.organization_id == organization_id,
+            DepartureClearanceItem.source_type.in_(source_types),
+            DepartureClearanceItem.disposition.in_(
+                [ClearanceLineDisposition.WRITTEN_OFF, ClearanceLineDisposition.WAIVED]
+            ),
+        )
+    )
 
 
 class DepartureClearanceService:
@@ -245,7 +272,7 @@ class DepartureClearanceService:
         except Exception as e:
             await self.db.rollback()
             logger.error(f"Failed to initiate departure clearance: {e}")
-            return None, str(e)
+            return None, safe_error_detail(e)
 
     # ------------------------------------------------------------------
     # 2. Resolve a clearance line item
@@ -400,7 +427,7 @@ class DepartureClearanceService:
         except Exception as e:
             await self.db.rollback()
             logger.error(f"Failed to resolve clearance line item: {e}")
-            return None, str(e)
+            return None, safe_error_detail(e)
 
     # ------------------------------------------------------------------
     # 3. Complete / close clearance
@@ -471,7 +498,7 @@ class DepartureClearanceService:
         except Exception as e:
             await self.db.rollback()
             logger.error(f"Failed to complete clearance: {e}")
-            return None, str(e)
+            return None, safe_error_detail(e)
 
     # ------------------------------------------------------------------
     # 4. Query helpers

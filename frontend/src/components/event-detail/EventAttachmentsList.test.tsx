@@ -2,9 +2,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import type { EventAttachment } from '../../types/event';
 import { EventAttachmentsList } from './EventAttachmentsList';
 
-const ATTACHMENT = {
+const ATTACHMENT: EventAttachment = {
   id: 'att-1',
   file_name: 'Drill plan.pdf',
   file_path: 'x',
@@ -50,7 +51,7 @@ describe('EventAttachmentsList', () => {
   });
 
   it('removes an attachment', async () => {
-    const onDelete = vi.fn<(a: typeof ATTACHMENT) => Promise<void>>().mockResolvedValue(undefined);
+    const onDelete = vi.fn<(a: EventAttachment) => Promise<void>>().mockResolvedValue(undefined);
     const user = userEvent.setup();
     render(
       <EventAttachmentsList

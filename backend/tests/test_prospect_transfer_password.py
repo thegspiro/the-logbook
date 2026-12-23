@@ -6,6 +6,8 @@ email went out. Auto-transfer on final-stage approval never sent one at all.
 Either way the new member could hold a password nobody knew, with nothing
 saying so. Now:
 
+* the welcome email carries a set-password link and never a password, and
+  goes out only once the conversion is saved (MP2-14);
 * the coordinator may set the initial password (held to the same checks as
   ``POST /users``);
 * a conversion that asks for a welcome email is refused when email cannot
@@ -15,6 +17,7 @@ saying so. Now:
   otherwise records that it did not and tells the approver.
 """
 
+import re
 import uuid
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -28,6 +31,7 @@ from app.api.v1.endpoints import membership_pipeline as pipeline_ep
 from app.core.security import verify_password
 from app.models.membership_pipeline import ProspectStatus
 from app.schemas.membership_pipeline import TransferProspectRequest
+from app.services.auth_service import AuthService
 from app.services.membership_pipeline_service import MembershipPipelineService
 
 SERVICE = "app.services.membership_pipeline_service.MembershipPipelineService"
@@ -239,7 +243,7 @@ class TestTransferStoresTheChosenPassword:
         stored = await _password_hash(db_session, result["user_id"])
         assert verify_password("Hydrant$Blue947", stored)[0] is True
 
-    async def test_a_deferred_welcome_email_is_handed_back_not_sent(
+    async def test_the_welcome_email_is_handed_back_not_sent(
         self, db_session: AsyncSession, setup_org_and_admin
     ):
         org_id, admin_id = setup_org_and_admin
@@ -249,31 +253,74 @@ class TestTransferStoresTheChosenPassword:
         with patch.object(
             svc, "_send_transfer_welcome_email", new=AsyncMock(return_value=True)
         ) as send:
-            result = await svc._do_transfer(
-                prospect, admin_id, send_welcome_email=True, defer_welcome_email=True
-            )
+            result = await svc._do_transfer(prospect, admin_id, send_welcome_email=True)
             send.assert_not_awaited()
             assert await result["_send_welcome_email"]() is True
 
         send.assert_awaited_once()
         assert result["welcome_email_sent"] is False
 
-    async def test_a_manual_transfer_never_carries_the_sender(
-        self, db_session: AsyncSession, setup_org_and_admin
-    ):
-        # The endpoint returns this dict; it must not hold a closure over the
-        # plaintext password.
-        org_id, admin_id = setup_org_and_admin
+
+@pytest.mark.integration
+class TestWelcomeEmailCarriesALink:
+    async def _convert(self, db_session, org_id, admin_id, **kwargs):
         svc = MembershipPipelineService(db_session)
         prospect = await _make_prospect(svc, org_id)
-
-        with patch.object(
-            svc, "_send_transfer_welcome_email", new=AsyncMock(return_value=True)
+        send = AsyncMock(return_value=True)
+        with patch(
+            "app.services.email_service.EmailService.send_welcome_email", new=send
         ):
             result = await svc.transfer_to_membership(
-                str(prospect.id), org_id, admin_id, send_welcome_email=True
+                str(prospect.id), org_id, admin_id, send_welcome_email=True, **kwargs
             )
+            assert result is not None
+            await db_session.commit()
+            assert await result["_send_welcome_email"]() is True
+        return result, send.await_args.kwargs
 
-        assert result is not None
-        assert "_send_welcome_email" not in result
-        assert result["welcome_email_sent"] is True
+    async def test_the_link_sets_the_password_and_works_once(
+        self, db_session: AsyncSession, setup_org_and_admin
+    ):
+        org_id, admin_id = setup_org_and_admin
+        result, email = await self._convert(db_session, org_id, admin_id)
+
+        token = re.search(r"/reset-password#token=([\w-]+)", email["appended_html"])
+        assert token is not None
+        assert token.group(1) in email["appended_text"]
+
+        auth = AuthService(db_session)
+        done, error = await auth.reset_password_with_token(
+            token.group(1), "Hydrant$Blue947"
+        )
+        assert (done, error) == (True, None)
+        stored = await _password_hash(db_session, result["user_id"])
+        assert verify_password("Hydrant$Blue947", stored)[0] is True
+
+        again, _ = await auth.reset_password_with_token(
+            token.group(1), "Tanker$Green583"
+        )
+        assert again is False
+
+    async def test_a_chosen_password_is_not_in_the_email(
+        self, db_session: AsyncSession, setup_org_and_admin
+    ):
+        org_id, admin_id = setup_org_and_admin
+        _, email = await self._convert(
+            db_session, org_id, admin_id, initial_password="Hydrant$Blue947"
+        )
+
+        assert "Hydrant$Blue947" not in repr(email)
+
+    async def test_a_member_who_lost_the_email_can_ask_for_a_reset(
+        self, db_session: AsyncSession, setup_org_and_admin
+    ):
+        org_id, admin_id = setup_org_and_admin
+        result, _ = await self._convert(db_session, org_id, admin_id)
+
+        user, token = await AuthService(db_session).create_password_reset_token(
+            result["email"], org_id
+        )
+
+        assert user is not None
+        assert str(user.id) == str(result["user_id"])
+        assert token

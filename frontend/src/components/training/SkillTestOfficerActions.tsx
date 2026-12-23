@@ -84,8 +84,8 @@ export const SkillTestOfficerActions: React.FC<SkillTestOfficerActionsProps> = (
   const ownResult = !!userId && test.candidate_id === userId;
   const isVoided = test.status === 'voided';
   // A void before acceptance rejects a submission that was never a result: the
-  // backend keeps showing the candidate "Awaiting validation" and withholds the
-  // reason (SKT4-6, SKT17-1), so this panel must not promise them either.
+  // backend tells the candidate it was voided and withholds the reason and the
+  // outcome (SKT4-6, SKT17-1), so this panel must not promise them those.
   const neverAccepted = !test.validated_at;
   const candidate = test.candidate_name || 'The candidate';
   const withheld = disclosure === ResultDisclosure.NONE;
@@ -182,7 +182,7 @@ export const SkillTestOfficerActions: React.FC<SkillTestOfficerActionsProps> = (
           Voided{test.voided_at ? ` ${formatDateTime(test.voided_at, tz)}` : ''}
           {test.voided_by_name ? ` by ${test.voided_by_name}` : ''}.{' '}
           {neverAccepted
-            ? `It was never accepted, so it counts toward nothing and ${candidate} is not shown it: on their side it still reads "Awaiting validation". If they should test again, tell them.`
+            ? `It was never accepted, so it counts toward nothing. ${candidate} sees it as Voided, without the score or the reason. If they should test again, tell them.`
             : `It stays in ${test.candidate_name || 'the candidate'}'s history marked as voided, counts toward nothing, and has released any program requirement it had credited.`}
         </p>
         {test.void_reason && (
@@ -292,7 +292,7 @@ export const SkillTestOfficerActions: React.FC<SkillTestOfficerActionsProps> = (
               </button>
               <p className="text-theme-text-muted mt-2 text-xs">
                 {isPending
-                  ? `Rejects this evaluation. The record is kept, not deleted, and counts toward nothing. You must give a reason. ${candidate} is not shown it: on their side it still reads "Awaiting validation".`
+                  ? `Rejects this evaluation. The record is kept, not deleted, and counts toward nothing. You must give a reason. ${candidate} is told it was voided, but not the reason.`
                   : `Withdraws this result. The record is kept, not deleted — it stays in ${test.candidate_name || 'the candidate'}'s history marked as voided, stops counting toward statistics, and gives back any program requirement it had credited. You must give a reason, and they can read it.`}
               </p>
             </div>
@@ -397,7 +397,7 @@ export const SkillTestOfficerActions: React.FC<SkillTestOfficerActionsProps> = (
             <p className="text-theme-text-muted mt-1 text-xs">
               Required, at least {MIN_VOID_REASON_LENGTH} characters.{' '}
               {isPending
-                ? `${candidate} is not shown this reason: on their side the test still reads "Awaiting validation".`
+                ? `${candidate} is told the test was voided, but is not shown this reason.`
                 : 'The member can see this reason.'}
             </p>
           </div>

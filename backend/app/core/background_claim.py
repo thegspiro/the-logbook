@@ -1,7 +1,7 @@
 """Ownership-checked renewal for the in-process scheduler's Redis claim.
 
 Only one worker may run the scheduled-task loops, and it says so by holding a
-Redis key stamped with its PID (`startup_task:<name>`, taken with SETNX). The
+Redis key stamped with its owner name (`startup_task:<name>`, taken with SETNX). The
 claim expires, so the holder has to keep extending it — and *how* it extends it
 is the whole problem this module exists to solve.
 
@@ -35,9 +35,24 @@ policy, and it lives at the call site in ``main.py`` where the fail-open
 posture for an unreachable Redis is already established and commented.
 """
 
-from typing import Any
+import asyncio
+import os
+import socket
+from contextlib import asynccontextmanager
+from datetime import date, timedelta
+from typing import Any, AsyncIterator, Awaitable, Callable, Iterable
+from uuid import uuid4
 
 CLAIM_KEY_PREFIX = "startup_task:"
+
+# The department's day each daily, weekly or monthly task last covered, so a
+# restart or a takeover catches up only what did not run (owner decision,
+# CI2-11).
+LAST_RUN_KEY_PREFIX = "scheduled_task_last_day:"
+
+# Longer than the longest gap between two monthly runs that both exist (the
+# 31st, across a short month), after which the record says nothing useful.
+LAST_RUN_TTL = timedelta(days=70)
 
 # Extend the TTL only if the value is still ours. `expire` returns 1 on
 # success and 0 for a missing key, so a nil/other-owner read falls through to
@@ -61,6 +76,17 @@ if redis.call('get', KEYS[1]) == ARGV[1] then
 end
 return 0
 """
+
+
+def new_claim_owner() -> str:
+    """A name for this worker that no other worker anywhere shares.
+
+    A bare PID is unique inside one container only. With two containers the
+    same PID turns up in both, and each would renew and release the other's
+    claim as its own. The host and PID are kept so that a claim read out of
+    Redis says who holds it.
+    """
+    return f"{socket.gethostname()}:{os.getpid()}:{uuid4().hex}"
 
 
 def claim_key(task_name: str) -> str:
@@ -104,7 +130,7 @@ async def release_claim(redis_client: Any, task_name: str, owner: str) -> bool:
 
     ``True`` when our own claim was removed, so the next worker can take it
     immediately instead of waiting out the TTL — the point of releasing at all.
-    ``False`` means the key held someone else's PID (or had already expired)
+    ``False`` means the key held someone else's name (or had already expired)
     and was left untouched.
 
     Raises on a Redis failure, like ``renew_claim``: a shutdown path that
@@ -116,3 +142,62 @@ async def release_claim(redis_client: Any, task_name: str, owner: str) -> bool:
     if isinstance(released, (bytes, bytearray)):
         released = released.decode()
     return str(released) == "1"
+
+
+async def record_last_run_day(redis_client: Any, task_name: str, day: date) -> None:
+    """Record the day ``task_name`` last covered, where every worker reads it."""
+    await redis_client.set(
+        f"{LAST_RUN_KEY_PREFIX}{task_name}",
+        day.isoformat(),
+        ex=int(LAST_RUN_TTL.total_seconds()),
+    )
+
+
+async def read_last_run_days(
+    redis_client: Any, task_names: Iterable[str]
+) -> dict[str, date]:
+    """The recorded day for each task that has one."""
+    names = list(task_names)
+    if not names:
+        return {}
+    stored = await redis_client.mget([f"{LAST_RUN_KEY_PREFIX}{n}" for n in names])
+    days: dict[str, date] = {}
+    for name, value in zip(names, stored):
+        if isinstance(value, (bytes, bytearray)):
+            value = value.decode()
+        if not value:
+            continue
+        try:
+            days[name] = date.fromisoformat(value)
+        except ValueError:
+            continue
+    return days
+
+
+@asynccontextmanager
+async def claim_kept_alive(
+    renew: Callable[[], Awaitable[bool]], every_seconds: float
+) -> AsyncIterator[None]:
+    """Keep renewing a claim while the body runs.
+
+    The loop otherwise renews only between tasks, so one task longer than the
+    TTL let a standby worker in to start the same task again beside it. A
+    renewal that reports the claim lost is ignored here: the loop asks again
+    as soon as the task ends, and stands down there.
+    """
+    finished = asyncio.Event()
+
+    async def heartbeat() -> None:
+        while True:
+            try:
+                await asyncio.wait_for(finished.wait(), timeout=every_seconds)
+                return
+            except asyncio.TimeoutError:
+                await renew()
+
+    beat = asyncio.create_task(heartbeat())
+    try:
+        yield
+    finally:
+        finished.set()
+        await beat

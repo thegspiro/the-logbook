@@ -344,7 +344,7 @@ describe('PipelineBuilder deleting a stage', () => {
     await user.click(screen.getByRole('button', { name: 'Delete stage Interest Meeting' }));
 
     const dialog = await screen.findByRole('dialog');
-    expect(dialog).toHaveTextContent('2 active applicants are on this stage now.');
+    expect(dialog).toHaveTextContent('2 applicants are on this stage now, counting those on hold.');
     expect(dialog).toHaveTextContent('moved to the next stage');
     expect(dialog).toHaveTextContent('Every applicant’s progress record for this stage');
     await user.click(within(dialog).getByRole('button', { name: 'Delete stage' }));

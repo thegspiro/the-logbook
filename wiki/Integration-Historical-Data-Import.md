@@ -59,7 +59,9 @@ position on purpose.
    Create a category here if the department does not have one yet. Pick the
    columns that describe an entry, settle any member nothing matched, check the
    counts per category, and import. Entries arrive **approved** and marked
-   _Imported_, credited with their recorded hours.
+   _Imported_, credited with their recorded hours. A row over 1,000 hours is
+   listed for you to confirm before importing, and a row over 10,000 hours
+   stops the import until the file is corrected.
 6. **Download the log** at any time: one line per row with what became of it —
    imported, in review, skipped, or waiting for a later step.
 
@@ -103,6 +105,8 @@ overlap takes it.
   an hours entry with no seat keeps its hours and calls, with no position from
   the roster. The roster step shows how many pair, and the first of each that
   does not, before you write it.
+- **Not over yet?** A shift or event that has not finished when the roster is
+  written goes in as scheduled, with nobody checked in, even when it is today.
 - **Review every leftover** _(2026-11-26)_. Under the counts, **Review every
   unpaired seat and hours entry** lists all of them, not just the first few. It
   appears when anything is unpaired or you have paired something by hand. Two

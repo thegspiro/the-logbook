@@ -58,10 +58,9 @@ from app.services.training_compliance import (
     NOT_YET_HELD_STATUS,
     STANDING_NOT_CURRENT_MEMBER,
     STANDING_NOT_CURRENT_MEMBER_LABEL,
-    ComplianceGrading,
-    _load_compliance_config,
     credit_through,
     is_current_member,
+    load_compliance_grading,
     load_credited_shift_dates,
     load_evaluation_credits,
     load_held_sessions,
@@ -84,6 +83,8 @@ from app.services.training_waiver_service import (
     fetch_user_waivers,
     get_leave_month_rule,
 )
+from app.utils.certification_currency import not_renewed
+from app.utils.held_positions import holds_any_position
 from app.utils.org_timezone import resolve_org_today
 from app.utils.sql_search import LIKE_ESCAPE_CHAR, like_pattern
 from app.utils.training_attachments import removal_notices
@@ -215,15 +216,16 @@ async def _resolve_caller_visibility(
             .options(selectinload(User.roles))
         )
         user_with_roles = user_result.scalar_one_or_none()
-        if user_with_roles and user_with_roles.roles:
+        if user_with_roles:
             # Slugs, not names. This compared TRAINING_OFFICER_ROLE_SLUGS
             # against Position.name until 2026-08-26 — the seeded names are
             # "Training Officer" and "Fire Chief", so the check was
             # unconditionally False on every installation and a training
             # officer opening /my-training got the plain member's visibility
             # policy: their own history, hours and narrative hidden from them.
-            role_slugs = [r.slug for r in user_with_roles.roles]
-            is_officer = any(r in role_slugs for r in TRAINING_OFFICER_ROLE_SLUGS)
+            is_officer = holds_any_position(
+                user_with_roles, TRAINING_OFFICER_ROLE_SLUGS
+            )
     except Exception as e:
         logger.warning(
             f"Failed to check training officer role for user {current_user.id}: {e}"
@@ -334,9 +336,7 @@ async def _evaluate_member_requirements(
     # apply by type, rank, position or join date drop out. My Training used to
     # skip the profile step and list requirements the department never grades
     # the member on (D10).
-    grading = ComplianceGrading.from_config(
-        await _load_compliance_config(db, str(org_id))
-    )
+    grading = await load_compliance_grading(db, str(org_id))
     subject = member_with_roles or member
     member_grading = grading.for_member(subject, list(all_requirements))
     applicable: list[Any] = member_grading.requirements
@@ -661,7 +661,10 @@ async def get_my_training_summary(
             .where(
                 TrainingRecord.organization_id == org_id,
                 TrainingRecord.user_id == user_id,
+                # Voided records are cancelled, not completed.
+                TrainingRecord.status == TrainingStatus.COMPLETED,
                 TrainingRecord.expiration_date.isnot(None),
+                not_renewed(),
             )
             .order_by(TrainingRecord.expiration_date.asc())
         )

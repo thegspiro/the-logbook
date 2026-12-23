@@ -325,7 +325,7 @@ async def set_badge_check_in(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=(
-                "Turn on NFC ID Cards under Settings → Integrations before "
+                "Turn on NFC ID Cards under Administration → Integrations before "
                 "enabling badge check-in for a room."
             ),
         )

@@ -88,7 +88,8 @@ entries); `statuses` → the account status is targeted, or the
 membership-ladder status for probationary and retired; `members` → the user id
 is listed. Only accounts with `User.is_active` (active or probationary, not
 deleted) are considered, so a `statuses` target of `leave` or `inactive`
-matches nobody (MSG2-13, open).
+matches nobody; the picker has offered only active and probationary since
+2026-12-22 (MSG2-13). The author is left out of every audience (MSG2-15).
 
 The audience is resolved at publish and again only when an edit changes the
 **stored** audience (`_stored_audience` compared before and after,
@@ -156,18 +157,45 @@ is present.
   backoff has run out: 5, 10, 20, 40 then 80 minutes, then `failed`.
 - `run_recover_stranded_message_deliveries` (every 30 minutes) re-delivers
   claims a worker never resolved.
-- Open defect MSG2-12: a retry whose channel no longer applies (Twilio off,
-  consent withdrawn, phone or address removed) is never retired, and each pass
-  counts against the hourly email limit before skipping the member. See
-  `docs/KNOWN_LIMITATIONS.md`.
+- A delivery whose channel no longer applies (Twilio off, consent withdrawn,
+  phone or address removed) is written down as failed, and the hourly limit
+  counts only a send with somebody claimed for it (MSG2-12, 2026-12-22).
+
+## Standing notices follow the roster
+
+A persistent message is for whoever is on the roster today (MSG2-14,
+2026-12-22). `run_sync_standing_messages` (every 15 minutes) re-resolves the
+audience of each live one: a member who joined, or gained a targeted role, gets
+a recipient row and the usual bell, email and (if urgent) text; a member who
+left stops counting as targeted, and their receipt, if any, is kept with
+`revoked_at` set. Any other message keeps the audience it was published to.
 
 ## Dashboard clear
 
-The Dashboard's ✕ on a persistent message sends `PATCH /messages/{id}` with
-`is_active=false`, which takes the message down for every member. It is
-offered on `notifications.manage` only (the endpoint's own permission; it was
-also offered on `settings.manage`, which got a 403) and asks first through
-`useConfirm` _(2026-11-28)_.
+The Dashboard's ✕ on a persistent message sends `POST /messages/{id}/clear`,
+which stamps `cleared_at` on the member's own recipient row (MSG2-14,
+2026-12-22). It hides the message from that member's dashboard only: it stays
+in their Messages list and on everyone else's dashboard. It is refused while
+the member owes an acknowledgment. To take a message down for everyone, delete
+it on the Department Messages screen.
+
+## Asking for an acknowledgment after publishing
+
+An edit does not undo the acknowledgments already given (MSG2-16, 2026-12-22).
+
+- `PATCH /messages/{id}` with `ask_again: true` moves every member's
+  `acknowledged_at` to `previous_acknowledged_at`, so everyone owes a fresh
+  one, and puts the message back on dashboards it was cleared from.
+- Turning on `requires_acknowledgment` for a published message leaves receipts
+  alone and asks those who have not acknowledged.
+- Either way each member owing one gets a bell notice and an email, "Please
+  acknowledge: (title)". No text is sent.
+
+The bell notices and one `ack_email_N` delivery row per member are written in
+the edit's own transaction, already due (`N` is the message's `ack_requests`).
+`MessageDeliveryService.deliver_ack_requests` sends them after the response; if
+that run is lost, `run_retry_message_deliveries` sends them within 5 minutes. A
+request the member has answered, or a later one replaced, is closed unsent.
 
 ## API Endpoints
 
@@ -179,7 +207,7 @@ GET    /api/v1/messages                         # List (include_inactive, search
 POST   /api/v1/messages                         # Create (optional scheduled_at)
 GET    /api/v1/messages/roles                   # Roles for targeting (id, name, slug)
 GET    /api/v1/messages/{id}                     # Get
-PATCH  /api/v1/messages/{id}                     # Edit / reschedule
+PATCH  /api/v1/messages/{id}                     # Edit / reschedule / ask_again
 DELETE /api/v1/messages/{id}                     # Soft-delete
 GET    /api/v1/messages/{id}/stats               # Read/ack counts + total_targeted
 GET    /api/v1/messages/{id}/acknowledgments     # Per-recipient breakdown
@@ -187,6 +215,7 @@ GET    /api/v1/messages/inbox                    # Current user's messages
 GET    /api/v1/messages/inbox/unread-count        # Current user's unread/pending count
 POST   /api/v1/messages/{id}/read                # Mark read
 POST   /api/v1/messages/{id}/acknowledge         # Acknowledge
+POST   /api/v1/messages/{id}/clear               # Clear a persistent message from own dashboard
 ```
 
 ## Permissions
@@ -194,7 +223,7 @@ POST   /api/v1/messages/{id}/acknowledge         # Acknowledge
 | Action                                                 | Permission                             |
 | ------------------------------------------------------ | -------------------------------------- |
 | Create / edit / delete / stats / acknowledgment report | `notifications.manage`                 |
-| Read own inbox, mark read, acknowledge                 | Authenticated member (targeting-gated) |
+| Read own inbox, mark read, acknowledge, clear          | Authenticated member (targeting-gated) |
 
 Message create, update, delete, and acknowledgment are audit-logged.
 
@@ -374,7 +403,7 @@ Anonymity Does and Does Not Cover".
 
 Dispositions: `new`, `under_review`, `accepted`, `implemented`, `declined`,
 `duplicate`; "open" = `new` or `under_review`. The internal note is never in the
-submitter's response schema. In a one-way box (`allow_follow_up` false) the
+submitter's response schema. In a one-way box (`follow_up_enabled` false) the
 submitter sees neither disposition nor messages.
 
 **Status history.** In a follow-up box the submitter also sees a timeline:
@@ -518,9 +547,27 @@ reading preferences themselves; every sender call site also passes
 `department_required_kinds(org)`, a required argument so a sender cannot
 forget it.
 
-| Required (always sent)                                                                                                                      | Optional (on by default)                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Account and security, election ballots, department messages, leaving the department, store receipts, skills test results, overdue equipment | Event reminders, off the waitlist (`event_waitlist`, 2026-10-11), event changes and cancellations (`event_changes`), training and certification reminders, shift notices, equipment and inventory updates, store announcements, your store balance (`store_balance`, 2026-11-22), volunteer calls, election notices, suggestion box; officer duty emails (event, scheduling, training, election administration, quartermaster, membership and store administration) |
+**Required (always sent):** account and security, the weekly security report
+(officers), election ballots, department messages, leaving the department,
+store receipts, skills test results, overdue equipment, your performance
+evaluations and changes to your training record.
+
+**Optional, for every member (on by default):**
+event reminders, off the waitlist (`event_waitlist`), event changes and
+cancellations (`event_changes`), training and certification reminders, shift
+notices, equipment and inventory updates, store announcements, your store
+balance, volunteer calls, election notices, suggestion box, next year's budget
+requests, your purchase, expense and check requests, your dues, severe weather
+alerts, monthly training summary, event attendance requirement reminders,
+action items from meetings and minutes, and meeting minutes circulated for
+review.
+
+**Optional, for officers:** event officer duties, scheduling officer duties,
+history clearance, evaluation duties, training officer duties, the monthly
+training officer report, the Chief's training escalation, election
+administration, quartermaster duties, membership and store administration,
+secretary duties, finance duties, document folder access, and grants and
+fundraising reminders.
 
 **Order of decision for one member and one kind:** required by the system or
 by the department → sent; master switch (`email_notifications`) off → not sent;
@@ -610,3 +657,6 @@ Wiki overview: [Communications module](../wiki/Module-Communications.md).
 ## Suggestion box intake questions _(2026-10-11)_
 
 A suggestion box can carry `intake_questions`, asked before the title and details. Answers are stored in `suggestions.intake_answers` with their question labels so a destination's reviewers can read them. A question may depend on an earlier answer (the Forms module's branching rule), and a dropdown or single-choice option may route the submission to another box (`routed_from_box_id`, `ON DELETE SET NULL`). Routing is validated in `app/services/suggestion_intake.py`: same department, not the box itself, an anonymity-requiring box cannot route to one that refuses anonymity, and a route to a closed box is ignored. Only the destination's reviewers and watchers are told. Migration `778c3de73086` adds the three nullable columns; `4b7e1f0c9a2d` seeds a required concern-type question on unedited Compliance boxes (also applied to new departments by `seed_compliance_box`).
+
+- `20261222_2045_c6e80b4f1a97_message_clears_ack_requests_campaign_address.py` —
+  `cleared_at`, `previous_acknowledged_at` and `ack_requests`.

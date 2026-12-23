@@ -13,6 +13,7 @@ row is read back, which a mocked session cannot reproduce.
 
 import uuid
 from collections.abc import AsyncGenerator
+from typing import Any
 
 import pytest
 from fastapi import FastAPI
@@ -23,13 +24,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.dependencies import get_current_user
 from app.api.v1.endpoints import analytics as endpoints
 from app.core.database import get_db
+from app.models.analytics import AnalyticsEvent
 from app.models.user import User
 
 pytestmark = [pytest.mark.integration]
 
 
 @pytest.fixture
-async def client(db_session: AsyncSession) -> AsyncGenerator[AsyncClient]:
+async def viewer(db_session: AsyncSession) -> User:
     org_id = str(uuid.uuid4())
     user_id = str(uuid.uuid4())
     position_id = str(uuid.uuid4())
@@ -67,10 +69,14 @@ async def client(db_session: AsyncSession) -> AsyncGenerator[AsyncClient]:
     user = await db_session.get(User, user_id)
     assert user is not None
     await db_session.refresh(user, ["positions"])
+    return user
 
+
+@pytest.fixture
+async def client(db_session: AsyncSession, viewer: User) -> AsyncGenerator[AsyncClient]:
     app = FastAPI()
     app.include_router(endpoints.router, prefix="/analytics")
-    app.dependency_overrides[get_current_user] = lambda: user
+    app.dependency_overrides[get_current_user] = lambda: viewer
     app.dependency_overrides[get_db] = lambda: db_session
     async with AsyncClient(
         transport=ASGITransport(app=app, raise_app_exceptions=False),
@@ -79,12 +85,26 @@ async def client(db_session: AsyncSession) -> AsyncGenerator[AsyncClient]:
         yield http
 
 
-async def _track_failure(client: AsyncClient, metadata: dict) -> None:
-    response = await client.post(
-        "/analytics/track",
-        json={"event_type": "check_in_failure", "metadata": metadata},
-    )
-    assert response.status_code == 200, response.text
+@pytest.fixture
+def store_failure(db_session: AsyncSession, viewer: User):
+    """Stores a failed check-in with this metadata.
+
+    The row is written directly: ``/track`` refuses the types the server records
+    itself (RPT2-33), but one posted before that is still read back.
+    """
+
+    async def store(metadata: dict[str, Any]) -> None:
+        db_session.add(
+            AnalyticsEvent(
+                organization_id=viewer.organization_id,
+                event_type="check_in_failure",
+                user_id=viewer.id,
+                event_metadata=metadata,
+            )
+        )
+        await db_session.flush()
+
+    return store
 
 
 class TestMetricsSurviveAnyStoredMetadata:
@@ -94,20 +114,20 @@ class TestMetricsSurviveAnyStoredMetadata:
         ids=["dict", "list", "number", "bool"],
     )
     async def test_a_non_string_error_reason_does_not_break_the_dashboard(
-        self, client: AsyncClient, reason: object
+        self, client: AsyncClient, store_failure: Any, reason: object
     ) -> None:
-        await _track_failure(client, {"error_reason": reason})
+        await store_failure({"error_reason": reason})
         response = await client.get("/analytics/metrics")
         assert response.status_code == 200, response.text
         assert response.json()["failed_check_ins"] == 1
 
     async def test_string_reasons_are_still_counted_by_reason(
-        self, client: AsyncClient
+        self, client: AsyncClient, store_failure: Any
     ) -> None:
-        await _track_failure(client, {"error_reason": "expired_code"})
-        await _track_failure(client, {"error_reason": "expired_code"})
-        await _track_failure(client, {"reason": "wrong_event"})
-        await _track_failure(client, {"deviceType": "ios"})
+        await store_failure({"error_reason": "expired_code"})
+        await store_failure({"error_reason": "expired_code"})
+        await store_failure({"reason": "wrong_event"})
+        await store_failure({"deviceType": "ios"})
         body = (await client.get("/analytics/metrics")).json()
         assert body["error_breakdown"] == {
             "expired_code": 2,
@@ -116,9 +136,9 @@ class TestMetricsSurviveAnyStoredMetadata:
         }
 
     async def test_a_very_long_reason_is_cut_to_a_short_key(
-        self, client: AsyncClient
+        self, client: AsyncClient, store_failure: Any
     ) -> None:
-        await _track_failure(client, {"error_reason": "x" * 3000})
+        await store_failure({"error_reason": "x" * 3000})
         breakdown = (await client.get("/analytics/metrics")).json()["error_breakdown"]
         assert breakdown == {"x" * endpoints.MAX_FAILURE_REASON_CHARS: 1}
 
@@ -128,7 +148,7 @@ class TestTrackBoundsWhatItStores:
         response = await client.post(
             "/analytics/track",
             json={
-                "event_type": "qr_scan",
+                "event_type": "page_view",
                 "metadata": {"deviceType": "ios", "timestamp": "2026-10-20T12:00:00Z"},
             },
         )
@@ -143,7 +163,7 @@ class TestTrackBoundsWhatItStores:
         response = await client.post(
             "/analytics/track",
             json={
-                "event_type": "qr_scan",
+                "event_type": "page_view",
                 "metadata": {"blob": "x" * (endpoints.MAX_EVENT_METADATA_BYTES + 1)},
             },
         )

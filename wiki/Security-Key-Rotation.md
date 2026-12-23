@@ -97,7 +97,7 @@ docker compose exec backend python scripts/rotate_encryption_key.py --commit
 The script prints how many values were already under the current key, how
 many it rotated, and how many were **unreadable with any key**. It never
 deletes or overwrites a value it cannot read. Run `--commit` again until it
-reports zero rotated and zero unreadable and prints "Rotation drained".
+reports zero rotated and zero unreadable and prints "Database fields drained".
 
 **6. Move stored files to the new key.** On the uploads volume this rewraps
 each file's own key, not its contents, so it is quick. Files in a department's

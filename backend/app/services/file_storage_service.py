@@ -83,6 +83,7 @@ from app.services.upload_scanning import reject_if_malicious
 from app.utils.heic_to_jpeg import heic_to_jpeg
 from app.utils.mime_validation import detect_mime_type, extension_matches_mime
 from app.utils.photo_metadata import STRIPPABLE_TYPES, strip_photo_metadata
+from app.utils.svg_photo_metadata import SVG_TYPE, strip_svg_photo_metadata
 from app.utils.upload_limits import read_upload_limited
 from app.utils.upload_paths import resolve_in_org, safe_download_filename
 
@@ -425,12 +426,16 @@ class PreparedUpload:
     """An upload read, scanned and converted or stripped, ready to store with
     :meth:`FileStorageService.store_prepared`. Made only by
     :meth:`FileStorageService.prepare_upload`, so its photo is already safe to
-    keep and its rules already refuse HEIC."""
+    keep and its rules already refuse HEIC.
+
+    ``scanned`` is set by :meth:`FileStorageService.scan_prepared` alone: these
+    exact bytes were malware-scanned, so storing them does not scan again."""
 
     content: bytes
     original_name: Optional[str]
     rules: FileRules
     upload_kind: str
+    scanned: bool = False
 
 
 #: libmagic reports an iPhone photo as image/heic, and a HEIF container whose
@@ -549,6 +554,7 @@ class FileStorageService:
         *,
         upload_kind: str,
         user: Any,
+        organization_id: Any = None,
     ) -> tuple[str, str]:
         """Inspect and malware-scan bytes that will not be written to disk
         (re-encoded images, parsed imports). Returns ``(mime, extension)``."""
@@ -559,6 +565,7 @@ class FileStorageService:
             upload_kind=upload_kind,
             detected_mime=detected,
             user=user,
+            organization_id=organization_id,
         )
         return detected, extension
 
@@ -570,14 +577,16 @@ class FileStorageService:
         *,
         upload_kind: str,
         user: Any,
+        organization_id: Any = None,
     ) -> tuple[bytes, Optional[str]]:
         """The bytes to store and the name to store them under: a HEIC photo
         converted to a JPEG named ``.jpg``; a JPEG, PNG, WebP or GIF without
-        its location and other metadata; any other allowed file unchanged.
+        its location and other metadata; an SVG with the photos embedded in
+        it stripped the same way; any other allowed file unchanged.
 
         Owner decisions of 2026-12-02 (JPEG and PNG, after the waiver photos
-        of 2026-11-26) and 2026-12-09 (WebP and GIF; HEIC converted): the
-        type is the detected one, never the client's. The member's original
+        of 2026-11-26), 2026-12-09 (WebP and GIF; HEIC converted) and
+        2026-12-15 (photos inside an SVG): the type is the detected one, never the client's. The member's original
         is malware-scanned before it is converted or stripped, so a signature
         hidden in its metadata is still seen; the caller stores the result
         through :meth:`store_bytes`, which inspects and scans it again, so the
@@ -588,7 +597,11 @@ class FileStorageService:
         Deliberately not part of :meth:`store_bytes`: the History module keeps
         each photo's original as received, on purpose."""
         detected, _ = self.inspect(content, original_name, rules)
-        if detected not in HEIC_TYPES and detected not in STRIPPABLE_TYPES:
+        if (
+            detected not in HEIC_TYPES
+            and detected not in STRIPPABLE_TYPES
+            and detected != SVG_TYPE
+        ):
             return content, original_name
         await reject_if_malicious(
             self.db,
@@ -596,12 +609,18 @@ class FileStorageService:
             upload_kind=upload_kind,
             detected_mime=detected,
             user=user,
+            organization_id=organization_id,
         )
         if detected in HEIC_TYPES:
             # In a child process: libheif is native code a crafted file can
             # crash. The path's own limit bounds the JPEG.
             jpeg = await heic_to_jpeg(content, rules.max_bytes)
             return jpeg, _jpeg_name(original_name)
+        if detected == SVG_TYPE:
+            return (
+                await asyncio.to_thread(strip_svg_photo_metadata, content),
+                original_name,
+            )
         # Off the event loop: a crafted 10 MB file takes the walk tens of
         # milliseconds.
         stripped = await asyncio.to_thread(strip_photo_metadata, content, detected)
@@ -618,8 +637,12 @@ class FileStorageService:
         user: Any,
         record_id: Any = None,
         upload_kind: Optional[str] = None,
+        scanned: bool = False,
     ) -> StoredFile:
-        """Inspect, scan and write *content*; return where it went."""
+        """Inspect, scan and write *content*; return where it went.
+
+        *scanned* is for :meth:`store_prepared` only: the bytes are inspected
+        but not scanned a second time."""
         if len(content) > rules.max_bytes:
             limit_mb = rules.max_bytes // (1024 * 1024)
             raise CodedHTTPException(
@@ -627,13 +650,17 @@ class FileStorageService:
                 detail=f"File too large. Maximum size is {limit_mb}MB.",
                 error_code=ErrorCode.UPLD_TOO_LARGE,
             )
-        detected, extension = await self.check(
-            content,
-            original_name,
-            rules,
-            upload_kind=upload_kind or area.value,
-            user=user,
-        )
+        if scanned:
+            detected, extension = self.inspect(content, original_name, rules)
+        else:
+            detected, extension = await self.check(
+                content,
+                original_name,
+                rules,
+                upload_kind=upload_kind or area.value,
+                user=user,
+                organization_id=organization_id,
+            )
         name = f"{uuid.uuid4().hex}{extension}"
         path = await write_file(
             organization_id, area, record_id, name, content, db=self.db
@@ -654,6 +681,7 @@ class FileStorageService:
         rules: FileRules,
         upload_kind: str,
         user: Any,
+        organization_id: Any = None,
     ) -> PreparedUpload:
         """Read *upload* and make it ready to store: a HEIC converted to a
         JPEG, a JPEG, PNG, WebP or GIF without its metadata, anything else as
@@ -669,10 +697,29 @@ class FileStorageService:
             rules,
             upload_kind=upload_kind,
             user=user,
+            organization_id=organization_id,
         )
         # The rules less HEIC, as the waiver path stores under: a HEIC that
         # somehow skipped conversion is refused rather than kept.
         return PreparedUpload(content, original_name, without_heic(rules), upload_kind)
+
+    async def scan_prepared(
+        self, prepared: PreparedUpload, *, user: Any, organization_id: Any
+    ) -> tuple[PreparedUpload, str]:
+        """*prepared* inspected and scanned as it will be stored, and its type.
+
+        For a caller that changes records before it stores the file. A
+        detection commits its security alert on the caller's session, so one
+        made while storing would commit those changes too."""
+        mime, _extension = await self.check(
+            prepared.content,
+            prepared.original_name,
+            prepared.rules,
+            upload_kind=prepared.upload_kind,
+            user=user,
+            organization_id=organization_id,
+        )
+        return replace(prepared, scanned=True), mime
 
     async def store_prepared(
         self,
@@ -693,6 +740,7 @@ class FileStorageService:
             user=user,
             record_id=record_id,
             upload_kind=prepared.upload_kind,
+            scanned=prepared.scanned,
         )
 
     async def store_upload(
@@ -715,7 +763,11 @@ class FileStorageService:
         calls those two itself, preparing before the lock."""
         if drop_photo_metadata:
             prepared = await self.prepare_upload(
-                upload, rules=rules, upload_kind=upload_kind or area.value, user=user
+                upload,
+                rules=rules,
+                upload_kind=upload_kind or area.value,
+                user=user,
+                organization_id=organization_id,
             )
             return await self.store_prepared(
                 prepared,
@@ -984,9 +1036,12 @@ async def activate_remote(
     work, then record that they do, so new files go there.
 
     Writes a small test file, reads it back, compares and removes it — the
-    three things every upload, download and delete will do. Raises ValueError
-    with a message for the administrator when anything is missing or fails,
-    having changed nothing. Commits *db* on success.
+    three things every upload, download and delete will do. Then asks whether
+    the removed file exists: S3 refuses that question, instead of answering
+    no, when the keys may not list the bucket, and both the move of existing
+    files and a download of a missing one depend on the answer. Raises
+    ValueError with a message for the administrator when anything is missing
+    or fails, having changed nothing. Commits *db* on success.
     """
     from app.schemas.organization import decrypt_settings_secrets
 
@@ -1016,6 +1071,8 @@ async def activate_remote(
         finally:
             if not backend.delete(ref):
                 raise RemoteStorageError("could not remove the test file")
+        if backend.exists(ref):
+            raise RemoteStorageError("the removed test file is still there")
 
     try:
         await asyncio.to_thread(_round_trip)
@@ -1026,7 +1083,7 @@ async def activate_remote(
     ):
         raise ValueError(
             f"The connection test failed: {platform.label} could not be "
-            "written, read back and cleaned up with these settings. "
+            "written, read back, cleaned up and checked with these settings. "
             f"{platform.test_failure_hint} Nothing was changed."
         )
 
@@ -1065,12 +1122,9 @@ async def activate_remote(
 
 
 async def _lock_organization(db: AsyncSession, org: str) -> Any:
-    from app.models.user import Organization
+    from app.utils.org_locks import lock_organization_row
 
-    result = await db.execute(
-        select(Organization).where(Organization.id == org).with_for_update()
-    )
-    organization = result.scalar_one_or_none()
+    organization = await lock_organization_row(db, org)
     if organization is None:
         raise ValueError("Organization not found")
     return organization
@@ -1100,6 +1154,24 @@ async def deactivate_remote(db: AsyncSession, organization_id: Any) -> OrgStorag
 # not confine again; they only do the I/O, off the event loop.
 
 
+def kept_original_path(path: str) -> str:
+    """Where ``scripts/encrypt_uploads.py`` keeps a file's unencrypted
+    original until its run is finalized."""
+    directory, name = os.path.split(path)
+    return os.path.join(directory, f".{name}.plaintext")
+
+
+def remove_local_file(path: str) -> None:
+    """Remove a file from the uploads volume, with its kept original: a
+    deleted certificate must not stay readable on the disk until somebody
+    finalizes the encryption run. Already missing is not an error."""
+    for target in (path, kept_original_path(path)):
+        try:
+            os.remove(target)
+        except FileNotFoundError:
+            continue
+
+
 class _LocalBackend:
     """Files on the uploads volume."""
 
@@ -1118,9 +1190,7 @@ class _LocalBackend:
     @staticmethod
     def delete(ref: str) -> bool:
         try:
-            os.remove(ref)
-        except FileNotFoundError:
-            return True
+            remove_local_file(ref)
         except OSError as exc:
             logger.warning(f"Could not remove stored file {ref}: {exc}")
             return False

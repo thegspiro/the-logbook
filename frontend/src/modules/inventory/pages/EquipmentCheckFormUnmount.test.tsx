@@ -175,6 +175,6 @@ describe('EquipmentCheckForm after the member has left it', () => {
       await Promise.resolve();
     });
 
-    expect(await screen.findByText('3 check(s) waiting to sync')).toBeInTheDocument();
+    expect(await screen.findByText('3 checks waiting to sync')).toBeInTheDocument();
   });
 });

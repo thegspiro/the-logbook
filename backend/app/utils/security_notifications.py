@@ -4,11 +4,16 @@ Sends the affected member an in-app notification (and a best-effort email) when
 a security-sensitive change happens to their account — currently MFA enable /
 disable / admin reset / recovery-code regeneration.
 
-The in-app notification is written synchronously inside the request transaction
-(a cheap insert that must be durable). The email is the slow part — SMTP I/O —
-so it is dispatched to FastAPI ``BackgroundTasks`` and runs *after* the response
-is returned, on its own database session. Both are fire-and-forget: a
+In a request, both go to FastAPI ``BackgroundTasks`` and run after the response
+is returned, each on a database session of its own. Both are fire-and-forget: a
 notification failure must never block the security action itself.
+
+Neither may be written on the request's session. Background tasks run before
+``get_db`` commits, so a notice added there stays uncommitted for as long as
+the email takes, and its foreign key holds a share lock on the
+``organizations`` row. The email's Message History row needs that lock too: a
+settings save queued for the row in between left all three waiting on each
+other until the save timed out.
 """
 
 from html import escape as html_escape
@@ -37,12 +42,7 @@ def _record_in_app(
     message: str,
     action_url: str,
 ) -> None:
-    """Add the in-app NotificationLog row to the caller's transaction.
-
-    Synchronous on purpose: it's a single insert that commits with the caller's
-    transaction, so the member sees the notification even if the email never
-    sends.
-    """
+    """Add the in-app NotificationLog row to ``db``, which the caller commits."""
     notif = NotificationLog(
         id=generate_uuid(),
         organization_id=organization_id,
@@ -65,10 +65,9 @@ async def _send_security_email(
 ) -> None:
     """Send the security email on a fresh DB session.
 
-    Runs as a FastAPI background task — after the response, once the request's
-    session is already closed — so it must open its own session rather than
-    reuse the request's. Only primitive values are captured (no detached ORM
-    objects). Never raises.
+    Runs after the response, while the request's session is still open and
+    uncommitted, so it uses a session of its own. Only primitive values are
+    taken (no ORM objects bound to the request's session). Never raises.
     """
     from app.core.database import database_manager
     from app.services.email_service import EmailService, wrap_email_body
@@ -102,9 +101,9 @@ async def deliver_security_notice(
 ) -> None:
     """Record a security notice in-app and email it, each on a fresh session.
 
-    For a notice that must go out only once the caller's transaction has
-    committed, so it runs after that transaction rather than in it (the MFA
-    grace notice). Only primitive values are taken. Never raises.
+    The in-app row is committed before the email starts, so no lock is held
+    while the email sends and the member has the notice even if the email
+    never goes. Only primitive values are taken. Never raises.
     """
     from app.core.database import database_manager
 
@@ -141,22 +140,41 @@ async def notify_security_event(
     org: Optional[Any] = None,
     to_email: Optional[str] = None,
 ) -> None:
-    """Notify ``user`` of a security event: in-app now, email in the background.
+    """Notify ``user`` of a security event, in-app and by email.
 
-    Adds a ``NotificationLog`` row to the session (the caller's transaction
-    commits it). When ``background_tasks`` is provided the email is queued to run
-    after the response on its own session; otherwise it is sent inline (a
-    best-effort fallback for callers without a request context). Never raises —
-    all failures are logged and swallowed.
+    When ``background_tasks`` is provided both are queued to run after the
+    response, off the request's session, and ``db`` is not touched. FastAPI
+    drops the queue if the request fails, so no notice goes out for an action
+    that did not happen. Without it (callers with no request context) both are
+    written on ``db``, which the caller commits. Never raises — all failures
+    are logged and swallowed.
 
     ``to_email`` overrides the recipient address. An email change passes the
     *previous* address: the account's current one is the address that was just
     put there, which is the last place a hijacked account's owner would look.
     """
+    organization_id = str(user.organization_id)
+    if send_email:
+        to_email = to_email or getattr(user, "email", None)
+    else:
+        to_email = None
+
+    if background_tasks is not None:
+        background_tasks.add_task(
+            deliver_security_notice,
+            organization_id,
+            str(user.id),
+            to_email,
+            subject,
+            message,
+            action_url,
+        )
+        return
+
     try:
         _record_in_app(
             db,
-            str(user.organization_id),
+            organization_id,
             str(user.id),
             subject=subject,
             message=message,
@@ -166,25 +184,9 @@ async def notify_security_event(
     except Exception as e:  # pragma: no cover - defensive
         logger.warning("Security in-app notification failed: {}", e)
 
-    if not send_email:
-        return
-
-    to_email = to_email or getattr(user, "email", None)
     if not to_email:
         return
-    organization_id = str(user.organization_id)
 
-    if background_tasks is not None:
-        background_tasks.add_task(
-            _send_security_email,
-            organization_id,
-            to_email,
-            subject,
-            message,
-        )
-        return
-
-    # Inline fallback (no request context): send best-effort on the caller's db.
     try:
         if org is None:
             org_result = await db.execute(

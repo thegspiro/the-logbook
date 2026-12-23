@@ -196,6 +196,12 @@ page through it; then download a draft set and show the DRAFT mark.]**
 
 **[SCREEN: Quickly create an event — "April Business Meeting"]**
 
+**[PRODUCTION NOTE — 2026-12-22. The form gained **How members attend** and
+**Who Can See It** (#5524); show the current form when this is re-recorded.
+Optional add, about 10 seconds: _"Board meeting? Tick **Only invited members**
+and choose the board positions. If some of them are joining online, choose
+**Both** and paste the meeting link."_]**
+
 > "One thing Secretaries often manage: **event requests.** These come from your
 > public outreach form — a school asking for an engine at its fair, a group
 > wanting a fire-safety talk. The person asking is a member of the public with

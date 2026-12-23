@@ -466,11 +466,11 @@ az mysql flexible-server db create \
   --collation utf8mb4_unicode_ci
 ```
 
-> **The backend empties any database it takes for new.** On start, a database
-> with no `alembic_version` table is treated as a fresh install: the backend
-> **drops every table in it** and builds the schema from the models
-> (`_fast_path_init` in `backend/main.py`). It cannot tell an empty database
-> from one holding someone else's data. So:
+> **The backend starts only on an empty database or its own.** A database with
+> no `alembic_version` row is taken for a fresh install, and the backend builds
+> its schema there from nothing. If any table in it already holds data, it
+> refuses to start and names the tables, and changes nothing. Tables that hold
+> no rows are dropped. So:
 >
 > - point `DB_NAME` only at a database created for The Logbook, as above —
 >   never at one another application uses, and never at `mysql`, `sys` or
@@ -479,8 +479,8 @@ az mysql flexible-server db create \
 >   then start the backend; restore with `./scripts/backup.sh --restore`, as in
 >   [Moving an Existing Installation to Azure](#moving-an-existing-installation-to-azure).
 >
-> Azure's point-in-time restore is the way back if this happens, which is one
-> more reason to keep its backup retention at 7 days or more.
+> Azure's point-in-time restore is the way back from a mistaken restore, which is
+> one more reason to keep its backup retention at 7 days or more.
 
 ### Step 3: Create the Azure Managed Redis Cache
 
@@ -902,8 +902,8 @@ themselves.
 ## Moving an Existing Installation to Azure
 
 Bring the data across with the repository's own backup and restore, never a
-hand-made dump: the backend empties a database that has no `alembic_version`
-table (see the warning in Method 2, Step 2).
+hand-made dump: the backend will not start on a database that holds data but
+no `alembic_version` row (see the warning in Method 2, Step 2).
 
 1. **On the old server**, make sure backup keys exist
    (`./scripts/backup-keygen.sh` if not), then take a fresh backup:
@@ -1075,7 +1075,7 @@ step.
 
 | Pitfall                                          | What happens                                                                                                                                                                                                                                                                                        | What to do                                                                                                                                                                                                             |
 | ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **A database without `alembic_version`**         | The backend drops every table in it on start, taking it for a fresh install.                                                                                                                                                                                                                        | A database for The Logbook alone; restore with `./scripts/backup.sh --restore` ([Method 2, Step 2](#step-2-create-the-azure-database-for-mysql-flexible-server), [Moving](#moving-an-existing-installation-to-azure)). |
+| **A database without `alembic_version`**         | The backend refuses to start if any table in it holds data.                                                                                                                                                                                                                                         | A database for The Logbook alone; restore with `./scripts/backup.sh --restore` ([Method 2, Step 2](#step-2-create-the-azure-database-for-mysql-flexible-server), [Moving](#moving-an-existing-installation-to-azure)). |
 | **Backups never encrypted**                      | Without `./scripts/backup-keygen.sh`, every archive is plaintext and offsite upload is refused.                                                                                                                                                                                                     | Create the keys before the first backup; sync only `*.enc` files ([Backups](#backups)).                                                                                                                                |
 | **Redis misconfigured**                          | By default the backend starts anyway, with caching off and per-process rate limiting.                                                                                                                                                                                                               | `REDIS_REQUIRED=true`, so it refuses to start instead ([Method 2, Step 7](#step-7-start-the-stack)).                                                                                                                   |
 | **Port 3000 reachable from the virtual network** | Another VM on the network can forge `X-Forwarded-For`.                                                                                                                                                                                                                                              | The deny rule in [Method 1, Step 3](#step-3-lock-down-the-network-security-group).                                                                                                                                     |
@@ -1086,7 +1086,7 @@ step.
 | **A different install directory**                | Docker names volumes after the directory, so outside `/opt/the-logbook` they are not `the-logbook_*` and the backup commands find nothing.                                                                                                                                                          | Install at `/opt/the-logbook`, or adjust every `the-logbook_` name; `docker volume ls` shows the real ones.                                                                                                            |
 | **Data on `/mnt`**                               | It is the VM's temporary disk and is wiped whenever the VM is deallocated or moved.                                                                                                                                                                                                                 | Never put Docker's data directory, backups or uploads there. Swap only.                                                                                                                                                |
 | **Idle connections cut**                         | Azure closes idle inbound TCP flows through a public IP after 4 minutes by default, and Nginx's default `proxy_read_timeout` is 60 seconds; a long-idle live-update connection is dropped and has to reconnect.                                                                                     | Usually nothing. If live updates misbehave, raise the public IP's idle timeout (Standard SKU, up to 30 minutes) and `proxy_read_timeout` together.                                                                     |
-| **MySQL 8.0's lifecycle**                        | Community MySQL 8.0 reached end of life in April 2026. Azure's support terms for 8.0 on Flexible Server, including any charge for extended support, are Azure's to set and change.                                                                                                                  | Check the current terms for your server. Test any move to 8.4 on a copy first: this repository's CI and bundled stack run 8.0.                                                                                         |
+| **MySQL 8.0's lifecycle**                        | Community MySQL 8.0 reached end of life in April 2026. Azure's standard support for 8.0 ends on 31 January 2027; from 1 February 2027 it bills Extended Support per vCore-hour ([version policy](https://learn.microsoft.com/azure/mysql/concepts-version-policy)).                                 | Check the current terms for your server. Test any move to 8.4 on a copy first: this repository's CI and bundled stack run 8.0.                                                                                         |
 
 ---
 

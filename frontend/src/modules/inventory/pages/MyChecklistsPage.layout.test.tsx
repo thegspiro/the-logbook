@@ -214,4 +214,32 @@ describe('MyChecklistsPage — phone layout', () => {
       expect(within(older).getByText('22 of 24 items')).toBeInTheDocument();
     });
   });
+
+  it('searches past checks by the name on the row, and says when nothing matches', async () => {
+    mockGetHistory.mockResolvedValue([
+      makeRecord({ id: 'r1', templateId: 'tmpl-1' }),
+      makeRecord({ id: 'r2', templateId: 'tmpl-2' }),
+    ]);
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderWithRouter(<MyChecklistsPage />);
+    await user.click(await screen.findByRole('button', { name: /Completed checklists/ }));
+    const box = await screen.findByLabelText('Search history...');
+    const rows = () => screen.queryAllByRole('button', { name: /24 of 24 items/ });
+    expect(rows()).toHaveLength(2);
+
+    await user.type(box, 'evening');
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0]).toHaveTextContent('Engine Evening');
+
+    await user.type(box, ' zz');
+    expect(screen.getByText('No checks match your search.')).toBeInTheDocument();
+  });
+
+  it('says when the list stops at the latest 50', async () => {
+    mockGetHistory.mockResolvedValue(Array.from({ length: 50 }, (_, i) => makeRecord({ id: `r${i}` })));
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderWithRouter(<MyChecklistsPage />);
+    await user.click(await screen.findByRole('button', { name: /Completed checklists/ }));
+    expect(await screen.findByText(/Showing your latest 50 checks/)).toBeInTheDocument();
+  });
 });

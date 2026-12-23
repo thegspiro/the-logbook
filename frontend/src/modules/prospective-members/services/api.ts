@@ -74,6 +74,10 @@ import type {
   FollowUpAnswers,
   FollowUpFormRequest,
   InterviewRequirementProgress,
+  MedicalRequirementProgress,
+  ApplicantReference,
+  ApplicantReferences,
+  ReferenceInput,
   ProspectAccess,
   ProspectAssignment,
   PublicFollowUpForm,
@@ -225,6 +229,7 @@ function mapPipelineResponse(data: BackendPipelineResponse): Pipeline {
     report_stage_groups: data.report_stage_groups ?? undefined,
     stages: (data.steps || []).map(mapStepToStage),
     applicant_count: data.prospect_count ?? 0,
+    open_applicant_count: data.open_prospect_count ?? 0,
     created_at: data.created_at,
     updated_at: data.updated_at,
   };
@@ -297,6 +302,13 @@ function mapStageUpdateToBackend(stage: PipelineStageUpdate): BackendStepUpdateP
 const BACKEND_STATUS_TO_FRONTEND: Record<string, string> = { transferred: 'converted' };
 const FRONTEND_STATUS_TO_BACKEND: Record<string, string> = { converted: 'transferred' };
 
+/** One set of form answers a later submission replaced (merge_form_answers). */
+interface EarlierAnswers {
+  form_submission_id?: string | undefined;
+  mapped_data?: Record<string, unknown> | null | undefined;
+  answers_submitted_at?: string | null | undefined;
+}
+
 /** Extract a plain string status from a backend status value that may be a string or object. */
 function extractStatus(status: string | { value: string }): string {
   const raw = typeof status === 'object' && status !== null ? (status.value ?? JSON.stringify(status)) : status;
@@ -337,6 +349,19 @@ export function mapProspectToApplicant(data: BackendProspectResponse): Applicant
             data: mappedData,
             created_at: sp.completed_at ?? sp.created_at,
           });
+          // Anyone who knows an applicant's email can send the form again, so
+          // the sets the newest one replaced stay readable, newest first.
+          const earlier = (actionResult['earlier_answers'] as EarlierAnswers[] | undefined) ?? [];
+          [...earlier].reverse().forEach((set, index) => {
+            if (!set.mapped_data) return;
+            artifacts.push({
+              id: `${sp.id}-form-earlier-${set.form_submission_id ?? index}`,
+              type: StageTypeConst.FORM_SUBMISSION,
+              name: 'Earlier answers',
+              data: set.mapped_data,
+              created_at: set.answers_submitted_at ?? sp.created_at,
+            });
+          });
         }
       }
 
@@ -346,9 +371,10 @@ export function mapProspectToApplicant(data: BackendProspectResponse): Applicant
         stage_name: sp.step?.name ?? '',
         stage_type: stageType,
         status: sp.status,
-        entered_at: sp.created_at,
+        entered_at: sp.entered_at || undefined,
         completed_at: sp.completed_at || undefined,
         completed_by: sp.completed_by || undefined,
+        completed_by_name: sp.completed_by_name || undefined,
         notes: sp.notes || undefined,
         artifacts,
         action_result: actionResult ?? undefined,
@@ -363,6 +389,7 @@ export function mapProspectToApplicant(data: BackendProspectResponse): Applicant
     last_name: data.last_name,
     email: data.email,
     phone: data.phone || undefined,
+    mobile: data.mobile || undefined,
     date_of_birth: data.date_of_birth || undefined,
     // Any one part is worth showing: an applicant who gave only a city (or a
     // street with no city) still has an address on file.
@@ -387,7 +414,7 @@ export function mapProspectToApplicant(data: BackendProspectResponse): Applicant
     total_stages: (data.step_progress || []).length,
     stage_entered_at:
       (data.step_progress || []).find((sp: BackendStepProgressResponse) => sp.step_id === data.current_step_id)
-        ?.created_at ?? data.created_at,
+        ?.entered_at || undefined,
     target_membership_type: mapDesiredMembershipType(data.desired_membership_type),
     form_submission_id: data.form_submission_id || undefined,
     status: extractStatus(data.status) as Applicant['status'],
@@ -504,14 +531,14 @@ function mapPipelineStatsResponse(data: BackendPipelineStatsResponse): PipelineS
     withdrawn_count: data.withdrawn_count ?? 0,
     on_hold_count: data.on_hold_count ?? 0,
     inactive_count: data.inactive_count ?? 0,
-    warning_count: 0,
-    avg_days_to_convert: data.avg_days_to_transfer ?? 0,
+    warning_count: data.warning_count ?? 0,
+    avg_days_to_convert: data.avg_days_to_transfer ?? null,
     by_stage: (data.by_step || []).map((s) => ({
       stage_id: s.stage_id,
       stage_name: s.stage_name,
       count: s.count,
     })),
-    conversion_rate: data.conversion_rate ?? 0,
+    conversion_rate: data.conversion_rate ?? null,
   };
 }
 
@@ -527,6 +554,7 @@ function mapDocumentResponse(doc: BackendDocumentResponse, applicantId: string):
     file_size: doc.file_size,
     mime_type: doc.mime_type ?? '',
     uploaded_by: doc.uploaded_by ?? '',
+    uploaded_by_applicant: doc.uploaded_by_applicant ?? false,
     uploaded_at: doc.created_at,
   };
 }
@@ -738,12 +766,49 @@ export const applicantService = {
    * The applicant's current Interview Requirement stage as the server grades
    * it, or null when they are not on one.
    */
+  async getReferences(applicantId: string): Promise<ApplicantReferences> {
+    const response = await api.get<ApplicantReferences>(`/prospective-members/prospects/${applicantId}/references`);
+    return { ...response.data, references: asArray(response.data.references) };
+  },
+
+  async addReference(applicantId: string, data: ReferenceInput): Promise<ApplicantReference> {
+    const response = await api.post<ApplicantReference>(
+      `/prospective-members/prospects/${applicantId}/references`,
+      data
+    );
+    return response.data;
+  },
+
+  async updateReference(applicantId: string, referenceId: string, data: ReferenceInput): Promise<ApplicantReference> {
+    const response = await api.put<ApplicantReference>(
+      `/prospective-members/prospects/${applicantId}/references/${referenceId}`,
+      data
+    );
+    return response.data;
+  },
+
+  async deleteReference(applicantId: string, referenceId: string): Promise<void> {
+    await api.delete(`/prospective-members/prospects/${applicantId}/references/${referenceId}`);
+  },
+
   async getInterviewRequirement(applicantId: string): Promise<InterviewRequirementProgress | null> {
     const response = await api.get<InterviewRequirementProgress | null>(
       `/prospective-members/prospects/${applicantId}/interview-requirement`
     );
     const data = response.data;
     return data ? { ...data, positions: asArray(data.positions) } : null;
+  },
+
+  /**
+   * The applicant's current Medical Screening stage as the server grades it,
+   * or null when they are not on one.
+   */
+  async getMedicalRequirement(applicantId: string): Promise<MedicalRequirementProgress | null> {
+    const response = await api.get<MedicalRequirementProgress | null>(
+      `/prospective-members/prospects/${applicantId}/medical-requirement`
+    );
+    const data = response.data;
+    return data ? { ...data, screenings: asArray(data.screenings) } : null;
   },
 
   /** The applicants the caller is assigned to, with their roles on each. */
@@ -854,6 +919,7 @@ export const applicantService = {
     if (data.last_name !== undefined) payload.last_name = data.last_name;
     if (data.email !== undefined) payload.email = data.email;
     if (data.phone !== undefined) payload.phone = data.phone;
+    if (data.mobile !== undefined) payload.mobile = data.mobile;
     if (data.date_of_birth !== undefined) payload.date_of_birth = data.date_of_birth;
     if (data.target_membership_type !== undefined) payload.desired_membership_type = data.target_membership_type;
     // `!== undefined` rather than a truthiness test: null is the clear, and a
@@ -1156,6 +1222,7 @@ export const applicantService = {
     if (data.password) payload.password = data.password;
     const notes = data.notes?.trim() || undefined;
     if (notes) payload.notes = notes;
+    if (data.confirm_name_match) payload.confirm_name_match = true;
     const response = await api.post<{
       user_id: string;
       message?: string;
@@ -1315,6 +1382,24 @@ export const publicStatusService = {
     return `/api/public/v1/application-status/${encodeURIComponent(token)}/next-meeting.ics`;
   },
 
+  /** Upload a document the status page is asking the applicant for. */
+  async uploadDocument(
+    token: string,
+    stageId: string,
+    documentType: string,
+    file: File
+  ): Promise<{ status: string; message: string }> {
+    const body = new FormData();
+    body.append('stage_id', stageId);
+    body.append('document_type', documentType);
+    body.append('file', file);
+    const response = await axios.post<{ status: string; message: string }>(
+      `/api/public/v1/application-status/${encodeURIComponent(token)}/documents`,
+      body
+    );
+    return response.data;
+  },
+
   async withdrawApplication(token: string, reason?: string): Promise<{ status: string; message: string }> {
     const response = await axios.post<{ status: string; message: string }>(
       `/api/public/v1/application-status/${token}/withdraw`,
@@ -1415,6 +1500,15 @@ export const followUpFormService = {
       `/prospective-members/prospects/${applicantId}/interview/follow-up-forms/${requestId}/answers`
     );
     return { ...response.data, answers: asArray(response.data.answers) };
+  },
+
+  /** A file or signature given on a follow-up form, by the same rules. */
+  async getInterviewAnswerFile(applicantId: string, requestId: string, fieldId: string): Promise<Blob> {
+    const response = await api.get<Blob>(
+      `/prospective-members/prospects/${applicantId}/interview/follow-up-forms/${requestId}/answers/${fieldId}/file`,
+      { responseType: 'blob', timeout: 0 }
+    );
+    return response.data;
   },
 };
 

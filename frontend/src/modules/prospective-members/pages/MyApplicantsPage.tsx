@@ -33,7 +33,14 @@ const MyApplicantsPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [converting, setConverting] = useState<Applicant | null>(null);
-  const currentApplicant = useProspectiveMembersStore((s) => s.currentApplicant);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const storedApplicant = useProspectiveMembersStore((s) => s.currentApplicant);
+  const openError = useProspectiveMembersStore((s) => s.error);
+  const loadingApplicant = useProspectiveMembersStore((s) => s.isLoadingApplicant);
+  // The store keeps whoever was opened last. Until this one arrives, or if it
+  // cannot be read, showing them would put one applicant's file under another's
+  // name.
+  const currentApplicant = storedApplicant?.id === openId ? storedApplicant : null;
   const fetchApplicant = useProspectiveMembersStore((s) => s.fetchApplicant);
   const userId = useAuthStore((s) => s.user?.id);
   const rememberAssigned = useAssignedApplicantsStore((s) => s.remember);
@@ -58,8 +65,9 @@ const MyApplicantsPage: React.FC = () => {
 
   const open = useCallback(
     (id: string) => {
+      setOpenId(id);
       setDialogOpen(true);
-      void fetchApplicant(id);
+      void fetchApplicant(id, { openDrawer: false });
     },
     [fetchApplicant]
   );
@@ -79,6 +87,7 @@ const MyApplicantsPage: React.FC = () => {
 
   const close = () => {
     setDialogOpen(false);
+    setOpenId(null);
     void load();
   };
 
@@ -89,6 +98,15 @@ const MyApplicantsPage: React.FC = () => {
       <p className="text-theme-text-muted mt-1 mb-6 text-sm">
         Applicants you are assigned to as case manager or interviewer.
       </p>
+
+      {openId && !currentApplicant && !loadingApplicant && openError && (
+        <div className="alert-danger mb-4 flex flex-wrap items-center gap-2" role="alert">
+          <span className="min-w-0 flex-1 text-sm">{openError}</span>
+          <button type="button" className="btn-secondary mobile-touch-target px-3 text-sm" onClick={() => open(openId)}>
+            Try again
+          </button>
+        </div>
+      )}
 
       {loading ? (
         <div className="space-y-3" aria-busy="true">

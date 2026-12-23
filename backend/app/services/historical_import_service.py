@@ -11,6 +11,7 @@ what this service reads back to report a row as imported.
 
 import copy
 import csv
+import hashlib
 import io
 import re
 from dataclasses import dataclass, field
@@ -92,6 +93,7 @@ from app.services.shift_history_import_service import (
     ShiftHistoryImportService,
     member_mapping_entries,
 )
+from app.utils.csv_reading import readable_csv
 from app.utils.org_timezone import (
     resolve_scheduling_timezone,
     scheduling_timezone,
@@ -118,8 +120,18 @@ class HistoricalImportNotReady(ValueError):
     """A commit refused: decisions remain, or there is nothing to write."""
 
 
-def read_csv(text: str) -> Tuple[List[str], List[Dict[str, str]]]:
-    """Header row and data rows, refusing what cannot be read faithfully."""
+def read_csv(text: str) -> Tuple[List[str], List[Tuple[int, Dict[str, str]]]]:
+    """Header row, and data rows with the line each is on in the file.
+
+    Refuses what cannot be read faithfully.
+    """
+    with readable_csv():
+        return _read_csv_rows(text)
+
+
+def _read_csv_rows(
+    text: str,
+) -> Tuple[List[str], List[Tuple[int, Dict[str, str]]]]:
     reader = csv.reader(io.StringIO(text))
     try:
         header_row = next(reader)
@@ -134,16 +146,19 @@ def read_csv(text: str) -> Tuple[List[str], List[Dict[str, str]]]:
             "The header row repeats a column name. Rename the duplicate so each "
             "column can be told apart."
         )
-    rows: List[Dict[str, str]] = []
+    rows: List[Tuple[int, Dict[str, str]]] = []
     for cells in reader:
         if not any(c.strip() for c in cells):
             continue
         rows.append(
-            {
-                header: (cells[i] if i < len(cells) else "")
-                for i, header in enumerate(headers)
-                if header
-            }
+            (
+                reader.line_num,
+                {
+                    header: (cells[i] if i < len(cells) else "")
+                    for i, header in enumerate(headers)
+                    if header
+                },
+            )
         )
         if len(rows) > engine.MAX_IMPORT_ROWS:
             raise ValueError(
@@ -286,8 +301,8 @@ class HistoricalImportService:
         record.summary = engine.summarize(
             engine.route_rows(
                 [
-                    engine.RowInput(id=str(i), line_number=i + 2, raw=row)
-                    for i, row in enumerate(rows)
+                    engine.RowInput(id=str(line), line_number=line, raw=row)
+                    for line, row in rows
                 ],
                 self.settings(record),
             )
@@ -299,11 +314,10 @@ class HistoricalImportService:
                 HistoricalImportRow(
                     id=generate_uuid(),
                     import_id=record.id,
-                    # Line 1 is the header; blank lines were dropped.
-                    line_number=start + index + 2,
+                    line_number=line_number,
                     raw=row,
                 )
-                for index, row in enumerate(rows[start : start + _INSERT_CHUNK])
+                for line_number, row in rows[start : start + _INSERT_CHUNK]
             )
             await self.db.flush()
         await self.db.commit()
@@ -890,6 +904,19 @@ class HistoricalImportService:
                         f"Line {item.line_number}: the row names no member."
                     )
                     continue
+                if item.minutes > engine.ADMIN_ROW_MAX_HOURS * 60:
+                    plan.problems.append(
+                        f"Line {item.line_number}: {item.hours_cell} hours is more "
+                        f"than the {engine.ADMIN_ROW_MAX_HOURS:,} hours one row may "
+                        "hold. Correct the file and upload it again."
+                    )
+                elif item.minutes > engine.ADMIN_ROW_CONFIRM_HOURS * 60:
+                    plan.long_rows.append(
+                        f"Line {item.line_number}: {item.hours_cell} hours."
+                    )
+                    plan.long_row_ids.append(
+                        f"{item.source_id}\n{item.hours_column}\n{item.minutes}"
+                    )
                 category = engine.admin_category(raw, item, admin)
                 if category is None:
                     plan.uncategorized += 1
@@ -952,6 +979,9 @@ class HistoricalImportService:
             "flag_conflicts": plan.conflicts,
             "problems": plan.problems[:50],
             "problem_count": len(plan.problems),
+            "long_rows": plan.long_rows[:50],
+            "long_row_count": len(plan.long_rows),
+            "long_rows_key": plan.long_rows_key,
             "members": _member_views(plan.resolutions),
             "member_options": await self._member_options(record.organization_id),
             "can_commit": bool(plan.items)
@@ -962,7 +992,12 @@ class HistoricalImportService:
         }
 
     async def commit_admin(
-        self, organization_id: str, import_id: str, committed_by: str
+        self,
+        organization_id: str,
+        import_id: str,
+        committed_by: str,
+        *,
+        confirm_long_rows: Optional[str] = None,
     ) -> Dict[str, int]:
         """Write the administrative rows as approved Admin Hours entries.
 
@@ -988,6 +1023,13 @@ class HistoricalImportService:
             )
         if plan.problems:
             raise HistoricalImportNotReady(plan.problems[0])
+        if plan.long_rows and confirm_long_rows != plan.long_rows_key:
+            changed = " They are not the rows you checked." if confirm_long_rows else ""
+            raise HistoricalImportNotReady(
+                f"{len(plan.long_rows)} administrative row(s) hold more than "
+                f"{engine.ADMIN_ROW_CONFIRM_HOURS:,} hours.{changed} Confirm that "
+                "they are correct before importing."
+            )
         if not plan.items:
             raise HistoricalImportNotReady(
                 "Every administrative row in this file has already been imported."
@@ -1364,6 +1406,10 @@ class HistoricalImportService:
         to a course takes the course's name, code, type and first active
         category, exactly as a synced record mapped to that course would; any
         other subject is imported as written, as continuing education.
+
+        The committer's own rows stay pending (owner decision 2026-12-15,
+        TR2-8): a second officer runs the same commit and writes only those,
+        since everything else is in the ledger by then.
         """
         record = await self.get(organization_id, import_id, for_update=True)
         plan = await self._training_plan(record)
@@ -1386,6 +1432,18 @@ class HistoricalImportService:
                 "Every training row in this file has already been imported, or "
                 "is already recorded by a provider sync."
             )
+        own_keys = {
+            key
+            for key, resolution in plan.resolutions.items()
+            if str(resolution.ref) == str(committed_by)
+        }
+        if own_keys and all(
+            e.member_key in own_keys for e in plan.items if plan.will_write(e)
+        ):
+            raise HistoricalImportNotReady(
+                "The training rows left in this file are your own. Another "
+                "officer has to import them."
+            )
 
         org_id = record.organization_id
         now = datetime.now(timezone.utc)
@@ -1393,6 +1451,7 @@ class HistoricalImportService:
             "records_created": 0,
             "provider_duplicates_skipped": 0,
             "provider_unmatched_skipped": 0,
+            "own_records_skipped": 0,
             "members_created": 0,
         }
         resolutions = list(plan.resolutions.values())
@@ -1413,6 +1472,9 @@ class HistoricalImportService:
                 engine.UNMATCHED_SKIP
             ):
                 counts["provider_unmatched_skipped"] += 1
+                continue
+            if entry.member_key in own_keys:
+                counts["own_records_skipped"] += 1
                 continue
             if item.local_date is None:
                 continue
@@ -2566,14 +2628,13 @@ class _TrainingPlan:
         """Records a commit would write: every pending row but those a sync
         already recorded, and the unmatched provider rows when the reviewer
         chose to skip them."""
+        return sum(1 for e in self.items if self.will_write(e))
+
+    def will_write(self, entry: "_TrainingItem") -> bool:
         skip_unmatched = (
             self.settings.unmatched_provider_action == engine.UNMATCHED_SKIP
         )
-        return sum(
-            1
-            for e in self.items
-            if not e.synced_duplicate and not (e.provider and skip_unmatched)
-        )
+        return not entry.synced_duplicate and not (entry.provider and skip_unmatched)
 
 
 def _suggest(key: str, library: List[Tuple[str, str]]) -> Optional[str]:
@@ -2611,6 +2672,16 @@ class _AdminPlan:
         self.uncategorized = 0
         self.conflicts = 0
         self.problems: List[str] = []
+        # Rows the importer has to confirm: long enough to be a typo.
+        self.long_rows: List[str] = []
+        self.long_row_ids: List[str] = []
+
+    @property
+    def long_rows_key(self) -> Optional[str]:
+        """Names this exact set of long rows; ``None`` when there are none."""
+        if not self.long_row_ids:
+            return None
+        return hashlib.sha256("\0".join(sorted(self.long_row_ids)).encode()).hexdigest()
 
 
 def _as_str_mapping(value: Any) -> Dict[str, str]:

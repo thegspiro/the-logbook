@@ -35,6 +35,7 @@ import { EligibilitySettingsCard } from './EligibilitySettingsCard';
 import { ShiftReportsSettingsPanel } from './ShiftReportsSettingsPanel';
 import { PlatoonRosterPanel } from './PlatoonRosterPanel';
 import { OutsideApparatusSettings } from './OutsideApparatusSettings';
+import { positionLabel } from '../utils/positionLabels';
 import { useFirstLoadHold } from '../../../hooks/useFirstLoadHold';
 import { FIELD_ERROR_CLASS, FormField } from '../../../components/ux/FormField';
 import { placeApiError, useFieldErrors, type FieldErrors, type FieldSpecs } from '../../../hooks/useFieldErrors';
@@ -159,6 +160,7 @@ export const ShiftSettingsPanel: React.FC<ShiftSettingsPanelProps> = ({
   // template and defaults cards, so those wait for the answer rather than
   // being pushed down by it (see useFirstLoadHold).
   const [featureSettled, setFeatureSettled] = useState(false);
+  const [featureAttempt, setFeatureAttempt] = useState(0);
   const holdGeneral = useFirstLoadHold(!featureSettled);
   useEffect(() => {
     let cancelled = false;
@@ -167,7 +169,8 @@ export const ShiftSettingsPanel: React.FC<ShiftSettingsPanelProps> = ({
         const fs = await schedulingService.getFeatureSettings();
         if (!cancelled) setFeature(fs);
       } catch {
-        // Non-critical — the panel still renders the local template settings.
+        // The panel still renders the local template settings, and says below
+        // which cards are missing.
       } finally {
         if (!cancelled) setFeatureSettled(true);
       }
@@ -175,7 +178,19 @@ export const ShiftSettingsPanel: React.FC<ShiftSettingsPanelProps> = ({
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [featureAttempt]);
+  const featureLoadFailed = featureSettled && !feature && (
+    <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">
+      <p>
+        {activeTab === 'eligibility'
+          ? 'The signup window could not be loaded.'
+          : 'The overtime, automatic generation, close-out and call type settings could not be loaded.'}
+      </p>
+      <button type="button" className="btn-secondary btn-sm" onClick={() => setFeatureAttempt((n) => n + 1)}>
+        Try again
+      </button>
+    </div>
+  );
 
   /** Send a patch and mirror the answer into the store; throws on a refusal. */
   const applyFeature = async (patch: Partial<SchedulingFeatureSettings>) => {
@@ -371,7 +386,7 @@ export const ShiftSettingsPanel: React.FC<ShiftSettingsPanelProps> = ({
     const agreed = await confirm({
       title: 'Reset shift settings?',
       message:
-        "This replaces the department's custom positions and apparatus and resource defaults with the built-in ones, for everyone.",
+        "This replaces the department's custom positions, default shift length and staffing, seat trainer cards, medical clearance rules, and apparatus and resource defaults with the built-in ones, for everyone.",
       confirmLabel: 'Reset settings',
       cancelLabel: 'Keep settings',
     });
@@ -431,6 +446,8 @@ export const ShiftSettingsPanel: React.FC<ShiftSettingsPanelProps> = ({
               </button>
             </div>
           </div>
+
+          {featureLoadFailed}
 
           {feature && (
             <div className="card-secondary p-4 sm:p-5">
@@ -883,9 +900,9 @@ export const ShiftSettingsPanel: React.FC<ShiftSettingsPanelProps> = ({
                           {a.positions.map((pos, i) => (
                             <span
                               key={i}
-                              className="rounded-sm bg-red-500/10 px-1.5 py-0.5 text-[10px] text-red-700 capitalize dark:text-red-400"
+                              className="rounded-sm bg-red-500/10 px-1.5 py-0.5 text-[10px] text-red-700 dark:text-red-400"
                             >
-                              {pos}
+                              {positionLabel(pos)}
                             </span>
                           ))}
                         </div>
@@ -918,6 +935,7 @@ export const ShiftSettingsPanel: React.FC<ShiftSettingsPanelProps> = ({
       {activeTab === 'eligibility' && (
         <div className="space-y-6">
           <EligibilitySettingsCard />
+          {featureLoadFailed}
           {feature && (
             <div className="card space-y-4 p-5">
               <div>

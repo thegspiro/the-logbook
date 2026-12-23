@@ -5,11 +5,11 @@ Business logic for fundraising campaigns, donors, donations, pledges,
 and fundraising events. Provides dashboard aggregation and reporting.
 """
 
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, Dict, List, Optional
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -30,8 +30,10 @@ from app.models.grant import (
     Pledge,
     PledgeStatus,
 )
+from app.models.user import User
 from app.models.zeffy import ZeffyCampaignLink
-from app.services.public_site_fundraising import free_campaign_slug
+from app.services.money_edit_audit import audit_money_edit, snapshot
+from app.services.public_site_fundraising import free_campaign_slug, is_campaign_slug
 from app.services.restricted_funds import is_charged
 from app.utils.model_updates import apply_updates, reload_updated_at
 from app.utils.org_timezone import (
@@ -91,6 +93,7 @@ def _public_choices(campaign: FundraisingCampaign) -> Dict[str, Any]:
     choices[PUBLIC_DONOR_DISPLAY_FIELD] = (
         getattr(campaign, PUBLIC_DONOR_DISPLAY_FIELD) or "off"
     )
+    choices["public_slug"] = campaign.public_slug
     return choices
 
 
@@ -195,6 +198,7 @@ class FundraisingService:
             ),
             **_json_safe_amounts(data),
         )
+        self._note_first_listing(campaign)
         self.db.add(campaign)
         try:
             # A savepoint, so an address two people raced to take costs only
@@ -222,6 +226,44 @@ class FundraisingService:
         await self.db.refresh(campaign)
         return campaign
 
+    @staticmethod
+    def _note_first_listing(campaign: FundraisingCampaign) -> None:
+        if campaign.public_first_listed_at is None and campaign.public_address_fixed:
+            campaign.public_first_listed_at = datetime.now(timezone.utc)
+
+    async def _change_public_address(
+        self, campaign: FundraisingCampaign, slug: Optional[str]
+    ) -> None:
+        """Give the campaign another address on the website (GF2-49)."""
+        slug = (slug or "").strip().lower()
+        if slug == campaign.public_slug:
+            return
+        if campaign.public_first_listed_at is not None:
+            raise ValueError(
+                "This campaign has been listed on the public website, so its "
+                "address can no longer be changed."
+            )
+        if not is_campaign_slug(slug):
+            raise ValueError(
+                "The web address may use only lowercase letters, numbers and "
+                "single hyphens between them."
+            )
+        # A deleted campaign keeps its address, so it is looked at too.
+        taken = await self.db.scalar(
+            select(FundraisingCampaign.id).where(
+                FundraisingCampaign.organization_id == campaign.organization_id,
+                FundraisingCampaign.public_slug == slug,
+            )
+        )
+        if taken is not None:
+            raise ValueError("Another campaign already has that web address.")
+        campaign.public_slug = slug
+        try:
+            async with self.db.begin_nested():
+                await self.db.flush()
+        except IntegrityError as exc:
+            raise ValueError("Another campaign already has that web address.") from exc
+
     async def update_campaign(
         self,
         campaign_id: str,
@@ -233,6 +275,11 @@ class FundraisingService:
         if not campaign:
             return None
         public_before = _public_choices(campaign)
+        # Before the edit as well as after it: a campaign its start date brought
+        # onto the website is stamped even by the edit that takes it off.
+        self._note_first_listing(campaign)
+        if "public_slug" in data:
+            await self._change_public_address(campaign, data["public_slug"])
         # A restricted fund that payments are charged to stays restricted:
         # unmarking it would drop those charges out of every fund balance
         # while the donors' restriction still binds the money.
@@ -248,8 +295,9 @@ class FundraisingService:
         apply_updates(
             campaign,
             _json_safe_amounts(data),
-            skip={"organization_id", "id"},
+            skip={"organization_id", "id", "public_slug"},
         )
+        self._note_first_listing(campaign)
         if campaign.is_restricted and not (campaign.restriction_purpose or "").strip():
             raise ValueError("A restricted fund needs the purpose it is for.")
         await self.db.flush()
@@ -427,12 +475,36 @@ class FundraisingService:
         donor = await self.get_donor(donor_id, organization_id)
         if not donor:
             return None
+        was_anonymous = donor.is_anonymous
         apply_updates(donor, data, skip={"organization_id", "id"})
         # Raises before the flush; the request's rollback discards the change.
         self.check_donor_name(donor)
+        if donor.is_anonymous != was_anonymous:
+            await self._review_names_again(donor)
         await self.db.flush()
         await reload_updated_at(self.db, donor)
         return donor
+
+    async def _review_names_again(self, donor: Donor) -> None:
+        """Send every reviewed name on this donor's gifts back to review.
+
+        A donor marked anonymous and later un-marked had a reason to ask for
+        it, and that reason may still stand, so an approval given before does
+        not put the name back on the website by itself.
+        """
+        gifts = await self.db.execute(
+            select(Donation)
+            .where(
+                Donation.donor_id == donor.id,
+                Donation.organization_id == donor.organization_id,
+                Donation.public_name_decision.is_not(None),
+            )
+            .order_by(Donation.id)
+            .with_for_update()
+        )
+        for donation in gifts.scalars().all():
+            donation.public_name = None
+            donation.public_name_decision = None
 
     # ------------------------------------------------------------------
     # Donations
@@ -530,7 +602,11 @@ class FundraisingService:
         return result.scalar_one_or_none() is not None
 
     async def create_donation(
-        self, organization_id: str, data: Dict[str, Any], user_id: Optional[str]
+        self,
+        organization_id: str,
+        data: Dict[str, Any],
+        user_id: Optional[str],
+        by: Optional[User] = None,
     ) -> Donation:
         campaign_id = data.get("campaign_id")
         donor_id = data.get("donor_id")
@@ -603,10 +679,15 @@ class FundraisingService:
         # created_at / updated_at are server-side defaults, and the response
         # model requires both.
         await self.db.refresh(donation)
+        await audit_money_edit(self.db, donation, "created", by)
         return donation
 
     async def update_donation(
-        self, donation_id: str, organization_id: str, data: Dict[str, Any]
+        self,
+        donation_id: str,
+        organization_id: str,
+        data: Dict[str, Any],
+        by: Optional[User] = None,
     ) -> Optional[Donation]:
         result = await self.db.execute(
             select(Donation).where(
@@ -668,14 +749,23 @@ class FundraisingService:
             if "pledge_id" in data:
                 data = {**data, "pledge_id": new_pledge_id}
 
+        before = snapshot(donation, data)
+        was_anonymous = donation.is_anonymous
         apply_updates(donation, data, skip={"organization_id", "id"})
         # A name approved for the public website was approved for the donor
         # the gift had then. Moved to another donor, the gift goes back to
         # review even where the text it offers has not changed, or the page
         # would go on thanking the first donor for the second one's gift.
+        # Moved to another campaign, nobody has reviewed the name for that
+        # campaign's page; and a change to its anonymity may have had a reason
+        # that still stands.
         # Compared as text: the id arrives from the request as a UUID and is
         # read back from the row as a string.
-        if str(donation.donor_id or "") != str(old_donor_id or ""):
+        if (
+            str(donation.donor_id or "") != str(old_donor_id or "")
+            or str(donation.campaign_id or "") != str(old_campaign_id or "")
+            or donation.is_anonymous != was_anonymous
+        ):
             donation.public_name = None
             donation.public_name_decision = None
         await self.db.flush()
@@ -699,6 +789,7 @@ class FundraisingService:
         for did in {d for d in (old_donor_id, donation.donor_id) if d is not None}:
             await self._update_donor_stats(did, organization_id)
 
+        await audit_money_edit(self.db, donation, "updated", by, before)
         await reload_updated_at(self.db, donation)
         return donation
 
@@ -905,7 +996,11 @@ class FundraisingService:
             raise ValueError("Donor not found")
 
     async def create_pledge(
-        self, organization_id: str, data: Dict[str, Any], user_id: str
+        self,
+        organization_id: str,
+        data: Dict[str, Any],
+        user_id: str,
+        by: Optional[User] = None,
     ) -> Pledge:
         await self._validate_pledge_fks(data, organization_id)
         pledge = Pledge(
@@ -920,10 +1015,45 @@ class FundraisingService:
         # donation_count, is_anonymous and active), and every unloaded one
         # raises MissingGreenlet when the response model reads it.
         await self.db.refresh(pledge)
+        await audit_money_edit(self.db, pledge, "created", by)
         return pledge
 
+    async def _refuse_donor_change_under_gifts(
+        self, pledge: Pledge, data: Dict[str, Any]
+    ) -> None:
+        """A pledge cannot move to a donor its linked gifts did not come from.
+
+        A gift and the pledge it pays must share a donor (`_check_pledge_link`),
+        so moving the pledge out from under its gifts left each of them refused
+        on any later edit, a corrected note included.
+        """
+        new_donor = str(data["donor_id"]) if data.get("donor_id") else None
+        if new_donor is None or new_donor == str(pledge.donor_id or ""):
+            return
+        # A locking read, behind the pledge's lock: a gift linked while this
+        # edit waited is not in the transaction's earlier snapshot.
+        other_donor_gift = await self.db.scalar(
+            select(Donation.id)
+            .where(
+                Donation.pledge_id == pledge.id,
+                Donation.organization_id == pledge.organization_id,
+                or_(Donation.donor_id.is_(None), Donation.donor_id != new_donor),
+            )
+            .limit(1)
+            .with_for_update()
+        )
+        if other_donor_gift is not None:
+            raise ValueError(
+                "Gifts from another donor are recorded against this pledge. "
+                "Unlink them before changing the pledge's donor."
+            )
+
     async def update_pledge(
-        self, pledge_id: str, organization_id: str, data: Dict[str, Any]
+        self,
+        pledge_id: str,
+        organization_id: str,
+        data: Dict[str, Any],
+        by: Optional[User] = None,
     ) -> Optional[Pledge]:
         # Locked like the donation writes that move fulfilled_amount by a
         # delta (pitfall #27): an edit saved alongside a gift must not write
@@ -941,7 +1071,9 @@ class FundraisingService:
         if not pledge:
             return None
         await self._validate_pledge_fks(data, organization_id, pledge.campaign_id)
+        await self._refuse_donor_change_under_gifts(pledge, data)
         amounts_before = (pledge.pledged_amount, pledge.fulfilled_amount)
+        before = snapshot(pledge, data)
         apply_updates(pledge, data, skip={"organization_id", "id"})
         # A new amount re-settles the status the arithmetic owns: a paid-up
         # pledge raised to more is open again (or the next gift is refused as
@@ -959,6 +1091,7 @@ class FundraisingService:
                 Decimal(pledge.pledged_amount or 0),
             )
         await self.db.flush()
+        await audit_money_edit(self.db, pledge, "updated", by, before)
         await reload_updated_at(self.db, pledge)
         return pledge
 

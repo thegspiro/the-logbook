@@ -226,17 +226,13 @@ export const getTrainingRoutes = () => {
         }
       />
 
-      {/* Compliance Requirements Configuration. compliance.manage is enough:
-          compliance officers and elected officers (President, VP, Secretary)
-          own the member-requirement rules but rarely hold settings.manage. */}
+      {/* Compliance Requirements Configuration. compliance.manage owns it, page
+          and endpoints alike: compliance officers and elected officers
+          (President, VP, Secretary) set the member-requirement rules. */}
       <Route
         path="/training/compliance-config"
         element={
-          <ProtectedRoute
-            requiredModule="training"
-            moduleLabel="Training"
-            requiredAnyPermission={['settings.manage', 'compliance.manage']}
-          >
+          <ProtectedRoute requiredModule="training" moduleLabel="Training" requiredPermission="compliance.manage">
             <ComplianceRequirementsConfigPage />
           </ProtectedRoute>
         }

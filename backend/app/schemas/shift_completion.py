@@ -56,7 +56,9 @@ class ShiftCompletionReportCreate(BaseModel):
     shift_id: Optional[str] = None
     shift_date: date
     trainee_id: str
-    hours_on_shift: float = Field(gt=0, le=48)
+    # Left out for a shift with recorded attendance, the member's attendance
+    # hours are used; a figure sent is the officer's correction and is kept.
+    hours_on_shift: Optional[float] = Field(None, gt=0, le=48)
     calls_responded: int = Field(ge=0, default=0, le=INT32_MAX)
     call_types: Optional[List[str]] = Field(None, max_length=50)
 
@@ -170,12 +172,19 @@ class BatchShiftReportCreate(BaseModel):
     member_call_counts: Optional[Dict[str, Annotated[int, Field(ge=0, le=500)]]] = (
         Field(None, max_length=200)
     )
+    # user_id -> hours, the same map of exceptions for the hours attendance
+    # recorded. ``hours_on_shift`` covers members with none recorded.
+    member_hours: Optional[Dict[str, Annotated[float, Field(gt=0, le=48)]]] = Field(
+        None, max_length=200
+    )
     save_as_draft: bool = False
 
 
 class BatchShiftReportResponse(BaseModel):
     created: int
     skipped: int
+    # Why members were skipped, each reason once, for the message that says so.
+    skip_reasons: List[str] = Field(default_factory=list)
     report_ids: List[str]
 
 

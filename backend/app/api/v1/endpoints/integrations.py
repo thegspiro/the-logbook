@@ -11,7 +11,7 @@ from typing import Any, Literal, NotRequired, Optional, TypedDict
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request, status
 from pydantic import ValidationError
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import (
@@ -31,6 +31,7 @@ from app.mcp.keys import McpKeyService
 from app.mcp.oauth import McpOAuthService
 from app.models.directory_account import MICROSOFT_365_INTEGRATION
 from app.models.integration import (
+    CALENDAR_SYNC_SYNCED,
     CalendarSyncMapping,
     Integration,
     IntegrationSyncLog,
@@ -41,11 +42,16 @@ from app.schemas.integration import (
     CALENDAR_PUBLISH_EVENT_TYPES,
     INTEGRATION_CONFIG_SCHEMAS,
     SECRET_CONFIG_KEYS,
+    WEBHOOK_EVENT_TYPES,
     ActiveWeatherAlertResponse,
     IntegrationConnectRequest,
     IntegrationUpdateRequest,
 )
-from app.services.calendar_sync_service import has_credentials
+from app.services.calendar_sync_service import (
+    CALENDAR_INTEGRATION_TYPES,
+    has_credentials,
+    retry_failed_now,
+)
 from app.services.directory_account_service import PROVIDERS as DIRECTORY_PROVIDERS
 from app.services.integration_health import (
     finish_integration_run,
@@ -73,6 +79,7 @@ from app.services.integration_services.microsoft_365_service import (
     client_secret_days_left,
     client_secret_warning_level,
 )
+from app.utils.org_locks import FIRST_USE_DEFAULTS, lock_organization_scope
 from app.utils.org_timezone import resolve_org_today
 from app.utils.url_validator import validate_integration_url
 
@@ -580,6 +587,15 @@ async def _clear_calendar_connection(
     return grant, int(getattr(result, "rowcount", 0) or 0)
 
 
+# Settings nothing read, dropped from the schemas on 2026-12-22 (INT2-17). A row
+# saved before then still carries them.
+_RETIRED_CONFIG_KEYS: dict[str, tuple[str, ...]] = {
+    "slack": ("channel", "event_types"),
+    "discord": ("event_types",),
+    "microsoft-teams": ("channel_name",),
+}
+
+
 def _stored_config_for_validation(integration: Integration) -> dict[str, Any]:
     managed = _SERVER_MANAGED_CONFIG_KEYS.get(integration.integration_type, ())
     stored = {k: v for k, v in (integration.config or {}).items() if k not in managed}
@@ -601,6 +617,27 @@ def _stored_config_for_validation(integration: Integration) -> dict[str, Any]:
             # change what the pass publishes, so it is left out of the merge:
             # the stored value stays until an administrator replaces it.
             stored.pop("event_types_to_sync", None)
+    schema_cls = INTEGRATION_CONFIG_SCHEMAS.get(integration.integration_type)
+    for name, field in schema_cls.model_fields.items() if schema_cls else ():
+        # A required secret is stored, but not in this config. Blank is how a
+        # request says "keep it", so a change to another setting need not
+        # send the webhook address again.
+        if field.is_required() and name not in stored and integration.get_secret(name):
+            stored[name] = ""
+    for key in _RETIRED_CONFIG_KEYS.get(integration.integration_type, ()):
+        stored.pop(key, None)
+    if integration.integration_type == "generic-webhook":
+        # An event no longer sent (training, INT2-15) would otherwise refuse
+        # every later settings change.
+        types = stored.get("event_types")
+        if isinstance(types, list) and types:
+            still_sent = [t for t in types if t in WEBHOOK_EVENT_TYPES.values()]
+            if still_sent:
+                stored["event_types"] = still_sent
+            else:
+                # Left out of the merge, so the stored list stays: an empty
+                # one means every event, which nobody chose for this webhook.
+                stored.pop("event_types")
     return stored
 
 
@@ -622,7 +659,7 @@ def _sanitize_config(config: dict[str, Any] | None) -> dict[str, Any]:
         # (INT2-9).
         if isinstance(v, bool) or k in _NOT_SECRET_CONFIG_KEYS:
             sanitized[k] = v
-        elif _SECRET_KEY_PATTERN.search(k) and v:
+        elif (k in SECRET_CONFIG_KEYS or _SECRET_KEY_PATTERN.search(k)) and v:
             sanitized[k] = "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022"
         else:
             sanitized[k] = v
@@ -652,6 +689,7 @@ def _integration_to_dict(
     *,
     sanitize_secrets: bool = True,
     today: Optional[date] = None,
+    removals_pending: int = 0,
 ) -> dict[str, Any]:
     """Convert an Integration model to a response dict."""
     config = integration.config or {}
@@ -685,6 +723,10 @@ def _integration_to_dict(
         "credential_expiring": client_secret_warning_level(credential_days_left)
         is not None,
         "health": health_state(integration),
+        # Published copies whose event is gone and that could not be removed
+        # yet. Shown on the card and kept out of its health (INT2-41): only a
+        # reconnect clears one whose retries are spent.
+        "removals_pending": removals_pending,
         "supports_sync": integration.integration_type in SYNC_CAPABLE_TYPES,
         "created_at": (
             integration.created_at.isoformat() if integration.created_at else None
@@ -693,6 +735,40 @@ def _integration_to_dict(
             integration.updated_at.isoformat() if integration.updated_at else None
         ),
     }
+
+
+async def _removals_pending(
+    db: AsyncSession, organization_id: str, integration_id: str | None = None
+) -> dict[str, int]:
+    """Copies still in each external calendar that are due to be removed."""
+    query = (
+        select(CalendarSyncMapping.integration_id, func.count(CalendarSyncMapping.id))
+        .where(
+            CalendarSyncMapping.organization_id == str(organization_id),
+            CalendarSyncMapping.content_hash.is_(None),
+            CalendarSyncMapping.external_event_id.is_not(None),
+            CalendarSyncMapping.status != CALENDAR_SYNC_SYNCED,
+        )
+        .group_by(CalendarSyncMapping.integration_id)
+    )
+    if integration_id is not None:
+        query = query.where(CalendarSyncMapping.integration_id == integration_id)
+    rows = (await db.execute(query)).all()
+    return {str(row[0]): int(row[1]) for row in rows}
+
+
+async def _integration_response(
+    db: AsyncSession, integration: Integration
+) -> dict[str, Any]:
+    """One integration as the list endpoint shows it."""
+    removals = await _removals_pending(
+        db, integration.organization_id, str(integration.id)
+    )
+    return _integration_to_dict(
+        integration,
+        today=await resolve_org_today(db, integration.organization_id),
+        removals_pending=removals.get(str(integration.id), 0),
+    )
 
 
 def _validate_config(integration_type: str, config: dict[str, Any]) -> dict[str, Any]:
@@ -921,30 +997,37 @@ _DESTINATION_KEYS = {
 }
 
 
+def _merged_public_config(
+    integration: Integration, public: dict[str, Any], secrets: dict[str, str]
+) -> dict[str, Any]:
+    """The stored public config with this save applied.
+
+    A secret saved now is stored encrypted, so a readable copy of the one it
+    replaces, left from before that setting was encrypted, goes with it.
+    """
+    kept = {k: v for k, v in (integration.config or {}).items() if k not in secrets}
+    return {**kept, **public}
+
+
 def _require_destination(integration: Integration, config: dict[str, Any]) -> None:
     """Refuse to leave a chat or webhook integration connected with nowhere to post.
 
-    The config schemas type the URL as a plain ``str``, so ``""`` satisfies
+    Every one of these addresses is stored encrypted. The config schemas type the URL as a plain ``str``, so ``""`` satisfies
     them. A blank secret means "keep the stored one", but on a first connect
     there is none, which produced a green "connected" badge on an integration
     whose every send fails with "No webhook URL configured". A reconnect after
     a disconnect still works with a blank secret, because disconnecting keeps
-    it. The generic webhook's ``url`` is public config, so a blank there is the
-    value, not a request to keep: it overwrites the stored one in the merge.
+    it.
     """
     key = _DESTINATION_KEYS.get(integration.integration_type)
     if key is None:
         return
     supplied = config.get(key)
-    if key in SECRET_CONFIG_KEYS:
-        effective = (supplied.strip() if isinstance(supplied, str) else "") or (
-            integration.get_secret(key) or ""
-        )
-    elif key in config:
-        effective = supplied.strip() if isinstance(supplied, str) else ""
-    else:
-        effective = (integration.config or {}).get(key) or ""
-    if not effective:
+    supplied = supplied.strip() if isinstance(supplied, str) else ""
+    # Delivery falls back to an address still in the public config, where
+    # encrypting it was impossible because the stored secrets are unreadable.
+    stored = integration.get_secret(key) or (integration.config or {}).get(key)
+    if not supplied and not stored:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=f"Enter the webhook URL for {integration.name}",
@@ -1100,10 +1183,17 @@ async def ensure_catalog(db: AsyncSession, organization_id: str) -> None:
     coming soon, a demotion, a reworded description — reaches departments
     seeded before it, not only new ones. Only catalog-owned columns move.
     """
-    result = await db.execute(
-        select(Integration).where(Integration.organization_id == organization_id)
-    )
-    rows = {row.integration_type: row for row in result.scalars().all()}
+    query = select(Integration).where(Integration.organization_id == organization_id)
+    rows = {
+        row.integration_type: row for row in (await db.execute(query)).scalars().all()
+    }
+    if any(item["integration_type"] not in rows for item in INTEGRATION_CATALOG):
+        # Two first visits both find the same types missing, and the second
+        # insert fails on the unique key. Look again once this request alone
+        # may add them.
+        await lock_organization_scope(db, organization_id, FIRST_USE_DEFAULTS)
+        locked = await db.execute(query.with_for_update())
+        rows = {row.integration_type: row for row in locked.scalars().all()}
 
     for item in INTEGRATION_CATALOG:
         row = rows.get(item["integration_type"])
@@ -1151,7 +1241,13 @@ async def list_integrations(
     )
     integrations = result.scalars().all()
     today = await resolve_org_today(db, current_user.organization_id)
-    return [_integration_to_dict(i, today=today) for i in integrations]
+    removals = await _removals_pending(db, current_user.organization_id)
+    return [
+        _integration_to_dict(
+            i, today=today, removals_pending=removals.get(str(i.id), 0)
+        )
+        for i in integrations
+    ]
 
 
 @router.get("/connected")
@@ -1242,10 +1338,7 @@ async def get_integration(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Integration not found"
         )
-    return _integration_to_dict(
-        integration,
-        today=await resolve_org_today(db, integration.organization_id),
-    )
+    return await _integration_response(db, integration)
 
 
 @router.post("/{integration_id}/connect")
@@ -1258,17 +1351,11 @@ async def connect_integration(
     _stepup: User = Depends(require_stepup),
 ):
     """Connect/enable an integration"""
-    result = await db.execute(
-        select(Integration).where(
-            Integration.id == integration_id,
-            Integration.organization_id == str(current_user.organization_id),
-        )
+    # Locked until the save: all secrets share one encrypted column, so saving
+    # a stale copy would put back a token a sync has just rotated.
+    integration = await _get_org_integration(
+        db, integration_id, str(current_user.organization_id), lock=True
     )
-    integration = result.scalar_one_or_none()
-    if not integration:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Integration not found"
-        )
     _require_available(integration)
     _require_directory_admin(integration, current_user)
     _reject_oauth_managed_keys(integration, body.config)
@@ -1314,7 +1401,7 @@ async def connect_integration(
 
     integration.status = "connected"
     integration.enabled = True
-    integration.config = {**(integration.config or {}), **public_config}
+    integration.config = _merged_public_config(integration, public_config, secrets)
     _apply_type_specific_flags(integration)
     if integration.integration_type == ICAL_INTEGRATION_TYPE and (
         not was_connected or not _has_ical_feed_token(integration)
@@ -1361,10 +1448,7 @@ async def connect_integration(
         user_agent=request.headers.get("user-agent"),
     )
 
-    return _integration_to_dict(
-        integration,
-        today=await resolve_org_today(db, integration.organization_id),
-    )
+    return await _integration_response(db, integration)
 
 
 @router.post("/{integration_id}/disconnect")
@@ -1513,17 +1597,11 @@ async def update_integration(
     _stepup: User = Depends(require_stepup),
 ):
     """Update integration configuration"""
-    result = await db.execute(
-        select(Integration).where(
-            Integration.id == integration_id,
-            Integration.organization_id == str(current_user.organization_id),
-        )
+    # Locked until the save: all secrets share one encrypted column, so saving
+    # a stale copy would put back a token a sync has just rotated.
+    integration = await _get_org_integration(
+        db, integration_id, str(current_user.organization_id), lock=True
     )
-    integration = result.scalar_one_or_none()
-    if not integration:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Integration not found"
-        )
 
     config = body.config
     clear_salesforce_refresh_token = (
@@ -1548,7 +1626,7 @@ async def update_integration(
     # Split secrets from public config
     public_config, secrets = _extract_secrets(config)
 
-    integration.config = {**(integration.config or {}), **public_config}
+    integration.config = _merged_public_config(integration, public_config, secrets)
     _apply_type_specific_flags(integration)
     for key, value in secrets.items():
         integration.set_secret(key, value)
@@ -1588,10 +1666,7 @@ async def update_integration(
     await db.commit()
     await db.refresh(integration)
 
-    return _integration_to_dict(
-        integration,
-        today=await resolve_org_today(db, integration.organization_id),
-    )
+    return await _integration_response(db, integration)
 
 
 async def _test_mcp_connection(
@@ -1809,7 +1884,7 @@ async def _get_org_integration(
         Integration.organization_id == str(organization_id),
     )
     if lock:
-        query = query.with_for_update()
+        query = query.with_for_update().execution_options(populate_existing=True)
     integration: Integration | None = (await db.execute(query)).scalar_one_or_none()
     if not integration:
         raise HTTPException(
@@ -1871,7 +1946,10 @@ async def _run_retry(db: AsyncSession, integration: Integration) -> tuple[str, A
             raise Exception(outcome["message"])
         return outcome["message"], None
 
-    return await _run_connection_test(db, integration), None
+    message = await _run_connection_test(db, integration)
+    if integration.integration_type in CALENDAR_INTEGRATION_TYPES:
+        await retry_failed_now(db, integration)
+    return message, None
 
 
 @router.post("/{integration_id}/retry-sync")
@@ -1987,8 +2065,5 @@ async def retry_integration_sync(
     return {
         "success": error is None,
         "message": message if error is None else sanitize_integration_error(error),
-        "integration": _integration_to_dict(
-            integration,
-            today=await resolve_org_today(db, integration.organization_id),
-        ),
+        "integration": await _integration_response(db, integration),
     }

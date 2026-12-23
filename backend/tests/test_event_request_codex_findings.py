@@ -364,7 +364,20 @@ def _stub_a_submission_with_an_integration(service):
         id="sub-1", organization_id="org-1", integration_processed=False
     )
     form = SimpleNamespace(
-        id="form-1", integration_type="event_request", integrations=[]
+        id="form-1",
+        integration_type="event_request",
+        integrations=[],
+        notify_on_submission=False,
+        notification_emails=None,
+    )
+    # Read first for file questions, which this form has none of.
+    service.get_form_by_slug = AsyncMock(
+        return_value=SimpleNamespace(
+            fields=[],
+            organization_id="org-1",
+            require_authentication=False,
+            allow_multiple_submissions=True,
+        )
     )
     service._create_public_submission = AsyncMock(return_value=(submission, form, None))
     service._lock_submission = AsyncMock(return_value=submission)
@@ -2061,10 +2074,9 @@ class TestQualificationFollowsRuntimePrecedence:
         assert not self._can([], [("Name", "text"), ("Name", "email")])
 
 
-class TestASanitizedOutreachChoiceIsDecoded:
-    """`_sanitize_submission_data` HTML-escapes every submitted value, so a
-    configured type containing `&` arrives escaped while both vocabularies stay
-    raw — the selection matches neither and is rewritten to `other`."""
+class TestAnOutreachChoiceWithAnAmpersand:
+    """A configured type may contain `&`. Answers were once stored HTML-escaped,
+    which matched neither vocabulary and was rewritten to `other`."""
 
     ORG_TYPES = [
         {"value": "fire_&_life_safety", "label": "Fire & Life Safety"},
@@ -2072,8 +2084,6 @@ class TestASanitizedOutreachChoiceIsDecoded:
     ]
 
     def _settle(self, submitted):
-        import html as html_lib
-
         from app.services.event_request_service import normalize_request_preferences
 
         org = SimpleNamespace(
@@ -2083,7 +2093,7 @@ class TestASanitizedOutreachChoiceIsDecoded:
         return normalize_request_preferences(
             org,
             {
-                "outreach_type": html_lib.unescape(submitted),
+                "outreach_type": submitted,
                 "date_flexibility": "flexible",
                 "venue_preference": "either",
                 "preferred_time_of_day": "morning",
@@ -2091,30 +2101,24 @@ class TestASanitizedOutreachChoiceIsDecoded:
             },
         )["outreach_type"]
 
-    def test_the_escaped_form_of_a_configured_type_survives(self):
-        import html as html_lib
+    async def test_the_answer_reaches_the_request_as_chosen(self):
+        from app.models.forms import FieldType, FormField
+        from app.services.forms_service import FormsService
 
-        escaped = html_lib.escape("fire_&_life_safety")
-        assert escaped == "fire_&amp;_life_safety"
-        assert self._settle(escaped) == "fire_&_life_safety"
-
-    def test_an_unescaped_value_is_unaffected(self):
-        assert self._settle("fire_&_life_safety") == "fire_&_life_safety"
+        field = FormField(
+            id="kind",
+            label="Type",
+            field_type=FieldType.SELECT,
+            options=self.ORG_TYPES,
+        )
+        data, error = await FormsService.sanitize_submission(
+            {"kind": "fire_&_life_safety"}, [field]
+        )
+        assert error is None
+        assert self._settle(data["kind"]) == "fire_&_life_safety"
 
     def test_an_unknown_type_still_settles_to_other(self):
         assert self._settle("smoke_trailer") == "other"
-
-    def test_the_integration_decodes_before_normalizing(self):
-        """Pinned at the call site: the decode has to happen where the two
-        vocabularies are compared, not in the normalizer."""
-        source = (
-            Path(__file__).resolve().parents[1]
-            / "app"
-            / "services"
-            / "forms_service.py"
-        ).read_text()
-        assert "outreach_type_value = mapped_data.get" in source
-        assert "html_lib.unescape(outreach_type_value)" in source
 
 
 # ============================================

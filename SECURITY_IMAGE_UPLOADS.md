@@ -2,7 +2,7 @@
 
 ## Overview
 
-This document describes the comprehensive security measures implemented for image uploads (organization logos) in The Logbook application.
+This document describes the checks on **organization logo** uploads: at setup and in Organization Settings. Member photos, documents and other uploads go through their own checks; see [File Storage Hardening](docs/FILE_STORAGE_HARDENING.md).
 
 ---
 
@@ -47,7 +47,7 @@ This document describes the comprehensive security measures implemented for imag
 
 - ✅ MIME type validation
 - ✅ File extension whitelist (`.png`, `.jpg`, `.jpeg`)
-- ✅ File size limit (5MB)
+- ✅ File size limit (5MB, with a warning above 2MB)
 - ✅ SVG blocking
 
 **Limitations**:
@@ -59,7 +59,16 @@ This document describes the comprehensive security measures implemented for imag
 
 ### Layer 2: Server-Side Validation (Critical Defense)
 
-**Location**: `/backend/app/utils/image_validator.py`
+**Locations**: `/backend/app/services/upload_scanning.py` (the entry point,
+`scan_and_validate_logo`) and `/backend/app/utils/image_validator.py`
+
+#### Malware Scan
+
+Every logo is scanned with ClamAV before it is opened. A detection is refused
+and written to the audit log as `upload_malware_detected`. With scanning on, an
+upload is refused while the scanner cannot be reached.
+
+---
 
 #### Magic Byte Validation
 
@@ -124,7 +133,7 @@ except Image.DecompressionBombError:
 
 ```python
 # Strip ALL metadata
-output_image = image.convert('RGB')  # Removes transparency exploits
+output_image = image  # a PNG with transparency stays RGBA; others become RGB
 output_image.save(output_buffer, format=format_name, optimize=True)
 ```
 
@@ -171,6 +180,7 @@ BLOCKED_FORMATS = {
     'GIF',   # Can be animated, potential for exploits
     'TIFF',  # Complex format, multiple CVEs
     'BMP',   # Uncompressed, unnecessarily large
+    'ICO',   # Not needed for logos
     'WEBP',  # Reduce attack surface
 }
 ```
@@ -207,7 +217,7 @@ ALTER TABLE organizations MODIFY logo LONGTEXT;
 **Database-level protection**:
 
 - Content is base64 string (not raw binary)
-- Prevents SQL injection (data is encoded)
+- Written through SQLAlchemy as a bound parameter
 - No file system access (stays in database)
 
 ---
@@ -244,6 +254,7 @@ ALTER TABLE organizations MODIFY logo LONGTEXT;
                   │
 ┌─────────────────▼───────────────────────────────────┐
 │ 5. Server-Side Validation (ImageValidator)          │
+│    ✓ Malware scan (ClamAV)                          │
 │    ✓ Base64 decode                                  │
 │    ✓ Magic byte verification (python-magic)         │
 │    ✓ File size check (5MB limit)                    │
@@ -256,7 +267,7 @@ ALTER TABLE organizations MODIFY logo LONGTEXT;
 │ 6. Image Sanitization                               │
 │    ✓ Open with Pillow                               │
 │    ✓ Strip ALL metadata (EXIF, GPS, etc.)           │
-│    ✓ Convert to RGB mode                            │
+│    ✓ RGB, or RGBA for a transparent PNG             │
 │    ✓ Re-encode with optimal settings                │
 │    ✓ No original data preserved                     │
 └─────────────────┬───────────────────────────────────┘
@@ -356,8 +367,7 @@ mv malware.exe logo.png
 **Mitigations**:
 
 1. ✅ All EXIF data stripped during re-encoding
-2. ✅ Image converted to RGB (removes metadata)
-3. ✅ Re-saved with optimize=True (no metadata)
+2. ✅ Re-saved from pixel data only (no metadata written)
 
 **Result**: ✅ Clean image saved, no privacy leak
 
@@ -372,7 +382,7 @@ mv malware.exe logo.png
 
 **Mitigations**:
 
-1. ✅ Pillow library kept up-to-date (11.1.0)
+1. ✅ Pillow pinned in `backend/requirements.txt` and checked by the Security Scan job
 2. ✅ Image.verify() validates structure
 3. ✅ Image.load() triggers parsing safely
 4. ✅ Re-encoding produces clean image
@@ -388,15 +398,14 @@ mv malware.exe logo.png
 **File**: `/backend/app/api/v1/onboarding.py`
 
 ```python
-from app.utils.image_validator import validate_logo_image
+from app.services.upload_scanning import scan_and_validate_logo
 
-# In save_department_info():
-validated_logo = validate_logo_image(data.logo)
-session.data['department']['logo'] = validated_logo
-
-# In save_session_organization():
-logo=validate_logo_image(data.logo)
+# Scan, then validate and re-encode
+validated_logo = await scan_and_validate_logo(db, data.logo, user=None)
 ```
+
+Organization Settings (`/backend/app/api/v1/endpoints/organizations.py`) uses
+the same function, passing the signed-in user.
 
 **Effect**: All logo uploads automatically validated and sanitized
 
@@ -406,13 +415,13 @@ logo=validate_logo_image(data.logo)
 
 ```python
 try:
-    clean_logo = validate_logo_image(base64_data)
+    clean_logo = await scan_and_validate_logo(db, base64_data, user=user)
 except HTTPException as e:
     # Returns 400 Bad Request with descriptive error
     # Examples:
-    # - "Invalid image: Image too large: 7.5MB (max 5MB)"
-    # - "Invalid image: Unsupported image type: image/svg+xml"
-    # - "Invalid image: Potential decompression bomb detected"
+    # - "Invalid image: Image too large: 7.50MB (max 5.0MB)"
+    # - "Invalid image: Unsupported image type: image/svg+xml. Only PNG and JPEG are allowed."
+    # - "Invalid image: Potential decompression bomb detected. Image rejected."
 ```
 
 **User-friendly errors**: Clear messages about what went wrong
@@ -449,31 +458,15 @@ except HTTPException as e:
 
 ### Python Libraries
 
-```requirements.txt
-Pillow==11.1.0          # Image processing
-python-magic==0.4.27    # File type detection
-```
+- **Pillow** — image processing
+- **python-magic** — file type detection
 
-**Why these versions**:
-
-- Pillow 11.1.0: Latest stable, security patches
-- python-magic 0.4.27: Latest stable
-
-**Security updates**: Monitor CVEs and update regularly
+The versions are pinned in `backend/requirements.txt`. CI's Backend Security
+Scan reports a pinned version with a known vulnerability.
 
 ---
 
 ## Performance Considerations
-
-### Processing Overhead
-
-- **Average 250KB logo**:
-  - Validation: ~50ms
-  - Metadata stripping: ~100ms
-  - Re-encoding: ~150ms
-  - **Total**: ~300ms per upload
-
-- **Impact**: Negligible for onboarding (one-time operation)
 
 ### Database Storage
 
@@ -487,21 +480,7 @@ python-magic==0.4.27    # File type detection
 
 ### Potential Additions
 
-1. **Rate Limiting**
-   - Limit logo uploads to 5 per hour per IP
-   - Prevents brute-force attacks
-
-2. **Virus Scanning**
-   - Integrate ClamAV for malware scanning
-   - Additional layer of protection
-
-3. **Image Optimization**
-   - Automatically resize large logos
-   - Compress to optimal size
-
-4. **Audit Logging**
-   - Log all upload attempts
-   - Track rejected uploads for security monitoring
+- **Resizing**: a large logo is re-encoded but not made smaller.
 
 ---
 
@@ -519,8 +498,7 @@ python-magic==0.4.27    # File type detection
 
 ✅ **OWASP Top 10 Coverage**:
 
-- A01:2021 - Broken Access Control: ✅ Validation prevents unauthorized file types
-- A03:2021 - Injection: ✅ No SQL injection (base64 encoded)
+- A03:2021 - Injection: ✅ SVG refused, and the value is stored through a bound parameter
 - A04:2021 - Insecure Design: ✅ Defense in depth architecture
 - A05:2021 - Security Misconfiguration: ✅ Secure defaults
 
@@ -552,6 +530,4 @@ The implemented image upload security provides **defense in depth** with multipl
 
 ---
 
-**Document Version**: 1.0
-**Last Updated**: 2026-02-07
-**Author**: Claude (Sonnet 4.5)
+**Last Updated**: 2026-12-23

@@ -147,13 +147,14 @@ export function sealBlockers(stop: LapStop, today: Date = new Date()): CheckItem
  *
  * Counts and pass/fails are cleared by the seal. A `level` is not — a cylinder
  * loses pressure whether or not anybody opened the bag — and neither is
- * anything with an expiry, whatever its type.
+ * anything with an expiry, whatever its type. Nor is a required count with no
+ * earlier number: there is nothing for the tag to say is unchanged.
  */
 export function sealCannotClear(items: CheckItemSpec[]): CheckItemSpec[] {
   return items.filter((i) => {
     const t = normalizeCheckType(i.checkType);
     if (t === CheckType.LEVEL || t === CheckType.EXPIRY) return true;
-    return Boolean(i.expirationDate);
+    return Boolean(i.expirationDate) || i.notClearedBySeal === true;
   });
 }
 
@@ -409,10 +410,24 @@ export function stillAsked(stop: LapStop, today: Date = new Date()): CheckItemSp
 }
 
 /** `isStopComplete` for the sweep, over the set the sweep actually asks. */
-export function stopSwept(stop: LapStop, answers: AnswerMap): boolean {
-  return stillAsked(stop).every((i) => {
+export function stopSwept(stop: LapStop, answers: AnswerMap, today: Date = new Date()): boolean {
+  return stillAsked(stop, today).every((i) => {
     const status = answers[i.id]?.status;
     return status !== undefined && status !== 'not_checked';
+  });
+}
+
+/**
+ * Whether one pocket of a stop has nothing left to answer.
+ *
+ * Asked of the whole stop, not the pocket alone: a pocket inside a bag whose
+ * own seal is intact is cleared by that seal, which the pocket knows nothing of.
+ */
+export function pocketSwept(stop: LapStop, pocket: LapStop, answers: AnswerMap, today: Date = new Date()): boolean {
+  const asked = new Set(stillAsked(stop, today).map((i) => i.id));
+  return answerableItems(pocket).every((i) => {
+    const status = answers[i.id]?.status;
+    return !asked.has(i.id) || (status !== undefined && status !== 'not_checked');
   });
 }
 
@@ -427,15 +442,17 @@ export type StopMapState = 'complete' | 'fault' | 'restock' | 'untouched';
  * with nothing wrong reads as untouched — the strip answers "what is left",
  * and a stop with items still to answer is left.
  */
-export function stopMapState(stop: LapStop, answers: AnswerMap): StopMapState {
+export function stopMapState(stop: LapStop, answers: AnswerMap, today: Date = new Date()): StopMapState {
   if (stopFailures(stop, answers).length > 0) return 'fault';
   if (stopRestocks(stop, answers).length > 0) return 'restock';
-  return stopSwept(stop, answers) ? 'complete' : 'untouched';
+  return stopSwept(stop, answers, today) ? 'complete' : 'untouched';
 }
 
 /** Answered questions on a stop, for the map's per-stop progress. */
 export function stopAnswered(stop: LapStop, answers: AnswerMap): number {
-  return answerableItems(stop).filter((i) => {
+  // Over the set the sweep asks, so "answered" never counts what a seal
+  // cleared against a total that leaves it out.
+  return stillAsked(stop).filter((i) => {
     const a = answers[i.id];
     if (a === undefined) return false;
     return a.status !== undefined && a.status !== 'not_checked';
@@ -453,6 +470,8 @@ export interface SweepSummary {
   faults: SweepException[];
   unanswered: SweepException[];
   restocks: SweepException[];
+  /** Marked as not on this truck: answered, but nobody found them good. */
+  notAboard: SweepException[];
   /** Everything answered with nothing to report — one line, not a list. */
   goodCount: number;
   answeredCount: number;
@@ -468,10 +487,11 @@ export interface SweepSummary {
  * along with each exception because the only useful action on an unanswered
  * item is going back to where it is.
  */
-export function sweepSummary(stops: LapStop[], answers: AnswerMap): SweepSummary {
+export function sweepSummary(stops: LapStop[], answers: AnswerMap, today: Date = new Date()): SweepSummary {
   const faults: SweepException[] = [];
   const unanswered: SweepException[] = [];
   const restocks: SweepException[] = [];
+  const notAboard: SweepException[] = [];
   let answeredCount = 0;
   let totalCount = 0;
 
@@ -485,7 +505,7 @@ export function sweepSummary(stops: LapStop[], answers: AnswerMap): SweepSummary
     const short = new Set(stopRestocks(stop, answers).map((i) => i.id));
     // A sealed container's cleared contents are answered by the tag, so they
     // are neither unanswered nor in the total the crew is accountable for.
-    const asked = stillAsked(stop);
+    const asked = stillAsked(stop, today);
 
     totalCount += asked.length;
     asked.forEach((item) => {
@@ -494,6 +514,7 @@ export function sweepSummary(stops: LapStop[], answers: AnswerMap): SweepSummary
       if (isAnswered) answeredCount += 1;
       if (failed.has(item.id)) faults.push(at(item));
       else if (short.has(item.id)) restocks.push(at(item));
+      else if (status === 'not_applicable') notAboard.push(at(item));
       else if (!isAnswered) unanswered.push(at(item));
     });
   });
@@ -502,7 +523,8 @@ export function sweepSummary(stops: LapStop[], answers: AnswerMap): SweepSummary
     faults,
     unanswered,
     restocks,
-    goodCount: answeredCount - faults.length - restocks.length,
+    notAboard,
+    goodCount: answeredCount - faults.length - restocks.length - notAboard.length,
     answeredCount,
     totalCount,
   };

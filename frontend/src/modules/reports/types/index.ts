@@ -702,8 +702,9 @@ export interface PipelineYearTrend {
   converted: number;
   rejected: number;
   withdrawn: number;
-  conversion_rate: number;
-  avg_days_to_convert: number;
+  /** Null when nobody in the year was converted or rejected. */
+  conversion_rate: number | null;
+  avg_days_to_convert: number | null;
   applicant_growth_percent?: number;
 }
 
@@ -717,6 +718,8 @@ export interface PipelineReferralSourceEntry {
 export interface PipelineOverviewReport {
   report_type: 'pipeline_overview';
   generated_at: string;
+  period_start?: string | null;
+  period_end?: string | null;
   pipeline_name: string;
   pipeline_id?: string;
   total_applicants: number;
@@ -725,8 +728,8 @@ export interface PipelineOverviewReport {
   rejected_count: number;
   withdrawn_count: number;
   on_hold_count: number;
-  avg_days_to_convert: number;
-  conversion_rate: number;
+  avg_days_to_convert: number | null;
+  conversion_rate: number | null;
   yearly_trends: PipelineYearTrend[];
   referral_sources: PipelineReferralSourceEntry[];
   groups: PipelineOverviewGroupEntry[];

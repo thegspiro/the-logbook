@@ -4,7 +4,7 @@
  * Modal form for adding and editing certified operators on an apparatus.
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useState, useEffect } from 'react';
 import toast from 'react-hot-toast';
 import { Modal } from '../../../components/Modal';
 import { userService } from '../../../services/api';
@@ -104,6 +104,8 @@ export const OperatorModal: React.FC<OperatorModalProps> = ({
   const [saving, setSaving] = useState(false);
   const [evocLevels, setEvocLevels] = useState<EvocLevel[]>([]);
   const [members, setMembers] = useState<User[]>([]);
+  // An empty picker gives no clue why nobody can be chosen.
+  const [choicesFailed, setChoicesFailed] = useState(false);
   const [errors, setErrors] = useState<Partial<Record<OperatorField, string>>>({});
   // What the form held when it opened (or last saved), so Escape, the X and
   // Cancel can ask before discarding anything typed since (forms review F-6).
@@ -111,25 +113,27 @@ export const OperatorModal: React.FC<OperatorModalProps> = ({
   const isDirty = baseline !== '' && JSON.stringify(f) !== baseline;
   const requestClose = useDiscardGuard({ isDirty, onClose });
 
+  const loadChoices = useCallback(async () => {
+    const [levels, rows] = await Promise.allSettled([evocLevelService.getLevels(), userService.getUsers()]);
+    if (levels.status === 'fulfilled') setEvocLevels(levels.value);
+    // Only current members can be certified to drive. GET /users also returns
+    // separated and imported former members, who would otherwise crowd the
+    // picker; editing an existing operator never shows it.
+    if (rows.status === 'fulfilled') setMembers(rows.value.filter((m) => isActiveAccount(m.status)));
+    setChoicesFailed(levels.status === 'rejected' || rows.status === 'rejected');
+  }, []);
+
   useEffect(() => {
-    if (isOpen) {
-      void evocLevelService
-        .getLevels()
-        .then(setEvocLevels)
-        .catch(() => {
-          /* EVOC levels may not be configured */
-        });
-      void userService
-        .getUsers()
-        // Only current members can be certified to drive. GET /users also
-        // returns separated and imported former members, who would otherwise
-        // crowd the picker; editing an existing operator never shows it.
-        .then((rows) => setMembers(rows.filter((m) => isActiveAccount(m.status))))
-        .catch(() => {
-          /* the picker falls back to disabled rather than to a UUID box */
-        });
-    }
-  }, [isOpen]);
+    if (isOpen) void loadChoices();
+  }, [isOpen, loadChoices]);
+
+  // A level retired since is still the one on file. Left out, the picker read
+  // "No EVOC level" while the save sent the retired one back.
+  const storedLevel = editOperator?.evocLevel;
+  const levelChoices =
+    storedLevel && !evocLevels.some((level) => level.id === storedLevel.id)
+      ? [...evocLevels, { ...storedLevel, name: `${storedLevel.name} (no longer in use)` }]
+      : evocLevels;
 
   useEffect(() => {
     let seeded: FormData = EMPTY;
@@ -289,6 +293,14 @@ export const OperatorModal: React.FC<OperatorModalProps> = ({
       }
     >
       <div className="space-y-4">
+        {choicesFailed && (
+          <div className="alert-danger flex flex-wrap items-center gap-3" role="alert">
+            <p className="flex-1">The members and EVOC levels could not all be loaded.</p>
+            <button type="button" onClick={() => void loadChoices()} className="btn-secondary touch-target-phone">
+              Load them again
+            </button>
+          </div>
+        )}
         {/* Member — only for new operators; an operator's member never changes */}
         {!editOperator && (
           <FormField label="Member" required error={errors.userId} id={IDS.userId}>
@@ -306,7 +318,7 @@ export const OperatorModal: React.FC<OperatorModalProps> = ({
         )}
 
         {/* EVOC Level */}
-        {evocLevels.length > 0 && (
+        {levelChoices.length > 0 && (
           <FormField label="EVOC Certification Level" error={errors.evocLevelId} id={IDS.evocLevelId}>
             {(field) => (
               <select
@@ -316,7 +328,7 @@ export const OperatorModal: React.FC<OperatorModalProps> = ({
                 onChange={(e) => up('evocLevelId', e.target.value)}
               >
                 <option value="">No EVOC level</option>
-                {evocLevels.map((level) => (
+                {levelChoices.map((level) => (
                   <option key={level.id} value={level.id}>
                     Level {level.levelNumber} — {level.name}
                   </option>

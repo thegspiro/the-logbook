@@ -16,7 +16,7 @@ from app.mcp.tools._common import (
     page,
     parse_uuid,
 )
-from app.models.user import User, UserStatus
+from app.models.user import CURRENT_MEMBER_STATUSES, User, UserStatus
 from app.utils.member_names import format_legal_name
 from app.utils.sql_search import LIKE_ESCAPE_CHAR, like_pattern
 
@@ -47,6 +47,16 @@ def _member(user: User) -> dict:
     }
 
 
+def _sees_former_members(principal: McpPrincipal) -> bool:
+    """Whether dropped, retired and archived members are listed.
+
+    The rule `/users` applies (owner decision 2026-12-20): only for a caller
+    holding ``members.manage``. A department key has no member behind it who
+    could hold that, so it reads the current membership.
+    """
+    return principal.is_oauth and principal.member_allows(("members.manage",))
+
+
 async def _get_member(
     db: AsyncSession, principal: McpPrincipal, member_id: str
 ) -> User:
@@ -60,7 +70,14 @@ async def _get_member(
         .options(selectinload(User.roles))
     )
     user: User | None = result.scalar_one_or_none()
-    if user is None:
+    # A former member may still read their own entry, as on their profile. The
+    # refusal is the one for no such member, so it does not confirm that the
+    # person was ever here.
+    if user is None or (
+        user.status not in CURRENT_MEMBER_STATUSES
+        and not _sees_former_members(principal)
+        and not (principal.is_oauth and principal.issued_by_user_id == user.id)
+    ):
         raise ValueError("Member not found")
     return user
 
@@ -84,13 +101,17 @@ def register(server: Any) -> None:
         class and status, hire date and held positions for each member.
         ``search`` matches first, preferred or last name; ``status`` is the account status
         (active, inactive, ...); ``member_class`` is operational,
-        administrative or social. No contact details are included."""
+        administrative or social. Members who have left (dropped, retired,
+        archived) are listed only to somebody who manages the membership. No
+        contact details are included."""
         limit = clamp_limit(limit)
         offset = clamp_offset(offset)
         criteria = [
             User.organization_id == principal.organization_id,
             User.deleted_at.is_(None),
         ]
+        if not _sees_former_members(principal):
+            criteria.append(User.status.in_(CURRENT_MEMBER_STATUSES))
         if search and search.strip():
             pattern = like_pattern(search.strip())
             criteria.append(

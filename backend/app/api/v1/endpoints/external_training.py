@@ -646,6 +646,8 @@ async def sync_categories(
             "created": counts["created"],
             "existing": counts["existing"],
         },
+        user_id=str(current_user.id),
+        username=current_user.username,
     )
 
     return {

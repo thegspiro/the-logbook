@@ -223,7 +223,7 @@ class TestInitializeSystemFoldersIsLocked:
     """
 
     def test_locks_the_organization_row_before_the_existence_check(self):
-        source = inspect.getsource(DocumentService.initialize_system_folders)
+        source = inspect.getsource(DocumentService.add_missing_system_folders)
         before_check, sep, _ = source.partition(
             "existing_result = await self.db.execute("
         )
@@ -232,7 +232,7 @@ class TestInitializeSystemFoldersIsLocked:
             "the search for a lock taken before it"
         )
         assert "with_for_update()" in before_check, (
-            "initialize_system_folders must lock the organization row "
+            "add_missing_system_folders must lock the organization row "
             "before its existence check, or it can race "
             "DocumentsService.ensure_member_folder's own organization-row "
             "lock and still create a duplicate `members` root"
@@ -249,7 +249,7 @@ class TestInitializeSystemFoldersIsLocked:
         though a concurrent transaction already created and committed one
         while this one waited for the lock.
         """
-        source = inspect.getsource(DocumentService.initialize_system_folders)
+        source = inspect.getsource(DocumentService.add_missing_system_folders)
         _, sep, rest = source.partition("existing_result = await self.db.execute(")
         assert sep, (
             "expected to find the system-folder existence check to anchor "

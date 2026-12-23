@@ -18,25 +18,27 @@ import {
   Edit2,
   BookOpen,
   Library,
+  Receipt,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useMedicalScreeningStore } from '../store/medicalScreeningStore';
 import { ScreeningRequirementForm } from '../components/ScreeningRequirementForm';
 import { ScreeningRecordForm } from '../components/ScreeningRecordForm';
+import { ScreeningRecordsPanel } from '../components/ScreeningRecordsPanel';
 import { ComplianceDashboard } from '../components/ComplianceDashboard';
 import { ScreeningInfoPageForm } from '../components/ScreeningInfoPageForm';
 import { AdoptStandardDialog } from '../components/AdoptStandardDialog';
 import { MemberViewSetting } from '../components/MemberViewSetting';
-import { SelfRecordedBadge } from '../components/SelfRecordedBadge';
 import { useCanViewNarrative } from '../hooks/useCanViewNarrative';
+import { dueRuleText } from '../utils/dueRule';
 import { costSummary } from '../utils/screeningCost';
 import { useAuthStore } from '../../../stores/authStore';
+import { useEnabledModules } from '../../../hooks/useEnabledModules';
 import AdminPageHeader from '../../../components/admin/AdminPageHeader';
+import { AdminHubCardTabs, type AdminHubCardTab } from '../../../components/admin/AdminHubCardTabs';
 import { ConfirmDialog } from '../../../components/ux/ConfirmDialog';
 import { getErrorMessage } from '../../../utils/errorHandling';
-import { mapServerFieldErrors } from '../../../utils/serverFieldErrors';
-import { formatCalendarDate, formatTimeOfDay } from '../../../utils/dateFormatting';
-import { SCREENING_TYPE_LABELS, SCREENING_STATUS_LABELS, SCREENING_STATUS_COLORS, SCREENING_INFO_PATH } from '../types';
+import { SCREENING_TYPE_LABELS, SCREENING_INFO_PATH } from '../types';
 import type {
   ScreeningRequirement,
   ScreeningRecord,
@@ -70,6 +72,7 @@ export const MedicalScreeningPage: React.FC = () => {
   // The route opens on `.view`; every create, edit and delete needs `.manage`
   // (MS2-11), so a reader is not offered a form the server will refuse.
   const canManage = useAuthStore((state) => state.checkPermission('medical_screening.manage'));
+  const { isModuleOn } = useEnabledModules();
   const [showRequirementForm, setShowRequirementForm] = useState(false);
   const [editingRequirement, setEditingRequirement] = useState<ScreeningRequirement | null>(null);
   const [showAdoptStandard, setShowAdoptStandard] = useState(false);
@@ -87,18 +90,14 @@ export const MedicalScreeningPage: React.FC = () => {
 
   const {
     requirements,
-    records,
     expiringScreenings,
     requirementsLoading,
-    recordsLoading,
     requirementsError,
-    recordsError,
     expiringError,
     fetchRequirements,
     createRequirement,
     updateRequirement,
     deleteRequirement,
-    fetchRecords,
     createRecord,
     updateRecord,
     deleteRecord,
@@ -107,71 +106,70 @@ export const MedicalScreeningPage: React.FC = () => {
 
   useEffect(() => {
     void fetchRequirements();
-    void fetchRecords();
-    void fetchExpiringScreenings(30);
-  }, [fetchRequirements, fetchRecords, fetchExpiringScreenings]);
+    // The Compliance tab's 60 days, though the banner counts only 30: opened
+    // from a link, that tab asks before this does, so this answer is the one
+    // both of them show.
+    void fetchExpiringScreenings(60);
+  }, [fetchRequirements, fetchExpiringScreenings]);
 
-  // Counted from the rows, not taken from `length`. The banner and the
-  // Compliance tab read one store slice but fill it with different windows —
-  // this page asks for 30 days, `ComplianceDashboard` asks for 60 — so opening
-  // that tab replaced the banner's data with a wider set while the banner went
-  // on claiming "the next 30 days". It read 3 against a list of 6, 31 and 56
-  // days. Filtering here makes the sentence true whatever window was fetched
-  // last.
-  const tabLoading =
-    activeTab === 'requirements' ? requirementsLoading : activeTab === 'records' ? recordsLoading : false;
+  // Counted from the rows, not taken from `length`: the store slice holds the
+  // Compliance tab's 60 days, and the banner says "the next 30 days". It once
+  // read 3 against a list of 6, 31 and 56 days.
+  const tabLoading = activeTab === 'requirements' && requirementsLoading;
   // A failed load is shown in place of the list, never beside an empty one
   // that would read as "nothing recorded".
-  const tabError = activeTab === 'requirements' ? requirementsError : activeTab === 'records' ? recordsError : null;
+  const tabError = activeTab === 'requirements' ? requirementsError : null;
 
   const expiringWithin30 = expiringScreenings.filter(
     (screening) => (screening.days_until_expiration ?? Infinity) <= 30
   );
+  // The list also carries screenings already past due but inside their grace
+  // period, which are not "expiring in the next 30 days".
+  const pastDue = expiringWithin30.filter((screening) => (screening.days_until_expiration ?? 0) < 0).length;
+  const comingDue = expiringWithin30.length - pastDue;
+  const countOf = (n: number) => `${n} screening${n === 1 ? '' : 's'}`;
+
+  // What is due follows from the records and requirements, so a save or delete
+  // changes it. 60 days, as the retry below: the Compliance tab shares the list.
+  const refreshExpiring = useCallback(() => void fetchExpiringScreenings(60), [fetchExpiringScreenings]);
 
   const handleSaveRequirement = useCallback(
     async (data: ScreeningRequirementCreate | ScreeningRequirementUpdate, options?: ScreeningSaveOptions) => {
-      try {
-        if (editingRequirement) {
-          await updateRequirement(editingRequirement.id, data);
-          if (!options?.keepOpen) toast.success('Requirement updated');
-        } else {
-          await createRequirement(data as ScreeningRequirementCreate);
-          toast.success('Requirement created');
-        }
-        // A partial save: the form stays open with the refused fields flagged.
-        if (options?.keepOpen) return;
-        setShowRequirementForm(false);
-        setEditingRequirement(null);
-      } catch (err: unknown) {
-        // A validation refusal goes back to the form, which puts it on its field.
-        if (mapServerFieldErrors(err, {})) throw err;
-        toast.error(getErrorMessage(err, 'Failed to save requirement'));
+      // A refusal is the form's to show: it says "Saved, except…" and "Record
+      // saved" on the strength of this resolving.
+      if (editingRequirement) {
+        await updateRequirement(editingRequirement.id, data);
+        if (!options?.keepOpen) toast.success('Requirement updated');
+      } else {
+        await createRequirement(data as ScreeningRequirementCreate);
+        toast.success('Requirement created');
       }
+      refreshExpiring();
+      // A partial save: the form stays open with the refused fields flagged.
+      if (options?.keepOpen) return;
+      setShowRequirementForm(false);
+      setEditingRequirement(null);
     },
-    [editingRequirement, createRequirement, updateRequirement]
+    [editingRequirement, createRequirement, updateRequirement, refreshExpiring]
   );
 
   const handleSaveRecord = useCallback(
     async (data: ScreeningRecordCreate | ScreeningRecordUpdate, options?: ScreeningSaveOptions) => {
-      try {
-        if (editingRecord) {
-          await updateRecord(editingRecord.id, data);
-          if (!options?.keepOpen) toast.success('Record updated');
-        } else {
-          await createRecord(data as ScreeningRecordCreate);
-          toast.success('Record created');
-        }
-        // A partial save: the form stays open with the refused fields flagged.
-        if (options?.keepOpen) return;
-        setShowRecordForm(false);
-        setEditingRecord(null);
-      } catch (err: unknown) {
-        // A validation refusal goes back to the form, which puts it on its field.
-        if (mapServerFieldErrors(err, {})) throw err;
-        toast.error(getErrorMessage(err, 'Failed to save record'));
+      // A refusal is the form's to show; see handleSaveRequirement.
+      if (editingRecord) {
+        await updateRecord(editingRecord.id, data);
+        if (!options?.keepOpen) toast.success('Record updated');
+      } else {
+        await createRecord(data as ScreeningRecordCreate);
+        toast.success('Record created');
       }
+      refreshExpiring();
+      // A partial save: the form stays open with the refused fields flagged.
+      if (options?.keepOpen) return;
+      setShowRecordForm(false);
+      setEditingRecord(null);
     },
-    [editingRecord, createRecord, updateRecord]
+    [editingRecord, createRecord, updateRecord, refreshExpiring]
   );
 
   const handleDelete = useCallback(async () => {
@@ -187,6 +185,7 @@ export const MedicalScreeningPage: React.FC = () => {
         await deleteRecord(deleteTarget.id);
         toast.success('Record deleted');
       }
+      refreshExpiring();
     } catch (err: unknown) {
       toast.error(
         getErrorMessage(err, `Failed to delete ${deleteTarget.type === 'requirement' ? 'requirement' : 'record'}`)
@@ -195,14 +194,34 @@ export const MedicalScreeningPage: React.FC = () => {
       setDeleting(false);
     }
     setDeleteTarget(null);
-  }, [deleteTarget, deleting, deleteRequirement, deleteRecord]);
+  }, [deleteTarget, deleting, deleteRequirement, deleteRecord, refreshExpiring]);
 
-  const tabs: { id: Tab; label: string; icon: React.ElementType }[] = [
-    { id: 'requirements', label: 'Requirements', icon: Shield },
-    { id: 'records', label: 'Records', icon: Stethoscope },
-    { id: 'compliance', label: 'Compliance', icon: CheckCircle },
+  const tabs: AdminHubCardTab<Tab>[] = [
+    {
+      id: 'requirements',
+      label: 'Requirements',
+      description: 'What members must complete, and how often',
+      icon: Shield,
+    },
+    {
+      id: 'records',
+      label: 'Records',
+      description: 'Appointments and results for each person',
+      icon: Stethoscope,
+    },
+    {
+      id: 'compliance',
+      label: 'Compliance',
+      description: 'Who is up to date, and who is due next',
+      icon: CheckCircle,
+    },
     // The page every member reads; edited here, so it sits with the module.
-    { id: 'info', label: 'Info Page', icon: BookOpen },
+    {
+      id: 'info',
+      label: 'Info Page',
+      description: 'The directions and forms every member sees',
+      icon: BookOpen,
+    },
   ];
 
   return (
@@ -213,7 +232,7 @@ export const MedicalScreeningPage: React.FC = () => {
         className="mb-6"
         actions={
           !canManage ? undefined : activeTab === 'requirements' ? (
-            <div className="flex flex-wrap gap-2">
+            <>
               <button
                 onClick={() => setShowAdoptStandard(true)}
                 className="btn-secondary flex shrink-0 items-center gap-2 text-sm font-medium"
@@ -231,18 +250,30 @@ export const MedicalScreeningPage: React.FC = () => {
                 <Plus className="h-4 w-4" />
                 Add Requirement
               </button>
-            </div>
+            </>
           ) : activeTab === 'records' ? (
-            <button
-              onClick={() => {
-                setEditingRecord(null);
-                setShowRecordForm(true);
-              }}
-              className="btn-primary flex shrink-0 items-center gap-2 text-sm font-medium"
-            >
-              <Plus className="h-4 w-4" />
-              Add Record
-            </button>
+            <div className="flex flex-wrap gap-2">
+              {/* The coordinator matches clinic invoices to visits too (owner decision 2026-12-18). */}
+              {isModuleOn('finance') && (
+                <Link
+                  to="/finance/screening-invoices"
+                  className="btn-secondary flex shrink-0 items-center gap-2 text-sm font-medium"
+                >
+                  <Receipt className="h-4 w-4" aria-hidden="true" />
+                  Clinic invoices
+                </Link>
+              )}
+              <button
+                onClick={() => {
+                  setEditingRecord(null);
+                  setShowRecordForm(true);
+                }}
+                className="btn-primary flex shrink-0 items-center gap-2 text-sm font-medium"
+              >
+                <Plus className="h-4 w-4" />
+                Add Record
+              </button>
+            </div>
           ) : undefined
         }
       />
@@ -253,7 +284,10 @@ export const MedicalScreeningPage: React.FC = () => {
           <div className="flex items-center gap-2">
             <AlertTriangle className="h-4 w-4 text-amber-700 dark:text-amber-400" />
             <span className="text-sm font-medium text-amber-800 dark:text-amber-300">
-              {expiringWithin30.length} screening{expiringWithin30.length === 1 ? '' : 's'} expiring in the next 30 days
+              {[
+                ...(comingDue > 0 ? [`${countOf(comingDue)} expiring in the next 30 days`] : []),
+                ...(pastDue > 0 ? [`${countOf(pastDue)} past due and in the grace period`] : []),
+              ].join(', ')}
             </span>
           </div>
         </div>
@@ -273,227 +307,156 @@ export const MedicalScreeningPage: React.FC = () => {
         </div>
       )}
 
-      {/* Tabs */}
-      <div className="border-theme-surface-border mb-6 border-b">
-        {/* Marked an intentional scroll region: five tabs do not fit across a
-            390px phone and "Compliance" ran off the edge, which the presentation
-            pass reads as an overflow bug rather than as a strip you can swipe.
-            The tabs are focusable, so the strip needs no tabIndex of its own. */}
-        <div className="hscroll flex gap-1" data-mobile-scroll-region aria-label="Medical screening sections">
-          {tabs.map((tab) => {
-            const Icon = tab.icon;
-            return (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-medium transition-colors ${
-                  activeTab === tab.id
-                    ? 'border-red-500 text-red-700 dark:text-red-400'
-                    : 'text-theme-text-muted hover:text-theme-text-primary border-transparent'
-                }`}
-              >
-                <Icon className="h-4 w-4" />
-                {tab.label}
-              </button>
-            );
-          })}
-        </div>
+      <div className="mb-6">
+        <AdminHubCardTabs<Tab>
+          tabs={tabs}
+          activeTab={activeTab}
+          onTabChange={setActiveTab}
+          label="Medical Screening sections"
+          idPrefix="medical-screening"
+        />
       </div>
 
-      {/* Each tab shows its own list's state. The Compliance tab's roster,
+      <div
+        id={`medical-screening-panel-${activeTab}`}
+        role="tabpanel"
+        aria-labelledby={`medical-screening-tab-${activeTab}-label`}
+      >
+        {/* Each tab shows its own list's state. The Compliance tab's roster,
           panel and expiring list load and report for themselves. */}
-      {tabError && (
-        <div className="mb-4 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800 dark:border-red-700 dark:bg-red-900/20 dark:text-red-300">
-          {tabError}
-        </div>
-      )}
+        {tabError && (
+          <div className="mb-4 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800 dark:border-red-700 dark:bg-red-900/20 dark:text-red-300">
+            {tabError}
+          </div>
+        )}
 
-      {tabLoading && (
-        <div className="flex items-center justify-center py-12" role="status" aria-live="polite">
-          <Loader2 className="text-theme-text-muted h-8 w-8 animate-spin" />
-        </div>
-      )}
+        {tabLoading && (
+          <div className="flex items-center justify-center py-12" role="status" aria-live="polite">
+            <Loader2 className="text-theme-text-muted h-8 w-8 animate-spin" />
+          </div>
+        )}
 
-      {/* Requirements Tab */}
-      {activeTab === 'requirements' && !requirementsLoading && !requirementsError && (
-        <div className="space-y-3">
-          {requirements.length === 0 ? (
-            <div className="border-theme-surface-border rounded-lg border border-dashed py-12 text-center">
-              <Shield className="text-theme-text-muted mx-auto mb-2 h-8 w-8" />
-              <p className="text-theme-text-muted mb-1">No screening requirements yet.</p>
-              <p className="text-theme-text-muted text-sm">
-                Add a requirement for each screening members must complete.
-              </p>
-            </div>
-          ) : (
-            requirements.map((req) => (
-              <div key={req.id} className="card flex items-center justify-between p-4">
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="text-theme-text-primary text-sm font-medium">{req.name}</h3>
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-xs ${
-                        req.is_active
-                          ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400'
-                          : 'bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-400'
-                      }`}
-                    >
-                      {req.is_active ? 'Active' : 'Inactive'}
-                    </span>
-                    {req.required_for_duty && (
-                      <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs text-red-800 dark:bg-red-900/30 dark:text-red-300">
-                        Required for duty
-                      </span>
-                    )}
-                    {req.standard_reference && (
-                      <span className="bg-theme-surface-hover text-theme-text-secondary rounded-full px-2 py-0.5 text-xs">
-                        {req.standard_reference}
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-theme-text-muted mt-1 text-xs">
-                    {SCREENING_TYPE_LABELS[req.screening_type] ?? req.screening_type}
-                    {req.frequency_months
-                      ? ` — Every ${req.frequency_months} month${req.frequency_months === 1 ? '' : 's'}`
-                      : ' — One-time'}
-                    {req.applies_to_roles && req.applies_to_roles.length > 0
-                      ? ` — ${req.applies_to_roles.join(', ')}`
-                      : ''}
-                  </p>
-                  {req.description && <p className="text-theme-text-muted mt-1 text-xs">{req.description}</p>}
-                  {costSummary(req) && <p className="text-theme-text-muted mt-1 text-xs">{costSummary(req)}</p>}
-                </div>
-                {canManage && (
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => {
-                        setEditingRequirement(req);
-                        setShowRequirementForm(true);
-                      }}
-                      className="text-theme-text-muted hover:text-theme-text-primary touch-target-phone transition-colors"
-                      aria-label={`Edit ${req.name}`}
-                    >
-                      <Edit2 className="h-4 w-4" />
-                    </button>
-                    <button
-                      onClick={() => setDeleteTarget({ type: 'requirement', id: req.id, name: req.name })}
-                      className="text-theme-text-muted touch-target-phone transition-colors hover:text-red-700 dark:hover:text-red-400"
-                      aria-label={`Delete ${req.name}`}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </div>
-                )}
+        {/* Requirements Tab */}
+        {activeTab === 'requirements' && !requirementsLoading && !requirementsError && (
+          <div className="space-y-3">
+            {requirements.length === 0 ? (
+              <div className="border-theme-surface-border rounded-lg border border-dashed py-12 text-center">
+                <Shield className="text-theme-text-muted mx-auto mb-2 h-8 w-8" />
+                <p className="text-theme-text-muted mb-1">No screening requirements yet.</p>
+                <p className="text-theme-text-muted text-sm">
+                  Add a requirement for each screening members must complete.
+                </p>
               </div>
-            ))
-          )}
-        </div>
-      )}
-
-      {/* Records Tab */}
-      {activeTab === 'records' && !recordsLoading && !recordsError && (
-        <div className="space-y-3">
-          {records.length === 0 ? (
-            <div className="border-theme-surface-border rounded-lg border border-dashed py-12 text-center">
-              <Stethoscope className="text-theme-text-muted mx-auto mb-2 h-8 w-8" />
-              <p className="text-theme-text-muted mb-1">No screening records yet.</p>
-              <p className="text-theme-text-muted text-sm">Add a record when a screening is scheduled or completed.</p>
-            </div>
-          ) : (
-            records.map((record) => (
-              <div key={record.id} className="card flex items-center justify-between p-4">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h3 className="text-theme-text-primary text-sm font-medium">
-                      {SCREENING_TYPE_LABELS[record.screening_type] ?? record.screening_type}
-                    </h3>
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-xs ${SCREENING_STATUS_COLORS[record.status] ?? ''}`}
-                    >
-                      {SCREENING_STATUS_LABELS[record.status] ?? record.status}
-                    </span>
-                    {record.self_recorded && <SelfRecordedBadge />}
-                    {!record.requirement_id && (
+            ) : (
+              requirements.map((req) => (
+                <div key={req.id} className="card flex items-center justify-between p-4">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="text-theme-text-primary text-sm font-medium">{req.name}</h3>
                       <span
-                        className="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-800 dark:bg-amber-900/30 dark:text-amber-300"
-                        title="A record counts only toward the requirement it is linked to. Edit it to link one."
+                        className={`rounded-full px-2 py-0.5 text-xs ${
+                          req.is_active
+                            ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400'
+                            : 'bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-400'
+                        }`}
                       >
-                        Not linked to a requirement
+                        {req.is_active ? 'Active' : 'Inactive'}
                       </span>
-                    )}
+                      {req.required_for_duty && (
+                        <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs text-red-800 dark:bg-red-900/30 dark:text-red-300">
+                          Required for duty
+                        </span>
+                      )}
+                      {req.standard_reference && (
+                        <span className="bg-theme-surface-hover text-theme-text-secondary rounded-full px-2 py-0.5 text-xs">
+                          {req.standard_reference}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-theme-text-muted mt-1 text-xs">
+                      {SCREENING_TYPE_LABELS[req.screening_type] ?? req.screening_type}
+                      {req.frequency_months
+                        ? ` — Every ${req.frequency_months} month${req.frequency_months === 1 ? '' : 's'}`
+                        : ' — One-time'}
+                      {dueRuleText(req) ? `, ${dueRuleText(req)}` : ''}
+                      {req.applies_to_positions?.length
+                        ? ` — ${req.applies_to_positions
+                            .map((p) => (p.removed ? `${p.name} (no longer a position)` : p.name))
+                            .join(', ')}`
+                        : ''}
+                    </p>
+                    {req.description && <p className="text-theme-text-muted mt-1 text-xs">{req.description}</p>}
+                    {costSummary(req) && <p className="text-theme-text-muted mt-1 text-xs">{costSummary(req)}</p>}
                   </div>
-                  <p className="text-theme-text-muted mt-1 text-xs">
-                    {record.user_name ??
-                      record.prospect_name ??
-                      (record.user_id || record.prospect_id ? 'Unknown' : 'Not linked to a member or prospect')}
-                    {record.requirement_name ? ` — ${record.requirement_name}` : ''}
-                    {canViewNarrative && record.provider_name ? ` — ${record.provider_name}` : ''}
-                    {/* Calendar dates, spelled out (W71: these printed as "2026-11-01"). */}
-                    {record.scheduled_date
-                      ? ` — Scheduled: ${formatCalendarDate(record.scheduled_date)}${
-                          record.scheduled_time ? ` at ${formatTimeOfDay(record.scheduled_time)}` : ''
-                        }`
-                      : ''}
-                    {record.completed_date ? ` — Completed: ${formatCalendarDate(record.completed_date)}` : ''}
-                    {record.expiration_date ? ` — Expires: ${formatCalendarDate(record.expiration_date)}` : ''}
-                  </p>
+                  {canManage && (
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => {
+                          setEditingRequirement(req);
+                          setShowRequirementForm(true);
+                        }}
+                        className="text-theme-text-muted hover:text-theme-text-primary touch-target-phone transition-colors"
+                        aria-label={`Edit ${req.name}`}
+                      >
+                        <Edit2 className="h-4 w-4" />
+                      </button>
+                      <button
+                        onClick={() => setDeleteTarget({ type: 'requirement', id: req.id, name: req.name })}
+                        className="text-theme-text-muted touch-target-phone transition-colors hover:text-red-700 dark:hover:text-red-400"
+                        aria-label={`Delete ${req.name}`}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  )}
                 </div>
-                {canManage && (
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => {
-                        setEditingRecord(record);
-                        setShowRecordForm(true);
-                      }}
-                      className="text-theme-text-muted hover:text-theme-text-primary touch-target-phone transition-colors"
-                      aria-label={`Edit ${record.user_name ?? record.prospect_name ?? 'unlinked'} ${SCREENING_TYPE_LABELS[record.screening_type] ?? record.screening_type} record`}
-                    >
-                      <Edit2 className="h-4 w-4" />
-                    </button>
-                    <button
-                      onClick={() =>
-                        setDeleteTarget({
-                          type: 'record',
-                          id: record.id,
-                          name: SCREENING_TYPE_LABELS[record.screening_type] ?? record.screening_type,
-                          subject: record.user_name || record.prospect_name || undefined,
-                        })
-                      }
-                      className="text-theme-text-muted touch-target-phone transition-colors hover:text-red-700 dark:hover:text-red-400"
-                      aria-label={`Delete ${record.user_name ?? record.prospect_name ?? 'unlinked'} ${SCREENING_TYPE_LABELS[record.screening_type] ?? record.screening_type} record`}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </div>
-                )}
-              </div>
-            ))
-          )}
-        </div>
-      )}
+              ))
+            )}
+          </div>
+        )}
 
-      {/* Compliance Tab */}
-      {activeTab === 'compliance' && <ComplianceDashboard />}
+        {activeTab === 'records' && (
+          <ScreeningRecordsPanel
+            canManage={canManage}
+            canViewNarrative={canViewNarrative}
+            onEdit={(record) => {
+              setEditingRecord(record);
+              setShowRecordForm(true);
+            }}
+            onDelete={(record) =>
+              setDeleteTarget({
+                type: 'record',
+                id: record.id,
+                name: SCREENING_TYPE_LABELS[record.screening_type] ?? record.screening_type,
+                subject: record.user_name || record.prospect_name || undefined,
+              })
+            }
+          />
+        )}
 
-      {/* Info Page Tab — the form saves through medical_screening.manage, so a
+        {/* Compliance Tab */}
+        {activeTab === 'compliance' && <ComplianceDashboard />}
+
+        {/* Info Page Tab — the form saves through medical_screening.manage, so a
           reader is sent to the page itself rather than shown a form the
           server would refuse. */}
-      {activeTab === 'info' && <MemberViewSetting canManage={canManage} />}
-      {activeTab === 'info' &&
-        (canManage ? (
-          <ScreeningInfoPageForm />
-        ) : (
-          <div className="card p-4 text-sm sm:p-6">
-            <p className="text-theme-text-secondary mb-3">
-              The physicals information page is what every member reads. Editing it needs the Medical Screening manage
-              permission.
-            </p>
-            <Link to={SCREENING_INFO_PATH} className="btn-secondary inline-flex items-center gap-2 text-sm">
-              <BookOpen className="h-4 w-4" aria-hidden="true" />
-              Open the information page
-            </Link>
-          </div>
-        ))}
+        {activeTab === 'info' && <MemberViewSetting canManage={canManage} />}
+        {activeTab === 'info' &&
+          (canManage ? (
+            <ScreeningInfoPageForm />
+          ) : (
+            <div className="card p-4 text-sm sm:p-6">
+              <p className="text-theme-text-secondary mb-3">
+                The physicals information page is what every member reads. Editing it needs the Medical Screening manage
+                permission.
+              </p>
+              <Link to={SCREENING_INFO_PATH} className="btn-secondary inline-flex items-center gap-2 text-sm">
+                <BookOpen className="h-4 w-4" aria-hidden="true" />
+                Open the information page
+              </Link>
+            </div>
+          ))}
+      </div>
 
       {/* Requirement Form Modal */}
       {showRequirementForm && (

@@ -10,6 +10,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { AxiosError, AxiosHeaders } from 'axios';
+import type { AxiosResponse } from 'axios';
+import { ConfirmProvider } from '../../../contexts/ConfirmContext';
 import type { Applicant } from '../types';
 
 const mockConvertToMember = vi.fn();
@@ -70,11 +73,11 @@ const applicant: Applicant = {
 };
 
 const openStepTwo = async (user: ReturnType<typeof userEvent.setup>) => {
-  render(<ConversionModal isOpen onClose={vi.fn()} applicant={applicant} />);
+  render(<ConversionModal isOpen onClose={vi.fn()} applicant={applicant} />, { wrapper: ConfirmProvider });
   await user.click(screen.getByRole('button', { name: /continue/i }));
 };
 
-const emailOption = () => screen.getByRole('radio', { name: /email them a temporary password/i });
+const emailOption = () => screen.getByRole('radio', { name: /email them a link to choose a password/i });
 const setNowOption = () => screen.getByRole('radio', { name: /set an initial password now/i });
 const laterOption = () => screen.getByRole('radio', { name: /set it later/i });
 const convert = () => screen.getByRole('button', { name: /convert to member/i });
@@ -98,7 +101,7 @@ beforeEach(() => {
 });
 
 describe('when email can send', () => {
-  it('defaults to emailing a temporary password', async () => {
+  it('defaults to emailing a link to choose a password', async () => {
     const user = userEvent.setup();
     await openStepTwo(user);
     await waitFor(() => expect(mockGetWelcomeEmailAvailability).toHaveBeenCalled());
@@ -112,7 +115,7 @@ describe('when email can send', () => {
     const payload = mockConvertToMember.mock.calls[0]?.[1] as Record<string, unknown>;
     expect(payload.send_welcome_email).toBe(true);
     expect(payload.password).toBeUndefined();
-    expect(await screen.findByText(/welcome email with a temporary password was sent/i)).toBeInTheDocument();
+    expect(await screen.findByText(/welcome email with a link to choose a password was sent/i)).toBeInTheDocument();
   });
 
   it('says so when the welcome email did not go out', async () => {
@@ -196,7 +199,7 @@ describe('while a conversion is running', () => {
     mockConvertToMember.mockReturnValue(new Promise(() => undefined));
     const onClose = vi.fn();
     const user = userEvent.setup();
-    render(<ConversionModal isOpen onClose={onClose} applicant={applicant} />);
+    render(<ConversionModal isOpen onClose={onClose} applicant={applicant} />, { wrapper: ConfirmProvider });
     await user.click(screen.getByRole('button', { name: /continue/i }));
     await waitFor(() => expect(mockGetWelcomeEmailAvailability).toHaveBeenCalled());
     await user.click(convert());
@@ -287,7 +290,9 @@ describe('what the applicant becomes', () => {
   // Pre-filled from the pipeline's conversion rule for the applicant's track,
   // the same rule automatic conversion applies.
   const openFor = async (user: ReturnType<typeof userEvent.setup>, overrides: Partial<Applicant>) => {
-    render(<ConversionModal isOpen onClose={vi.fn()} applicant={{ ...applicant, ...overrides }} />);
+    render(<ConversionModal isOpen onClose={vi.fn()} applicant={{ ...applicant, ...overrides }} />, {
+      wrapper: ConfirmProvider,
+    });
     await user.click(screen.getByRole('button', { name: /continue/i }));
   };
   const classSelect = () => screen.getByRole('combobox', { name: 'Member class' });
@@ -372,5 +377,107 @@ describe('what the applicant becomes', () => {
     await waitFor(() => expect(mockGetPipeline).toHaveBeenCalled());
     expect(classSelect()).toHaveValue('');
     expect(convert()).toBeDisabled();
+  });
+});
+
+describe('what the dialog must not drop or misreport', () => {
+  const openWith = (overrides: Partial<Applicant>) =>
+    render(<ConversionModal isOpen onClose={vi.fn()} applicant={{ ...applicant, ...overrides }} />, {
+      wrapper: ConfirmProvider,
+    });
+
+  it('refuses half an emergency contact instead of converting without it', async () => {
+    const user = userEvent.setup();
+    await openStepTwo(user);
+    await user.type(screen.getByLabelText('Emergency contact name'), 'Sam Marsh');
+    await user.click(convert());
+
+    expect(mockConvertToMember).not.toHaveBeenCalled();
+
+    await user.type(screen.getByLabelText('Emergency contact phone'), '555-0100');
+    await user.click(convert());
+    await waitFor(() => expect(mockConvertToMember).toHaveBeenCalledTimes(1));
+  });
+
+  it('asks for the note the last stage requires before converting', async () => {
+    const user = userEvent.setup();
+    openWith({
+      current_stage_type: 'manual_approval',
+      current_stage_required: true,
+      current_stage_config: { approver_roles: [], require_notes: true },
+    });
+    await user.click(screen.getByRole('button', { name: /continue/i }));
+    expect(screen.getByText(/Notes \(required by this stage\)/)).toBeInTheDocument();
+    await user.click(convert());
+
+    expect(mockConvertToMember).not.toHaveBeenCalled();
+  });
+
+  it('says a skipped stage was skipped', () => {
+    openWith({
+      stage_history: [
+        {
+          id: 'h1',
+          stage_id: 's1',
+          stage_name: 'Background Check',
+          stage_type: 'manual_approval',
+          status: 'skipped',
+          entered_at: '2026-08-01T12:00:00Z',
+          completed_at: '2026-08-02T12:00:00Z',
+          artifacts: [],
+        },
+      ],
+    });
+
+    expect(screen.getByText(/Background Check \(skipped\)/)).toBeInTheDocument();
+  });
+});
+
+describe('an applicant with the name of an existing member', () => {
+  const refusal = (detail: unknown) =>
+    new AxiosError('Conflict', 'ERR_BAD_REQUEST', undefined, undefined, {
+      status: 409,
+      statusText: 'Conflict',
+      data: { detail },
+      headers: {},
+      config: { headers: new AxiosHeaders() },
+    } as AxiosResponse);
+  const nameMatch = refusal({ reason: 'name_match', message: 'A member with this name is on file.' });
+
+  it('asks, and converts once the coordinator says it is another person', async () => {
+    mockConvertToMember.mockRejectedValueOnce(nameMatch);
+    const user = userEvent.setup();
+    await openStepTwo(user);
+    await user.click(convert());
+
+    expect(await screen.findByText('A member with this name is on file.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Different person, convert' }));
+
+    expect(await screen.findByText('Conversion Complete')).toBeInTheDocument();
+    expect(mockConvertToMember).toHaveBeenCalledTimes(2);
+    expect(mockConvertToMember.mock.calls[0]?.[1]).not.toHaveProperty('confirm_name_match');
+    expect(mockConvertToMember.mock.calls[1]?.[1]).toMatchObject({ confirm_name_match: true });
+  });
+
+  it('converts nobody when the coordinator goes back to check', async () => {
+    mockConvertToMember.mockRejectedValueOnce(nameMatch);
+    const user = userEvent.setup();
+    await openStepTwo(user);
+    await user.click(convert());
+    await user.click(await screen.findByRole('button', { name: 'Go back and check' }));
+
+    await waitFor(() => expect(convert()).toBeEnabled());
+    expect(mockConvertToMember).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not offer to go on when the email matches', async () => {
+    mockConvertToMember.mockRejectedValueOnce(refusal('A member already uses this email'));
+    const user = userEvent.setup();
+    await openStepTwo(user);
+    await user.click(convert());
+
+    await waitFor(() => expect(convert()).toBeEnabled());
+    expect(screen.queryByRole('button', { name: 'Different person, convert' })).not.toBeInTheDocument();
+    expect(mockConvertToMember).toHaveBeenCalledTimes(1);
   });
 });

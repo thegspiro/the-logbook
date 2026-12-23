@@ -53,7 +53,8 @@ You have three ways to assign it:
    assign** select beside the "N selected" count.
 2. **Scheduling Administration → Settings → Platoons** (`/scheduling/admin/settings/platoons`):
    an inline list with a per-member dropdown — handy for quick one-off edits.
-3. **Member admin UI:** set an individual member's platoon from their record.
+3. **One member at a time:** the **Platoon** field on **Add Member** and on the
+   member's edit page.
 
 Leave a member's platoon blank if they aren't part of the rotation (e.g. admin
 staff) — they simply won't be generated into platoon shifts.
@@ -79,9 +80,9 @@ staff. The responsible platoon is recorded on each shift (`shifts.platoon`).
 
 **Read the result, not just the count** _(2026-09-29)_. Generation will leave a
 **driver seat empty** rather than seat a platoon member who lacks the
-apparatus's EVOC level. Both generate screens now say so — a red notice that
+apparatus's EVOC level. The message after **Generate** now says so — a red notice that
 stays eight seconds: "One driver seat was left unfilled: …" (or "N driver seats
-were …"), naming each. Until this date both screens showed only "Generated N
+were …"), naming each. Until this date it showed only "Generated N
 shifts", so the empty seat was discovered on the night. Fill it from the
 shift's hold-over roster, or record a driver exception.
 
@@ -92,9 +93,10 @@ end." (it used to say "Generated 0 shifts").
 
 ## Step 4 — Day-to-day: filling gaps and holding over
 
-On any shift's detail view you'll see a **hold-over roster** — members who are
-available to cover a gap or be held over: same organization, **not on leave**,
-and **not already assigned** to that shift.
+A shift made by a platoon pattern has a **hold-over roster** on its detail view:
+every active member of the shift's platoon, labelled **On shift**, **Available**,
+**On leave** or **Time off**. Officers who can assign members, and the shift's
+own officer, use it to cover a gap or hold somebody over.
 
 **Probationary members count** _(2026-10-03)_. The platoon roster, like shift
 eligibility, used to take only members whose status was exactly `active`, so a
@@ -102,7 +104,7 @@ probationary firefighter on A platoon never appeared on A's roster and was
 refused on assignment as "no longer active". Probationary now counts as active
 throughout scheduling.
 
-- Click **Assign** next to a member to add them to the shift in one step.
+- Click **Assign** next to an **Available** member to add them to the shift in one step.
 - Approving a member's leave automatically **cancels** their conflicting
   generated shifts, so the roster stays accurate after the schedule is built.
 
