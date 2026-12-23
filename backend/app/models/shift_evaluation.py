@@ -325,6 +325,58 @@ class ShiftEvaluation(Base):
         return f"<ShiftEvaluation(member={self.member_id}, shift={self.shift_id}, scope={self.scope_key})>"
 
 
+class ShiftEvaluationVersion(Base):
+    """What a submitted evaluation said before somebody saved over it.
+
+    A submitted evaluation stays editable, and every change is kept with its
+    author and shown (owner decision 2026-12-15, SCH2-42). One row per change:
+    the answers it replaced, and who replaced them and when. The form itself
+    is not kept, because a submitted evaluation never changes form.
+    """
+
+    __tablename__ = "shift_evaluation_versions"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    organization_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
+    )
+    evaluation_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey(
+            "shift_evaluations.id",
+            ondelete="CASCADE",
+            name="fk_shift_evaluation_versions_evaluation",
+        ),
+        nullable=False,
+    )
+    # Counts up from 1 per evaluation, under the evaluation's row lock: two
+    # changes in one second would tie on ``changed_at``.
+    number: Mapped[int] = mapped_column(Integer, nullable=False)
+
+    # The change's author. The name is kept beside the id so the history still
+    # says who after that member's record is deleted, and so it can name a
+    # preceptor, who has no account.
+    changed_by: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    changed_by_name: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
+    changed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+
+    # {"evaluator_name", "preceptor_name", "header_values", "statistics",
+    # "responses", "closing_comments"}. Encrypted: the ratings and comments
+    # can name patients, as on the evaluation.
+    replaced: Mapped[dict[str, Any]] = mapped_column(EncryptedJSON, nullable=False)
+
+    __table_args__ = (
+        UniqueConstraint(
+            "evaluation_id", "number", name="uq_shift_evaluation_version_number"
+        ),
+        Index("idx_shift_evaluation_version_org", "organization_id"),
+    )
+
+
 #: How long, by default, a preceptor link stays open after the shift ends.
 DEFAULT_PRECEPTOR_LINK_DAYS = 7
 #: The longest a department may keep a preceptor link open after the shift.

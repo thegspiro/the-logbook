@@ -129,6 +129,17 @@ describe('WaiverManagementPage — creating a waiver (workflow review W13)', () 
     expect(mockCreateWaiver).not.toHaveBeenCalled();
   });
 
+  it('says so when the dates went onto a leave the member already has', async () => {
+    mockCreateLeave.mockResolvedValue({ extended_existing: true });
+    const user = userEvent.setup();
+    renderWithRouter(<WaiverManagementPage />);
+    await screen.findByRole('group', { name: 'Applies To' });
+
+    await fillAndSubmit(user);
+
+    expect(await screen.findByText(/is already on leave around these dates/)).toBeInTheDocument();
+  });
+
   it('creates a standalone training waiver when only training is chosen', async () => {
     const user = userEvent.setup();
     renderWithRouter(<WaiverManagementPage />);

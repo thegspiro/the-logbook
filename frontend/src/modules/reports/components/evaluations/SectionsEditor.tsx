@@ -272,7 +272,7 @@ export const SectionsEditor: React.FC<SectionsEditorProps> = ({ definition, data
                     max={100}
                     className="form-input w-32"
                     value={current.weight ?? 0}
-                    normalize={(n) => Math.max(0, Math.min(100, n))}
+                    normalize={(n) => Math.max(0, Math.min(100, Math.round(n)))}
                     onCommit={(weight) => setSection({ ...current, weight })}
                   />
                   <p

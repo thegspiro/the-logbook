@@ -851,6 +851,9 @@ class CampaignUpdate(BaseModel):
     ] = None
     is_restricted: Optional[bool] = None
     restriction_purpose: Optional[str] = Field(None, max_length=2000)
+    # Refused once the campaign has been listed on the public website, and
+    # checked against the address rules by the service.
+    public_slug: Optional[str] = Field(None, min_length=1, max_length=100)
 
 
 class CampaignResponse(CampaignBase):
@@ -862,8 +865,11 @@ class CampaignResponse(CampaignBase):
     current_amount: Decimal = Decimal("0")
     public_page_url: Optional[str] = None
     #: The last part of the campaign's address on the public website
-    #: (``/support/<public_slug>``). Set once by the server; never sent.
+    #: (``/support/<public_slug>``), cut from the name by the server.
     public_slug: Optional[str] = None
+    #: True once the campaign has been listed, when its address can no longer
+    #: be changed.
+    public_address_fixed: bool = False
     active: bool = True
     created_by: Optional[UUID] = None
     created_at: datetime

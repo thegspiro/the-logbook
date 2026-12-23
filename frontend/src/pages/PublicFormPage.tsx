@@ -9,6 +9,8 @@ import { useAuthStore } from '../stores/authStore';
 import { FieldType } from '../constants/enums';
 import TimeQuarterHour from '../components/ux/TimeQuarterHour';
 import DateTimeQuarterHour from '../components/ux/DateTimeQuarterHour';
+import FileAnswerInput from '../components/forms/FileAnswerInput';
+import SignaturePad from '../components/forms/SignaturePad';
 import { useCaptcha } from '../hooks/useCaptcha';
 import { getVisibleFieldIds } from '../utils/formVisibility';
 import { useEmbedHeight } from '../hooks/useEmbedHeight';
@@ -23,7 +25,13 @@ const clean = (text: string | null | undefined): string => {
 const fieldInputId = (fieldId: string): string => `public-field-${fieldId}`;
 
 /** Rendered as a fieldset of several controls, named by its legend. */
-const GROUPED_FIELD_TYPES: readonly string[] = [FieldType.RADIO, FieldType.CHECKBOX, FieldType.MULTISELECT];
+const GROUPED_FIELD_TYPES: readonly string[] = [
+  FieldType.RADIO,
+  FieldType.CHECKBOX,
+  FieldType.MULTISELECT,
+  FieldType.FILE,
+  FieldType.SIGNATURE,
+];
 
 interface PublicFormPageProps {
   /**
@@ -355,6 +363,27 @@ const PublicFormPage = ({ embedded = false }: PublicFormPageProps) => {
           </fieldset>
         );
 
+      case FieldType.FILE:
+        return (
+          <FileAnswerInput
+            id={inputId}
+            labelledBy={`${inputId}-label`}
+            className="form-input"
+            value={value}
+            onChange={(next) => handleFieldChange(field.id, next)}
+          />
+        );
+
+      case FieldType.SIGNATURE:
+        return (
+          <SignaturePad
+            labelledBy={`${inputId}-label`}
+            className="form-input"
+            value={value}
+            onChange={(next) => handleFieldChange(field.id, next)}
+          />
+        );
+
       case FieldType.SECTION_HEADER:
         return (
           <div className="border-theme-surface-border -mb-2 border-b pb-2">
@@ -582,9 +611,10 @@ const PublicFormPage = ({ embedded = false }: PublicFormPageProps) => {
                     }
                   >
                     <label
+                      id={`${fieldInputId(field.id)}-label`}
                       // A radio, checkbox or multi-select group is named by its
-                      // own legend; there is no single control for this label
-                      // to point at.
+                      // own legend, and a file or signature by this label's id;
+                      // there is no single control for it to point at.
                       {...(GROUPED_FIELD_TYPES.includes(field.field_type) ? {} : { htmlFor: fieldInputId(field.id) })}
                       className="text-theme-text-secondary mb-1 block text-sm font-medium"
                     >

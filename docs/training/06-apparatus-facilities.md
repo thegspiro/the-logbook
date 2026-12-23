@@ -371,11 +371,9 @@ entered late keeps its own reading on the log but does not roll the vehicle
 back: last month's receipt at 48,000 miles on a truck now at 52,000 leaves the
 truck at 52,000. Before, it set the truck back to 48,000. To correct a reading
 that really is wrong, such as after an odometer is replaced, edit the vehicle
-and enter its **Current Mileage** or **Current Hours**; the edit page, and a
-status change that asks for a reading, set the figure as you enter it. The
-owner decided on 2026-12-15 that a status change will also only raise the
-reading, and lowering it will take an officer on the vehicle edit, with a
-reason that is audited. That is not built yet.
+and enter its **Current Mileage** or **Current Hours**. A lower figure needs a
+**Reason for Lowering the Reading**, which is kept in the audit log
+_(2026-12-22)_. A status change that asks for a reading only raises it too.
 
 The tab's table shows **Date**, **Fuel Type**, **Gallons**, **Price/Gal**,
 **Cost**, **Mileage** and **Full Tank**. The Logbook does not work out miles
@@ -1128,14 +1126,11 @@ The maintenance types offered are your department's own list, set up in
 
 If a save is refused, the message gives the reason.
 
-**A record stays with its facility** _(2026-11-23)_. When you edit a record
-from the department-wide **Maintenance** page, the dialog shows
-**Facility:** and the facility's name as text, not a picker. The facility is
-chosen when the record is created. Before, the picker was there on edit, but
-the change was ignored on save while the page still said the record was
-updated. If a record went to the wrong facility, delete it and create it
-again under the right one. The same applies to inspections edited from the
-department-wide **Inspections** page.
+**Moving a record to another facility** _(2026-12-22)_. If a record went to the
+wrong facility, edit it from the department-wide **Maintenance** page, choose
+the right **Facility** and save. A record linked to a system at its old facility
+loses that link when it moves, and the form says so before you save. Inspections
+move the same way from the department-wide **Inspections** page.
 
 ![New facility maintenance record form with its facility, type, date, vendor and cost fields](./images/06-15-facility-maintenance-form.png)
 

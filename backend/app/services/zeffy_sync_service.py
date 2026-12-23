@@ -165,6 +165,7 @@ AWAITING_NO_SUGGESTION = (
     "Waiting for a treasurer to confirm which member's dues it pays. "
     "No member has the email address the payer used."
 )
+ZEFFY_REFUND_DETAIL = "Marked refunded after Zeffy refunded or removed it."
 NOT_AWAITING = "This payment is not waiting for a dues confirmation."
 
 
@@ -819,6 +820,17 @@ class ZeffySyncService:
             row.state_detail = "The donation it created was deleted in the Logbook."
             return
 
+        if net == row.applied_amount:
+            # Zeffy's figure has not moved since it was last applied, so
+            # whatever the donation says now is the treasurer's: a gift marked
+            # refunded or corrected by hand must not be put back by the next
+            # hourly sync.
+            row.state = (
+                ZeffyPaymentState.APPLIED if net > 0 else ZeffyPaymentState.REVERSED
+            )
+            row.state_detail = None if net > 0 else ZEFFY_REFUND_DETAIL
+            return
+
         if net > 0:
             wanted: Dict[str, Any] = {
                 "amount": net,
@@ -831,7 +843,7 @@ class ZeffySyncService:
             # what was given; REFUNDED takes it out of every total.
             wanted = {"payment_status": PaymentStatus.REFUNDED}
             state = ZeffyPaymentState.REVERSED
-            detail = "Marked refunded after Zeffy refunded or removed it."
+            detail = ZEFFY_REFUND_DETAIL
 
         unchanged = all(
             getattr(donation, key) == value for key, value in wanted.items()

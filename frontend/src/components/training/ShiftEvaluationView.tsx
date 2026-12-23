@@ -8,6 +8,7 @@
 
 import React from 'react';
 import type { ShiftEvaluationDetail } from '../../types/training';
+import { ShiftEvaluationChanges } from './ShiftEvaluationChanges';
 import { SHIFT_EVALUATION_STATISTIC_LABELS } from '../../utils/shiftEvaluations';
 
 interface Props {
@@ -133,6 +134,8 @@ export const ShiftEvaluationView: React.FC<Props> = ({ evaluation, variant = 'sc
           </p>
         </section>
       )}
+
+      <ShiftEvaluationChanges changes={evaluation.changes} variant={variant} />
     </div>
   );
 };

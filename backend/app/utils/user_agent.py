@@ -23,8 +23,13 @@ DEVICE_OTHER = "other"
 # Crawlers, link-preview fetchers, uptime monitors and HTTP libraries. A chat
 # app fetching a preview of a pasted link is the common one, and counting it
 # would show clicks nobody made.
+#
+# "bot" counts only as crawlers write it: ahead of a version, a separator or
+# the page that explains the crawler. A phone model can end in the same three
+# letters (CUBOT), so a bare word does not count and that maker is left out by
+# name.
 _BOT = re.compile(
-    r"bot\b|bot/|crawl|spider|slurp|preview|facebookexternalhit|whatsapp/|"
+    r"(?<!cu)bot(?:[/;)\-]|\.html?\b|$)|crawl|spider|slurp|preview|facebookexternalhit|whatsapp/|"
     r"telegram|skypeuripreview|embedly|curl/|wget/|python-|go-http-client|"
     r"okhttp|java/|libwww|httpclient|headless|monitor|pingdom|lighthouse|"
     r"scrapy|feedfetcher|axios/|node-fetch|postman",

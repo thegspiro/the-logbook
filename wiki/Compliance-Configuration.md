@@ -350,12 +350,15 @@ simply be generated again.
 Set on the **Auto Reports** tab and run by the daily `compliance_auto_reports`
 task, using the department's date rather than UTC.
 
-| Frequency | What is generated                                                                                                                                                                       |
-| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Disabled  | Nothing (the default)                                                                                                                                                                   |
-| Monthly   | The **previous month's** report, every month on the chosen day                                                                                                                          |
-| Quarterly | The previous month's report, on the chosen day of January, April, July and October only. It covers that one month, not the quarter, though the screen says "each quarter" (CS8-5, open) |
-| Yearly    | The **previous year's** annual report, on the chosen day of January                                                                                                                     |
+| Frequency | What is generated                                                                                                                                              |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Disabled  | Nothing (the default)                                                                                                                                          |
+| Monthly   | The **previous month's** report, every month on the chosen day                                                                                                 |
+| Quarterly | The **previous quarter's** report, on the chosen day of January, April, July and October (CS8-5, 2026-12-22; before, it covered only the quarter's last month) |
+| Yearly    | The **previous year's** annual report, on the chosen day of January                                                                                            |
+
+A report that could not be made on its day is tried again daily until the end of
+that month (CS6-8, 2026-12-22).
 
 **Day of Month to Generate** is 1–28. **Email Recipients** is a
 comma-separated list.

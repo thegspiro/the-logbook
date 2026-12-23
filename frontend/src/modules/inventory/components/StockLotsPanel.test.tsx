@@ -89,12 +89,25 @@ describe('StockLotsPanel deleting a lot received against a reorder', () => {
 
   beforeEach(() => {
     mockGetItemLots.mockReset();
-    mockGetItemLots.mockResolvedValue([lot({ id: 'r', lot_number: 'RX-1', quantity: 10 })]);
+    mockGetItemLots.mockResolvedValue([lot({ id: 'r', lot_number: 'RX-1', quantity: 0 })]);
     mockGetItemDeployments.mockReset();
     mockGetItemDeployments.mockResolvedValue([]);
     mockDeleteItemLot.mockReset();
     mockDeleteItemLot.mockRejectedValue({ response: { status: 409, data: { detail: refusal } } });
     mockToastError.mockReset();
+  });
+
+  it('asks for the count to be set to 0 before deleting a lot that holds units', async () => {
+    mockGetItemLots.mockResolvedValue([lot({ id: 'h', lot_number: 'HX-1', quantity: 3 })]);
+    renderWithRouter(<StockLotsPanel itemId="item-1" canManage />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete lot HX-1' }));
+
+    expect(mockToastError).toHaveBeenCalledWith(
+      'This lot still holds units. Set its quantity to 0 before deleting it.'
+    );
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(mockDeleteItemLot).not.toHaveBeenCalled();
   });
 
   it("shows the server's reason and keeps the lot", async () => {
@@ -130,7 +143,9 @@ describe('StockLotsPanel adjusting a lot quantity', () => {
 
     for (const expected of [4, 3, 2]) {
       fireEvent.click(decrease);
-      await waitFor(() => expect(mockUpdateItemLot).toHaveBeenLastCalledWith('a', { quantity: expected }));
+      await waitFor(() =>
+        expect(mockUpdateItemLot).toHaveBeenLastCalledWith('a', { quantity: expected, expected_quantity: expected + 1 })
+      );
     }
 
     expect(mockUpdateItemLot).toHaveBeenCalledTimes(3);
@@ -146,6 +161,27 @@ describe('StockLotsPanel adjusting a lot quantity', () => {
 
     await waitFor(() => expect(mockUpdateItemLot).toHaveBeenCalledTimes(3));
     expect(mockUpdateItemLot.mock.calls.map((call) => (call[1] as { quantity: number }).quantity)).toEqual([6, 7, 8]);
+    // Each names the count the press before it set, or the server would refuse
+    // the second press as stale.
+    expect(
+      mockUpdateItemLot.mock.calls.map((call) => (call[1] as { expected_quantity: number }).expected_quantity)
+    ).toEqual([5, 6, 7]);
+  });
+
+  // INV2-11: a crew drew three units after the panel loaded.
+  it('shows the current count when the lot changed underneath', async () => {
+    const stale = "This lot's quantity changed to 2 while you were editing. Nothing was saved.";
+    mockToastError.mockReset();
+    mockUpdateItemLot.mockRejectedValue({ response: { status: 409, data: { detail: stale } } });
+    renderWithRouter(<StockLotsPanel itemId="item-1" canManage />);
+    const increase = await screen.findByRole('button', { name: 'Increase lot TQ-A' });
+    mockGetItemLots.mockResolvedValue([lot({ id: 'a', lot_number: 'TQ-A', quantity: 2 })]);
+
+    fireEvent.click(increase);
+
+    await waitFor(() => expect(mockToastError).toHaveBeenCalledWith(stale));
+    expect(await screen.findByText(/ready unit/)).toHaveTextContent('2 ready units');
+    expect(mockGetItemLots).toHaveBeenLastCalledWith('item-1', { fresh: true });
   });
 
   // The +/- buttons are on screen from the commit that renders the lots, but
@@ -169,6 +205,6 @@ describe('StockLotsPanel adjusting a lot quantity', () => {
 
     await pressed;
 
-    await waitFor(() => expect(mockUpdateItemLot).toHaveBeenCalledWith('a', { quantity: 4 }));
+    await waitFor(() => expect(mockUpdateItemLot).toHaveBeenCalledWith('a', { quantity: 4, expected_quantity: 5 }));
   });
 });

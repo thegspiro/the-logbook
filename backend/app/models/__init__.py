@@ -34,6 +34,7 @@ from app.models.apparatus import (
     DefaultApparatusStatus,
     DefaultApparatusType,
     EquipmentCheckTemplate,
+    EquipmentCheckTemplateRevision,
     EvocLevel,
     FuelType,
     MaintenanceCategory,
@@ -123,6 +124,7 @@ from app.models.email_template import (
     EmailTemplateBackup,
     EmailTemplateType,
 )
+from app.models.equipment_check_occasion import EquipmentCheckOccasion
 from app.models.error_log import ErrorLog
 from app.models.evaluation import (
     Evaluation,
@@ -141,7 +143,6 @@ from app.models.evaluation import (
     EvaluationTemplate,
     EvaluationTemplateKind,
     EvaluationTemplateVersion,
-    SignatureDisposition,
 )
 from app.models.event import (
     AttendanceMode,
@@ -398,6 +399,7 @@ from app.models.inventory import (
     WriteOffRequest,
     WriteOffStatus,
 )
+from app.models.inventory_stock_movement import InventoryStockMovement
 from app.models.ip_security import (
     BlockedAccessAttempt,
     CountryBlockRule,
@@ -444,10 +446,13 @@ from app.models.mcp_service_key import McpServiceKey
 from app.models.medical_screening import (
     MedicalClearanceDigestSend,
     ScreeningAppointmentReminderSend,
+    ScreeningAwaitingReminderSend,
     ScreeningBillingCadence,
     ScreeningCharge,
     ScreeningChargePayer,
     ScreeningInfoPage,
+    ScreeningInvoice,
+    ScreeningInvoiceStatus,
     ScreeningRecord,
     ScreeningReminderSend,
     ScreeningRequirement,
@@ -472,8 +477,10 @@ from app.models.membership_pipeline import (
     PipelineStepType,
     ProspectActivityLog,
     ProspectiveMember,
+    ProspectReference,
     ProspectStatus,
     ProspectStepProgress,
+    ReferenceOutcome,
     StepProgressStatus,
 )
 from app.models.minute import (
@@ -552,6 +559,7 @@ from app.models.shift_evaluation import (
     ShiftEvaluation,
     ShiftEvaluationLink,
     ShiftEvaluationTemplate,
+    ShiftEvaluationVersion,
 )
 from app.models.shift_history_import import (
     ShiftHistoryImport,
@@ -684,6 +692,8 @@ __all__ = [
     "user_roles",
     "MemberLeaveOfAbsence",
     "MemberServicePeriod",
+    "EquipmentCheckOccasion",
+    "InventoryStockMovement",
     "MemberPositionTerm",
     "MemberSupervisorAssignment",
     "LeaveType",
@@ -814,6 +824,7 @@ __all__ = [
     "ApparatusReportConfig",
     # Equipment check template models
     "EquipmentCheckTemplate",
+    "EquipmentCheckTemplateRevision",
     "CheckTemplateCompartment",
     "CheckTemplateItem",
     # Apparatus enums
@@ -866,7 +877,6 @@ __all__ = [
     "EvaluationTemplate",
     "EvaluationTemplateKind",
     "EvaluationTemplateVersion",
-    "SignatureDisposition",
     # Event models
     "Event",
     "EventAudienceEntry",
@@ -969,6 +979,7 @@ __all__ = [
     "ShiftEvaluation",
     "ShiftEvaluationLink",
     "ShiftEvaluationTemplate",
+    "ShiftEvaluationVersion",
     "HistoricalImport",
     "HistoricalImportRow",
     "HistoricalImportStatus",
@@ -1130,9 +1141,12 @@ __all__ = [
     "ScreeningRecord",
     "ScreeningCharge",
     "ScreeningChargePayer",
+    "ScreeningInvoice",
+    "ScreeningInvoiceStatus",
     "ScreeningReminderSend",
     "ScreeningAppointmentReminderSend",
     "MedicalClearanceDigestSend",
+    "ScreeningAwaitingReminderSend",
     "ScreeningInfoPage",
     "ScreeningScheduleNotice",
     "ScreeningType",
@@ -1144,6 +1158,8 @@ __all__ = [
     "ProspectiveMember",
     "ProspectStepProgress",
     "ProspectActivityLog",
+    "ProspectReference",
+    "ReferenceOutcome",
     "PipelineStepType",
     "ActionType",
     "ProspectStatus",

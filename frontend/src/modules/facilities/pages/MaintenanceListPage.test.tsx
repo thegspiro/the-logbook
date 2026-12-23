@@ -137,7 +137,9 @@ describe('MaintenanceListPage record cost', () => {
 
     renderWithRouter(<MaintenanceListPage />);
 
-    expect(screen.getByText('$184.50')).toBeInTheDocument();
+    const cost = screen.getByText('$184.50');
+    // An icon here would draw a second "$" beside the formatted amount.
+    expect(cost.querySelector('.lucide-dollar-sign')).toBeNull();
     expect(screen.queryByText('$184.5')).not.toBeInTheDocument();
   });
 });

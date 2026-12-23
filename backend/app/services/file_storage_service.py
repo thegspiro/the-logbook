@@ -425,12 +425,16 @@ class PreparedUpload:
     """An upload read, scanned and converted or stripped, ready to store with
     :meth:`FileStorageService.store_prepared`. Made only by
     :meth:`FileStorageService.prepare_upload`, so its photo is already safe to
-    keep and its rules already refuse HEIC."""
+    keep and its rules already refuse HEIC.
+
+    ``scanned`` is set by :meth:`FileStorageService.scan_prepared` alone: these
+    exact bytes were malware-scanned, so storing them does not scan again."""
 
     content: bytes
     original_name: Optional[str]
     rules: FileRules
     upload_kind: str
+    scanned: bool = False
 
 
 #: libmagic reports an iPhone photo as image/heic, and a HEIF container whose
@@ -549,6 +553,7 @@ class FileStorageService:
         *,
         upload_kind: str,
         user: Any,
+        organization_id: Any = None,
     ) -> tuple[str, str]:
         """Inspect and malware-scan bytes that will not be written to disk
         (re-encoded images, parsed imports). Returns ``(mime, extension)``."""
@@ -559,6 +564,7 @@ class FileStorageService:
             upload_kind=upload_kind,
             detected_mime=detected,
             user=user,
+            organization_id=organization_id,
         )
         return detected, extension
 
@@ -570,6 +576,7 @@ class FileStorageService:
         *,
         upload_kind: str,
         user: Any,
+        organization_id: Any = None,
     ) -> tuple[bytes, Optional[str]]:
         """The bytes to store and the name to store them under: a HEIC photo
         converted to a JPEG named ``.jpg``; a JPEG, PNG, WebP or GIF without
@@ -596,6 +603,7 @@ class FileStorageService:
             upload_kind=upload_kind,
             detected_mime=detected,
             user=user,
+            organization_id=organization_id,
         )
         if detected in HEIC_TYPES:
             # In a child process: libheif is native code a crafted file can
@@ -618,8 +626,12 @@ class FileStorageService:
         user: Any,
         record_id: Any = None,
         upload_kind: Optional[str] = None,
+        scanned: bool = False,
     ) -> StoredFile:
-        """Inspect, scan and write *content*; return where it went."""
+        """Inspect, scan and write *content*; return where it went.
+
+        *scanned* is for :meth:`store_prepared` only: the bytes are inspected
+        but not scanned a second time."""
         if len(content) > rules.max_bytes:
             limit_mb = rules.max_bytes // (1024 * 1024)
             raise CodedHTTPException(
@@ -627,13 +639,17 @@ class FileStorageService:
                 detail=f"File too large. Maximum size is {limit_mb}MB.",
                 error_code=ErrorCode.UPLD_TOO_LARGE,
             )
-        detected, extension = await self.check(
-            content,
-            original_name,
-            rules,
-            upload_kind=upload_kind or area.value,
-            user=user,
-        )
+        if scanned:
+            detected, extension = self.inspect(content, original_name, rules)
+        else:
+            detected, extension = await self.check(
+                content,
+                original_name,
+                rules,
+                upload_kind=upload_kind or area.value,
+                user=user,
+                organization_id=organization_id,
+            )
         name = f"{uuid.uuid4().hex}{extension}"
         path = await write_file(
             organization_id, area, record_id, name, content, db=self.db
@@ -654,6 +670,7 @@ class FileStorageService:
         rules: FileRules,
         upload_kind: str,
         user: Any,
+        organization_id: Any = None,
     ) -> PreparedUpload:
         """Read *upload* and make it ready to store: a HEIC converted to a
         JPEG, a JPEG, PNG, WebP or GIF without its metadata, anything else as
@@ -669,10 +686,29 @@ class FileStorageService:
             rules,
             upload_kind=upload_kind,
             user=user,
+            organization_id=organization_id,
         )
         # The rules less HEIC, as the waiver path stores under: a HEIC that
         # somehow skipped conversion is refused rather than kept.
         return PreparedUpload(content, original_name, without_heic(rules), upload_kind)
+
+    async def scan_prepared(
+        self, prepared: PreparedUpload, *, user: Any, organization_id: Any
+    ) -> tuple[PreparedUpload, str]:
+        """*prepared* inspected and scanned as it will be stored, and its type.
+
+        For a caller that changes records before it stores the file. A
+        detection commits its security alert on the caller's session, so one
+        made while storing would commit those changes too."""
+        mime, _extension = await self.check(
+            prepared.content,
+            prepared.original_name,
+            prepared.rules,
+            upload_kind=prepared.upload_kind,
+            user=user,
+            organization_id=organization_id,
+        )
+        return replace(prepared, scanned=True), mime
 
     async def store_prepared(
         self,
@@ -693,6 +729,7 @@ class FileStorageService:
             user=user,
             record_id=record_id,
             upload_kind=prepared.upload_kind,
+            scanned=prepared.scanned,
         )
 
     async def store_upload(
@@ -715,7 +752,11 @@ class FileStorageService:
         calls those two itself, preparing before the lock."""
         if drop_photo_metadata:
             prepared = await self.prepare_upload(
-                upload, rules=rules, upload_kind=upload_kind or area.value, user=user
+                upload,
+                rules=rules,
+                upload_kind=upload_kind or area.value,
+                user=user,
+                organization_id=organization_id,
             )
             return await self.store_prepared(
                 prepared,
@@ -1001,7 +1042,9 @@ async def activate_remote(
         raise ValueError(f"{platform.incomplete_hint} Then test the connection.")
     await asyncio.to_thread(platform.check_config, config)
 
-    backend = platform.backend(config)
+    # Building a client can block: with the server's own credentials, boto3
+    # fetches them from the credentials endpoint when the client is made.
+    backend = await asyncio.to_thread(platform.backend, config)
     probe = os.urandom(32)
     probe_key = f"{org}/.storage-check/{uuid.uuid4().hex}.bin"
 

@@ -27,15 +27,16 @@ from loguru import logger
 from sqlalchemy import func
 from sqlalchemy import inspect as sa_inspect
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, selectinload
 
-from app.core.audit import log_audit_event
 from app.models.external_shift_hours import (
     ExternalShiftHours,
     ExternalShiftHoursStatus,
 )
 from app.models.user import ACTIVE_ACCOUNT_STATUSES, Organization, User
+from app.services.evaluation_credit_retry import record_resync_failure
 from app.services.external_apparatus_service import ExternalApparatusService
 from app.utils.hours import hours_from_minutes
 from app.utils.model_updates import apply_updates
@@ -159,6 +160,26 @@ class ExternalShiftHoursService:
     async def create(
         self, organization_id: str, user_id: str, payload: Mapping[str, Any]
     ) -> ExternalShiftHours:
+        entry, _created = await self.log(organization_id, user_id, payload)
+        return entry
+
+    async def log(
+        self, organization_id: str, user_id: str, payload: Mapping[str, Any]
+    ) -> Tuple[ExternalShiftHours, bool]:
+        """Log a shift; returns the entry and whether this call made it.
+
+        ``client_request_id`` makes a resend safe (SCH2-41): a device repeats
+        it on every attempt at one entry, and a repeat returns the entry the
+        first attempt stored. It is checked before anything else, because the
+        first attempt already passed the checks below and told the officers.
+        """
+        request_id = payload.get("client_request_id") or None
+        if request_id:
+            existing = await self._find_by_client_request(
+                organization_id, user_id, request_id
+            )
+            if existing is not None:
+                return existing, False
         if payload.get("start_at") is not None and payload.get("end_at") is not None:
             timing = await self._span(
                 organization_id, payload["start_at"], payload["end_at"]
@@ -182,14 +203,41 @@ class ExternalShiftHoursService:
             role=payload.get("role"),
             notes=payload.get("notes"),
             status=_PENDING if needs_approval else _COUNTED,
+            client_request_id=request_id,
         )
         self.db.add(entry)
-        await self.db.commit()
+        try:
+            await self.db.commit()
+        except IntegrityError:
+            # Two attempts at the same entry raced past the lookup above; the
+            # unique key let one in, and that one stands.
+            await self.db.rollback()
+            if request_id:
+                existing = await self._find_by_client_request(
+                    organization_id, user_id, request_id
+                )
+                if existing is not None:
+                    return existing, False
+            raise
         await self.db.refresh(entry)
         if needs_approval:
             await self.notify_officers_awaiting_approval(entry)
             await self._reload_if_expired(entry)
-        return entry
+        return entry, True
+
+    async def _find_by_client_request(
+        self, organization_id: str, user_id: str, client_request_id: str
+    ) -> Optional[ExternalShiftHours]:
+        """The member's entry logged under ``client_request_id``, if any."""
+        result = await self.db.execute(
+            select(ExternalShiftHours).where(
+                ExternalShiftHours.organization_id == str(organization_id),
+                ExternalShiftHours.user_id == str(user_id),
+                ExternalShiftHours.client_request_id == client_request_id,
+            )
+        )
+        existing: Optional[ExternalShiftHours] = result.scalar_one_or_none()
+        return existing
 
     async def _reload_if_expired(self, entry: ExternalShiftHours) -> None:
         """Load the entry again when a rollback has expired it.
@@ -217,9 +265,8 @@ class ExternalShiftHoursService:
         because the entry was no longer in the state it started from.
 
         The decision stands, and the failure is not hidden: it is logged at
-        error level and written to the audit log with the entry's id, so the
-        credit that is now out of step can be found and put right. Nothing
-        retries it automatically (SCH2-95 in docs/KNOWN_LIMITATIONS.md).
+        error level and written to the audit log with the entry's id, which
+        the ``evaluation_credit_retry`` task works from.
         """
         try:
             await self._evaluations().sync_credit_for_entry(entry_id, organization_id)
@@ -231,25 +278,9 @@ class ExternalShiftHoursService:
                 entry_id,
                 e,
             )
-        try:
-            await log_audit_event(
-                db=self.db,
-                event_type="evaluation_credit_resync_failed",
-                event_category="scheduling",
-                severity="warning",
-                event_data={"external_shift_id": str(entry_id)},
-                organization_id=str(organization_id),
-            )
-            # The audit row joins the caller's transaction, and the request
-            # commits nothing further after this, so it is committed here.
-            await self.db.commit()
-        except Exception as e:
-            await self.db.rollback()
-            logger.error(
-                "Could not record the failed credit re-sync for outside shift {}: {}",
-                entry_id,
-                e,
-            )
+        await record_resync_failure(
+            self.db, organization_id, "external_shift_id", [entry_id]
+        )
 
     async def _org(self, organization_id: str) -> Optional[Organization]:
         result = await self.db.execute(

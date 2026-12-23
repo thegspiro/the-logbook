@@ -38,7 +38,7 @@ import { getErrorMessage } from '@/utils/errorHandling';
 import { useTimezone } from '@/hooks/useTimezone';
 import { SkeletonPage } from '@/components/ux/Skeleton';
 import { EmptyState } from '@/components/ux/EmptyState';
-import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
+import { FinancePageHeader } from '../hub/FinancePageHeader';
 
 const HEADER_CELL = 'text-theme-text-secondary px-4 py-3 text-left text-xs font-medium tracking-wider uppercase';
 const CELL = 'text-theme-text-primary px-4 py-3 text-sm';
@@ -114,7 +114,9 @@ const BudgetRequestReviewPage: React.FC = () => {
     () => ({
       requested: sumAmounts(shown.map((r) => r.requestedAmount)),
       lastYear: sumAmounts(shown.map((r) => r.lastYearBudgeted)),
-      approved: sumAmounts(shown.map((r) => r.approvedAmount)),
+      // What each request stands at: leadership's amount once it has set one,
+      // which is what the draft line holds, and the Treasurer's until then.
+      approved: sumAmounts(shown.map((r) => r.reviewAmount ?? r.approvedAmount)),
     }),
     [shown]
   );
@@ -127,8 +129,9 @@ const BudgetRequestReviewPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <AdminPageHeader
+      <FinancePageHeader
         title="Budget requests"
+        keepDescription
         description={
           <>
             What line owners are asking for next year. Approving or adjusting a request writes the amount into the draft

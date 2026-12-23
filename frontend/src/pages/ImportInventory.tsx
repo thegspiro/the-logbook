@@ -143,7 +143,7 @@ const ImportInventory: React.FC = () => {
       const dataRowCount = rows.length;
       setTotalRows(dataRowCount);
       setPreviewData(preview);
-      toast.success(`Found ${dataRowCount} item${dataRowCount === 1 ? '' : 's'} to import`);
+      toast.success(`Found ${dataRowCount} item${dataRowCount === 1 ? '' : 's'} in the file`);
       void checkRows(csvFile);
     } catch {
       toast.error('Could not read the CSV file. Check that it matches the template.');
@@ -189,6 +189,10 @@ const ImportInventory: React.FC = () => {
       toast.error('Failed to download template');
     }
   };
+
+  // Once the dry run has answered, the button promises what the import will do;
+  // until then (or if the check failed) the file's own row count is all there is.
+  const importCount = rowCheckState === 'done' && rowCheck ? rowCheck.imported : totalRows;
 
   return (
     <div className="min-h-screen">
@@ -416,7 +420,7 @@ const ImportInventory: React.FC = () => {
                   <>
                     <CheckCircle className="h-5 w-5" />
                     <span>
-                      Import {totalRows} Item{totalRows === 1 ? '' : 's'}
+                      Import {importCount} Item{importCount === 1 ? '' : 's'}
                     </span>
                   </>
                 )}

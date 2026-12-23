@@ -357,6 +357,38 @@ describe('ComplianceOfficerDashboard', () => {
     expect(within(hazmat).getByText('0%')).toBeInTheDocument();
   });
 
+  it("colours figures by the department's own standing, not a fixed percentage", async () => {
+    // 85% reads as at risk where the department's bar is 90.
+    const base = { type: 'hours', members_total: 20 };
+    mockGetAnnualReport.mockResolvedValue({
+      ...mockAnnualReport,
+      requirement_analysis: [
+        {
+          ...base,
+          requirement_id: 'r1',
+          name: 'Pump Hours',
+          members_compliant: 19,
+          compliance_pct: 95,
+          status: 'at_risk',
+        },
+        {
+          ...base,
+          requirement_id: 'r2',
+          name: 'Ladder Hours',
+          members_compliant: 20,
+          compliance_pct: 100,
+          status: 'compliant',
+        },
+      ],
+    });
+    renderWithRouter(<ComplianceOfficerDashboard activeTab="annual-report" />);
+
+    const pump = await screen.findByRole('row', { name: /Pump Hours/ });
+    const ladder = screen.getByRole('row', { name: /Ladder Hours/ });
+    expect(within(pump).getByText('95%').className).toMatch(/yellow|amber/);
+    expect(within(ladder).getByText('100%').className).toMatch(/green/);
+  });
+
   it('shows admin hours by category breakdown', async () => {
     renderWithRouter(<ComplianceOfficerDashboard activeTab="annual-report" />);
 

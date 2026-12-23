@@ -1,7 +1,7 @@
 import { test, type Locator, type Page, type Route } from '@playwright/test';
 
 import { signIn, TEST_USER } from '../../../frontend/src/e2e/helpers';
-import { SCALE, SCREEN, ZONE, centre, prepare, recordShots, settle, tap } from '../../lib/recorder';
+import { SCALE, SCREEN, ZONE, centre, choose, prepare, recordShots, settle, tap } from '../../lib/recorder';
 
 /**
  * Short 12J — "Choosing a Voting Method".
@@ -23,7 +23,7 @@ const RULES = {
   majority: 'simple_majority|majority',
   ranked: 'ranked_choice|majority',
   approval: 'approval|most_votes',
-  supermajority: 'simple_majority|supermajority',
+  supermajority: 'simple_majority|two_thirds',
 } as const;
 
 const HELP = {
@@ -31,7 +31,7 @@ const HELP = {
   majority: 'Winner must receive more than 50% of the votes.',
   ranked: 'Lowest-ranked candidates are eliminated until one has a majority.',
   approval: 'The candidate with the most approvals wins.',
-  supermajority: 'Winner must receive at least 2/3 of the votes.',
+  supermajority: 'Winner must receive at least two-thirds of the votes cast',
 } as const;
 
 async function mockElections(page: Page) {
@@ -69,8 +69,7 @@ test('capture 12j-voting-method', async ({ page }) => {
 
   const pick = async (rule: keyof typeof RULES, hold: number) => {
     await page.waitForTimeout(700);
-    await tap(page, method);
-    await method.selectOption(RULES[rule]);
+    await choose(page, method, RULES[rule]);
     await seen(page.getByText(HELP[rule], { exact: false })).waitFor();
     await page.waitForTimeout(hold);
   };

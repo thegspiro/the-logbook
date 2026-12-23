@@ -852,12 +852,24 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
     if (latest) setShift(latest);
   };
 
+  // The crew board's badges and the Readiness count read the whole crew's
+  // attendance, which was loaded once when the panel opened. A check-in, a
+  // check-out or a close-out changes it, so each re-reads it: before, the
+  // member who had just checked in still read "0 of 2 crew checked in", and a
+  // closed-out shift showed no hours against its crew until it was reopened.
+  // A failed re-read keeps what is on screen, like the first load's fallback.
+  const refreshAttendance = async () => {
+    const latest = await schedulingService.getShiftAttendance(shift.id).catch(() => null);
+    if (latest) setAllAttendance(latest);
+  };
+
   const handleCheckIn = async () => {
     setCheckingIn(true);
     try {
       const result = await schedulingService.checkIn(shift.id);
       setMyAttendance(result);
       toast.success('Checked in');
+      await refreshAttendance();
     } catch (err) {
       // Show what the server said. A bare "Failed to check in" threw away the
       // one sentence that explains an early tap — "This shift has not started
@@ -877,6 +889,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
       const result = await schedulingService.checkOut(shift.id);
       setMyAttendance(result);
       toast.success(`Checked out (${formatHours((result.duration_minutes ?? 0) / 60)} hrs)`);
+      await refreshAttendance();
     } catch (err) {
       toast.error(getErrorMessage(err, 'Failed to check out'));
       await refreshShift();
@@ -1218,6 +1231,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
       setOverrideReason('');
       toast.success(`${Noun} finalized`);
       setShowFinalizeChecklist(false);
+      await refreshAttendance();
       onRefresh?.();
     } catch (err) {
       toast.error(getErrorMessage(err, `Failed to finalize ${noun}`));
@@ -1991,6 +2005,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                   onCancel={() => setShowFinalizeChecklist(false)}
                   onFinalized={() => {
                     setShowFinalizeChecklist(false);
+                    void refreshAttendance();
                     // Mirrors handleFinalize: refresh the panel's own copy of the
                     // shift and let the parent list re-read it too. The close-out
                     // is saved either way; a failed re-read says so rather than

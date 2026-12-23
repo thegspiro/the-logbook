@@ -124,6 +124,14 @@ class TestTokenBallotSetup:
             "salt": salt,
         }
 
+    async def _make_voter_life(self, db_session: AsyncSession, data: dict) -> None:
+        """Item B is for life members; make the voter one."""
+        await db_session.execute(
+            text("UPDATE users SET membership_type = 'life' WHERE id = :id"),
+            {"id": data["user_id"]},
+        )
+        await db_session.flush()
+
     async def _issue_token(
         self,
         db_session: AsyncSession,
@@ -296,27 +304,113 @@ class TestPerItemEligibility(TestTokenBallotSetup):
         assert result["votes_cast"] == 1
         assert result["abstentions"] == 1
 
-    async def test_legacy_token_without_snapshot_unrestricted(
+    async def test_a_link_with_no_send_time_list_is_judged_live(
         self, db_session: AsyncSession, setup_ballot_election
     ):
-        """Tokens issued before the migration have eligible_item_ids=NULL and
-        must keep working (fail-open bounded by token expiry)."""
+        """ELEC2-30: what the link recorded at send, or did not, decides
+        nothing. Item B is for life members, and this voter is not one."""
         data = setup_ballot_election
-        token, raw_token = await self._issue_token(
-            db_session, data, eligible_item_ids=None
-        )
-        svc = ElectionService(db_session)
+        _, raw_token = await self._issue_token(db_session, data, eligible_item_ids=None)
 
-        result, err = await svc.submit_ballot_with_token(
-            token=raw_token,
-            votes=[
-                {"ballot_item_id": "item_a", "choice": "approve"},
-                {"ballot_item_id": "item_b", "choice": "deny"},
-            ],
+        result, err = await ElectionService(db_session).submit_ballot_with_token(
+            token=raw_token, votes=[{"ballot_item_id": "item_b", "choice": "deny"}]
         )
 
-        assert err is None, f"Expected success, got: {err}"
-        assert result["votes_cast"] == 2
+        assert result is None
+        assert err == "You are not eligible to vote on: Bylaw Amendment"
+
+    async def test_a_member_who_qualified_after_the_send_may_vote_by_link(
+        self, db_session: AsyncSession, setup_ballot_election
+    ):
+        data = setup_ballot_election
+        _, raw_token = await self._issue_token(
+            db_session, data, eligible_item_ids=["item_a"]
+        )
+        await self._make_voter_life(db_session, data)
+
+        result, err = await ElectionService(db_session).submit_ballot_with_token(
+            token=raw_token, votes=[{"ballot_item_id": "item_b", "choice": "deny"}]
+        )
+
+        assert err is None
+        assert result["votes_cast"] == 1
+
+    @pytest.mark.parametrize("present_at_send", [True, False])
+    async def test_attendance_is_read_when_the_link_is_used(
+        self, db_session: AsyncSession, setup_ballot_election, present_at_send
+    ):
+        data = setup_ballot_election
+        roll = json.dumps([{"user_id": data["user_id"]}])
+        update = text(
+            "UPDATE elections SET ballot_items = :items, attendees = :roll "
+            "WHERE id = :id"
+        )
+        items = json.dumps(
+            [
+                {
+                    "id": "item_a",
+                    "type": "general_vote",
+                    "title": "Budget Approval",
+                    "eligible_voter_types": ["all"],
+                    "vote_type": "approval",
+                    "require_attendance": True,
+                }
+            ]
+        )
+        params = {"items": items, "id": data["election_id"]}
+        await db_session.execute(
+            update, {**params, "roll": roll if present_at_send else "[]"}
+        )
+        _, raw_token = await self._issue_token(
+            db_session, data, eligible_item_ids=["item_a"] if present_at_send else []
+        )
+        await db_session.execute(
+            update, {**params, "roll": "[]" if present_at_send else roll}
+        )
+
+        result, err = await ElectionService(db_session).submit_ballot_with_token(
+            token=raw_token, votes=[{"ballot_item_id": "item_a", "choice": "approve"}]
+        )
+
+        if present_at_send:
+            assert result is None
+            assert "checked in as present" in err
+        else:
+            assert err is None
+            assert result["votes_cast"] == 1
+
+    async def test_a_member_whose_account_ended_after_the_send_is_refused(
+        self, db_session: AsyncSession, setup_ballot_election
+    ):
+        data = setup_ballot_election
+        _, raw_token = await self._issue_token(db_session, data)
+        await db_session.execute(
+            text("UPDATE users SET status = 'inactive' WHERE id = :id"),
+            {"id": data["user_id"]},
+        )
+
+        result, err = await ElectionService(db_session).submit_ballot_with_token(
+            token=raw_token, votes=[{"ballot_item_id": "item_a", "choice": "approve"}]
+        )
+
+        assert result is None
+        assert err == "You are not eligible to vote in this election"
+
+    async def test_a_test_link_keeps_what_it_was_sent_with(
+        self, db_session: AsyncSession, setup_ballot_election
+    ):
+        """A test ballot goes to an officer, who need not be a voter."""
+        data = setup_ballot_election
+        _, raw_token = await self._issue_token(
+            db_session, data, eligible_item_ids=["item_b"], is_test=True
+        )
+
+        result, err = await ElectionService(db_session).submit_ballot_with_token(
+            token=raw_token, votes=[{"ballot_item_id": "item_b", "choice": "deny"}]
+        )
+
+        assert err is None
+        assert result["votes_cast"] == 1
 
     async def test_write_in_rejected_when_election_disallows_it(
         self, db_session: AsyncSession, setup_ballot_election
@@ -416,6 +510,7 @@ class TestReceiptHashes(TestTokenBallotSetup):
         self, db_session: AsyncSession, setup_ballot_election
     ):
         data = setup_ballot_election
+        await self._make_voter_life(db_session, data)
         token, raw_token = await self._issue_token(db_session, data)
         svc = ElectionService(db_session)
 
@@ -760,10 +855,10 @@ class TestPositionEligibilityTokens(TestTokenBallotSetup):
         assert vote is None
         assert err == "You are not eligible to vote for Chief"
 
-    async def test_legacy_token_without_snapshot_unrestricted(
+    async def test_a_link_with_no_send_time_list_is_judged_live_by_position(
         self, db_session: AsyncSession, setup_positional_election
     ):
-        """NULL snapshot = pre-migration token — documented fail-open."""
+        """ELEC2-30: no recorded list no longer means unrestricted."""
         data = setup_positional_election
         _, raw = await self._issue_token(
             db_session, data, user_id=data["admin_id"], eligible_positions=None
@@ -775,8 +870,8 @@ class TestPositionEligibilityTokens(TestTokenBallotSetup):
             candidate_id=uuid.UUID(data["cand_chief_id"]),
             position="Chief",
         )
-        assert err is None
-        assert vote is not None
+        assert vote is None
+        assert err == "You are not eligible to vote for Chief"
 
     async def test_restricted_token_used_after_covering_eligible_positions(
         self, db_session: AsyncSession, setup_positional_election
@@ -1552,6 +1647,7 @@ class TestW50VoidedReceiptAndTokenAudit(TestTokenBallotSetup):
         )
 
         data = setup_ballot_election
+        await self._make_voter_life(db_session, data)
         _, raw_token = await self._issue_token(db_session, data)
         result = await self._submit(db_session, raw_token)
         receipt = result["receipt_hashes"][0]
@@ -1631,6 +1727,7 @@ class TestW50VoidedReceiptAndTokenAudit(TestTokenBallotSetup):
         )
 
         data = setup_ballot_election
+        await self._make_voter_life(db_session, data)
         _, raw_token = await self._issue_token(db_session, data)
         ballot = await self._submit(db_session, raw_token)
         receipt = ballot["receipt_hashes"][0]
@@ -1671,6 +1768,7 @@ class TestW50VoidedReceiptAndTokenAudit(TestTokenBallotSetup):
     ):
         """On a non-anonymous election the officer needs ids to void a vote."""
         data = setup_ballot_election
+        await self._make_voter_life(db_session, data)
         await db_session.execute(
             text("UPDATE elections SET anonymous_voting = 0 WHERE id = :id"),
             {"id": data["election_id"]},
@@ -1707,6 +1805,7 @@ class TestW50VoidedReceiptAndTokenAudit(TestTokenBallotSetup):
         self, db_session: AsyncSession, setup_ballot_election
     ):
         data = setup_ballot_election
+        await self._make_voter_life(db_session, data)
         token, raw_token = await self._issue_token(db_session, data)
         await self._submit(db_session, raw_token)
 

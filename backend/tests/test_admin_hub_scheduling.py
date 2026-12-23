@@ -909,6 +909,42 @@ class TestAttentionQueue:
         assert item.oldest_age_days == 3
         assert item.href == "/scheduling?tab=requests&requestView=swaps"
 
+    async def test_leaves_an_exchange_the_colleague_has_not_accepted(self, db_session):
+        """SCH2-87: it reaches an officer only once the colleague accepts."""
+        org = await _org(db_session)
+        admin = await _admin(db_session, org)
+        member = await _member(db_session, org)
+        colleague = await _member(db_session, org)
+        shifts = [
+            await _shift(
+                db_session,
+                org,
+                start=_now() + timedelta(days=days),
+                end=_now() + timedelta(days=days, hours=12),
+            )
+            for days in (1, 2)
+        ]
+        exchange = ShiftSwapRequest(
+            id=str(uuid.uuid4()),
+            organization_id=org.id,
+            requesting_user_id=member.id,
+            offering_shift_id=shifts[0].id,
+            requesting_shift_id=shifts[1].id,
+            target_user_id=colleague.id,
+            status=SwapRequestStatus.PENDING,
+            created_at=_now() - timedelta(days=3),
+        )
+        db_session.add(exchange)
+        await db_session.flush()
+
+        assert "scheduling_pending_swaps" not in await _queue(db_session, admin)
+
+        exchange.target_accepted_at = _now()
+        await db_session.flush()
+
+        queue = await _queue(db_session, admin)
+        assert queue["scheduling_pending_swaps"].count == 1
+
     async def test_raises_a_time_off_request_awaiting_review(self, db_session):
         org = await _org(db_session)
         admin = await _admin(db_session, org)

@@ -1557,6 +1557,13 @@ export const ALL_ROUTES: RouteCheck[] = [
     expectText: 'Apparatus Maintenance',
   },
   {
+    path: '/finance/screening-invoices',
+    maxSmallTargets: 0,
+    maxTinyText: 0,
+    permissions: ['finance.view', 'finance.manage'],
+    expectText: 'Billed $150.00 more than the visits marked',
+  },
+  {
     path: '/finance/settings',
     maxSmallTargets: 0,
     maxTinyText: 0,
@@ -1699,6 +1706,13 @@ export const ALL_ROUTES: RouteCheck[] = [
   },
   { path: '/reports/evaluations/mine', maxSmallTargets: 0, maxTinyText: 0 },
   { path: '/medical-screening', maxSmallTargets: 0, maxTinyText: 0, permissions: ['medical_screening.view'] },
+  {
+    path: '/medical-screening/first-annuals',
+    maxSmallTargets: 0,
+    maxTinyText: 0,
+    permissions: ['medical_screening.approve_gap'],
+    expectText: 'Alex Morgan',
+  },
   { path: '/medical-screening/info', maxSmallTargets: 0, maxTinyText: 0 },
   // The link shortener: the list with a live and a switched-off link, and one
   // link's clicks. Each `expectText` is drawn only by its populated fixture.

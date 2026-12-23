@@ -744,13 +744,13 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
       {
         path: '/inventory/checklists',
         label: 'Fleet board',
-        anyPermission: ['inventory.check_view', 'scheduling.manage'],
+        permission: 'inventory.check_view',
         module: 'inventory',
       },
       {
         path: '/inventory/checklists/apparatus/:apparatusId',
         label: 'Apparatus check detail',
-        anyPermission: ['inventory.check_view', 'scheduling.manage'],
+        permission: 'inventory.check_view',
         module: 'inventory',
       },
       {
@@ -935,6 +935,12 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
         path: '/medical-screening',
         label: 'Medical screening',
         permission: 'medical_screening.view',
+        module: 'medical_screening',
+      },
+      {
+        path: '/medical-screening/first-annuals',
+        label: 'First annual approvals',
+        permission: 'medical_screening.approve_gap',
         module: 'medical_screening',
       },
       {
@@ -1136,7 +1142,11 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
       { path: '/messages', label: 'Message inbox' },
       { path: '/messages/:messageId', label: 'Message detail' },
       { path: '/communications/messages', label: 'Messages administration', permission: 'notifications.manage' },
-      { path: '/communications/email-templates', label: 'Email templates', permission: 'settings.manage' },
+      {
+        path: '/communications/email-templates',
+        label: 'Email templates',
+        anyPermission: ['settings.manage', 'organization.update_settings'],
+      },
       {
         path: '/communications/member-emails',
         label: 'Member emails & texts',
@@ -1308,6 +1318,13 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
       },
       { path: '/finance/dues', label: 'Dues management', permission: 'finance.view', module: 'finance' },
       { path: '/finance/reports', label: 'Finance reports', permission: 'finance.view', module: 'finance' },
+      {
+        path: '/finance/screening-invoices',
+        label: 'Screening invoices',
+        note: 'Clinic invoices and the screening visits each covers: member, date and cost only',
+        anyPermission: ['finance.manage', 'medical_screening.manage'],
+        module: 'finance',
+      },
       {
         path: '/finance/approvals',
         label: 'Approvals',
