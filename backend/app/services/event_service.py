@@ -60,6 +60,7 @@ from app.models.event import (
     AttendanceMode,
     AttendancePetitionStatus,
     AttendeeVisibility,
+    AudienceEntryKind,
     CheckInWindowType,
     Event,
     EventAttendancePetition,
@@ -86,7 +87,7 @@ from app.models.training import (
     TrainingStatus,
     TrainingWaiver,
 )
-from app.models.user import MemberLeaveOfAbsence, Organization, User
+from app.models.user import MemberLeaveOfAbsence, Organization, Position, User
 from app.schemas.event import (
     MAX_RECURRING_OCCURRENCES,
     EventCreate,
@@ -1043,7 +1044,7 @@ class EventService:
             .group_by(EventRSVP.event_id)
             .subquery()
         )
-        query = (
+        listing_query = (
             select(
                 Event,
                 totals.c.rsvp_count,
@@ -1059,7 +1060,7 @@ class EventService:
 
         if user_id:
             caller_rsvp = aliased(EventRSVP)
-            query = query.outerjoin(
+            listing_query = listing_query.outerjoin(
                 caller_rsvp,
                 and_(
                     caller_rsvp.event_id == Event.id,
@@ -1074,7 +1075,7 @@ class EventService:
                 ).label("user_attended"),
             )
 
-        rows = (await self.db.execute(query)).all()
+        rows = (await self.db.execute(listing_query)).all()
         items: List[Dict[str, Any]] = []
         for row in rows:
             status = row.user_rsvp_status if user_id else None
@@ -8106,6 +8107,46 @@ class EventService:
         elif "staffing_roles" in data or resulting not in STAFFABLE_EVENT_TYPES:
             data["staffing_roles"] = None
 
+    async def _settle_template_audience(
+        self,
+        data: Dict[str, Any],
+        organization_id: UUID | str,
+        current: Optional[EventTemplate] = None,
+    ) -> None:
+        """Check, in ``data``, what a template makes of a restricted meeting.
+
+        The template is held to the rules an event made from it is: its
+        positions belong to the department, a restricted template plans no
+        signup sheet, and a virtual one books no room. Positions are kept
+        only while the template is restricted, and a link only while its
+        meeting is not in person. Runs after the staffing is settled.
+        """
+        if "attendance_mode" in data and data["attendance_mode"] is None:
+            raise ValueError("attendance_mode cannot be cleared")
+
+        def resulting(field: str, default: Any = None) -> Any:
+            if field in data:
+                return data[field]
+            return getattr(current, field) if current is not None else default
+
+        restricted = bool(resulting("is_restricted", False))
+        if "audience_position_ids" in data:
+            positions = [str(p) for p in data["audience_position_ids"] or []]
+            await EventAudienceService(self.db).validate(
+                {AudienceEntryKind.POSITION: positions}, organization_id
+            )
+            data["audience_position_ids"] = positions or None
+        if not restricted:
+            data["audience_position_ids"] = None
+        refuse_planned_signups(restricted, resulting("staffing_roles"))
+        mode = resulting("attendance_mode", AttendanceMode.IN_PERSON.value)
+        settle_attendance_mode(
+            mode, resulting("default_location_id"), resulting("default_location")
+        )
+        link = link_for_mode(mode, resulting("virtual_meeting_url"))
+        if link != resulting("virtual_meeting_url"):
+            data["virtual_meeting_url"] = link
+
     async def create_template(
         self,
         template_data: Dict[str, Any],
@@ -8118,6 +8159,7 @@ class EventService:
         )
         await self._settle_template_training(template_data, organization_id)
         await self._settle_template_staffing(template_data, organization_id)
+        await self._settle_template_audience(template_data, organization_id)
         template = EventTemplate(
             organization_id=str(organization_id),
             created_by=str(created_by),
@@ -8143,19 +8185,65 @@ class EventService:
             query = query.where(EventTemplate.is_active.is_(True))
         query = query.order_by(EventTemplate.name).offset(skip).limit(limit)
         result = await self.db.execute(query)
-        return list(result.scalars().all())
+        templates = list(result.scalars().all())
+        await self._drop_removed_template_positions(templates, organization_id)
+        return templates
+
+    async def _drop_removed_template_positions(
+        self, templates: List[EventTemplate], organization_id: UUID | str
+    ) -> None:
+        """Leave out of each template's positions one the department removed.
+
+        The ids sit in JSON, so deleting a position does not cascade to them.
+        Settled here, on the read, so no screen has to tell a removed position
+        from one its own (possibly cached) list has not caught up with; the
+        stored row keeps the id until a save sends the list again. Committed
+        state, so reading a template does not make it dirty.
+        """
+        named = {str(p) for t in templates for p in (t.audience_position_ids or [])}
+        if not named:
+            return
+        result = await self.db.execute(
+            select(Position.id).where(
+                Position.id.in_(named),
+                Position.organization_id == str(organization_id),
+            )
+        )
+        live = {str(row[0]) for row in result.all()}
+        for template in templates:
+            ids = template.audience_position_ids or []
+            kept = [p for p in ids if str(p) in live]
+            if len(kept) != len(ids):
+                set_committed_value(template, "audience_position_ids", kept or None)
 
     async def get_template(
         self, template_id: UUID, organization_id: UUID | str
     ) -> Optional[EventTemplate]:
         """Get a specific event template"""
+        event_template = await self._load_stored_template(template_id, organization_id)
+        if event_template is not None:
+            await self._drop_removed_template_positions(
+                [event_template], organization_id
+            )
+        return event_template
+
+    async def _load_stored_template(
+        self, template_id: UUID | str, organization_id: UUID | str
+    ) -> Optional[EventTemplate]:
+        """The template as stored, without removed positions left out.
+
+        A save must compare against the stored list: compared against the
+        pruned one, a list equal to it (or a clear when it is already empty)
+        writes nothing and leaves a removed id in the row. populate_existing
+        discards a pruned committed value from an earlier read in this session.
+        """
         result = await self.db.execute(
             select(EventTemplate)
             .where(EventTemplate.id == str(template_id))
             .where(EventTemplate.organization_id == str(organization_id))
+            .execution_options(populate_existing=True)
         )
-        event_template: Optional[EventTemplate] = result.scalar_one_or_none()
-        return event_template
+        return result.scalar_one_or_none()
 
     async def update_template(
         self,
@@ -8165,7 +8253,7 @@ class EventService:
         updated_by: UUID | str | None = None,
     ) -> Optional[EventTemplate]:
         """Update an event template"""
-        template = await self.get_template(template_id, organization_id)
+        template = await self._load_stored_template(template_id, organization_id)
         if not template:
             return None
 
@@ -8180,6 +8268,7 @@ class EventService:
         await self._settle_template_staffing(
             update_data, organization_id, current_type=template.event_type
         )
+        await self._settle_template_audience(update_data, organization_id, template)
 
         apply_updates(template, update_data)
 
@@ -8188,6 +8277,7 @@ class EventService:
         template.updated_at = datetime.now(dt_timezone.utc)
         await self.db.commit()
         await self.db.refresh(template)
+        await self._drop_removed_template_positions([template], organization_id)
         return template
 
     async def delete_template(

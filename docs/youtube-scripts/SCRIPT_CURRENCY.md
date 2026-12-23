@@ -818,8 +818,8 @@ summary strip.
   keeps its seat (#4749). My Checklists could add that a check finished later
   now alerts (#4729).
 - **07 Secretary.** The Treasurer note on dues could add that Total Waived
-  counts only the unpaid part and that dues read Overdue on the due date
-  (#4750). Admin Hours could add the clock-out cap (#4745). Forms could warn
+  counts only the unpaid part (#4750) and that dues read Overdue the day after
+  the due date (FIN2-6, 2026-12-22). Admin Hours could add the clock-out cap (#4745). Forms could warn
   that Signature and File Upload questions are not reliable yet (FORM2-4,
   open). Messages could add that an edit does not re-send (#4736).
 

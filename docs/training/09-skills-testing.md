@@ -71,6 +71,10 @@ Skills Testing gives you:
 Your own results also appear on **My Training**, in the **Skills Tests**
 section.
 
+> **Looking for written tests?** Skills Testing is for hands-on skills. Written
+> tests that members take online are **Knowledge Tests**, a separate page. See
+> [Online Knowledge Tests](./02-knowledge-tests.md).
+
 ---
 
 ## Skill Sheet Templates
@@ -420,7 +424,7 @@ officer cannot score or complete an official test in which they are the
 candidate.
 
 **Practice mode is exempt.** Practice runs are never recorded against you, so
-you can practise on yourself freely.
+you can practice on yourself freely.
 
 The rule holds after the test too. An officer cannot validate, **Void result**
 or **Send back to examiner** on a test in which they are the candidate. The

@@ -497,7 +497,7 @@ _options_. This guide does too.
 | **Department cost (optional)**                | What you pay the vendor. Never shown to members                     |
 | **Status**                                    | **Draft** (hidden), **Active (for sale)** or **Archived** (retired) |
 | **Max per member**                            | How many one member can order                                       |
-| **Stock on hand**                             | How many you have                                                   |
+| **Stock on hand**                             | How many you have now. Orders lower it (see below)                  |
 | **Limit sales to stock on hand**              | Stops orders once stock runs out                                    |
 | **Taxable**                                   | Adds the store's sales tax to this item                             |
 | **Requires an option (size/color)**           | The member must pick an option                                      |
@@ -525,7 +525,16 @@ Each option has:
   checkout refuses a line priced below zero, including one saved before this
   rule. Before, a below-zero line could make an order total zero or less,
   which was created already paid.
-- **Stock** — counted per option, not just per item
+- **Stock** — counted per option, not just per item. Leave it blank to count
+  only the item's own stock
+
+**Stock is what you have on hand** _(2026-12-22)_. With **Limit sales to stock on
+hand** ticked, each order lowers the item's count and its option's count, and
+cancelling the order puts them back. One count serves every order window, so a
+unit sold in one window is not offered again in the next. When a delivery
+arrives, or you hand something out outside the store, edit the item and enter the
+new number on hand. Before, each window started again from the full count: check
+each item's number once and set it to what is on your shelf.
 
 Tick **Requires an option (size/color)** on the item if the member must pick
 one.
@@ -735,7 +744,10 @@ showing an empty catalog.
 > available_.
 
 > **What if I ordered by mistake?** On **My Orders**, **Cancel order** is
-> offered while the order is still **Submitted** or **Awaiting payment**.
+> offered while the order is still **Submitted** or **Awaiting payment** and no
+> money is on it. _(2026-12-22)_ Once a payment is recorded, or you have reported
+> one, the button is gone; ask the store's staff to cancel the order and return
+> the money. Staff are told whenever a member cancels an order.
 
 ---
 
@@ -826,6 +838,11 @@ while money is still owed, how much is due ("2 items · $45.00 · $20.00 due").
 stays on the record, but nobody owes it, which is how the order's own dialog
 and **My Orders** already read it, and the row has no **Mark paid** button.
 Before, the list printed "$… due" beside the **Cancelled** badge.
+
+**Cancelled orders still holding money** _(2026-12-22)_: when a cancelled order
+has a payment that was not refunded, the Administration hub lists it under what
+needs attention. Selecting it opens **Orders** showing only those orders. Record
+the refund on each and it leaves the list. **Clear** shows every order again.
 
 ![The store console's Orders tab narrowed to paid orders, the list showing only the two the status filter matches](./images/19-06-store-admin-orders.png)
 
@@ -1286,9 +1303,9 @@ orders drop out. Unpaid ones stay in (except under _payment required before the
 vendor order_), because someone who ordered still needs a shirt ordered.
 
 **A member ordered the wrong size.**
-While the order is still **Submitted** or **Awaiting payment**, the member can
-select **Cancel order** on **My Orders** and order again, if the window is
-still open. After that, send them an update on the order so the change is on
+While the order is still **Submitted** or **Awaiting payment** and nothing has
+been paid or reported, the member can select **Cancel order** on **My Orders**
+and order again, if the window is still open. After that, send them an update on the order so the change is on
 record, and correct it with the vendor.
 
 **You cannot find a store email in Message History.**

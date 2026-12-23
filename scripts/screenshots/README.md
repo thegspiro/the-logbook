@@ -207,6 +207,9 @@ ImageMagick's `import`:
 xvfb-run -a -s '-screen 0 1440x1000x24' node scripts/screenshots/capture.mjs --headed --only 03-630
 xvfb-run -a -s '-screen 0 1440x1700x24' node scripts/screenshots/capture.mjs --headed --only 01-94
 xvfb-run -a -s '-screen 0 1440x1000x24' node scripts/screenshots/capture.mjs --headed --only 02-162,02-180,02-208
+# One id at a time: a second window opens over the first and shows behind it.
+xvfb-run -a -s '-screen 0 1440x1000x24' node scripts/screenshots/capture.mjs --headed --only 01-114
+xvfb-run -a -s '-screen 0 1440x1000x24' node scripts/screenshots/capture.mjs --headed --only 11-42
 ```
 
 **The Claude (MCP) shots need two backend settings.** `16-09` to `16-15`

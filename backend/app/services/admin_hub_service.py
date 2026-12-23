@@ -133,6 +133,7 @@ from app.services.scheduling_service import (
     open_ended_cushion_hours,
 )
 from app.services.skills_testing_service import pending_validation_criteria
+from app.services.storefront_service import cancelled_with_money_criteria
 from app.services.training_compliance import (
     compute_org_compliance_tally,
     count_active_requirements,
@@ -2109,6 +2110,41 @@ async def _storefront_attention(ctx: MetricContext) -> list[AdminAttentionItem]:
                 href="/inventory/admin/store?tab=orders&payment=pending_verification",
                 severity="warning",
                 count=verify_count,
+                oldest_age_days=age,
+            )
+        )
+
+    # Cancelling an order leaves its recorded payment on it, and the order is
+    # in no collected or outstanding total from then on. This is the only place
+    # that says the member is still owed their money back.
+    refund_count, oldest_cancelled = await _count_and_oldest(
+        ctx.db,
+        StoreOrder,
+        StoreOrder.organization_id == ctx.organization_id,
+        *cancelled_with_money_criteria(),
+        date_column=StoreOrder.cancelled_at,
+    )
+    if refund_count:
+        age = _age_days(oldest_cancelled, ctx.today, ctx.timezone_name)
+        items.append(
+            AdminAttentionItem(
+                key="store_cancelled_with_money",
+                title=(
+                    f"{refund_count} cancelled {_plural(refund_count, 'order')} "
+                    "still holding money"
+                ),
+                detail=" · ".join(
+                    part
+                    for part in (
+                        _waiting_phrase(age),
+                        "record the refund once the money has gone back",
+                    )
+                    if part
+                ),
+                action_label="Review orders",
+                href="/inventory/admin/store?tab=orders&cancelled=with_money",
+                severity="warning",
+                count=refund_count,
                 oldest_age_days=age,
             )
         )

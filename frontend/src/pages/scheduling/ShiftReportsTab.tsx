@@ -523,6 +523,33 @@ export const ShiftReportsTab: React.FC = () => {
 
   const offeredShifts = officerOnly ? shiftList.filter((s) => s.shift_officer_id === userId) : shiftList;
 
+  // The picker's rows. Newest first: the list endpoint answers oldest first,
+  // and the report an officer comes to write is nearly always for the shift
+  // that just ended, which that order left at the foot of a scrolling box.
+  // Each row carries the date as it is written and the start time, so a day
+  // and a night shift on one rig can be told apart, and the search reads the
+  // same words the row shows plus the unit number.
+  const pickerShifts = useMemo(() => {
+    const q = shiftSearchQuery.trim().toLowerCase();
+    return [...offeredShifts]
+      .sort((a, b) => (b.start_time || b.shift_date || '').localeCompare(a.start_time || a.shift_date || ''))
+      .map((shift) => {
+        const title = outreachTitle(shift) ?? (shift.apparatus_name || 'Shift');
+        const when = [
+          formatCalendarDate(shift.shift_date, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }),
+          shift.start_time ? formatTime(shift.start_time, tz) : null,
+        ]
+          .filter(Boolean)
+          .join(' · ');
+        const haystack = [title, shift.apparatus_unit_number, when, shift.shift_date, shift.shift_officer_name]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+        return { shift, title, when, haystack };
+      })
+      .filter((row) => !q || row.haystack.includes(q));
+  }, [offeredShifts, shiftSearchQuery, tz]);
+
   // Load recent shifts when entering create mode without a linked shift
   useEffect(() => {
     if (viewMode !== 'create' || linkedShiftId) return;
@@ -1913,7 +1940,7 @@ export const ShiftReportsTab: React.FC = () => {
                   autoCorrect="off"
                   spellCheck={false}
                   type="text"
-                  placeholder="Search shifts by apparatus or date..."
+                  placeholder="Search shifts by apparatus, date or officer..."
                   value={shiftSearchQuery}
                   onChange={(e) => setShiftSearchQuery(e.target.value)}
                   className="form-input pr-3 pl-9 text-sm focus:ring-violet-500"
@@ -1925,45 +1952,40 @@ export const ShiftReportsTab: React.FC = () => {
                 </div>
               ) : (
                 <div className="max-h-60 space-y-1 overflow-y-auto">
-                  {offeredShifts
-                    .filter((s) => {
-                      if (!shiftSearchQuery) return true;
-                      const q = shiftSearchQuery.toLowerCase();
-                      return (
-                        (s.apparatus_name ?? '').toLowerCase().includes(q) ||
-                        (s.shift_date ?? '').includes(q) ||
-                        (s.shift_officer_name ?? '').toLowerCase().includes(q)
-                      );
-                    })
-                    .map((shift) => (
-                      <button
-                        key={shift.id}
-                        type="button"
-                        onClick={() => {
-                          void handleSelectShift(shift);
-                        }}
-                        className="hover:bg-theme-surface-hover flex w-full items-center justify-between rounded-lg border border-transparent px-4 py-3 text-left text-sm transition-colors hover:border-violet-500/20"
-                      >
-                        <div className="flex items-center gap-3">
-                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-violet-500/10">
-                            <FileText className="h-4 w-4 text-violet-500" />
-                          </div>
-                          <div>
-                            <p className="text-theme-text-primary font-medium">
-                              {outreachTitle(shift) ?? (shift.apparatus_name || 'Shift')} — {shift.shift_date}
-                            </p>
-                            <p className="text-theme-text-muted text-xs">
-                              {shift.attendee_count} member{shift.attendee_count !== 1 ? 's' : ''}
-                              {shift.call_count > 0
-                                ? ` · ${shift.call_count} call${shift.call_count !== 1 ? 's' : ''}`
-                                : ''}
-                              {shift.total_hours ? ` · ${formatHours(shift.total_hours)}h` : ''}
-                            </p>
-                          </div>
+                  {pickerShifts.map(({ shift, title, when }) => (
+                    <button
+                      key={shift.id}
+                      type="button"
+                      onClick={() => {
+                        void handleSelectShift(shift);
+                      }}
+                      className="hover:bg-theme-surface-hover flex w-full items-center justify-between rounded-lg border border-transparent px-4 py-3 text-left text-sm transition-colors hover:border-violet-500/20"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-violet-500/10">
+                          <FileText className="h-4 w-4 text-violet-500" />
                         </div>
-                        <ChevronDown className="text-theme-text-muted h-4 w-4 -rotate-90" />
-                      </button>
-                    ))}
+                        <div>
+                          <p className="text-theme-text-primary font-medium">
+                            {title} — {when}
+                          </p>
+                          <p className="text-theme-text-muted text-xs">
+                            {shift.attendee_count} member{shift.attendee_count !== 1 ? 's' : ''}
+                            {shift.call_count > 0
+                              ? ` · ${shift.call_count} call${shift.call_count !== 1 ? 's' : ''}`
+                              : ''}
+                            {shift.total_hours ? ` · ${formatHours(shift.total_hours)}h` : ''}
+                          </p>
+                        </div>
+                      </div>
+                      <ChevronDown className="text-theme-text-muted h-4 w-4 -rotate-90" />
+                    </button>
+                  ))}
+                  {offeredShifts.length > 0 && pickerShifts.length === 0 && (
+                    <p className="text-theme-text-muted py-6 text-center text-sm">
+                      No recent shifts match “{shiftSearchQuery.trim()}”.
+                    </p>
+                  )}
                   {offeredShifts.length === 0 && (
                     <p className="text-theme-text-muted py-6 text-center text-sm">
                       {officerOnly

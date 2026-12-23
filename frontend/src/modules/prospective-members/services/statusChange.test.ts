@@ -162,6 +162,7 @@ describe('applicantService interview requirement', () => {
       required_count: 1,
       recorded_count: 0,
       required_recommendation: null,
+      recommended_count: null,
       recommendation_met: null,
       positions: [{ position: 'fire_chief', label: 'Fire Chief', satisfied: false }],
       complete: false,

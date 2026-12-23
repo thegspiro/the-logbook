@@ -517,6 +517,14 @@ export const approvalChainService = {
     return response.data;
   },
 
+  /** Put a chain's steps in this order. All or nothing: every step's id, once. */
+  async reorderSteps(chainId: string, stepIds: string[]): Promise<ApprovalChain> {
+    const response = await api.put<ApprovalChain>(`/finance/approval-chains/${chainId}/step-order`, {
+      step_ids: stepIds,
+    });
+    return response.data;
+  },
+
   async deleteStep(chainId: string, stepId: string): Promise<void> {
     await api.delete(`/finance/approval-chains/${chainId}/steps/${stepId}`);
   },

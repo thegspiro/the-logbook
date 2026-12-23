@@ -832,6 +832,29 @@ class EventTemplate(Base):
         JSON, nullable=True
     )
 
+    # A restricted template (owner decision, 2026-12-19: templates carry the
+    # restriction) makes restricted events, limited to these positions. Only
+    # positions: members added or left out belong to one date, never to a
+    # template. The ids are a list of strings, checked against the
+    # department's positions at the write; applying the template drops one
+    # removed since. NULL or an empty list names none.
+    is_restricted: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="0"
+    )
+    audience_position_ids: Mapped[Optional[list[str]]] = mapped_column(
+        JSON, nullable=True
+    )
+    attendance_mode: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+        default=AttendanceMode.IN_PERSON.value,
+        server_default=AttendanceMode.IN_PERSON.value,
+    )
+    # A standing meeting's link. Templates are read by events managers only.
+    virtual_meeting_url: Mapped[Optional[str]] = mapped_column(
+        String(500), nullable=True
+    )
+
     # Metadata
     is_active: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default="1"

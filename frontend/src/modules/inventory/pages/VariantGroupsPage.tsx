@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { Ruler, Plus, Pencil, RefreshCw, Eye, EyeOff, Package, DollarSign, Tag, AlertTriangle } from 'lucide-react';
+import { Ruler, Plus, Pencil, RefreshCw, Eye, EyeOff, Package, Tag, AlertTriangle } from 'lucide-react';
 import { inventoryService } from '../../../services/api';
 import type { ItemVariantGroup, ItemVariantGroupCreate, InventoryCategory, InventoryItem } from '../types';
 import { STANDARD_SIZES, styleAttributesLabel } from '../types';
@@ -508,11 +508,7 @@ const VariantGroupsPage: React.FC = () => {
               {/* Actions share the footer with the stats, for the reason given on
                   the kits card: beside the title they clamped it to two words. */}
               <div className="text-theme-text-muted border-theme-surface-border mt-auto flex flex-wrap items-center gap-3 border-t pt-2 text-xs">
-                {group.base_price != null && (
-                  <span className="inline-flex items-center gap-1">
-                    <DollarSign className="h-3.5 w-3.5" />${Number(group.base_price).toFixed(2)}
-                  </span>
-                )}
+                {group.base_price != null && <span>${Number(group.base_price).toFixed(2)}</span>}
                 {group.unit_of_measure && (
                   <span className="inline-flex items-center gap-1">
                     <Package className="h-3.5 w-3.5" />

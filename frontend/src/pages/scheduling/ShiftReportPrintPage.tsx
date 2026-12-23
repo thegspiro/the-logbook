@@ -17,6 +17,7 @@ import { formatHours } from '../../utils/hoursFormatting';
 import type { ShiftCompletionReport } from '../../types/training';
 import {
   callTypesAreOrgSlugs,
+  summarizeCallTypes,
   useCallTypeLabels,
   useCallTypeLabelsReady,
 } from '../../modules/scheduling/hooks/useCallTypeLabels';
@@ -160,7 +161,10 @@ const ShiftReportPrintPage: React.FC = () => {
               <div className="shift-report-print__fact-wide">
                 <dt>Call Types</dt>
                 <dd>
-                  {(callTypesAreOrgSlugs(report) ? report.call_types.map(callTypeLabel) : report.call_types).join(', ')}
+                  {summarizeCallTypes(
+                    report.call_types,
+                    callTypesAreOrgSlugs(report) ? callTypeLabel : (type) => type
+                  ).join(', ')}
                 </dd>
               </div>
             )}
