@@ -49,13 +49,11 @@ def _reads_the_clock(node: ast.AST) -> bool:
     return False
 
 
-@lru_cache(maxsize=None)
 def _parsed(path: Path) -> ast.Module:
     return ast.parse(path.read_text(), filename=str(path))
 
 
-def _import_time_reads(path: Path) -> list[str]:
-    tree = _parsed(path)
+def _import_time_reads(path: Path, tree: ast.Module) -> list[str]:
     found = []
     for stmt in tree.body:
         if isinstance(stmt, (ast.Assign, ast.AnnAssign)) and stmt.value is not None:
@@ -79,9 +77,8 @@ def _clock_names(tree: ast.Module) -> set[str]:
     return names
 
 
-def _frozen_clock_defaults(path: Path) -> list[str]:
+def _frozen_clock_defaults(path: Path, tree: ast.Module) -> list[str]:
     """Defaults that capture a clock name: evaluated once, at definition."""
-    tree = _parsed(path)
     names = _clock_names(tree)
     if not names:
         return []
@@ -96,11 +93,10 @@ def _frozen_clock_defaults(path: Path) -> list[str]:
     return found
 
 
-def _decorator_reads(path: Path) -> list[str]:
+def _decorator_reads(path: Path, tree: ast.Module) -> list[str]:
     """Decorator arguments that read the clock, directly or through one of the
     module's own functions: ``parametrize("at", [_later(-1)])`` is evaluated
     once, at collection."""
-    tree = _parsed(path)
     functions = (ast.FunctionDef, ast.AsyncFunctionDef)
     helpers = {stmt.name: stmt for stmt in tree.body if isinstance(stmt, functions)}
     classes = [stmt for stmt in tree.body if isinstance(stmt, ast.ClassDef)]
@@ -122,10 +118,21 @@ def _decorator_reads(path: Path) -> list[str]:
     return found
 
 
+@lru_cache(maxsize=None)
+def _sweep() -> dict[str, list[str]]:
+    """Each check's hits. One pass, because parsing the tree is what takes the
+    time; the trees are not kept, which would cost more than parsing again."""
+    checks = (_import_time_reads, _frozen_clock_defaults, _decorator_reads)
+    hits: dict[str, list[str]] = {check.__name__: [] for check in checks}
+    for path in sorted(TESTS.rglob("*.py")):
+        tree = _parsed(path)
+        for check in checks:
+            hits[check.__name__] += check(path, tree)
+    return hits
+
+
 def test_no_test_module_reads_the_clock_at_import():
-    offenders = [
-        hit for path in sorted(TESTS.rglob("*.py")) for hit in _import_time_reads(path)
-    ]
+    offenders = _sweep()["_import_time_reads"]
     assert offenders == [], (
         "These module-level assignments read the clock when the file is "
         "imported, so the tests that use them run against a stale time, or "
@@ -136,11 +143,7 @@ def test_no_test_module_reads_the_clock_at_import():
 
 
 def test_no_default_argument_freezes_a_clock_value():
-    offenders = [
-        hit
-        for path in sorted(TESTS.rglob("*.py"))
-        for hit in _frozen_clock_defaults(path)
-    ]
+    offenders = _sweep()["_frozen_clock_defaults"]
     assert offenders == [], (
         "These functions take a clock value as a parameter default, which is "
         "evaluated once when the function is defined at import, so the "
@@ -150,9 +153,7 @@ def test_no_default_argument_freezes_a_clock_value():
 
 
 def test_no_decorator_reads_the_clock():
-    offenders = [
-        hit for path in sorted(TESTS.rglob("*.py")) for hit in _decorator_reads(path)
-    ]
+    offenders = _sweep()["_decorator_reads"]
     assert offenders == [], (
         "These decorators read the clock when the file is collected, so the "
         "case runs against a stale time. Pass a lambda and call it in the "
@@ -172,7 +173,10 @@ def test_a_decorator_reading_the_clock_is_seen(tmp_path):
         "@pytest.mark.parametrize('at', [lambda: _later()])\n"
         "def test_c(at): ...\n"
     )
-    assert _decorator_reads(module) == ["test_example.py:3", "test_example.py:5"]
+    assert _decorator_reads(module, _parsed(module)) == [
+        "test_example.py:3",
+        "test_example.py:5",
+    ]
 
 
 def test_a_default_naming_a_clock_value_is_seen(tmp_path):
@@ -184,7 +188,7 @@ def test_a_default_naming_a_clock_value_is_seen(tmp_path):
         "def fine(at=None):\n"
         "    return at or SOON\n"
     )
-    assert _frozen_clock_defaults(module) == ["test_example.py:2"]
+    assert _frozen_clock_defaults(module, _parsed(module)) == ["test_example.py:2"]
 
 
 def test_the_sweep_sees_each_shape_it_names():
