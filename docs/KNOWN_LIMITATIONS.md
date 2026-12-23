@@ -16423,10 +16423,10 @@ and when a worker takes the scheduler claim from another, every task whose
 time has already passed today runs. That covers a backend that was down when
 a task was due, as decided, but it also re-runs a task that did run at its
 time. A restart at 15:00, a deploy for example, runs again every daily task
-from 00:30 to 13:40. A task that keeps no record of what it sent sends again:
-`run_inventory_low_stock_alerts` emails the quartermasters the 07:00 low-stock
-list a second time and adds second bell entries. Tasks that claim their send
-(the open-ended leave digest, the NFC audit digest) do not.
+from 00:30 to 13:40. A task that keeps no record of what it sent sends again.
+Tasks that record or claim their send (the open-ended leave digest, the NFC
+audit digest) do not. `run_inventory_low_stock_alerts` was the example given
+here; since 2026-12-23 it records each list it sends and does not repeat it.
 
 A worker can also take the claim while the holder is still alive. The claim
 lasts 180 seconds and is renewed after each task, so a single task that runs
@@ -17213,6 +17213,22 @@ Storage pickers.
 Locations, and whether archiving should deactivate them.
 
 ✅ **Owner decision 2026-12-16: a facility's rename or address change carries through to its rooms' Locations, and archiving deactivates them.** Built 2026-12-22 (#5595).
+
+## Inventory — Low-Stock and Overdue-Equipment Emails Slow Down (2026-12-23)
+
+The low-stock list went to its officers every morning until everything on it had
+been reordered, and a member holding overdue gear was emailed every day until it
+came back.
+
+✅ **Owner decision 2026-12-22: send low stock when another item runs low, plus a weekly summary, and space out the overdue reminders.** Built 2026-12-23 (`app/services/inventory_email_cadence.py`). Overdue reminders go the day a loan is first found overdue, three days later, then weekly.
+
+Accepted with it:
+
+- An item already on the list that falls further, from 4 left to none, is not
+  news. It is on the next list, at most a week later.
+- A loan that falls overdue while another is already overdue starts the
+  member's count again, so somebody with several loans lapsing on different days
+  hears about each one.
 
 ## Inventory — Decisions From App Review B3 Pass 9 (2026-12-10)
 

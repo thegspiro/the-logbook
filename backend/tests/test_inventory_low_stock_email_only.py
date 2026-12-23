@@ -29,6 +29,7 @@ def _org():
 
 def _low_stock_item(name="Structural gloves", on_hand=2, reorder_point=10):
     item = SimpleNamespace(
+        id=name,
         name=name,
         reorder_point=reorder_point,
         category=SimpleNamespace(name="PPE"),
@@ -38,6 +39,7 @@ def _low_stock_item(name="Structural gloves", on_hand=2, reorder_point=10):
 
 def _medical_low_stock_item(name="Nasal cannula", on_hand=1, reorder_point=6):
     item = SimpleNamespace(
+        id=name,
         name=name,
         reorder_point=reorder_point,
         category=SimpleNamespace(
@@ -64,6 +66,7 @@ class _FakeEmail:
     """Captures the one send_email call the task makes."""
 
     sent: dict = {}
+    can_send = True
 
     def __init__(self, organization=None):
         pass
