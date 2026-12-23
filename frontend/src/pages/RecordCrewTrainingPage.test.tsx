@@ -72,6 +72,18 @@ describe('RecordCrewTrainingPage', () => {
     expect(getConfig).not.toHaveBeenCalled();
   });
 
+  it('says so when the department takes none of the types a crew can record', async () => {
+    getConfig.mockResolvedValue({
+      require_approval: true,
+      field_config: {},
+      allowed_training_types: ['certification'],
+    });
+    renderWithRouter(<RecordCrewTrainingPage />);
+
+    expect(await screen.findByText('Crew training is turned off')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Send for review' })).not.toBeInTheDocument();
+  });
+
   it('suggests active course and requirement names for the topic', async () => {
     renderWithRouter(<RecordCrewTrainingPage />);
     const topic = await screen.findByLabelText<HTMLInputElement>(/Topic/);

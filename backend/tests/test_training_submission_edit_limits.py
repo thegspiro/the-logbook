@@ -56,7 +56,7 @@ async def _pending_submission(db):
 
 async def test_an_edit_past_the_hour_limit_is_refused(db_session):
     org, member, submission = await _pending_submission(db_session)
-    with pytest.raises(ValueError, match="exceed maximum of 8"):
+    with pytest.raises(ValueError, match="at most 8 hours"):
         await TrainingSubmissionService(db_session).update_submission(
             submission.id, member.id, org.id, hours_completed=40
         )
@@ -64,7 +64,7 @@ async def test_an_edit_past_the_hour_limit_is_refused(db_session):
 
 async def test_an_edit_to_a_type_not_allowed_is_refused(db_session):
     org, member, submission = await _pending_submission(db_session)
-    with pytest.raises(ValueError, match="not allowed for self-reporting"):
+    with pytest.raises(ValueError, match="doesn't take .* by self-report"):
         await TrainingSubmissionService(db_session).update_submission(
             submission.id, member.id, org.id, training_type="certification"
         )
@@ -109,7 +109,7 @@ async def test_a_draft_saves_after_its_type_is_no_longer_allowed(db_session):
     assert updated.status == SubmissionStatus.DRAFT
     assert updated.instructor == "Casey"
 
-    with pytest.raises(ValueError, match="exceed maximum of 2"):
+    with pytest.raises(ValueError, match="at most 2 hours"):
         await service.submit_draft(draft.id, member.id, org.id)
 
 
@@ -117,7 +117,7 @@ async def test_a_revision_resubmitted_is_still_held_to_the_limits(db_session):
     org, member, submission = await _pending_submission(db_session)
     submission.status = SubmissionStatus.REVISION_REQUESTED
     await db_session.commit()
-    with pytest.raises(ValueError, match="exceed maximum of 8"):
+    with pytest.raises(ValueError, match="at most 8 hours"):
         await TrainingSubmissionService(db_session).update_submission(
             submission.id, member.id, org.id, hours_completed=40
         )

@@ -87,6 +87,13 @@ router = APIRouter()
 
 # ==================== Self-Report Configuration ====================
 
+APPROVAL_RULE_FIELDS = (
+    "require_approval",
+    "auto_approve_under_hours",
+    "max_hours_per_submission",
+    "allowed_training_types",
+)
+
 
 @router.get("/config", response_model=SelfReportConfigResponse)
 async def get_self_report_config(
@@ -108,11 +115,9 @@ async def update_self_report_config(
     """Update self-report configuration (training officers only)."""
     service = TrainingSubmissionService(db)
     changes = updates.model_dump(exclude_unset=True)
-    previous_retention = None
-    if "attachment_retention_days" in changes:
-        previous_retention = (
-            await service.get_config(current_user.organization_id)
-        ).attachment_retention_days
+    stored = await service.get_config(current_user.organization_id)
+    previous_retention = stored.attachment_retention_days
+    previous_rules = {field: getattr(stored, field) for field in APPROVAL_RULE_FIELDS}
     try:
         config = await service.update_config(
             organization_id=current_user.organization_id,
@@ -136,6 +141,22 @@ async def update_self_report_config(
                 "previous_days": previous_retention,
                 "days": changes["attachment_retention_days"],
             },
+            user_id=str(current_user.id),
+            username=current_user.username,
+        )
+    # These decide what reaches a member's record without an officer.
+    changed_rules = {
+        field: {"before": before, "after": getattr(config, field)}
+        for field, before in previous_rules.items()
+        if getattr(config, field) != before
+    }
+    if changed_rules:
+        await log_audit_event(
+            db=db,
+            event_type="self_report_approval_rules_updated",
+            event_category="training",
+            severity="warning",
+            event_data=changed_rules,
             user_id=str(current_user.id),
             username=current_user.username,
         )
@@ -684,6 +705,10 @@ async def review_submission(
                     status_code=status.HTTP_400_BAD_REQUEST, detail=apply_error
                 )
 
+        before = await service.get_submission(
+            submission_id, current_user.organization_id
+        )
+        hours_submitted = before.hours_completed if before else None
         submission = await service.review_submission(
             submission_id=submission_id,
             reviewer_id=current_user.id,
@@ -693,6 +718,24 @@ async def review_submission(
             override_hours=review.override_hours,
             override_credit_hours=review.override_credit_hours,
             override_training_type=review.override_training_type,
+        )
+
+        await log_audit_event(
+            db=db,
+            event_type="training_submission_reviewed",
+            event_category="training",
+            severity="info",
+            event_data={
+                "submission_id": str(submission_id),
+                "target_user_id": str(submission.submitted_by),
+                "action": review.action,
+                "hours_submitted": hours_submitted,
+                "hours_approved": (
+                    submission.hours_completed if review.action == "approve" else None
+                ),
+            },
+            user_id=str(current_user.id),
+            username=current_user.username,
         )
 
         # Re-check the result of the actual apply: the target can change after

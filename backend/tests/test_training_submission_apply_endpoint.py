@@ -67,4 +67,8 @@ async def test_failed_apply_does_not_emit_success_audit(monkeypatch):
     assert exc_info.value.status_code == 400
     assert exc_info.value.detail == "Enrollment is no longer active"
     program_service.apply_training_to_requirement.assert_awaited_once()
-    audit.assert_not_awaited()
+    # The approval itself is committed by then and is on the record; what must
+    # not be claimed is the credit that was refused.
+    assert [call.kwargs["event_type"] for call in audit.await_args_list] == [
+        "training_submission_reviewed"
+    ]

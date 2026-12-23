@@ -516,7 +516,9 @@ with a red asterisk.
 
 **After you submit:**
 
-- Your record waits for an officer's review.
+- Your record waits for an officer's review. The note under the submit button
+  says so before you send it. A department can let short entries straight onto
+  your record; a certification or an entry with a category is always reviewed.
 - A training officer approves it, rejects it, or sends it back to you.
 - You are told in the app if the officer rejects it, sends it back, or approves
   it with changes. A plain approval sends no notice: the hours appear on My
@@ -525,7 +527,8 @@ with a red asterisk.
 
 > **What if an officer sends it back?** A notice appears at the top of Submit
 > Training with the officer's note. It says "Your hours are not counted yet".
-> Select **Fix and Resubmit** to correct it, or **Withdraw** to remove it.
+> Each returned entry has its own notice. Select **Fix and Resubmit** to
+> correct it and send it with **Resubmit for Review**, or **Withdraw** to remove it.
 
 > **Hint:** If you are submitting for a certification, attach the certificate.
 > It helps officers check and approve your record faster.
@@ -569,7 +572,7 @@ or reloading it.
   its dates stay. Leave the box empty to keep files forever. Every change to
   the period, and every file the task deletes, is in the audit log. A
   submission approved straight away — because approval is not required, or its
-  hours are under **Auto-approve under (hours)** — counts from the day it was
+  hours are within **Auto-approve up to (hours)** — counts from the day it was
   submitted _(2026-11-20)_. Before, its files were never deleted, because no
   officer decision ever dated it.
 - **A deleted certificate leaves a note where it was** _(2026-11-23)_. When
@@ -6699,6 +6702,21 @@ Configuration**).
 | The training type is not one the department allows members to submit | Refused: "Training type 'X' is not allowed for self-reporting."                                                                                                                                   |
 | A member edits a submitted (not yet decided) entry _(2026-12-08)_    | The same two limits apply to the new hours and type. Before, an entry could be edited past them once filed. A draft is still saved without checks; the limits apply when it is submitted.         |
 | An officer tries to decide a submission that was already decided     | Refused: the submission has already been reviewed.                                                                                                                                                |
+
+Since 2026-12-23:
+
+- The hours box is labelled **Auto-approve up to (hours)**, because an entry of
+  exactly that length is let through too. A certification, or an entry with
+  certificate details or a category, waits for an officer whatever is set here.
+- **Approval deadline (days)** marks an entry **Overdue** in **Pending Review**
+  once it has waited longer than that. The days count from when the member last
+  sent it, so an entry returned and sent again starts over. Nothing is decided
+  automatically.
+- The two refusals read "One submission can hold at most _N_ hours." and "Your
+  department doesn't take _type_ by self-report." With **Max hours per
+  submission** empty, the form stops at 24 hours.
+- **All Submissions** shows the newest 100. Select **Show older submissions**
+  for the rest.
 
 ### Compliance Calculation
 

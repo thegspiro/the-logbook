@@ -5,7 +5,7 @@ Request and response schemas for self-reported training submissions
 and self-report configuration.
 """
 
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 from typing import NoReturn, Optional
 from uuid import UUID
 
@@ -16,6 +16,21 @@ from app.schemas.base import UTCResponseBase, refuse_attachment_writes
 from app.schemas.column_bounds import FLOAT32_MAX
 from app.schemas.enum_validation import validate_enum_value
 from app.utils.training_attachments import is_removal_marker
+
+# The limit crew recordings already had, now on every free-text field here.
+NOTE_MAX_LENGTH = 5000
+
+
+def _not_in_the_future(value: Optional[date]) -> Optional[date]:
+    """Self-report is for COMPLETED training.
+
+    A day's grace, so a member in a timezone ahead of the server is not
+    refused for logging today's training.
+    """
+    if value is not None and value > date.today() + timedelta(days=1):
+        raise ValueError("completion_date cannot be in the future")
+    return value
+
 
 # ==================== Self-Report Config Schemas ====================
 
@@ -63,9 +78,7 @@ class SelfReportConfigUpdate(BaseModel):
     """Schema for updating self-report configuration"""
 
     require_approval: Optional[bool] = None
-    auto_approve_under_hours: Optional[float] = Field(
-        None, ge=-FLOAT32_MAX, le=FLOAT32_MAX
-    )
+    auto_approve_under_hours: Optional[float] = Field(None, ge=0, le=FLOAT32_MAX)
     approval_deadline_days: Optional[int] = Field(None, ge=1, le=90)
 
     notify_officer_on_submit: Optional[bool] = None
@@ -78,7 +91,7 @@ class SelfReportConfigUpdate(BaseModel):
 
     allowed_training_types: Optional[list[str]] = None
     max_hours_per_submission: Optional[float] = Field(None, ge=0.5, le=FLOAT32_MAX)
-    member_instructions: Optional[str] = None
+    member_instructions: Optional[str] = Field(None, max_length=NOTE_MAX_LENGTH)
     # null clears it (keep indefinitely). The floor is there so a mistyped
     # value cannot destroy the evidence behind a training approved last week.
     attachment_retention_days: Optional[int] = Field(
@@ -86,6 +99,13 @@ class SelfReportConfigUpdate(BaseModel):
         ge=ATTACHMENT_RETENTION_MIN_DAYS,
         le=ATTACHMENT_RETENTION_MAX_DAYS,
     )
+
+    @field_validator("allowed_training_types")
+    @classmethod
+    def _validate_allowed_types(cls, v: Optional[list[str]]) -> Optional[list[str]]:
+        for value in v or []:
+            validate_enum_value(value, ModelTrainingType, "allowed_training_types")
+        return v
 
 
 # ==================== Training Submission Schemas ====================
@@ -108,7 +128,7 @@ class TrainingSubmissionCreate(BaseModel):
             "refresher, specialty, policy_acknowledgment"
         ),
     )
-    description: Optional[str] = None
+    description: Optional[str] = Field(None, max_length=NOTE_MAX_LENGTH)
 
     completion_date: date
     # Time of day the training started. The form derives hours from this plus a
@@ -151,15 +171,8 @@ class TrainingSubmissionCreate(BaseModel):
 
     @field_validator("completion_date")
     @classmethod
-    def _validate_completion_date(cls, v: date) -> date:
-        # Self-report is for COMPLETED training, so the completion date cannot be
-        # in the future. Allow a 1-day grace so a member in a timezone ahead of
-        # the server isn't rejected for logging today's training.
-        from datetime import timedelta
-
-        if v > date.today() + timedelta(days=1):
-            raise ValueError("completion_date cannot be in the future")
-        return v
+    def _validate_completion_date(cls, v: date) -> Optional[date]:
+        return _not_in_the_future(v)
 
 
 class TrainingSubmissionUpdate(BaseModel):
@@ -168,7 +181,7 @@ class TrainingSubmissionUpdate(BaseModel):
     course_name: Optional[str] = Field(None, min_length=1, max_length=255)
     course_code: Optional[str] = Field(None, max_length=50)
     training_type: Optional[str] = None
-    description: Optional[str] = None
+    description: Optional[str] = Field(None, max_length=NOTE_MAX_LENGTH)
 
     completion_date: Optional[date] = None
     start_time: Optional[time] = None
@@ -196,6 +209,11 @@ class TrainingSubmissionUpdate(BaseModel):
     @classmethod
     def _validate_training_type(cls, v: Optional[str]) -> Optional[str]:
         return validate_enum_value(v, ModelTrainingType, "training_type")
+
+    @field_validator("completion_date")
+    @classmethod
+    def _validate_completion_date(cls, v: Optional[date]) -> Optional[date]:
+        return _not_in_the_future(v)
 
 
 class SubmissionAttachment(BaseModel):
@@ -307,7 +325,7 @@ class SubmissionReviewRequest(BaseModel):
     """Schema for officer reviewing a submission"""
 
     action: str = Field(..., description="approve, reject, or revision_requested")
-    reviewer_notes: Optional[str] = None
+    reviewer_notes: Optional[str] = Field(None, max_length=NOTE_MAX_LENGTH)
 
     # Optional overrides (officer can adjust hours, etc.)
     override_hours: Optional[float] = Field(None, gt=0, le=FLOAT32_MAX)
@@ -342,7 +360,7 @@ class CrewTrainingCreate(BaseModel):
     course_name: str = Field(..., min_length=1, max_length=255)
     course_code: Optional[str] = Field(None, max_length=50)
     training_type: str
-    description: Optional[str] = Field(None, max_length=5000)
+    description: Optional[str] = Field(None, max_length=NOTE_MAX_LENGTH)
 
     completion_date: date
     start_time: Optional[time] = None
@@ -363,14 +381,8 @@ class CrewTrainingCreate(BaseModel):
 
     @field_validator("completion_date")
     @classmethod
-    def _validate_completion_date(cls, v: date) -> date:
-        # Same rule and grace as a self-report: this records training that
-        # has already happened.
-        from datetime import timedelta
-
-        if v > date.today() + timedelta(days=1):
-            raise ValueError("completion_date cannot be in the future")
-        return v
+    def _validate_completion_date(cls, v: date) -> Optional[date]:
+        return _not_in_the_future(v)
 
     @field_validator("member_ids")
     @classmethod
@@ -409,7 +421,7 @@ class CrewShiftOption(BaseModel):
 
 
 class CrewBatchApproveRequest(BaseModel):
-    reviewer_notes: Optional[str] = Field(None, max_length=5000)
+    reviewer_notes: Optional[str] = Field(None, max_length=NOTE_MAX_LENGTH)
 
 
 class CrewBatchSkipped(BaseModel):

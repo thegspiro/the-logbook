@@ -23,13 +23,15 @@ import {
 } from 'lucide-react';
 import { trainingSubmissionService, trainingService, trainingProgramService } from '../services/api';
 import { useTimezone } from '../hooks/useTimezone';
-import { formatCalendarDate, formatDate, formatTimeOfDay } from '../utils/dateFormatting';
+import { daysBetween, formatCalendarDate, formatDate, formatTimeOfDay } from '../utils/dateFormatting';
 import { formatHours } from '../utils/hoursFormatting';
 import { getErrorDetail, getErrorMessage } from '../utils/errorHandling';
 import { blankToNull } from '../utils/formValues';
 import { SubmissionStatus, TRAINING_TYPE_LABELS } from '../constants/enums';
 import { EmptyState } from '../components/ux';
 import { FileRemovalNotice } from '../components/training/FileRemovalNotice';
+import { UNCONFIGURED_MAX_HOURS } from '../components/training/submit';
+import { DraftNumberInput } from '../modules/reports/components/evaluations/DraftNumberInput';
 import { LoadFailedNotice } from '../components/training/LoadFailedNotice';
 import type {
   TrainingSubmission,
@@ -798,13 +800,16 @@ const EditRecordPanel: React.FC<{
 
 const SubmissionCard: React.FC<{
   submission: TrainingSubmission;
+  /** Days the department gives an officer to decide; undefined while unknown. */
+  deadlineDays: number | undefined;
   onReview: (id: string, review: SubmissionReviewRequest) => Promise<void>;
   onRecordUpdated: () => void;
-}> = ({ submission, onReview, onRecordUpdated }) => {
+}> = ({ submission, deadlineDays, onReview, onRecordUpdated }) => {
   const [expanded, setExpanded] = useState(false);
   const tz = useTimezone();
   const isPending = submission.status === SubmissionStatus.PENDING_REVIEW;
   const isApproved = submission.status === SubmissionStatus.APPROVED && !!submission.training_record_id;
+  const isOverdue = isPending && deadlineDays !== undefined && -daysBetween(submission.submitted_at, tz) > deadlineDays;
 
   return (
     <div className="card overflow-hidden">
@@ -818,6 +823,11 @@ const SubmissionCard: React.FC<{
             <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1">
               <h3 className="text-theme-text-primary font-medium">{submission.course_name}</h3>
               <StatusBadge status={submission.status} />
+              {isOverdue && (
+                <span className="rounded-sm bg-red-500/20 px-1.5 py-0.5 text-xs text-red-800 dark:text-red-300">
+                  Overdue
+                </span>
+              )}
             </div>
             <div className="text-theme-text-muted flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
               <span className="flex items-center space-x-1">
@@ -1076,11 +1086,14 @@ const ConfigEditor: React.FC<{
             <span className="text-theme-text-secondary text-sm">Require officer approval for submissions</span>
           </label>
 
-          {requireApproval && (
-            <div className="ml-7 grid grid-cols-1 gap-3 md:grid-cols-2">
+          <div className="ml-7 grid grid-cols-1 gap-3 md:grid-cols-2">
+            {requireApproval && (
               <div>
-                <label className="text-theme-text-muted mb-1 block text-xs">Auto-approve under (hours)</label>
+                <label htmlFor="auto-approve-hours" className="text-theme-text-muted mb-1 block text-xs">
+                  Auto-approve up to (hours)
+                </label>
                 <input
+                  id="auto-approve-hours"
                   type="number"
                   value={autoApproveHours ?? ''}
                   onChange={(e) => setAutoApproveHours(e.target.value ? parseFloat(e.target.value) : undefined)}
@@ -1091,19 +1104,29 @@ const ConfigEditor: React.FC<{
                 />
                 <p className="text-theme-text-muted mt-1 text-xs">Leave empty to require approval for all</p>
               </div>
-              <div>
-                <label className="text-theme-text-muted mb-1 block text-xs">Approval deadline (days)</label>
-                <input
-                  type="number"
-                  value={deadlineDays}
-                  onChange={(e) => setDeadlineDays(parseInt(e.target.value) || 14)}
-                  className="form-input-sm"
-                  min={1}
-                  max={90}
-                />
-              </div>
+            )}
+            <div>
+              <label htmlFor="approval-deadline-days" className="text-theme-text-muted mb-1 block text-xs">
+                Approval deadline (days)
+              </label>
+              <DraftNumberInput
+                id="approval-deadline-days"
+                value={deadlineDays}
+                onCommit={setDeadlineDays}
+                normalize={(days) => Math.min(90, Math.max(1, Math.round(days)))}
+                className="form-input-sm"
+                min={1}
+                max={90}
+                aria-describedby="approval-deadline-help"
+              />
+              <p id="approval-deadline-help" className="text-theme-text-muted mt-1 text-xs">
+                An entry waiting longer than this is marked Overdue in the review list.
+              </p>
             </div>
-          )}
+          </div>
+          <p className="text-theme-text-muted ml-7 text-xs">
+            Certifications and entries with a category always need an officer&apos;s approval, whatever is set here.
+          </p>
         </div>
       </div>
 
@@ -1127,7 +1150,9 @@ const ConfigEditor: React.FC<{
               onChange={(e) => setNotifyMember(e.target.checked)}
               className="form-checkbox"
             />
-            <span className="text-theme-text-secondary text-sm">Notify member when their submission is reviewed</span>
+            <span className="text-theme-text-secondary text-sm">
+              Notify member when their submission is changed, sent back or not approved
+            </span>
           </label>
         </div>
       </div>
@@ -1136,16 +1161,22 @@ const ConfigEditor: React.FC<{
       <div>
         <h3 className="text-theme-text-secondary mb-3 text-sm font-medium">Restrictions</h3>
         <div>
-          <label className="text-theme-text-muted mb-1 block text-xs">Max hours per submission</label>
+          <label htmlFor="max-submission-hours" className="text-theme-text-muted mb-1 block text-xs">
+            Max hours per submission
+          </label>
           <input
+            id="max-submission-hours"
             type="number"
             value={maxHours ?? ''}
             onChange={(e) => setMaxHours(e.target.value ? parseFloat(e.target.value) : undefined)}
-            placeholder="No limit"
+            placeholder={String(UNCONFIGURED_MAX_HOURS)}
             className="form-input-sm w-48"
             min={0.5}
             step={0.5}
           />
+          <p className="text-theme-text-muted mt-1 text-xs">
+            Leave empty and the form still stops at {UNCONFIGURED_MAX_HOURS} hours, one full day.
+          </p>
         </div>
       </div>
 
@@ -1255,6 +1286,8 @@ const ConfigEditor: React.FC<{
 
 // ==================== Main Page ====================
 
+const ALL_PAGE_SIZE = 100;
+
 type ActiveView = 'pending' | 'all' | 'config';
 
 // ==================== Crew Entries ====================
@@ -1288,10 +1321,11 @@ const groupQueue = (submissions: TrainingSubmission[]): QueueItem[] => {
 const CrewGroup: React.FC<{
   batchId: string;
   members: TrainingSubmission[];
+  deadlineDays: number | undefined;
   onReview: (id: string, review: SubmissionReviewRequest) => Promise<void>;
   onApproveAll: (batchId: string) => Promise<void>;
   onRecordUpdated: () => void;
-}> = ({ batchId, members, onReview, onApproveAll, onRecordUpdated }) => {
+}> = ({ batchId, members, deadlineDays, onReview, onApproveAll, onRecordUpdated }) => {
   const [approving, setApproving] = useState(false);
   const first = members[0];
   const pending = members.filter((m) => m.status === SubmissionStatus.PENDING_REVIEW).length;
@@ -1330,7 +1364,13 @@ const CrewGroup: React.FC<{
       </p>
       <div className="space-y-2">
         {members.map((member) => (
-          <SubmissionCard key={member.id} submission={member} onReview={onReview} onRecordUpdated={onRecordUpdated} />
+          <SubmissionCard
+            key={member.id}
+            submission={member}
+            deadlineDays={deadlineDays}
+            onReview={onReview}
+            onRecordUpdated={onRecordUpdated}
+          />
         ))}
       </div>
     </section>
@@ -1344,6 +1384,9 @@ const ReviewSubmissionsPage: React.FC<{ onQueueChanged?: () => void }> = ({ onQu
   const [loading, setLoading] = useState(true);
   const [pendingCount, setPendingCount] = useState(0);
   const [statusFilter, setStatusFilter] = useState<string>('');
+  // A full page may have more behind it; a short one is the end.
+  const [hasOlder, setHasOlder] = useState(false);
+  const [loadingOlder, setLoadingOlder] = useState(false);
 
   // A failed list is not an empty one: "All caught up!" told the reviewer
   // nothing was waiting while members' entries were.
@@ -1382,13 +1425,14 @@ const ReviewSubmissionsPage: React.FC<{ onQueueChanged?: () => void }> = ({ onQu
       } else if (activeView === 'all') {
         data = await trainingSubmissionService.getAllSubmissions({
           ...(statusFilter ? { status: statusFilter } : {}),
-          limit: 100,
+          limit: ALL_PAGE_SIZE,
         });
       } else {
         return;
       }
       if (seq !== loadSeq.current) return;
       setSubmissions(data);
+      setHasOlder(activeView === 'all' && data.length === ALL_PAGE_SIZE);
     } catch (_error) {
       if (seq !== loadSeq.current) return;
       setSubmissions([]);
@@ -1401,6 +1445,27 @@ const ReviewSubmissionsPage: React.FC<{ onQueueChanged?: () => void }> = ({ onQu
   useEffect(() => {
     void loadData();
   }, [loadData]);
+
+  const loadOlder = async () => {
+    const seq = loadSeq.current;
+    setLoadingOlder(true);
+    try {
+      const older = await trainingSubmissionService.getAllSubmissions({
+        ...(statusFilter ? { status: statusFilter } : {}),
+        limit: ALL_PAGE_SIZE,
+        offset: submissions.length,
+      });
+      if (seq !== loadSeq.current) return;
+      // An entry filed since the first page shifts the rest down by one, so
+      // the next page can start with a row already shown.
+      setSubmissions((shown) => [...shown, ...older.filter((row) => !shown.some((s) => s.id === row.id))]);
+      setHasOlder(older.length === ALL_PAGE_SIZE);
+    } catch (err: unknown) {
+      toast.error(getErrorDetail(err) || 'Failed to load older submissions');
+    } finally {
+      setLoadingOlder(false);
+    }
+  };
 
   const handleReview = async (submissionId: string, review: SubmissionReviewRequest) => {
     try {
@@ -1435,8 +1500,8 @@ const ReviewSubmissionsPage: React.FC<{ onQueueChanged?: () => void }> = ({ onQu
       const updated = await trainingSubmissionService.updateConfig(updates);
       setConfig(updated);
       toast.success('Configuration saved');
-    } catch {
-      toast.error('Failed to save configuration');
+    } catch (err: unknown) {
+      toast.error(getErrorDetail(err) || 'Failed to save configuration');
     }
   };
 
@@ -1584,6 +1649,7 @@ const ReviewSubmissionsPage: React.FC<{ onQueueChanged?: () => void }> = ({ onQu
                   key={item.batchId}
                   batchId={item.batchId}
                   members={item.members}
+                  deadlineDays={config?.approval_deadline_days}
                   onReview={handleReview}
                   onApproveAll={handleApproveCrew}
                   onRecordUpdated={() => {
@@ -1594,12 +1660,25 @@ const ReviewSubmissionsPage: React.FC<{ onQueueChanged?: () => void }> = ({ onQu
                 <SubmissionCard
                   key={item.submission.id}
                   submission={item.submission}
+                  deadlineDays={config?.approval_deadline_days}
                   onReview={handleReview}
                   onRecordUpdated={() => {
                     void loadData();
                   }}
                 />
               )
+            )}
+            {activeView === 'all' && hasOlder && (
+              <div className="flex justify-center pt-2">
+                <button
+                  type="button"
+                  className="btn-secondary text-sm"
+                  disabled={loadingOlder}
+                  onClick={() => void loadOlder()}
+                >
+                  {loadingOlder ? 'Loading…' : 'Show older submissions'}
+                </button>
+              </div>
             )}
           </div>
         )}
