@@ -16,6 +16,7 @@ import os
 import re
 import sys
 import threading
+import traceback
 import uuid
 from collections import OrderedDict
 from contextvars import ContextVar
@@ -405,8 +406,13 @@ def _json_sink(message) -> None:
         "line": record["line"],
         "request_id": request_id_ctx.get("-"),
     }
-    if record["exception"]:
-        log_entry["exception"] = str(record["exception"])
+    exception = record["exception"]
+    if exception:
+        log_entry["exception"] = "".join(
+            traceback.format_exception(
+                exception.type, exception.value, exception.traceback
+            )
+        )
     print(_json.dumps(log_entry), flush=True)
 
 

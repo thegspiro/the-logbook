@@ -182,3 +182,49 @@ class TestConnectionManager:
         assert removed == 2
         assert live1 in mgr._connections["org-A"]
         assert "org-B" not in mgr._connections
+
+
+class TestListenerSurvivesRedis:
+    """A dropped Redis connection ends one read, not live updates.
+
+    The loop used to sit inside the ``try``, so the first connection error
+    ended the task for good: until the worker restarted, its open inventory
+    screens stopped hearing about changes made through any other worker.
+    """
+
+    async def test_a_connection_error_does_not_end_the_listener(self):
+        import asyncio
+        import json
+        from unittest.mock import patch
+
+        from app.core import websocket_manager
+
+        manager = websocket_manager.ConnectionManager()
+        ws = AsyncMock()
+        manager._connections["org-1"] = {ws}
+        message = {
+            "type": "pmessage",
+            "data": json.dumps({"org_id": "org-1", "type": "changed"}),
+        }
+        manager._pubsub = MagicMock()
+        manager._pubsub.get_message = AsyncMock(
+            side_effect=[ConnectionError("gone"), message, asyncio.CancelledError()]
+        )
+
+        with patch.object(websocket_manager, "LISTENER_RETRY_SECONDS", 0):
+            await manager._listen()
+
+        ws.send_text.assert_awaited_once_with(json.dumps({"type": "changed"}))
+
+    async def test_stopping_drops_the_pattern_subscription(self):
+        from app.core import websocket_manager
+
+        manager = websocket_manager.ConnectionManager()
+        pubsub = manager._pubsub = MagicMock()
+        pubsub.punsubscribe = AsyncMock()
+        pubsub.aclose = AsyncMock()
+
+        await manager.stop_listener()
+
+        pubsub.punsubscribe.assert_awaited_once_with()
+        pubsub.aclose.assert_awaited_once_with()

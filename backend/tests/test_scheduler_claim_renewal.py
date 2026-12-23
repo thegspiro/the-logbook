@@ -255,6 +255,34 @@ class TestTheLoopsActOnTheAnswer:
         )
 
 
+class TestTheOwnerIsUniqueAcrossContainers:
+    """A process id is unique inside one container only.
+
+    Every container's first worker tends to have the same one, so with two
+    containers a worker that had lost the claim read the other's PID, took it
+    for its own, renewed it, and both ran every scheduled task.
+    """
+
+    def test_two_containers_with_the_same_pid_are_different_owners(self):
+        from unittest.mock import patch
+
+        from app.core import background_claim
+
+        with patch.object(background_claim.os, "getpid", return_value=7):
+            first = background_claim.new_claim_owner()
+            second = background_claim.new_claim_owner()
+
+        assert first != second
+
+    def test_main_claims_renews_and_releases_under_one_owner(self):
+        source = TestTheLoopsActOnTheAnswer._main_source()
+
+        assert "str(_worker_pid)" not in source
+        assert source.count("                    key, _claim_owner,") == 1
+        assert source.count("task_name, _claim_owner,") == 1
+        assert source.count("new_claim_owner()") == 1
+
+
 @pytest.mark.unit
 class TestOnlyACleanRunIsRecorded:
     def test_the_day_is_recorded_behind_the_result(self):

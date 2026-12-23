@@ -168,6 +168,22 @@ Nothing blocks a restart. No migration.
   on the Security Alerts screen and in the weekly report.
 - **Alerts already open are not emailed.**
 
+### Startup refuses a database that holds data but no revision (2026-12-23)
+
+The backend used to drop every table in a database with no `alembic_version`
+row, or one stamped `20260118_0001`, taking it for a new installation. It now
+looks first. If any table holds data it stops, names the tables and changes
+nothing. An installation that starts normally today is not affected.
+
+If it stops yours, the database's revision is missing. Restore a complete
+backup made with `./scripts/backup.sh`, or put the revision back with
+`alembic stamp <revision>` for the release that last ran on it. If `DB_NAME`
+names another application's database, point it at an empty one.
+
+`RATE_LIMIT_DEFAULT` is retired. It configured a second limiter that no route
+used, so it never limited anything. A `.env` that still sets it starts, with a
+warning asking for the line to be removed.
+
 ### Duplicate dues, candidates and check results are settled (2026-12-22)
 
 Migration `2d48f7a99f89` adds five unique keys. It settles stored duplicates
