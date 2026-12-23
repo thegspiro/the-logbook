@@ -214,9 +214,6 @@ interface DraftRevisionNotice {
   changed: string[];
 }
 
-/** What an intact seal settles: is it there, does it work, how many. */
-const SEAL_CLEARED_TYPES: ReadonlySet<string> = new Set(['function', 'presence', 'count']);
-
 /** How many short items the par warning names before it starts summarizing. */
 const SHORTFALL_PREVIEW_LIMIT = 6;
 
@@ -987,7 +984,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
             name: compartment.name,
             isSealed: Boolean(compartment.isSealed),
             clearableItemIds: compartment.items
-              .filter((item) => !item.hasExpiration && SEAL_CLEARED_TYPES.has(item.checkType))
+              .filter((item) => !item.hasExpiration && (item.checkType === 'function' || item.checkType === 'count'))
               .map((item) => item.id)
               .sort(),
           },
@@ -1519,10 +1516,11 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
       checkableIn(compartment).filter(
         (item) =>
           !item.hasExpiration &&
-          // Is it there, does it work, how many. `level` is excluded because
-          // a pressure reading moves while the bag sits shut, and an expiring item is excluded whatever its
+          // Under the four canonical types this is exactly "a pass/fail or a
+          // count": `level` is excluded because a pressure reading moves while
+          // the bag sits shut, and an expiring item is excluded whatever its
           // type, because a seal proves unchanged, not full.
-          SEAL_CLEARED_TYPES.has(item.checkType)
+          (item.checkType === 'function' || item.checkType === 'count')
       ),
     [checkableIn]
   );
