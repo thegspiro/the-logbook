@@ -108,6 +108,11 @@ from app.schemas.training import (
     grandfathering_error,
     moved_period_day_errors,
 )
+from app.services.event_audience_service import (
+    TRAINING_RECORD_MASKED_FIELDS,
+    mask_training_record,
+    masked_training_record_ids,
+)
 from app.services.member_service_history_service import MemberServiceHistoryService
 from app.services.member_supervisor_service import MemberSupervisorService
 from app.services.qualification_service import (
@@ -1263,6 +1268,7 @@ async def list_records(
     result = await db.execute(query)
     records = result.scalars().all()
     sources = await record_sources(db, str(current_user.organization_id), records)
+    masked = await masked_training_record_ids(db, records)
     names = (
         {}
         if is_officer
@@ -1281,6 +1287,10 @@ async def list_records(
             # on save, so a display name here would overwrite it.
             update["course_name"] = member_course_name(
                 r.course_id, r.course_name, names
+            )
+        if str(r.id) in masked:
+            update.update(
+                mask_training_record({f: None for f in TRAINING_RECORD_MASKED_FIELDS})
             )
         responses.append(
             TrainingRecordResponse.model_validate(r).model_copy(update=update)
@@ -1719,6 +1729,13 @@ async def update_record(
 
     # Update fields
     update_fields = record_update.model_dump(exclude_unset=True)
+    # The editor was shown "Private meeting" in place of what the record
+    # copied from a restricted meeting they may not see, so what the form
+    # sends back for those fields is not an edit of them.
+    masked = bool(await masked_training_record_ids(db, [record]))
+    if masked:
+        for field in TRAINING_RECORD_MASKED_FIELDS:
+            update_fields.pop(field, None)
 
     # XC-1: a client-supplied category_id must belong to the caller's org
     # before it is stored (the update schema can reassign it via the blind
@@ -1807,6 +1824,12 @@ async def update_record(
             changes=changes,
         )
 
+    if masked:
+        return TrainingRecordResponse.model_validate(record).model_copy(
+            update=mask_training_record(
+                {f: None for f in TRAINING_RECORD_MASKED_FIELDS}
+            )
+        )
     return record
 
 

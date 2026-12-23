@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.audit import log_audit_event
+from app.core.event_audience import PRIVATE_MEETING_TITLE
 from app.core.utils import generate_uuid
 from app.models.admin_hours import (
     AdminHoursCategory,
@@ -37,6 +38,7 @@ from app.models.training import (
     TrainingStatus,
 )
 from app.models.user import ACTIVE_ACCOUNT_STATUSES, User
+from app.services.event_audience_service import masked_training_record_ids
 from app.services.period_roster import members_during
 from app.services.training_compliance import (
     STANDING_NOT_APPLICABLE,
@@ -698,6 +700,7 @@ class RecordCompletenessService:
             .limit(limit)
         )
         records = records_result.scalars().all()
+        masked = await masked_training_record_ids(self.db, records)
 
         incomplete: List[Dict[str, Any]] = []
         for r in records:
@@ -714,7 +717,11 @@ class RecordCompletenessService:
             incomplete.append(
                 {
                     "id": str(r.id),
-                    "course_name": r.course_name or "Unknown",
+                    "course_name": (
+                        PRIVATE_MEETING_TITLE
+                        if masked and str(r.id) in masked
+                        else r.course_name or "Unknown"
+                    ),
                     "user_id": str(r.user_id),
                     "completion_date": (
                         r.completion_date.isoformat() if r.completion_date else None
