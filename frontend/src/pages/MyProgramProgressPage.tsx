@@ -374,8 +374,8 @@ const MyProgramProgressPage: React.FC = () => {
                 <span className="flex items-center gap-1">
                   <Clock className="h-3.5 w-3.5" />
                   {data.time_remaining_days >= 0
-                    ? `${data.time_remaining_days} days left`
-                    : `${Math.abs(data.time_remaining_days)} days overdue`}
+                    ? `${data.time_remaining_days} ${data.time_remaining_days === 1 ? 'day' : 'days'} left`
+                    : `${Math.abs(data.time_remaining_days)} ${data.time_remaining_days === -1 ? 'day' : 'days'} overdue`}
                 </span>
               )}
               {data.is_behind_schedule && !noActiveRequirements && (

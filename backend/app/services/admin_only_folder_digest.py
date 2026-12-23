@@ -111,8 +111,9 @@ async def send_admin_only_folder_digest(
     more = len(folders) - len(shown)
     rows = "".join(f"<li>{html.escape(folder.name)}</li>" for folder in shown)
     link = f"{app_settings.FRONTEND_URL.rstrip('/')}/documents"
+    counted = f"{len(folders)} document {'folder' if len(folders) == 1 else 'folders'}"
     body = (
-        f"<p>{len(folders)} document folder(s) can now be opened by full "
+        f"<p>{counted} can now be opened by full "
         "administrators only. Nobody else holds the position or permission "
         "each one requires, usually because a member changed position or "
         "left.</p>"
@@ -136,9 +137,7 @@ async def send_admin_only_folder_digest(
         try:
             sent, _failed = await mailer.send_email(
                 to_emails=[member.email],
-                subject=(
-                    f"{len(folders)} document folder(s) only administrators " "can open"
-                ),
+                subject=f"{counted} only administrators can open",
                 html_body=html_body,
                 db=db,
                 template_type="documents_admin_only_digest",

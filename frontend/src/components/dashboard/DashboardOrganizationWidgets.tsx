@@ -12,6 +12,7 @@ import type {
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { useAuthStore } from '../../stores/authStore';
 import { formatCurrencyWhole } from '../../utils/currencyFormatting';
+import DashboardSectionUnavailable from './DashboardSectionUnavailable';
 import DashboardPulseCustomizer, { type PulseSaveScope } from './DashboardPulseCustomizer';
 
 const periods: Array<{ value: WidgetPeriod; label: string }> = [
@@ -102,7 +103,7 @@ function availableCards(
     };
     cards.application_stages = {
       value: String(activeApps),
-      detail: 'Applications across the pipeline',
+      detail: 'Applications started in this period',
       to: `/grants?period=${period}#pipeline`,
     };
     cards.campaign_progress = {
@@ -135,6 +136,8 @@ export default function DashboardOrganizationWidgets() {
   );
   const [period, setPeriod] = useState<WidgetPeriod>('month');
   const [data, setData] = useState<MainDashboardWidgets | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [pulse, setPulse] = useState<DashboardPulseResponse | null>(null);
   // The widgets wait for the layout so a saved period is the first one fetched
   // rather than a second request after a Month one.
@@ -173,13 +176,29 @@ export default function DashboardOrganizationWidgets() {
       };
     dashboardService
       .getWidgets(period)
-      .then((v) => live && setData(v))
-      .catch(() => live && setData(null));
+      .then((v) => {
+        if (!live) return;
+        setData(v);
+        setFailed(false);
+      })
+      .catch(() => {
+        if (!live) return;
+        setData(null);
+        setFailed(true);
+      });
     return () => {
       live = false;
     };
-  }, [period, layoutSettled]);
+  }, [period, layoutSettled, attempt]);
 
+  if (failed)
+    return (
+      <DashboardSectionUnavailable
+        title="Department pulse could not be loaded"
+        message="The summaries for the areas you can access are missing until it loads."
+        onRetry={() => setAttempt((n) => n + 1)}
+      />
+    );
   if (!data || (!data.finance && !data.fundraising && !data.community)) return null;
 
   const available = availableCards(data, period, canViewFinance);
