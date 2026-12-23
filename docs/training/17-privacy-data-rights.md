@@ -605,9 +605,21 @@ is matched only as a whole, as notifications write it ("Jane Doe", the
 preferred name with the last name, with a middle name, or "Doe, Jane"), with
 capitals ignored. A first or last name on its own is left alone, since it
 could as easily be someone else's, so a notice that says only "Captain Doe"
-keeps it. Emails already sent are not changed, and members anonymized or
+keeps it. Emails already in someone's inbox are not changed, and members anonymized or
 deleted before this version are not covered: their names were removed with
 them, so there is nothing left to match.
+
+**Store orders and the sent-email log** _(2026-12-23)_. Each store order keeps
+its own copy of who placed it, and so does the log of sent emails. Both
+actions now clear those copies. The member's orders read **Former member**,
+and lose the email, phone, delivery address, printed or stitched text, notes
+and messages. The order number, items, amounts, dates and payment references
+stay, so the store's books still add up. A payment matched to one of those
+orders loses the payer's name and email. In the sent-email log the member's
+address reads "(address removed)" and their full name in a subject reads
+**Former member**; the log still shows that the email was sent, and when. An
+address the member used before changing it on their profile is not found, and
+goes when the log is cleared on its usual schedule.
 
 **A permanent delete is never left without its audit record**
 _(2026-11-21)_. The record of who deleted the member, and when, is now

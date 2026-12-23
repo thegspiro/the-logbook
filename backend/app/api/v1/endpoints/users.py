@@ -101,6 +101,7 @@ from app.services.admin_continuity_service import (
     lock_administrator_continuity,
     rank_grants_administrator,
 )
+from app.services.contact_copy_erasure import erase_member_contact_copies
 from app.services.department_email import generate_department_email
 from app.services.directory_account_service import (
     DirectoryAccountService,
@@ -2830,6 +2831,10 @@ async def delete_user(
         notices = await erase_member_from_notifications(
             db, user, str(current_user.organization_id)
         )
+        # Likewise the store orders and sent-email log, which outlive them.
+        copies = await erase_member_contact_copies(
+            db, user, str(current_user.organization_id)
+        )
 
         # Deleting the User is also what removes its user_positions rows.
         # Deleting them separately first would leave the User.positions
@@ -2889,6 +2894,9 @@ async def delete_user(
                 "instructor_records_scrubbed": instructor.records,
                 "notifications_scrubbed": notices.scrubbed,
                 "notifications_deleted": notices.deleted,
+                "store_orders_scrubbed": copies.orders,
+                "store_payments_scrubbed": copies.payments,
+                "sent_emails_scrubbed": copies.emails,
             },
             user_id=str(current_user.id),
             username=current_user.username,

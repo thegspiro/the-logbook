@@ -737,8 +737,9 @@ class StoreOrder(Base):
 
     order_number: Mapped[str] = mapped_column(String(30), nullable=False)
 
-    # Snapshot of who ordered, so a departed member's order stays readable
-    # after the user row is anonymized or the FK is nulled.
+    # Snapshot of who ordered, so the order reads the same after the member
+    # changes their name or address. Erasing the member clears it
+    # (app.services.contact_copy_erasure).
     customer_name: Mapped[str] = mapped_column(String(200), nullable=False)
     customer_email: Mapped[Optional[str]] = mapped_column(EncryptedText, nullable=True)
     customer_email_hash: Mapped[Optional[str]] = mapped_column(

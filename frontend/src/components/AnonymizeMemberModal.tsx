@@ -101,6 +101,8 @@ export const AnonymizeMemberModal: React.FC<AnonymizeMemberModalProps> = ({
               <li>Documents attached to their training records</li>
               <li>Their personal Member Files folder and its documents</li>
               <li>Home address and reason for leaving on their separation letters</li>
+              <li>Name, contact details and notes on their store orders</li>
+              <li>Email address in the log of sent emails</li>
             </ul>
           </div>
           <div className="border-theme-surface-border bg-theme-surface-secondary rounded-lg border p-3">
@@ -108,6 +110,7 @@ export const AnonymizeMemberModal: React.FC<AnonymizeMemberModalProps> = ({
             <ul className="text-theme-text-secondary mt-1 list-disc space-y-0.5 pl-4 text-sm">
               <li>Training, attendance and hours</li>
               <li>Equipment custody and dues history</li>
+              <li>Store order items, amounts and payment references</li>
               <li>Audit log and election records, unchanged</li>
             </ul>
             <p className="text-theme-text-muted mt-2 text-xs">

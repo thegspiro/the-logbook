@@ -56,6 +56,9 @@ docs/COMPLIANCE.md):
 - Notifications (owner decision 2026-12-02): the member's own are deleted,
   and their name in everyone else's subject and text reads "Former member"
   (app.services.notification_erasure).
+- Store orders and the sent-email log: the name, contact details and free text
+  each copied from the member. The sale and the fact of the send are kept
+  (app.services.contact_copy_erasure).
 - The member's name where it is stored as an instructor (owner decision
   2026-11-23): an event template's lead instructor (its id cleared), a
   training session's instructor name, and the copy of that name on its
@@ -123,6 +126,7 @@ from app.models.user import (
 from app.services import file_storage_service as file_storage
 from app.services.attendance_waiver_attachments import remove_member_attachments
 from app.services.attendance_waiver_service import MEETING_WAIVER_TEXT
+from app.services.contact_copy_erasure import erase_member_contact_copies
 from app.services.file_storage_service import StorageArea
 from app.services.instructor_erasure import replace_instructor_name
 from app.services.knowledge_test_evidence import remove_member_evidence
@@ -223,6 +227,12 @@ class MemberAnonymizationService:
         )
         counts["notifications_scrubbed"] = notices.scrubbed
         counts["notifications_deleted"] = notices.deleted
+        copies = await erase_member_contact_copies(
+            self.db, user, str(user.organization_id)
+        )
+        counts["store_orders_scrubbed"] = copies.orders
+        counts["store_payments_scrubbed"] = copies.payments
+        counts["sent_emails_scrubbed"] = copies.emails
         # A push subscription is the member's device endpoint, its keys and
         # its user agent; nothing is ever sent to the shell, so none is kept.
         result = await self.db.execute(

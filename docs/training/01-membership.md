@@ -1556,12 +1556,14 @@ department keeps its record of what they did.
 | Name, email, phone numbers and address                                         | Training, attendance and hours            |
 | Date of birth, photo and emergency contacts                                    | Equipment custody and dues history        |
 | Sign-in credentials                                                            | Audit log and election records, unchanged |
-| Medical screening details, and the reasons given for leaves and waivers        |                                           |
+| Medical screening details, and the reasons given for leaves and waivers        | Store order items, amounts and payments   |
 | Their original application                                                     |                                           |
 | Certificates uploaded with their training reports _(2026-11-17)_               |                                           |
 | Documents attached to their training records _(2026-11-20)_                    |                                           |
 | Their personal Member Files folder and its documents _(2026-11-23)_            |                                           |
 | Home address and reason for leaving on their separation letters _(2026-11-23)_ |                                           |
+| Name, contact details and notes on their store orders _(2026-12-23)_           |                                           |
+| Email address in the log of sent emails _(2026-12-23)_                         |                                           |
 
 What is kept stays linked to a placeholder named "Former Member" followed by a
 short code, for example "Former Member-a3f9c210". The dialog now says so
