@@ -106,6 +106,20 @@ describe('ShiftEvaluationSettingsPanel — templates', () => {
     expect(await screen.findByText(/Nothing waiting/)).toBeInTheDocument();
   });
 
+  it('says a failed load failed, rather than that no forms exist, and loads again', async () => {
+    mockList.mockRejectedValueOnce(new Error('offline'));
+    renderWithRouter(<ShiftEvaluationSettingsPanel />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Shift evaluation settings could not be loaded.');
+    expect(screen.queryByText(/No evaluation templates yet/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /New template/ })).not.toBeInTheDocument();
+
+    mockList.mockResolvedValue([saved()]);
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Try again' }));
+    expect((await screen.findAllByText('EMT Shift Evaluation')).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   it('lists outside shifts awaiting an evaluation, with a link to enter each', async () => {
     mockListOutstanding.mockResolvedValue([
       {

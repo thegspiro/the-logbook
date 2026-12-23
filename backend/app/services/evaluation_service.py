@@ -89,6 +89,7 @@ from app.services.suspension_policy import authority_positions, is_suspended
 from app.utils.csv_export import SafeCsvWriter
 from app.utils.membership import canonical_member_status, effective_member_class
 from app.utils.org_timezone import resolve_scheduling_timezone, today_in
+from app.utils.rounding import round_half_up
 
 _SELF = EvaluationStepType.SELF_EVALUATION.value
 _EVALUATOR = EvaluationStepType.EVALUATOR.value
@@ -281,7 +282,11 @@ def weighted_overall(
         score += item.weight * position * 100
     if not total_weight:
         return None
-    return round(score / total_weight, 1)
+    return round_half_up(score / total_weight, 1)
+
+
+def _long_date(value: date) -> str:
+    return f"{value:%B} {value.day}, {value.year}"
 
 
 def _raise_if(errors: List[str]) -> None:
@@ -1079,8 +1084,9 @@ class EvaluationService:
             and response_part.status == EvaluationPartStatus.SUBMITTED.value
         )
         released = self._released_to_member(evaluation, steps)
-        by_key = {s.step_key: s for s in steps}
-        calibration_step = by_key.get(_CALIBRATION)
+        # By type: a step's key is the template's own and can be anything.
+        by_type = {s.step_type: s for s in steps}
+        calibration_step = by_type.get(_CALIBRATION)
         # The person a manager named on calibration reads the evaluator's part
         # as a view_all holder does: it is still a draft while calibration is
         # open, and calibrating is reading it.
@@ -1140,8 +1146,8 @@ class EvaluationService:
             p["kind"] == EvaluationPartKind.EVALUATOR.value for p in visible_parts
         )
 
-        self_step = by_key.get(_SELF)
-        evaluator_step = by_key.get(_EVALUATOR)
+        self_step = by_type.get(_SELF)
+        evaluator_step = by_type.get(_EVALUATOR)
         evaluator_locked = evaluator_step is None or evaluator_step.status in _DONE
 
         labels_by_key = {ws.key: ws.label for ws in self._workflow(evaluation).steps}
@@ -2616,7 +2622,8 @@ class EvaluationService:
                 if self_step.due_date is not None and today <= self_step.due_date:
                     raise ValueError(
                         "The member has until "
-                        f"{self_step.due_date.isoformat()} to submit their self-evaluation."
+                        f"{_long_date(self_step.due_date)} to submit their "
+                        "self-evaluation."
                     )
                 # Missed: the member's draft stays theirs and is never shown.
                 self_step.status = EvaluationStepStatus.SKIPPED.value
@@ -3756,7 +3763,7 @@ class EvaluationService:
         today = today_in(await resolve_scheduling_timezone(self.db, organization_id))
         if today > due:
             raise ValueError(
-                f"Responses to this evaluation closed on {due.isoformat()}."
+                f"Responses to this evaluation closed on {_long_date(due)}."
             )
         parts = await self._parts(evaluation, for_update=True)
         part = parts.get(EvaluationPartKind.MEMBER_RESPONSE.value)

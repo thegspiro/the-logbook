@@ -924,7 +924,11 @@ class EvaluationDataService:
         # not barred from voting for want of meetings; an evaluation must not
         # present that as a perfect record.
         if not tally.eligible:
-            return _unavailable("No business meetings were held in the period.")
+            return _unavailable(
+                "Excused from, or away for, every business meeting in the period."
+                if meetings
+                else "No business meetings were held in the period."
+            )
         return _value(tally.pct, attended=len(tally.attended), held=len(tally.eligible))
 
     async def _attended_events(
@@ -1593,7 +1597,8 @@ class EvaluationDataService:
             ]
             outcome = _waiver_outcome(row, log[row.id], name_of)
             on_file = row.id in attached
-            label = f"{row.session_date.isoformat()} {row.event_title}: {outcome}"
+            held = row.session_date
+            label = f"{held:%b} {held.day}, {held.year} {row.event_title}: {outcome}"
             if row.category:
                 label += f" (category: {row.category})"
             if on_file:

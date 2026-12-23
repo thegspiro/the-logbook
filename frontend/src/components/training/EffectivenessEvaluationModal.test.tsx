@@ -54,6 +54,17 @@ describe('EffectivenessEvaluationModal', () => {
     expect(onSaved).toHaveBeenCalled();
   });
 
+  it('says the courses could not be loaded and loads them again', async () => {
+    mockGetCourses.mockRejectedValueOnce(new Error('offline'));
+    const user = userEvent.setup();
+    renderModal();
+
+    expect(await screen.findByText('The courses could not be loaded.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('option', { name: 'Hazmat Ops' })).toBeInTheDocument();
+    expect(screen.queryByText('The courses could not be loaded.')).not.toBeInTheDocument();
+  });
+
   it('asks only for the fields of the chosen level', async () => {
     const user = userEvent.setup();
     renderModal();

@@ -8,7 +8,7 @@
  * Only accessible when the scheduling module is disabled.
  */
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useCallback, useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router';
 import {
   FileText,
@@ -35,6 +35,7 @@ import { displayNameOf } from '../../utils/memberName';
 import { labelCallTypeChoices } from '../../modules/scheduling/components/callTypeChoices';
 import { useOrgCallTypes } from '../../modules/scheduling/hooks/useCallTypeLabels';
 import { StarRating } from '../../modules/scheduling/components/StarRating';
+import { LoadFailedNotice } from '../../components/training/LoadFailedNotice';
 import { TrainingPageHeader } from '../../components/training/TrainingPageHeader';
 import { DraftRestoredNotice } from '../../components/ux/DraftRestoredNotice';
 import { useSessionDraft } from '../../hooks/useSessionDraft';
@@ -42,7 +43,6 @@ import type { BatchShiftReportCreate, CrewMemberEvaluation, TrainingModuleConfig
 import type { User } from '../../types/user';
 import { isActiveAccount } from '../../constants/enums';
 
-/** Calculate hours between two datetime strings, handling midnight crossover. */
 /**
  * The department's default start and end time for a fresh report, and how many
  * calendar days past the shift date the end falls (a 24h default starting at
@@ -71,6 +71,7 @@ function defaultShiftTimes(cfg: TrainingModuleConfig | null): {
   };
 }
 
+/** Hours between two local date and time pairs, across midnight; 0 when the end is not after the start. */
 function calculateHours(startDate: string, startTime: string, endDate: string, endTime: string): number {
   if (!startDate || !startTime || !endDate || !endTime) return 0;
   const start = new Date(`${startDate}T${startTime}`);
@@ -186,17 +187,32 @@ export const ManualShiftReportPage: React.FC = () => {
     [shiftDate, startTime, endDate, endTime]
   );
 
-  // Load config, members, apparatus
-  useEffect(() => {
+  const [membersFailed, setMembersFailed] = useState(false);
+  const [configFailed, setConfigFailed] = useState(false);
+  const [apparatusFailed, setApparatusFailed] = useState(false);
+
+  const loadMembers = useCallback(() => {
+    setMembersFailed(false);
     userService
       .getUsers()
       // Only current members can be added to a shift crew.
       .then((users) => setMembers(users.filter((u) => isActiveAccount(u.status))))
-      .catch(() => {});
+      .catch(() => setMembersFailed(true));
+  }, []);
+
+  // The defaults fill in blank times only: the settings can arrive after the
+  // officer has typed theirs, on a slow load or a retry.
+  const typedTimes = useRef({ startTime, endTime });
+  typedTimes.current = { startTime, endTime };
+
+  const loadConfig = useCallback(() => {
+    setConfigFailed(false);
     trainingModuleConfigService
       .getConfig()
       .then((cfg) => {
         setConfig(cfg);
+        const typed = typedTimes.current;
+        if (typed.startTime || typed.endTime) return;
         const defaults = defaultShiftTimes(cfg);
         if (defaults.startTime) setStartTime(defaults.startTime);
         if (defaults.endTime) setEndTime(defaults.endTime);
@@ -204,17 +220,26 @@ export const ManualShiftReportPage: React.FC = () => {
           setEndDate((prev) => addCalendarDays(prev, defaults.daysOver));
         }
       })
-      .catch(() => {})
+      .catch(() => setConfigFailed(true))
       .finally(() => setDefaultsSettled(true));
+  }, []);
+
+  const loadApparatus = useCallback(() => {
+    setApparatusFailed(false);
     setLoadingApparatus(true);
     schedulingService
       .getApparatusOptions()
       .then((res) => setApparatusOptions(res.options.filter((o) => o.source !== 'default')))
-      .catch(() => {})
+      .catch(() => setApparatusFailed(true))
       .finally(() => setLoadingApparatus(false));
-    // Load-once: the config, the member directory and the apparatus list are
-    // fetched on mount and never refetched.
   }, []);
+
+  // Fetched on mount, and again only when a failed one is retried.
+  useEffect(() => {
+    loadMembers();
+    loadConfig();
+    loadApparatus();
+  }, [loadMembers, loadConfig, loadApparatus]);
 
   // Filter apparatus by config's allowed IDs
   const availableApparatus = useMemo(() => {
@@ -390,6 +415,12 @@ export const ManualShiftReportPage: React.FC = () => {
             }}
           />
         )}
+        {configFailed && (
+          <LoadFailedNotice
+            message="The department's shift report settings could not be loaded."
+            onRetry={loadConfig}
+          />
+        )}
         <div className="card space-y-5 p-5">
           {/* Apparatus Selection */}
           <div>
@@ -400,6 +431,8 @@ export const ManualShiftReportPage: React.FC = () => {
               <div className="text-theme-text-muted flex items-center gap-2 py-2 text-sm">
                 <Loader2 className="h-4 w-4 animate-spin" /> Loading apparatus...
               </div>
+            ) : apparatusFailed ? (
+              <LoadFailedNotice message="The apparatus list could not be loaded." onRetry={loadApparatus} />
             ) : availableApparatus.length === 0 ? (
               <div className="text-theme-text-muted flex items-center gap-2 py-2 text-sm">
                 <AlertCircle className="h-4 w-4" />
@@ -592,7 +625,10 @@ export const ManualShiftReportPage: React.FC = () => {
                 ))}
               </div>
             )}
-            {memberSearch.trim().length >= 2 && filteredMembers.length === 0 && (
+            {membersFailed && (
+              <LoadFailedNotice className="mb-3" message="The member list could not be loaded." onRetry={loadMembers} />
+            )}
+            {!membersFailed && memberSearch.trim().length >= 2 && filteredMembers.length === 0 && (
               <p className="text-theme-text-muted border-theme-surface-border mb-3 rounded-lg border px-3 py-2 text-xs">
                 No matching members found.
               </p>

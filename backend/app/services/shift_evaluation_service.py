@@ -606,6 +606,10 @@ class ShiftEvaluationService:
             requirement.evaluation = existing.pop(
                 (str(requirement.member.id), requirement.scope_key), None
             )
+            # Every form it could be filled out on has been deleted. It stays
+            # listed, but close-out cannot wait for what nobody can write.
+            if requirement.evaluation is None and not requirement.templates:
+                requirement.required = False
 
         # An evaluation already on file that no rule calls for any more (the
         # member left the program, a seat was changed) stays listed, so it is
@@ -703,8 +707,9 @@ class ShiftEvaluationService:
         """The members' evaluations as stored on the shift when it ended.
 
         Forms are re-read by id, in the stored order; one deleted since drops
-        out of the options (and with none left, opening the evaluation says
-        its form no longer exists, as it does for a live one).
+        out of the options. With none left, opening the evaluation says its
+        form no longer exists, as it does for a live one, and it stops being
+        required unless a draft, which carries its own form, is on file.
         """
         entries = {
             member_id: [e for e in (stored.get(member_id) or []) if isinstance(e, dict)]
@@ -991,7 +996,7 @@ class ShiftEvaluationService:
                 and requirement.scope_key == scope_key
             ):
                 return requirement
-        raise LookupError("No evaluation is called for for this member on this shift")
+        raise LookupError("No evaluation is needed for this member on this shift")
 
     @staticmethod
     def _pick_template(
