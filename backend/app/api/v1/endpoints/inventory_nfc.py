@@ -52,6 +52,7 @@ from fastapi.responses import Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import require_permission, user_has_permission
+from app.api.v1.endpoints.inventory import _catalog_item
 from app.core.audit import log_audit_event
 from app.core.database import get_db
 from app.core.utils import safe_error_detail
@@ -189,7 +190,7 @@ async def resolve_inventory_nfc_tag(
         )
 
     return ScanLookupResponse(
-        item=item,
+        item=_catalog_item(item, current_user),
         matched_field="nfc_tag",
         matched_value=f"NFC tag …{tag.uid_preview}",
     )
@@ -227,7 +228,11 @@ async def resolve_any_inventory_nfc_tag(
         kind="item" if resolved.item is not None else "storage_area",
         tag_id=str(resolved.tag.id),
         tag_uid_preview=resolved.tag.uid_preview,
-        item=resolved.item,
+        item=(
+            _catalog_item(resolved.item, current_user)
+            if resolved.item is not None
+            else None
+        ),
         storage_area=resolved.storage_area,
     )
 

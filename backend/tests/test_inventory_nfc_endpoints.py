@@ -359,6 +359,10 @@ class TestOnlyStaffTapsAreLogged:
         with _switch(on=True), patch(
             f"{MODULE}.InventoryNfcService", return_value=service
         ), patch(
+            # What the item shows a member is test_inventory_holder_privacy's.
+            f"{MODULE}._catalog_item",
+            return_value=_resolved_item(),
+        ), patch(
             f"{MODULE}.ScanLookupResponse",
             side_effect=lambda **kw: {
                 "item": _resolved_item(),

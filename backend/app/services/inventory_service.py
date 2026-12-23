@@ -43,6 +43,7 @@ from sqlalchemy.orm import load_only, selectinload
 from sqlalchemy.sql import Select
 
 from app.core.audit import log_audit_event
+from app.core.permissions import RANK_MIRRORING_POSITION_SLUGS
 from app.models.apparatus import (
     CheckItemDeployedLot,
     CheckTemplateCompartment,
@@ -12791,6 +12792,9 @@ class InventoryService:
             .scalars()
             .all()
         )
+        if user.rank in RANK_MIRRORING_POSITION_SLUGS:
+            # A Chief normally has the rank and no position row of that name.
+            slugs.add(str(user.rank))
         self._position_slug_cache = (str(user.id), slugs)
         return slugs
 
