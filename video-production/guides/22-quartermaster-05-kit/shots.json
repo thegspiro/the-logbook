@@ -1,0 +1,58 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/22-quartermaster-guide.md — EPISODE 5",
+  "series": "The Quartermaster's Guide",
+  "chapter": "Episode 5",
+  "title": "The New-Recruit Kit",
+  "callout": "A kit goes out together. It comes back one piece at a time.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Build it once",
+      "say": "Six recruits start Monday, and every one of them needs the same eleven things. You could do that sixty-six times. Or you could build a kit."
+    },
+    {
+      "id": "add",
+      "say": "Open Gear Kits, and press Add Kit. Call it New recruit. Then add a line for each thing they get."
+    },
+    {
+      "id": "size",
+      "say": "For a shirt, set the size to Member's size. The kit will look it up for each person. For something that only comes one way, pick Always, and the size."
+    },
+    {
+      "id": "item",
+      "say": "Two tips. Pick an actual item from the catalog on every line. A line with only a category can't hand anything out."
+    },
+    {
+      "id": "optional",
+      "say": "And tick Optional for the nice-to-haves, so a missing winter hat doesn't stop the whole kit."
+    },
+    {
+      "id": "issue",
+      "section": "Hand it out",
+      "say": "When a recruit's in front of you, press Issue and choose their name. Now look at the review. It shows the size it picked for each line. If there's no size on file, choose one right there."
+    },
+    {
+      "id": "nolink",
+      "say": "If a line says it's not linked to a catalog item, the kit skips it. Hand that one out yourself."
+    },
+    {
+      "id": "go",
+      "say": "Then press Issue. If a required piece is out of stock, nothing goes out, and it tells you why. Fix that line and press it again."
+    },
+    {
+      "id": "bag",
+      "section": "Check the bag",
+      "say": "Then open their record, and check it against the bag. Two minutes, and you're sure. If somebody leaves later, it all comes back one piece at a time."
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/22-quartermaster-guide.md — EPISODE 8",
+  "series": "The Quartermaster's Guide",
+  "chapter": "Episode 8",
+  "title": "Set Fair Limits",
+  "callout": "No allowance means no limit.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Make a rule",
+      "say": "One member has nine shirts. Another has one. Nobody did anything wrong. Nobody was counting."
+    },
+    {
+      "id": "rule",
+      "say": "Open Issuance Allowances, and press New Allowance. Pick a category, like uniform shirts. Pick who it's for. Set the most they can get, and how often: per year, per career, or one time."
+    },
+    {
+      "id": "says",
+      "say": "So this one says three shirts, for every member, per year. The count starts over on January first."
+    },
+    {
+      "id": "position",
+      "section": "Who gets a different number",
+      "say": "Need a different number for some people? Add another one for their position. The one for the position wins over the one for everybody. If they hold two positions, only the higher one counts."
+    },
+    {
+      "id": "none",
+      "say": "And if you don't set an allowance, there's no limit at all. That's fine for most things. Start with the two or three that cost you money."
+    },
+    {
+      "id": "anyway",
+      "section": "When the answer is yes anyway",
+      "say": "Then a shirt gets ruined on a call, and they're already at three. Rules need a door in them. Go to Pool Items, press Issue on that shirt, and tick Override allowance. Write the reason."
+    },
+    {
+      "id": "fair",
+      "say": "That's fair, and it's written down. When somebody asks why Sam got four, you have an answer."
+    }
+  ]
+}

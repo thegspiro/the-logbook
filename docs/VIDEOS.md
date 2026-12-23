@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-378 videos, 11 with a link.
+409 videos, 11 with a link.
 
 ## Generated so far
 
@@ -408,6 +408,37 @@ YouTube link; an empty one is still to upload.
 - [ ] `16-training-06-wrap-up.mp4`: What to Watch Next
 - [ ] `16-training-07-knowledge-tests.mp4`: Online Knowledge Tests
 - [ ] `16-training-08-test-records.mp4`: Test Records
+- [ ] `22-quartermaster-01-job.mp4`: Your Job and Your Front Page
+- [ ] `22-quartermaster-02-ways.mp4`: The Three Ways Gear Goes Out
+- [ ] `22-quartermaster-03-hand.mp4`: Hand Gear to One Member
+- [ ] `22-quartermaster-04-sizes.mp4`: Sizes First
+- [ ] `22-quartermaster-05-kit.mp4`: The New-Recruit Kit
+- [ ] `22-quartermaster-06-request.mp4`: Answer a Gear Request
+- [ ] `22-quartermaster-07-shelf.mp4`: When It's Not on the Shelf
+- [ ] `22-quartermaster-08-limits.mp4`: Set Fair Limits
+- [ ] `22-quartermaster-09-loans.mp4`: Loans That Come Back
+- [ ] `22-quartermaster-10-back.mp4`: Taking Gear Back
+- [ ] `22-quartermaster-11-damaged.mp4`: Damaged, Lost and Who Pays
+- [ ] `22-quartermaster-12-leaves.mp4`: When a Member Leaves
+- [ ] `22-quartermaster-13-plan.mp4`: Plan a Whole-Department Issue
+- [ ] `22-quartermaster-14-store.mp4`: The Department Store, Where It Fits
+- [ ] `22-quartermaster-15-routine.mp4`: Your Weekly, Monthly and Yearly Routine
+- [ ] `23-inventory-01-job.mp4`: Your Job in the Storeroom
+- [ ] `23-inventory-02-setup.mp4`: Set Up in the Right Order
+- [ ] `23-inventory-03-record.mp4`: One Record or a Count?
+- [ ] `23-inventory-04-sizes.mp4`: One Shirt, Sixteen Sizes
+- [ ] `23-inventory-05-import.mp4`: Bring In the Old Spreadsheet
+- [ ] `23-inventory-06-labels.mp4`: Label Everything
+- [ ] `23-inventory-07-places.mp4`: A Place for Everything
+- [ ] `23-inventory-08-count.mp4`: Count a Shelf Without Losing a Weekend
+- [ ] `23-inventory-09-low.mp4`: Know Before You Run Out
+- [ ] `23-inventory-10-order.mp4`: Order It Once
+- [ ] `23-inventory-11-delivery.mp4`: The Delivery's Here
+- [ ] `23-inventory-12-expiry.mp4`: Expiry Dates, Trucks and Recalls
+- [ ] `23-inventory-13-inspect.mp4`: Inspections and Repairs
+- [ ] `23-inventory-14-letgo.mp4`: Let It Go
+- [ ] `23-inventory-15-routine.mp4`: Your Weekly, Monthly and Yearly Routine
+- [ ] `23-inventory-16-phone.mp4`: Your Phone Is the Scanner
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
@@ -1571,3 +1602,82 @@ YouTube link; an empty one is still to upload.
 - `16-training-08-test-records.mp4`: Test Records
   - Placed in [Module-Skills-Testing.md](../wiki/Module-Skills-Testing.md) › Where to find it
   - Placed in [09-skills-testing.md](../docs/training/09-skills-testing.md) › Test History
+
+## The Quartermaster's Guide (`22-quartermaster-guide.md`)
+
+- `22-quartermaster-01-job.mp4`: Your Job and Your Front Page
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Inventory Administration Hub
+- `22-quartermaster-02-ways.mp4`: The Three Ways Gear Goes Out
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Item Assignments
+- `22-quartermaster-03-hand.mp4`: Hand Gear to One Member
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Item Distribution
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Scanning a Member's ID Card
+- `22-quartermaster-04-sizes.mp4`: Sizes First
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Member Size Preferences
+- `22-quartermaster-05-kit.mp4`: The New-Recruit Kit
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Gear Kits
+- `22-quartermaster-06-request.mp4`: Answer a Gear Request
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Reviewing Requests (Admin)
+- `22-quartermaster-07-shelf.mp4`: When It's Not on the Shelf
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Equipment Request Fulfillment
+- `22-quartermaster-08-limits.mp4`: Set Fair Limits
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Issuance Allowances
+- `22-quartermaster-09-loans.mp4`: Loans That Come Back
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Temporary loans
+- `22-quartermaster-10-back.mp4`: Taking Gear Back
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › When a member says they are bringing gear back
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Batch Return
+- `22-quartermaster-11-damaged.mp4`: Damaged, Lost and Who Pays
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Charges
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › What happens to returned gear
+- `22-quartermaster-12-leaves.mp4`: When a Member Leaves
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Departure Clearance
+- `22-quartermaster-13-plan.mp4`: Plan a Whole-Department Issue
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Impact Planner
+- `22-quartermaster-14-store.mp4`: The Department Store, Where It Fits
+  - Placed in [18-storefront.md](../docs/training/18-storefront.md) › Store Overview
+- `22-quartermaster-15-routine.mp4`: Your Weekly, Monthly and Yearly Routine
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Members Inventory View (Admin)
+
+## The Inventory Manager's Guide (`23-inventory-manager-guide.md`)
+
+- `23-inventory-01-job.mp4`: Your Job in the Storeroom
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Inventory Administration Hub
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Low stock emails
+- `23-inventory-02-setup.mp4`: Set Up in the Right Order
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › First-Run Setup
+- `23-inventory-03-record.mp4`: One Record or a Count?
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Individual vs Pool Items
+- `23-inventory-04-sizes.mp4`: One Shirt, Sixteen Sizes
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Generating sizes and styles
+- `23-inventory-05-import.mp4`: Bring In the Old Spreadsheet
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › CSV Import
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Adding many catalog items at once
+- `23-inventory-06-labels.mp4`: Label Everything
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Label Printing
+- `23-inventory-07-places.mp4`: A Place for Everything
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Storage Areas
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Putting items away by scanning
+- `23-inventory-08-count.mp4`: Count a Shelf Without Losing a Weekend
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Checking a bag, box or bin
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Items not seen
+- `23-inventory-09-low.mp4`: Know Before You Run Out
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Low Stock Alerts
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Setting Reorder Points
+- `23-inventory-10-order.mp4`: Order It Once
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Reorder Requests
+- `23-inventory-11-delivery.mp4`: The Delivery's Here
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Dated Stock Lots and Receiving
+- `23-inventory-12-expiry.mp4`: Expiry Dates, Trucks and Recalls
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Medical Supplies
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Recalling a lot
+- `23-inventory-13-inspect.mp4`: Inspections and Repairs
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Maintenance Tracking
+- `23-inventory-14-letgo.mp4`: Let It Go
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Taking an item out of service
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Write-Off Requests
+- `23-inventory-15-routine.mp4`: Your Weekly, Monthly and Yearly Routine
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Inventory Overview
+- `23-inventory-16-phone.mp4`: Your Phone Is the Scanner
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › NFC Tags
+  - Placed in [Inventory-NFC-Tags.md](../wiki/Inventory-NFC-Tags.md) › Using the tags
