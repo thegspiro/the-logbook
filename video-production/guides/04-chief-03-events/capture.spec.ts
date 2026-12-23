@@ -1041,6 +1041,8 @@ test('capture 04-chief-03-events', async ({ page }) => {
           allow_guest_check_in: false,
           guest_check_in_creates_prospect: false,
           is_draft: false,
+          is_restricted: false,
+          attendance_mode: 'in_person',
           alternate_organizer_id: CASEY.id,
           training_details: {
             course_id: DRILL_COURSE.id,

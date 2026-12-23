@@ -403,7 +403,7 @@ A coordinator can reactivate it like any other withdrawal.
 
 ## Rules and gotchas
 
-- **Medical screening records stay on the applicant record after conversion.**
+- **Medical screening records follow the applicant into membership.**
   See [Medical Screening](Module-Medical-Screening#rules-and-gotchas).
 - **Automated Email stages need working email.** With no SMTP configured, or a
   failed send, the applicant stays on the stage — the sign to fix email. Links

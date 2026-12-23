@@ -117,19 +117,25 @@ The **Finance** menu shows what you can use:
 | **Reimbursement Requests** | Everyone. Members who only raise requests see **My Reimbursement Requests** |
 | **Approvals**              | Approvers, and budget-line owners asked to cover a grant overrun            |
 
-**Budgets**, **Settings** (fiscal years and budget categories), **Approval
-Chains**, **Reports**, **Dues** and **QuickBooks Export** open from the
-dashboard's **Quick Links**. _(2026-11-27)_ The dashboard shows **Settings**
-and **QuickBooks Export** only to a finance manager, and **Approval Chains**
-only to an approvals administrator. Before, every viewer saw all three and met
-**Access Denied** on opening one.
+_(2026-12-22)_ A finance officer's pages are drawn inside **Finance
+Administration**, with a row of area cards at the top. An officer is anyone who
+is a finance viewer, finance manager, approver, budget reviewer or approvals
+administrator. The pages keep their addresses, so old links and bookmarks still
+work. Each card opens one area, and a second row lists that area's pages:
 
-_(2026-12-14)_ The officer pages of Finance (the dashboard, **Budgets**,
-**Budget requests** review, amendments, **Approvals**, **Reports** and
-**Dues**) open under the Administration header: the trail starts **⌂ ›
-Administration**, then the ADMINISTRATION label and the page title, with no
-page icon. Screens a member uses for their own requests keep their own
-header.
+| Area          | Pages                                                                                                                                    |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| **Overview**  | **Dashboard**; for a finance manager who is also a viewer, **Headline Metrics**                                                          |
+| **Budgets**   | **Budgets**, **Budget Requests**, **Amendments**                                                                                         |
+| **Approvals** | **Approvals**                                                                                                                            |
+| **Dues**      | **Dues**                                                                                                                                 |
+| **Reports**   | **Finance Reports**                                                                                                                      |
+| **Settings**  | **Fiscal Years & Categories** (this guide's **Finance > Settings**), **Approval Chains**, **Reimbursement Types**, **QuickBooks Export** |
+
+You see only the areas and pages your permissions open. A finance manager also
+sees the headline figures and what needs a decision above every page. A member
+who only raises requests, or who owns a budget line, does not see Finance
+Administration; their pages keep their own header.
 
 _(2026-11-27)_ **When a finance page cannot load.** A purchase request,
 expense report or check request that fails to load now shows the reason with a
@@ -158,23 +164,24 @@ those.
 
 ## Finance Dashboard
 
-Open **Finance** to view the department-wide financial dashboard.
+Open **Finance**, or **Overview** in Finance Administration, to view the
+department-wide financial dashboard.
 
 The dashboard provides a high-level summary of your department's financial health:
 
 - **Budget Health** -- **Total Budgeted**, **Spent**, **Encumbered** and **Remaining**, and the percent used, across all budgets in the active fiscal year
-- **Pending Approvals** -- How many requests across the department are waiting on an approval step. For an approver, the card opens the [Approvals](#approving-and-denying-requests) screen
+- **Pending Approvals** -- How many requests across the department are waiting on an approval step
 - **Pending Purchase Requests**, **Pending Expense Reports**, **Pending Check Requests** and **Pending Reimbursement Requests** -- how many of each are waiting for approval
 - **Dues Collection** -- the percentage of expected dues collected
 
-Below the cards, **Quick Links** open each area. For approvers, the list starts
-with an **Approvals** link ("Approve or deny requests waiting on a step"). It is
-hidden from everyone else, because the page behind it would only show them
-Access Denied. **Reimbursement Requests** opens the request list; a finance
-manager also sees **Reimbursement Types** ("The kinds of reimbursement members
-may ask for, and their rules").
+_(2026-12-22)_ A finance manager finds the totals in the headline figures above
+the area cards; other viewers see them as cards on the dashboard, where an
+approver's **Pending Approvals** card opens the
+[Approvals](#approving-and-denying-requests) screen. Under **Requests**, the
+dashboard links to the four request lists. Every other finance page opens from
+the area cards, which replaced the dashboard's **Quick Links**.
 
-![The Finance dashboard: four summary figures, Budget Health bars, the counts awaiting approval and Quick Links](./images/11-01-finance-dashboard.png)
+![The Finance dashboard inside Finance Administration: the headline figures and area cards, Budget Health bars, the requests pending by type, and links to the four request lists](./images/11-01-finance-dashboard.png)
 
 > **Hint:** The dashboard automatically scopes to the active fiscal year. If no fiscal year is active, the budget health section displays zeroes. Set up your fiscal year first (see [Fiscal Years](#fiscal-years)).
 
@@ -461,7 +468,7 @@ A budget is a line item that allocates a specific dollar amount to a category wi
 | --------------------- | --------------------------------------------------------------------------------------------------- |
 | **Amount Budgeted**   | The total amount allocated to this budget line item                                                 |
 | **Amount Spent**      | The total that has been paid out (from requests marked as Paid or checks marked as Issued)          |
-| **Amount Encumbered** | The total reserved by approved but not-yet-paid purchase requests                                   |
+| **Amount Encumbered** | Reserved by approved, unpaid purchase and reimbursement requests, expense lines and grant shares    |
 | **Amount Remaining**  | Amount Budgeted less Amount Spent and Amount Encumbered -- what is still available for new requests |
 
 **A budget's cap is hard.** Approving a purchase request (which encumbers its
@@ -540,7 +547,7 @@ confirmed amendments its page shows the **Original budget**, the **Current budge
 date, amount, who approved it, the reason, and who entered it and when. The
 Budgets list marks the line _(amended)_.
 
-- Amendments can be added in **draft**, **active** and **closed** fiscal years,
+- Amendments can be added in **draft**, **active** and **closing** fiscal years,
   but not in a **locked** one — the button is hidden there. Pending amendments
   hold a closing year open: the year cannot be locked until each one is
   confirmed or rejected.
@@ -604,7 +611,7 @@ If the reversal is rejected instead, the original can be reversed again.
   reversed. If the money turns out to be needed after all, record a new
   amendment.
 - Not available in a **locked** fiscal year (the button is hidden there); fine
-  in draft, active and closed years.
+  in draft, active and closing years.
 - Refused with _Insufficient available budget_ if the lower budget would no
   longer cover what the line has already spent and committed — checked when it
   is entered and again when it is confirmed.
@@ -700,7 +707,7 @@ The budget summary provides an aggregate view across all budgets in a fiscal yea
 | Creating a budget in a closed fiscal year         | Not permitted -- fiscal year must be in Draft or Active status                                                                                                                                                           |
 | Two budgets for the same category and fiscal year | Permitted -- useful when different stations have separate budgets for the same category. Requests are linked to a specific budget, not just a category                                                                   |
 | Budget remaining would go negative                | Not permitted -- the approval, payment or check that would push spent plus encumbered past the amount budgeted is refused with _Insufficient available budget_. Releasing a commitment never takes Encumbered below zero |
-| Deleting a budget with linked requests            | Not permitted -- the linked requests must be cancelled or reassigned first                                                                                                                                               |
+| Deleting a budget line                            | Not possible -- a line has no delete. Lower its amount with an amendment                                                                                                                                                 |
 | Budget summary with no budgets                    | Returns all zeroes and 0% utilization                                                                                                                                                                                    |
 
 ---
@@ -719,7 +726,7 @@ When a member submits a request (purchase request, expense report, or check requ
 
 1. **Matches a chain** -- Finds the most specific approval chain for the request based on entity type, dollar amount, and budget category (see [Chain Resolution](#chain-resolution-specificity) below).
 2. **Creates step records** -- Creates a pending record for each step in the matched chain. Steps below the auto-approve threshold are immediately marked as Auto-Approved.
-3. **Processes steps in order** -- Each step must complete before the next one activates. Notification steps auto-advance after sending.
+3. **Processes steps in order** -- Each step must complete before the next one activates. Notification steps are marked **Sent** as soon as they are reached and do not hold the request up; they send no email.
 4. **Completes the chain** -- When all steps are complete, the request moves to Approved status and the appropriate budget action occurs (e.g., encumbrance for purchase requests).
 
 ### Separation of Duties
@@ -919,7 +926,7 @@ chain you are configuring will route, start a request with the amount and
 budget line in question and read the panel; nothing is sent until it is
 submitted.
 
-> **Hint:** Set up at least one default chain for each request type (Purchase Request, Expense Report, Check Request) before members begin submitting requests. Without a matching chain, a request waits in Pending Approval with no approval steps, and an approver has to decide it from its detail page.
+> **Hint:** Set up at least one default chain for each request type (Purchase Request, Expense Report, Check Request, Reimbursement Request) before members begin submitting requests. Without a matching chain, a request waits in Pending Approval with no approval steps, and an approver has to decide it from its detail page.
 
 ### Example Chain Configuration
 
@@ -979,7 +986,7 @@ As a request moves through its approval chain, each step has a status:
 <!-- /video -->
 
 **Finance > Approvals**, also reached from the
-dashboard's **Pending Approvals** card and its **Approvals** quick link, lists
+**Approvals** card in Finance Administration, lists
 the requests waiting on an approval step you can act on — one row per request,
 showing **Request**, **Type**, **Requested by**, **Amount**, **Step**,
 **Waiting on** and **Submitted**, with **Approve** and **Deny** buttons.
@@ -1077,11 +1084,7 @@ If an approver opens it, the panel reads _"This request is waiting for the
 owner of (line) to approve covering what its grant line cannot pay. It can be
 approved once they have."_ and offers only **Deny**.
 
-> **Screenshot needed**: `11-43-cover-approvals` — at 1280px, as a budget-line
-> owner who holds only the permission to raise requests, **Finance > Approvals**
-> showing the **Cover approvals** heading and its text, and one card with the
-> request title link, _Purchase request · PR-…_, _Requested by …_, the amount,
-> and **Approve** and **Deny**.
+![Approvals as a budget-line owner who only raises requests: Cover approvals, what approving and denying do, and one card with the request's title, number, requester and full amount, and Approve and Deny](./images/11-43-cover-approvals.png)
 
 ### When No Approval Chain Applies
 
@@ -1213,7 +1216,8 @@ Open a purchase request to see its detail page. It shows:
 - Request number, title, and all submitted details
 - Current status badge
 - Approval chain progress -- each step with its status, assigned approver, action timestamp, and any notes
-- Budget impact (estimated amount vs. budget remaining)
+- The estimated and actual amounts and the difference between them, and warnings
+  when a grant would be overspent
 
 ![Purchase request detail with its status and approval chain](./images/11-12-purchase-request-detail.png)
 
@@ -1288,7 +1292,7 @@ Draft → Submitted → Pending Approval → Approved → Paid
 | **Approved**         | All approval steps are complete. The reimbursement is authorized. |
 | **Paid**             | The member has been reimbursed. Payment method is recorded.       |
 | **Denied**           | An approver has denied the report.                                |
-| **Cancelled**        | The submitter has cancelled the report.                           |
+| **Cancelled**        | Withdrawn while a draft, or cancelled by the finance office.      |
 
 ### Report Numbers
 
@@ -1769,7 +1773,7 @@ the budget year as other request numbers are.
 
 **Required Permission:** finance manager
 
-Open **Finance**, then the **Reimbursement Types** quick link. Each type is a
+Open **Finance**, then **Settings** and **Reimbursement Types**. Each type is a
 card showing what it is **Paid from**, who it is **Approved by**, its
 **Costs** and **Documents**, any limits, and how many requests were filed
 under it. Select **Add type** and fill in:
@@ -2096,7 +2100,7 @@ Things to know:
 
 **Required Permission:** finance viewer (to view), finance manager (to create schedules and manage payments)
 
-Open **Finance > Dues** (from the dashboard's Quick Links) to manage member dues
+Open **Finance > Dues** (the **Dues** area card) to manage member dues
 and assessments: annual dues, quarterly assessments, equipment fees, or any
 other recurring charge.
 
@@ -2411,8 +2415,7 @@ them required. No text messages are sent about dues.
 
 ## Board Reports
 
-Open **Finance > Reports** (or the **Reports** quick link on the
-dashboard). You need to be a finance viewer. The reports sit on tabs across the top:
+Open **Finance > Reports** (the **Reports** area card). You need to be a finance viewer. The reports sit on tabs across the top:
 
 - **Budget vs actual** -- every budget line for a fiscal year: its original
   amount, confirmed amendments, the amended budget, what has been spent, what
@@ -2486,9 +2489,12 @@ and at what price.
 - Two tables follow: by month (**Billed in**, **Booked**, **Due**, **Total**,
   with **Total for the year**) and by requirement (**Requirement**,
   **Billing**, **Visits**, **Amount**). Charged visits linked to no
-  requirement are listed as **Not linked to a requirement**, one row for each
-  way they are billed, so the rows still add up to the total. **Download CSV**
-  downloads it.
+  requirement are listed as **Not linked to a requirement**. A requirement has
+  one row for each way its visits are billed, so the rows still add up to the
+  total. If you change a requirement from **Monthly** to **Per visit**, visits
+  already held stay on a **Monthly** row and new ones go on a **Per visit** row
+  _(2026-12-21)_. Before, they shared one row that named only the new billing.
+  **Download CSV** downloads it.
 
 **Choosing the budget category.** On **Finance > Settings**, the **Medical
 screening costs** card sets the **Budget category** the report compares with
@@ -2814,7 +2820,7 @@ This walkthrough follows a fictional fire department through a complete annual b
 
 ### Phase 1: Setting Up the New Fiscal Year (June)
 
-The Falls Church Fire Department operates on a July 1 -- June 30 fiscal year. In June, the Treasurer sets up the next fiscal year:
+The Oakville Fire Department operates on a July 1 -- June 30 fiscal year. In June, the Treasurer sets up the next fiscal year:
 
 1. **Create the fiscal year:** Open **Finance > Settings** and create "FY 2027" with start date July 1, 2026 and end date June 30, 2027. It starts in **Draft** status.
 
@@ -2923,7 +2929,7 @@ The Treasurer regularly:
 | Issue                                                                 | Solution                                                                                                                                                                                                                                                                                                                                                        |
 | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | "Cannot see the Finance module"                                       | Finance is an optional module. Your department administrator must turn it on in the organization's module settings.                                                                                                                                                                                                                                             |
-| "No fiscal years available when creating a request"                   | An active fiscal year must exist. Ask the Treasurer to create and start one in **Finance > Settings**.                                                                                                                                                                                                                                                          |
+| "No fiscal years available when creating a request"                   | A draft, active or closing fiscal year must exist. Ask the Treasurer to create one in **Finance > Settings**.                                                                                                                                                                                                                                                   |
 | "My request is Pending Approval with no approval steps"               | No approval chain matched it (based on request type, amount, and category), or the matching chain has no steps. An approver other than you can approve or deny it from its detail page. To route future requests, an approvals administrator sets up chains and their steps in **Finance > Settings > Approval Chains**.                                        |
 | "I submitted a request but no one received the approval notification" | Only **Email** approver steps send anything. Position, Permission and Specific member steps notify nobody — the request appears on **Finance > Approvals** for the approvers the step names. If the department expects an email, use an Email step, and check that email sending is set up.                                                                     |
 | "Insufficient available budget"                                       | The approval, payment or check would take the budget's spent plus encumbered past its amount budgeted, and the cap has no override. Raise the budget amount, or cancel or deny other requests against it.                                                                                                                                                       |

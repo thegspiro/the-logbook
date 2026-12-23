@@ -251,7 +251,11 @@ Recommended additions the backend warns about when missing:
 (`scripts/backup-sidecar.sh`). Nightly at `BACKUP_TIME` it writes the database,
 uploads and audit archives to the `backups` volume as a checksummed
 `logbook_backup_YYYYmmdd_HHMMSS.tar.gz`, and prunes archives older than
-`BACKUP_RETENTION_DAYS`. Every `VERIFY_EVERY_N_BACKUPS` runs it restores the
+`BACKUP_RETENTION_DAYS`. Run `./scripts/backup-keygen.sh` once to have them
+encrypted: until then they are plaintext and administrators see a "Backups are
+not encrypted" notice. An encrypted backup is three files, ending `.enc`,
+`.enc.key` and `.enc.sha256`, that must stay together. See
+[Backup Recovery](Backup-Recovery#turn-on-backup-encryption-once). Every `VERIFY_EVERY_N_BACKUPS` runs it restores the
 fresh dump into a private, temporary MySQL server inside the backup container
 (`BACKUP_VERIFY_LOCAL=1`, held to `mem_limit: 1024M`), never into the live
 database, and checks it. A failed drill fails the run, `RUN_ONCE=1` exits
@@ -384,8 +388,11 @@ state through Redis. Raise the backend's 768 MB memory limit to match. MySQL's
 
 ## Cloud Platforms
 
-Every cloud option runs the Docker Compose stack on a VM; there is no Helm
-chart or Kubernetes manifest. Size the VM at 4 GB RAM or more.
+On AWS the recommended deployment is
+[ECS on EC2](https://github.com/thegspiro/the-logbook/blob/main/docs/deployment/aws-ecs.md),
+built by the CDK app in `infrastructure/aws/`. Every other cloud option runs the
+Docker Compose stack on a VM of 4 GB RAM or more. There is no Helm chart or
+Kubernetes manifest.
 
 | Platform     | Typical VM                           | Guide                                                                                                                                                     |
 | ------------ | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |

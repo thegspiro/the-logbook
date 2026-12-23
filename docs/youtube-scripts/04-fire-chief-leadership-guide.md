@@ -147,6 +147,13 @@ event participation, member activity]**
 > set the start and end time. Remember, the system handles timezone conversion
 > automatically, so enter times in your local timezone."
 
+**[PRODUCTION NOTE — 2026-12-22. Since #5524 the Location section starts with
+**How members attend** (In person, Virtual, Both), and **Who Can See It** below
+it can limit an event to invited positions and members. Show the current form
+when this is re-recorded. Nothing said here is wrong. Optional add, about 8
+seconds: _"Officers' meeting? Tick **Only invited members** and pick the
+positions. Nobody else sees it."_]**
+
 **[SCREEN: With Training chosen, the form switches to the four-step
 training-event form; show its **Training Info** step — Course (No course yet /
 From the Course Library / One-off course name), category, requirement.]**
@@ -317,6 +324,12 @@ opening narration's "Navigate to Events → Templates" is the Events page's ⋯
 menu → Event Templates. A starter whose name your department already uses
 reads "In your templates" instead of Add, so record on a department without
 them.]**
+
+**[PRODUCTION NOTE — 2026-12-23. Since #5537 a template can also be limited to
+chosen positions and carry a meeting link; the form has a new **Who Can See It**
+section. Nothing said here is wrong. Optional add, about 10 seconds: _"Board
+meets every month? Put the invited positions and the meeting link on the template,
+and every meeting you make from it starts private."_]**
 
 **[PRODUCTION NOTE — 2026-12-14 (#5237). Re-shoot the top of the page.
 Event Templates, Check-In Monitoring and Attendance Trends are officer pages

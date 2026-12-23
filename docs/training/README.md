@@ -131,15 +131,14 @@ If you are adding one by hand instead:
 Not all modules are enabled by default. Your department administrator controls which modules are active. If you cannot find a module in the navigation:
 
 1. Check with your administrator.
-2. They can enable it in **Settings > Organization > Modules**.
+2. They can enable it in **Settings > Modules**.
 3. Enabling a module does not require any data migration -- it simply makes the module visible.
 
-| Module                                                         | Default State                                    |
-| -------------------------------------------------------------- | ------------------------------------------------ |
-| Dashboard, Membership, Scheduling, Settings, Documents, Forms  | **Always On** (Core, enabled by default)         |
-| Apparatus, Inventory, Communications, Elections                | **On** (Recommended, enabled by default)         |
-| Training, Facilities, Prospective Pipeline, Admin Hours        | **Off** (Optional, enable in Settings > Modules) |
-| Finance, Grants, Medical Screening, Incidents, HR, Public Info | **Off** (Optional, enable in Settings > Modules) |
+| Module                                                                                                                                                                      | Default State                                              |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| Dashboard, Membership, Events, Documents, Admin Hours, Settings                                                                                                             | **Always on**                                              |
+| Training, Inventory, Scheduling, Apparatus, Meeting Minutes, Reports, In-App Notifications, Custom Forms, Integrations, Facilities, Prospective Members, Public Information | **On** (a standard module an administrator can switch off) |
+| Elections, Finance, Grants & Fundraising, Department Store, Medical Screening, Medical Supplies, History, Short Links, Testing Checklist                                    | **Off** (switch on in Settings > Modules)                  |
 
 > **Note (2026-08-05):** **[Training & Certification](./02-training.md)** gains a new section, _Multi-Class Courses & Cohorts_, covering the workflow for a course made up of many classes — a recruit school, a multi-night refresher. An officer describes the course once as an ordered syllabus, timing each class relative to the course start ("class B the day after A, class C two days later") rather than on a calendar date, then generates a **cohort** for each intake: every class becomes a real training event with a linked session, the roster is enrolled in the pipeline and RSVP'd to each class, and attendance flows through the existing QR check-in and credit machinery. An editable preview shows every computed date — and flags anything moved off a weekend or holiday, an archived course, or a double-booked room — before a single event is created. The section closes with an Edge Cases table covering the distinctions that trip people up: reordering classes changes the order but not the dates, editing a syllabus deliberately does not re-schedule a cohort already in progress, and a cohort differs from a recurring session in that it runs an ordered series of _different_ classes rather than repeating the same one.
 

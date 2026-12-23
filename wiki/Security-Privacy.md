@@ -31,7 +31,7 @@ inventory lives in [`docs/COMPLIANCE.md`](https://github.com/thegspiro/the-logbo
 <!-- video: 8k-data-export-vertical.mp4 -->
 <!-- /video -->
 
-**Settings → Security → Your Data → Download my data**
+**My Account → Security → Your Data → Download my data**
 (`GET /api/v1/users/me/data-export`)
 
 Returns everything the system stores about the calling member as a single JSON

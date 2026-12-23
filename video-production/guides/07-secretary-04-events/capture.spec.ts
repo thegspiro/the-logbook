@@ -571,6 +571,8 @@ test('capture 07-secretary-04-events', async ({ page }) => {
           allow_guest_check_in: false,
           guest_check_in_creates_prospect: false,
           is_draft: false,
+          is_restricted: false,
+          attendance_mode: 'in_person',
         });
         await page.waitForURL(`**/events/${NEW_ID}`);
         await main.getByRole('heading', { name: NEW_TITLE }).first().waitFor();

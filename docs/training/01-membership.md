@@ -397,14 +397,16 @@ off, the page says so at the top and tells you where to turn them on.
 | **Tap log**  | Every tap at a station or room kiosk, including refusals. Filter it, page through it, or download it as a CSV. A card the system does not know is kept only as an unreadable hash.               |
 | **Settings** | How long taps are kept. The default is 24 months; you can choose 3 to 84. Older taps are deleted each night.                                                                                     |
 
+_(2026-12-23)_ On a phone or a narrow tablet the **Cards** list shows each card
+as a block, with **Select all shown** above it. You can now change more than 200
+cards at once; before, a larger selection was refused. They are sent in groups
+of 200, and if one group fails, the cards already changed stay changed.
+
 When a member moves to a status whose taps are already refused (inactive,
 suspended, dropped or archived — not retired or on leave, whose cards keep
 working), their active cards are suspended automatically and marked
 as suspended by the system. If the member returns, only those cards come back;
 a card an officer suspended or reported lost stays that way.
-
-> **Screenshot to create:** Member ID Cards with the four tabs, and the Coverage
-> tab. See [SCREENSHOT_CURRENCY.md](./SCREENSHOT_CURRENCY.md).
 
 ### Badge Codes
 
@@ -1272,8 +1274,8 @@ Service History, or correct the stint's end date if that is what is wrong.
 **Emergency contacts** can be saved without an email. A contact missing its
 name or relationship is pointed out on the page before you save.
 
-**Changing a rank asks you to confirm it&rsquo;s you.** Saving a rank change
-opens **Confirm it&rsquo;s you** (so does adding or removing a position with
+**Changing a rank asks you to confirm it's you.** Saving a rank change
+opens **Confirm it's you** (so does adding or removing a position with
 **Manage Positions**). If you
 cancel it, nothing is saved, and since 2026-11-20 the page says so: _"Not
 saved: the confirmation was cancelled. Your changes are still here; save again
@@ -2098,8 +2100,6 @@ beneath it saying what it means.
 
 ![The Department Information block of Jonah Whitfield's edit page: Member class set to Administrative beside the hire date, Membership status below it, each with the line explaining it](./images/01-58-member-class-status.png)
 
-The older single
-
 The older single **Membership Type** value is still stored for reports and
 imports written against it, and The Logbook works it out from the pair. A
 spreadsheet import may still give `membershipType`; the `memberClass` and
@@ -2661,7 +2661,7 @@ to confirm. It never repeats a reminder, so running it early does no harm.
   officer."_ (or _"…change your own leave…"_ on **Edit**). Ask for your leave
   on **Leave Requests**, where you never decide your own request, or ask
   another officer to record it. You can still end your own leave early, with
-  **Deactivate** or **I&rsquo;m back early**, because ending it excuses
+  **Deactivate** or **I'm back early**, because ending it excuses
   nothing.
 
 > **What if a Membership Coordinator can't create a leave?** The Membership
@@ -2809,7 +2809,7 @@ leave**):
 1. A member opens **Leave Requests** (from **Ask for leave** on the **Leave of
    Absence** card of their own profile, or `/members/leave-requests`). Under
    **Ask for leave** they choose the **Kind of leave**, the **First day** and
-   **Last day** (or tick **I don&rsquo;t know the last day yet**), add a
+   **Last day** (or tick **I don't know the last day yet**), add a
    **Reason (optional)**, and select **Send request**. No permission is needed.
    While requests are off, the page says the department records leave through
    its officers.
@@ -2888,7 +2888,7 @@ Chief is never told about their own request. **0** turns this off; the
 approvers' own reminders continue either way.
 
 **Ending your leave early.** While your department takes leave requests and
-you are on leave, **Leave Requests** shows **Your leave** with **I&rsquo;m back
+you are on leave, **Leave Requests** shows **Your leave** with **I'm back
 early**. Enter **Your first day back**, select **End my leave**, and confirm
 (**End your leave early?**): your leave now ends the day
 before, and your training requirements follow the new date. No vote is
@@ -2966,13 +2966,11 @@ The file is named for its dates, for example
 five years, the export is refused with "An export can cover at most 1830
 days; export the rest separately."
 
-> **Screenshots to create:** `01-68-leave-calendar.png`, **Leave Requests**
-> with **Calendar** chosen: a month showing a recorded leave, a request marked
-> **(requested)** and a **… covers …** stand-in, with the key above;
-> `01-69-leave-export.png`, **Export leave records** with **From**, **To** and
-> **Download CSV**; and `01-70-leave-cover-prompt.png`, **Approver cover** for
-> an approver on approved leave, with the "You decide leave requests and you
-> are on leave …" note and **Use these dates**.
+![Leave Requests with Calendar chosen: a month with Jonah Whitfield on leave, Bram Hollis's request marked (requested) and Dana Ruiz covers Marcus Bell, under a key to the three](./images/01-68-leave-calendar.png)
+
+![The Export leave records card under the leave calendar: From and To set to the month on screen, and Download CSV](./images/01-69-leave-export.png)
+
+![The Approver cover card for an approver on approved leave: the note that they decide leave requests and are on leave, asking them to name an officer, with Use these dates, above the form](./images/01-70-leave-cover-prompt.png)
 
 **Leave requested on the schedule** _(2026-11-21)_. When you assign someone
 to a shift, the member list marks anyone with an undecided leave request
@@ -2989,11 +2987,7 @@ dropped. See
 
 ![Members Admin, Settings, Leave of Absence with leave requests on: the approver positions, how they decide, and Tell the Chief about a request still undecided after this many days set to 21](./images/01-62-leave-escalation-setting.png)
 
-> **Screenshot to create:** `01-63-leave-approver-cover.png`, **Leave
-> Requests** with the **Approver cover** card showing one cover ("… stands in
-> for …", **in effect now**, **End cover**) above the **Stand-in**, **First
-> day away** and **Last day away** form. See
-> [SCREENSHOT_CURRENCY.md](./SCREENSHOT_CURRENCY.md).
+![The Approver cover card on Leave Requests: Dana Ruiz stands in for Marcus Bell, in effect now, with End cover, above the form for Approver who is away, Stand-in, First day away and Last day away](./images/01-63-leave-approver-cover.png)
 
 The reason is shown to the member, their approvers and officers who can manage
 member profiles only. No email, from

@@ -263,8 +263,9 @@ Expired.
   booking a screening.
 - **Editing a record to Passed, Failed or Waived records you as the
   reviewer**, with the time.
-- **Renew by adding a new record**, not by editing the old one. Grading uses the
-  person's most recent satisfying record of each type, so history stays intact.
+- **Renew by adding a new record**, not by editing the old one. The latest
+  result linked to a requirement decides it, so a newer **Failed** record leaves
+  the requirement unmet until a later one satisfies it, and history stays intact.
 - **Self-recorded.** A record whose status was last set by the person it is
   about carries a **Self-recorded** badge. It tells you nobody
   else has saved its result. Anyone else saving the record with its status
@@ -576,10 +577,9 @@ this page**, and its forms downloadable by the same token.
   **One-time requirement (not recurring)** unticked.
 - **Medical screening does not feed the Training/[Compliance](Module-Compliance)
   module's figures.** It is graded on its own.
-- **When an applicant becomes a member, their screening records stay filed
-  against the applicant**; conversion does not move them, and a record's
-  subject cannot be changed by editing it. Record anything the member needs
-  going forward against the new member.
+- **When an applicant becomes a member, their screening records come with
+  them.** Conversion links each record to the new member as well as the
+  application, so it counts toward the member's compliance at once.
 - **A record with neither an expiration date nor a frequency to derive one
   never lapses.** Nor does one dated past the end of the calendar (an
   expiration date of 9999-12-31, or a frequency or grace period in the

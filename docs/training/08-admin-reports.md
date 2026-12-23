@@ -460,8 +460,8 @@ Here you:
 
 ### The rest of Members Administration → Settings
 
-Contact Visibility and Membership IDs are two of **seven** sections on one
-screen at **Members → Administration → Settings**. The other five:
+Contact Visibility and Membership IDs are two of **eight** sections on one
+screen at **Members → Administration → Settings**. The other six:
 
 | Section               | What it sets                                                                                                                  | Who can save it                                                                              |
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
@@ -469,6 +469,7 @@ screen at **Members → Administration → Settings**. The other five:
 | **Membership Tiers**  | The membership ladder, and what each tier gives                                                                               | Officers who manage members                                                                  |
 | **Leave of Absence**  | Leave-ending reminders and leave requests                                                                                     | Officers who manage members                                                                  |
 | **Suspension**        | What a suspended member may still do _(2026-12-16)_. See [Membership](./01-membership.md#what-a-suspension-blocks-2026-12-16) | Officers with **settings.manage** or **organization.update_settings**, or who manage members |
+| **Hours Board**       | The page showing each member's hours and calls _(2026-12-16)_                                                                 | Officers with **settings.manage** or who manage members                                      |
 | **EVOC Levels**       | The driver certification ladder                                                                                               | Officers with **apparatus.manage** (apparatus managers)                                      |
 
 Each section has its own page address, so you can send an officer straight to
@@ -480,8 +481,8 @@ the one they need.
 > that does not save every section. Contact Visibility and Membership IDs need
 > a settings permission. **EVOC Levels** needs permission to manage apparatus,
 > because those levels belong to the Apparatus module. An officer who can only
-> manage members can open all seven sections and save **four**: Operational
-> Ranks, Membership Tiers, Leave of Absence and Suspension.
+> manage members can open all eight sections and save **five**: Operational
+> Ranks, Membership Tiers, Leave of Absence, Suspension and Hours Board.
 
 **Operational Ranks** is the ladder itself. Rename a rank to your own words,
 reorder it, remove ranks you do not have, add your own, and set which shift
@@ -679,7 +680,7 @@ change what the rank grants.
 
 ### Default Positions
 
-Setup creates 33 built-in positions (fewer for an EMS-only department; see
+Setup creates 37 built-in positions (fewer for an EMS-only department; see
 [What the department type decides](#what-the-department-type-decides)). You can
 edit them, and add your own. The full list, with each position's description
 and permissions, is on the **Role Management** screen.
@@ -690,6 +691,7 @@ and permissions, is on the **Role Management** screen.
 | **System**               | IT Manager (the System Owner, with full access), Member (held by everyone)                                                                                                                                                                                                                                                                                                              |
 | **Leadership and board** | President, Vice President, Treasurer, Secretary, Assistant Secretary, Board of Directors                                                                                                                                                                                                                                                                                                |
 | **Officer roles**        | Quartermaster, EMS Supply Officer, Apparatus Officer, Facilities Manager, Safety Officer, Compliance Officer, Training Officer, Scheduling Officer, Membership Coordinator, Assistant Membership Coordinator, Communications Officer / PIO, Community Outreach Manager, Youth Firesetter Interventionist, Physicals Coordinator, Fundraising Chair, Historian, Meeting Hall Coordinator |
+| **Committees**           | Community Outreach Team, History Committee, Fundraising Committee, Membership Committee                                                                                                                                                                                                                                                                                                 |
 
 ### Managing Permissions
 
@@ -834,8 +836,8 @@ the position carries more access than you hold.
 
 ## Administration Hubs
 
-The **Members**, **Training**, **Events**, **Inventory** and **Scheduling**
-administration pages, and the **Department Store** admin page, all open the
+The **Members**, **Training**, **Events**, **Inventory**, **Scheduling** and
+_(2026-12-22)_ **Finance** administration pages, and the **Department Store** admin page, all open the
 same way:
 
 1. A header naming the module.
@@ -867,6 +869,11 @@ There are two levels of choice: a **department default** everyone sees, and,
 if the department allows it, each officer's **personal** choice. Turn personal
 choices off and every administrator sees the same numbers. A department that
 changes nothing keeps the built-in metrics.
+
+Finance starts with **Total budgeted**, **Total spent** and **Pending
+approvals**; **Dues collection**, **Encumbered** and **Remaining** can be chosen
+instead, under **Overview > Headline Metrics**. The budget figures are for the
+active fiscal year.
 
 On a phone the metrics row shows the two metrics set for **phone**, and leaves
 out the attention count when the list above already shows it.
@@ -912,6 +919,7 @@ general administrator permission:
 | Training  | Permission to manage training   | The Training module turned on                                                                       |
 | Inventory | Permission to manage inventory  | The Inventory module turned on                                                                      |
 | Events    | Permission to manage all events | —                                                                                                   |
+| Finance   | Permission to manage finance    | The Finance module turned on. Each row shows only if you can also open the page it leads to         |
 
 **Medical screening is health information.** An officer who manages members but
 cannot view medical screenings sees the screening metric read **unknown** and
@@ -930,7 +938,12 @@ Needs attention also shows:
 - **Events:** members' "I was there" requests from across the department (opens
   **All events**).
 - **Store:** order windows still open more than an hour after they were meant
-  to close.
+  to close, and _(2026-12-22)_ cancelled orders still holding a member's money.
+- **Finance** _(2026-12-22)_: requests waiting for you on **Approvals**, budget
+  amendments waiting for a second officer, submitted budget requests for next
+  year, and members overdue on dues. The approvals row counts only what **you**
+  can decide, so it can be lower than the department-wide **Pending approvals**
+  metric above it.
 
 ### Scheduling Administration
 
@@ -1401,9 +1414,7 @@ only two of eight columns showed. Each row is now a labelled card, with the
 first column (usually the member's name) at the top. Nothing is hidden or
 shortened. The **Training Summary** tabs and **Event Attendance** are narrow
 enough to stay a table from tablet width up and become cards only on a phone.
-CSV and PDF downloads are unchanged. _Screenshot: replace any image of a
-report's on-screen results, such as the Certification Expiration or Member
-Roster report._
+CSV and PDF downloads are unchanged.
 
 _Corrected 2026-11-24._ **On a computer or tablet, wide reports are a table
 again** _(since 2026-11-21)_. Cards hide the column headers, and sorting lives
@@ -2325,8 +2336,8 @@ page is off, there is no feed and no link to one.
 <!-- video: 03-admin-06-integrations.mp4 -->
 <!-- /video -->
 
-**Who can open it:** officers with **settings.manage**, with the **External
-Integrations** module turned on.
+**Who can open it:** officers with **integrations.manage** ("Manage third-party
+integrations"), with the **External Integrations** module turned on.
 
 Open **Administration > Forms & Comms > Integrations** to connect The Logbook
 to other systems. Each integration is covered in
@@ -3095,11 +3106,11 @@ switched off like any other:
 
 **Off means off** _(2026-10-27)_. Switching a template **Off** stops that email
 from being sent at all; before this release it only fell back to the built-in
-wording and the email kept going out. The editor says what Off does. Seven
+wording and the email kept going out. The editor says what Off does. Eight
 emails cannot be switched off, because their recipient could not get the
 content any other way: **Password Reset**, **IT Password Notification**,
-**Welcome**, **Ballot Notification**, **Application Status Link**, and
-_(2026-10-29)_ **Application Follow-up Form** and **Application Contact
+**Welcome**, **Ballot Notification**, **Application Status Link**, **Event
+Request Status Link**, and _(2026-10-29)_ **Application Follow-up Form** and **Application Contact
 Details Changed** (their switch is disabled). A department that never opened Email Templates keeps every
 email. Operators: check the **Off** filter before upgrading
 ([`UPGRADING.md`](../UPGRADING.md)).
@@ -3412,8 +3423,8 @@ status changes, payment receipts and reminders, the new-order alert to store
 managers, and four order-window announcements. You edit them like any other
 template.
 
-**Each store notice has an on/off switch** in **Store → Admin → Settings →
-Notifications**. Editing a template does not switch its notice on. If you reword
+**Each store notice has an on/off switch** in **Department Store → Store
+Settings → Notifications**. Editing a template does not switch its notice on. If you reword
 one and nobody receives it, check the switch. Nine switches cover ten
 templates: the cancellation notice has its own template but shares the "status
 changes" switch, so "your order is ready" and "your order is cancelled" can be
@@ -3819,7 +3830,10 @@ retention rules for fire-service records vary by state.
 | -------------------------------------------------------- | ------------ | ---------------- |
 | Message history (email and text delivery records)        | 90 days      | 30 days          |
 | Notification logs                                        | Keep forever | 30 days          |
+| Error Monitor entries                                    | 180 days     | 30 days          |
 | Form submissions (may hold applicants' personal details) | Keep forever | 90 days          |
+| Guest check-ins and public sign-ins at events            | Keep forever | 90 days          |
+| Practice skills tests (never official results)           | 365 days     | 30 days          |
 
 A daily job applies the schedule, and every change to it is recorded in the
 audit log. There is no screen for changing the schedule in The Logbook; ask
@@ -4373,7 +4387,9 @@ worked out and shown to members, see
    names a profile, change that profile's override first _(2026-12-10)_.
 3. Choose the **Evaluation Period**: whether this month, still in progress,
    counts. See [Training → Evaluation Period](./02-training.md#evaluation-period-current-vs-prior-month).
-4. Select **Save Configuration**.
+4. Choose the **Months on leave** rule: how a month that is partly leave reduces
+   a target. See [Training → Months on leave](./02-training.md#months-on-leave--the-department-rule-2026-11-02).
+5. Select **Save Configuration**.
 
 The **Status Preview** under the fields restates the three bands in the numbers
 you entered ("Compliant: ≥ 100% · At Risk: 75% – 99% · Non-Compliant: < 75%").
@@ -4952,7 +4968,7 @@ spreadsheet import did most of the data entry.
 | Equipment Check Reports are missing                                                                                                                                                            | You need **inventory.check_view** ("View equipment check templates and results") and the Inventory module. At least one check must have been submitted                                                                                                                             |
 | A dialog will not close                                                                                                                                                                        | Dialogs close with **Escape** or their close button (✕), not by selecting outside them. This stops a stray tap from throwing away what you typed                                                                                                                                   |
 | Times show in the wrong timezone                                                                                                                                                               | Check **Settings → Organization → Profile → Timezone**                                                                                                                                                                                                                             |
-| A scheduling admin bookmark opens the dashboard                                                                                                                                                | Scheduling setup pages are under **Administration > Scheduling Administration**. Open them from there and update the bookmark                                                                                                                                                      |
+| A scheduling admin bookmark shows **Page not found**                                                                                                                                           | Scheduling setup pages are under **Administration > Scheduling Administration**. Open them from there and update the bookmark                                                                                                                                                      |
 
 ---
 
@@ -4968,7 +4984,7 @@ have moved, been renamed or work differently.
   at them.
 - **Scheduling setup** — settings, templates, patterns, reports, platoons and
   qualifications — is under **Administration → Scheduling Administration**. Old addresses
-  for those pages open the dashboard instead of an error. Open them from the menu
+  for those pages show **Page not found**. Open them from the menu
   and update the link.
 - **"Analytics"** in Organization Settings is **QR Code Analytics**. It shows
   QR check-in figures only.

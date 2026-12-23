@@ -215,12 +215,20 @@ docker exec -i logbook-backend tar -xzf - --no-overwrite-dir -C /app < uploads-b
 
 ## 🏥 Training & Compliance Quick Tips
 
+> The `curl` examples need a session. [Sign in](API-Reference#signing-in) first,
+> which saves `cookies.txt`. Commands that change something also send the value
+> of the `csrf_token` cookie, shown here as `$CSRF`:
+>
+> ```bash
+> CSRF=$(awk '$6 == "csrf_token" { print $7 }' cookies.txt)
+> ```
+
 ### Check Member Compliance
 
 ```bash
-# Via API
-curl http://localhost:3001/api/v1/training/compliance-summary/{user_id}
-# Returns: requirements_met, requirements_total, compliance_status (green/yellow/red)
+# Via API (sign in first, see the note above)
+curl -b cookies.txt http://localhost:3001/api/v1/training/compliance-summary/{user_id}
+# Returns: requirements_met, requirements_total, compliance_status (green/yellow/red, or exempt)
 ```
 
 ### Manage Waivers
@@ -231,7 +239,8 @@ curl http://localhost:3001/api/v1/training/compliance-summary/{user_id}
 ### Bulk Create Training Records
 
 ```bash
-curl -X POST http://localhost:3001/api/v1/training/records/bulk \
+curl -b cookies.txt -H "X-CSRF-Token: $CSRF" \
+  -X POST http://localhost:3001/api/v1/training/records/bulk \
   -H "Content-Type: application/json" \
   -d '{"records": [...], "skip_duplicates": true}'
 # Up to 500 records per request with duplicate detection
@@ -244,12 +253,14 @@ curl -X POST http://localhost:3001/api/v1/training/records/bulk \
 
 ```bash
 # Preview first — read-only, creates nothing
-curl -X POST http://localhost:3001/api/v1/training/cohorts/preview \
+curl -b cookies.txt -H "X-CSRF-Token: $CSRF" \
+  -X POST http://localhost:3001/api/v1/training/cohorts/preview \
   -H "Content-Type: application/json" \
   -d '{"course_id": "<uuid>", "start_date": "2026-09-08", "date_roll_policy": "next_business_day"}'
 
 # Then generate: one event + one training session per class, in one transaction
-curl -X POST http://localhost:3001/api/v1/training/cohorts \
+curl -b cookies.txt -H "X-CSRF-Token: $CSRF" \
+  -X POST http://localhost:3001/api/v1/training/cohorts \
   -H "Content-Type: application/json" \
   -d '{"course_id": "<uuid>", "name": "Recruit School — Fall 2026", "start_date": "2026-09-08", "member_user_ids": ["<uuid>"]}'
 ```
@@ -257,8 +268,10 @@ curl -X POST http://localhost:3001/api/v1/training/cohorts \
 ### Process Certification Alerts
 
 ```bash
-# Run daily alert processing (90/60/30/7-day tiers + expired escalation)
-curl -X POST http://localhost:3001/api/v1/training/certifications/process-alerts/all-orgs
+# Runs by itself once a day. This runs it now for your department
+# (90/60/30/7-day tiers + expired escalation); needs training.manage
+curl -b cookies.txt -H "X-CSRF-Token: $CSRF" \
+  -X POST http://localhost:3001/api/v1/training/certifications/process-alerts
 ```
 
 ### Hours Board (Year-End Awards)
@@ -270,7 +283,7 @@ curl -X POST http://localhost:3001/api/v1/training/certifications/process-alerts
 ### Check Rank Validation
 
 ```bash
-curl http://localhost:3001/api/v1/users/rank-validation
+curl -b cookies.txt http://localhost:3001/api/v1/operational-ranks/validate
 # Lists active members with ranks not matching configured operational ranks
 ```
 
@@ -309,11 +322,11 @@ docker compose up -d
 ### Permission Issues
 
 ```bash
-# Fix ownership
+# Fix ownership of the checkout
 sudo chown -R $USER:$USER .
 
-# Fix permissions
-chmod -R 755 .
+# Keep the secrets file readable by its owner only
+chmod 600 .env
 
 # Unraid permissions (the backend runs as uid 1000 and writes data, uploads, logs)
 chown -R 99:100 /mnt/user/appdata/the-logbook/
@@ -330,7 +343,7 @@ docker compose ps mysql
 docker compose logs mysql
 
 # Verify credentials
-cat .env | grep DB_
+grep '^DB_' .env | grep -v PASSWORD
 
 # Test connection
 docker exec intranet-backend python -c "import pymysql; pymysql.connect(host='mysql', user='intranet_user', password='YOUR_PASSWORD', database='intranet_db')"
@@ -363,8 +376,8 @@ docker compose logs backend
 # Restart backend
 docker compose restart backend
 
-# Check environment variables
-docker exec intranet-backend env | grep -i secret
+# List which environment variables are set (names only)
+docker exec intranet-backend env | cut -d= -f1 | sort
 ```
 
 ---
@@ -377,31 +390,37 @@ docker exec intranet-backend env | grep -i secret
 # Secret keys (64 characters)
 openssl rand -hex 32
 
+# Encryption salt (32 characters)
+openssl rand -hex 16
+
 # Passwords
 openssl rand -base64 32
-
-# JWT tokens
-openssl rand -hex 32
 ```
 
 ### View Current Config (sanitized)
 
 ```bash
-# Show env without secrets
-cat .env | grep -v PASSWORD | grep -v KEY | grep -v SECRET
+# Show env without secrets (check the output before sharing it)
+grep -viE 'PASSWORD|KEY|SECRET|SALT|TOKEN|SID|DSN|URL' .env
 ```
 
 ### Reset Admin Password
 
-```bash
-# Via API (when logged in as admin)
-curl -X POST http://localhost:3001/api/v1/users/reset-password \
-  -H "Content-Type: application/json" \
-  -d '{"user_id": 1, "new_password": "NewSecurePassword123!"}'
+In the app, an administrator opens **Members Admin**, finds the member and
+chooses **Reset Password**. The member picks a new password at the next sign-in.
 
-# Via database
-docker exec -it intranet-mysql mysql -u root -p
-# Then run: UPDATE users SET password_hash='new_hash' WHERE id=1;
+If nobody can sign in, use the recovery script inside the backend container. It
+first shows why the sign-in fails, then can unlock the account or set a password:
+
+```bash
+# Show the cause, change nothing
+docker exec -it intranet-backend python scripts/reset_login_lockout.py <username>
+
+# Clear a lockout
+docker exec -it intranet-backend python scripts/reset_login_lockout.py <username> --unlock
+
+# List every option, including setting a password
+docker exec -it intranet-backend python scripts/reset_login_lockout.py --help
 ```
 
 ---
@@ -437,7 +456,8 @@ docker compose exec backend du -sh /app/logs
 # Backend health endpoint
 curl http://localhost:3001/health
 
-# Expected response once started ("degraded" when MySQL or Redis is unreachable):
+# Expected response once started. MySQL unreachable (or Redis, when
+# REDIS_REQUIRED is on) answers 503 "unhealthy"; otherwise a lost Redis is "degraded":
 {"status":"healthy","ready":true}
 ```
 
@@ -542,7 +562,7 @@ Modules), stored in the organization's `enabled_modules` setting. See
 # System info
 uname -a
 docker --version
-docker-compose --version
+docker compose version
 
 # Container status
 docker compose ps
@@ -550,8 +570,8 @@ docker compose ps
 # Recent logs
 docker compose logs --tail=100 backend > logs.txt
 
-# Environment (sanitized)
-cat .env | grep -v PASSWORD | grep -v KEY
+# Environment (sanitized; check the output before sharing it)
+grep -viE 'PASSWORD|KEY|SECRET|SALT|TOKEN|SID|DSN|URL' .env
 ```
 
 ---

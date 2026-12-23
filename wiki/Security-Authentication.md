@@ -47,7 +47,7 @@ which can strip `Set-Cookie` headers when layers are stacked.
 > password tried against a thousand accounts never reaches five failures on any
 > of them. The **suspicious-IP throttle** — failed attempts per IP across _all_
 > accounts — is the control that covers that gap. See
-> [Configuration → Security → Attack Protection](Configuration-Security#attack-protection-2026-08-16--08-17).
+> [Configuration → Security → Brute-Force Controls](Configuration-Security#brute-force-controls-2026-08-17).
 
 > **Forced-change exemption:** When an account is flagged
 > `must_change_password` — a new admin-created user, a self-registration, or an
@@ -76,8 +76,8 @@ SHA-1 hash are transmitted. The provider returns every hash suffix sharing that
 prefix and the match is made in-process, so it never sees the password, its
 full hash, or which suffix was requested. No member identifier is sent. That
 SHA-1 is the corpus's lookup index, fixed by the provider's API — it is never
-stored and never compared against a stored credential; password storage remains
-bcrypt/Argon2.
+stored and never compared against a stored credential; passwords are stored
+as Argon2id hashes.
 
 **Failure behaviour — fails open.** An unreachable or slow provider, an HTTP
 error, or an unparseable body all _accept_ the password, and the degradation is
@@ -299,8 +299,9 @@ future addition, not because it half-works today.
 Two second factors, either of which is enough: a **passkey** on the member's
 phone or computer (Face ID, a fingerprint or the device PIN), or app-based
 **TOTP** with apps like Google Authenticator, Authy, or 1Password. Both come
-after the password or SSO sign-in. MFA is self-enrolled by default and can be
-required org-wide by an administrator. See [MFA](https://github.com/thegspiro/the-logbook/blob/main/docs/MFA.md) for full
+after the password or SSO sign-in. MFA is self-enrolled for ordinary members,
+[required for privileged ones](#mandatory-mfa-for-privileged-members-and-step-up-re-verification),
+and can be required for everyone by an administrator. See [MFA](https://github.com/thegspiro/the-logbook/blob/main/docs/MFA.md) for full
 implementation detail.
 
 ### Adding a passkey
@@ -549,7 +550,7 @@ count) must enroll in two-factor authentication whatever the organization
 chose: `*`, `settings.manage`, `security.manage`, `integrations.manage`,
 `users.create`, `users.edit`, `users.delete`, `users.update_positions`,
 `audit.export`, `audit.manage`, `medical_screening.view`,
-`medical_screening.manage`. The list is computed from permissions, so it
+`medical_screening.view_details`, `medical_screening.manage`. The list is computed from permissions, so it
 follows role changes. In the seeded positions that is the fire, deputy and
 assistant chiefs, the president, the secretary, the membership coordinator and
 the IT manager; it is defined in `app/services/mfa_policy.py`.

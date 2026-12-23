@@ -21,8 +21,9 @@
 >   `/grants/campaigns/:id`, `/grants/donors/:id` or `/grants/settings`;
 >   campaigns, donors, pledges and fundraising events are edited in dialogs on
 >   their list pages. Routes that exist beyond the plan:
->   `/grants/opportunities/new`, `/grants/opportunities/:id/edit` and
->   `/grants/applications/:id/edit`.
+>   `/grants/opportunities/new`, `/grants/opportunities/:id/edit`,
+>   `/grants/applications/:id/edit`, `/grants/donations/:donationId/edit` and
+>   `/grants/zeffy`.
 > - **§12.1:** built as `grant_budget_items` (not `grant_budgets`);
 >   `grant_application_documents`, `fundraising_settings`, `donation_receipts`,
 >   `campaign_updates` and `campaign_sponsors` were not built. None of the
@@ -34,7 +35,7 @@
 > | Planned item                                                                                                                                     | Status                                                                                                                                                                                                                                                                                               |
 > | ------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 > | Grant application tracker, pipeline and table views                                                                                              | Built                                                                                                                                                                                                                                                                                                |
-> | Grant opportunity library                                                                                                                        | Built, but empty on install — no federal programs are pre-loaded                                                                                                                                                                                                                                     |
+> | Grant opportunity library                                                                                                                        | Built — every department starts with AFG, SAFER, FP&S and Firehouse Subs                                                                                                                                                                                                                             |
 > | Manual donations, donors, campaigns, pledges                                                                                                     | Built                                                                                                                                                                                                                                                                                                |
 > | Dashboard with KPIs                                                                                                                              | Built                                                                                                                                                                                                                                                                                                |
 > | Fundraising permissions enforcement                                                                                                              | Built (`fundraising.view` / `fundraising.manage`, plus the per-org module gate)                                                                                                                                                                                                                      |
@@ -205,7 +206,7 @@ The platform has significant groundwork for this module:
 - `fundraising.manage` — Manage fundraising activities
 - Role assignments: `treasurer`, `fundraising_chair`
 
-**Availability**: Controlled per organization at runtime via the organization's `enabled_modules` setting (Organization/Admin Settings); the API routers register unconditionally.
+**Availability**: Controlled per organization at runtime via the organization's `enabled_modules` setting (Organization/Admin Settings). While it is off, the API refuses Grants requests with a 403.
 
 **Module definition** (historical): this section once cited `types/modules.ts`,
 which listed the module as optional with `comingSoon: true`, route `/grants`.

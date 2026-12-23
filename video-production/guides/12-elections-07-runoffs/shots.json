@@ -55,7 +55,7 @@
     },
     {
       "id": "which",
-      "say": "At close, each candidate race with no winner gets a runoff. That covers no majority, a tie under any rule but co-winners, and a failed quorum, which clears every winner. Questions are never run off, and a race needs more candidates than seats."
+      "say": "At close, a candidate race the count left undecided gets a runoff. That covers no majority, or a tie under any rule but co-winners. A failed quorum clears every winner, but gets no runoff. Questions are never run off, and a race needs more candidates than seats."
     },
     {
       "id": "chain",

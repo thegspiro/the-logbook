@@ -200,7 +200,7 @@ To change ports, edit `FRONTEND_PORT` and `BACKEND_PORT` in `.env` and update `A
 
 ### Modules
 
-Modules are enabled or disabled per organization from inside the app, under Organization/Admin Settings > Modules (`enabled_modules`) — not through `.env`. All API routers register unconditionally, so there are no deployment-level module flags to set here.
+Modules are enabled or disabled per organization from inside the app, under Organization/Admin Settings > Modules (`enabled_modules`) — not through `.env`. There are no deployment-level module flags to set here.
 
 ### Email Notifications
 
@@ -337,7 +337,7 @@ whenever that service is up.
 Configure in `.env`:
 
 ```bash
-BACKUP_TIME=02:00            # Daily run time, UTC HH:MM
+BACKUP_TIME=02:00            # Daily run time, HH:MM in the container's TZ
 BACKUP_RETENTION_DAYS=30     # Prune archives older than this
 VERIFY_EVERY_N_BACKUPS=7     # Automated restore-drill cadence; 0 disables
 ```

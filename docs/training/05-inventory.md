@@ -1728,7 +1728,10 @@ Needs the **Manage gear, uniforms and equipment** permission.
    could not be checked before import. Any that are refused will be listed
    after you import." and **Import** still works.
 
-6. Select **Import**. The result says how many were imported, and lists any
+6. Select **Import**. _(2026-12-22)_ After the check, the button names the rows
+   that will import, for example **Import 10 Items** for a file of 12 with two
+   to be skipped; before, it always counted the whole file. While the check
+   runs, or if it could not run, it shows the file's count. The result says how many were imported, and lists any
    rows that were skipped and why.
 
 _(2026-12-10)_ After **Remove file** or **Import More**, choosing the same file
@@ -1813,7 +1816,7 @@ points at that area, so you can bookmark or share it.
 
 Shelf codes are read here and by **Put away** and **Check contents** below. The
 assign and return scanner recognises them too: scanning a shelf label there adds
-nothing to the list. It says, for example, "SA-0007 is the label for the storage
+nothing to the list. It says, for example, "SA-000007 is the label for the storage
 area Glove shelf, not an item". Officers who can manage inventory get **Open
 storage area**, which jumps to it here. Only an exact, whole label matches, so a
 partial code never pulls shelves into item results.
@@ -2102,29 +2105,56 @@ Tags**. Managing inventory alone does not open that setting.
 <!-- /video -->
 
 **Inventory Administration → NFC Tag Register** (`/inventory/admin/nfc/tags`)
-lists every tag your department has linked, whether it is on an item, a storage
-area or an equipment-check compartment. Each row shows what the tag names and,
-for item tags, the last time staff tapped it. It needs **Manage gear, uniforms
-and equipment** and NFC tracking turned on.
+lists every NFC tag the department has linked, in one place: tags on items, on
+storage areas and on equipment-check compartments. Each row shows what the tag
+names, its label, its status and, for an item tag, when a quartermaster last
+tapped it.
 
-- **Mark lost** or **Mark found**, for one tag or a ticked selection.
-- **Move** a tag onto another target of the same kind (an item tag to another
-  item). Use it when a tag was stuck on the wrong thing.
-- **Unlink** removes the tag from what it names, after a confirmation.
-- **CSV** saves the filtered list as a spreadsheet file.
+**Who can open it:**
 
-People who manage equipment checklists (**Manage equipment check templates**)
-can open the register too, but see only compartment tags. They cannot list item
-or shelf tags, and a selection of those is refused rather than changed. The
-same goes for the quartermaster in the other direction: managing inventory now
-covers compartment tags as well.
+| Permission                                    | What they see and change                                  |
+| --------------------------------------------- | --------------------------------------------------------- |
+| **Manage gear, uniforms and equipment**       | Every tag: items, storage areas and compartments          |
+| **Create and edit equipment check templates** | Compartment tags only. Item and shelf tags are not listed |
 
-> **Screenshot to create:** NFC Tag Register with a row selected.
+Filter by kind (**Everything**, items, **Storage areas** or **Compartments**),
+by status (**Active and lost**, **Active** or **Lost**), or search. Then:
+
+- **Mark lost** / **Mark found** on one tag, or tick several and use the bar
+  that appears above the list.
+- **Move** a tag onto another target **of the same kind**: an item tag to
+  another item, a compartment tag to another compartment. **Move tag …1234**
+  opens a search for the new target. To put a tag on something of a different
+  kind, unlink it and link it again there. _(2026-12-05)_ If you pick a target
+  and then search again, your pick is kept only if the new results still list
+  it; otherwise nothing is picked, so **Move tag** cannot send the tag to
+  something no longer on the screen. _(2026-12-10)_ **Move tag** is also
+  greyed out while a search is still loading, so it cannot send the tag to the
+  pick you made in the previous results.
+- **Unlink** a tag. The register asks **Unlink this NFC tag?** first.
+- **CSV** downloads the register as filtered.
+- _(2026-12-23)_ On a phone or a narrow tablet each tag is a card, and **Select
+  all shown** above them ticks the page you are on. A selection of more than 200
+  tags is sent in groups. If a group fails, the tags already changed stay
+  changed and your selection is kept, so you can try again.
+
+Moves and lost/found changes are recorded in the audit log.
+
+> **Changed with this page:** the **Manage gear, uniforms and equipment**
+> permission can now also relabel, mark lost or found, move and unlink
+> **compartment** tags, alongside checklist builders. A checklist builder still
+> cannot change item or shelf tags.
+
+The page only appears while NFC tags are turned on.
+
+![The NFC Tag Register as a quartermaster: tags on a cylinder and on coats with what each names, its status (one Lost, offering Mark found) and the last time it was tapped, each with Mark lost, Move and Unlink, and two tags ticked with the 2 selected bar (Mark lost, Mark found, Clear selection) above the list](./images/05-140-nfc-tag-register.png)
+
+![The Move tag dialog for an item tag: a search for another item and the matching items to move the tag onto, with Move tag and Cancel](./images/05-141-nfc-move-tag.png)
 
 ### Identifying a member by their ID card
 
-If your department issues NFC ID cards (**Settings → Integrations → NFC ID
-Cards**), the **Scan Member ID** window on the inventory screens also shows
+If your department issues NFC ID cards (the **NFC ID Cards**
+integration), the **Scan Member ID** window on the inventory screens also shows
 **Or tap their ID card**. Select it and hold the member's card to the phone. A
 card marked lost, or one belonging to an inactive member, is refused with the
 reason.
@@ -2197,50 +2227,6 @@ row to the inventory item.
 
 Loading a vehicle preset or importing a checklist replaces its compartments and
 deletes their tags. Link them again afterwards.
-
-### The NFC Tag Register
-
-**Inventory Administration → NFC Tag Register** lists every NFC tag the
-department has linked, in one place: tags on items, on storage areas and on
-equipment-check compartments. Each row shows what the tag names, its label, its
-status and, for an item tag, when a quartermaster last tapped it.
-
-**Who can open it:**
-
-| Permission                                    | What they see and change                                  |
-| --------------------------------------------- | --------------------------------------------------------- |
-| **Manage gear, uniforms and equipment**       | Every tag: items, storage areas and compartments          |
-| **Create and edit equipment check templates** | Compartment tags only. Item and shelf tags are not listed |
-
-Filter by kind (**Everything**, items, **Storage areas** or **Compartments**),
-by status (**Active and lost**, **Active** or **Lost**), or search. Then:
-
-- **Mark lost** / **Mark found** on one tag, or tick several and use the bar
-  that appears above the list.
-- **Move** a tag onto another target **of the same kind**: an item tag to
-  another item, a compartment tag to another compartment. **Move tag …1234**
-  opens a search for the new target. To put a tag on something of a different
-  kind, unlink it and link it again there. _(2026-12-05)_ If you pick a target
-  and then search again, your pick is kept only if the new results still list
-  it; otherwise nothing is picked, so **Move tag** cannot send the tag to
-  something no longer on the screen. _(2026-12-10)_ **Move tag** is also
-  greyed out while a search is still loading, so it cannot send the tag to the
-  pick you made in the previous results.
-- **Unlink** a tag. The register asks **Unlink this NFC tag?** first.
-- **CSV** downloads the register as filtered.
-
-Moves and lost/found changes are recorded in the audit log.
-
-> **Changed with this page:** the **Manage gear, uniforms and equipment**
-> permission can now also relabel, mark lost or found, move and unlink
-> **compartment** tags, alongside checklist builders. A checklist builder still
-> cannot change item or shelf tags.
-
-The page only appears while NFC tags are turned on.
-
-![The NFC Tag Register as a quartermaster: tags on a cylinder and on coats with what each names, its status (one Lost, offering Mark found) and the last time it was tapped, each with Mark lost, Move and Unlink, and two tags ticked with the 2 selected bar (Mark lost, Mark found, Clear selection) above the list](./images/05-140-nfc-tag-register.png)
-
-![The Move tag dialog for an item tag: a search for another item and the matching items to move the tag onto, with Move tag and Cancel](./images/05-141-nfc-move-tag.png)
 
 ### Items not seen
 
@@ -3298,15 +3284,15 @@ has an icon beside it. Member pages such as **My Issued Gear** keep the
 Inventory header. See
 [Every administration page has the same header](./08-admin-reports.md#breadcrumbs).
 
-| Area                       | Pages                                                                                              |
-| -------------------------- | -------------------------------------------------------------------------------------------------- |
-| **Overview**               | Dashboard, Headline Metrics                                                                        |
-| **Catalog**                | All Items, Pool Items, Categories, Variant Groups, Storage Areas, Vendors, Print Labels            |
-| **Issuance & Members**     | Members, Temporary Loans, Gear Kits, Issuance Allowances, Impact Planner                           |
-| **Requests & Approvals**   | Gear Requests, Return Requests, Reorder Requests, Write-Offs, Charges                              |
-| **Readiness & Compliance** | Maintenance, Equipment Checklists, Check Reports, Expiring on Apparatus, Items Not Seen            |
-| **Department Store**       | Store Overview, Store Catalog, Store Orders, Store Payments                                        |
-| **Setup & Tools**          | Setup Guide, Import, Put Away by NFC, Shelf Audit, Self-Service Kiosk, Tag Items in Bulk, NFC Tags |
+| Area                       | Pages                                                                                                                |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| **Overview**               | Dashboard, Headline Metrics                                                                                          |
+| **Catalog**                | All Items, Pool Items, Categories, Variant Groups, Storage Areas, Vendors, Print Labels                              |
+| **Issuance & Members**     | Members, Temporary Loans, Gear Kits, Issuance Allowances, Impact Planner                                             |
+| **Requests & Approvals**   | Gear Requests, Return Requests, Reorder Requests, Write-Offs, Charges                                                |
+| **Readiness & Compliance** | Maintenance, Equipment Checklists, Check Reports, Expiring on Apparatus, Items Not Seen                              |
+| **Department Store**       | Store Overview, Store Catalog, Store Orders, Store Payments                                                          |
+| **Setup & Tools**          | Setup Guide, Import, Put Away by NFC, Shelf Audit, Self-Service Kiosk, Tag Items in Bulk, NFC Tag Register, NFC Tags |
 
 An area with no pages you can open is not shown. **Headline Metrics**, where
 you choose the three headline figures, is offered only to officers who can
@@ -4423,7 +4409,7 @@ have moved, been renamed or work differently.
 - **The Department Store console is inside Inventory Administration.** Old
   bookmarks to the store's admin page are forwarded there.
 - **Equipment checklists are part of Inventory**, not Shift Scheduling. Old
-  scheduling equipment-check addresses open the dashboard instead. See
+  scheduling equipment-check addresses show **Page not found**. See
   [Shifts & Scheduling → Equipment Checks](./03-scheduling.md#equipment-checks).
 - **Checklist settings moved** from Scheduling settings to **Equipment
   Checklists → Checklist settings**. The values carried over.

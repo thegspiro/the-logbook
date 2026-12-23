@@ -31,7 +31,8 @@ Proxmox VE is an open-source virtualization platform that supports both LXC cont
 | **Swap**      | 2048 MB                                         |                     |
 | **Network**   | DHCP or static IP                               |                     |
 
-3. **Important**: Check **Nesting** under Features (required for Docker)
+3. **Important**: Check **Nesting** and **keyctl** under Features (Docker in an
+   unprivileged container needs both)
 
 Or use the CLI:
 
@@ -47,7 +48,7 @@ pct create 200 local:vztmpl/ubuntu-22.04-standard_22.04-1_amd64.tar.zst \
   --cores 2 \
   --rootfs local-lvm:32 \
   --net0 name=eth0,bridge=vmbr0,ip=dhcp \
-  --features nesting=1 \
+  --features nesting=1,keyctl=1 \
   --unprivileged 1 \
   --start 1
 ```
@@ -97,15 +98,11 @@ sed -i "s|^DB_PASSWORD=.*|DB_PASSWORD=${DB_PASSWORD}|" .env
 sed -i "s|^REDIS_PASSWORD=.*|REDIS_PASSWORD=${REDIS_PASSWORD}|" .env
 sed -i "s|^MYSQL_ROOT_PASSWORD=.*|MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD}|" .env
 
-# Update ALLOWED_ORIGINS with your LXC IP
-LXC_IP=$(hostname -I | awk '{print $1}')
-sed -i "s|^ALLOWED_ORIGINS=.*|ALLOWED_ORIGINS=http://${LXC_IP}:3000|" .env
-
-# Links in outgoing email are built from FRONTEND_URL; use the address members
-# will open (your HTTPS hostname once a reverse proxy is in front)
-# A LAN IP only opens inside the station's network; with email on, the
-# startup log warns that members reading mail elsewhere cannot follow links.
-sed -i "s|^FRONTEND_URL=.*|FRONTEND_URL=http://${LXC_IP}:3000|" .env
+# The HTTPS address members will open, through the reverse proxy you set up
+# below. The backend answers only this hostname, and builds email links from it
+PUBLIC_URL=https://logbook.yourdomain.com
+sed -i "s|^ALLOWED_ORIGINS=.*|ALLOWED_ORIGINS=${PUBLIC_URL}|" .env
+sed -i "s|^FRONTEND_URL=.*|FRONTEND_URL=${PUBLIC_URL}|" .env
 
 # Production mode, with the production override pinned for every later command
 sed -i "s|^ENVIRONMENT=.*|ENVIRONMENT=production|" .env
@@ -143,7 +140,10 @@ docker compose ps
 
 ### Step 4: Access The Logbook
 
-Open your browser: `http://YOUR-LXC-IP:3000`
+Set up the [reverse proxy](#reverse-proxy-setup) and its certificate, then open
+`https://logbook.yourdomain.com`. Signing in over plain `http://YOUR-LXC-IP:3000`
+does not work in production: the browser will not send the session cookies
+without HTTPS.
 
 Complete the onboarding wizard to set up your organization.
 
@@ -261,18 +261,19 @@ The Logbook also has its own internal backup system (database + uploads). Both s
 
 ### Firewall Rules
 
-If using Proxmox firewall, allow the application ports:
+If using the Proxmox firewall, allow the port your reverse proxy forwards to.
+Limit it to the proxy's address, so nobody reaches the app without HTTPS:
 
 ```bash
-# Allow frontend (port 3000)
-pct set 200 --firewall 1
+# On the Proxmox host; replace 192.168.1.51 with the proxy's address
 pvesh create /nodes/$(hostname)/lxc/200/firewall/rules \
-  --type in --action ACCEPT --dest 3000 --proto tcp
-
-# Allow backend API (port 3001) - optional, for direct API access
-pvesh create /nodes/$(hostname)/lxc/200/firewall/rules \
-  --type in --action ACCEPT --dest 3001 --proto tcp
+  --type in --action ACCEPT --source 192.168.1.51 --dport 3000 --proto tcp --enable 1
 ```
+
+The rule takes effect once the firewall is on for the datacenter, the container
+and its network device. The backend's port 3001 needs no rule: the production
+stack does not publish it. If nginx runs in the same container, allow 80 and 443
+instead.
 
 Or configure in the Proxmox web UI: **Container/VM → Firewall → Add**.
 
@@ -292,7 +293,7 @@ pct create 201 local:vztmpl/ubuntu-22.04-standard_22.04-1_amd64.tar.zst \
   --cores 1 \
   --rootfs local-lvm:8 \
   --net0 name=eth0,bridge=vmbr0,ip=dhcp \
-  --features nesting=1 \
+  --features nesting=1,keyctl=1 \
   --unprivileged 1
 ```
 
@@ -332,16 +333,10 @@ server {
 
     access_log /var/log/nginx/access.log combined if=$access_loggable;
 
+    # The frontend container forwards /api to the backend itself
     location / {
+        client_max_body_size 60m;
         proxy_pass http://localhost:3000;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-    }
-
-    location /api/ {
-        proxy_pass http://localhost:3001/;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
@@ -367,7 +362,7 @@ certbot --nginx -d logbook.yourdomain.com
 
 ```bash
 # Ensure nesting is enabled
-pct set 200 --features nesting=1
+pct set 200 --features nesting=1,keyctl=1
 
 # Restart the container
 pct stop 200 && pct start 200
@@ -376,7 +371,8 @@ pct stop 200 && pct start 200
 systemctl status docker
 ```
 
-**If using unprivileged LXC**, add AppArmor profile:
+If it still fails, use a VM (Method 2). As a last resort, these lines let Docker
+run by **removing most of the container's isolation from the Proxmox host**:
 
 ```bash
 # On the Proxmox host, edit container config
@@ -402,8 +398,8 @@ pct exec 200 -- docker stats --no-stream
 pct set 200 --memory 8192
 
 # Or reduce application memory usage
-# Edit docker-compose.yml to use the minimal profile:
-docker compose -f docker-compose.yml -f docker-compose.minimal.yml up -d
+# with the low-memory override (add it to COMPOSE_FILE in .env to keep it):
+docker compose -f docker-compose.yml -f docker-compose.prod.yml -f docker-compose.minimal.yml up -d
 ```
 
 ### Network Connectivity Issues
@@ -446,12 +442,10 @@ Store the LXC/VM on SSD storage for best performance:
 pct move-volume 200 rootfs ssd-pool
 ```
 
-### CPU Pinning (Optional)
-
-For dedicated performance, pin CPU cores:
+### CPU Limit (Optional)
 
 ```bash
-# Pin to cores 2-5
+# Allow at most 4 cores' worth of CPU time, and give it extra weight
 pct set 200 --cpulimit 4 --cpuunits 2048
 ```
 
@@ -479,10 +473,10 @@ qm set 200 --balloon 2048
 docker stats
 
 # Application health
-curl http://localhost:3001/health
+curl http://localhost:3000/health
 
 # Database status
-docker compose exec mysql mysqladmin -u root -p status
+docker compose exec mysql sh -c 'mysqladmin -u root -p"$MYSQL_ROOT_PASSWORD" status'
 ```
 
 ---
@@ -505,9 +499,14 @@ docker compose exec mysql mysqladmin -u root -p status
    scp /mnt/user/appdata/the-logbook/.env root@PROXMOX-IP:/tmp/logbook-backup/
    ```
 
-3. Deploy on Proxmox following this guide
+3. Deploy on Proxmox following this guide, but keep the old `SECRET_KEY`,
+   `ENCRYPTION_KEY`, `ENCRYPTION_SALT`, `AUDIT_LOG_SIGNING_KEY` and
+   `VOTE_SIGNING_KEY` from the copied `.env` instead of the generated ones.
+   Without the two encryption values the restored data cannot be read
 
-4. Restore the backup (host-side; point at the archive you copied over):
+4. Restore the backup (host-side; point at the archive you copied over). An
+   encrypted archive ends in `.tar.gz.enc` and needs its `.key` file beside it
+   and your `backup-keys/` folder; see [Backup](../BACKUP.md#encrypted-backups):
    ```bash
    ./scripts/backup.sh --restore /tmp/logbook-backup/logbook_backup_TIMESTAMP.tar.gz
    ```
@@ -520,15 +519,15 @@ Same process — backup data, deploy fresh on Proxmox, restore backup.
 
 ## Summary
 
-| Step | Action                                   |
-| ---- | ---------------------------------------- |
-| 1    | Create LXC or VM with nesting enabled    |
-| 2    | Install Docker                           |
-| 3    | Clone repo and configure .env            |
-| 4    | Run `docker compose up -d`               |
-| 5    | Access at `http://YOUR-IP:3000`          |
-| 6    | Complete onboarding wizard               |
-| 7    | Configure backup schedule                |
-| 8    | (Optional) Set up reverse proxy with SSL |
+| Step | Action                                                  |
+| ---- | ------------------------------------------------------- |
+| 1    | Create LXC or VM with nesting enabled                   |
+| 2    | Install Docker                                          |
+| 3    | Clone repo and configure .env                           |
+| 4    | Run `docker compose up -d`                              |
+| 5    | Set up the reverse proxy with SSL                       |
+| 6    | Open `https://logbook.yourdomain.com`                   |
+| 7    | Complete onboarding wizard                              |
+| 8    | Turn on backup encryption and copy backups off the host |
 
 **Need help?** See the [Troubleshooting Guide](../TROUBLESHOOTING.md) or open a [GitHub Issue](https://github.com/thegspiro/the-logbook/issues).

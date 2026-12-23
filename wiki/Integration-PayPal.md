@@ -23,7 +23,8 @@ The full operator reference is
   equals that order's balance exactly. There is no guessing by payer name or
   amount.
 - **Every payment recorded.** Anything that does not settle itself waits under
-  **Store → Admin → Payments** to be applied to an order or dismissed.
+  **Administration → Department Store → Payments** to be applied to an order or
+  dismissed.
 - **Automatic settlement is optional.** With it off, matches are recorded but
   never applied, for a department that wants a person to confirm each one.
 - **Daily backfill.** Once a day The Logbook asks PayPal for the last seven
@@ -38,10 +39,10 @@ The full operator reference is
 
 ## Pages
 
-| URL                      | Page                                                            | Permission            |
-| ------------------------ | --------------------------------------------------------------- | --------------------- |
-| `/integrations`          | Integrations Hub: the PayPal card, **Connect** and **Settings** | `integrations.manage` |
-| Store → Admin → Payments | The review queue: apply to an order, or dismiss                 | `storefront.manage`   |
+| URL                                   | Page                                                            | Permission            |
+| ------------------------------------- | --------------------------------------------------------------- | --------------------- |
+| `/integrations`                       | Integrations Hub: the PayPal card, **Connect** and **Settings** | `integrations.manage` |
+| `/inventory/admin/store?tab=payments` | The review queue: apply to an order, or dismiss                 | `storefront.manage`   |
 
 ---
 
@@ -142,9 +143,9 @@ provider on PayPal's capture ID.
 
 ## The Store's PayPal Button
 
-The store's **Pay** button for PayPal sends members to a PayPal.Me link. Under
-**Store → Settings → Payments**, **PayPal account members pay into** chooses
-which:
+The store's **Pay** button for PayPal sends members to a PayPal.Me link. In
+**Administration → Department Store → Store Settings**, under **Payments**,
+**PayPal account members pay into** chooses which:
 
 - **The account entered below**: the link and email typed on the store. The
   default, and how every store worked before 2026-11-14.

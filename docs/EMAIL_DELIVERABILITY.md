@@ -214,8 +214,8 @@ block:
   `WARNING: FRONTEND_URL is '…', which only resolves inside a local network.`;
 - on the _Email link address_ card ("This address only works inside your
   station's network…");
-- at the top of **Communications → Email Templates**, linking to that card,
-  whenever the address is loopback or station-only — the preview there looks
+- at the top of **Administration → Forms & Comms → Email Templates**, linking to
+  that card, whenever the address is loopback or station-only — the preview there looks
   right precisely because the admin is on the station network.
 
 Loopback is still its own, blocking case in production (above). To clear the

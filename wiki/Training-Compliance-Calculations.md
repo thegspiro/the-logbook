@@ -175,14 +175,16 @@ Before, it was graded completed until the month ended.
 
 ## Step 4 — Is the requirement met?
 
-| Type                                             | Counts                                                                                                                                        | Met when                                                         |
-| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| **Hours**                                        | Hours on records in the window. Each criterion the requirement sets — training type, categories, linked courses — narrows which records count | Hours ≥ target (after waivers)                                   |
-| **Shifts** (shift-credited, the default)         | Shifts worked in the window: finalized attendance on the department's shifts, plus counted external shifts                                    | Shifts ≥ target (after waivers)                                  |
-| **Shifts** (not shift-credited) and **Calls**    | Records in the window (of the requirement's training type, if set)                                                                            | Count ≥ target (after waivers)                                   |
-| **Courses**                                      | Which of the linked courses have a record in the window                                                                                       | Every linked course done                                         |
-| **Certification**                                | The latest matching record, from any date                                                                                                     | Its expiry date is not before the real date (not the as-of date) |
-| **Skills evaluation, checklist, knowledge test** | A record in the window of the requirement's training type, or else a legacy record with the requirement's name (by match key, see below)      | A matching record exists and has not expired                     |
+| Type                                                        | Counts                                                                                                                                        | Met when                                                                |
+| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| **Hours**                                                   | Hours on records in the window. Each criterion the requirement sets — training type, categories, linked courses — narrows which records count | Hours ≥ target (after waivers)                                          |
+| **Shifts** (shift-credited, the default)                    | Shifts worked in the window: finalized attendance on the department's shifts, plus counted external shifts                                    | Shifts ≥ target (after waivers)                                         |
+| **Shifts** (not shift-credited) and **Calls**               | Records in the window (of the requirement's training type, if set)                                                                            | Count ≥ target (after waivers)                                          |
+| **Courses**                                                 | Which of the linked courses have a record in the window                                                                                       | Every linked course done                                                |
+| **Certification**                                           | The latest matching record, from any date                                                                                                     | Its expiry date is not before the real date (not the as-of date)        |
+| **Session attendance**                                      | The requirement's linked sessions held in the window since the member joined, less any excused                                                | Attended share ≥ the required percentage, or a Chief's override applies |
+| **Evaluated shifts, evaluated calls, transports, refusals** | Submitted shift evaluations in the window                                                                                                     | Count ≥ target (after waivers)                                          |
+| **Skills evaluation, checklist, knowledge test**            | A record in the window of the requirement's training type, or else a legacy record with the requirement's name (by match key, see below)      | A matching record exists and has not expired                            |
 
 _(2026-11-26)_ A shift-credited Hours or Shifts requirement can be limited to
 one seat (**Only time in this seat**). It then counts only the shifts the
@@ -303,7 +305,8 @@ with nothing in it yet. A certificate no requirement reads does not.
 <!-- /video -->
 
 A training waiver or a leave of absence **reduces the target** of Hours,
-Shifts and Calls requirements in proportion to the months excused. Courses and
+Shifts, Calls and shift-evaluation requirements in proportion to the months
+excused, and leaves the sessions it covers out of a session-attendance count. Courses and
 Certification requirements are not adjusted.
 
 1. How much of a partly covered month is waived is the department's
@@ -461,4 +464,4 @@ Training alike.
 - [Training](Module-Training) — requirements, records and waivers
 - [Skills Testing](Module-Skills-Testing)
 - [Module Scheduling](Module-Scheduling) — shifts worked, which shift-credited requirements count
-- [Troubleshooting](Troubleshooting#compliance-summary-card-shows-wrong-status-added-2026-02-23)
+- [Troubleshooting](Troubleshooting#compliance-summary-card-shows-wrong-status)
