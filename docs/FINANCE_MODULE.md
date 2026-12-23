@@ -1171,7 +1171,8 @@ Approval asked for **before** a member spends, to be paid back later (EMT
 school, say). Five planned changes: the first covered request types, filing
 and approval; the second (2026-12-18) the budget hold; the third, in parts,
 the completion claim (2026-12-18), payouts (2026-12-19) and expiry
-(2026-12-19). Service commitments are not built.
+(2026-12-19), and the service commitment, in parts: the terms and the
+member's agreement (2026-12-23). Repayment on leaving early is not built.
 
 - **Models** (`app/models/reimbursement_request.py`, migration
   `5999bec5c672`, three new tables): `ReimbursementRequestType` (name unique
@@ -1347,6 +1348,28 @@ either}]`, up to ten, with unique labels and shares adding up to exactly 100. A 
   - Past the deadline, the detail view offers no claim (`can_claim`) even
     while the request waits for the daily pass.
   - Downgrade refuses once any request has lapsed (see `docs/UPGRADING.md`).
+- **Service commitment** (`app/services/reimbursement_request_commitment.py`,
+  migration `dc096694675f`; owner decisions 2026-12-16). A type's
+  `service_commitment` (null: none) is `{months, starts_from, start_question,
+text}`; `starts_from` is `last_payout` (the default), `course_end` or
+  `certification`, which names a date question the type asks. Saving a type
+  refuses a certification start whose question it does not ask, or asks with
+  another kind of answer.
+  - **Agreeing**: submitting a request of such a type takes
+    `{"acceptedCommitment": "<the words>"}`. The words must be the type's
+    current text, or the submit is refused, and only the member may submit
+    it (`can_submit` is false for anyone else). The request keeps a copy in
+    `commitment`, with `commitment_accepted_at` / `_by`.
+  - **When it runs**: `commitment_starts_on` / `commitment_ends_on` on the
+    detail view are derived on each read, never stored: the department-time
+    date of the last stage paid once the request is `paid`, the course end
+    date once approved, or the verified claim's answer to the named
+    question. The end is the start plus the months (the month's last day
+    when it is shorter). A cancelled, denied or lapsed request has none.
+  - Not built yet: what happens when a member leaves before the end
+    (repayment due, recording repayments and waivers).
+  - Downgrade refuses once any member has agreed to a commitment (see
+    `docs/UPGRADING.md`).
 - **Endpoints** (`api/v1/endpoints/reimbursement_requests.py`):
   `GET /finance/reimbursement-types` (`finance.request`, `.view` or
   `.manage`), `POST`/`PUT`/`DELETE` (`finance.manage`; delete is 409 while

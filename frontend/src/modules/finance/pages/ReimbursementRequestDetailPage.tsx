@@ -37,6 +37,7 @@ import { ApprovalRoutePreview } from '../components/ApprovalRoutePreview';
 import { ApprovalStepActions } from '../components/ApprovalStepActions';
 import { ReimbursementCompletionPanel } from '../components/ReimbursementCompletionPanel';
 import { ReimbursementPayoutsPanel } from '../components/ReimbursementPayoutsPanel';
+import { CommitmentAgreed, CommitmentAgreement } from '../components/ReimbursementCommitmentPanel';
 import { Skeleton } from '@/components/ux/Skeleton';
 import { EmptyState } from '@/components/ux/EmptyState';
 import { Breadcrumbs } from '@/components/ux/Breadcrumbs';
@@ -103,6 +104,9 @@ const ReimbursementRequestDetailPage: React.FC = () => {
   const [docLabel, setDocLabel] = useState('');
   const [otherLabel, setOtherLabel] = useState('');
   const [uploading, setUploading] = useState(false);
+  // The commitment words ticked, not a bare flag: if a reload brings new
+  // words, the tick no longer counts for them.
+  const [agreedTo, setAgreedTo] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -168,7 +172,11 @@ const ReimbursementRequestDetailPage: React.FC = () => {
   const labelChoices = r.status === ReimbursementRequestStatus.APPROVED ? r.missingProof : r.missingDocuments;
   const blocking = r.gateResults.filter((g) => g.mode === ReimbursementGateMode.BLOCK);
   const warnings = isDraft ? r.gateResults.filter((g) => g.mode === ReimbursementGateMode.WARN) : r.gateWarnings;
+  const terms = isDraft ? r.serviceCommitment : null;
+  const mustAgree = Boolean(terms) && r.canSubmit;
+  const agreed = terms != null && agreedTo === terms.text;
   const submitBlocked =
+    (mustAgree && !agreed) ||
     r.missingDocuments.length > 0 ||
     r.missingCostLines.length > 0 ||
     r.retiredCostLines.length > 0 ||
@@ -178,7 +186,11 @@ const ReimbursementRequestDetailPage: React.FC = () => {
   const handleSubmit = () =>
     run(async () => {
       try {
-        setRequest(await reimbursementRequestService.submit(r.id));
+        setRequest(
+          await (mustAgree && terms
+            ? reimbursementRequestService.submit(r.id, terms.text)
+            : reimbursementRequestService.submit(r.id))
+        );
         toast.success('Request submitted for approval');
       } catch (err: unknown) {
         toast.error(getErrorMessage(err, 'Could not submit the request'));
@@ -361,6 +373,25 @@ const ReimbursementRequestDetailPage: React.FC = () => {
           </div>
         )}
 
+        {terms && (
+          <CommitmentAgreement
+            terms={terms}
+            canAgree={r.canSubmit}
+            requesterName={r.requesterName}
+            agreed={agreed}
+            onAgreedChange={(checked) => setAgreedTo(checked ? terms.text : null)}
+          />
+        )}
+        {!isDraft && r.commitment && (
+          <CommitmentAgreed
+            terms={r.commitment}
+            acceptedAt={r.commitmentAcceptedAt}
+            startsOn={r.commitmentStartsOn}
+            endsOn={r.commitmentEndsOn}
+            tz={tz}
+          />
+        )}
+
         {r.denialReason && (
           <div className="alert-danger mt-4">
             <p className="text-theme-alert-danger-title text-xs font-medium">Denial Reason</p>
@@ -372,6 +403,7 @@ const ReimbursementRequestDetailPage: React.FC = () => {
           <div id="rr-submit-blocked" className="alert-warning mt-4 text-sm">
             <p className="font-medium">Before this can be submitted:</p>
             <ul className="mt-1 list-disc pl-5">
+              {mustAgree && !agreed && <li>Read the service commitment and tick that you agree to it.</li>}
               {r.missingDocuments.map((label) => (
                 <li key={`doc-${label}`}>Attach {label}.</li>
               ))}

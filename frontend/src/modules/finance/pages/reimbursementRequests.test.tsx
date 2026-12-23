@@ -505,6 +505,64 @@ describe("the request's page", () => {
     expect(screen.queryByRole('heading', { name: 'Who will approve this' })).not.toBeInTheDocument();
   });
 
+  it('holds Submit back until the member agrees to the service commitment, then sends the words', async () => {
+    const terms = {
+      months: 24,
+      starts_from: 'last_payout' as const,
+      start_question: null,
+      text: 'I will stay 24 months or repay part of the cost.',
+    };
+    api.getRequest.mockResolvedValue(request({ serviceCommitment: terms }));
+    api.submitRequest.mockResolvedValue(request({ status: 'pending_approval', canEdit: false, canSubmit: false }));
+    const user = userEvent.setup();
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    expect(await screen.findByText(terms.text)).toBeInTheDocument();
+    expect(screen.getByText('24 months from the day the last payment is made.')).toBeInTheDocument();
+    const submit = screen.getByRole('button', { name: 'Submit for Approval' });
+    expect(submit).toBeDisabled();
+    expect(screen.getByText('Read the service commitment and tick that you agree to it.')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('checkbox', { name: 'I agree to this service commitment.' }));
+    await user.click(submit);
+
+    await waitFor(() => expect(api.submitRequest).toHaveBeenCalledWith('rr-1', terms.text));
+  });
+
+  it('tells a finance manager that only the member can agree to the commitment', async () => {
+    api.getRequest.mockResolvedValue(
+      request({
+        canSubmit: false,
+        requesterName: 'Alice Member',
+        serviceCommitment: { months: 12, starts_from: 'course_end', text: 'Stay a year.' },
+      })
+    );
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    expect(
+      await screen.findByText('Only Alice Member can agree to this, so only they can submit the request.')
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: 'I agree to this service commitment.' })).not.toBeInTheDocument();
+  });
+
+  it('shows the commitment a submitted request agreed to, and when it runs', async () => {
+    api.getRequest.mockResolvedValue(
+      request({
+        status: 'approved',
+        canEdit: false,
+        canSubmit: false,
+        commitment: { months: 12, starts_from: 'course_end', text: 'Stay a year.' },
+        commitmentAcceptedAt: '2026-01-02T15:00:00Z',
+        commitmentStartsOn: '2026-04-30',
+        commitmentEndsOn: '2027-04-30',
+      })
+    );
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    expect(await screen.findByText('Stay a year.')).toBeInTheDocument();
+    expect(screen.getByText(/Runs from Apr 30, 2026 to Apr 30, 2027/)).toBeInTheDocument();
+  });
+
   it('submits a draft with nothing missing', async () => {
     api.getRequest.mockResolvedValue(request());
     api.submitRequest.mockResolvedValue(request({ status: 'pending_approval', canEdit: false, canSubmit: false }));
@@ -1239,6 +1297,58 @@ describe('the type dialog', () => {
     expect(api.updateType).toHaveBeenCalledTimes(2);
     expect(api.updateType.mock.calls[1]?.[1]).not.toHaveProperty('completionWindowDays');
     expect(screen.getByText('Too long for this type.')).toBeInTheDocument();
+  });
+
+  it('sends a service commitment, and refuses one counted from a question the type does not ask', async () => {
+    api.updateType.mockResolvedValue(EMT);
+    const onSaved = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <ConfirmProvider>
+        <ReimbursementTypeDialog existing={EMT} categories={[]} chains={[]} onClose={vi.fn()} onSaved={onSaved} />
+      </ConfirmProvider>
+    );
+
+    await user.click(screen.getByRole('checkbox', { name: 'Ask for a service commitment' }));
+    await user.type(screen.getByLabelText('Months'), '24');
+    await user.type(screen.getByLabelText('What the member agrees to'), 'Stay two years.');
+    await user.click(screen.getByRole('button', { name: 'Save type' }));
+
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    expect(api.updateType).toHaveBeenCalledWith(
+      't-emt',
+      expect.objectContaining({
+        serviceCommitment: { months: 24, startsFrom: 'last_payout', startQuestion: null, text: 'Stay two years.' },
+      })
+    );
+
+    await user.selectOptions(screen.getByLabelText('Counted from'), 'certification');
+    await user.click(screen.getByRole('button', { name: 'Save type' }));
+    expect(await screen.findByText('Choose the date question whose answer starts the commitment.')).toBeInTheDocument();
+  });
+
+  it('turns a stored commitment off as null', async () => {
+    api.updateType.mockResolvedValue(EMT);
+    const onSaved = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <ConfirmProvider>
+        <ReimbursementTypeDialog
+          existing={{ ...EMT, serviceCommitment: { months: 12, starts_from: 'course_end', text: 'Stay a year.' } }}
+          categories={[]}
+          chains={[]}
+          onClose={vi.fn()}
+          onSaved={onSaved}
+        />
+      </ConfirmProvider>
+    );
+
+    expect(screen.getByLabelText('Months')).toHaveValue('12');
+    await user.click(screen.getByRole('checkbox', { name: 'Ask for a service commitment' }));
+    await user.click(screen.getByRole('button', { name: 'Save type' }));
+
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    expect(api.updateType).toHaveBeenCalledWith('t-emt', expect.objectContaining({ serviceCommitment: null }));
   });
 
   it('refuses a gate with no number', async () => {

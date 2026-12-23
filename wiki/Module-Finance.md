@@ -359,6 +359,13 @@ school tuition, say. Numbered `RR-2026-0001`.
   year, title, vendor or school, dates, an amount per cost line, why it is
   needed; **Save draft**, attach the documents on the request's page, then
   **Submit for Approval**. The page lists what still blocks submission.
+- **Service commitment** (optional per type): how many months the member
+  agrees to stay, counted from the last payment, the course end date or a
+  date answered on the completion claim, in the department's own words. The
+  member ticks **I agree to this service commitment.** before submitting, and
+  only the member can submit such a request. The request keeps the words it
+  was agreed to and shows the dates it runs between once it has started.
+  Repayment on leaving early is not built yet.
 - **Approval** uses the same engine as the other requests: chains with
   **Applies To** Reimbursement Requests, the second-approver rule, emailed
   approval links, the **Approvals** queue. The page shows the member's other
