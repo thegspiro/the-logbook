@@ -198,6 +198,19 @@ export default function InspectionRecordDialog({ form, titleId, facilities }: Pr
             {textArea('corrective_actions', 'Corrective Actions')}
             {formData.corrective_actions.trim() &&
               dateInput('corrective_action_deadline', 'Corrective Action Deadline')}
+            {/* Clears "Corrective action needed" from the lists. */}
+            {formData.corrective_actions.trim() && (
+              <label className="text-theme-text-primary touch:min-h-11 flex items-center gap-2 text-sm">
+                <input
+                  id={fieldSpecs.corrective_action_completed.id}
+                  type="checkbox"
+                  className="form-checkbox"
+                  checked={formData.corrective_action_completed}
+                  onChange={(e) => setField({ corrective_action_completed: e.target.checked })}
+                />
+                The corrective actions are done
+              </label>
+            )}
             {textArea('notes', 'Notes')}
           </div>
           <div className="border-theme-surface-border flex items-center justify-end gap-3 border-t p-6">

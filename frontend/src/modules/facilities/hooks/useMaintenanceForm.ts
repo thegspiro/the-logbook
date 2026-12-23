@@ -5,6 +5,7 @@ import type { MaintenanceRecordCreate } from '../../../services/facilitiesServic
 import type { MaintenanceRecord, MaintenanceType } from '../types';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { getTodayLocalDate } from '../../../utils/dateFormatting';
+import { getErrorMessage } from '../../../utils/errorHandling';
 import { formCoercions } from '../../../utils/formValues';
 import { placeApiError, useFieldErrors, type FieldErrors, type FieldSpecs } from '../../../hooks/useFieldErrors';
 import { firstRefused, saveExceptRefused } from '../../../utils/saveExceptRefused';
@@ -364,8 +365,8 @@ export function useMaintenanceForm({
       });
       toast.success('Marked as completed');
       void loadRecords();
-    } catch {
-      toast.error('Failed to mark record completed');
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Failed to mark record completed'));
     } finally {
       completingRef.current.delete(record.id);
       setCompletingIds(new Set(completingRef.current));
@@ -386,8 +387,8 @@ export function useMaintenanceForm({
       await facilitiesService.deleteMaintenanceRecord(record.id);
       toast.success('Record deleted');
       void loadRecords();
-    } catch {
-      toast.error('Failed to delete record');
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Failed to delete record'));
     }
   };
 

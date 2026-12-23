@@ -62,6 +62,7 @@ const cleared = {
   findings: '',
   corrective_actions: '',
   corrective_action_deadline: '',
+  corrective_action_completed: false,
   notes: '',
 };
 
@@ -297,5 +298,46 @@ describe('useInspectionForm paging (FAC2-5)', () => {
 
     await waitFor(() => expect(getInspectionsPage).toHaveBeenCalled());
     expect(getInspectionsPage).toHaveBeenLastCalledWith({ skip: 0, limit: 50 });
+  });
+});
+
+describe('useInspectionForm finishing corrective actions', () => {
+  beforeEach(() => {
+    getInspectionsPage.mockReset();
+    updateInspection.mockReset();
+    getInspectionsPage.mockResolvedValue({ items: [], total: 0, skip: 0, limit: 50 });
+    updateInspection.mockResolvedValue(existing);
+  });
+
+  const save = async (stored: Partial<Inspection>, patch: Record<string, unknown>) => {
+    const { result } = renderHook(() => useInspectionForm({ facilityId: 'fac-1' }));
+    act(() => result.current.openEdit({ ...existing, ...stored }));
+    act(() => result.current.setField(patch));
+    await act(async () => {
+      await result.current.handleSave();
+    });
+    return updateInspection.mock.calls[0]?.[1] as Record<string, unknown>;
+  };
+
+  it('records the day the box was ticked', async () => {
+    const payload = await save({}, { corrective_action_completed: true });
+    expect(payload.corrective_action_completed).toBe(true);
+    expect(payload.corrective_action_completed_date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+
+  it('keeps the day already recorded on a later save', async () => {
+    const payload = await save(
+      { correctiveActionCompleted: true, correctiveActionCompletedDate: '2026-03-02' },
+      { notes: 'Filed' }
+    );
+    expect(payload).toMatchObject({
+      corrective_action_completed: true,
+      corrective_action_completed_date: '2026-03-02',
+    });
+  });
+
+  it.each([{ corrective_action_completed: false }, { corrective_actions: '' }])('clears both for %o', async (patch) => {
+    const payload = await save({ correctiveActionCompleted: true, correctiveActionCompletedDate: '2026-03-02' }, patch);
+    expect(payload).toMatchObject({ corrective_action_completed: false, corrective_action_completed_date: null });
   });
 });

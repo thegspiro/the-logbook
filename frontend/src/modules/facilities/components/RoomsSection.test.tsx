@@ -27,6 +27,7 @@ vi.mock('../../../services/api', () => ({
   },
 }));
 
+import { useAuthStore } from '../../../stores/authStore';
 import RoomsSection from './RoomsSection';
 
 const office = {
@@ -384,5 +385,46 @@ describe('RoomsSection when the load fails', () => {
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Rooms (1)');
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(getRooms).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('RoomsSection with a form already open', () => {
+  beforeEach(() => {
+    getRooms.mockReset();
+    getRooms.mockResolvedValue([storage, office]);
+  });
+
+  it('asks before another room replaces what was typed', async () => {
+    const user = userEvent.setup();
+    renderSection();
+    await user.click(await screen.findByRole('button', { name: 'Add Room' }));
+    await user.type(screen.getByLabelText('Name *'), 'Gear Cage');
+
+    await user.click(screen.getByRole('button', { name: 'Edit room Volunteer Office' }));
+    await user.click(await screen.findByRole('button', { name: 'Keep editing' }));
+    expect(screen.getByLabelText('Name *')).toHaveValue('Gear Cage');
+
+    await user.click(screen.getByRole('button', { name: 'Edit room Volunteer Office' }));
+    await user.click(await screen.findByRole('button', { name: 'Discard changes' }));
+    expect(screen.getByLabelText('Name *')).toHaveValue('Volunteer Office');
+  });
+});
+
+describe('RoomsSection link to the QR code page', () => {
+  beforeEach(() => {
+    getRooms.mockReset();
+    getRooms.mockResolvedValue([office]);
+  });
+
+  it.each([
+    ['locations.manage', true],
+    ['locations.manage_nfc_tags', true],
+    ['facilities.delete', false],
+  ])('for someone with %s: %s', async (permission, shown) => {
+    useAuthStore.setState({ user: { permissions: [permission] } as never });
+    renderSection(true, true, permission === 'facilities.delete');
+    await screen.findByText('Volunteer Office');
+
+    expect(screen.queryAllByRole('link', { name: /Check-In QR Codes/ })).toHaveLength(shown ? 1 : 0);
   });
 });

@@ -55,9 +55,14 @@ class LocationBase(BaseModel):
 class LocationCreate(LocationBase):
     """Schema for creating a new location"""
 
+    # Spaces alone are not a name, and rooms are matched to a station by name.
+    model_config = ConfigDict(str_strip_whitespace=True)
+
 
 class LocationUpdate(BaseModel):
     """Schema for updating a location"""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
 
     name: Optional[str] = Field(None, min_length=1, max_length=200)
     description: Optional[str] = None

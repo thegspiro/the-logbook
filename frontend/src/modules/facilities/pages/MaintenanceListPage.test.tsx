@@ -5,7 +5,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { renderWithRouter } from '../../../test/utils';
 
 const mockUseMaintenanceForm = vi.fn();
@@ -14,6 +14,7 @@ let mockRecords: unknown[] = [];
 let mockCompletingIds: ReadonlySet<string> = new Set();
 let mockLoadError = false;
 const mockReload = vi.fn();
+const mockSetStatusFilter = vi.fn();
 
 vi.mock('../store/facilitiesStore', () => ({
   useFacilitiesStore: () => ({
@@ -44,7 +45,7 @@ vi.mock('../hooks/useMaintenanceForm', () => ({
       searchQuery: '',
       setSearchQuery: vi.fn(),
       statusFilter: mockStatusFilter,
-      setStatusFilter: vi.fn(),
+      setStatusFilter: mockSetStatusFilter,
       showModal: false,
       setShowModal: vi.fn(),
       editingRecord: null,
@@ -97,6 +98,18 @@ describe('MaintenanceListPage status from the URL', () => {
       initialStatusFilter: 'overdue',
       idPrefix: 'maintenance-list',
     });
+  });
+
+  it('follows a link opened while the page is showing', () => {
+    window.history.pushState({}, '', '/facilities/maintenance?status=overdue');
+    renderWithRouter(<MaintenanceListPage />);
+
+    act(() => {
+      window.history.pushState({}, '', '/facilities/maintenance');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+
+    expect(mockSetStatusFilter).toHaveBeenLastCalledWith('all');
   });
 
   it('ignores a status it does not know', () => {

@@ -177,6 +177,7 @@ export interface InspectionCreate {
   corrective_actions?: string | null | undefined;
   corrective_action_deadline?: string | null | undefined;
   corrective_action_completed?: boolean;
+  corrective_action_completed_date?: string | null | undefined;
   notes?: string | null | undefined;
 }
 
@@ -1094,15 +1095,25 @@ export interface LocationCheckInInfo {
   has_overlap: boolean;
 }
 
+/** The most rows `/locations` answers with at once. */
+const LOCATIONS_PAGE = 1000;
+
 export const locationsService = {
-  async getLocations(params?: {
-    is_active?: boolean;
-    exclude_rooms?: boolean;
-    skip?: number;
-    limit?: number;
-  }): Promise<Location[]> {
-    const response = await api.get<Location[]>('/locations', { params });
-    return asArray(response.data);
+  /**
+   * Every matching location, however many pages that takes. The endpoint stops
+   * at 100 unless asked for more, and every caller is a picker or a directory
+   * in which a missing room reads as a room the department does not have.
+   */
+  async getLocations(params?: { is_active?: boolean; exclude_rooms?: boolean }): Promise<Location[]> {
+    const all: Location[] = [];
+    for (;;) {
+      const response = await api.get<Location[]>('/locations', {
+        params: { ...params, skip: all.length, limit: LOCATIONS_PAGE },
+      });
+      const page = asArray(response.data);
+      all.push(...page);
+      if (page.length < LOCATIONS_PAGE) return all;
+    }
   },
 
   async createLocation(data: LocationCreate): Promise<Location> {

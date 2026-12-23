@@ -788,9 +788,10 @@ class TestModelConstructorsMatchTheirColumns:
                                     for elt in mdkw.value.elts
                                     if isinstance(elt, ast.Constant)
                                 }
-                                missing = (
-                                    schema_attrs[schema_cls] - excluded
-                                ) - allowed
+                                # Pydantic's settings, which model_dump() never
+                                # puts in its output.
+                                fields = schema_attrs[schema_cls] - {"model_config"}
+                                missing = fields - excluded - allowed
                                 if missing:
                                     spread_issues.append(
                                         f"{fn.name}:{node.lineno} "

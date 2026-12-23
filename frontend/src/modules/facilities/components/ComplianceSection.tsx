@@ -11,6 +11,7 @@ import { enumLabel } from '../types';
 import { inputCls, labelCls, COMPLIANCE_TYPE_OPTIONS } from '../constants';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { calendarDaysFromToday, formatDate } from '../../../utils/dateFormatting';
+import { getErrorMessage } from '../../../utils/errorHandling';
 import { FIELD_ERROR_CLASS, FormField } from '../../../components/ux/FormField';
 import { useFieldErrors, type FieldErrors, type FieldSpecs } from '../../../hooks/useFieldErrors';
 import { useDiscardGuard } from '../../../hooks/useDiscardGuard';
@@ -157,8 +158,8 @@ export default function ComplianceSection({ facilityId, canCreate, canEdit, canD
       await facilitiesService.deleteComplianceChecklist(checklist.id);
       toast.success('Checklist deleted');
       void loadChecklists();
-    } catch {
-      toast.error('Failed to delete checklist');
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Failed to delete checklist'));
     }
   };
 

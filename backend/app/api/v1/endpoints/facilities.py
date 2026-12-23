@@ -5032,7 +5032,7 @@ async def get_facility_folders(
     ) or user_has_permission(current_user, "documents.manage")
 
     # This route has no pagination params of its own -- a facility's folder
-    # tree is a fixed, small set (the six sub-folders) -- so skip/limit are
+    # tree is a fixed, small set (the seven sub-folders) -- so skip/limit are
     # not request-echoed the way list_folders' are; they report the whole
     # unpaginated result, which is what FoldersListResponse's required
     # skip/limit fields need to validate on every return path, including the

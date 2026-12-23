@@ -139,7 +139,7 @@ export default function MaintenanceSection({ facilityId, canEdit, canDelete }: P
                     {record.scheduledDate && (
                       <span className="flex items-center gap-1">
                         <Calendar className="h-3 w-3" />
-                        {formatDate(record.scheduledDate, tz)}
+                        Scheduled {formatDate(record.scheduledDate, tz)}
                       </span>
                     )}
                     {record.vendor && <span>{record.vendor}</span>}

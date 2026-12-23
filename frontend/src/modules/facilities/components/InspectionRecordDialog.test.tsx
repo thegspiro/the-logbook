@@ -43,6 +43,11 @@ describe('InspectionRecordDialog corrective action deadline', () => {
     expect(screen.getByLabelText(/Corrective Action Deadline/)).toBeInTheDocument();
   });
 
+  it('offers to mark the corrective actions done', () => {
+    renderWithActions('Replace zone 3 horn');
+    expect(screen.getByRole('checkbox', { name: 'The corrective actions are done' })).not.toBeChecked();
+  });
+
   it('does not offer the deadline when the actions are only spaces', () => {
     renderWithActions('   ');
     expect(screen.queryByLabelText(/Corrective Action Deadline/)).not.toBeInTheDocument();

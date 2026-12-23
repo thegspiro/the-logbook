@@ -49,6 +49,7 @@ import { apparatusService } from '../modules/apparatus/services/api';
 import type { ApparatusListItem } from '../modules/apparatus/types';
 import { groupByStation } from '../utils/locationGrouping';
 import { copyToClipboard } from '../utils/clipboard';
+import { LoadFailedNotice } from '../components/training/LoadFailedNotice';
 import { getErrorMessage } from '../utils/errorHandling';
 import { useAuthStore } from '../stores/authStore';
 import { useConfirm } from '../contexts/ConfirmContext';
@@ -267,12 +268,6 @@ function locationTitle(location: Location): string {
 }
 
 /**
- * Rooms a tag writer can tag but that have no kiosk card on this page — every
- * room, for a writer the backend withholds kiosk codes from (the Vice
- * President), and rooms with no kiosk code for everyone else. A room's tag
- * names the room, not the kiosk, so it never needed the code.
- */
-/**
  * Whether this room's public kiosk reads member ID cards. A tap there records
  * attendance with nobody signed in, so it is off until an officer turns it on
  * for a room that actually has a reader beside the door.
@@ -311,6 +306,12 @@ function BadgeCheckInSwitch({
   );
 }
 
+/**
+ * Rooms a tag writer can tag but that have no kiosk card on this page — every
+ * room, for a writer the backend withholds kiosk codes from (the Vice
+ * President), and rooms with no kiosk code for everyone else. A room's tag
+ * names the room, not the kiosk, so it never needed the code.
+ */
 function RoomTagList({
   rooms,
   tagUrl,
@@ -375,6 +376,11 @@ export default function RoomQRCodesPage() {
   const [apparatus, setApparatus] = useState<ApparatusListItem[]>([]);
   const [isLocationsLoading, setIsLocationsLoading] = useState(true);
   const [isApparatusLoading, setIsApparatusLoading] = useState(true);
+  // A list that did not load is said on the page: missing codes would
+  // otherwise print as though there were none.
+  const [locationsFailed, setLocationsFailed] = useState(false);
+  const [apparatusFailed, setApparatusFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [searchQuery, setSearchQuery] = useState('');
   const [roomTagKeys, setRoomTagKeys] = useState<Record<string, string>>({});
   const [layout, setLayout] = useState<'grid' | 'signs'>('grid');
@@ -450,31 +456,22 @@ export default function RoomQRCodesPage() {
   useEffect(() => {
     const load = async () => {
       try {
-        // The endpoint paginates (default limit 100); a directory that
-        // silently stopped at 100 rooms would print as if it were complete.
-        const data: Location[] = [];
-        const limit = 100;
-        let skip = 0;
-        let batch: Location[];
-        do {
-          batch = await locationsService.getLocations({ is_active: true, skip, limit });
-          data.push(...batch);
-          skip += limit;
-        } while (batch.length === limit);
-        setLocations(data);
+        setLocations(await locationsService.getLocations({ is_active: true }));
+        setLocationsFailed(false);
       } catch {
-        toast.error('Failed to load locations');
+        setLocationsFailed(true);
       } finally {
         setIsLocationsLoading(false);
       }
     };
     void load();
-  }, []);
+  }, [attempt]);
 
   useEffect(() => {
     let cancelled = false;
     if (!canLoadApparatus) {
       setApparatus([]);
+      setApparatusFailed(false);
       setIsApparatusLoading(false);
       return undefined;
     }
@@ -490,9 +487,15 @@ export default function RoomQRCodesPage() {
           totalPages = result.totalPages;
           page += 1;
         } while (page <= totalPages && !cancelled);
-        if (!cancelled) setApparatus(items);
+        if (!cancelled) {
+          setApparatus(items);
+          setApparatusFailed(false);
+        }
       } catch {
-        if (!cancelled) setApparatus([]);
+        if (!cancelled) {
+          setApparatus([]);
+          setApparatusFailed(true);
+        }
       } finally {
         if (!cancelled) setIsApparatusLoading(false);
       }
@@ -501,7 +504,7 @@ export default function RoomQRCodesPage() {
     return () => {
       cancelled = true;
     };
-  }, [canLoadApparatus]);
+  }, [canLoadApparatus, attempt]);
 
   const handleRegenerate = async (location: Location) => {
     if (
@@ -517,8 +520,8 @@ export default function RoomQRCodesPage() {
       const updated = await locationsService.regenerateDisplayCode(location.id);
       setLocations((prev) => prev.map((l) => (l.id === updated.id ? updated : l)));
       toast.success('New QR code generated');
-    } catch {
-      toast.error('Failed to regenerate code');
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Failed to regenerate code'));
     }
   };
 
@@ -535,6 +538,7 @@ export default function RoomQRCodesPage() {
   const tagOnlyRooms = canWriteRoomTags ? locations.filter((l) => !l.display_code && matchesQuery(l)) : [];
   const hasAnyCodes =
     locations.some((l) => l.display_code) || apparatus.length > 0 || (canWriteRoomTags && locations.length > 0);
+  const failedLists = [...(locationsFailed ? ['room'] : []), ...(apparatusFailed ? ['apparatus'] : [])];
   const nothingMatches = groups.length === 0 && filteredApparatus.length === 0 && tagOnlyRooms.length === 0;
 
   return (
@@ -615,11 +619,19 @@ export default function RoomQRCodesPage() {
       {/* Print-only title so the cut-out sheet is self-explanatory; signs carry their own name */}
       {layout === 'grid' && <h1 className="hidden text-xl font-bold text-black print:block">Check-In QR Codes</h1>}
 
+      {!isLoading && failedLists.length > 0 && (
+        <LoadFailedNotice
+          className="no-print"
+          message={`The ${failedLists.join(' and ')} codes could not be loaded, so they are missing below and from anything printed.`}
+          onRetry={() => setAttempt((n) => n + 1)}
+        />
+      )}
+
       {isLoading ? (
         <div className="flex items-center justify-center py-20" role="status" aria-live="polite">
           <Loader2 className="text-theme-text-muted h-8 w-8 animate-spin" />
         </div>
-      ) : nothingMatches ? (
+      ) : nothingMatches && failedLists.length > 0 ? null : nothingMatches ? (
         <div className="py-20 text-center">
           <QrCode className="text-theme-text-muted mx-auto mb-3 h-12 w-12" />
           {hasAnyCodes ? (

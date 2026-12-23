@@ -38,6 +38,9 @@ vi.mock('../hooks/useFacilitiesAccess', () => ({
   }),
 }));
 
+const toastError = vi.hoisted(() => vi.fn());
+vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: toastError } }));
+
 const facilityFixture = {
   id: 'f1',
   organizationId: 'org-1',
@@ -161,5 +164,43 @@ describe('FacilityDetailPage — status in the header', () => {
     expect(label).toHaveClass('text-theme-text-primary');
     expect(label.style.color).toBe('');
     expect(label.innerHTML).toContain('background-color: rgb(22, 163, 74)');
+  });
+});
+
+describe('FacilityDetailPage — archiving', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    useParamsMock.mockReturnValue({ id: 'f1' });
+    storeState.selectedFacility = facilityFixture;
+    storeState.isLoadingDetail = false;
+    storeState.detailLoadError = null;
+    storeState.archiveFacility.mockReset();
+    storeState.archiveFacility.mockResolvedValue(undefined);
+  });
+
+  it('asks first, and does nothing when the answer is to keep it', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<FacilityDetailPage />);
+    await user.click(screen.getByRole('button', { name: 'Archive' }));
+    await user.click(await screen.findByRole('button', { name: 'Keep it' }));
+    expect(storeState.archiveFacility).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: 'Archive' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Archive facility' });
+    await user.click(within(dialog).getByRole('button', { name: 'Archive' }));
+    expect(storeState.archiveFacility).toHaveBeenCalledWith('f1');
+  });
+
+  it('says why the server refused', async () => {
+    storeState.archiveFacility.mockRejectedValue({
+      response: { status: 400, data: { detail: 'Apparatus are still stationed here' } },
+    });
+    const user = userEvent.setup();
+    renderWithRouter(<FacilityDetailPage />);
+    await user.click(screen.getByRole('button', { name: 'Archive' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Archive facility' });
+    await user.click(within(dialog).getByRole('button', { name: 'Archive' }));
+
+    await vi.waitFor(() => expect(toastError).toHaveBeenCalledWith('Apparatus are still stationed here'));
   });
 });
