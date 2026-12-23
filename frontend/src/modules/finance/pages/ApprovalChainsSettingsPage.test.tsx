@@ -672,7 +672,7 @@ describe('ApprovalChainsSettingsPage', () => {
     renderWithRouter(<ApprovalChainsSettingsPage />);
     expect(
       await screen.findByText(
-        'Set who approves purchase requests, expense reports, check requests, and reimbursement requests'
+        'Set who approves purchase requests, expense reports, check requests and reimbursement requests'
       )
     ).toBeInTheDocument();
   });

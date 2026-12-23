@@ -214,7 +214,9 @@ describe('GrantApplicationFormPage — reporting frequency', () => {
   it('offers only the frequencies the server accepts', async () => {
     render(
       <MemoryRouter initialEntries={['/grants/applications/new']}>
-        <GrantApplicationFormPage />
+        <ConfirmProvider>
+          <GrantApplicationFormPage />
+        </ConfirmProvider>
       </MemoryRouter>
     );
 
