@@ -84,8 +84,12 @@ export const reimbursementRequestService = {
     return response.data;
   },
 
-  async submit(id: string): Promise<ReimbursementRequestRecord> {
-    const response = await api.post<ReimbursementRequestRecord>(`/finance/reimbursement-requests/${id}/submit`);
+  /** `acceptedCommitment`: the commitment's words as the member read them, when the type asks for one. */
+  async submit(id: string, acceptedCommitment?: string): Promise<ReimbursementRequestRecord> {
+    const response = await api.post<ReimbursementRequestRecord>(
+      `/finance/reimbursement-requests/${id}/submit`,
+      acceptedCommitment === undefined ? undefined : { acceptedCommitment }
+    );
     return response.data;
   },
 

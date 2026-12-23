@@ -47,6 +47,7 @@ import {
   ReimbursementPayoutPayee,
   type ApprovalChain,
   type BudgetCategory,
+  type ReimbursementCommitmentStart,
   type ReimbursementGatesPayload,
   type ReimbursementRequestTypeRecord,
   type ReimbursementStoredGates,
@@ -100,6 +101,21 @@ interface StatusGateDraft {
   value: string[];
 }
 
+/** Bounds the backend holds too (schemas/reimbursement_request.py). */
+const MAX_COMMITMENT_MONTHS = 120;
+const COMMITMENT_TEXT_MAX = 5000;
+
+interface CommitmentDraft {
+  on: boolean;
+  months: string;
+  startsFrom: ReimbursementCommitmentStart;
+  startQuestion: string;
+  text: string;
+}
+
+const startOf = (value: string): ReimbursementCommitmentStart =>
+  value === 'course_end' || value === 'certification' ? value : 'last_payout';
+
 type NumberGate = 'minMembershipMonths' | 'maxPerRequest' | 'maxPerMemberPerYear' | 'maxRequestsPerYear';
 
 /**
@@ -108,7 +124,16 @@ type NumberGate = 'minMembershipMonths' | 'maxPerRequest' | 'maxPerMemberPerYear
  * left wrong keeps all of the stored gates.
  */
 type TypeField =
-  'name' | 'lines' | 'vendors' | 'docs' | 'questions' | 'stages' | 'windowDays' | 'allowedStatuses' | NumberGate;
+  | 'name'
+  | 'lines'
+  | 'vendors'
+  | 'docs'
+  | 'questions'
+  | 'stages'
+  | 'windowDays'
+  | 'commitment'
+  | 'allowedStatuses'
+  | NumberGate;
 
 const TYPE_FIELD_KEYS: Record<TypeField, readonly string[]> = {
   name: ['name'],
@@ -118,6 +143,7 @@ const TYPE_FIELD_KEYS: Record<TypeField, readonly string[]> = {
   questions: ['completionQuestions'],
   stages: ['payoutStages'],
   windowDays: ['completionWindowDays'],
+  commitment: ['serviceCommitment'],
   allowedStatuses: ['gates'],
   minMembershipMonths: ['gates'],
   maxPerRequest: ['gates'],
@@ -126,7 +152,9 @@ const TYPE_FIELD_KEYS: Record<TypeField, readonly string[]> = {
 };
 
 /** For placing a server 422 on its field; the ids are not focused here. */
-const TYPE_FIELD_SPECS: FieldSpecs<'name' | 'lines' | 'vendors' | 'docs' | 'questions' | 'stages' | 'windowDays'> = {
+const TYPE_FIELD_SPECS: FieldSpecs<
+  'name' | 'lines' | 'vendors' | 'docs' | 'questions' | 'stages' | 'windowDays' | 'commitment'
+> = {
   name: { id: 'reimbursement-type-name', label: 'Name' },
   lines: { id: 'reimbursement-type-lines', label: 'Cost lines', apiKeys: ['costLines', 'cost_lines'] },
   vendors: {
@@ -145,6 +173,11 @@ const TYPE_FIELD_SPECS: FieldSpecs<'name' | 'lines' | 'vendors' | 'docs' | 'ques
     id: 'reimbursement-type-window',
     label: 'Completion deadline',
     apiKeys: ['completionWindowDays', 'completion_window_days'],
+  },
+  commitment: {
+    id: 'reimbursement-type-commitment',
+    label: 'Service commitment',
+    apiKeys: ['serviceCommitment', 'service_commitment'],
   },
 };
 
@@ -271,6 +304,14 @@ export const ReimbursementTypeDialog: React.FC<Props> = ({
   const [windowDays, setWindowDays] = useState(
     existing?.completionWindowDays == null ? '' : String(existing.completionWindowDays)
   );
+  const storedCommitment = existing?.serviceCommitment;
+  const [commitment, setCommitment] = useState<CommitmentDraft>({
+    on: Boolean(storedCommitment),
+    months: storedCommitment ? String(storedCommitment.months) : '',
+    startsFrom: storedCommitment?.starts_from ?? 'last_payout',
+    startQuestion: storedCommitment?.start_question ?? '',
+    text: storedCommitment?.text ?? '',
+  });
   const [statusGate, setStatusGate] = useState<StatusGateDraft>({
     on: Boolean(statusStored),
     mode: modeOf(statusStored?.mode),
@@ -329,6 +370,20 @@ export const ReimbursementTypeDialog: React.FC<Props> = ({
     const windowText = windowDays.trim();
     if (windowText && (!/^\d+$/.test(windowText) || Number(windowText) < 1 || Number(windowText) > MAX_WINDOW_DAYS))
       next.windowDays = `Enter a whole number of days from 1 to ${String(MAX_WINDOW_DAYS)}, or leave it blank.`;
+    if (commitment.on) {
+      const monthsText = commitment.months.trim();
+      const dateQuestions = questions
+        .filter((q) => q.kind === ReimbursementCompletionKind.DATE)
+        .map((q) => q.label.trim().toLowerCase());
+      if (!/^\d+$/.test(monthsText) || Number(monthsText) < 1 || Number(monthsText) > MAX_COMMITMENT_MONTHS)
+        next.commitment = `Enter a whole number of months from 1 to ${String(MAX_COMMITMENT_MONTHS)}.`;
+      else if (!commitment.text.trim()) next.commitment = 'Enter the commitment the member agrees to.';
+      else if (
+        commitment.startsFrom === 'certification' &&
+        !dateQuestions.includes(commitment.startQuestion.trim().toLowerCase())
+      )
+        next.commitment = 'Choose the date question whose answer starts the commitment.';
+    }
     if (vendorList.length > MAX_VENDORS) next.vendors = `List up to ${String(MAX_VENDORS)} vendors.`;
     else if (vendorList.some((v) => v.length > VENDOR_MAX)) next.vendors = 'Keep each vendor to 300 characters.';
     else if (seen(vendorList)) next.vendors = 'A vendor is listed twice.';
@@ -411,6 +466,14 @@ export const ReimbursementTypeDialog: React.FC<Props> = ({
         payee: st.payee,
       })),
       completionWindowDays: windowDays.trim() ? Number(windowDays.trim()) : null,
+      serviceCommitment: commitment.on
+        ? {
+            months: Number(commitment.months.trim()),
+            startsFrom: commitment.startsFrom,
+            startQuestion: commitment.startsFrom === 'certification' ? commitment.startQuestion.trim() : null,
+            text: commitment.text.trim(),
+          }
+        : null,
     };
     setErrors({});
     setSaving(true);
@@ -925,6 +988,108 @@ export const ReimbursementTypeDialog: React.FC<Props> = ({
             </button>
           )}
           {fieldError('stages')}
+        </fieldset>
+
+        <fieldset id={TYPE_FIELD_SPECS.commitment.id} className="space-y-2">
+          <legend className="form-label">Service commitment</legend>
+          <p className="text-theme-text-secondary text-xs">
+            How long a member must stay once the department pays, in words they agree to when they submit. A request
+            keeps the words it was agreed to, so a change here applies only to requests submitted after it.
+          </p>
+          <label className="text-theme-text-primary flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              className="form-checkbox"
+              checked={commitment.on}
+              onChange={(e) => {
+                touch();
+                setCommitment((c) => ({ ...c, on: e.target.checked }));
+              }}
+            />
+            Ask for a service commitment
+          </label>
+          {commitment.on && (
+            <div className="space-y-3 pl-6">
+              <div className="flex flex-wrap gap-3">
+                <div>
+                  <label htmlFor={`${uid}-commitment-months`} className="form-label">
+                    Months
+                  </label>
+                  <input
+                    id={`${uid}-commitment-months`}
+                    type="text"
+                    inputMode="numeric"
+                    value={commitment.months}
+                    onChange={(e) => {
+                      touch();
+                      setCommitment((c) => ({ ...c, months: e.target.value }));
+                    }}
+                    className="form-input w-24"
+                  />
+                </div>
+                <div>
+                  <label htmlFor={`${uid}-commitment-start`} className="form-label">
+                    Counted from
+                  </label>
+                  <select
+                    id={`${uid}-commitment-start`}
+                    value={commitment.startsFrom}
+                    onChange={(e) => {
+                      touch();
+                      setCommitment((c) => ({ ...c, startsFrom: startOf(e.target.value) }));
+                    }}
+                    className="form-input"
+                  >
+                    <option value="last_payout">The last payment</option>
+                    <option value="course_end">The course end date</option>
+                    <option value="certification">A date on the completion claim</option>
+                  </select>
+                </div>
+                {commitment.startsFrom === 'certification' && (
+                  <div>
+                    <label htmlFor={`${uid}-commitment-question`} className="form-label">
+                      Date question
+                    </label>
+                    <select
+                      id={`${uid}-commitment-question`}
+                      value={commitment.startQuestion}
+                      onChange={(e) => {
+                        touch();
+                        setCommitment((c) => ({ ...c, startQuestion: e.target.value }));
+                      }}
+                      className="form-input"
+                    >
+                      <option value="">Choose a question</option>
+                      {questions
+                        .filter((q) => q.kind === ReimbursementCompletionKind.DATE && q.label.trim())
+                        .map((q) => (
+                          <option key={q.label} value={q.label.trim()}>
+                            {q.label.trim()}
+                          </option>
+                        ))}
+                    </select>
+                  </div>
+                )}
+              </div>
+              <div>
+                <label htmlFor={`${uid}-commitment-text`} className="form-label">
+                  What the member agrees to
+                </label>
+                <textarea
+                  id={`${uid}-commitment-text`}
+                  rows={3}
+                  maxLength={COMMITMENT_TEXT_MAX}
+                  value={commitment.text}
+                  onChange={(e) => {
+                    touch();
+                    setCommitment((c) => ({ ...c, text: e.target.value }));
+                  }}
+                  className="form-input"
+                />
+              </div>
+            </div>
+          )}
+          {fieldError('commitment')}
         </fieldset>
 
         <fieldset className="space-y-3">

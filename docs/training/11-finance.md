@@ -1789,6 +1789,7 @@ under it. Select **Add type** and fill in:
 | **Completion questions**       | What the member answers once the course is done, such as "Passed the course" (**Yes or no**), "NREMT certified" (**Date**) or "Attendance %" (**Number**). Tick **Required** for one that must be answered, and **Proof** for one that needs a file, such as a certificate                                                                                                                                                                                                               |
 | **Payout plan**                | How an approved request is paid. Each stage has a name, a share of the total in percent, when it is paid (**Once approved** or **Once completion is verified**) and who it pays (**The member**, **The vendor** or **Member or vendor**). The shares must add up to 100%. With no stages, the request is paid in one payment once completion is verified. For example: _Enrollment_, 50%, once approved, to the vendor; _Certification_, 50%, once completion is verified, to the member |
 | **Completion deadline (days)** | Days after the course end date the member has to send the completion claim. The member is emailed 14 days before the last day; after it the approval lapses and what was set aside for it on the budget is released. Leave blank for no deadline                                                                                                                                                                                                                                         |
+| **Service commitment**         | Tick **Ask for a service commitment** to have the member agree to stay. Enter the **Months**, what they are **Counted from** (**The last payment**, **The course end date**, or **A date on the completion claim**, then the **Date question** whose answer starts them), and **What the member agrees to**. A request keeps the words the member agreed to, so changing them here applies only to requests submitted afterwards                                                         |
 
 Each limit is off until ticked. **When a request is over it** chooses **Stop it
 being submitted** or **Let it through and tell the approvers**:
@@ -1854,6 +1855,17 @@ submitted, the request keeps that list under _"When it was submitted, its
 approvers were told:"_.
 
 ![A member's draft reimbursement request for an EMT-Basic course, $2,000.00. Before this can be submitted: lists Attach Course syllabus and that one request of this type may ask for up to $1,500.00 while this one asks for $2,000.00; Submit for Approval is disabled, and the Files section below has nothing attached](./images/11-37-reimbursement-request-blocked.png)
+
+**Service commitment.** If the type asks for one, the draft shows how long you
+agree to stay, from when, and the department's words. Tick **I agree to this
+service commitment.** before **Submit for Approval**; until then the page lists
+_"Read the service commitment and tick that you agree to it."_ Only you can
+agree, so a finance manager can edit your draft but cannot submit it for you.
+If the words change while you have the page open, submitting is refused
+(_"The service commitment has changed since you opened this request…"_);
+reload and read them again. Once submitted, the request shows what you agreed
+to and when, and once the event it counts from has happened, the dates it runs
+between.
 
 **Withdrawing.** **Withdraw Request** closes your draft (_"Withdraw this
 request?"_). After submitting, **Cancel Request** closes it for good, while it

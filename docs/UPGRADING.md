@@ -303,6 +303,19 @@ department set and the record of which reminders were sent.
   session. The header of `backend/app/services/scheduled_tasks.py` does not
   list this task yet.
 
+### Reimbursement request service commitments (2026-12-23)
+
+Nothing blocks a restart.
+
+- **Migration `dc096694675f`** adds a nullable `service_commitment` to
+  `reimbursement_request_types` and nullable `commitment`,
+  `commitment_accepted_at` and `commitment_accepted_by` to
+  `reimbursement_requests`, with no backfill. Existing types ask for no
+  commitment, so nothing already filed changes.
+- **Downgrade refuses once a member has agreed to a commitment.** The columns
+  are the only record of what they agreed to. Restore the backup taken before
+  the upgrade instead.
+
 ### Reimbursement request deadlines (2026-12-19)
 
 Nothing blocks a restart.
