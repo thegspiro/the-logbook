@@ -7,16 +7,21 @@ turned two-factor off found nothing. Each test drives the real endpoint and
 reads the result back through the endpoint the audit log screen calls.
 """
 
+import inspect
 import uuid
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pyotp
 import pytest
+from fastapi import FastAPI
+from httpx import ASGITransport, AsyncClient
 from sqlalchemy import select
 
 from app.api.v1.endpoints import auth as auth_ep
 from app.api.v1.endpoints.audit_logs import list_audit_logs
+from app.api.v1.endpoints.audit_logs import router as audit_logs_router
+from app.core.database import get_db
 from app.models.audit import AuditLog
 from app.models.user import Organization, User
 from app.schemas.auth import MFAPolicy, MFAVerify
@@ -64,21 +69,18 @@ def _reader(organization_id: str) -> SimpleNamespace:
 
 
 async def _listed(db, organization_id: str, event_type: str) -> list[dict]:
-    page = await list_audit_logs(
-        request=fake_request(),
-        event_type=event_type,
-        event_category=None,
-        severity=None,
-        user_id=None,
-        search=None,
-        start_date=None,
-        end_date=None,
-        skip=0,
-        limit=50,
-        db=db,
-        current_user=_reader(organization_id),
-    )
-    return page["logs"]
+    # Sent as a request, so FastAPI fills in every query default.
+    app = FastAPI()
+    app.include_router(audit_logs_router, prefix="/audit-logs")
+    guard = inspect.signature(list_audit_logs).parameters["current_user"].default
+    app.dependency_overrides[guard.dependency] = lambda: _reader(organization_id)
+    app.dependency_overrides[get_db] = lambda: db
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        response = await client.get("/audit-logs", params={"event_type": event_type})
+    assert response.status_code == 200, response.text
+    return response.json()["logs"]
 
 
 async def _assert_listed_once(db, user: User, event_type: str) -> dict:
