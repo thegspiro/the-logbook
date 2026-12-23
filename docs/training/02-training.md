@@ -4893,7 +4893,9 @@ A calls requirement can name **Call types that count**. It then counts only
 calls of those types. Calls are matched by **type, not spelling**: a report's
 calls match whether they were recorded under the type's short code, its name,
 or the same words typed long ago. A requirement naming "Motor Vehicle Accident"
-counts every MVA the trainee is credited with.
+counts every MVA the trainee is credited with. Calls saved on a report
+without any type count toward a plain calls requirement, but not toward one
+that names types.
 
 The screens do not show which requirements a report advanced. Check the
 member's program progress to see the credit arrive.
