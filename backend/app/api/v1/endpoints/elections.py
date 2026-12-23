@@ -142,6 +142,7 @@ from app.schemas.election import (
     VoterOverrideRecord,
     ranked_item_override_error,
     seat_rule_error,
+    victory_rule_error,
 )
 from app.services.ballot_send_jobs import (
     PACKAGE_GUARD_KINDS,
@@ -173,6 +174,9 @@ from app.services.election_defaults import (
     _stored_eligibility,
 )
 from app.services.election_service import (
+    ATTENDANCE_LOCKED_MESSAGE,
+    ENDED_STATUSES,
+    POSITION_INELIGIBLE_REASON,
     ElectionService,
     ballot_item_candidate_positions,
     office_ineligible_message,
@@ -192,6 +196,7 @@ from app.services.voter_rules import (
     type_attendance_checks,
     voter_rows,
 )
+from app.utils.counted import counted
 from app.utils.membership import (
     VOTER_TYPE_LABELS,
     configured_tiers,
@@ -2110,6 +2115,11 @@ async def get_election(
     return await _build_election_response(db, election, viewer=current_user)
 
 
+def _field_names(fields) -> str:
+    """Request fields in words: ``{"start_date"}`` -> ``"start date"``."""
+    return ", ".join(sorted(field.replace("_", " ") for field in fields))
+
+
 def _as_update_value(field: str, stored: Any) -> Any:
     """The stored value in the shape ``ElectionUpdate`` dumps it, so a save
     that resubmits an unchanged ballot compares equal and does not retire
@@ -2161,8 +2171,8 @@ async def update_election(
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=(
-                    f"Cannot update {', '.join(disallowed_fields)} for open election. "
-                    "Only end_date can be updated while voting is active."
+                    f"Cannot change {_field_names(disallowed_fields)} while "
+                    "voting is open. Only the end date can be changed."
                 ),
             )
 
@@ -2195,9 +2205,17 @@ async def update_election(
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=(
-                    f"Cannot update {', '.join(disallowed_fields)} for closed election. "
-                    "Only results_visible_immediately can be updated."
+                    f"Cannot change {_field_names(disallowed_fields)} on a closed "
+                    "election. Only whether members can see the results can be "
+                    "changed."
                 ),
+            )
+
+    elif election.status == ElectionStatus.CANCELLED:
+        if update_data:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="A cancelled election can no longer be changed",
             )
 
     # For draft elections, validate dates if they're being updated
@@ -2374,6 +2392,25 @@ async def update_election(
                 detail="Percentage quorum cannot exceed 100",
             )
 
+    # Judged with the stored half too, and only when the PATCH touches it,
+    # for the reasons given for quorum above.
+    if {
+        "victory_condition",
+        "victory_threshold",
+        "victory_percentage",
+        "ballot_items",
+    } & set(update_data):
+        victory_error = victory_rule_error(
+            update_data.get("victory_condition", election.victory_condition),
+            update_data.get("victory_threshold", election.victory_threshold),
+            update_data.get("victory_percentage", election.victory_percentage),
+            update_data.get("ballot_items", election.ballot_items),
+        )
+        if victory_error:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST, detail=victory_error
+            )
+
     # The seat count is checked against the stored half of a partial
     # update, like quorum above: switching a two-seat race to ranked choice
     # is refused even when the PATCH names only the method.
@@ -2462,6 +2499,8 @@ async def update_election(
             setattr(election, field, value)
 
     election.updated_at = datetime.now(timezone.utc)
+    if election.status == ElectionStatus.OPEN and "end_date" in update_data:
+        await service.move_token_expiry(election)
     links_invalidated = 0
     if ballot_changed:
         links_invalidated = await service.invalidate_tokens_for_ballot_change(election)
@@ -2536,10 +2575,11 @@ async def delete_election(
     runoff_children = (
         (
             await db.execute(
-                select(Election.id)
+                select(Election.title)
                 .where(Election.parent_election_id == str(election_id))
                 .where(Election.organization_id == str(current_user.organization_id))
                 .where(Election.is_runoff.is_(True))
+                .order_by(Election.runoff_round)
             )
         )
         .scalars()
@@ -2549,8 +2589,8 @@ async def delete_election(
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail=(
-                "This election has runoff election(s) that must be deleted "
-                f"first: {', '.join(runoff_children)}"
+                "This election led to a runoff. Delete the runoff first: "
+                f"{', '.join(runoff_children)}"
             ),
         )
 
@@ -2695,7 +2735,7 @@ async def open_election(
     """
     service = ElectionService(db)
     election, error = await service.open_election(
-        election_id, current_user.organization_id
+        election_id, current_user.organization_id, opened_by=current_user.id
     )
 
     if error or election is None:
@@ -2755,7 +2795,7 @@ async def open_nominations(
     """
     service = ElectionService(db)
     election, error = await service.open_nominations(
-        election_id, current_user.organization_id
+        election_id, current_user.organization_id, opened_by=current_user.id
     )
     if error or election is None:
         status_code = (
@@ -2795,7 +2835,7 @@ async def close_nominations(
     """
     service = ElectionService(db)
     election, error = await service.close_nominations(
-        election_id, current_user.organization_id
+        election_id, current_user.organization_id, closed_by=current_user.id
     )
     if error or election is None:
         status_code = (
@@ -2968,11 +3008,12 @@ async def record_manual_ballots(
     required = await service.get_required_attestations(current_user.organization_id)
     if required > 0:
         message = (
-            f"Recorded {recorded} paper vote(s) — awaiting {required} "
-            f"officer attestation(s) before they count in results"
+            f"Recorded {counted(recorded, 'paper vote')}, which will count in the "
+            f"results once {counted(required, 'officer')} "
+            f"{'attests' if required == 1 else 'attest'} the batch"
         )
     else:
-        message = f"Recorded {recorded} paper vote(s)"
+        message = f"Recorded {counted(recorded, 'paper vote')}"
     return {
         "recorded": recorded,
         "batch_id": batch_id,
@@ -3089,7 +3130,7 @@ async def void_manual_ballots(
         raise HTTPException(status_code=status_code, detail=error)
     return {
         "voided": voided,
-        "message": f"Voided {voided} paper vote(s) from batch",
+        "message": f"Voided {counted(voided, 'paper vote')} from batch",
     }
 
 
@@ -3164,7 +3205,7 @@ async def merge_write_ins(
         raise HTTPException(status_code=status_code, detail=error)
     return {
         "merged": merged,
-        "message": f"Merged {merged} write-in variant(s)",
+        "message": f"Merged {counted(merged, 'write-in variant')}",
     }
 
 
@@ -3287,6 +3328,7 @@ async def rollback_election(
         organization_id=current_user.organization_id,
         performed_by=current_user.id,
         reason=rollback_data.reason,
+        new_end_date=rollback_data.new_end_date,
     )
 
     if error:
@@ -3527,10 +3569,10 @@ async def update_candidate(
 
     # Same lifecycle rule as create_candidate: once the polls have closed the
     # candidate list is part of the certified result and must not change.
-    if election.status == ElectionStatus.CLOSED:
+    if election.status in ENDED_STATUSES:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Cannot edit candidates in a closed election",
+            detail="The election has ended, so its candidates can no longer be changed",
         )
 
     update_data = candidate_update.model_dump(exclude_unset=True)
@@ -3574,6 +3616,7 @@ async def update_candidate(
         )
 
     previous = {field: getattr(candidate, field) for field in CANDIDATE_IDENTITY_FIELDS}
+    updated_fields = list(update_data.keys())
     # Acceptance goes through the service: it is refused once Close
     # Nominations has frozen the slate, and a manager accepting a member's
     # nomination for them is labelled and notified (W50-38).
@@ -3617,7 +3660,7 @@ async def update_candidate(
             "election_id": str(election_id),
             "candidate_id": str(candidate_id),
             "candidate_name": candidate.name,
-            "updated_fields": list(update_data.keys()),
+            "updated_fields": updated_fields,
             "previous": previous,
         },
         user_id=str(current_user.id),
@@ -4569,7 +4612,7 @@ def _attendance_period(
     if unknown:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=list_within_detail_limit("Unknown meeting type(s): ", unknown),
+            detail=list_within_detail_limit("Unknown meeting types: ", unknown),
         )
     return start, end, sorted(set(meeting_types)) or None
 
@@ -4713,7 +4756,7 @@ async def verify_vote_integrity(
     service = ElectionService(db)
     try:
         result = await service.verify_vote_integrity(
-            election_id, current_user.organization_id
+            election_id, current_user.organization_id, performed_by=current_user.id
         )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=safe_error_detail(e))
@@ -4833,7 +4876,7 @@ async def get_election_forensics(
     service = ElectionService(db)
     try:
         report = await service.get_election_forensics(
-            election_id, current_user.organization_id
+            election_id, current_user.organization_id, performed_by=current_user.id
         )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=safe_error_detail(e))
@@ -4967,7 +5010,7 @@ async def remove_attendee(
     if error:
         raise HTTPException(status_code=_service_error_status(error), detail=error)
 
-    return {"success": True, "message": "Attendee removed"}
+    return {"success": True, "message": "Member removed from the attendance list"}
 
 
 @router.post(
@@ -5001,6 +5044,11 @@ async def import_meeting_attendees(
     if not election:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Election not found"
+        )
+
+    if election.status in ENDED_STATUSES:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=ATTENDANCE_LOCKED_MESSAGE
         )
 
     if not election.meeting_id and not election.event_id:
@@ -5038,6 +5086,10 @@ async def import_meeting_attendees(
             .where(MeetingAttendee.present.is_(True))
         )
         for ma in meeting_attendees_result.scalars().all():
+            # Somebody who has left since cannot vote, so they are not
+            # carried onto the list that decides who may.
+            if ma.user and not ma.user.is_active:
+                continue
             user_name = "Unknown"
             if ma.user:
                 user_name = (
@@ -5067,6 +5119,8 @@ async def import_meeting_attendees(
             rsvps_to_import = going_result.scalars().all()
 
         for rsvp in rsvps_to_import:
+            if rsvp.user and not rsvp.user.is_active:
+                continue
             user_name = "Unknown"
             if rsvp.user:
                 user_name = (
@@ -5145,6 +5199,16 @@ async def import_meeting_attendees(
 # ==================== Voter Eligibility Overrides ====================
 
 
+def _refuse_override_change(election: Election) -> None:
+    """Overrides explain who was let in, so they end with the election."""
+    if election.status in ENDED_STATUSES:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="The election has ended, so its voting overrides can no longer "
+            "be changed",
+        )
+
+
 class VoterOverrideRequest(BaseModel):
     """Request to grant a member voting rights despite tier/attendance restrictions."""
 
@@ -5197,6 +5261,8 @@ async def add_voter_override(
             status_code=status.HTTP_404_NOT_FOUND, detail="Election not found"
         )
 
+    _refuse_override_change(election)
+
     # Verify the target user exists in the same org
     user_result = await db.execute(
         select(User)
@@ -5207,6 +5273,11 @@ async def add_voter_override(
     if not target_user:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Member not found"
+        )
+    if not target_user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"{target_user.full_name} is not a current member",
         )
 
     overrides = copy.deepcopy(election.voter_overrides or [])
@@ -5318,6 +5389,8 @@ async def remove_voter_override(
             status_code=status.HTTP_404_NOT_FOUND, detail="Election not found"
         )
 
+    _refuse_override_change(election)
+
     overrides = copy.deepcopy(election.voter_overrides or [])
     original_len = len(overrides)
     overrides = [o for o in overrides if o.get("user_id") != str(user_id)]
@@ -5397,6 +5470,8 @@ async def bulk_add_voter_overrides(
             status_code=status.HTTP_404_NOT_FOUND, detail="Election not found"
         )
 
+    _refuse_override_change(election)
+
     overrides = copy.deepcopy(election.voter_overrides or [])
     existing_ids = {o.get("user_id") for o in overrides}
 
@@ -5415,7 +5490,7 @@ async def bulk_add_voter_overrides(
             .where(User.organization_id == current_user.organization_id)
         )
         target_user = user_result.scalar_one_or_none()
-        if not target_user:
+        if not target_user or not target_user.is_active:
             skipped.append(uid_str)
             continue
 
@@ -5463,7 +5538,11 @@ async def bulk_add_voter_overrides(
         "added": added,
         "added_count": len(added),
         "skipped_count": len(skipped),
-        "message": f"{len(added)} override(s) granted, {len(skipped)} skipped (already overridden or not found)",
+        "message": (
+            f"{len(added)} {'override' if len(added) == 1 else 'overrides'} "
+            f"granted, {len(skipped)} skipped (already overridden or not a "
+            "current member)"
+        ),
     }
 
 
@@ -5785,6 +5864,7 @@ async def preview_ballot_for_user(
         select(Candidate)
         .where(Candidate.election_id == str(election_id))
         .where(Candidate.accepted.is_(True))
+        .where(Candidate.merged_into_candidate_id.is_(None))
         .order_by(Candidate.position, Candidate.display_order)
     )
     candidates = candidates_result.scalars().all()
@@ -5795,11 +5875,33 @@ async def preview_ballot_for_user(
     # hand-rolled comparison here previously disagreed with what
     # send_ballot_emails actually sent (raw membership_type matching,
     # overrides ignored, attendance only checked when attendees was non-empty).
-    ballot_items = election.ballot_items or []
     try:
         annotated_items = await service.annotate_ballot_items_for_user(
             target_user, election, str(current_user.organization_id)
         )
+        # The plain positions are races on the ballot too (position_ballot_items).
+        position_items = position_ballot_items(election)
+        open_positions = (
+            await service.eligible_plain_positions(
+                target_user, election, str(current_user.organization_id)
+            )
+            if position_items
+            else []
+        )
+        annotated_items += [
+            {
+                **item,
+                "eligibility": {
+                    "eligible": item["position"] in open_positions,
+                    "reason": (
+                        None
+                        if item["position"] in open_positions
+                        else POSITION_INELIGIBLE_REASON
+                    ),
+                },
+            }
+            for item in position_items
+        ]
     except Exception as e:
         raise HTTPException(status_code=500, detail=safe_error_detail(e))
     eligible_count = sum(
@@ -5826,7 +5928,7 @@ async def preview_ballot_for_user(
             for c in candidates
         ],
         "eligible_item_count": eligible_count,
-        "total_item_count": len(ballot_items),
+        "total_item_count": len(annotated_items),
         "would_receive_ballot": eligible_count > 0 and eligibility.is_eligible,
     }
 

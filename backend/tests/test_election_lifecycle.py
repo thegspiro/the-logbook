@@ -498,9 +498,7 @@ class TestAutomaticReminderJob(TestLifecycleSetup):
 
         alerts = self._alerts(send_email)
         assert len(alerts) == 1
-        assert (
-            "1 of 2 reminder email(s) failed to send" in alerts[0].kwargs["html_body"]
-        )
+        assert "1 of 2 reminder emails failed to send" in alerts[0].kwargs["html_body"]
         assert "Remind Non-Voters" in alerts[0].kwargs["html_body"]
         # Delivered to someone, so the reminder counts as sent.
         election = await self._get_election(db_session, election_id)
@@ -535,7 +533,10 @@ class TestAutomaticReminderJob(TestLifecycleSetup):
 
         alerts = self._alerts(send_email)
         assert len(alerts) == 1
-        assert "all 2 reminder email(s) failed to send" in alerts[0].kwargs["html_body"]
+        assert (
+            "none of the reminder emails went out (2 failed)"
+            in alerts[0].kwargs["html_body"]
+        )
         election = await self._get_election(db_session, election_id)
         await db_session.refresh(election)
         assert election.reminder_sent_at is None

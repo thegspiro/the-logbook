@@ -323,7 +323,7 @@ class TestSendSummaryNamesTheRecordedReason:
         assert ITEM_RULE_SENTENCE not in response.message
         assert f"1 skipped ({ElectionService.NOT_ON_FROZEN_ROLL})" in response.message
 
-    async def test_reminder_message_reports_its_skips(
+    async def test_a_reminder_leaves_out_a_member_who_cannot_vote(
         self, db_session: AsyncSession, frozen_election
     ):
         election_id = uuid.UUID(frozen_election["election_id"])
@@ -339,5 +339,5 @@ class TestSendSummaryNamesTheRecordedReason:
         )
 
         assert response.recipients_count == 1
-        assert response.skipped_count == 1
-        assert f"1 skipped ({ElectionService.NOT_ON_FROZEN_ROLL})" in response.message
+        assert response.skipped_count == 0
+        assert response.message == "Reminder sent to 1 non-voter"

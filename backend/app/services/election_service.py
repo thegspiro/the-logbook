@@ -18,6 +18,7 @@ from types import SimpleNamespace
 from typing import (
     Any,
     Dict,
+    Iterable,
     List,
     NamedTuple,
     Optional,
@@ -85,6 +86,7 @@ from app.services.email_theme import (
     with_subline,
 )
 from app.utils.constant_time import text_equals
+from app.utils.counted import counted
 from app.utils.election_pdf_style import department_identity
 from app.utils.membership import (
     configured_tiers,
@@ -168,9 +170,54 @@ _VOTE_TYPE_PHRASES = {
 }
 
 
+# An election in one of these has a final record: who attended, who was let in
+# and who voted for whom can no longer change.
+ENDED_STATUSES = (ElectionStatus.CLOSED, ElectionStatus.CANCELLED)
+POSITION_INELIGIBLE_REASON = (
+    "Membership type does not match this position's voter types, or this "
+    "membership tier is not voting-eligible"
+)
+REOPEN_NEEDS_END_DATE = (
+    "This election's end date has passed, so it would close again at once. "
+    "Choose a new end date to reopen it."
+)
+# The longest an emailed ballot link works, however late the election ends.
+VOTING_LINK_LIFETIME = timedelta(days=30)
+ATTENDANCE_LOCKED_MESSAGE = (
+    "The election has ended, so its attendance list can no longer be changed"
+)
+
+
 def _stage_label(status: str) -> str:
     """An election status as a reader would name it: ``"open"`` -> ``"Open"``."""
     return str(status or "").replace("_", " ").title()
+
+
+# How each voter group a ballot can be limited to is named to a person. Any
+# other stored value is a position slug.
+_VOTER_GROUP_LABELS = {
+    "all": "All members",
+    "operational": "Operational",
+    "administrative": "Administrative",
+    "social": "Social",
+    "regular": "Regular",
+    "life": "Life",
+    "probationary": "Probationary",
+}
+
+
+def voter_groups_text(voter_types: Iterable[str]) -> str:
+    """The voter groups in words: ``["life", "vice_president"]`` -> ``"Life,
+    Vice President"``."""
+    return ", ".join(
+        _VOTER_GROUP_LABELS.get(value) or _stage_label(value) for value in voter_types
+    )
+
+
+def member_type_text(user: Any) -> str:
+    """A member's membership type in words, for a refusal they or an officer
+    reads."""
+    return _stage_label(getattr(user, "membership_type", None) or "active")
 
 
 _RUNOFF_SUFFIX = re.compile(r"\s*-\s*Runoff Round\s+\d+\s*$", re.IGNORECASE)
@@ -312,6 +359,18 @@ def approval_option_position(item: Any) -> Optional[str]:
     if not isinstance(item, dict) or item.get("vote_type") != "approval":
         return None
     return item.get("position") or item.get("id")
+
+
+def approval_option_positions(election: Any) -> Set[str]:
+    """Every position the election's Approve/Deny rows are stored under."""
+    return {
+        key
+        for key in (
+            approval_option_position(item)
+            for item in (getattr(election, "ballot_items", None) or [])
+        )
+        if key
+    }
 
 
 def position_item_id(position: str) -> str:
@@ -1358,7 +1417,7 @@ class ElectionService:
         )
         return reason is None, has_override
 
-    async def _eligible_plain_positions(
+    async def eligible_plain_positions(
         self,
         user: "User",
         election: Election,
@@ -1629,11 +1688,10 @@ class ElectionService:
             else:
                 eligible_types = item.get("eligible_voter_types", ["all"])
                 if not await self._user_has_role_type(user, eligible_types):
-                    member_type = getattr(user, "membership_type", None) or "active"
                     eligible = False
                     reason = (
-                        f"Requires voter type(s): {', '.join(eligible_types)}; "
-                        f"member has: {member_type}"
+                        f"Open only to: {voter_groups_text(eligible_types)}. "
+                        f"This member is: {member_type_text(user)}"
                     )
                 elif item.get(
                     "require_attendance", False
@@ -1749,18 +1807,20 @@ class ElectionService:
                     continue
 
         total = len(ballot_items)
-        member_type = getattr(user, "membership_type", None) or "active"
         reasons = []
         if role_blocked > 0:
-            required_label = ", ".join(sorted(required_types_seen))
+            required_label = voter_groups_text(sorted(required_types_seen))
             reasons.append(
-                f"membership type not eligible for {role_blocked}/{total} item(s) "
-                f"(requires: {required_label}; member has: {member_type})"
+                f"membership type not eligible for {role_blocked} of {total} "
+                f"{'item' if total == 1 else 'items'} "
+                f"(open only to: {required_label}; "
+                f"this member is: {member_type_text(user)})"
             )
         if attendance_blocked > 0:
             reasons.append(
-                f"not checked in for {attendance_blocked}/{total} "
-                f"attendance-required item(s)"
+                f"not checked in at the meeting, which {attendance_blocked} of "
+                f"{total} {'item' if total == 1 else 'items'} "
+                f"{'requires' if attendance_blocked == 1 else 'require'}"
             )
 
         if reasons:
@@ -1797,6 +1857,8 @@ class ElectionService:
         election = result.scalar_one_or_none()
         if not election:
             return None, "Election not found"
+        if election.status in ENDED_STATUSES:
+            return None, ATTENDANCE_LOCKED_MESSAGE
 
         # Get the user being checked in
         user_result = await self.db.execute(
@@ -1806,7 +1868,9 @@ class ElectionService:
         )
         user = user_result.scalar_one_or_none()
         if not user:
-            return None, "User not found"
+            return None, "Member not found"
+        if not user.is_active:
+            return None, f"{user.full_name} is not a current member"
 
         # Deep copy to break shared references with SQLAlchemy's committed state
         attendees = copy.deepcopy(election.attendees or [])
@@ -1870,11 +1934,8 @@ class ElectionService:
         # The attendance list is part of the record of a finished election:
         # it decided who could vote on attendance-required items, and the
         # certified result is read against it.
-        if election.status in (ElectionStatus.CLOSED, ElectionStatus.CANCELLED):
-            return False, (
-                "The election has ended, so its attendance list can no longer "
-                "be changed"
-            )
+        if election.status in ENDED_STATUSES:
+            return False, ATTENDANCE_LOCKED_MESSAGE
 
         attendees = copy.deepcopy(election.attendees or [])
         original_count = len(attendees)
@@ -2266,7 +2327,7 @@ class ElectionService:
         # A secretary override admits the member to every position and item,
         # past their voter types and attendance rules, as the roster, the
         # preview and the emailed ballot already treat it
-        # (annotate_ballot_items_for_user, _eligible_plain_positions).
+        # (annotate_ballot_items_for_user, eligible_plain_positions).
         # Check position-specific eligibility (if checking for a specific position)
         if position and election.position_eligibility and not _has_override:
             position_rules = election.position_eligibility.get(position)
@@ -3144,6 +3205,7 @@ class ElectionService:
         organization_id: UUID | str,
         *,
         audit: bool = True,
+        performed_by: UUID | str | None = None,
     ) -> Dict:
         """Verify the cryptographic integrity of all votes in an election.
 
@@ -3306,6 +3368,8 @@ class ElectionService:
                     "voided_votes": len(voided),
                 },
                 severity="critical" if (tampered or chain_broken) else "info",
+                user_id=str(performed_by) if performed_by else None,
+                organization_id=str(organization_id),
             )
 
         return {
@@ -3468,7 +3532,10 @@ class ElectionService:
         return vote
 
     async def get_election_forensics(
-        self, election_id: UUID, organization_id: UUID | str
+        self,
+        election_id: UUID,
+        organization_id: UUID | str,
+        performed_by: UUID | str | None = None,
     ) -> Optional[Dict]:
         """
         Aggregate all forensic data for an election into a single report.
@@ -3654,6 +3721,8 @@ class ElectionService:
                 "election_id": str(election_id),
                 "title": election.title,
             },
+            user_id=str(performed_by) if performed_by else None,
+            organization_id=str(organization_id),
         )
 
         # 7. Proxy voting summary
@@ -3990,7 +4059,15 @@ class ElectionService:
 
         restricted_ids = self._restricted_voter_ids(election)
         if restricted_ids is not None:
-            return len(restricted_ids)
+            # A listed member who has since left is sent no ballot, so they
+            # are not part of the turnout or quorum either.
+            counted = await self.db.execute(
+                select(func.count(User.id))
+                .where(User.id.in_(sorted(restricted_ids)))
+                .where(User.organization_id == str(organization_id))
+                .where(User.is_active)
+            )
+            return int(counted.scalar() or 0)
 
         org_result = await self.db.execute(
             select(Organization).where(Organization.id == str(organization_id))
@@ -4928,6 +5005,11 @@ class ElectionService:
     ) -> List[Dict]:
         """Return list of eligible voters who have not yet cast a vote.
 
+        Eligible as the ballot send judges it: on the voter roll frozen at
+        open or holding an override, or, where no roll was frozen, sent a
+        ballot by the roster. A member of a non-voting tier is not a
+        non-voter, and reminding them only reported them as skipped.
+
         Returns a list of dicts with ``id``, ``full_name``, and ``email``
         for each non-voter.
         """
@@ -4947,6 +5029,7 @@ class ElectionService:
                 select(User)
                 .where(User.id.in_(sorted(restricted_ids)))
                 .where(User.organization_id == str(organization_id))
+                .where(User.is_active)
                 .options(selectinload(User.roles))
             )
         else:
@@ -4956,7 +5039,21 @@ class ElectionService:
                 .where(User.is_active)
                 .options(selectinload(User.roles))
             )
-        eligible_users = users_result.scalars().all()
+        roll = getattr(election, "eligible_roster_snapshot", None)
+        if roll is not None:
+            voter_ids = {str(uid) for uid in roll} | {
+                str(o["user_id"])
+                for o in (election.voter_overrides or [])
+                if o.get("user_id")
+            }
+        else:
+            roster = await self.get_eligibility_roster(election_id, organization_id)
+            voter_ids = {
+                str(m["user_id"]) for m in roster["roster"] if m["will_receive_ballot"]
+            }
+        eligible_users = [
+            user for user in users_result.scalars().all() if str(user.id) in voter_ids
+        ]
 
         # Get all voter hashes / voter IDs who have voted (test votes don't count)
         votes_result = await self.db.execute(
@@ -5024,7 +5121,7 @@ class ElectionService:
             )
             raise ValueError(
                 f"A reminder was already sent recently — try again in about "
-                f"{max(wait_min, 1)} minute(s)"
+                f"{counted(max(wait_min, 1), 'minute')}"
             )
 
     async def remind_non_voters(
@@ -5070,6 +5167,10 @@ class ElectionService:
 
         non_voters = await self.get_non_voters(election_id, organization_id)
         if not non_voters:
+            # Everyone has voted, which finishes the one automatic reminder:
+            # unstamped, the lifecycle task queued another job every tick.
+            election.reminder_sent_at = now.replace(microsecond=0)
+            await self.db.commit()
             return 0, 0, 0, []
 
         # Snapshot each non-voter's PRE-EXISTING unused tokens so the ones
@@ -5561,6 +5662,7 @@ class ElectionService:
         self,
         election_id: UUID,
         organization_id: UUID | str,
+        opened_by: UUID | str | None = None,
     ) -> Tuple[Optional[Election], Optional[str]]:
         """Move a DRAFT election into the NOMINATIONS phase.
 
@@ -5586,9 +5688,9 @@ class ElectionService:
             )
         if election.status != ElectionStatus.DRAFT:
             return None, (
-                f"Cannot open nominations for an election with status "
-                f"'{election.status.value}'. Only draft elections can "
-                f"enter the nomination phase."
+                f"Cannot open nominations: this election is "
+                f"{_stage_label(election.status.value).lower()}. Only draft "
+                f"elections can enter the nomination phase."
             )
         if not election.positions:
             return None, (
@@ -5614,13 +5716,21 @@ class ElectionService:
                     else None
                 ),
             },
+            user_id=str(opened_by) if opened_by else None,
+            organization_id=str(organization_id),
         )
         return election, None
 
     async def close_nominations(
-        self, election_id: UUID, organization_id: UUID | str
+        self,
+        election_id: UUID,
+        organization_id: UUID | str,
+        closed_by: UUID | str | None = None,
     ) -> Tuple[Optional[Election], Optional[str]]:
         """Close the nomination phase, returning the election to DRAFT.
+
+        ``closed_by`` is the officer who closed it; the lifecycle task passes
+        nothing when the deadline arrives.
 
         Closing freezes the slate (W50-38, owner decision 2026-10-08): a
         nomination still pending at this point stays off the ballot, and
@@ -5649,6 +5759,8 @@ class ElectionService:
         await self._audit(
             "nominations_closed",
             {"election_id": str(election_id), "title": election.title},
+            user_id=str(closed_by) if closed_by else None,
+            organization_id=str(organization_id),
         )
         return election, None
 
@@ -6135,8 +6247,9 @@ class ElectionService:
                     None,
                     f"A candidate in this batch received {largest} "
                     f"{'vote' if largest == 1 else 'votes'}, "
-                    f"which cannot come from {ballots_cast} physical "
-                    f"ballot(s). Double-check the ballot count.",
+                    f"which cannot come from "
+                    f"{counted(ballots_cast, 'physical ballot')}. "
+                    "Double-check the ballot count.",
                 )
 
         candidate_ids = [str(e["candidate_id"]) for e in entries] + [
@@ -6216,7 +6329,7 @@ class ElectionService:
                         None,
                         f"{item.get('title') or position or 'This question'} "
                         f"has {answers} answers in this batch, which cannot "
-                        f"come from {ballots_cast} physical ballot(s). "
+                        f"come from {counted(ballots_cast, 'physical ballot')}. "
                         "Double-check the tally.",
                     )
 
@@ -6278,8 +6391,9 @@ class ElectionService:
                     return (
                         0,
                         None,
-                        f"This batch attests {ballots_cast} physical ballot(s), "
-                        f"but only {eligible_count} member(s) are eligible. "
+                        f"This batch attests {counted(ballots_cast, 'physical ballot')}, "
+                        f"but only {counted(eligible_count, 'member')} "
+                        f"{'is' if eligible_count == 1 else 'are'} eligible. "
                         f"Double-check the ballot count, or re-submit with the "
                         f"over-count override if the tally is correct.",
                     )
@@ -6300,7 +6414,11 @@ class ElectionService:
                     existing_by_position = dict(existing_rows.all())
 
                     for pos, new_count in new_by_position.items():
-                        if election.voting_method == "approval":
+                        pos_item = ballot_item_for_position(election.ballot_items, pos)
+                        if pos_item is not None and _is_approval_item(pos_item, False):
+                            # Approve or Deny: one answer a member.
+                            multiplier = 1
+                        elif _effective_voting_method(election, pos_item) == "approval":
                             cand_count_result = await self.db.execute(
                                 select(func.count(Candidate.id))
                                 .where(Candidate.election_id == str(election_id))
@@ -6317,8 +6435,8 @@ class ElectionService:
                                 0,
                                 None,
                                 f"This batch would put {pos} at {projected} "
-                                f"ballots, but only {eligible_count} member(s) "
-                                f"are eligible (cap {cap}). Double-check the "
+                                f"ballots, but only {counted(eligible_count, 'member')} "
+                                f"{'is' if eligible_count == 1 else 'are'} eligible (cap {cap}). Double-check the "
                                 f"counts, or re-submit with the over-count "
                                 f"override if the tally is correct.",
                             )
@@ -6771,7 +6889,7 @@ class ElectionService:
             election,
             "paper_batch_voided",
             deleted_by,
-            f"{len(votes)} paper vote(s): {reason}",
+            f"{counted(len(votes), 'paper vote')}: {reason}",
         )
         await self.db.commit()
 
@@ -6888,10 +7006,20 @@ class ElectionService:
                 select(Candidate)
                 .where(Candidate.election_id == str(election_id))
                 .where(Candidate.accepted.is_(True))
+                # A write-in was put there by last time's voters, not nominated.
+                .where(Candidate.is_write_in.is_(False))
                 .where(Candidate.merged_into_candidate_id.is_(None))
                 .order_by(Candidate.position, Candidate.display_order)
             )
+            option_positions = approval_option_positions(source)
             for cand in cand_result.scalars().all():
+                # Approve and Deny are created again when the copy opens;
+                # copied, they showed in the draft as two nominees.
+                if (
+                    cand.position in option_positions
+                    and cand.name in APPROVAL_OPTION_NAMES
+                ):
+                    continue
                 self.db.add(
                     Candidate(
                         id=str(uuid4()),
@@ -7442,9 +7570,11 @@ class ElectionService:
         if raised:
             what = "the reminder emails could not be sent"
         elif sent == 0:
-            what = f"all {failed} reminder email(s) failed to send"
+            what = f"none of the reminder emails went out ({failed} failed)"
         else:
-            what = f"{failed} of {sent + failed} reminder email(s) failed to send"
+            what = (
+                f"{failed} of {counted(sent + failed, 'reminder email')} failed to send"
+            )
         import html as html_mod
 
         safe_title = html_mod.escape(title)
@@ -7490,10 +7620,10 @@ class ElectionService:
         if raised:
             what = "the announcement emails could not be sent"
         elif sent == 0:
-            what = f"all {unreached} announcement email(s) failed to send"
+            what = f"none of the announcement emails went out ({unreached} failed)"
         else:
             what = (
-                f"{unreached} of {sent + unreached} announcement email(s) "
+                f"{unreached} of {counted(sent + unreached, 'announcement email')} "
                 "failed to send"
             )
         safe_title = html.escape(title)
@@ -7534,9 +7664,11 @@ class ElectionService:
         elif sent == 0 and failed == 0:
             what = "no ballot emails were sent — no eligible recipient was found"
         elif sent == 0:
-            what = f"all {failed} ballot email(s) failed to send"
+            what = f"none of the ballot emails went out ({failed} failed)"
         else:
-            what = f"{failed} of {sent + failed} ballot email(s) failed to send"
+            what = (
+                f"{failed} of {counted(sent + failed, 'ballot email')} failed to send"
+            )
         title = html_mod.escape(election_title)
         return await self._email_election_managers(
             election_id,
@@ -7683,6 +7815,7 @@ class ElectionService:
                                 "election_id": str(election.id),
                                 "title": election.title,
                             },
+                            organization_id=str(organization_id),
                         )
                 # Auto-open (if flagged) picks the election up on the next
                 # tick, once it is back in DRAFT.
@@ -7709,6 +7842,7 @@ class ElectionService:
                     await self._audit(
                         "election_auto_opened",
                         {"election_id": str(election.id), "title": election.title},
+                        organization_id=str(organization_id),
                     )
                     await self._queue_ballots_after_auto_open(opened, organization_id)
                 continue
@@ -7729,6 +7863,7 @@ class ElectionService:
                     await self._audit(
                         "election_auto_closed",
                         {"election_id": str(election.id), "title": election.title},
+                        organization_id=str(organization_id),
                     )
                 continue
 
@@ -7800,6 +7935,7 @@ class ElectionService:
                     "parent_election_id": str(election.id),
                     "runoff_election_id": str(existing_runoff_id),
                 },
+                organization_id=str(organization_id),
             )
             return None
 
@@ -8128,7 +8264,9 @@ class ElectionService:
         if election.status != ElectionStatus.OPEN:
             return (
                 None,
-                f"Cannot close election with status '{election.status.value}'. Only open elections can be closed.",
+                f"Cannot close this election: it is "
+                f"{_stage_label(election.status.value).lower()}. Only open "
+                "elections can be closed.",
             )
 
         election.status = ElectionStatus.CLOSED
@@ -8211,6 +8349,7 @@ class ElectionService:
                     ),
                 },
                 severity="warning",
+                organization_id=str(organization_id),
             )
 
         # Flag unresolved ties at close so the required resolution (per the
@@ -8240,6 +8379,7 @@ class ElectionService:
                         "tie_policy": policy,
                     },
                     severity="warning",
+                    organization_id=str(organization_id),
                 )
         except Exception as e:
             logger.error(
@@ -8267,6 +8407,7 @@ class ElectionService:
                     await self._audit(
                         "runoff_election_created",
                         {"election_id": str(scoped_id), **runoff_event},
+                        organization_id=str(organization_id),
                     )
 
         # Sync linked membership pipeline packages with vote outcomes
@@ -8374,6 +8515,7 @@ class ElectionService:
                     "deny_count": deny_count,
                     "new_status": new_status,
                 },
+                organization_id=str(organization_id),
             )
 
         await self.db.commit()
@@ -8465,9 +8607,16 @@ class ElectionService:
         return dropped
 
     async def open_election(
-        self, election_id: UUID, organization_id: UUID | str
+        self,
+        election_id: UUID,
+        organization_id: UUID | str,
+        opened_by: UUID | str | None = None,
     ) -> Tuple[Optional[Election], Optional[str]]:
-        """Open an election for voting"""
+        """Open an election for voting.
+
+        ``opened_by`` is the officer who pressed Open; the lifecycle task
+        passes nothing, which is how an automatic open is told apart.
+        """
         # SELECT ... FOR UPDATE prevents concurrent open calls from
         # both reading the election as DRAFT and opening it simultaneously.
         result = await self.db.execute(
@@ -8482,7 +8631,11 @@ class ElectionService:
             return None, "Election not found"
 
         if election.status != ElectionStatus.DRAFT:
-            return None, f"Cannot open election with status {election.status.value}"
+            return None, (
+                f"Cannot open this election: it is "
+                f"{_stage_label(election.status.value).lower()}. Only draft "
+                "elections can be opened."
+            )
 
         # Validate election has at least one candidate or ballot item
         candidates_result = await self.db.execute(
@@ -8497,6 +8650,15 @@ class ElectionService:
             return (
                 None,
                 "Election must have at least one accepted candidate or ballot item",
+            )
+        if not effective_ballot_items(election)[0]:
+            # A candidate with no position is on no ballot, so an election
+            # with neither would open with nothing to vote on.
+            return (
+                None,
+                "This election has no ballot items or positions, so there is "
+                "nothing to vote on. Add the races in the Ballot Builder "
+                "before opening voting.",
             )
 
         now = datetime.now(timezone.utc)
@@ -8570,6 +8732,8 @@ class ElectionService:
                     else None
                 ),
             },
+            user_id=str(opened_by) if opened_by else None,
+            organization_id=str(organization_id),
         )
 
         return election, None
@@ -8580,9 +8744,14 @@ class ElectionService:
         organization_id: UUID | str,
         performed_by: UUID | str,
         reason: str,
+        new_end_date: Optional[datetime] = None,
     ) -> Tuple[Optional[Election], int, Optional[str]]:
         """
         Rollback an election to a previous status
+
+        ``new_end_date`` is when voting now ends. Reopening an election whose
+        end has passed requires one: the lifecycle task closes any open
+        election past its end, so it would otherwise close again at once.
 
         Returns: (Election, notifications_sent, error_message)
         """
@@ -8607,7 +8776,15 @@ class ElectionService:
         salt_regenerated = False
         tokens_invalidated = 0
 
+        now = datetime.now(timezone.utc)
         if election.status == ElectionStatus.CLOSED:
+            new_end = self._ensure_utc(new_end_date)
+            if new_end is not None and new_end <= now:
+                return None, 0, "The new end date must be in the future"
+            current_end = self._ensure_utc(election.end_date)
+            closes_again = (
+                new_end is None and current_end is not None and current_end <= now
+            )
             # Rollback from closed to open.
             # SECURITY (module-audit ELEC-4): close_election destroys the
             # per-election anonymity salt. Reopening after that would make
@@ -8615,6 +8792,7 @@ class ElectionService:
             # recorded votes, so every prior voter could vote a second time
             # (both the app checks and the dedup hash would miss them).
             # Refuse the rollback in that case — a new election is the safe path.
+            votes_count: Optional[int] = None
             if election.voter_anonymity_salt is None:
                 votes_count_result = await self.db.execute(
                     select(func.count(Vote.id))
@@ -8633,32 +8811,36 @@ class ElectionService:
                             "instead."
                         ),
                     )
-                if votes_count == 0:
-                    # With zero votes the destroyed salt protects nothing, but
-                    # already-emailed ballot tokens carry voter hashes keyed to
-                    # the old salt — _token_voter_is_on_frozen_roll would reject
-                    # every one of them against a missing (or fresh) salt, so
-                    # those links are dead either way. Mint a new salt the same
-                    # way election creation does, and expire the issued tokens
-                    # so admins can re-send ballots keyed to the new salt.
-                    election.voter_anonymity_salt = secrets.token_hex(32)
-                    salt_regenerated = True
-                    now = datetime.now(timezone.utc)
-                    invalidate_result = await self.db.execute(
-                        sql_update(VotingToken)
-                        .where(VotingToken.election_id == str(election_id))
-                        .where(VotingToken.expires_at > now)
-                        # Floor to the second: MySQL DATETIME(0) ROUNDS
-                        # fractional seconds, so expiring at now=:56.9 would
-                        # store :57 and leave the token briefly valid.
-                        # superseded_at too, so the lookup can say the link
-                        # was retired rather than that voting is over.
-                        .values(
-                            expires_at=now.replace(microsecond=0),
-                            superseded_at=now.replace(microsecond=0),
-                        )
+            if closes_again:
+                return None, 0, REOPEN_NEEDS_END_DATE
+            if votes_count == 0:
+                # With zero votes the destroyed salt protects nothing, but
+                # already-emailed ballot tokens carry voter hashes keyed to
+                # the old salt — _token_voter_is_on_frozen_roll would reject
+                # every one of them against a missing (or fresh) salt, so
+                # those links are dead either way. Mint a new salt the same
+                # way election creation does, and expire the issued tokens
+                # so admins can re-send ballots keyed to the new salt.
+                election.voter_anonymity_salt = secrets.token_hex(32)
+                salt_regenerated = True
+                invalidate_result = await self.db.execute(
+                    sql_update(VotingToken).where(
+                        VotingToken.election_id == str(election_id)
                     )
-                    tokens_invalidated = rows_affected(invalidate_result) or 0
+                    # Lapsed links too: a new end date would otherwise bring
+                    # one back that the new salt can no longer match.
+                    .where(VotingToken.superseded_at.is_(None))
+                    # Floor to the second: MySQL DATETIME(0) ROUNDS
+                    # fractional seconds, so expiring at now=:56.9 would
+                    # store :57 and leave the token briefly valid.
+                    # superseded_at too, so the lookup can say the link
+                    # was retired rather than that voting is over.
+                    .values(
+                        expires_at=now.replace(microsecond=0),
+                        superseded_at=now.replace(microsecond=0),
+                    )
+                )
+                tokens_invalidated = rows_affected(invalidate_result) or 0
             to_status = "open"
             new_status = ElectionStatus.OPEN
             # The reopened election has not closed yet; the eventual re-close
@@ -8666,6 +8848,11 @@ class ElectionService:
             election.closed_at = None
             election.closed_by = None
             election.results_revisions = None
+            # Voting runs again, so its one automatic reminder is due again.
+            election.reminder_sent_at = None
+            if new_end is not None:
+                election.end_date = new_end.replace(microsecond=0)
+                await self.move_token_expiry(election)
         elif election.status == ElectionStatus.OPEN:
             # Rollback from open to draft
             to_status = "draft"
@@ -8679,7 +8866,15 @@ class ElectionService:
             # the Approve/Deny rows it needs (W50-8).
             await self._drop_unused_approval_option_rows(election)
         else:
-            return None, 0, f"Cannot rollback election with status {from_status}"
+            return (
+                None,
+                0,
+                (
+                    f"Cannot roll back this election: it is "
+                    f"{_stage_label(from_status).lower()}. Only open or closed "
+                    "elections can be rolled back."
+                ),
+            )
 
         # Create rollback record
         rolled_back_at = datetime.now(timezone.utc)
@@ -8690,6 +8885,10 @@ class ElectionService:
             "to_status": to_status,
             "reason": reason,
         }
+        if from_status == ElectionStatus.CLOSED.value and new_end_date is not None:
+            rollback_record["new_end_date"] = self._ensure_utc(
+                election.end_date
+            ).isoformat()
         if salt_regenerated:
             # Surface to admins that previously issued ballot links are now
             # dead and ballots must be re-sent (re-sending mints tokens keyed
@@ -9056,7 +9255,7 @@ class ElectionService:
         voter_hash = self._generate_voter_hash(user_id, election_id, anonymity_salt)
 
         # Token expires when election ends (or 30 days if election is longer)
-        max_expiry = datetime.now(timezone.utc) + timedelta(days=30)
+        max_expiry = datetime.now(timezone.utc) + VOTING_LINK_LIFETIME
         end_for_expiry = self._ensure_utc(election_end_date)
         expires_at = min(end_for_expiry, max_expiry) if end_for_expiry else max_expiry
 
@@ -9105,6 +9304,41 @@ class ElectionService:
             .values(expires_at=now, superseded_at=now)
         )
         return rows_affected(result) or 0
+
+    async def move_token_expiry(self, election: Election) -> int:
+        """Give the ballot links already sent the election's new end date.
+
+        A link expires when voting was due to end on the day it was mailed,
+        so extending an election left every member who had not voted holding
+        a dead link. The 30-day limit from the day it was issued still holds.
+        Links retired on purpose or already used stay as they are.
+        Does not commit; returns the number of links moved.
+        """
+        end = self._ensure_utc(election.end_date)
+        if end is None:
+            return 0
+        tokens = (
+            (
+                await self.db.execute(
+                    select(VotingToken)
+                    .where(VotingToken.election_id == str(election.id))
+                    .where(VotingToken.used.is_(False))
+                    .where(VotingToken.superseded_at.is_(None))
+                    .with_for_update()
+                    .execution_options(populate_existing=True)
+                )
+            )
+            .scalars()
+            .all()
+        )
+        moved = 0
+        for token in tokens:
+            issued = self._ensure_utc(token.created_at)
+            expires = min(end, issued + VOTING_LINK_LIFETIME) if issued else end
+            if self._ensure_utc(token.expires_at) != expires:
+                token.expires_at = expires
+                moved += 1
+        return moved
 
     def _retired_by_reopen(self, election: Election, retired_at: Any) -> bool:
         """Whether links retired at ``retired_at`` were retired by a
@@ -9270,6 +9504,10 @@ class ElectionService:
         election = result.scalar_one_or_none()
         if not election:
             return None, "Election not found"
+        if election.status in ENDED_STATUSES:
+            return None, (
+                "The election has ended, so a proxy can no longer be authorized"
+            )
 
         # Check org-level proxy voting setting
         org_result = await self.db.execute(
@@ -9304,6 +9542,9 @@ class ElectionService:
         proxy_user = proxy_result.scalar_one_or_none()
         if not proxy_user:
             return None, "Proxy member not found"
+        for member in (delegating_user, proxy_user):
+            if not member.is_active:
+                return None, f"{member.full_name} is not a current member"
 
         auth_result = await self.db.execute(
             select(User)
@@ -9326,6 +9567,21 @@ class ElectionService:
                     f"{delegating_user.full_name} already has an active proxy authorization for this election",
                 )
 
+        # A ballot already in the box cannot be handed to somebody else.
+        earlier_vote = await self.db.execute(
+            select(Vote.id)
+            .where(Vote.election_id == str(election_id))
+            .where(self._voter_identity_filter(election, delegating_user_id))
+            .where(Vote.is_test.is_(False))
+            .where(Vote.deleted_at.is_(None))
+            .limit(1)
+            .with_for_update()
+        )
+        if earlier_vote.scalar_one_or_none() is not None:
+            return None, (
+                f"{delegating_user.full_name} has already voted in this election"
+            )
+
         # max_proxies_per_person is the cap on vote-bundling the settings
         # screen promises; it gates nothing unless read here (Pitfall 19).
         max_proxies = self._max_proxies_per_person(org)
@@ -9339,7 +9595,7 @@ class ElectionService:
             return (
                 None,
                 f"{proxy_user.full_name} already holds the maximum of "
-                f"{max_proxies} proxy authorization(s) for this election",
+                f"{counted(max_proxies, 'proxy authorization')} for this election",
             )
 
         auth_record = {
@@ -9776,6 +10032,7 @@ class ElectionService:
                 select(User)
                 .where(User.id.in_([str(uid) for uid in recipient_user_ids]))
                 .where(User.organization_id == str(organization_id))
+                .where(User.is_active)
                 .options(selectinload(User.roles))
             )
             recipients = users_result.scalars().all()
@@ -9785,6 +10042,7 @@ class ElectionService:
                 select(User)
                 .where(User.id.in_(sorted(self._restricted_voter_ids(election) or [])))
                 .where(User.organization_id == str(organization_id))
+                .where(User.is_active)
                 .options(selectinload(User.roles))
             )
             recipients = users_result.scalars().all()
@@ -9865,7 +10123,7 @@ class ElectionService:
         admin_contact_email = ""
         if election.created_by:
             creator_result = await self.db.execute(
-                select(User).where(User.id == election.created_by)
+                select(User).where(User.id == election.created_by).where(User.is_active)
             )
             creator = creator_result.scalar_one_or_none()
             if creator:
@@ -9981,7 +10239,7 @@ class ElectionService:
                 # every position unconditionally, the positional mirror of
                 # the override already bypassing every ballot item's
                 # voter-type rules (Codex round 6, ELEC-30/ELEC-31).
-                eligible_positions = await self._eligible_plain_positions(
+                eligible_positions = await self.eligible_plain_positions(
                     recipient, election, str(organization_id), organization
                 )
 
@@ -10323,6 +10581,7 @@ class ElectionService:
                 "skipped_empty_ballot": skipped_count,
                 "is_test": is_test,
             },
+            organization_id=str(organization_id),
         )
 
         return (
@@ -10515,7 +10774,7 @@ class ElectionService:
             message = f"Election report sent to {', '.join(delivered)}"
             if len(delivered) < len(recipients):
                 message += (
-                    f"; {len(recipients) - len(delivered)} recipient(s) could "
+                    f"; {counted(len(recipients) - len(delivered), 'recipient')} could "
                     "not be reached"
                 )
             return True, message
@@ -10750,8 +11009,10 @@ class ElectionService:
             select(Candidate)
             .where(Candidate.election_id == str(election_id))
             .where(Candidate.accepted.is_(True))
+            .where(Candidate.merged_into_candidate_id.is_(None))
             .order_by(Candidate.position, Candidate.display_order)
         )
+        option_positions = approval_option_positions(election)
         candidates = [
             {
                 "name": c.name,
@@ -10759,6 +11020,7 @@ class ElectionService:
                 "statement": c.statement,
             }
             for c in candidates_result.scalars().all()
+            if not (c.position in option_positions and c.name in APPROVAL_OPTION_NAMES)
         ]
 
         data = {
@@ -11000,7 +11262,7 @@ class ElectionService:
             f"Pre-meeting package sent | election={election_id} "
             f"sent={sent_count} unsent={len(unsent)} full={include_full_roster}"
         )
-        message = f"Pre-meeting package sent to {sent_count} recipient(s)"
+        message = f"Pre-meeting package sent to {counted(sent_count, 'recipient')}"
         if unsent:
             message += f". Could not be sent to {len(unsent)}: {', '.join(unsent)}"
         return True, message, sent_count, unsent
@@ -11800,7 +12062,7 @@ class ElectionService:
             voting_token.is_test
         )
         if election.status != ElectionStatus.OPEN and not draft_preview:
-            return f"Election is {election.status.value}"
+            return f"Election is {_stage_label(election.status.value).lower()}"
         if start and now < start and not draft_preview:
             return "Voting has not started yet"
         if end and now > end:
@@ -12142,6 +12404,7 @@ class ElectionService:
                 },
                 severity="warning",
                 ip_address=audit_ip,
+                organization_id=str(election.organization_id),
             )
             if position:
                 return (
@@ -12163,6 +12426,7 @@ class ElectionService:
             "vote_cast_token",
             audit_data,
             ip_address=self._audit_ip(election, ip_address),
+            organization_id=str(election.organization_id),
         )
 
         return vote, None
@@ -12675,6 +12939,7 @@ class ElectionService:
                 },
                 severity="warning",
                 ip_address=audit_ip,
+                organization_id=str(election.organization_id),
             )
             return None, "This ballot has already been submitted"
 
@@ -12698,13 +12963,18 @@ class ElectionService:
             "ballot_submitted_token",
             audit_data,
             ip_address=self._audit_ip(election, ip_address),
+            organization_id=str(election.organization_id),
         )
 
         return {
             "success": True,
             "votes_cast": len(created_votes),
             "abstentions": abstentions,
-            "message": f"Ballot submitted successfully. {len(created_votes)} vote(s) cast, {abstentions} abstention(s).",
+            "message": (
+                f"Ballot submitted successfully. "
+                f"{counted(len(created_votes), 'vote')} cast, "
+                f"{counted(abstentions, 'abstention')}."
+            ),
             # Receipts let the voter verify their votes were recorded via the
             # public verify-receipt endpoint without revealing vote content.
             "receipt_hashes": [v.receipt_hash for v in created_votes],
@@ -13087,8 +13357,8 @@ class ElectionService:
             "votes_cast": len(recorded),
             "abstentions": abstentions,
             "message": (
-                f"Ballot recorded. {len(recorded)} vote(s) cast, "
-                f"{abstentions} item(s) left open."
+                f"Ballot recorded. {counted(len(recorded), 'vote')} cast, "
+                f"{counted(abstentions, 'item')} left open."
             ),
             "receipt_hashes": [v.receipt_hash for v in recorded],
         }, None
@@ -13186,6 +13456,8 @@ class ElectionService:
         )
         ballot_recipient_ids = {str(uid) for uid in (election.email_recipients or [])}
 
+        restricted_ids = self._restricted_voter_ids(election)
+
         roster = []
         for user in users:
             user_id = str(user.id)
@@ -13194,9 +13466,8 @@ class ElectionService:
             is_attending = self._is_user_attending(user_id, election)
 
             # Restricted voter list check
-            in_eligible_list = True
-            if election.eligible_voters:
-                in_eligible_list = user_id in [str(v) for v in election.eligible_voters]
+            # The list as extended by overrides, which is what the send mails.
+            in_eligible_list = restricted_ids is None or user_id in restricted_ids
 
             # Per-item eligibility
             item_eligibility = []
@@ -13221,12 +13492,10 @@ class ElectionService:
                         if not is_eligible and not has_override:
                             eligible_types = bi.get("eligible_voter_types", ["all"])
                             if not await self._user_has_role_type(user, eligible_types):
-                                member_type = (
-                                    getattr(user, "membership_type", None) or "active"
-                                )
                                 reason = (
-                                    f"Membership type '{member_type}' not in "
-                                    f"required: {', '.join(eligible_types)}"
+                                    f"Open only to: "
+                                    f"{voter_groups_text(eligible_types)}. This "
+                                    f"member is: {member_type_text(user)}"
                                 )
                             elif bi.get("require_attendance") and not is_attending:
                                 reason = "Not checked in for meeting"
@@ -13260,7 +13529,7 @@ class ElectionService:
             if position_items:
                 eligible_positions: List[str] = []
                 if has_override or not election.eligible_voters or in_eligible_list:
-                    eligible_positions = await self._eligible_plain_positions(
+                    eligible_positions = await self.eligible_plain_positions(
                         user, election, str(organization_id), organization
                     )
                 for pi in position_items:
@@ -13270,9 +13539,7 @@ class ElectionService:
                         reason = (
                             "Not in eligible voters list"
                             if not in_eligible_list
-                            else "Membership type does not match this "
-                            "position's voter types, or this membership tier "
-                            "is not voting-eligible"
+                            else POSITION_INELIGIBLE_REASON
                         )
                     item_eligibility.append(
                         {

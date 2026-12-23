@@ -280,6 +280,40 @@ def clean_voter_types(values: List[str]) -> List[str]:
 MAX_OVERRIDE_REASON_LENGTH = 2000
 
 
+# ``candidates.position`` and ``votes.position`` are String(100).
+POSITION_MAX_LENGTH = 100
+
+
+def victory_rule_error(
+    condition: Optional[str],
+    threshold: Optional[int],
+    percentage: Optional[int],
+    ballot_items: Optional[List[Any]] = None,
+) -> Optional[str]:
+    """Why these victory settings could never elect anyone, or None.
+
+    A threshold rule with neither a vote count nor a percentage has no bar to
+    clear, so the count declares no winner whatever the votes are.
+    """
+    if condition == "threshold" and threshold is None and percentage is None:
+        return "Enter the number of votes or the percentage needed to win"
+    for item in ballot_items or []:
+
+        def field(name: str, _item: Any = item) -> Any:
+            if isinstance(_item, dict):
+                return _item.get(name)
+            return getattr(_item, name)
+
+        # An item takes the election's vote count but not its percentage.
+        if (
+            field("victory_condition") == "threshold"
+            and threshold is None
+            and field("victory_percentage") is None
+        ):
+            return f"Enter the percentage needed to win for \"{field('title')}\""
+    return None
+
+
 class BallotItem(BaseModel):
     """Schema for a ballot item with voter eligibility rules.
 
@@ -438,6 +472,25 @@ class BallotItemInput(BallotItem):
         ):
             raise ValueError(
                 "victory_percentage is required for a supermajority ballot item"
+            )
+        return self
+
+    @model_validator(mode="after")
+    def validate_race_name(self):
+        """A race's candidates and votes are stored under its position, or
+        under its title when it has none, in a column of this length."""
+        if len(self.position or "") > POSITION_MAX_LENGTH:
+            raise ValueError(
+                f"A position can be at most {POSITION_MAX_LENGTH} characters"
+            )
+        if (
+            self.vote_type == "candidate_selection"
+            and not self.position
+            and len(self.title) > POSITION_MAX_LENGTH
+        ):
+            raise ValueError(
+                f"A race with a title over {POSITION_MAX_LENGTH} characters needs "
+                "a position for its candidates to be listed under"
             )
         return self
 
@@ -707,7 +760,7 @@ class ElectionEligibilityRules(BaseModel):
         unknown = sorted(set(v) - set(VOTER_TYPE_KEYS))
         if unknown:
             raise ValueError(
-                f"Unknown member type(s) {', '.join(unknown)}. Must be one of: "
+                f"Unknown member types: {', '.join(unknown)}. Must be one of: "
                 f"{', '.join(VOTER_TYPE_KEYS)}"
             )
         # "none" is what an absent key already means; storing it would make
@@ -899,7 +952,7 @@ class ElectionBase(BaseModel):
     victory_threshold: Optional[int] = Field(
         default=None,
         description="Numerical threshold for victory (e.g., 10 votes)",
-        ge=INT32_MIN,
+        ge=1,
         le=INT32_MAX,
     )
     victory_percentage: Optional[int] = Field(
@@ -1032,8 +1085,10 @@ class ElectionBase(BaseModel):
         if values is None:
             return None
         cleaned = [value.strip() for value in values]
-        if any(not value or len(value) > 200 for value in cleaned):
-            raise ValueError("Positions must be between 1 and 200 characters")
+        if any(not value or len(value) > POSITION_MAX_LENGTH for value in cleaned):
+            raise ValueError(
+                f"Positions must be between 1 and {POSITION_MAX_LENGTH} characters"
+            )
         if len({value.casefold() for value in cleaned}) != len(cleaned):
             raise ValueError("Position names must be unique")
         return cleaned
@@ -1057,6 +1112,14 @@ class ElectionBase(BaseModel):
             and self.quorum_value > 100
         ):
             raise ValueError("Percentage quorum cannot exceed 100")
+        victory_error = victory_rule_error(
+            self.victory_condition,
+            self.victory_threshold,
+            self.victory_percentage,
+            self.ballot_items,
+        )
+        if victory_error:
+            raise ValueError(victory_error)
         seat_error = seat_rule_error(
             self.seats_per_position,
             self.max_votes_per_position,
@@ -1142,7 +1205,7 @@ class ElectionUpdate(BaseModel):
     eligible_voters: Optional[List[UUID]] = None
     voting_method: Optional[str] = None
     victory_condition: Optional[str] = None
-    victory_threshold: Optional[int] = Field(None, ge=INT32_MIN, le=INT32_MAX)
+    victory_threshold: Optional[int] = Field(None, ge=1, le=INT32_MAX)
     victory_percentage: Optional[int] = Field(None, ge=1, le=100)
     enable_runoffs: Optional[bool] = None
     runoff_type: Optional[str] = None
@@ -1212,8 +1275,10 @@ class ElectionUpdate(BaseModel):
         if values is None:
             return None
         cleaned = [value.strip() for value in values]
-        if any(not value or len(value) > 200 for value in cleaned):
-            raise ValueError("Positions must be between 1 and 200 characters")
+        if any(not value or len(value) > POSITION_MAX_LENGTH for value in cleaned):
+            raise ValueError(
+                f"Positions must be between 1 and {POSITION_MAX_LENGTH} characters"
+            )
         if len({value.casefold() for value in cleaned}) != len(cleaned):
             raise ValueError("Position names must be unique")
         return cleaned
@@ -1911,8 +1976,12 @@ class EmailBallot(BaseModel):
     recipient_user_ids: Optional[List[UUID]] = Field(
         None, description="Specific users to email, null means all eligible"
     )
-    subject: Optional[str] = Field(None, description="Email subject line")
-    message: Optional[str] = Field(None, description="Additional message to include")
+    subject: Optional[str] = Field(
+        None, max_length=200, description="Email subject line"
+    )
+    message: Optional[str] = Field(
+        None, max_length=5000, description="Additional message to include"
+    )
     include_ballot_link: bool = Field(
         default=True, description="Include link to voting page"
     )
@@ -1967,6 +2036,18 @@ class ElectionRollback(BaseModel):
     reason: str = Field(
         ..., min_length=10, max_length=500, description="Reason for rollback (required)"
     )
+    new_end_date: Optional[datetime] = Field(
+        default=None,
+        description=(
+            "When voting now ends. Required to reopen a closed election whose "
+            "end date has passed; ignored when an open election returns to draft"
+        ),
+    )
+
+    @field_validator("new_end_date")
+    @classmethod
+    def normalize_new_end_date(cls, v: Optional[datetime]) -> Optional[datetime]:
+        return as_utc(v)
 
 
 class ElectionRollbackResponse(BaseModel):

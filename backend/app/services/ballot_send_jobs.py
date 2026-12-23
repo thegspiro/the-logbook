@@ -66,6 +66,7 @@ from app.schemas.election import (
     SkippedVoterDetail,
 )
 from app.services.election_service import ElectionService
+from app.utils.counted import counted
 
 # A queued or running job older than this is taken to have been interrupted —
 # the process that owned it restarted mid-send — and stops blocking a new
@@ -154,7 +155,7 @@ def ballot_send_message(
     election opened (W50-55); it remains the wording for a caller that has a
     count but no per-member reasons to report.
     """
-    parts = [f"Ballot emails sent to {recipients_count} recipient(s)"]
+    parts = [f"Ballot emails sent to {counted(recipients_count, 'recipient')}"]
     if failed_count > 0:
         parts.append(f"{failed_count} failed")
     if skipped_count > 0:
@@ -286,7 +287,7 @@ def reminder_send_message(
     """The secretary's account of a non-voter reminder."""
     if reminded == 0 and failed == 0 and skipped == 0:
         return "Everyone eligible has already voted — no reminders needed"
-    parts = [f"Reminder sent to {reminded} non-voter(s)"]
+    parts = [f"Reminder sent to {counted(reminded, 'non-voter')}"]
     if failed > 0:
         parts.append(f"{failed} failed")
     if skipped > 0:
@@ -681,7 +682,7 @@ def announcement_message(sent: int, unreached: int) -> str:
             "No member receives election notices by email, so the "
             "announcement was not sent."
         )
-    message = f"Nominations announcement emailed to {sent} member(s)"
+    message = f"Nominations announcement emailed to {counted(sent, 'member')}"
     if unreached:
         message += f"; {unreached} could not be reached"
     return message + "."

@@ -25,7 +25,7 @@ def test_a_summary_that_did_not_go_is_not_claimed():
 
 def test_no_summary_line_when_none_was_asked_for():
     message = ballot_send_message(2, 1, 0, summary_requested=False, summary_sent=False)
-    assert message == "Ballot emails sent to 2 recipient(s). 1 failed"
+    assert message == "Ballot emails sent to 2 recipients. 1 failed"
 
 
 def test_recorded_reasons_are_named_when_the_send_reports_them():
