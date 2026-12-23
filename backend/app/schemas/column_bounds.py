@@ -29,22 +29,15 @@ def decimal_max(precision: int, scale: int) -> Decimal:
 
 MONEY_MAX = decimal_max(10, 2)  # Numeric(10, 2): the most common money column
 FLOAT32_MAX = 3.4e38  # MySQL FLOAT is single precision
-TEXT_MAX_BYTES = 65_535  # MySQL TEXT, counted in bytes and not in characters
+
+TEXT_MAX_BYTES = 65_535  # Text: bytes, not characters
 
 
-def fits_text_column(value: str) -> str:
-    """*value*, or ValueError when a ``Text`` column could not hold it.
-
-    Measured in bytes, as the column is: an accented letter takes two and an
-    emoji four, so a character limit is either too strict for plain English or
-    too loose for everything else.
-    """
+def _fits_text(value: str) -> str:
     if len(value.encode("utf-8")) > TEXT_MAX_BYTES:
-        raise ValueError(
-            "This is too long to save. Shorten it to about 65,000 characters."
-        )
+        raise ValueError("This is too long to store. Shorten it and save again.")
     return value
 
 
-# Free text stored in a ``Text`` column.
-LongText = Annotated[str, AfterValidator(fits_text_column)]
+#: A string stored in a ``Text`` column.
+ColumnText = Annotated[str, AfterValidator(_fits_text)]

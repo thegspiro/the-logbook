@@ -171,7 +171,7 @@ class TestMeetingActionItems:
                 json={"description": "é" * 40_000},
             )
         assert resp.status_code == 422, resp.text
-        assert "too long to save" in resp.text
+        assert "too long to store" in resp.text
 
 
 class TestMeetingFilters:

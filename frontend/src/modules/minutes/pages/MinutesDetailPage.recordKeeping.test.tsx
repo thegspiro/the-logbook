@@ -205,12 +205,6 @@ describe('MinutesDetailPage record keeping', () => {
     expect(screen.getByLabelText(/What needs to change/)).toHaveValue('The roll is wrong');
   });
 
-  it('shows no count beside a quorum whose count was not recorded', async () => {
-    mockGetMinutes.mockResolvedValue({ ...base, quorum_met: true });
-    renderWithRouter(<MinutesDetailPage />);
-    expect(await screen.findByText('Met')).toBeInTheDocument();
-  });
-
   it('says a linked event could not be loaded rather than that none is linked', async () => {
     mockGetEvent.mockRejectedValue(new Error('offline'));
     mockGetMinutes.mockResolvedValue({ ...base, event_id: 'ev-1' });

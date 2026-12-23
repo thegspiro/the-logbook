@@ -18,7 +18,7 @@ from pydantic import (
 
 from app.models.minute import MinutesAttachmentCategory, MinutesMeetingType
 from app.schemas.base import UTCDateTime, UTCResponseBase
-from app.schemas.column_bounds import INT32_MAX, LongText
+from app.schemas.column_bounds import INT32_MAX, ColumnText
 from app.utils.minutes_attendance import IN_THE_ROOM, derive_status
 from app.utils.redline import describe_change
 from app.utils.rich_text import MAX_HTML_LENGTH, sanitize_html
@@ -240,7 +240,7 @@ class TemplateCreate(BaseModel):
     """Schema for creating a minutes template"""
 
     name: str = Field(..., min_length=1, max_length=200)
-    description: Optional[LongText] = None
+    description: Optional[ColumnText] = None
     meeting_type: str = Field(default="business")
     is_default: bool = False
     sections: List[TemplateSectionEntry]
@@ -257,7 +257,7 @@ class TemplateUpdate(BaseModel):
     """Schema for updating a minutes template"""
 
     name: Optional[str] = Field(None, min_length=1, max_length=200)
-    description: Optional[LongText] = None
+    description: Optional[ColumnText] = None
     meeting_type: Optional[str] = None
     is_default: Optional[bool] = None
     sections: Optional[List[TemplateSectionEntry]] = None
@@ -332,7 +332,7 @@ class MotionBase(BaseModel):
     seconded_by: Optional[str] = Field(
         None, max_length=200, description="Name of person who seconded"
     )
-    discussion_notes: Optional[LongText] = None
+    discussion_notes: Optional[ColumnText] = None
     section_key: Optional[str] = Field(
         None, max_length=100, description="The outline section this motion belongs to"
     )
@@ -388,7 +388,7 @@ class MotionUpdate(BaseModel):
     motion_text: Optional[str] = Field(None, min_length=1, max_length=2000)
     moved_by: Optional[str] = Field(None, max_length=200)
     seconded_by: Optional[str] = Field(None, max_length=200)
-    discussion_notes: Optional[LongText] = None
+    discussion_notes: Optional[ColumnText] = None
     section_key: Optional[str] = Field(None, max_length=100)
     status: Optional[str] = None
     acceptance: Optional[Literal["as_submitted", "as_revised"]] = None
@@ -463,7 +463,7 @@ class ActionItemUpdate(BaseModel):
     status: Optional[str] = Field(
         None, description="Status: pending, in_progress, completed, cancelled, overdue"
     )
-    completion_notes: Optional[LongText] = None
+    completion_notes: Optional[ColumnText] = None
 
 
 class ActionItemAssignee(BaseModel):
@@ -617,14 +617,14 @@ class MinutesCreate(MinutesBase):
         None, description="Action items to create with the minutes"
     )
     # Legacy fields still accepted for backward compat
-    agenda: Optional[LongText] = None
-    old_business: Optional[LongText] = None
-    new_business: Optional[LongText] = None
-    treasurer_report: Optional[LongText] = None
-    chief_report: Optional[LongText] = None
-    committee_reports: Optional[LongText] = None
-    announcements: Optional[LongText] = None
-    notes: Optional[LongText] = None
+    agenda: Optional[ColumnText] = None
+    old_business: Optional[ColumnText] = None
+    new_business: Optional[ColumnText] = None
+    treasurer_report: Optional[ColumnText] = None
+    chief_report: Optional[ColumnText] = None
+    committee_reports: Optional[ColumnText] = None
+    announcements: Optional[ColumnText] = None
+    notes: Optional[ColumnText] = None
 
     _check_meeting_type = field_validator("meeting_type")(
         _validate_minutes_meeting_type
@@ -670,14 +670,14 @@ class MinutesUpdate(BaseModel):
         ),
     )
     # Legacy fields still accepted
-    agenda: Optional[LongText] = None
-    old_business: Optional[LongText] = None
-    new_business: Optional[LongText] = None
-    treasurer_report: Optional[LongText] = None
-    chief_report: Optional[LongText] = None
-    committee_reports: Optional[LongText] = None
-    announcements: Optional[LongText] = None
-    notes: Optional[LongText] = None
+    agenda: Optional[ColumnText] = None
+    old_business: Optional[ColumnText] = None
+    new_business: Optional[ColumnText] = None
+    treasurer_report: Optional[ColumnText] = None
+    chief_report: Optional[ColumnText] = None
+    committee_reports: Optional[ColumnText] = None
+    announcements: Optional[ColumnText] = None
+    notes: Optional[ColumnText] = None
 
     _check_meeting_type = field_validator("meeting_type")(
         _validate_minutes_meeting_type

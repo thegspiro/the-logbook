@@ -1192,7 +1192,7 @@ const MinutesDetail: React.FC = () => {
                   className={`font-medium ${minutes.quorum_met ? 'text-green-700 dark:text-green-300' : 'text-red-700 dark:text-red-300'}`}
                 >
                   {minutes.quorum_met ? 'Met' : 'Not Met'}
-                  {minutes.quorum_count != null && ` (${minutes.quorum_count})`}
+                  {minutes.quorum_count !== null && ` (${minutes.quorum_count})`}
                 </div>
               </div>
             )}

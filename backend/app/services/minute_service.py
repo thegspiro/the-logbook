@@ -5,7 +5,7 @@ Business logic for meeting minutes management.
 """
 
 import copy
-from datetime import datetime, time, timedelta, timezone
+from datetime import datetime, time, timezone
 from typing import List, Optional, Tuple
 from uuid import UUID
 
@@ -2147,7 +2147,9 @@ class MinuteService:
         # one already minuted for next month is not.
         tz = await resolve_scheduling_timezone(self.db, organization_id)
         first = datetime.now(tz).date().replace(day=1)
-        following = (first + timedelta(days=32)).replace(day=1)
+        following = first.replace(
+            year=first.year + first.month // 12, month=first.month % 12 + 1
+        )
         this_month_result = await self.db.execute(
             base.where(
                 MeetingMinutes.meeting_date
