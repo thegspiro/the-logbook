@@ -58,7 +58,7 @@ frontend/src/modules/prospective-members/
 | Type                      | Description                                                                       |
 | ------------------------- | --------------------------------------------------------------------------------- |
 | `ApplicantStatus`         | `'active' \| 'on_hold' \| 'withdrawn' \| 'converted' \| 'rejected' \| 'inactive'` |
-| `StageType`               | One of the twelve workflow stage types described in [Stage Types](#stage-types)   |
+| `StageType`               | One of the thirteen workflow stage types described in [Stage Types](#stage-types) |
 | `InactivityTimeoutPreset` | `'3_months' \| '6_months' \| '1_year' \| 'never' \| 'custom'`                     |
 | `InactivityAlertLevel`    | `'normal' \| 'warning' \| 'critical'`                                             |
 | `PipelineTab`             | `'active' \| 'inactive' \| 'withdrawn'`                                           |
@@ -1713,11 +1713,9 @@ See [TROUBLESHOOTING.md](./TROUBLESHOOTING.md#prospective-members-module-issues)
 
 ---
 
-## Recent Changes (March–May 2026)
+## Applicant Document Storage
 
-### May 2026 — Real Prospect Document Storage
-
-Document upload was metadata-only and is now backed by real file storage
+Uploaded applicant documents are real files
 (`backend/app/api/v1/endpoints/membership_pipeline.py`,
 `backend/app/services/membership_pipeline_service.py`):
 
@@ -1725,7 +1723,7 @@ Document upload was metadata-only and is now backed by real file storage
   persists the file; `GET .../documents/{document_id}/download` streams it via
   `FileResponse`; delete removes both the DB record and the file from disk. See
   the "Prospect Document Endpoints" table above for paths and permissions.
-- **Size limit raised to 50 MB** (was 10 MB), matching the frontend limit.
+- **Size limit**: 50 MB, the same as the frontend limit.
 - **Magic-byte MIME validation**: the file's real content type is detected with
   `python-magic` (not the client `Content-Type` header). Allowed: PDF, Word
   (`.doc`/`.docx`), JPEG, PNG, GIF, and HEIC, stored as a JPEG named `.jpg`
@@ -1740,54 +1738,6 @@ Document upload was metadata-only and is now backed by real file storage
 - **Permissions**: upload/delete require `members.manage` or
   `prospective_members.manage`; list/download require
   `prospective_members.view` or `prospective_members.manage`.
-
-### March 15, 2026
-
-- **Pipeline overview report with configurable stage grouping**: New `PipelineOverviewRenderer` report shows prospect counts per pipeline stage. Configurable stage groups (via `ReportStageGroupsEditor`) allow combining multiple stages into labeled groups (e.g., "Early Stages" = Application + Interview). New `report_stage_groups` column on pipeline steps with Alembic migration
-- **Drag-and-drop section reordering for pipeline emails**: Email section order in pipeline email configuration can now be rearranged via drag-and-drop. Reordering updates `section_order` array. O(1) lookup optimization for section rendering with narrower `React.memo` dependencies
-- **Email preview panel**: Preview rendered email content before sending. Shows subject, sections, and styling as they will appear to the recipient
-- **Days-in-stage server-side calculation**: Days-in-stage was previously hardcoded to 0. Now computed server-side as the difference between current time and the prospect's `updated_at` timestamp. Resets when a prospect moves to a new stage
-- **Auto-advance for all applicable stage types**: The `auto_advance` boolean option is now available on all applicable pipeline stage types, not just form submission and document upload
-- **Automated email trigger reliability**: Fixed 4 separate issues preventing automated emails from sending when prospects advance to email stages: step_type mapping mismatch, auto-advance not triggering email, email config not loading, and missing email content validation
-- **Pipeline step hover state fix**: Inactive step buttons had identical base and hover colors, providing no visual feedback. Fixed
-- **Ballot email diagnostics**: Admin election page now shows reasons why present members didn't receive a ballot email (no email address, ineligible, already voted)
-
-### March 14, 2026
-
-- **Auto-advance for form submission and document upload stages**: New `auto_advance` config option in `FormStageConfig` and `DocumentStageConfig`. Checkbox in StageConfigModal. When enabled, prospects automatically advance when the form is submitted or documents are uploaded
-- **Stage regression (move back)**: New `POST /regress` endpoint and "Move Back" action in the Applicant Detail Drawer. Moves prospect to previous stage, resets progress to `IN_PROGRESS`, logs as `prospect_regressed`
-- **Automated email trigger on advance**: Advancing a prospect to an `automated_email` stage now automatically sends the configured email with subject, welcome message, FAQ link, next meeting details, custom sections, and status tracker
-- **Email pipeline fixes**: Fixed email not sending on advance, Redis claim recovery, polling interval reduced to 60s, Redis key cleanup on shutdown
-
-### March 13, 2026
-
-- **SMTP provider compatibility**: Fixed sending for Gmail (STARTTLS/587), Office 365 (STARTTLS/587), and self-hosted SMTP servers (SSL/465, plain/25). The `SMTP_ENCRYPTION` setting picks the method
-- **SMTP credential decryption**: Encrypted SMTP passwords are now decrypted before connection
-- **Email config from onboarding**: SMTP settings configured during onboarding are persisted to organization settings
-- **IntegrityError fix**: Automated actions use `None` instead of `'system'` for `performed_by` FK
-- **Custom section reliability**: Fixed custom section add/edit persistence in pipeline email configuration
-- **Route ordering**: `GET /scheduled` moved before `GET /{template_id}` to prevent route conflicts
-- **Scheduled email date/time fixes**: Removed UTC-based future checks; display times in user's local timezone
-- **Message history cleanup**: Added cleanup, date filtering, and email validation to scheduled email pipeline
-- **New stage types**: `form_dropdown` (links a Forms module form via dropdown) and `meeting` (schedule interview/orientation with auto-event linking and President Interview preset)
-
-### March 6, 2026
-
-- **Desired membership type field**: Added `desired_membership_type` column to `ProspectiveMember` model (nullable `String(50)`) to track whether an applicant wants to be a regular or administrative member. Options presented as "Regular Member" (starts as probationary) and "Administrative Member" — probationary is not offered as a direct choice since it is a transitional status
-- **Form field auto-mapping**: Added label mappings (`membership type`, `desired membership type`, `type of membership`, `member type`) in `prospect_fields.py` so Membership Interest Forms auto-populate the field
-- **Inline editing in detail drawer**: Added toggle buttons in the Applicant Detail Drawer between Contact Info and Application Data sections, allowing coordinators to change the desired membership type at any pipeline stage
-- **Conversion pre-fill**: The Conversion Modal now pre-selects the membership type from the applicant's `desired_membership_type` instead of always defaulting to probationary
-- **Pipeline table column**: The "Target Type" column in the sortable pipeline table displays the applicant's desired membership type
-
-### March 4, 2026
-
-- **Form-to-pipeline integration hardening (13 improvements)**: Label-based field mapping fallback, server-side validation, reprocessing fix, O(N) cleanup query optimization, field compatibility checks, step update lifecycle fix
-- **Duplicate prospect detection**: Email-based duplicate detection with coordinator email notification
-- **Pipeline form validation**: Pre-save field compatibility check warns about form field / pipeline mapping mismatches
-- **Form deletion protection**: Forms linked to active pipelines protected from deletion
-- **form.integration_type**: Direct label-mapping path for pipeline integrations
-- **ProspectResponse metadata fix**: Changed from `alias="metadata"` to `serialization_alias="metadata"` — Pydantic now reads `metadata_` (JSON column) instead of `metadata` (SQLAlchemy MetaData object)
-- **Modal click-through fix**: Modal backdrop no longer intercepts clicks on dialog buttons
 
 ---
 
