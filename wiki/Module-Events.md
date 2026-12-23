@@ -258,6 +258,14 @@ meeting appears under missed mandatory events only for members of its
 audience who did not check in. An events manager outside the audience can
 open the meeting but was never expected at it, so it is not listed for them.
 
+**Their own line on an evaluation.** The evaluation data source **Private
+meetings attended** lists the private meetings a member was invited to and how
+many they attended, one line per audience named after its positions, for
+example "Board of Trustees meetings attended: 9 of 10". A date the member was
+removed from is left out, and a meeting they attended stays on their record
+after they leave the audience. It names positions only, never a meeting's
+title.
+
 **Counted but masked as "Private meeting".** A restricted event still holds
 its room and apparatus; conflict messages name it "Private meeting" to anyone
 without `events.manage`, its own organizer included. Admin-hours entries

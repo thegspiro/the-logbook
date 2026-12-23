@@ -34,7 +34,11 @@ from sqlalchemy import case, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.core.event_audience import INCLUDE_RESTRICTED, not_from_restricted_event
+from app.core.event_audience import (
+    INCLUDE_RESTRICTED,
+    audience_clause,
+    not_from_restricted_event,
+)
 from app.models.attendance_waiver import (
     AttendanceWaiverAction,
     AttendanceWaiverAttachment,
@@ -44,7 +48,13 @@ from app.models.attendance_waiver import (
     AttendanceWaiverWorkflow,
 )
 from app.models.call_tracking import CallTrackingMode
-from app.models.event import Event, EventRSVP, EventType
+from app.models.event import (
+    AudienceEntryKind,
+    Event,
+    EventAudienceEntry,
+    EventRSVP,
+    EventType,
+)
 from app.models.inventory import CheckOutRecord, InventoryItem
 from app.models.knowledge_test import (
     KnowledgeAttemptStatus,
@@ -547,6 +557,8 @@ class EvaluationDataService:
             return await self._session_attendance(org_id, member, coverage)
         if key == "events.meeting_attendance_pct":
             return await self._meeting_attendance(org_id, member, coverage)
+        if key == "events.restricted_meetings":
+            return await self._restricted_meetings(org_id, member, coverage, tz)
         if key == "events.attended_count":
             return await self._events_attended(org_id, member, coverage, tz)
         if key == "events.attended_by_type":
@@ -925,6 +937,94 @@ class EvaluationDataService:
                 else "No business meetings were held in the period."
             )
         return _value(tally.pct, attended=len(tally.attended), held=len(tally.eligible))
+
+    async def _restricted_meetings(
+        self, org_id: str, member: User, coverage: Coverage, tz: ZoneInfo
+    ) -> Dict[str, Any]:
+        """Private meetings the member was invited to and attended, one line
+        per audience (owner decision, 2026-12-19: they stay out of the general
+        meeting figure and get their own line).
+
+        A meeting counts when it was held in coverage, not cancelled or a
+        draft, and either expects the member now (``audience_clause``, so a
+        date they were removed from does not) or has their check-in: a member
+        who leaves the board keeps the meetings they attended. Each line is
+        named after the positions the meeting was for, the department's own
+        wording; one for named members alone is a "Private" meeting. Names of
+        positions only, never a meeting's title, so the snapshot says the same
+        thing to every reviewer.
+        """
+        start_utc, end_utc = local_range_utc(coverage.start, coverage.end, tz)
+        now = datetime.now(timezone.utc)
+        everything = {INCLUDE_RESTRICTED: True}
+        rows = (
+            await self.db.execute(
+                select(
+                    Event.id,
+                    Event.start_datetime,
+                    audience_clause(Event, str(member.id)).label("invited"),
+                )
+                .where(
+                    Event.organization_id == org_id,
+                    Event.is_restricted.is_(True),
+                    Event.is_cancelled.is_(False),
+                    Event.is_draft.isnot(True),
+                    Event.start_datetime >= start_utc,
+                    Event.start_datetime < end_utc,
+                    Event.start_datetime < now,
+                )
+                .execution_options(**everything)
+            )
+        ).all()
+        in_coverage = {
+            str(eid): bool(invited)
+            for eid, at, invited in rows
+            if not coverage.excludes(local_date(at, tz))
+        }
+        attended = {
+            str(eid)
+            for eid in await self._attended_event_ids(
+                org_id, str(member.id), in_coverage
+            )
+        }
+        counted = [eid for eid, invited in in_coverage.items() if invited] + [
+            eid for eid in attended if not in_coverage.get(eid)
+        ]
+        if not counted:
+            return _unavailable(
+                "The member was not invited to any private meetings in the period."
+            )
+        names: Dict[str, List[str]] = {}
+        for eid, name in (
+            await self.db.execute(
+                select(EventAudienceEntry.event_id, Position.name)
+                .join(Position, Position.id == EventAudienceEntry.position_id)
+                .where(
+                    EventAudienceEntry.event_id.in_(counted),
+                    EventAudienceEntry.kind == AudienceEntryKind.POSITION.value,
+                    Position.organization_id == org_id,
+                )
+                .execution_options(**everything)
+            )
+        ).all():
+            names.setdefault(str(eid), []).append(name)
+        tallies: Dict[str, List[int]] = {}
+        for eid in counted:
+            audience = ", ".join(sorted(names.get(eid, []))) or "Private"
+            tally = tallies.setdefault(audience, [0, 0])
+            tally[0] += eid in attended
+            tally[1] += 1
+        return _value(
+            [
+                {
+                    "label": f"{audience} meetings attended: {a} of {held}",
+                    "audience": audience,
+                    "attended": a,
+                    "held": held,
+                }
+                for audience, (a, held) in sorted(tallies.items())
+            ]
+        )
 
     async def _attended_events(
         self, org_id: str, member: User, coverage: Coverage, tz: ZoneInfo
