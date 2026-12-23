@@ -1,14 +1,20 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { Route, Routes } from 'react-router';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { renderWithRouter as render } from '../../../../test/utils';
 import type { TrainingDashboardSummary } from '../../../../services/trainingServices';
 import {
   ComplianceOverviewWidget,
   PendingValidationWidget,
   RecentCompletionsWidget,
   RequirementsStatusWidget,
+  TrainingHoursSummaryWidget,
   UpcomingExpirationsWidget,
 } from '.';
 import { TRAINING_WIDGET_METADATA } from './metadata';
+
+vi.mock('../../../../hooks/useTimezone', () => ({ useTimezone: () => 'America/New_York' }));
 
 const data = {
   widget_metadata: {},
@@ -47,6 +53,29 @@ const data = {
 } as TrainingDashboardSummary;
 
 describe('training dashboard widgets', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    window.history.replaceState(null, '', '/');
+  });
+
+  it('opens a card without reloading the app', async () => {
+    const user = userEvent.setup();
+    render(
+      <Routes>
+        <Route path="/" element={<UpcomingExpirationsWidget data={data} days={90} />} />
+        <Route path="/training/admin" element={<p>Expiring certifications page</p>} />
+      </Routes>
+    );
+    await user.click(screen.getByRole('link'));
+    expect(screen.getByText('Expiring certifications page')).toBeInTheDocument();
+  });
+  it("links this year's hours by the department's year", () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    // Still 2026 in New York.
+    vi.setSystemTime(new Date('2027-01-01T03:00:00Z'));
+    render(<TrainingHoursSummaryWidget data={data} />);
+    expect(screen.getByRole('link')).toHaveAttribute('href', expect.stringContaining('year=2026'));
+  });
   it('associates every widget with training.manage', () => {
     expect(
       Object.values(TRAINING_WIDGET_METADATA).every(

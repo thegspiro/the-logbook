@@ -632,7 +632,7 @@ describe('RequirementModal', () => {
       );
     });
 
-    it('sends a null due date when a fixed due date is cleared', async () => {
+    it('asks for the date when a fixed due date is cleared, and clears it with the type', async () => {
       onSave.mockResolvedValue(undefined);
       const user = userEvent.setup();
       render(
@@ -646,9 +646,17 @@ describe('RequirementModal', () => {
 
       await user.clear(screen.getByLabelText('Due Date'));
       await user.click(screen.getByRole('button', { name: 'Update Requirement' }));
-      await user.click(screen.getByRole('button', { name: 'Save for everyone' }));
+      expect(screen.getByLabelText('Due Date')).toHaveAccessibleDescription(/Choose the date/);
+      await user.click(screen.getByRole('button', { name: 'Cancel' }));
 
-      expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ due_date: null }), true, 'req-1');
+      await user.click(screen.getByRole('radio', { name: /^Calendar Period/ }));
+      await user.click(screen.getByRole('button', { name: 'Update Requirement' }));
+      await user.click(screen.getByRole('button', { name: 'Save for everyone' }));
+      expect(onSave).toHaveBeenCalledWith(
+        expect.objectContaining({ due_date: null, due_date_type: 'calendar_period' }),
+        true,
+        'req-1'
+      );
     });
 
     it('sends a null start date when the start date is cleared', async () => {

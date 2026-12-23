@@ -20,16 +20,20 @@ import {
   Clock,
   ExternalLink,
 } from 'lucide-react';
-import { trainingService, trainingProgramService } from '../services/api';
+import { eventService, trainingService, trainingProgramService } from '../services/api';
 import { RequirementModal } from '../components/training/RequirementModal';
 import { positionLabel } from '../modules/scheduling/utils/positionLabels';
 import { ensureShiftSettingsLoaded } from '../modules/scheduling/services/shiftSettingsApi';
 import { RegistryImportPanel } from '../components/training/RegistryImportPanel';
 import { RequirementDeleteDialog, type RequirementDeleteAction } from '../components/training/RequirementDeleteDialog';
 import { useCourseLibrary } from '../hooks/useCourseLibrary';
+import { useCallTypeLabels } from '../modules/scheduling/hooks/useCallTypeLabels';
 import { isSafeExternalUrl } from '@/utils/safeUrl';
 import { toChecklistItems } from '../utils/checklistItems';
 import { formatCalendarDate } from '../utils/dateFormatting';
+import { countOf } from '../utils/countOf';
+import { isUuid, monthName, slugInWords } from '../utils/requirementWording';
+import { TRAINING_TYPE_LABELS } from '../constants/enums';
 import type {
   TrainingRequirement,
   TrainingRequirementCreate,
@@ -79,6 +83,26 @@ const TrainingRequirementsPage: React.FC = () => {
   // this toggle so one can be reactivated or permanently deleted.
   const [showInactive, setShowInactive] = useState(false);
   const [deleting, setDeleting] = useState<TrainingRequirement | null>(null);
+  // The department's own member categories, by id. Read from the events
+  // endpoint for the reason RequirementModal gives: every officer may call it.
+  const [memberCategoryNames, setMemberCategoryNames] = useState<Map<string, string>>(new Map());
+
+  useEffect(() => {
+    let cancelled = false;
+    eventService
+      .getVisibleEventTypesWithCategories()
+      .then((data) => {
+        if (!cancelled && Array.isArray(data?.membership_types)) {
+          setMemberCategoryNames(new Map(data.membership_types.map((t) => [t.value, t.label])));
+        }
+      })
+      .catch(() => {
+        // The stored ids are shown in words instead.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Course catalog, so a requirement's linked course ids render as names.
   const { courses } = useCourseLibrary();
@@ -232,10 +256,16 @@ const TrainingRequirementsPage: React.FC = () => {
 
       const created = await trainingService.createRequirement(newReq);
       setRequirements([...requirements, created]);
-      toast.success('Requirement duplicated');
+      // Only a "new members only" edit can set that limit, so the copy grades
+      // everyone it is assigned to and the officer has to know.
+      toast.success(
+        requirement.applies_to_joined_before
+          ? `Requirement duplicated. The copy is not limited to members who joined before ${formatCalendarDate(requirement.applies_to_joined_before)}.`
+          : 'Requirement duplicated'
+      );
       warnIfAmbiguous(created);
-    } catch (_error) {
-      toast.error('Failed to duplicate requirement');
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Failed to duplicate requirement'));
     }
   };
 
@@ -247,8 +277,8 @@ const TrainingRequirementsPage: React.FC = () => {
       await trainingService.updateRequirement(id, { active: !requirement.active });
       setRequirements(requirements.map((r) => (r.id === id ? { ...r, active: !r.active } : r)));
       toast.success(requirement.active ? 'Requirement deactivated' : 'Requirement activated');
-    } catch (_error) {
-      toast.error('Failed to update requirement');
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Failed to update requirement'));
     }
   };
 
@@ -311,6 +341,7 @@ const TrainingRequirementsPage: React.FC = () => {
   });
   const inactiveCount = requirements.filter((req) => !req.active).length;
   const hiddenInactive = !showInactive && inactiveCount > 0;
+  const isFiltered = !!searchTerm || filterSource !== 'all';
 
   if (loading) {
     return (
@@ -433,13 +464,23 @@ const TrainingRequirementsPage: React.FC = () => {
               <FileText className="text-theme-text-muted mx-auto mb-4 h-16 w-16" aria-hidden="true" />
               <h2 className="text-theme-text-primary mb-2 text-xl font-semibold">No Requirements Found</h2>
               <p className="text-theme-text-muted mb-6">
-                {searchTerm
+                {isFiltered
                   ? 'Try adjusting your search or filters'
                   : hiddenInactive
                     ? `${inactiveCount} inactive requirement${inactiveCount === 1 ? ' is' : 's are'} hidden. Select Show inactive to see ${inactiveCount === 1 ? 'it' : 'them'}.`
                     : 'Create a requirement, or start from a template'}
               </p>
-              {hiddenInactive && !searchTerm ? (
+              {isFiltered ? (
+                <button
+                  onClick={() => {
+                    setSearchTerm('');
+                    setFilterSource('all');
+                  }}
+                  className="btn-secondary px-6 py-3 font-medium"
+                >
+                  Clear search and filters
+                </button>
+              ) : hiddenInactive ? (
                 <button onClick={() => setShowInactive(true)} className="btn-secondary px-6 py-3 font-medium">
                   Show inactive
                 </button>
@@ -456,6 +497,7 @@ const TrainingRequirementsPage: React.FC = () => {
                 requirement={requirement}
                 categories={categories}
                 courseNameById={courseNameById}
+                memberCategoryNames={memberCategoryNames}
                 registryUrlMap={registryUrlMap}
                 isExpanded={expandedId === requirement.id}
                 onToggleExpand={() => setExpandedId(expandedId === requirement.id ? null : requirement.id)}
@@ -523,6 +565,8 @@ interface RequirementCardProps {
   categories: TrainingCategory[];
   /** Course id → name, for rendering linked courses instead of raw ids. */
   courseNameById: Map<string, string>;
+  /** Member category id → the department's name for it. */
+  memberCategoryNames: Map<string, string>;
   registryUrlMap: Record<string, string>;
   isExpanded: boolean;
   onToggleExpand: () => void;
@@ -536,6 +580,7 @@ const RequirementCard: React.FC<RequirementCardProps> = ({
   requirement,
   categories,
   courseNameById,
+  memberCategoryNames,
   registryUrlMap,
   isExpanded,
   onToggleExpand,
@@ -544,6 +589,15 @@ const RequirementCard: React.FC<RequirementCardProps> = ({
   onDuplicate,
   onToggleActive,
 }) => {
+  const callTypeLabel = useCallTypeLabels();
+  const memberCategories = (requirement.required_membership_types ?? [])
+    .map((t) => memberCategoryNames.get(t) ?? slugInWords(t))
+    .join(', ');
+  // Requirements saved before the course picker hold course *names* here:
+  // those show as stored, and only an id nothing resolves is put in words.
+  const courseName = (stored: string) =>
+    courseNameById.get(stored) ?? (isUuid(stored) ? 'A course no longer in the library' : stored);
+
   const getRequirementTypeLabel = (type: string) => {
     switch (type) {
       case 'hours':
@@ -666,7 +720,7 @@ const RequirementCard: React.FC<RequirementCardProps> = ({
               {!!requirement.required_hours && (
                 <div className="text-theme-text-secondary flex items-center space-x-2">
                   <Clock className="h-4 w-4" aria-hidden="true" />
-                  <span>{requirement.required_hours} hours</span>
+                  <span>{countOf(requirement.required_hours, 'hour')}</span>
                 </div>
               )}
               <div className="text-theme-text-secondary flex items-center space-x-2">
@@ -685,19 +739,17 @@ const RequirementCard: React.FC<RequirementCardProps> = ({
               ) : (
                 <div className="text-theme-text-secondary flex items-center space-x-2">
                   <Users className="h-4 w-4" aria-hidden="true" />
-                  <span>
-                    {requirement.required_membership_types?.length
-                      ? requirement.required_membership_types
-                          .map((t) => t.charAt(0).toUpperCase() + t.slice(1))
-                          .join(', ')
-                      : 'Specific Roles/Members'}
-                  </span>
+                  <span>{memberCategories || 'Specific Ranks/Positions'}</span>
                 </div>
               )}
               {requirement.due_date_type === 'rolling' && requirement.rolling_period_months && (
                 <div className="text-theme-text-secondary flex items-center space-x-2">
                   <RefreshCcw className="h-4 w-4" aria-hidden="true" />
-                  <span>Every {requirement.rolling_period_months} months</span>
+                  <span>
+                    {requirement.rolling_period_months === 1
+                      ? 'Every month'
+                      : `Every ${requirement.rolling_period_months} months`}
+                  </span>
                 </div>
               )}
               {getCategoryNames() && (
@@ -745,7 +797,7 @@ const RequirementCard: React.FC<RequirementCardProps> = ({
               onClick={onDuplicate}
               className="rounded-lg bg-purple-600/20 p-2 text-purple-700 transition-colors hover:bg-purple-600/30 dark:text-purple-400"
               title="Duplicate"
-              aria-label="Duplicate requirement"
+              aria-label={`Duplicate ${requirement.name}`}
             >
               <Copy className="h-5 w-5" aria-hidden="true" />
             </button>
@@ -803,7 +855,14 @@ const RequirementCard: React.FC<RequirementCardProps> = ({
                       </a>
                     </div>
                   )}
-                <DetailRow label="Training Type" value={requirement.training_type || 'Any'} />
+                <DetailRow
+                  label="Training Type"
+                  value={
+                    requirement.training_type
+                      ? (TRAINING_TYPE_LABELS[requirement.training_type] ?? slugInWords(requirement.training_type))
+                      : 'Any'
+                  }
+                />
                 {/* Due date type, period and year describe a recurring cycle
                     that a one-time requirement does not have — the backend
                     evaluates one_time over an unbounded window and ignores all
@@ -820,10 +879,17 @@ const RequirementCard: React.FC<RequirementCardProps> = ({
                   }
                 />
                 {!!requirement.required_hours && (
-                  <DetailRow label="Required Hours" value={`${requirement.required_hours} hours`} />
+                  <DetailRow label="Required Hours" value={countOf(requirement.required_hours, 'hour')} />
                 )}
                 {requirement.required_shifts != null && (
-                  <DetailRow label="Required Shifts" value={String(requirement.required_shifts)} />
+                  <DetailRow
+                    label={
+                      requirement.requirement_type === 'evaluated_shifts'
+                        ? 'Required Evaluated Shifts'
+                        : 'Required Shifts'
+                    }
+                    value={String(requirement.required_shifts)}
+                  />
                 )}
                 {requirement.required_attendance_pct != null && (
                   <DetailRow
@@ -840,6 +906,12 @@ const RequirementCard: React.FC<RequirementCardProps> = ({
                       requirement.requirement_type === 'evaluated_calls' ? 'Required Evaluated Calls' : 'Required Calls'
                     }
                     value={String(requirement.required_calls)}
+                  />
+                )}
+                {requirement.requirement_type === 'calls' && !!requirement.required_call_types?.length && (
+                  <DetailRow
+                    label="Call Types That Count"
+                    value={requirement.required_call_types.map(callTypeLabel).join(', ')}
                   />
                 )}
                 {requirement.required_transports != null && (
@@ -861,16 +933,13 @@ const RequirementCard: React.FC<RequirementCardProps> = ({
                 {requirement.required_courses && requirement.required_courses.length > 0 && (
                   <DetailRow
                     label={requirement.requirement_type === 'certification' ? 'Earned By' : 'Required Courses'}
-                    // Pre-picker requirements stored course *names* here, which
-                    // the map can't resolve — show the stored value rather than
-                    // a blank so those legacy entries stay diagnosable.
-                    value={requirement.required_courses.map((id) => courseNameById.get(id) ?? id).join(', ')}
+                    value={requirement.required_courses.map(courseName).join(', ')}
                   />
                 )}
                 {requirement.recency_days != null && (
                   <DetailRow
                     label="Recency Window"
-                    value={`Completed within the last ${requirement.recency_days} days`}
+                    value={`Completed within the last ${countOf(requirement.recency_days, 'day')}`}
                   />
                 )}
                 {requirement.checklist_items && requirement.checklist_items.length > 0 && (
@@ -878,6 +947,22 @@ const RequirementCard: React.FC<RequirementCardProps> = ({
                 )}
                 {requirement.passing_score != null && (
                   <DetailRow label="Passing Score" value={`${requirement.passing_score}%`} />
+                )}
+                {requirement.max_attempts != null && (
+                  <DetailRow label="Max Attempts" value={String(requirement.max_attempts)} />
+                )}
+                {(requirement.requirement_type === 'hours' || requirement.requirement_type === 'courses') && (
+                  <DetailRow
+                    label="Imported Training"
+                    value={
+                      requirement.allows_external_credit
+                        ? 'Counts toward this requirement'
+                        : 'Does not count toward this requirement'
+                    }
+                  />
+                )}
+                {requirement.requirement_type === 'session_attendance' && requirement.allows_chief_override && (
+                  <DetailRow label="Chief Override" value="Allowed for a member" />
                 )}
                 {requirement.year && requirement.frequency !== 'one_time' && (
                   <DetailRow label="Year" value={String(requirement.year)} />
@@ -888,12 +973,12 @@ const RequirementCard: React.FC<RequirementCardProps> = ({
                 {requirement.frequency !== 'one_time' &&
                   requirement.due_date_type === 'rolling' &&
                   requirement.rolling_period_months && (
-                    <DetailRow label="Rolling Period" value={`${requirement.rolling_period_months} months`} />
+                    <DetailRow label="Rolling Period" value={countOf(requirement.rolling_period_months, 'month')} />
                   )}
                 {requirement.frequency !== 'one_time' && requirement.due_date_type === 'calendar_period' && (
                   <DetailRow
                     label="Period Start"
-                    value={`Month ${requirement.period_start_month || 1}, Day ${requirement.period_start_day || 1}`}
+                    value={`${monthName(requirement.period_start_month || 1)} ${requirement.period_start_day || 1}`}
                   />
                 )}
                 {requirement.frequency !== 'one_time' &&
@@ -901,26 +986,36 @@ const RequirementCard: React.FC<RequirementCardProps> = ({
                   requirement.period_end_month && (
                     <DetailRow
                       label="Period End"
-                      value={`Month ${requirement.period_end_month}, Day ${requirement.period_end_day || 'last'}`}
+                      value={
+                        requirement.period_end_day
+                          ? `${monthName(requirement.period_end_month)} ${requirement.period_end_day}`
+                          : `Last day of ${monthName(requirement.period_end_month)}`
+                      }
                     />
                   )}
               </DetailSection>
 
               <DetailSection title="Assignment">
                 <DetailRow label="Applies To" value={requirement.applies_to_all ? 'All Members' : 'Specific Groups'} />
-                {requirement.required_membership_types && requirement.required_membership_types.length > 0 && (
-                  <DetailRow
-                    label="Member Categories"
-                    value={requirement.required_membership_types
-                      .map((t) => t.charAt(0).toUpperCase() + t.slice(1))
-                      .join(', ')}
-                  />
-                )}
+                {memberCategories && <DetailRow label="Member Categories" value={memberCategories} />}
                 {requirement.required_roles && requirement.required_roles.length > 0 && (
-                  <DetailRow label="Required Roles" value={requirement.required_roles.join(', ')} />
+                  <DetailRow label="Ranks" value={requirement.required_roles.map(slugInWords).join(', ')} />
+                )}
+                {requirement.required_positions && requirement.required_positions.length > 0 && (
+                  <DetailRow label="Positions" value={requirement.required_positions.map(slugInWords).join(', ')} />
                 )}
                 {requirement.category_ids && requirement.category_ids.length > 0 && (
                   <DetailRow label="Categories" value={getCategoryNames() || ''} />
+                )}
+                {requirement.escalate_after_days != null && (
+                  <DetailRow
+                    label="Tell the Chief"
+                    value={
+                      requirement.escalate_after_days === 0
+                        ? 'At the next month-end'
+                        : `After ${countOf(requirement.escalate_after_days, 'day')} out of compliance`
+                    }
+                  />
                 )}
                 {requirement.start_date && (
                   <DetailRow label="Start Date" value={formatCalendarDate(requirement.start_date)} />
@@ -942,9 +1037,9 @@ const DetailSection: React.FC<{ title: string; children: React.ReactNode }> = ({
 );
 
 const DetailRow: React.FC<{ label: string; value: string }> = ({ label, value }) => (
-  <div className="flex justify-between">
-    <span className="text-theme-text-muted text-sm">{label}:</span>
-    <span className="text-theme-text-primary text-sm font-medium capitalize">{value}</span>
+  <div className="flex justify-between gap-4">
+    <span className="text-theme-text-muted shrink-0 text-sm">{label}:</span>
+    <span className="text-theme-text-primary text-right text-sm font-medium">{value}</span>
   </div>
 );
 

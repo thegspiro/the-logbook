@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Download, ExternalLink } from 'lucide-react';
 import RegistryImportModal from '../../pages/RegistryImportModal';
 import { isSafeExternalUrl } from '@/utils/safeUrl';
+import { countOf } from '../../utils/countOf';
 import type { RegistryInfo } from '../../types/training';
 
 interface RegistryImportPanelProps {
@@ -58,7 +59,9 @@ export const RegistryImportPanel: React.FC<RegistryImportPanelProps> = ({ regist
                   <span className="text-theme-text-muted mt-1 text-xs">Updated {registry.last_updated}</span>
                 )}
                 {registry.requirement_count > 0 && (
-                  <span className="text-theme-text-muted text-xs">{registry.requirement_count} requirements</span>
+                  <span className="text-theme-text-muted text-xs">
+                    {countOf(registry.requirement_count, 'requirement')}
+                  </span>
                 )}
               </button>
               {registry.source_url && isSafeExternalUrl(registry.source_url) && (

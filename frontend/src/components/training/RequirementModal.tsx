@@ -97,7 +97,18 @@ type RequirementField =
   | 'year'
   | 'period_start'
   | 'period_end'
+  | 'due_date'
+  | 'rolling'
   | 'escalation';
+
+/** What choosing a requirement type fills in; undone when the type changes again. */
+const TYPE_DEFAULTS: Partial<Record<RequirementType, { training_type?: TrainingType; due_date_type?: DueDateType }>> = {
+  certification: { training_type: 'certification', due_date_type: 'certification_period' },
+  skills_evaluation: { training_type: 'skills_practice' },
+};
+
+/** Mirrors TrainingRequirementBase.rolling_period_months. */
+const ROLLING_MAX_MONTHS = 120;
 
 /** Mirrors TrainingRequirementBase.escalate_after_days (0–365). */
 const ESCALATION_MAX_DAYS = 365;
@@ -194,6 +205,10 @@ const REQUIREMENT_KEYS: Record<RequirementField, readonly string[]> = {
   // stored pair, rather than pairing a new month with the old day.
   period_start: ['period_start_month', 'period_start_day'],
   period_end: ['period_end_month', 'period_end_day'],
+  // A due-date type is no use without its value, so refusing the value keeps
+  // the stored type as well.
+  due_date: ['due_date', 'due_date_type'],
+  rolling: ['rolling_period_months', 'due_date_type'],
   escalation: ['escalate_after_days'],
 };
 
@@ -219,6 +234,7 @@ function requirementFields(type: RequirementType): FieldSpecs<RequirementField> 
       ],
     },
     year: { id: 'req-year', label: 'Year' },
+    rolling: { id: 'req-rolling-period', label: 'Rolling period', apiKeys: ['rolling_period_months'] },
     period_start: {
       id: 'req-period-start-day',
       label: 'Period start',
@@ -229,6 +245,7 @@ function requirementFields(type: RequirementType): FieldSpecs<RequirementField> 
       label: 'Period end',
       apiKeys: ['period_end_month', 'period_end_day'],
     },
+    due_date: { id: 'req-due-date', label: 'Due date', apiKeys: ['due_date'] },
     audience: {
       id: 'req-applies-to-all',
       label: 'Who it applies to',
@@ -312,7 +329,7 @@ export const RequirementModal: React.FC<RequirementModalProps> = ({
         ? undefined
         : requirement
           ? (requirement.year ?? undefined)
-          : seed?.year || (new Date().getFullYear() as number | undefined),
+          : seed?.year || Number(today.slice(0, 4)),
     allows_external_credit: seed?.allows_external_credit ?? false,
     // null until the officer touches it: a new requirement then follows its
     // type (SHIFTS on, HOURS off), matching the backend default.
@@ -323,7 +340,6 @@ export const RequirementModal: React.FC<RequirementModalProps> = ({
     due_date: seed?.due_date || '',
     start_date: seed?.start_date || '',
     due_date_type: seed?.due_date_type || 'calendar_period',
-    rolling_period_months: seed?.rolling_period_months || 12,
     period_start_month: seed?.period_start_month || 1,
     period_start_day: seed?.period_start_day || 1,
     period_end_month: seed?.period_end_month || (undefined as number | undefined),
@@ -343,6 +359,8 @@ export const RequirementModal: React.FC<RequirementModalProps> = ({
   const [catchUpDeadline, setCatchUpDeadline] = useState<string>(seed?.existing_member_deadline || '');
   // An edit waits here while the chief chooses who the change reaches.
   const [pendingUpdate, setPendingUpdate] = useState<TrainingRequirementUpdate | null>(null);
+  // Undefined while the box is empty, so it can be cleared and retyped.
+  const [rollingMonths, setRollingMonths] = useState<number | undefined>(seed?.rolling_period_months || 12);
   const [recencyDays, setRecencyDays] = useState<number | undefined>(seed?.recency_days ?? undefined);
   // Text, so an empty box (never escalate) stays distinct from 0 (escalate at
   // the next month-end).
@@ -376,6 +394,7 @@ export const RequirementModal: React.FC<RequirementModalProps> = ({
     existingPolicy,
     cutoffDate,
     catchUpDeadline,
+    rollingMonths,
     recencyDays,
     escalateAfterDays,
   ]);
@@ -498,6 +517,19 @@ export const RequirementModal: React.FC<RequirementModalProps> = ({
       problems.year = 'Enter a year from 2020 to 2100, or leave it empty for the current year.';
     }
 
+    const showsDueDate = !isOneTime && formData.due_date_type === 'fixed_date';
+    if (showsDueDate && !formData.due_date) problems.due_date = 'Choose the date this requirement is due.';
+    if (
+      !isOneTime &&
+      formData.due_date_type === 'rolling' &&
+      (rollingMonths === undefined ||
+        !Number.isInteger(rollingMonths) ||
+        rollingMonths < 1 ||
+        rollingMonths > ROLLING_MAX_MONTHS)
+    ) {
+      problems.rolling = `Enter a whole number of months from 1 to ${ROLLING_MAX_MONTHS}.`;
+    }
+
     const grandfathers = existingPolicy !== ExistingMemberPolicy.APPLY_TO_ALL;
     if (grandfathers && !cutoffDate) {
       problems.cutoff = 'Choose the date that separates existing members from new members.';
@@ -587,12 +619,13 @@ export const RequirementModal: React.FC<RequirementModalProps> = ({
       // the stored list in place, and a stale member category outranks role
       // and position targeting when the requirement decides who it applies to.
       required_membership_types: formData.required_membership_types,
-      // null when cleared, so emptying a date removes it instead of keeping the old one.
-      due_date: blankToNull(formData.due_date),
+      // null when cleared, so emptying a date removes it instead of keeping the
+      // old one. Also null while its box is not on screen: a date typed before
+      // the due date type changed would be saved unseen.
+      due_date: showsDueDate ? blankToNull(formData.due_date) : null,
       start_date: blankToNull(formData.start_date),
       due_date_type: formData.due_date_type,
-      rolling_period_months:
-        !isOneTime && formData.due_date_type === 'rolling' ? formData.rolling_period_months : undefined,
+      rolling_period_months: !isOneTime && formData.due_date_type === 'rolling' ? rollingMonths : undefined,
       period_start_month: usesCalendarPeriod ? formData.period_start_month : undefined,
       period_start_day: usesCalendarPeriod ? formData.period_start_day : undefined,
       // null for "Default (end of year)" / "Last day of month": a stored end
@@ -839,21 +872,19 @@ export const RequirementModal: React.FC<RequirementModalProps> = ({
                   value={formData.requirement_type}
                   onChange={(e) => {
                     const reqType = e.target.value as RequirementType;
-                    // Auto-set related fields when there's a direct mapping
-                    const trainingTypeMap: Record<string, string> = {
-                      certification: 'certification',
-                      skills_evaluation: 'skills_practice',
-                    };
-                    const dueDateTypeMap: Record<string, DueDateType> = {
-                      certification: 'certification_period',
-                    };
-                    const autoTrainingType = trainingTypeMap[reqType];
-                    const autoDueDateType = dueDateTypeMap[reqType];
+                    const old = TYPE_DEFAULTS[formData.requirement_type];
+                    const filled = TYPE_DEFAULTS[reqType];
+                    // Left behind, the old type's filled-in values would
+                    // narrow the new one to certification records.
+                    const keptTrainingType =
+                      old?.training_type === formData.training_type ? '' : formData.training_type;
+                    const keptDueDateType =
+                      old?.due_date_type === formData.due_date_type ? 'calendar_period' : formData.due_date_type;
                     setFormData({
                       ...formData,
                       requirement_type: reqType,
-                      ...(autoTrainingType ? { training_type: autoTrainingType } : {}),
-                      ...(autoDueDateType ? { due_date_type: autoDueDateType } : {}),
+                      training_type: filled?.training_type ?? keptTrainingType,
+                      due_date_type: filled?.due_date_type ?? keptDueDateType,
                     });
                     edited('target');
                   }}
@@ -1256,7 +1287,10 @@ export const RequirementModal: React.FC<RequirementModalProps> = ({
                         type="button"
                         role="radio"
                         aria-checked={formData.due_date_type === option.value}
-                        onClick={() => setFormData({ ...formData, due_date_type: option.value as DueDateType })}
+                        onClick={() => {
+                          setFormData({ ...formData, due_date_type: option.value as DueDateType });
+                          edited('due_date', 'rolling');
+                        }}
                         className={`rounded-lg border p-3 text-left transition-colors ${
                           formData.due_date_type === option.value
                             ? 'text-theme-text-primary border-red-500 bg-red-500/20'
@@ -1283,16 +1317,23 @@ export const RequirementModal: React.FC<RequirementModalProps> = ({
                   <input
                     id="req-rolling-period"
                     type="number"
-                    value={formData.rolling_period_months}
-                    onChange={(e) => setFormData({ ...formData, rolling_period_months: Number(e.target.value) })}
+                    value={rollingMonths ?? ''}
+                    onChange={(e) => {
+                      setRollingMonths(e.target.value ? Number(e.target.value) : undefined);
+                      edited('rolling');
+                    }}
                     className="form-input"
                     min="1"
-                    max="120"
+                    max={ROLLING_MAX_MONTHS}
+                    {...fieldAria('rolling')}
                   />
-                  <p className="text-theme-text-muted mt-1 text-sm">
-                    Training must be completed every {formData.rolling_period_months} months from the last completion
-                    date.
-                  </p>
+                  {fieldMessage('rolling')}
+                  {!!rollingMonths && (
+                    <p className="text-theme-text-muted mt-1 text-sm">
+                      Training must be completed every {rollingMonths === 1 ? 'month' : `${rollingMonths} months`} from
+                      the last completion date.
+                    </p>
+                  )}
                 </div>
               )}
 
@@ -1450,9 +1491,14 @@ export const RequirementModal: React.FC<RequirementModalProps> = ({
                     id="req-due-date"
                     type="date"
                     value={formData.due_date}
-                    onChange={(e) => setFormData({ ...formData, due_date: e.target.value })}
+                    onChange={(e) => {
+                      setFormData({ ...formData, due_date: e.target.value });
+                      edited('due_date');
+                    }}
                     className="form-input"
+                    {...fieldAria('due_date')}
                   />
+                  {fieldMessage('due_date')}
                 </div>
               )}
 

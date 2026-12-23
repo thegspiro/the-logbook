@@ -2327,6 +2327,11 @@ way (TR2-27), so clear **Year** if the requirement should follow each year.
 | **Cert Period**     | Based on certification expiry dates                    |
 | **Fixed Date**      | A specific due date                                    |
 
+**Fixed Date** needs a due date and **Rolling** needs its number of months (1 to
+120): the form asks for either one before it saves. Changing the type away from
+Certification also puts back the training type and due-date type that choosing
+Certification had filled in.
+
 ![Training requirements management table](./images/02-16-requirements.png)
 
 ### When a Yearly Class Isn't Counted
@@ -6293,14 +6298,14 @@ pointed at no field. Nothing is created until every flagged field is fixed. A
 problem the server finds is shown on its field too, and anything else inside
 the dialog. Text boxes count toward their limits (names 255 characters,
 position 100). Enter submits, and Escape, the **X** or **Cancel** after typing
-asks **Keep editing** / **Discard changes**. A blank renewal window or grace
-period still takes the defaults above.
+asks **Keep editing** / **Discard changes**. A blank renewal window means 90
+days; a blank grace period means none.
 
 ![Recertification pathways with renewal type, window and grace period](./images/02-68-recertification-pathways.png)
 
 ### Where A Member Sees Their Own Renewal Tasks
 
-**Active Renewal Tasks** appears in this same Recertification section, under
+**My Renewal Tasks** appears in this same Recertification section, under
 the pathway list, once **Generate Tasks** has found something for **you**. It
 lists your own renewals only, not the department's — an officer here sees their
 own tasks and nobody else's. Each row shows the pathway, the expiry date, and a
@@ -6338,6 +6343,7 @@ Each instructor qualification records:
 | ------------------------ | ------------------------------------------------ |
 | **Member**               | The qualified instructor                         |
 | **Qualification type**   | Instructor, Evaluator, Lead Instructor or Mentor |
+| **Qualifies for**        | The course they may teach, if it is just one     |
 | **Certification level**  | The level held                                   |
 | **Certification number** | The number on the certificate                    |
 | **Issuing agency**       | Who issued it                                    |
@@ -6347,7 +6353,8 @@ Each instructor qualification records:
 ![Instructor qualification roster with type, agency and expiry](./images/02-69-instructor-qualifications.png)
 
 The list's **Qualifies for** column names the course or skill a qualification
-covers when one is linked; the Add form has no field for it. **Status** reads:
+covers when one is linked; choose the course under **Qualifies For** when you
+add the qualification. **Status** reads:
 
 - **Expired** once the expiry date has passed (by your department's date),
   whether or not it was verified;

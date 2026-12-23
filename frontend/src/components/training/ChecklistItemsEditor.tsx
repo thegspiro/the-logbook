@@ -13,7 +13,7 @@
  */
 
 import React from 'react';
-import { Eye, EyeOff, GripVertical, Plus, Trash2, UserCheck } from 'lucide-react';
+import { ChevronDown, ChevronUp, Eye, EyeOff, Plus, Trash2, UserCheck } from 'lucide-react';
 import type { ChecklistItem } from '../../types/training';
 import { emptyChecklistItem } from '../../utils/checklistItems';
 
@@ -66,7 +66,16 @@ export const ChecklistItemsEditor: React.FC<Props> = ({ idPrefix, items, onChang
                   aria-label={`Move step ${index + 1} up`}
                   className="text-theme-text-muted hover:text-theme-text-primary disabled:opacity-30"
                 >
-                  <GripVertical className="h-3.5 w-3.5" aria-hidden="true" />
+                  <ChevronUp className="h-4 w-4" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => move(index, 1)}
+                  disabled={index === items.length - 1}
+                  aria-label={`Move step ${index + 1} down`}
+                  className="text-theme-text-muted hover:text-theme-text-primary disabled:opacity-30"
+                >
+                  <ChevronDown className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
               <input
