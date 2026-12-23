@@ -15,7 +15,6 @@ import { getErrorMessage } from '../../../utils/errorHandling';
 import { FIELD_ERROR_CLASS, FormField } from '../../../components/ux/FormField';
 import { useFieldErrors, type FieldErrors, type FieldSpecs } from '../../../hooks/useFieldErrors';
 import { useDiscardGuard } from '../../../hooks/useDiscardGuard';
-import { getErrorMessage } from '../../../utils/errorHandling';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import { LoadFailedNotice } from '../../../components/training/LoadFailedNotice';
 
