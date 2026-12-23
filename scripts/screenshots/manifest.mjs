@@ -7348,6 +7348,22 @@ export const SHOTS = [
     },
   },
   {
+    id: "11-43-cover-approvals", doc: "11-finance.md", line: 1083,
+    anchor: "11-43-cover-approvals.png",
+    alt: "Approvals as a budget-line owner who only raises requests: Cover approvals, what approving and denying do, and one card with the request's title, number, requester and full amount, and Approve and Deny",
+    route: "/finance/approvals", auth: "member",
+    viewport: { width: 1280, height: 800 },
+    expect: "Cover approvals",
+    // The demo's budget lines have no owner, so none of its requests can wait
+    // on one.
+    beforeNavigate: (page) => page.route("**/api/v1/finance/cover-approvals/pending", (route) =>
+      route.fulfill({ json: [{
+        id: "demo-cover", status: "pending", entityType: "purchase_request", entityId: "demo-request",
+        coverBudgetId: "demo-equipment", overridden: false, entityTitle: "Thermal imaging camera replacement",
+        entityNumber: "PR-2026-0042", entityAmount: "9800.00", requesterName: "Jordan Avery",
+      }] })),
+  },
+  {
     id: "11-44-covered-request-detail", doc: "11-finance.md", line: 1736,
     anchor: "11-44-covered-request-detail.png",
     alt: "An approved purchase request seen by the Treasurer: Paid from grant, and Covered by Equipment & Tools with Approved by the line’s owner and the split between the grant and the cover line",
@@ -18060,8 +18076,9 @@ export const SHOTS = [
     line: 250,
     anchor:
       "Screenshot of the EventTemplatesPage showing a list of templates with name, type,",
-    alt: "Event Templates page listing templates with type and active state",
+    alt: "Event Templates page: the starter templates, then the department's own templates with their type and active state",
     route: "/events/templates",
+    fullPage: true,
   },
   {
     id: "04-167-event-templates-starter-gallery",
@@ -20403,12 +20420,11 @@ export const SHOTS = [
     line: 93,
     anchor:
       "The Finance Dashboard showing budget health summary cards at the top (total",
-    alt: "The Finance dashboard: four summary figures, Budget Health bars, the counts awaiting approval and Quick Links",
+    alt: "The Finance dashboard inside Finance Administration: the headline figures and area cards, Budget Health bars, the requests pending by type, and links to the four request lists",
     route: "/finance",
-    // The Treasurer holds finance.approve, so the Approvals quick link and the
-    // linked Pending Approvals card both show.
+    // The Treasurer holds finance.manage, so the hub's headline figures show.
     auth: "treasurer",
-    expect: "Budgets, spending, and requests at a glance",
+    expect: "Budget Health",
     fullPage: true,
   },
   {
@@ -20565,7 +20581,7 @@ export const SHOTS = [
       "The Dues Management page showing the summary cards at the top (total",
     alt: "Dues management page with collection summary cards and the member dues table",
     route: "/finance/dues",
-    expect: "What members owe and have paid, by dues schedule",
+    expect: "Collected",
     fullPage: true,
   },
 
@@ -22085,7 +22101,10 @@ export const SHOTS = [
       "/finance/budgets",
       (id) => `/finance/budgets/${id}`,
       "budgets",
+      // The seed also holds a $0 line in a switched-off category.
+      (budget) => Number(budget.amountBudgeted) > 0,
     ),
+    allowEmptyState: "A line nobody has amended says so under Amendments.",
     fullPage: true,
   },
   {
@@ -36353,6 +36372,7 @@ export const SHOTS = [
     alt: "The category settings dialog for Officer brass with Who can charge these lines set to Only the owner and the positions chosen below, and the positions ticked under Also allow these positions",
     route: "/finance/settings",
     expect: "Also allow these positions",
+    allowEmptyState: "Categories with no owner say so in the list behind the dialog.",
     viewport: { width: 1280, height: 1300 },
     // Opened and photographed; never saved.
     prepare: async (page) => {

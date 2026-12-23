@@ -21,11 +21,11 @@ is deleted.
 
 Once on, a **Finance** group appears in the navigation. Its entries follow what
 the viewer may open, so a member with no finance role sees only **My Purchase
-Requests**, **My Expense Reports** and **My Check Requests**. The Treasurer's
-pages (Budgets, Reports, Dues, Settings, Approval Chains, QuickBooks Export) are
-reached from the **Quick Links** on the Finance dashboard (`/finance`).
-_(2026-11-27)_ Settings and QuickBooks Export show there only with
-`finance.manage`, and Approval Chains only with `finance.configure_approvals`.
+Requests**, **My Expense Reports** and **My Check Requests**. Finance
+officers' pages are drawn inside **Finance Administration** _(2026-12-22)_,
+whose area cards (Overview, Budgets, Approvals, Dues, Reports, Settings) open
+each page and show only what the viewer's permissions allow. They replaced the
+**Quick Links** on the Finance dashboard (`/finance`).
 
 ## Permissions
 
@@ -346,8 +346,8 @@ audit-logged.
 Approval asked for **before** a member spends, to be paid back later — EMT
 school tuition, say. Numbered `RR-2026-0001`.
 
-- **Types** (**Reimbursement Types**, `finance.manage`, from the dashboard's
-  Quick Links): each has a budget category, an optional approval chain
+- **Types** (**Reimbursement Types**, `finance.manage`, under **Settings**
+  in Finance Administration): each has a budget category, an optional approval chain
   (**Default** uses the reimbursement-request chain at the amount), cost lines
   (some **Required**), preferred vendors, documents to attach (optionally
   **Only for other vendors**) and up to five eligibility limits — allowed

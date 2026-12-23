@@ -2332,7 +2332,7 @@ was lost.
   Location**) and saving clears it.
 - A template's default start is the next hour on your department's clock.
 
-![Event Templates page listing templates with type and active state](./images/04-09-event-templates.png)
+![Event Templates page: the starter templates, then the department's own templates with their type and active state](./images/04-09-event-templates.png)
 
 ### Recurring Events
 
