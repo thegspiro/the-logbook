@@ -28,6 +28,7 @@ from sqlalchemy import select, text
 from sqlalchemy.dialects import mysql
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
+from starlette.requests import Request
 
 from app.api.dependencies import PaginationParams
 from app.api.v1 import public_portal_admin
@@ -182,7 +183,10 @@ async def test_saving_the_portal_configuration_first_keeps_what_was_saved(depart
     configs = await _open_in_every_browser(
         user_id,
         lambda db, user: public_portal_admin.create_portal_config(
-            config_data=body, current_user=user, db=db
+            config_data=body,
+            request=Request({"type": "http", "headers": [], "client": None}),
+            current_user=user,
+            db=db,
         ),
     )
 
