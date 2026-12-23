@@ -858,19 +858,29 @@ class TestUnpublishedEventsKeepTheIntegrationUnhealthy:
 
     async def _assert_waiting_is_a_failure(self, db_session, integ, fake):
         errors_before = integ.consecutive_error_count
+        # started_at holds whole seconds and ids are random, so ordering cannot
+        # tell this pass's run from the ones just before it.
+        earlier_runs = (
+            (
+                await db_session.execute(
+                    select(IntegrationSyncLog.id).where(
+                        IntegrationSyncLog.integration_id == integ.id
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
         fake.calls.clear()
         await _sync(db_session, integ, fake, now=NOW + timedelta(minutes=1))
 
         assert fake.calls == []
         latest = (
             await db_session.execute(
-                select(IntegrationSyncLog)
-                .where(IntegrationSyncLog.integration_id == integ.id)
-                .order_by(
-                    IntegrationSyncLog.started_at.desc(),
-                    IntegrationSyncLog.id.desc(),
+                select(IntegrationSyncLog).where(
+                    IntegrationSyncLog.integration_id == integ.id,
+                    IntegrationSyncLog.id.not_in(earlier_runs),
                 )
-                .limit(1)
             )
         ).scalar_one()
         assert latest.status == "failure"

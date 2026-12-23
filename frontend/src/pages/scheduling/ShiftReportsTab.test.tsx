@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { formatTime } from '../../utils/dateFormatting';
 import { renderWithRouter } from '../../test/utils';
 import { ShiftReportsTab } from './ShiftReportsTab';
 import type { OfficerShiftAnalytics, ShiftCompletionReport } from '../../types/training';
@@ -721,6 +722,69 @@ describe('ShiftReportsTab — reports filed by the officer on the rig', () => {
     renderWithRouter(<ShiftReportsTab />);
 
     expect(await screen.findByText(/No recent shifts where you were the Shift Officer/)).toBeInTheDocument();
+  });
+});
+
+describe('ShiftReportsTab — choosing the shift to report on', () => {
+  const day = {
+    id: 'day',
+    shift_date: '2026-12-21',
+    start_time: '2026-12-21T12:00:00Z',
+    apparatus_name: 'Engine 1',
+    apparatus_unit_number: 'E-1',
+    shift_officer_id: 'user-1',
+    shift_officer_name: 'Dana Ruiz',
+    attendee_count: 3,
+    call_count: 0,
+  };
+  const night = { ...day, id: 'night', shift_date: '2026-12-22', start_time: '2026-12-23T00:00:00Z' };
+
+  const offered = () => screen.getAllByRole('button', { name: /Engine 1/ }).map((b) => b.textContent ?? '');
+
+  beforeEach(() => {
+    mockGetRecentShifts.mockReset();
+    // Oldest first, as the list endpoint answers.
+    mockGetRecentShifts.mockResolvedValue({ shifts: [day, night], total: 2 });
+    searchParams = new URLSearchParams('view=create');
+  });
+
+  it('lists the newest shift first, by its date and start time', async () => {
+    renderWithRouter(<ShiftReportsTab />);
+    await screen.findAllByRole('button', { name: /Engine 1/ });
+
+    // The report an officer is here to write is nearly always for the shift
+    // that just ended, which sat at the foot of a scrolling box; and two
+    // shifts on one rig and date could not be told apart without a time.
+    const rows = offered();
+    expect(rows[0]).toContain(`Tue, Dec 22, 2026 · ${formatTime(night.start_time, 'America/New_York')}`);
+    expect(rows[1]).toContain(`Mon, Dec 21, 2026 · ${formatTime(day.start_time, 'America/New_York')}`);
+    expect(rows.join(' ')).not.toContain('2026-12-22');
+  });
+
+  it('finds a shift by its unit number and by the date as it is written', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<ShiftReportsTab />);
+    const search = await screen.findByPlaceholderText(/Search shifts/);
+    await screen.findAllByRole('button', { name: /Engine 1/ });
+
+    await user.type(search, 'e-1');
+    expect(offered()).toHaveLength(2);
+
+    await user.clear(search);
+    await user.type(search, 'dec 22');
+    expect(offered()).toHaveLength(1);
+    expect(offered()[0]).toContain('Dec 22');
+  });
+
+  it('says so when no shift matches the search', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<ShiftReportsTab />);
+    const search = await screen.findByPlaceholderText(/Search shifts/);
+    await screen.findAllByRole('button', { name: /Engine 1/ });
+
+    await user.type(search, 'tanker');
+
+    expect(screen.getByText('No recent shifts match “tanker”.')).toBeInTheDocument();
   });
 });
 
