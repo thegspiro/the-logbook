@@ -86,13 +86,19 @@ const FILTER_PREDICATES: Record<InventoryFilter, (item: ApparatusInventoryItem) 
   expiring: isExpiringSoon,
 };
 
+/** How many units a counted position is under its target. */
+const shortfallOf = (item: ApparatusInventoryItem): number =>
+  item.targetQuantity == null ? 0 : Math.max(0, item.targetQuantity - (item.quantityOnTruck ?? item.targetQuantity));
+
 const ApparatusInventoryPage: React.FC<ApparatusInventoryPageProps> = ({ apparatusId }) => {
   const tz = useTimezone();
   const { checkPermission } = useAuthStore();
-  // Swapping stock and withdrawing a restock report are manage-gated on the
-  // server (they rewrite the supply record); offering them to a submit-only
-  // member would end every tap in a 403.
+  // Withdrawing a restock report is manage-gated on the server. Putting stock on
+  // the truck is not: a member who submits checks may fill a position's
+  // shortfall, and no more than that.
   const canManageStock = checkPermission('inventory.check_manage') || checkPermission('inventory.manage');
+  const canSubmitChecks = checkPermission('inventory.check_submit');
+  const canSwap = (item: ApparatusInventoryItem) => canManageStock || (canSubmitChecks && shortfallOf(item) > 0);
   const [searchParams, setSearchParams] = useSearchParams();
   const embedded = apparatusId !== undefined;
   const selectedId = apparatusId ?? searchParams.get('apparatus') ?? '';
@@ -191,6 +197,7 @@ const ApparatusInventoryPage: React.FC<ApparatusInventoryPageProps> = ({ apparat
   };
 
   // Stock that expired on the shelf is listed by the server and refused by it.
+  const swapLimit = swapTarget && !canManageStock ? shortfallOf(swapTarget) : undefined;
   const swappableLots = (swapTarget?.readyLots ?? []).filter((lot) => !lot.isExpired);
 
   const items = useMemo(() => inventory?.compartments.flatMap((c) => c.items) ?? [], [inventory]);
@@ -455,21 +462,23 @@ const ApparatusInventoryPage: React.FC<ApparatusInventoryPageProps> = ({ apparat
                 {item.targetQuantity != null ? 'Flag' : 'Used'}
               </button>
             )}
-            {/* Disabled (not hidden) without a manage permission: the swap
-                endpoint is manage-gated, and the tooltip says who records it
-                instead of letting the tap end in a 403. */}
+            {/* Disabled (not hidden) when the server would refuse the swap: the
+                tooltip says who records it instead of letting the tap fail. */}
             {item.inventoryItemId && (
               <button
                 type="button"
-                disabled={busy || !canManageStock}
+                disabled={busy || !canSwap(item)}
                 onClick={() => {
                   setSwapTarget(item);
                   // Default to the shortfall: filling the gap is what the
                   // member came here to do, so it should need no arithmetic.
-                  const short = (item.targetQuantity ?? 1) - (item.quantityOnTruck ?? item.targetQuantity ?? 0);
-                  setSwapQuantity(Math.max(1, short));
+                  setSwapQuantity(Math.max(1, shortfallOf(item)));
                 }}
-                title={canManageStock ? undefined : 'Swaps from stock are recorded by an officer or the quartermaster'}
+                title={
+                  canSwap(item)
+                    ? undefined
+                    : 'You can refill a short item. Other swaps are recorded by an officer or the quartermaster'
+                }
                 className="mobile-touch-target flex items-center gap-1 text-xs font-medium text-blue-900 hover:text-blue-900 disabled:cursor-not-allowed disabled:opacity-40 dark:text-blue-300 dark:hover:text-blue-200"
               >
                 <Repeat className="h-3.5 w-3.5" aria-hidden="true" /> Swap
@@ -758,9 +767,12 @@ const ApparatusInventoryPage: React.FC<ApparatusInventoryPageProps> = ({ apparat
                     id="swap-quantity"
                     type="number"
                     min="1"
+                    max={swapLimit}
                     className="form-input w-20"
                     value={swapQuantity}
-                    onChange={(e) => setSwapQuantity(Math.max(1, Number(e.target.value) || 1))}
+                    onChange={(e) =>
+                      setSwapQuantity(Math.min(swapLimit ?? Infinity, Math.max(1, Number(e.target.value) || 1)))
+                    }
                   />
                 </div>
               )}

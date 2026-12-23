@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../../test/utils';
 
@@ -593,6 +593,48 @@ describe('ApparatusInventoryPage', () => {
     expect(screen.queryByRole('button', { name: /Undo/ })).not.toBeInTheDocument();
     const swapButton = screen.getByRole('button', { name: /Swap/ });
     expect(swapButton).toBeDisabled();
+  });
+
+  // The server lets a member who submits checks fill a shortfall, and refuses
+  // more than that. The button was off for them on every item.
+  it('lets a check submitter refill a short item, up to the shortfall', async () => {
+    mockCheckPermission.mockImplementation((permission) => permission === 'inventory.check_submit');
+    mockGetApparatusInventory.mockResolvedValue(
+      inventory([
+        makeItem({
+          inventoryItemId: 'inv-1',
+          targetQuantity: 4,
+          quantityOnTruck: 2,
+          isShort: true,
+          readyStock: 12,
+          readyLots: [{ id: 'lot-1', lotNumber: 'LOT-A', quantity: 12 }],
+        }),
+      ])
+    );
+    const user = userEvent.setup();
+    renderWithRouter(<ApparatusInventoryPage />);
+    await selectApparatus(user);
+
+    await user.click(screen.getByRole('button', { name: /Swap/ }));
+    const quantity = await screen.findByLabelText(/How many to put on the truck/);
+    fireEvent.change(quantity, { target: { value: '9' } });
+    expect(quantity).toHaveValue(2);
+    await user.click(screen.getByRole('button', { name: /Swap in/ }));
+    await waitFor(() => {
+      expect(mockSwapItemLot).toHaveBeenCalledWith('ti-1', 'lot-1', 2, undefined, 'app-1');
+    });
+  });
+
+  it('keeps Swap off for a check submitter when nothing is short', async () => {
+    mockCheckPermission.mockImplementation((permission) => permission === 'inventory.check_submit');
+    mockGetApparatusInventory.mockResolvedValue(
+      inventory([makeItem({ inventoryItemId: 'inv-1', targetQuantity: 4, quantityOnTruck: 4 })])
+    );
+    const user = userEvent.setup();
+    renderWithRouter(<ApparatusInventoryPage />);
+    await selectApparatus(user);
+
+    expect(screen.getByRole('button', { name: /Swap/ })).toBeDisabled();
   });
 
   it('offers no swap for an item that is not linked to inventory', async () => {
