@@ -228,6 +228,53 @@ class TestAResendMovesNoStock:
 
 
 @pytest.mark.integration
+class TestAScanReturnsWhatTheMemberHolds:
+    async def _two_issues_of_one(self, svc, org_id, user_id):
+        gloves = await _pool_item(svc, org_id, user_id, "Gloves", 5)
+        for key in ("first", "second"):
+            _, err = await _issue(svc, gloves, user_id, org_id, key, quantity=1)
+            assert err is None
+        return gloves.id
+
+    def _back(self, svc, org_id, user_id, item_id, quantity):
+        return svc.batch_return(
+            uuid.UUID(user_id),
+            org_id,
+            user_id,
+            [{"code": "Gloves", "item_id": item_id, "quantity": quantity}],
+            idempotency_key="scan-back",
+        )
+
+    async def test_units_from_two_issues_come_back_in_one_scan(
+        self, db_session, org_and_member
+    ):
+        org_id, user_id = org_and_member
+        svc = InventoryService(db_session)
+        item_id = await self._two_issues_of_one(svc, org_id, user_id)
+        assert await _on_hand(db_session, item_id) == 3
+
+        # Sent twice, as a phone does when the first answer is lost.
+        for _ in range(2):
+            back = await self._back(svc, org_id, user_id, item_id, 2)
+            assert back["results"][0]["error"] is None
+        assert await _on_hand(db_session, item_id) == 5
+
+    async def test_more_than_the_member_holds_takes_nothing_back(
+        self, db_session, org_and_member
+    ):
+        org_id, user_id = org_and_member
+        svc = InventoryService(db_session)
+        item_id = await self._two_issues_of_one(svc, org_id, user_id)
+
+        back = await self._back(svc, org_id, user_id, item_id, 3)
+
+        assert back["results"][0]["error"] == (
+            "Cannot return 3 units; the member holds 2"
+        )
+        assert await _on_hand(db_session, item_id) == 3
+
+
+@pytest.mark.integration
 class TestAKeyBelongsToOneChange:
     async def test_the_same_key_for_another_item_is_refused(
         self, db_session, org_and_member
