@@ -34,7 +34,8 @@ written in.
 Exit codes:
     0 — success
     1 — some files were reported missing, outside their organization's
-        storage, or could not be verified (details are printed)
+        storage, still in use, or could not be copied or verified (details
+        are printed)
     2 — database connection error, bad arguments or unhandled exception
 """
 
@@ -70,11 +71,6 @@ def main() -> int:
     if args.org and (args.rollback or args.finalize):
         parser.error("--org applies to a dry run or --apply only")
 
-    if args.finalize:
-        result = upload_relocation.finalize(args.finalize)
-        print(json.dumps(result, indent=2))
-        return 1 if result["kept_unverified"] else 0
-
     async def _main() -> int:
         await database_manager.connect()
         try:
@@ -83,6 +79,11 @@ def main() -> int:
                     result = await upload_relocation.rollback(db, args.rollback)
                     print(json.dumps(result, indent=2))
                     return 0
+                if args.finalize:
+                    result = await upload_relocation.finalize(db, args.finalize)
+                    print(json.dumps(result, indent=2))
+                    kept = result["kept_unverified"] or result["kept_still_used"]
+                    return 1 if kept else 0
                 report = await upload_relocation.apply(
                     db, organization_id=args.org, dry_run=not args.apply
                 )
@@ -91,9 +92,12 @@ def main() -> int:
                     print(f"missing on disk: {path}")
                 for path in report.outside_storage:
                     print(f"outside its organization's storage (left alone): {path}")
+                for path in report.failed:
+                    print(f"could not copy or verify (left where it was): {path}")
                 if not args.apply and report.moves:
                     print("Dry run: nothing was changed. Re-run with --apply.")
-                return 1 if (report.missing or report.outside_storage) else 0
+                problems = report.missing or report.outside_storage or report.failed
+                return 1 if problems else 0
         finally:
             await database_manager.disconnect()
 

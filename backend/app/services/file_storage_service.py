@@ -984,9 +984,12 @@ async def activate_remote(
     work, then record that they do, so new files go there.
 
     Writes a small test file, reads it back, compares and removes it — the
-    three things every upload, download and delete will do. Raises ValueError
-    with a message for the administrator when anything is missing or fails,
-    having changed nothing. Commits *db* on success.
+    three things every upload, download and delete will do. Then asks whether
+    the removed file exists: S3 refuses that question, instead of answering
+    no, when the keys may not list the bucket, and both the move of existing
+    files and a download of a missing one depend on the answer. Raises
+    ValueError with a message for the administrator when anything is missing
+    or fails, having changed nothing. Commits *db* on success.
     """
     from app.schemas.organization import decrypt_settings_secrets
 
@@ -1016,6 +1019,8 @@ async def activate_remote(
         finally:
             if not backend.delete(ref):
                 raise RemoteStorageError("could not remove the test file")
+        if backend.exists(ref):
+            raise RemoteStorageError("the removed test file is still there")
 
     try:
         await asyncio.to_thread(_round_trip)
@@ -1026,7 +1031,7 @@ async def activate_remote(
     ):
         raise ValueError(
             f"The connection test failed: {platform.label} could not be "
-            "written, read back and cleaned up with these settings. "
+            "written, read back, cleaned up and checked with these settings. "
             f"{platform.test_failure_hint} Nothing was changed."
         )
 
@@ -1100,6 +1105,24 @@ async def deactivate_remote(db: AsyncSession, organization_id: Any) -> OrgStorag
 # not confine again; they only do the I/O, off the event loop.
 
 
+def kept_original_path(path: str) -> str:
+    """Where ``scripts/encrypt_uploads.py`` keeps a file's unencrypted
+    original until its run is finalized."""
+    directory, name = os.path.split(path)
+    return os.path.join(directory, f".{name}.plaintext")
+
+
+def remove_local_file(path: str) -> None:
+    """Remove a file from the uploads volume, with its kept original: a
+    deleted certificate must not stay readable on the disk until somebody
+    finalizes the encryption run. Already missing is not an error."""
+    for target in (path, kept_original_path(path)):
+        try:
+            os.remove(target)
+        except FileNotFoundError:
+            continue
+
+
 class _LocalBackend:
     """Files on the uploads volume."""
 
@@ -1118,9 +1141,7 @@ class _LocalBackend:
     @staticmethod
     def delete(ref: str) -> bool:
         try:
-            os.remove(ref)
-        except FileNotFoundError:
-            return True
+            remove_local_file(ref)
         except OSError as exc:
             logger.warning(f"Could not remove stored file {ref}: {exc}")
             return False
