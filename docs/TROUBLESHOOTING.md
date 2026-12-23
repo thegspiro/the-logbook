@@ -2538,7 +2538,7 @@ When a Leave of Absence is created via **Members > Admin > Waivers**, the system
 adjusted_required = base_required × (active_months / total_months)
 ```
 
-A calendar month is "waived" if the leave covers **15 or more days** of that month. Overlapping leaves are deduplicated — the same month is never counted twice.
+How much a partly covered month excuses is the department's **Months on leave** setting: the whole month by default, or one of two 15-day rules. Overlapping leaves are merged by day, so no day counts twice.
 
 **Where Adjustments Are Applied** (all views should show the same adjusted numbers):
 
@@ -2552,7 +2552,7 @@ A calendar month is "waived" if the leave covers **15 or more days** of that mon
 
 1. **Leave is not active**: Go to **Members > Admin > Waivers** and verify the leave is active (not deactivated)
 2. **Leave doesn't cover enough days**: under the department's **Months on leave** setting set to a 15-day rule, a month with fewer than 15 days of leave is owed in full (`half`) or only partly reduced (`proportional`). Under the default, full month, any day of leave excuses the month.
-3. **Wrong requirement type**: Only Hours, Shifts, and Calls requirements are adjusted proportionally. Courses and Certifications are binary (complete or not) and are never adjusted.
+3. **Wrong requirement type**: Only counted requirements (hours, shifts, calls and the shift-evaluation types) are adjusted proportionally. Courses and Certifications are binary (complete or not) and are never adjusted.
 4. **Training Waiver vs. Leave of Absence**: A Leave of Absence (Members > Admin > Waivers) applies to ALL requirements. A Training Waiver (`/training/waivers` API) can target specific requirements via `requirement_ids`. You don't need both — a Leave of Absence is sufficient for general leaves.
 
 #### Leave of Absence: Meeting Attendance Not Adjusted
@@ -3189,7 +3189,7 @@ The Training module manages courses, requirements, programs (pipelines), shift c
 
 - Check the leave record — if `exempt_from_training_waiver` is true, the LOA intentionally does not create a training waiver. Update the leave to disable this flag, or create a standalone training waiver from the Waiver Management page.
 - Check `linked_training_waiver_id` on the leave — if null, the auto-link did not fire. Create a standalone training waiver manually.
-- A month is only waived if the leave covers 15+ days of that month. A leave from Jan 20–Jan 31 (12 days) will not waive January.
+- Check the **Months on leave** setting. A leave from Jan 20–Jan 31 (12 days) excuses all of January under the default, 12/31 of it under **15-day rule: proportional**, and none of it under **15-day rule: half**.
 
 #### Duplicate Training Record Warning (Added 2026-02-23)
 

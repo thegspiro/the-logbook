@@ -22,11 +22,18 @@ The Training Module backend provides a comprehensive RESTful API for managing tr
 │   └── training_programs.py
 └── data/registries/   # Registry seed data
     ├── nfpa_requirements.json
-    ├── nremt_requirements.json
-    └── proboard_requirements.json
+    ├── proboard_requirements.json
+    ├── emr_requirements.json
+    ├── emt_requirements.json
+    ├── aemt_requirements.json
+    └── paramedic_requirements.json
 ```
 
 ## Models
+
+The field lists below cover the fields that need explaining, not every column.
+The complete, generated list of tables and columns is
+[`docs/DATABASE_SCHEMA.md`](../../../docs/DATABASE_SCHEMA.md).
 
 ### DueDateType Enum
 
@@ -73,14 +80,16 @@ Hierarchical categories for organizing training courses and requirements. Catego
 - `active`: Whether category is currently active (boolean, default true)
 - `created_at`: Creation timestamp
 - `updated_at`: Last update timestamp
+- `registry_code`: The certifying body's code for this topic (optional)
 - `created_by`: User who created the category (FK to users)
 
 **Relationships:**
 
 - `parent`: Self-referential relationship to parent category
 - `children`: Self-referential relationship to child categories
-- `courses`: Many-to-many with TrainingCourse via category_ids JSON field
-- `requirements`: Many-to-many with TrainingRequirement via category_ids JSON field
+
+Courses and requirements point at categories through their own `category_ids`
+JSON lists. There is no ORM relationship between them.
 
 **Example Category Hierarchy:**
 
@@ -114,7 +123,7 @@ Basic training course catalog.
 - `credit_hours`: Credit hours awarded
 - `prerequisites`: Array of prerequisite course IDs
 - `expiration_months`: Certification expiration period
-- `category_ids`: Array of category UUIDs this course belongs to (JSONB)
+- `category_ids`: Array of category UUIDs this course belongs to (JSON)
 
 ### TrainingRecord
 
@@ -146,7 +155,7 @@ Requirements that members must complete.
 **Fields:**
 
 - `name`: Requirement name
-- `requirement_type`: hours | courses | certification | shifts | calls | skills_evaluation | checklist
+- `requirement_type`: hours | courses | certification | shifts | calls | skills_evaluation | checklist | knowledge_test | evaluated_shifts | evaluated_calls | transports | refusals | session_attendance
 - `source`: department | state | national
 - `registry_name`: e.g., "NFPA", "NREMT"
 - `registry_code`: e.g., "NFPA 1001"
@@ -154,8 +163,8 @@ Requirements that members must complete.
 - `required_hours`: For hours-based requirements
 - `required_shifts`: For shift-based requirements
 - `required_calls`: For call-based requirements
-- `required_skills`: For skills evaluations (JSONB)
-- `checklist_items`: For checklist requirements (JSONB)
+- `required_skills`: For skills evaluations (JSON)
+- `checklist_items`: For checklist requirements (JSON)
 - `frequency`: annual | biannual | quarterly | monthly | one_time
 - `time_limit_days`: Days to complete from enrollment
 - `required_positions`: Array of positions this applies to
@@ -182,7 +191,7 @@ When a requirement is added to a training program, `apply_to_current_enrollments
 - `rolling_period_months`: Number of months for rolling due dates (e.g., 12 for annual, 24 for biennial)
 - `period_start_month`: Month when calendar period starts (1-12, default 1 for January)
 - `period_start_day`: Day when calendar period starts (1-31, default 1)
-- `category_ids`: Array of category UUIDs that can satisfy this requirement (JSONB)
+- `category_ids`: Array of category UUIDs that can satisfy this requirement (JSON)
 - `include_current_month`: Nullable Boolean (migration `20260503_0002`) — per-requirement override of the compliance evaluation period. `NULL` inherits the org-wide `compliance_configs.include_current_month` default; `true`/`false` explicitly include/exclude the in-progress current month. See `docs/COMPLIANCE_CONFIG.md` and `docs/training-compliance-calculations.md`
 
 **Due Date Calculation Examples:**
@@ -229,11 +238,11 @@ Structured training pathways.
 - `version`: Version number for tracking duplicates
 - `target_position`: probationary | firefighter | driver_candidate | officer | aic
 - `structure_type`: flexible | sequential | phases
-- `prerequisite_program_ids`: Programs that must be completed first (JSONB)
+- `prerequisite_program_ids`: Programs that must be completed first (JSON)
 - `allows_concurrent_enrollment`: Can member be in multiple programs?
 - `time_limit_days`: Overall deadline
 - `warning_days_before`: Send the first deadline warning X days before the due date
-- `reminder_conditions`: Deadline-reminder policy (JSONB). Honored keys:
+- `reminder_conditions`: Deadline-reminder policy (JSON). Honored keys:
   `days_before_deadline` (int or list of ints — the full warning schedule;
   defaults to `warning_days_before` plus 14 and 7) and
   `send_if_below_percentage` (0–100 — skip members already at or above this
@@ -251,7 +260,7 @@ Phases within a program.
 - `phase_number`: Order in program
 - `name`: Phase name
 - `prerequisite_phase_ids`: Phases that must be **finished** before this one
-  opens (JSONB array of phase-id strings — not UUID objects; the column is
+  opens (JSON array of phase-id strings — not UUID objects; the column is
   serialized with `json.dumps`). Distinct from `phase_number`, which is only the
   display/walk order. Enforced on manual and automatic advancement (`force`
   overrides). Validated same-program, non-self, acyclic on write; stripped from
@@ -324,7 +333,7 @@ Tracks progress on individual requirements.
 - `status`: not_started | in_progress | completed | verified | waived
 - `progress_value`: Hours, shifts, calls, etc. completed
 - `progress_percentage`: Calculated percentage
-- `progress_notes`: Historical notes (JSONB)
+- `progress_notes`: Historical notes (JSON)
 - `started_at`: When work began
 - `completed_at`: When finished
 - `verified_by`: Officer who verified
@@ -358,9 +367,9 @@ Skills assessment framework.
 
 - `name`: Skill name
 - `category`: Firefighting, EMS, Driver, Officer
-- `evaluation_criteria`: Criteria definition (JSONB)
+- `evaluation_criteria`: Criteria definition (JSON)
 - `passing_requirements`: Pass/fail criteria
-- `required_for_programs`: Programs requiring this skill (JSONB)
+- `required_for_programs`: Programs requiring this skill (JSON)
 
 **SkillCheckoff:**
 
@@ -368,7 +377,7 @@ Skills assessment framework.
 - `skill_evaluation_id`: The skill
 - `evaluator_id`: Officer doing evaluation
 - `status`: pending | passed | failed | needs_retest
-- `evaluation_results`: Results data (JSONB)
+- `evaluation_results`: Results data (JSON)
 - `evaluated_at`: Evaluation timestamp
 
 ### Shift Models
@@ -382,7 +391,7 @@ The shift models are shared with the Scheduling module. For full documentation o
 - `shift_date`, `start_time`, `end_time`
 - `apparatus_id`, `station_id`
 - `shift_officer_id`
-- `activities`: What happened during shift (JSONB)
+- `activities`: What happened during shift (JSON)
 
 **ShiftAttendance:**
 
@@ -394,7 +403,7 @@ The shift models are shared with the Scheduling module. For full documentation o
 
 - `shift_id`, `incident_number`, `incident_type`
 - `cancelled_en_route`, `medical_refusal`
-- `responding_members`: Who responded (JSONB)
+- `responding_members`: Who responded (JSON)
 
 **BasicApparatus** (new):
 
@@ -487,13 +496,17 @@ async def enroll_member(
 
 **Enrollment Logic:**
 
-1. Validates program exists
-2. Checks prerequisite programs completed
-3. Checks concurrent enrollment restrictions
-4. Calculates target completion date
-5. Determines initial phase (for phase-based)
-6. Creates enrollment
-7. Creates RequirementProgress for all requirements
+1. Checks the program exists and is active
+2. Checks the member is in the caller's organization and has not left the department
+3. Checks prerequisite programs completed
+4. Takes the organization's enrollment lock and refuses a second active enrollment in the same program
+5. Calculates target completion date from the program's time limit when none is given
+6. Determines initial phase (for phase-based) and the first recertification reset date
+7. Creates enrollment
+8. Creates RequirementProgress for all requirements
+
+`allows_concurrent_enrollment` blocks nobody. When it is off, the eligibility
+picker marks a member who is active in another program so the officer can decide.
 
 ```python
 async def bulk_enroll_members(
@@ -509,9 +522,8 @@ async def bulk_enroll_members(
 
 1. Validates program exists
 2. Checks prerequisites for each member
-3. Checks concurrent enrollment for each member
-4. Enrolls valid members
-5. Returns success list and error list
+3. Enrolls the rest through `enroll_member`, which applies its own checks
+4. Returns success list and error list
 
 #### Progress Methods
 
@@ -648,11 +660,13 @@ def adjust_required(
     base_required: float,
     period_start: date, period_end: date,
     waivers: List[WaiverPeriod],
-    req_id: Optional[str] = None
-) -> Tuple[float, int, int]
+    req_id: Optional[str] = None,
+    period_months: Optional[int] = None,
+    whole_units: bool = False,
+) -> Tuple[float, int, float]
 ```
 
-Returns `(adjusted_required, waived_months_count, active_months_count)` using the formula: `adjusted = base_required × (active_months / total_months)`.
+Returns `(adjusted_required, waived_months_count, active_months_count)` using the formula: `adjusted = base_required × (active_months / total_months)`. `active_months` is never below 1 and is fractional when only part of a month is excused. `period_months` overrides the calendar-month count for rolling windows. `whole_units` rounds shift and call targets down.
 
 **Where Used:**
 
@@ -769,7 +783,7 @@ POST   /api/v1/training/reports/export                      # Officer export (tr
   optional `start_date`/`end_date` (no `start_date` = lifetime). Gated by the org
   `allow_member_report_export` setting → **403** when disabled.
 - **Officer export** (`POST /reports/export`, `training.manage`): `report_type`
-  is one of `individual`, `member_records` (bulk, **all ACTIVE members**),
+  is one of `individual`, `member_records` (bulk, **every member's** completed records),
   `compliance`, `hours_summary` (CSV), `certification` (CSV). PDF is available
   only for `individual`, `member_records`, and `compliance`; bulk PDFs are merged
   with **pypdf** and an empty result emits a valid placeholder page. **Unknown
@@ -1012,23 +1026,26 @@ GET    /api/v1/training/shift-reports/flagged                         # Get flag
 
 The endpoint now enforces that the requester is one of:
 
-1. The **trainee** — sees visibility-filtered data; `reviewer_notes` always stripped
-2. The **filing officer** — sees full report data
+1. The **trainee** — sees visibility-filtered data, and only once the report is `approved`; `reviewer_notes` always stripped
+2. The **filing officer** — sees full report data, unless suspended
 3. A user with **`training.manage`** permission — sees full report data
+4. A member holding the configured **review role** — sees a report about somebody else while it is `pending_review` or `flagged`
 
-Unauthorized access returns 403 Forbidden. This addresses a HIPAA minimum-necessary violation where any org member could previously read any report by ID.
+Anyone else gets a 404 "Report not found", so the response does not confirm that the report exists. This addresses a HIPAA minimum-necessary violation where any org member could previously read any report by ID.
 
 **Audit Logging** _(2026-04-07):_
 
 All shift report operations now call `log_audit_event()`:
 
-| Event                          | Trigger                         | Metadata                                    |
-| ------------------------------ | ------------------------------- | ------------------------------------------- |
-| `shift_report_created`         | Officer files a new report      | `report_id`, `trainee_id`, `shift_date`     |
-| `shift_report_updated`         | Officer updates a draft         | `report_id`, updated fields                 |
-| `shift_report_reviewed`        | Reviewer approves/flags/redacts | `report_id`, `review_status`, `reviewer_id` |
-| `shift_report_acknowledged`    | Trainee acknowledges            | `report_id`, `trainee_id`                   |
-| `shift_reports_bulk_submitted` | Officer submits all drafts      | `count`, `officer_id`                       |
+| Event                          | Trigger                                            | Metadata                                                                      |
+| ------------------------------ | -------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `shift_report_created`         | Officer files a new report                         | `report_id`, `trainee_id`, `shift_date`                                       |
+| `shift_report_updated`         | Officer updates a draft                            | `report_id`, updated fields                                                   |
+| `shift_report_reviewed`        | Reviewer approves/flags/redacts                    | `report_id`, `review_status`, `reviewer_id`                                   |
+| `shift_report_acknowledged`    | Trainee acknowledges                               | `report_id`, `trainee_id`                                                     |
+| `shift_report_batch_created`   | Officer files for a whole crew                     | `shift_id`, `shift_date`, `crew_count`, `created`, `skipped`, `review_status` |
+| `shift_report_credit_restated` | An edit changes the credit an approved report gave | `report_id`, `trainee_id`, credit before and after                            |
+| `shift_reports_bulk_submitted` | Officer submits all drafts                         | `submitted_count`, `total_drafts`, `target_status`                            |
 
 **Save as Draft:**
 
@@ -1043,9 +1060,14 @@ When a report is created (non-draft) or transitions from `draft` to `approved`/`
    - `SHIFTS` type: adds 1.0
    - `CALLS` type: if `required_call_types` specified, counts matching calls (case-insensitive); otherwise counts all
    - `HOURS` type: adds `hours_on_shift`
+   - `SKILLS_EVALUATION` type: adds the number of observed skills that match the requirement's
 3. Sets `started_at` on `RequirementProgress` when transitioning from `NOT_STARTED` to `IN_PROGRESS`
 4. Updates `RequirementProgress.progress_value`
 5. Tracks call type breakdown in `progress_notes`
+
+Credit is **restated**, not added again: each report has one ledger row per
+requirement, so re-approving or editing an approved report replaces what it
+credited before.
 
 **Edge Cases:**
 
@@ -1060,7 +1082,7 @@ When a report is created (non-draft) or transitions from `draft` to `approved`/`
 | Batch review >100 report IDs                        | Rejected by `max_length=100` on `BatchReviewRequest` _(2026-04-07)_       |
 | Batch review with invalid IDs                       | Valid reports processed; `failed` count returned _(2026-04-07)_           |
 | Flagged report re-approved                          | Triggers deferred pipeline progress _(2026-04-07)_                        |
-| Non-authorized user reads report by ID              | Returns 403 Forbidden _(2026-04-07)_                                      |
+| Non-authorized user reads report by ID              | Returns 404 "Report not found"                                            |
 | MySQL SUM() returns Decimal                         | Wrapped in `float()` before division in calendar endpoints _(2026-04-07)_ |
 
 ### Module Configuration
@@ -1126,9 +1148,9 @@ recertification renewal tasks, instructor and member qualification expiry and
 EVOC operator certificates moved with it. Enrollment timestamps
 (`enrolled_at`, `cycle_started_at`) are read as the department's calendar day
 via `local_date`. Pinned by `tests/test_compliance_engine_org_today.py` and
-`tests/test_org_local_today.py`. Call sites still on `date.today()` elsewhere in
-the backend are listed in `docs/KNOWN_LIMITATIONS.md` ("'Today' Is Still the
-Server's Date in 92 Places").
+`tests/test_org_local_today.py`. What still reads the
+UTC date is listed in `docs/KNOWN_LIMITATIONS.md` ("'Today' Is the Department's
+Date — What Still Reads UTC").
 
 ### "Not Set Up" Instead of 100% _(2026-09-29)_
 
@@ -1289,24 +1311,34 @@ See `docs/ALEMBIC_MIGRATIONS.md` for the full revision chain (these branch off
 
 **File:** `backend/app/data/registries/nfpa_requirements.json`
 
-Contains 7 NFPA standards:
+Contains 14 requirements, one per NFPA standard:
 
 - NFPA 1001: Firefighter I & II
 - NFPA 1002: Driver/Operator
-- NFPA 1021: Fire Officer I-IV
+- NFPA 1006: Technical Rescuer
+- NFPA 1021: Fire Officer
+- NFPA 1031: Fire Inspector
+- NFPA 1033: Fire Investigator
+- NFPA 1035: Fire & Life Safety Educator / PIO
 - NFPA 1041: Fire Service Instructor
+- NFPA 1051: Wildland Fire Fighter
+- NFPA 1072: Hazmat Responder
 - NFPA 1403: Live Fire Training
-- NFPA 1500: Fire Department Safety
-- NFPA 1582: Medical Fitness
+- NFPA 1500: Occupational Safety
+- NFPA 1521: Fire Department Safety Officer
+- NFPA 1582: Medical Fitness Evaluation
 
-### NREMT Requirements
+### EMS Requirements (NREMT)
 
-**File:** `backend/app/data/registries/nremt_requirements.json`
+One file per provider level, so a department imports only the levels it staffs.
+Each holds the level's national component and its life-support certifications:
 
-Contains 8 NREMT certifications:
-
-- EMR, EMT, AEMT, Paramedic
-- CPR/BLS, ACLS, PALS, PHTLS
+| File                          | Requirements                                          |
+| ----------------------------- | ----------------------------------------------------- |
+| `emr_requirements.json`       | NREMR national component, CPR/BLS                     |
+| `emt_requirements.json`       | NREMT national component, CPR/BLS, PHTLS              |
+| `aemt_requirements.json`      | NRAEMT national component, CPR/BLS, ACLS, PALS, PHTLS |
+| `paramedic_requirements.json` | NRP national component, CPR/BLS, ACLS, PALS, PHTLS    |
 
 ### Pro Board Requirements
 
@@ -1371,15 +1403,31 @@ async def test_enroll_with_prerequisites():
 
 ```json
 {
-  "detail": "User has not completed prerequisite program"
+  "detail": "Must first complete: Recruit School"
 }
 ```
 
-**Concurrent Enrollment Violation:**
+**Already Enrolled:**
 
 ```json
 {
-  "detail": "User is already enrolled in another program. This program does not allow concurrent enrollment."
+  "detail": "User is already enrolled in this program"
+}
+```
+
+**Program No Longer Active:**
+
+```json
+{
+  "detail": "This training program is no longer active."
+}
+```
+
+**Member Has Left:**
+
+```json
+{
+  "detail": "This member is no longer with the department."
 }
 ```
 
@@ -1792,7 +1840,8 @@ Indexes for performance:
 **Training Officer:**
 
 - `training.manage`: Create/edit programs and requirements
-- `training.view_all`: View all member progress
+- `training.view_all`: See every member's records, qualifications and certification alerts
+- `training.view_analytics`: See department-wide shift-report analytics
 
 **Member:**
 
@@ -1847,7 +1896,3 @@ Audit references (`created_by`, `updated_by`, `approved_by`, `reviewed_by`,
 being blocked by RESTRICT (MySQL error 1451); the historical record is kept and
 the actor link is cleared. Every such column is `nullable=True` (CLAUDE.md
 pitfall #2). See migration `20260702_0001`.
-
----
-
-_Last Updated: July 2, 2026_
