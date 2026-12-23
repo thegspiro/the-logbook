@@ -847,6 +847,11 @@ has the access the matching position would give. The same names still appear
 under **Organization Settings > Role Management**, marked **Mirrors a rank**,
 because that is where the access a rank carries is edited.
 
+You can only give a rank or a position whose access you have yourself. The
+others are listed but greyed out, marked "grants access you do not have". The
+same goes for a member's **Rank** on their edit page, except for the rank they
+already hold. A CSV row naming such a rank is reported before the import.
+
 **Rank** is greyed out for an Administrative member, with the note
 "Administrative members do not hold an operational rank."
 

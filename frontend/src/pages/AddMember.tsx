@@ -10,6 +10,7 @@ import { getErrorDetail, getErrorMessage } from '@/utils/errorHandling';
 import { useTimezone } from '../hooks/useTimezone';
 import { getTodayLocalDate } from '../utils/dateFormatting';
 import { useRanks } from '../hooks/useRanks';
+import { RankOptions } from '../components/RankOptions';
 import { useConfirm } from '../contexts/ConfirmContext';
 import { useConnectedIntegrations } from '../hooks/useConnectedIntegrations';
 import { useFieldErrors, type FieldErrors, type FieldSpecs } from '../hooks/useFieldErrors';
@@ -1115,11 +1116,7 @@ const AddMember: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
                   disabled={isAdministrative}
                 >
                   <option value="">Select Rank</option>
-                  {rankOptions.map((r) => (
-                    <option key={r.value} value={r.value}>
-                      {r.label}
-                    </option>
-                  ))}
+                  <RankOptions options={rankOptions} />
                 </select>
                 {/* Rank and Position share names (Chief, Captain) and both
                     carry access: a rank grants a few defaults of its own at
