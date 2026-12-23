@@ -79,6 +79,25 @@ describe('usePullToRefresh', () => {
     expect(result.current.refreshing).toBe(false);
   });
 
+  it('puts the indicator away when the browser takes the gesture over', () => {
+    // A notification shade, a system edge swipe or an incoming call ends the
+    // touch with touchcancel, never touchend.
+    const { result } = renderHook(() => usePullToRefresh({ onRefresh }));
+
+    act(() => {
+      document.dispatchEvent(new TouchEvent('touchstart', { touches: [{ clientY: 0 } as Touch] }));
+      document.dispatchEvent(new TouchEvent('touchmove', { touches: [{ clientY: 400 } as Touch] }));
+    });
+    expect(result.current.pulling).toBe(true);
+
+    act(() => {
+      document.dispatchEvent(new TouchEvent('touchcancel'));
+    });
+
+    expect(result.current).toEqual({ pulling: false, refreshing: false, pullDistance: 0 });
+    expect(onRefresh).not.toHaveBeenCalled();
+  });
+
   it('does nothing when disabled', () => {
     const { result } = renderHook(() => usePullToRefresh({ onRefresh, disabled: true }));
 

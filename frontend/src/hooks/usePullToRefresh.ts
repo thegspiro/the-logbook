@@ -105,17 +105,29 @@ export function usePullToRefresh({
     }
   }, [disabled, threshold]);
 
+  // The browser took the touch (a system gesture, a call): nothing was
+  // released, so nothing refreshes, and no touchend will follow to put the
+  // indicator away.
+  const handleTouchCancel = useCallback(() => {
+    if (!pullingRef.current) return;
+    pullingRef.current = false;
+    pullDistanceRef.current = 0;
+    setState((prev) => ({ ...prev, pulling: false, pullDistance: 0 }));
+  }, []);
+
   useEffect(() => {
     document.addEventListener('touchstart', handleTouchStart, { passive: true });
     document.addEventListener('touchmove', handleTouchMove, { passive: true });
     document.addEventListener('touchend', handleTouchEnd);
+    document.addEventListener('touchcancel', handleTouchCancel);
 
     return () => {
       document.removeEventListener('touchstart', handleTouchStart);
       document.removeEventListener('touchmove', handleTouchMove);
       document.removeEventListener('touchend', handleTouchEnd);
+      document.removeEventListener('touchcancel', handleTouchCancel);
     };
-  }, [handleTouchStart, handleTouchMove, handleTouchEnd]);
+  }, [handleTouchStart, handleTouchMove, handleTouchEnd, handleTouchCancel]);
 
   return state;
 }

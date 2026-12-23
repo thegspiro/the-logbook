@@ -2239,8 +2239,8 @@ const Dashboard: React.FC = () => {
                       <p className="text-theme-text-primary text-sm font-medium">Install The Logbook</p>
                       {needsManualInstall ? (
                         <p className="text-theme-text-muted text-xs">
-                          Tap the Share button <Share className="-mt-0.5 inline h-3.5 w-3.5" aria-hidden="true" /> in
-                          Safari, then choose &ldquo;Add to Home Screen&rdquo;.
+                          Tap the Share button <Share className="-mt-0.5 inline h-3.5 w-3.5" aria-hidden="true" />, then
+                          choose &ldquo;Add to Home Screen&rdquo;.
                         </p>
                       ) : (
                         <p className="text-theme-text-muted text-xs">Add to your home screen for quick access</p>

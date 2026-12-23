@@ -79,6 +79,24 @@ describe('Tooltip', () => {
     expect(screen.getByRole('tooltip')).toHaveTextContent('Info');
   });
 
+  it('does not appear after the pointer has left a control that also took focus', () => {
+    // A click is a hover and then a focus: two shows, and only the second
+    // timer was remembered, so leaving cancelled one and the other still fired.
+    render(
+      <Tooltip content="Info" delay={300}>
+        <button>i</button>
+      </Tooltip>
+    );
+    const control = screen.getByText('i');
+    fireEvent.mouseOver(control);
+    fireEvent.focus(control);
+    fireEvent.mouseOut(control);
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+  });
+
   it('describes the control itself, not a wrapper', () => {
     render(
       <Tooltip content="Expires in 30 days" delay={0}>

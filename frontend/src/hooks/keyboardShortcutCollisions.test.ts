@@ -32,7 +32,7 @@ const globalKeys = (): Set<string> => {
 
 const pageRegistrations = (): Array<{ file: string; keys: string[] }> =>
   globSync('**/*.{ts,tsx}', { cwd: SRC })
-    .filter((file) => !file.endsWith('hooks/useKeyboardShortcuts.ts'))
+    .filter((file) => !file.endsWith('hooks/useKeyboardShortcuts.ts') && !file.includes('.test.'))
     .map((file) => ({ file, source: readFileSync(join(SRC, file), 'utf8') }))
     .filter(({ source }) => source.includes('useKeyboardShortcuts(['))
     .map(({ file, source }) => {

@@ -976,6 +976,9 @@ const PositionSetup: React.FC = () => {
                           className="flex cursor-pointer items-center justify-between p-4"
                           onClick={() => setEditingPosition(isEditing ? null : position.id)}
                           onKeyDown={(e) => {
+                            // The Remove button inside bubbles its keys here,
+                            // and preventDefault would cancel its press.
+                            if (e.target !== e.currentTarget) return;
                             if (e.key === 'Enter' || e.key === ' ') {
                               e.preventDefault();
                               setEditingPosition(isEditing ? null : position.id);

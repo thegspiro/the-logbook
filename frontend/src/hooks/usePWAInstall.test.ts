@@ -6,6 +6,9 @@ const IPHONE_SAFARI =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1';
 const IPHONE_CHROME =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/126.0 Mobile/15E148 Safari/604.1';
+const IPHONE_CHROME_16_3 = IPHONE_CHROME.replace('17_5', '16_3');
+const IPHONE_IN_APP =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148';
 const ANDROID_CHROME =
   'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Mobile Safari/537.36';
 
@@ -45,8 +48,18 @@ describe('usePWAInstall', () => {
     expect(result.current.canInstall).toBe(false);
   });
 
-  it('does not offer manual install instructions in non-Safari iOS browsers', () => {
+  it('offers manual install in other iOS browsers, which can add to the Home Screen since iOS 16.4', () => {
     setUserAgent(IPHONE_CHROME);
+    const { result } = renderHook(() => usePWAInstall());
+
+    expect(result.current.needsManualInstall).toBe(true);
+  });
+
+  it.each([
+    ['another browser before iOS 16.4', IPHONE_CHROME_16_3],
+    ["another app's built-in browser", IPHONE_IN_APP],
+  ])('does not offer manual install in %s, which has no Add to Home Screen', (_where, ua) => {
+    setUserAgent(ua);
     const { result } = renderHook(() => usePWAInstall());
 
     expect(result.current.needsManualInstall).toBe(false);
