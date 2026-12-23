@@ -1843,7 +1843,10 @@ Everything else in this section applies to both.
    - **Noted on the record** shows things that are recorded but do not block
      you.
 4. Add any pass-down notes for the next crew (optional).
-5. Select **Close out shift** at the foot of the checklist.
+5. Select **Close out shift** at the foot of the checklist. If it is greyed
+   out and the checklist says _"A shift evaluation is still needed for:"_ or
+   names trainees without a shift report, see the note on required reports
+   under [Shift Reports Settings](#shift-reports-settings).
 
 ![The close-out checklist with the equipment-check block, attendance, call count, pass-down notes and the Close out shift button](./images/03-45-finalize-checklist.png)
 
@@ -1933,8 +1936,8 @@ shift.
 | The shift is cancelled                            | **Close out shift** is not shown                                                                                  |
 | The shift is already closed out                   | The green badge replaces the button                                                                               |
 | You want to edit a past or closed-out shift       | **Edit** and **Delete** are hidden once a shift is in the past. Reopen a closed-out shift to correct it           |
-| Someone tries to delete a closed-out shift        | Refused: "Cannot delete a finalized shift."                                                                       |
-| Someone tries to delete a shift that has reports  | Refused: "Cannot delete shift with N completion report(s). Remove the reports first."                             |
+| Someone tries to delete a closed-out shift        | Refused: "Cannot delete a shift that has started; its attendance and calls would be lost." A closed-out shift has always started, so this is the answer it gets |
+| Someone tries to delete a shift that has reports  | A shift that has started is refused with the line above. One that has not started is refused with "Cannot delete shift with N completion report(s). Remove the reports first." |
 | You try to reopen a shift that was never closed   | Refused: "Shift is not finalized"                                                                                 |
 | Anyone, a scheduling administrator included, assigns, removes or edits a crew member, or a member confirms, declines or withdraws, on a closed-out shift | Refused _(2026-12-07)_: "Shift was finalized". The crew stays listed, without the controls. Reopen the shift to correct it |
 | Someone adds, edits or removes attendance, or adds or edits a call, on a closed-out shift | Refused _(2026-10-24)_. Close-out has already credited the hours. Reopen the shift to correct it |
@@ -2653,10 +2656,11 @@ reports under the new heading: only the view you picked last fills the list.
 You write reports for a whole crew at once, starting from the shift.
 
 1. On **Shift Reports**, select **New report**.
-2. **Select a Shift.** The list shows shifts from the last two weeks. Each
-   card names the apparatus, the date, and how many members, calls and hours
-   it had. You can search by apparatus, date or officer. Choosing a shift
-   loads its crew.
+2. **Select a Shift.** The list shows shifts from the last two weeks, newest
+   first. Each card names the apparatus, the date and start time, and how
+   many members, calls and hours it had. You can search by apparatus name or
+   unit number ("E-1"), by date as it is written ("Dec 22") or by officer.
+   Choosing a shift loads its crew.
 3. Check **Hours on Shift**. This is the only required field. You can also
    write an **Overall Shift Narrative** about the shift as a whole.
 4. Check each member's **Calls**. Each member's number is filled in from the
@@ -2835,7 +2839,8 @@ or an approved report is refused with "This report is not awaiting review".
 Open a report and select review to open the review window. It shows the whole
 report:
 
-- hours on shift, calls and call types;
+- hours on shift, calls and call types (a type run more than once is shown
+  once with a count, such as "EMS ×2");
 - the performance rating (with your department's labels);
 - areas of strength and improvement;
 - the officer's narrative;
