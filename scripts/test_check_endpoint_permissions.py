@@ -11,10 +11,12 @@ Run:  python -m unittest discover -s scripts -p 'test_*.py'
 import ast
 import unittest
 
-from check_endpoint_permissions import (authorizer_permissions,
-                                        documented_permissions,
-                                        enforced_permissions,
-                                        module_permission_constants)
+from check_endpoint_permissions import (
+    authorizer_permissions,
+    documented_permissions,
+    enforced_permissions,
+    module_permission_constants,
+)
 
 
 def route(src: str):
@@ -155,10 +157,13 @@ class ImportedAndWrappedAuthorizers(unittest.TestCase):
         fn = next(
             n
             for n in ast.walk(tree)
-            if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
-            and n.name == "r"
+            if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name == "r"
         )
-        return fn, authorizer_permissions(tree, shared), module_permission_constants(tree)
+        return (
+            fn,
+            authorizer_permissions(tree, shared),
+            module_permission_constants(tree),
+        )
 
     def test_a_wrapper_inherits_the_helper_it_calls(self):
         fn, auth, const = self._route(
@@ -263,10 +268,6 @@ class StarredPermissionConstants(unittest.TestCase):
         assert consts == {}
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class PerApplicantAccess(unittest.TestCase):
     """Routes gated by backend/app/api/prospect_access.py.
 
@@ -282,9 +283,9 @@ class PerApplicantAccess(unittest.TestCase):
         return enforced_permissions(fn, authorizers, constants)
 
     def test_a_read_level_enforces_view_all(self):
-        assert self._enforced(
-            "access=Depends(require_prospect_access(Level.SEE))"
-        ) == {"prospective_members.view_all"}
+        assert self._enforced("access=Depends(require_prospect_access(Level.SEE))") == {
+            "prospective_members.view_all"
+        }
 
     def test_a_write_level_defaults_to_the_manage_pair(self):
         assert self._enforced(
@@ -304,9 +305,10 @@ class PerApplicantAccess(unittest.TestCase):
         ) == {"prospective_members.view_all", "elections.manage"}
 
     def test_view_all_with_its_alternatives(self):
-        assert self._enforced(
-            "user=Depends(require_view_all('elections.manage'))"
-        ) == {"prospective_members.view_all", "elections.manage"}
+        assert self._enforced("user=Depends(require_view_all('elections.manage'))") == {
+            "prospective_members.view_all",
+            "elections.manage",
+        }
 
     def test_bare_dependencies_resolve_to_fixed_sets(self):
         assert self._enforced("access=Depends(require_interview_access)") == {
@@ -317,3 +319,7 @@ class PerApplicantAccess(unittest.TestCase):
             "prospective_members.manage",
             "prospective_members.view_all",
         }
+
+
+if __name__ == "__main__":
+    unittest.main()
