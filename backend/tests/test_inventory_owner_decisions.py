@@ -12,6 +12,7 @@ from app.models.inventory import (
     InventoryCategory,
     InventoryItem,
     InventoryLot,
+    ItemAssignment,
     ItemIssuance,
     ItemType,
     MemberSizePreferences,
@@ -284,6 +285,16 @@ class TestKitLineWithNoItem:
             selections=pick,
         )
 
+    async def _held(self, db, member_id):
+        held = []
+        for model in (ItemIssuance, ItemAssignment):
+            held += (
+                await db.scalars(
+                    select(model.item_id).where(model.user_id == member_id)
+                )
+            ).all()
+        return held
+
     async def test_a_required_line_waits_for_a_pick(self, db_session):
         org = await _org(db_session)
         member = await _member(db_session, org)
@@ -300,14 +311,15 @@ class TestKitLineWithNoItem:
         assert plan["lines"][0]["category_id"] == category_id
 
         issued, err = await self._issue(db_session, kit_id, member_id, org_id)
-        assert issued is None
+        assert issued == 0
         assert err == "Pick an item for Any polo"
 
         issued, err = await self._issue(
             db_session, kit_id, member_id, org_id, {line_id: polo_id}
         )
         assert err is None
-        assert [str(row.item_id) for row in issued] == [polo_id]
+        assert issued == 1
+        assert await self._held(db_session, member_id) == [polo_id]
 
     async def test_a_pick_outside_the_lines_category_is_refused(self, db_session):
         org = await _org(db_session)
@@ -321,7 +333,7 @@ class TestKitLineWithNoItem:
             db_session, kit_id, member.id, org.id, {line_id: boot.id}
         )
 
-        assert issued is None
+        assert issued == 0
         assert err == "That item cannot be issued for Any polo"
 
     async def test_another_departments_item_is_refused(self, db_session):
@@ -335,7 +347,7 @@ class TestKitLineWithNoItem:
             db_session, kit_id, member.id, org.id, {line_id: foreign.id}
         )
 
-        assert issued is None
+        assert issued == 0
         assert err == "That item cannot be issued for Any polo"
 
     async def test_two_radios_means_two_units(self, db_session):
@@ -358,7 +370,8 @@ class TestKitLineWithNoItem:
         )
 
         assert err is None
-        taken = [str(row.item_id) for row in issued]
+        assert issued == 2
+        taken = await self._held(db_session, member.id)
         assert len(set(taken)) == 2
         assert units[1].id in taken
 
@@ -378,7 +391,7 @@ class TestKitLineWithNoItem:
 
         issued, err = await self._issue(db_session, *ids)
 
-        assert issued is None
+        assert issued == 0
         assert "Insufficient stock of Radio: 1 available, 2 needed" in err
 
     async def test_stock_kept_in_two_rows_is_drawn_from_both(self, db_session):
@@ -396,7 +409,9 @@ class TestKitLineWithNoItem:
         )
 
         assert err is None
-        assert {str(row.item_id) for row in issued} == {row.id for row in rows}
+        assert issued == 2
+        held = await self._held(db_session, member.id)
+        assert sorted(held) == sorted(row.id for row in rows)
         assert [row.quantity for row in rows] == [0, 0]
 
     async def test_an_optional_line_may_be_left_out(self, db_session):
@@ -406,4 +421,4 @@ class TestKitLineWithNoItem:
 
         issued, err = await self._issue(db_session, kit_id, member.id, org.id)
 
-        assert (issued, err) == ([], None)
+        assert (issued, err) == (0, None)

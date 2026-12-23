@@ -27,6 +27,7 @@ const FOLDER_COLORS: Record<string, string> = {
   sky: 'text-sky-700 dark:text-sky-400',
   slate: 'text-slate-600 dark:text-slate-300',
   stone: 'text-stone-600 dark:text-stone-300',
+  teal: 'text-teal-700 dark:text-teal-400',
   yellow: 'text-yellow-700 dark:text-yellow-400',
 };
 
