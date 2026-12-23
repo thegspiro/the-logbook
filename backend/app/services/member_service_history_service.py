@@ -563,7 +563,9 @@ class MemberServiceHistoryService:
             raise ValueError("The return date cannot be in the future.")
         credit = credit or await self.get_rejoin_default(member.organization_id)
 
-        periods = await self.list_periods(member.organization_id, member.id)
+        periods = await self.list_periods(
+            member.organization_id, member.id, for_update=True
+        )
         if any(p.end_date is None for p in periods):
             raise ValueError(
                 "This member's service history still has a stint with no end "

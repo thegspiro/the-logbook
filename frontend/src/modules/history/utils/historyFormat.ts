@@ -42,7 +42,6 @@ export const formatDateSpan = (item: {
   return end && end !== start ? `${start} – ${end}` : start;
 };
 
-/** "1951–1972", from one service period. */
 /** A recording's length as m:ss, or h:mm:ss from an hour up. */
 export const formatDuration = (seconds: number | null | undefined): string => {
   // A payload from before the field existed carries no length at all.
@@ -54,6 +53,7 @@ export const formatDuration = (seconds: number | null | undefined): string => {
   return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
 };
 
+/** "1951–1972", from one service period. */
 export const formatPeriod = (period: {
   start_date: string | null;
   start_precision: DatePrecision;

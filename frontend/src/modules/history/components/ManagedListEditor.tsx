@@ -18,6 +18,7 @@ export interface ManagedEntry {
 export interface ManagedListApi {
   list: () => Promise<ManagedEntry[]>;
   create: (name: string) => Promise<unknown>;
+  rename: (id: string, name: string) => Promise<unknown>;
   setRetired: (id: string, retired: boolean) => Promise<unknown>;
   merge: (id: string, intoId: string) => Promise<unknown>;
 }
@@ -63,13 +64,26 @@ export const ManagedListEditor: React.FC<ManagedListEditorProps> = ({
     load();
   }, [load]);
 
-  const run = async (action: () => Promise<unknown>, failure: string) => {
+  const rename = async (entry: ManagedEntry, box: HTMLInputElement) => {
+    const next = box.value.trim();
+    if (next && next !== entry.name) {
+      if (await run(() => api.rename(entry.id, next), `Could not rename this ${noun}`)) {
+        toast.success('Renamed on every record that uses it');
+        return;
+      }
+    }
+    box.value = entry.name;
+  };
+
+  const run = async (action: () => Promise<unknown>, failure: string): Promise<boolean> => {
     setSaving(true);
     try {
       await action();
       load();
+      return true;
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, failure));
+      return false;
     } finally {
       setSaving(false);
     }
@@ -104,11 +118,18 @@ export const ManagedListEditor: React.FC<ManagedListEditorProps> = ({
         <ul className="divide-theme-surface-border divide-y text-sm">
           {entries.map((entry) => (
             <li key={entry.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-              <span className={entry.is_retired ? 'text-theme-text-secondary line-through' : 'text-theme-text-primary'}>
-                {entry.name}
-                <span className="text-theme-text-secondary ml-2 text-xs">
-                  {entry.usage_count} {entry.usage_count === 1 ? usage[0] : usage[1]}
-                </span>
+              <input
+                key={entry.name}
+                defaultValue={entry.name}
+                aria-label={`Rename ${entry.name}`}
+                maxLength={150}
+                disabled={saving}
+                onBlur={(e) => void rename(entry, e.target)}
+                className="form-input min-w-0 flex-[1_1_12rem]"
+              />
+              <span className="text-theme-text-secondary text-xs">
+                {entry.usage_count} {entry.usage_count === 1 ? usage[0] : usage[1]}
+                {entry.is_retired ? ' · retired' : ''}
               </span>
               <span className="flex flex-wrap gap-2">
                 {recordPath && (
@@ -140,7 +161,14 @@ export const ManagedListEditor: React.FC<ManagedListEditorProps> = ({
           {mergeNote && <p className="text-theme-text-secondary text-sm sm:col-span-3">{mergeNote}</p>}
           <label>
             <span className="form-label">Merge</span>
-            <select value={mergeFrom} onChange={(e) => setMergeFrom(e.target.value)} className="form-input">
+            <select
+              value={mergeFrom}
+              onChange={(e) => {
+                setMergeFrom(e.target.value);
+                if (e.target.value === mergeInto) setMergeInto('');
+              }}
+              className="form-input"
+            >
               <option value="">Choose a {noun}</option>
               {entries.map((entry) => (
                 <option key={entry.id} value={entry.id}>

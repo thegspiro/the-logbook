@@ -23,6 +23,7 @@ from typing import Iterable, Mapping, Optional, Sequence
 
 from app.models.history import DatePrecision
 from app.utils.csv_reading import readable_csv
+from app.utils.partial_dates import ends_before_it_starts
 
 #: Owner decision (2026-11-03): one file holds at most this many people.
 MAX_IMPORT_ROWS = 5000
@@ -140,7 +141,12 @@ def decode_upload(contents: bytes) -> str:
     try:
         return contents.decode("utf-8-sig")
     except UnicodeDecodeError:
-        # Spreadsheet exports from older Windows tools are often cp1252;
+        pass
+    try:
+        # Spreadsheet exports from older Windows tools are often cp1252, whose
+        # curly quotes and dashes latin-1 would turn into control characters.
+        return contents.decode("cp1252")
+    except UnicodeDecodeError:
         # latin-1 decodes any byte sequence, so it is the last resort.
         return contents.decode("latin-1")
 
@@ -223,11 +229,17 @@ def split_full_name(full: str) -> dict[str, str]:
     if not text:
         return {}
     if "," in text:
+        # "Smith, John, Jr." and "Smith Jr., John" put the suffix in a part of
+        # its own or beside the last name, rather than after the first name.
         last, _, rest = text.partition(",")
-        given = rest.strip().split(" ") if rest.strip() else []
-        out = {"last_name": last.strip()}
+        family = last.split()
+        given = rest.replace(",", " ").split()
+        out = {}
         if given and given[-1].casefold() in _SUFFIXES:
             out["suffix"] = given.pop()
+        elif len(family) > 1 and family[-1].casefold() in _SUFFIXES:
+            out["suffix"] = family.pop()
+        out["last_name"] = " ".join(family)
         if given:
             out["first_name"] = given[0]
         if len(given) > 1:
@@ -468,10 +480,14 @@ def parse_row(values: Mapping[str, str]) -> ParsedRow:
         if parsed.error:
             issues.append(f'{_DATE_LABELS[key]} "{values.get(key)}" {parsed.error}')
     joined, left = dates["joined"], dates["left"]
-    if joined.value and left.value and left.value < joined.value:
+    if ends_before_it_starts(
+        joined.value, joined.precision, left.value, left.precision
+    ):
         issues.append("Left is before Joined")
     birth, death = dates["birth_date"], dates["death_date"]
-    if birth.value and death.value and death.value < birth.value:
+    if ends_before_it_starts(
+        birth.value, birth.precision, death.value, death.precision
+    ):
         issues.append("Death date is before birth date")
     flag = parse_flag(values.get("line_of_duty_death"))
     if flag is None:

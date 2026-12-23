@@ -7,9 +7,10 @@
  * often spans several titles, so the period's start says nothing about when a
  * chief's term began.
  */
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { useDiscardGuard } from '../../../hooks/useDiscardGuard';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { historyService } from '../services/api';
 import type {
@@ -92,6 +93,28 @@ export const ServicePeriodsEditor: React.FC<ServicePeriodsEditorProps> = ({
   const [editKind, setEditKind] = useState<EditKind>('substantial');
   const [editNote, setEditNote] = useState('');
   const [saving, setSaving] = useState(false);
+  const [initial] = useState(periods);
+  const requestCancel = useDiscardGuard({ isDirty: periods !== initial, onClose: onCancel });
+
+  // The list may have failed to load, but the record names what it holds.
+  const known = useMemo(() => {
+    const listed = new Set(titles.map((t) => t.id));
+    const held = new Map(person.service_periods.flatMap((p) => p.titles).map((t): [string, string] => [t.id, t.name]));
+    return [
+      ...titles,
+      ...[...held]
+        .filter(([id]) => !listed.has(id))
+        .map(([id, name]): HistoryTitle => ({
+          id,
+          name,
+          source: 'custom',
+          sort_order: 0,
+          is_retired: true,
+          usage_count: 0,
+        })),
+    ];
+  }, [titles, person.service_periods]);
+  const titleName = (id: string) => known.find((t) => t.id === id)?.name ?? 'Title';
 
   const update = (index: number, change: Partial<PeriodDraft>) =>
     setPeriods((current) => current.map((p, i) => (i === index ? { ...p, ...change } : p)));
@@ -117,9 +140,8 @@ export const ServicePeriodsEditor: React.FC<ServicePeriodsEditorProps> = ({
       )
     );
 
-  const titleName = (id: string) => titles.find((t) => t.id === id)?.name ?? 'Title';
-
-  const save = async () => {
+  const save = async (event: React.FormEvent) => {
+    event.preventDefault();
     setSaving(true);
     try {
       const saved = await historyService.replacePeriods(
@@ -138,7 +160,8 @@ export const ServicePeriodsEditor: React.FC<ServicePeriodsEditorProps> = ({
   };
 
   return (
-    <div className="space-y-4">
+    // A form, so a half-typed date stops the save and says why.
+    <form className="space-y-4" onSubmit={(e) => void save(e)}>
       {periods.length === 0 && <p className="text-theme-text-secondary text-sm">No periods of service recorded yet.</p>}
       {periods.map((period, index) => (
         <fieldset key={index} className="card-secondary space-y-3 rounded-md p-3">
@@ -155,6 +178,7 @@ export const ServicePeriodsEditor: React.FC<ServicePeriodsEditorProps> = ({
             />
             <div>
               <PartialDateInput
+                key={period.is_ongoing ? 'serving' : 'left'}
                 label="Left"
                 value={period.end_date}
                 precision={period.end_precision}
@@ -177,7 +201,7 @@ export const ServicePeriodsEditor: React.FC<ServicePeriodsEditorProps> = ({
           </div>
           <TitlePicker
             label="Titles held"
-            titles={titles}
+            titles={known}
             selectedIds={period.title_ids}
             onChange={(ids) => setTitles(index, ids)}
             onTitleAdded={onTitleAdded}
@@ -254,20 +278,17 @@ export const ServicePeriodsEditor: React.FC<ServicePeriodsEditorProps> = ({
         onKindChange={setEditKind}
         onNoteChange={setEditNote}
         isPublic={person.publication_level === 'public'}
+        changesWaiting={person.public_changes_pending}
+        minorGoesLive
       />
       <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          className="btn-primary rounded-md px-4 py-2"
-          disabled={saving}
-          onClick={() => void save()}
-        >
+        <button type="submit" className="btn-primary rounded-md px-4 py-2" disabled={saving}>
           Save service
         </button>
-        <button type="button" className="btn-secondary rounded-md px-4 py-2" onClick={onCancel}>
+        <button type="button" className="btn-secondary rounded-md px-4 py-2" onClick={requestCancel}>
           Cancel
         </button>
       </div>
-    </div>
+    </form>
   );
 };

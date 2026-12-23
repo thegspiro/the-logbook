@@ -81,4 +81,21 @@ describe('HistoryDocumentsPage', () => {
     expect(await screen.findByRole('link', { name: 'Upload' })).toHaveAttribute('href', '/history/documents/upload');
     expect(screen.getByLabelText('Publication')).toBeInTheDocument();
   });
+
+  it('does not call a failed load an empty archive, and drops the last results', async () => {
+    renderPage();
+    await screen.findByText('Letter of thanks');
+    mockList.mockRejectedValue(new Error('The server is down'));
+    await userEvent.type(screen.getByLabelText('Search'), 'parade');
+    expect(await screen.findByRole('alert')).toHaveTextContent('The server is down');
+    expect(screen.queryByText('Letter of thanks')).not.toBeInTheDocument();
+    expect(screen.queryByText(/No documents|Nothing matches/)).not.toBeInTheDocument();
+  });
+
+  it('filters by a retired type, which documents still carry', async () => {
+    mockTypes.mockResolvedValue([{ id: 't2', name: 'Telegram', sort_order: 1, is_retired: true, usage_count: 3 }]);
+    renderPage();
+    expect(await screen.findByRole('option', { name: 'Telegram (retired)' })).toBeInTheDocument();
+    expect(mockTypes).toHaveBeenCalledWith(true);
+  });
 });

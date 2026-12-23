@@ -3,8 +3,12 @@
  *
  * The value is always an ISO date string ("1962-01-01" for a year-only date),
  * which is how the server stores it; the precision says how much of it is real.
+ *
+ * The month is a list and a year box rather than `type="month"`: Firefox and
+ * Safari on a Mac draw that as a plain text box, where nothing typed key by
+ * key is ever a whole month.
  */
-import React, { useId } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { FIELD_ERROR_CLASS } from '../../../components/ux/FormField';
 import { DATE_PRECISION_LABELS, type DatePrecision } from '../types';
 
@@ -19,8 +23,28 @@ interface PartialDateInputProps {
   required?: boolean;
 }
 
-const toYear = (value: string | null) => (value ? value.slice(0, 4) : '');
-const toMonth = (value: string | null) => (value ? value.slice(0, 7) : '');
+const MONTHS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
+const FULL_YEAR = /^[1-9]\d{3}$/;
+
+const toYear = (value: string | null) => value?.slice(0, 4) ?? '';
+/** A year-only date is stored as January 1, which names no month or day. */
+const toMonth = (value: string | null, precision: DatePrecision) =>
+  precision === 'year' ? '' : (value?.slice(5, 7) ?? '');
+const toDay = (value: string | null, precision: DatePrecision) => (precision === 'day' ? (value ?? '') : '');
 
 export const PartialDateInput: React.FC<PartialDateInputProps> = ({
   label,
@@ -32,16 +56,92 @@ export const PartialDateInput: React.FC<PartialDateInputProps> = ({
   required = false,
 }) => {
   const id = useId();
-  const setValue = (raw: string) => {
-    let next: string | null;
-    if (precision === 'year') next = /^\d{4}$/.test(raw) ? `${raw}-01-01` : null;
-    else if (precision === 'month') next = /^\d{4}-\d{2}$/.test(raw) ? `${raw}-01` : null;
-    else next = raw || null;
-    onChange({ value: next, precision, circa });
+  const yearRef = useRef<HTMLInputElement>(null);
+  const monthRef = useRef<HTMLSelectElement>(null);
+  const dayRef = useRef<HTMLInputElement>(null);
+  const [year, setYear] = useState(toYear(value));
+  const [month, setMonth] = useState(toMonth(value, precision));
+  const [day, setDay] = useState(toDay(value, precision));
+  const [left, setLeft] = useState(false);
+
+  // A half-typed date is reported as no date, so the boxes keep their own
+  // text. They follow the value only when it is one they did not send.
+  const [followed, setFollowed] = useState(value);
+  if (value !== followed) {
+    setFollowed(value);
+    setYear(toYear(value));
+    setMonth(toMonth(value, precision));
+    setDay(toDay(value, precision));
+  }
+
+  const send = (next: string | null, known: DatePrecision = precision) => {
+    setFollowed(next);
+    onChange({ value: next, precision: known, circa });
+  };
+  const changePrecision = (known: DatePrecision) => {
+    const wholeYear = FULL_YEAR.test(year);
+    if (known === 'day') send(day || null, known);
+    else if (known === 'month') send(wholeYear && month ? `${year}-${month}-01` : null, known);
+    else send(wholeYear ? `${year}-01-01` : null, known);
+  };
+  const changeYear = (text: string) => {
+    setYear(text);
+    setDay('');
+    if (precision === 'year') send(FULL_YEAR.test(text) ? `${text}-01-01` : null);
+    else send(FULL_YEAR.test(text) && month ? `${text}-${month}-01` : null);
+  };
+  const changeMonth = (chosen: string) => {
+    setMonth(chosen);
+    setDay('');
+    send(FULL_YEAR.test(year) && chosen ? `${year}-${chosen}-01` : null);
+  };
+  const changeDay = (chosen: string) => {
+    setDay(chosen);
+    setYear(toYear(chosen));
+    setMonth(toMonth(chosen, 'day'));
+    send(chosen || null);
   };
 
+  const yearProblem =
+    precision !== 'day' && !FULL_YEAR.test(year) && (year || (precision === 'month' && month))
+      ? 'Enter a four-digit year.'
+      : '';
+  const monthProblem = precision === 'month' && year && !month ? 'Choose the month, or choose “Year only”.' : '';
+  const dayProblem = precision === 'day' && !day && year ? 'Enter the full date, or choose “Year only”.' : '';
+  const problem = disabled ? '' : yearProblem || monthProblem || dayProblem;
+
+  // Held on the boxes as well, so a form does not save a date it is showing
+  // but would store as none.
+  useEffect(() => {
+    yearRef.current?.setCustomValidity(yearProblem);
+    monthRef.current?.setCustomValidity(monthProblem);
+    dayRef.current?.setCustomValidity(dayProblem);
+  }, [yearProblem, monthProblem, dayProblem, precision]);
+
+  const yearBox = (name: string) => (
+    <input
+      ref={yearRef}
+      aria-label={name}
+      aria-required={required || undefined}
+      aria-invalid={(left && Boolean(yearProblem)) || undefined}
+      aria-describedby={left && problem ? `${id}-problem` : undefined}
+      inputMode="numeric"
+      maxLength={4}
+      placeholder="YYYY"
+      value={year}
+      onChange={(e) => changeYear(e.target.value.trim())}
+      className="form-input w-24"
+    />
+  );
+
   return (
-    <fieldset className="min-w-0" disabled={disabled}>
+    <fieldset
+      className="min-w-0"
+      disabled={disabled}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setLeft(true);
+      }}
+    >
       <legend className="form-label">
         {label}
         {required && (
@@ -55,7 +155,7 @@ export const PartialDateInput: React.FC<PartialDateInputProps> = ({
         <select
           aria-label={`${label}: how much is known`}
           value={precision}
-          onChange={(e) => onChange({ value, precision: e.target.value as DatePrecision, circa })}
+          onChange={(e) => changePrecision(e.target.value as DatePrecision)}
           className="form-input w-auto"
         >
           {(Object.keys(DATE_PRECISION_LABELS) as DatePrecision[]).map((p) => (
@@ -64,40 +164,39 @@ export const PartialDateInput: React.FC<PartialDateInputProps> = ({
             </option>
           ))}
         </select>
-        {precision === 'year' && (
-          <input
-            id={id}
-            aria-label={label}
-            aria-required={required || undefined}
-            inputMode="numeric"
-            pattern="\d{4}"
-            maxLength={4}
-            placeholder="YYYY"
-            defaultValue={toYear(value)}
-            key={`year-${value ?? ''}`}
-            onBlur={(e) => setValue(e.target.value.trim())}
-            className="form-input w-24"
-          />
-        )}
+        {precision === 'year' && yearBox(label)}
         {precision === 'month' && (
-          <input
-            id={id}
-            aria-label={label}
-            aria-required={required || undefined}
-            type="month"
-            value={toMonth(value)}
-            onChange={(e) => setValue(e.target.value)}
-            className="form-input w-auto"
-          />
+          <>
+            <select
+              ref={monthRef}
+              aria-label={`${label}: month`}
+              aria-required={required || undefined}
+              aria-invalid={(left && Boolean(monthProblem)) || undefined}
+              aria-describedby={left && problem ? `${id}-problem` : undefined}
+              value={month}
+              onChange={(e) => changeMonth(e.target.value)}
+              className="form-input w-auto"
+            >
+              <option value="">Month</option>
+              {MONTHS.map((name, index) => (
+                <option key={name} value={String(index + 1).padStart(2, '0')}>
+                  {name}
+                </option>
+              ))}
+            </select>
+            {yearBox(`${label}: year`)}
+          </>
         )}
         {precision === 'day' && (
           <input
-            id={id}
+            ref={dayRef}
             aria-label={label}
             aria-required={required || undefined}
+            aria-invalid={(left && Boolean(dayProblem)) || undefined}
+            aria-describedby={left && problem ? `${id}-problem` : undefined}
             type="date"
-            value={value ?? ''}
-            onChange={(e) => setValue(e.target.value)}
+            value={day}
+            onChange={(e) => changeDay(e.target.value)}
             className="form-input w-auto"
           />
         )}
@@ -111,6 +210,11 @@ export const PartialDateInput: React.FC<PartialDateInputProps> = ({
           <span className="text-theme-text-primary">Approximate</span>
         </label>
       </div>
+      {left && problem && (
+        <p id={`${id}-problem`} role="alert" className={`mt-1 text-sm ${FIELD_ERROR_CLASS}`}>
+          {problem}
+        </p>
+      )}
     </fieldset>
   );
 };

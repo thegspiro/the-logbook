@@ -9,6 +9,7 @@ import toast from 'react-hot-toast';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { historyService } from '../services/api';
 import type { HistoryTitle } from '../types';
+import { keepEnterFromSaving } from '../utils/useArchiveSearch';
 
 interface TitlePickerProps {
   titles: HistoryTitle[];
@@ -29,6 +30,13 @@ export const TitlePicker: React.FC<TitlePickerProps> = ({ titles, selectedIds, o
     (t) => !t.is_retired && !selectedIds.includes(t.id) && (!typed || t.name.toLowerCase().includes(typed))
   );
   const exact = titles.find((t) => normalize(t.name) === typed);
+  const unavailable = !exact
+    ? null
+    : selectedIds.includes(exact.id)
+      ? `“${exact.name}” is already chosen.`
+      : exact.is_retired
+        ? `“${exact.name}” is on the list but retired. Restore it in Titles and Clearance to use it again.`
+        : null;
 
   const add = (id: string) => {
     onChange([...selectedIds, id]);
@@ -74,6 +82,7 @@ export const TitlePicker: React.FC<TitlePickerProps> = ({ titles, selectedIds, o
         type="search"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
+        onKeyDown={keepEnterFromSaving}
         placeholder="Find a title"
         aria-label={`${label}: find a title`}
         className="form-input"
@@ -97,6 +106,11 @@ export const TitlePicker: React.FC<TitlePickerProps> = ({ titles, selectedIds, o
             </button>
           )}
         </div>
+      )}
+      {unavailable && (
+        <p role="status" className="text-theme-text-secondary mt-2 text-sm">
+          {unavailable}
+        </p>
       )}
     </div>
   );

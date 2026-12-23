@@ -2,18 +2,15 @@
  * Family links. A link is recorded once, read from this person ("is the parent
  * of"), and the other person's page shows it from their side automatically.
  */
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { historyService } from '../services/api';
-import {
-  RELATION_TYPE_LABELS,
-  type HistoricalMemberFullView,
-  type HistoricalMemberSummary,
-  type RelationType,
-} from '../types';
+import { RELATION_TYPE_LABELS, type HistoricalMemberFullView, type RelationType } from '../types';
+import { useArchiveSearch } from '../utils/useArchiveSearch';
+import { SearchOutcome } from './SearchOutcome';
 
 interface RelationsEditorProps {
   person: HistoricalMemberFullView;
@@ -23,33 +20,15 @@ interface RelationsEditorProps {
 export const RelationsEditor: React.FC<RelationsEditorProps> = ({ person, onChanged }) => {
   const { confirm } = useConfirm();
   const [query, setQuery] = useState('');
-  const [results, setResults] = useState<HistoricalMemberSummary[]>([]);
   const [otherId, setOtherId] = useState('');
   const [relationType, setRelationType] = useState<RelationType>('parent_of');
   const [label, setLabel] = useState('');
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    if (query.trim().length < 2) {
-      setResults([]);
-      return undefined;
-    }
-    let cancelled = false;
-    const timer = window.setTimeout(() => {
-      historyService
-        .listPeople({ search: query.trim(), limit: 10 })
-        .then((list) => {
-          if (!cancelled) setResults(list.items.filter((p) => p.id !== person.id));
-        })
-        .catch(() => {
-          if (!cancelled) setResults([]);
-        });
-    }, 250);
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
-  }, [query, person.id]);
+  // A chosen person's name fills the box; that is not another search.
+  const { results, status } = useArchiveSearch(otherId ? '' : query, (search) =>
+    historyService.listPeople({ search, limit: 10 }).then((list) => list.items.filter((p) => p.id !== person.id))
+  );
 
   const add = async () => {
     if (!otherId) return;
@@ -147,6 +126,7 @@ export const RelationsEditor: React.FC<RelationsEditorProps> = ({ person, onChan
           />
         </label>
       </div>
+      <SearchOutcome status={status} found={results.length} offered={results.length} />
       {results.length > 0 && !otherId && (
         <ul className="flex flex-wrap gap-2" aria-label="Matching people">
           {results.map((p) => (

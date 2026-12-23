@@ -34,7 +34,7 @@ export const HistoryHomePage: React.FC = () => {
   const canManage = checkPermission('history.manage');
   const canConfigure = canManage || checkPermission('settings.manage');
   const [queue, setQueue] = useState<ClearanceRequest[]>([]);
-  const [recent, setRecent] = useState<HistoricalMemberSummary[]>([]);
+  const [recent, setRecent] = useState<HistoricalMemberSummary[] | null>(null);
   const [drafts, setDrafts] = useState<HistoricalMemberSummary[]>([]);
   const [articles, setArticles] = useState<ArticleSummary[]>([]);
   const [loading, setLoading] = useState(true);
@@ -46,12 +46,12 @@ export const HistoryHomePage: React.FC = () => {
       try {
         const [waiting, people, draftList] = await Promise.all([
           historyService.clearanceQueue(),
-          historyService.listPeople({ limit: 8 }),
+          historyService.listPeople({ published: true, limit: 8 }),
           canManage ? historyService.listPeople({ level: 'draft', limit: 8 }) : Promise.resolve(null),
         ]);
         if (cancelled) return;
         setQueue(waiting);
-        setRecent(people.items.filter((p) => p.publication_level !== 'draft'));
+        setRecent(people.items);
         setDrafts(draftList ? draftList.items : []);
       } catch (err: unknown) {
         if (!cancelled) setError(getErrorMessage(err, 'Unable to load the department history.'));
@@ -70,9 +70,9 @@ export const HistoryHomePage: React.FC = () => {
     // The latest published pieces; drafts are on the article list. A failure
     // here leaves the section out rather than the page.
     historyArticleService
-      .listArticles({ limit: 10 })
+      .listArticles({ published: true, limit: 5 })
       .then((list) => {
-        if (!cancelled) setArticles(list.items.filter((a) => a.publication_level !== 'draft').slice(0, 5));
+        if (!cancelled) setArticles(list.items);
       })
       .catch(() => {
         if (!cancelled) setArticles([]);
@@ -221,7 +221,9 @@ export const HistoryHomePage: React.FC = () => {
           <BookOpen className="h-5 w-5" aria-hidden="true" />
           From the archive
         </h2>
-        {recent.length === 0 ? (
+        {recent === null ? (
+          <p className="text-theme-text-secondary text-sm">The archive could not be loaded.</p>
+        ) : recent.length === 0 ? (
           <p className="text-theme-text-secondary text-sm">Nothing has been published yet.</p>
         ) : (
           <PersonList people={recent} />

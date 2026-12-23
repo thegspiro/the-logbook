@@ -44,7 +44,7 @@ from app.models.history import (
     HistoryStation,
     RevisionKind,
 )
-from app.models.user import Position, User, UserStatus
+from app.models.user import Organization, Position, User, UserStatus
 from app.utils.held_positions import member_holds_position
 
 RECORD_PATHS = {
@@ -245,7 +245,8 @@ class HistoryClearanceService:
 
         True with no list at all. Otherwise a request for that revision, or a
         later one, must have cleared every step; minor edits after it do not
-        undo it.
+        undo it. A review for internal use does not count: its reviewers were
+        not asked whether the public may see the record.
         """
         if not await self.list_steps(organization_id):
             return True
@@ -255,6 +256,7 @@ class HistoryClearanceService:
                 HistoryClearanceRequest.record_type == record_type,
                 HistoryClearanceRequest.record_id == str(record_id),
                 HistoryClearanceRequest.status == ClearanceStatus.CLEARED,
+                HistoryClearanceRequest.purpose == ClearancePurpose.PUBLIC,
                 HistoryClearanceRequest.revision_number >= substantial_revision_number,
             )
         )
@@ -339,8 +341,19 @@ class HistoryClearanceService:
                 "This department has no clearance list; the record can be "
                 "published directly"
             )
+        # Two people sending one record at once must not open two requests: the
+        # second waits here, then withdraws the first's.
+        await self.db.execute(
+            select(Organization.id)
+            .where(Organization.id == person.organization_id)
+            .with_for_update()
+        )
         await self.withdraw_pending(
-            person.organization_id, record_type, person.id, actor_id
+            person.organization_id,
+            record_type,
+            person.id,
+            actor_id,
+            note="Withdrawn: sent again for review",
         )
         request = HistoryClearanceRequest(
             organization_id=person.organization_id,
@@ -385,14 +398,21 @@ class HistoryClearanceService:
         record_type: str,
         record_id: str,
         actor_id: Optional[str],
+        *,
+        note: str = "Withdrawn: the record changed substantially while under review",
     ) -> None:
+        # A locking read: a request sent, or a step cleared, a moment ago is
+        # not in the snapshot this transaction already reads from.
         result = await self.db.execute(
-            select(HistoryClearanceRequest).where(
+            select(HistoryClearanceRequest)
+            .where(
                 HistoryClearanceRequest.organization_id == str(organization_id),
                 HistoryClearanceRequest.record_type == record_type,
                 HistoryClearanceRequest.record_id == str(record_id),
                 HistoryClearanceRequest.status == ClearanceStatus.PENDING,
             )
+            .with_for_update()
+            .execution_options(populate_existing=True)
         )
         for request in result.scalars().all():
             request.status = ClearanceStatus.WITHDRAWN
@@ -401,7 +421,7 @@ class HistoryClearanceService:
                 request,
                 RevisionKind.WITHDRAWN,
                 actor_id,
-                "Withdrawn: the record changed substantially while under review",
+                note,
             )
 
     @staticmethod

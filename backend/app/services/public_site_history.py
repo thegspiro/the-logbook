@@ -503,6 +503,7 @@ def _catalogue(view: dict[str, Any]) -> list[Optional[dict[str, Any]]]:
         _section("Transcription", paragraphs=paragraphs(view.get("transcription"))),
         _section("People", items=_names(view.get("tags"))),
         _section("Apparatus", items=_names(view.get("apparatus"))),
+        _section("Stations", items=_names(view.get("stations"))),
     ]
 
 
@@ -698,6 +699,7 @@ def _article_record(view: dict[str, Any], zone: tzinfo) -> dict[str, Any]:
         sections=[
             _section("People", items=_names(view.get("people"))),
             _section("Apparatus", items=_names(view.get("apparatus"))),
+            _section("Stations", items=_names(view.get("stations"))),
             _section("Events", links=[_event_brief(e) for e in view["events"]]),
             _section(
                 "Documents", links=[_document_brief(d) for d in view["documents"]]

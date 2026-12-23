@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
+import { ConfirmProvider } from '../../../contexts/ConfirmContext';
 import type { ArticleFullView } from '../types';
 
 const mockCreate = vi.fn();
@@ -80,12 +81,14 @@ const existing: ArticleFullView = {
 
 const renderAt = (path: string) =>
   render(
-    <MemoryRouter initialEntries={[path]}>
-      <Routes>
-        <Route path="/history/articles/new" element={<HistoryArticleFormPage />} />
-        <Route path="/history/articles/:articleId/edit" element={<HistoryArticleFormPage />} />
-      </Routes>
-    </MemoryRouter>
+    <ConfirmProvider>
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route path="/history/articles/new" element={<HistoryArticleFormPage />} />
+          <Route path="/history/articles/:articleId/edit" element={<HistoryArticleFormPage />} />
+        </Routes>
+      </MemoryRouter>
+    </ConfirmProvider>
   );
 
 describe('HistoryArticleFormPage', () => {

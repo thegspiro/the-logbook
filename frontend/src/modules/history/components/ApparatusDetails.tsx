@@ -86,7 +86,8 @@ export const ApparatusDetails: React.FC<{ item: ApparatusView | ApparatusMemberV
             {item.designations.map((d) => {
               const from = formatPartialDate(d.start_date, d.start_precision, d.start_circa);
               const to = formatPartialDate(d.end_date, d.end_precision, d.end_circa);
-              const span = from || to ? `${from || '?'} – ${to}` : '';
+              // A start alone does not say whether the unit number is still in use.
+              const span = to ? `${from || '?'} – ${to}` : from && `from ${from}`;
               return (
                 <li key={d.id} className="flex flex-wrap gap-x-3 py-1.5">
                   <span className="text-theme-text-primary font-medium">{d.designation}</span>

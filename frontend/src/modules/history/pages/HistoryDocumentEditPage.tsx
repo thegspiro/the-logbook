@@ -11,11 +11,13 @@ import { useNavigate, useParams } from 'react-router';
 import toast from 'react-hot-toast';
 import { Breadcrumbs } from '../../../components/ux/Breadcrumbs';
 import { SkeletonPage } from '../../../components/ux/Skeleton';
+import { useDiscardGuard } from '../../../hooks/useDiscardGuard';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { DocumentCatalogueFields } from '../components/DocumentCatalogueFields';
 import { ApparatusPicker } from '../components/ApparatusPicker';
 import { StationPicker } from '../components/StationPicker';
 import { EditKindChoice } from '../components/EditKindChoice';
+import { saveInSteps, type SaveStep } from '../utils/saveInSteps';
 import { PersonTagPicker, type PickedPerson } from '../components/PersonTagPicker';
 import { historyDocumentService, historyMediaService } from '../services/api';
 import type {
@@ -46,6 +48,14 @@ export const HistoryDocumentEditPage: React.FC = () => {
   const [editNote, setEditNote] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [loadedForm, setLoadedForm] = useState<typeof form>(null);
+  const edited =
+    form !== loadedForm ||
+    (item !== null && (people !== item.tags || apparatus !== item.apparatus || stations !== item.stations));
+  const cancel = useDiscardGuard({
+    isDirty: edited,
+    onClose: () => void navigate(`/history/documents/${item?.id ?? ''}`),
+  });
 
   useEffect(() => {
     historyDocumentService
@@ -56,7 +66,9 @@ export const HistoryDocumentEditPage: React.FC = () => {
           return;
         }
         setItem(loaded);
-        setForm(documentCatalogueFrom(loaded));
+        const filled = documentCatalogueFrom(loaded);
+        setForm(filled);
+        setLoadedForm(filled);
         setPeople(loaded.tags);
         setApparatus(loaded.apparatus);
         setStations(loaded.stations);
@@ -97,29 +109,30 @@ export const HistoryDocumentEditPage: React.FC = () => {
     }
     setSaving(true);
     try {
-      await historyDocumentService.updateDocument(item.id, {
-        ...documentCatalogueForUpdate(form),
-        edit_kind: editKind,
-        edit_note: editNote.trim() || undefined,
-      });
+      const steps: SaveStep[] = [
+        {
+          what: 'the details',
+          run: () =>
+            historyDocumentService.updateDocument(item.id, {
+              ...documentCatalogueForUpdate(form),
+              edit_kind: editKind,
+              edit_note: editNote.trim() || undefined,
+            }),
+        },
+      ];
       if (tagsChanged) {
-        await historyDocumentService.replaceTags(
-          item.id,
-          people.map((p) => p.member_id)
-        );
+        const ids = people.map((p) => p.member_id);
+        steps.push({ what: 'the people', run: () => historyDocumentService.replaceTags(item.id, ids) });
       }
       if (apparatusChanged) {
-        await historyDocumentService.replaceApparatus(
-          item.id,
-          apparatus.map((a) => a.apparatus_id)
-        );
+        const ids = apparatus.map((a) => a.apparatus_id);
+        steps.push({ what: 'the apparatus', run: () => historyDocumentService.replaceApparatus(item.id, ids) });
       }
       if (stationsChanged) {
-        await historyDocumentService.replaceStations(
-          item.id,
-          stations.map((st) => st.station_id)
-        );
+        const ids = stations.map((st) => st.station_id);
+        steps.push({ what: 'the stations', run: () => historyDocumentService.replaceStations(item.id, ids) });
       }
+      await saveInSteps(steps, 'Could not save this document');
       toast.success('Saved');
       void navigate(`/history/documents/${item.id}`);
     } catch (err: unknown) {
@@ -189,17 +202,14 @@ export const HistoryDocumentEditPage: React.FC = () => {
             note={editNote}
             onNoteChange={setEditNote}
             isPublic={item.publication_level === 'public'}
+            changesWaiting={item.public_changes_pending}
           />
         </section>
         <div className="flex gap-2">
           <button type="submit" disabled={saving} className="btn-primary rounded-md px-4 py-2 text-sm font-medium">
             {saving ? 'Saving…' : 'Save'}
           </button>
-          <button
-            type="button"
-            onClick={() => void navigate(`/history/documents/${item.id}`)}
-            className="btn-secondary rounded-md px-4 py-2 text-sm"
-          >
+          <button type="button" onClick={cancel} className="btn-secondary rounded-md px-4 py-2 text-sm">
             Cancel
           </button>
         </div>

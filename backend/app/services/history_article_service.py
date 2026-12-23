@@ -232,6 +232,7 @@ class HistoryArticleService(PublishedRecordService[HistoryArticle]):
         media_id: Optional[str] = None,
         station_id: Optional[str] = None,
         level: Optional[PublicationLevel] = None,
+        published: bool = False,
         sort: str = "updated",
         limit: int = 60,
         offset: int = 0,
@@ -241,6 +242,10 @@ class HistoryArticleService(PublishedRecordService[HistoryArticle]):
             conditions.append(HistoryArticle.publication_level.in_(READABLE_BY_MEMBERS))
         elif level is not None:
             conditions.append(HistoryArticle.publication_level == level)
+        elif published:
+            conditions.append(
+                HistoryArticle.publication_level != PublicationLevel.DRAFT
+            )
         if search and search.strip():
             pattern = like_pattern(search.strip())
             conditions.append(

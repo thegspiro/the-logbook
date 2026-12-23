@@ -98,7 +98,67 @@ class TestPreview:
             other, PublicationLevel.MEMBERS, dept.actor
         )
         preview = await HistoryMergeService(db_session).preview(keep, other)
-        assert any("stays draft" in w for w in preview["warnings"])
+        assert any("stays a draft" in w for w in preview["warnings"])
+
+    async def test_the_warning_names_each_level_as_the_page_does(
+        self, db_session, dept
+    ):
+        keep = await _person(db_session, dept, first_name="John")
+        other = await _person(db_session, dept, first_name="Jack")
+        service = HistoryService(db_session)
+        await service.publish(keep, PublicationLevel.MEMBERS, dept.actor)
+        await service.publish(other, PublicationLevel.PUBLIC, dept.actor)
+        preview = await HistoryMergeService(db_session).preview(keep, other)
+        assert preview["warnings"][0].startswith(
+            "Jack Smith is published to the public, and the record you are "
+            "keeping is published to members."
+        )
+
+    async def test_a_partial_date_shows_only_what_is_known(self, db_session, dept):
+        keep = await _person(
+            db_session,
+            dept,
+            birth_date=date(1929, 1, 1),
+            birth_date_precision="year",
+            death_date=date(1990, 3, 1),
+            death_date_precision="month",
+            death_date_circa=True,
+        )
+        other = await _person(
+            db_session,
+            dept,
+            birth_date=date(1929, 1, 1),
+            birth_date_precision="day",
+            death_date=date(1990, 3, 2),
+            death_date_precision="day",
+        )
+        preview = await HistoryMergeService(db_session).preview(keep, other)
+        shown = {
+            f["field"]: (f["keep_value"], f["other_value"]) for f in preview["fields"]
+        }
+        assert shown["birth_date"] == ("1929", "Jan 1, 1929")
+        assert shown["death_date"] == ("c. March 1990", "Mar 2, 1990")
+
+    async def test_a_choice_that_differs_only_in_who_sees_it_says_so(
+        self, db_session, dept
+    ):
+        keep = await _person(
+            db_session,
+            dept,
+            burial_location="Oak Hill",
+            burial_location_visibility="public",
+        )
+        other = await _person(
+            db_session,
+            dept,
+            burial_location="Oak Hill",
+            burial_location_visibility="historian",
+        )
+        preview = await HistoryMergeService(db_session).preview(keep, other)
+        [field] = [f for f in preview["fields"] if f["field"] == "burial_location"]
+        assert field["state"] == "differs"
+        assert field["keep_value"] == "Oak Hill (shown to the public)"
+        assert field["other_value"] == "Oak Hill (shown to the historian only)"
 
 
 class TestMerge:

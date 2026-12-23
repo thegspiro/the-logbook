@@ -18,6 +18,7 @@ interface TodayInHistoryCardProps {
 
 export const TodayInHistoryCard: React.FC<TodayInHistoryCardProps> = ({ hideWhenEmpty = false }) => {
   const [entries, setEntries] = useState<TimelineEntry[] | null>(null);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -27,17 +28,17 @@ export const TodayInHistoryCard: React.FC<TodayInHistoryCardProps> = ({ hideWhen
         if (!cancelled) setEntries(list);
       })
       .catch(() => {
-        // A card that cannot load is left out rather than shown broken: it is
-        // a pleasure, not something anyone depends on.
-        if (!cancelled) setEntries([]);
+        // The Dashboard leaves out a card that cannot load; the History home
+        // must not say that nothing happened when it could not find out.
+        if (!cancelled) setFailed(true);
       });
     return () => {
       cancelled = true;
     };
   }, []);
 
-  if (entries === null) return null;
-  if (entries.length === 0 && hideWhenEmpty) return null;
+  if (entries === null && !failed) return null;
+  if (hideWhenEmpty && !entries?.length) return null;
 
   return (
     <section aria-labelledby="today-in-history-heading" className="card p-4">
@@ -48,7 +49,9 @@ export const TodayInHistoryCard: React.FC<TodayInHistoryCardProps> = ({ hideWhen
         <CalendarDays className="h-5 w-5" aria-hidden="true" />
         Today in history
       </h2>
-      {entries.length === 0 ? (
+      {!entries ? (
+        <p className="text-theme-text-secondary text-sm">Today&apos;s history could not be loaded.</p>
+      ) : entries.length === 0 ? (
         <p className="text-theme-text-secondary text-sm">Nothing in the archive happened on this day.</p>
       ) : (
         <ul className="divide-theme-surface-border divide-y">

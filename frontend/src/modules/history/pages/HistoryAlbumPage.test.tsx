@@ -7,12 +7,15 @@ import type { AlbumDetail } from '../types';
 
 const mockGetAlbum = vi.fn();
 const mockSetEntries = vi.fn();
+const mockUpdateAlbum = vi.fn();
+const mockListMedia = vi.fn();
 
 vi.mock('../services/api', () => ({
   historyMediaService: {
     getAlbum: (...args: unknown[]) => mockGetAlbum(...args) as unknown,
     setAlbumEntries: (...args: unknown[]) => mockSetEntries(...args) as unknown,
-    listMedia: vi.fn().mockResolvedValue({ items: [], total: 0 }),
+    updateAlbum: (...args: unknown[]) => mockUpdateAlbum(...args) as unknown,
+    listMedia: (...args: unknown[]) => mockListMedia(...args) as unknown,
   },
   historyDocumentService: { listDocuments: vi.fn().mockResolvedValue({ items: [], total: 0 }) },
   mediaFileUrl: (id: string, which: string) => `/api/v1/history/media/${id}/${which}`,
@@ -79,6 +82,9 @@ describe('HistoryAlbumPage', () => {
     mockSetEntries.mockReset();
     mockGetAlbum.mockResolvedValue(album());
     mockSetEntries.mockResolvedValue(album());
+    mockUpdateAlbum.mockReset();
+    mockListMedia.mockReset();
+    mockListMedia.mockResolvedValue({ items: [], total: 0 });
   });
 
   it('shows photos and documents in the album’s one order', async () => {
@@ -100,5 +106,40 @@ describe('HistoryAlbumPage', () => {
       { kind: 'media', id: 'm1' },
       { kind: 'document', id: 'd1' },
     ]);
+  });
+
+  it('says when the album did not load, and loads it on a second try', async () => {
+    mockGetAlbum.mockReset();
+    mockGetAlbum.mockRejectedValueOnce(new Error('The server is down'));
+    mockGetAlbum.mockResolvedValue(album());
+    renderPage();
+    expect(await screen.findByRole('alert')).toHaveTextContent('The server is down');
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('heading', { name: 'Parade 1962' })).toBeInTheDocument();
+  });
+
+  it('renames the album and clears its description', async () => {
+    mockGetAlbum.mockResolvedValue({ ...album(), description: 'Taken by the chief' });
+    mockUpdateAlbum.mockResolvedValue({ ...album(), name: 'Parade 1963' });
+    renderPage();
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit name and description' }));
+    const name = screen.getByRole('textbox', { name: 'Name' });
+    await userEvent.clear(name);
+    await userEvent.type(name, 'Parade 1963');
+    await userEvent.clear(screen.getByRole('textbox', { name: 'Description' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(mockUpdateAlbum).toHaveBeenCalledWith('a1', { name: 'Parade 1963', description: null });
+    expect(await screen.findByRole('heading', { name: 'Parade 1963' })).toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: 'Name' })).not.toBeInTheDocument();
+  });
+
+  it('calls a recording a recording', async () => {
+    mockListMedia.mockResolvedValue({
+      items: [{ ...photo, id: 'm2', kind: 'audio', title: 'Chief Doyle remembers' }],
+      total: 1,
+    });
+    renderPage();
+    await userEvent.type(await screen.findByRole('searchbox'), 'Doyle');
+    expect(await screen.findByRole('button', { name: /Add recording.*Chief Doyle remembers/ })).toBeInTheDocument();
   });
 });

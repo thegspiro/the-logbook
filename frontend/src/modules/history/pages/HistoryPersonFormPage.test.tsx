@@ -25,6 +25,39 @@ vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() 
 
 import HistoryPersonFormPage from './HistoryPersonFormPage';
 
+const record = {
+  view: 'full',
+  id: 'p1',
+  display_name: 'John Smith',
+  first_name: 'John',
+  middle_name: null,
+  last_name: 'Smith',
+  suffix: null,
+  nickname: 'Jack',
+  badge_number: null,
+  birth_date: null,
+  birth_date_precision: 'day',
+  birth_date_circa: false,
+  biography: null,
+  addresses: null,
+  verification_sources: null,
+  research_notes: null,
+  is_memorial: false,
+  is_line_of_duty_death: false,
+  death_date: null,
+  death_date_precision: 'day',
+  death_date_circa: false,
+  death_date_visibility: 'historian',
+  death_circumstances: null,
+  death_circumstances_visibility: 'historian',
+  burial_location: null,
+  burial_location_visibility: 'historian',
+  publication_level: 'draft',
+  public_changes_pending: false,
+  service_periods: [],
+  relations: [],
+};
+
 const renderAt = (path: string) =>
   render(
     <ConfirmProvider>
@@ -99,37 +132,7 @@ describe('HistoryPersonFormPage', () => {
   });
 
   it('sends null for a cleared field on update, with the edit kind', async () => {
-    mockGetPerson.mockResolvedValue({
-      view: 'full',
-      id: 'p1',
-      display_name: 'John Smith',
-      first_name: 'John',
-      middle_name: null,
-      last_name: 'Smith',
-      suffix: null,
-      nickname: 'Jack',
-      badge_number: null,
-      birth_date: null,
-      birth_date_precision: 'day',
-      birth_date_circa: false,
-      biography: null,
-      addresses: null,
-      verification_sources: null,
-      research_notes: null,
-      is_memorial: false,
-      is_line_of_duty_death: false,
-      death_date: null,
-      death_date_precision: 'day',
-      death_date_circa: false,
-      death_date_visibility: 'historian',
-      death_circumstances: null,
-      death_circumstances_visibility: 'historian',
-      burial_location: null,
-      burial_location_visibility: 'historian',
-      publication_level: 'draft',
-      service_periods: [],
-      relations: [],
-    });
+    mockGetPerson.mockResolvedValue(record);
     const user = userEvent.setup();
     renderAt('/history/people/p1/edit');
 
@@ -143,5 +146,33 @@ describe('HistoryPersonFormPage', () => {
     expect(id).toBe('p1');
     expect(payload.nickname).toBeNull();
     expect(payload.edit_kind).toBe('substantial');
+  });
+
+  it('offers no empty form for a record that did not load', async () => {
+    mockGetPerson.mockRejectedValue(new Error('The server is down'));
+    renderAt('/history/people/p1/edit');
+    expect(await screen.findByRole('alert')).toHaveTextContent('The server is down');
+    expect(screen.queryByRole('button', { name: 'Save changes' })).not.toBeInTheDocument();
+  });
+
+  it('holds the memorial on for a line of duty death', async () => {
+    mockGetPerson.mockResolvedValue({ ...record, is_line_of_duty_death: true, is_memorial: false });
+    renderAt('/history/people/p1/edit');
+    const memorial = await screen.findByRole('checkbox', { name: /memorial/i });
+    expect(memorial).toBeChecked();
+    expect(memorial).toBeDisabled();
+    await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(mockUpdatePerson).toHaveBeenCalledTimes(1));
+    expect(mockUpdatePerson.mock.calls[0]?.[1]).toEqual(
+      expect.objectContaining({ is_memorial: true, is_line_of_duty_death: true })
+    );
+  });
+
+  it('asks before Cancel throws away what was typed', async () => {
+    renderAt('/history/people/new');
+    await userEvent.type(screen.getByLabelText('Last name (required)'), 'Smith');
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByLabelText('Last name (required)')).toHaveValue('Smith');
   });
 });

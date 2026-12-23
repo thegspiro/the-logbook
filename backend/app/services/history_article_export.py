@@ -449,13 +449,14 @@ def _hyperlink(paragraph: Any, run: _Run) -> None:
     link.set(qn("r:id"), rel_id)
     element = OxmlElement("w:r")
     properties = OxmlElement("w:rPr")
+    # The schema fixes the order of these: bold, italic, colour, underline.
+    for flag, tag in ((run.bold, "w:b"), (run.italic, "w:i")):
+        if flag:
+            properties.append(OxmlElement(tag))
     for tag, value in (("w:color", "1F4E79"), ("w:u", "single")):
         child = OxmlElement(tag)
         child.set(qn("w:val"), value)
         properties.append(child)
-    for flag, tag in ((run.bold, "w:b"), (run.italic, "w:i")):
-        if flag:
-            properties.append(OxmlElement(tag))
     element.append(properties)
     text = OxmlElement("w:t")
     text.set(qn("xml:space"), "preserve")

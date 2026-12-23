@@ -13,6 +13,7 @@ import { ArrowDown, ArrowUp, Plus, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Breadcrumbs } from '../../../components/ux/Breadcrumbs';
 import { SkeletonPage } from '../../../components/ux/Skeleton';
+import { useDiscardGuard } from '../../../hooks/useDiscardGuard';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { ApparatusPicker } from '../components/ApparatusPicker';
 import { StationPicker } from '../components/StationPicker';
@@ -44,6 +45,15 @@ export const HistoryArticleFormPage: React.FC = () => {
   const [editNote, setEditNote] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The form as it was opened: any change to it makes another object.
+  const [opened, setOpened] = useState(form);
+  const cancel = useDiscardGuard({
+    isDirty: form !== opened,
+    onClose: () => {
+      const kept = item?.id;
+      void navigate(kept ? `/history/articles/${kept}` : '/history/articles');
+    },
+  });
 
   useEffect(() => {
     if (!articleId) return;
@@ -55,7 +65,9 @@ export const HistoryArticleFormPage: React.FC = () => {
           return;
         }
         setItem(loaded);
-        setForm(articleFormFrom(loaded));
+        const filled = articleFormFrom(loaded);
+        setForm(filled);
+        setOpened(filled);
       })
       .catch((err: unknown) => setError(getErrorMessage(err, 'Unable to load this article.')));
   }, [articleId]);
@@ -397,17 +409,14 @@ export const HistoryArticleFormPage: React.FC = () => {
             note={editNote}
             onNoteChange={setEditNote}
             isPublic={item.publication_level === 'public'}
+            changesWaiting={item.public_changes_pending}
           />
         )}
         <div className="flex gap-2">
           <button type="submit" disabled={saving} className="btn-primary rounded-md px-4 py-2 text-sm font-medium">
             {saving ? 'Saving…' : item ? 'Save' : 'Save as a draft'}
           </button>
-          <button
-            type="button"
-            onClick={() => void navigate(item ? `/history/articles/${item.id}` : '/history/articles')}
-            className="btn-secondary rounded-md px-4 py-2 text-sm"
-          >
+          <button type="button" onClick={cancel} className="btn-secondary rounded-md px-4 py-2 text-sm">
             Cancel
           </button>
         </div>

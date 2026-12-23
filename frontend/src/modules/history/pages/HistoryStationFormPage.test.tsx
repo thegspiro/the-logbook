@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
+import { ConfirmProvider } from '../../../contexts/ConfirmContext';
 
 const mockFacilityOptions = vi.fn();
 const mockCreateFromFacility = vi.fn();
@@ -38,13 +39,15 @@ import HistoryStationFormPage from './HistoryStationFormPage';
 
 const renderPage = () =>
   render(
-    <MemoryRouter initialEntries={['/history/stations/new']}>
-      <Routes>
-        <Route path="/history/stations/new" element={<HistoryStationFormPage />} />
-        <Route path="/history/stations/:stationId" element={<p>Station page</p>} />
-        <Route path="/history/stations/:stationId/edit" element={<p>Station edit page</p>} />
-      </Routes>
-    </MemoryRouter>
+    <ConfirmProvider>
+      <MemoryRouter initialEntries={['/history/stations/new']}>
+        <Routes>
+          <Route path="/history/stations/new" element={<HistoryStationFormPage />} />
+          <Route path="/history/stations/:stationId" element={<p>Station page</p>} />
+          <Route path="/history/stations/:stationId/edit" element={<p>Station edit page</p>} />
+        </Routes>
+      </MemoryRouter>
+    </ConfirmProvider>
   );
 
 describe('HistoryStationFormPage', () => {

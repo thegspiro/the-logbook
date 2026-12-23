@@ -11,6 +11,7 @@ import { Pagination } from '../../../components/ux/Pagination';
 import { useAuthStore } from '../../../stores/authStore';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { historyService } from '../services/api';
+import { listEntryName } from '../utils/listEntryName';
 import { PublicationBadge } from '../components/PublicationBadge';
 import {
   PUBLICATION_LEVEL_LABELS,
@@ -42,7 +43,7 @@ export const HistoryPeoplePage: React.FC = () => {
 
   useEffect(() => {
     void historyService
-      .listTitles()
+      .listTitles(true)
       .then(setTitles)
       .catch(() => setTitles([]));
   }, []);
@@ -73,7 +74,11 @@ export const HistoryPeoplePage: React.FC = () => {
           setError(null);
         })
         .catch((err: unknown) => {
-          if (!cancelled) setError(getErrorMessage(err, 'Unable to load the roster.'));
+          if (cancelled) return;
+          // The old rows would read as the answer to the new filters.
+          setPeople([]);
+          setTotal(0);
+          setError(getErrorMessage(err, 'Unable to load the roster.'));
         })
         .finally(() => {
           if (!cancelled) setLoading(false);
@@ -151,7 +156,7 @@ export const HistoryPeoplePage: React.FC = () => {
             <option value="">Any title</option>
             {titles.map((t) => (
               <option key={t.id} value={t.id}>
-                {t.name}
+                {listEntryName(t)}
               </option>
             ))}
           </select>
@@ -187,20 +192,22 @@ export const HistoryPeoplePage: React.FC = () => {
       )}
 
       {!loading && people.length === 0 ? (
-        <EmptyState
-          icon={Users}
-          title={narrowed ? 'No one matches' : 'No past members yet'}
-          description={
-            narrowed
-              ? 'Try a different search or filter.'
-              : canManage
-                ? 'Add the first person to start the archive.'
-                : 'Nothing has been published yet.'
-          }
-          {...(canManage && !narrowed
-            ? { actions: [{ label: 'Add person', onClick: () => void navigate('/history/people/new') }] }
-            : {})}
-        />
+        !error && (
+          <EmptyState
+            icon={Users}
+            title={narrowed ? 'No one matches' : 'No past members yet'}
+            description={
+              narrowed
+                ? 'Try a different search or filter.'
+                : canManage
+                  ? 'Add the first person to start the archive.'
+                  : 'Nothing has been published yet.'
+            }
+            {...(canManage && !narrowed
+              ? { actions: [{ label: 'Add person', onClick: () => void navigate('/history/people/new') }] }
+              : {})}
+          />
+        )
       ) : (
         <ul className="card divide-theme-surface-border divide-y" aria-busy={loading}>
           {people.map((person) => (

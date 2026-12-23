@@ -11,6 +11,7 @@ import { EmptyState } from '../../../components/ux/EmptyState';
 import { Pagination } from '../../../components/ux/Pagination';
 import { useAuthStore } from '../../../stores/authStore';
 import { getErrorMessage } from '../../../utils/errorHandling';
+import { listEntryName } from '../utils/listEntryName';
 import { PublicationBadge } from '../components/PublicationBadge';
 import { historyEventService, historyListService } from '../services/api';
 import { PUBLICATION_LEVEL_LABELS, type EventSummary, type HistoryListEntry, type PublicationLevel } from '../types';
@@ -39,11 +40,11 @@ export const HistoryEventsPage: React.FC = () => {
 
   useEffect(() => {
     void historyListService
-      .list('event-types')
+      .list('event-types', true)
       .then(setTypes)
       .catch(() => setTypes([]));
     void historyListService
-      .list('stations')
+      .list('stations', true)
       .then(setStations)
       .catch(() => setStations([]));
   }, []);
@@ -74,7 +75,11 @@ export const HistoryEventsPage: React.FC = () => {
           setError(null);
         })
         .catch((err: unknown) => {
-          if (!cancelled) setError(getErrorMessage(err, 'Unable to load the events.'));
+          if (cancelled) return;
+          // The old rows would read as the answer to the new filters.
+          setItems([]);
+          setTotal(0);
+          setError(getErrorMessage(err, 'Unable to load the events.'));
         })
         .finally(() => {
           if (!cancelled) setLoading(false);
@@ -134,7 +139,7 @@ export const HistoryEventsPage: React.FC = () => {
             <option value="">Every type</option>
             {types.map((t) => (
               <option key={t.id} value={t.id}>
-                {t.name}
+                {listEntryName(t)}
               </option>
             ))}
           </select>
@@ -145,7 +150,7 @@ export const HistoryEventsPage: React.FC = () => {
             <option value="">Any station</option>
             {stations.map((s) => (
               <option key={s.id} value={s.id}>
-                {s.name}
+                {listEntryName(s)}
               </option>
             ))}
           </select>
@@ -183,17 +188,19 @@ export const HistoryEventsPage: React.FC = () => {
       )}
 
       {!loading && items.length === 0 ? (
-        <EmptyState
-          icon={Calendar}
-          title={narrowed ? 'Nothing matches' : 'No events yet'}
-          description={
-            narrowed
-              ? 'Try a different search or filter.'
-              : canManage
-                ? 'Add the first fire, opening or celebration to start the timeline.'
-                : 'Nothing has been published yet.'
-          }
-        />
+        !error && (
+          <EmptyState
+            icon={Calendar}
+            title={narrowed ? 'Nothing matches' : 'No events yet'}
+            description={
+              narrowed
+                ? 'Try a different search or filter.'
+                : canManage
+                  ? 'Add the first fire, opening or celebration to start the timeline.'
+                  : 'Nothing has been published yet.'
+            }
+          />
+        )
       ) : (
         <ul className="card divide-theme-surface-border divide-y" aria-busy={loading}>
           {items.map((item) => (

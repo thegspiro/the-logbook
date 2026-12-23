@@ -52,10 +52,13 @@ export const EventPeopleEditor: React.FC<EventPeopleEditorProps> = ({ value, onC
         passing none, so each person appears once, with their role, above. */}
     <PersonTagPicker
       value={[]}
+      alreadyChosen={value.map((p) => p.member_id)}
       disabled={disabled}
       onChange={(picked) => {
-        const added = picked.filter((p) => !value.some((v) => v.member_id === p.member_id));
-        onChange([...value, ...added.map((p) => ({ member_id: p.member_id, display_name: p.display_name, role: '' }))]);
+        onChange([
+          ...value,
+          ...picked.map((p) => ({ member_id: p.member_id, display_name: p.display_name, role: '' })),
+        ]);
       }}
     />
   </div>

@@ -16,12 +16,13 @@ import { getErrorMessage } from '../../../utils/errorHandling';
 import { historyService } from '../services/api';
 import {
   PUBLICATION_LEVEL_LABELS,
-  type HistoricalMemberSummary,
   type HistoricalMemberView,
   type MergeChoice,
   type MergePreview,
   type MergeSide,
 } from '../types';
+import { SearchOutcome } from '../components/SearchOutcome';
+import { useArchiveSearch } from '../utils/useArchiveSearch';
 
 const SideCard: React.FC<{ side: MergeSide; heading: string }> = ({ side, heading }) => (
   <div className="card-secondary p-3">
@@ -49,7 +50,9 @@ export const HistoryMergePage: React.FC = () => {
   const [person, setPerson] = useState<HistoricalMemberView | null>(null);
   const [otherId, setOtherId] = useState(searchParams.get('other') ?? '');
   const [query, setQuery] = useState('');
-  const [results, setResults] = useState<HistoricalMemberSummary[]>([]);
+  const { results, status, clear } = useArchiveSearch(query, (search) =>
+    historyService.listPeople({ search, limit: 10 }).then((list) => list.items.filter((p) => p.id !== personId))
+  );
   const [preview, setPreview] = useState<MergePreview | null>(null);
   const [choices, setChoices] = useState<Record<string, MergeChoice>>({});
   const [error, setError] = useState<string | null>(null);
@@ -67,40 +70,24 @@ export const HistoryMergePage: React.FC = () => {
   }, [searchParams]);
 
   useEffect(() => {
-    if (query.trim().length < 2) {
-      setResults([]);
-      return undefined;
-    }
-    let cancelled = false;
-    const timer = window.setTimeout(() => {
-      historyService
-        .listPeople({ search: query.trim(), limit: 10 })
-        .then((list) => {
-          if (!cancelled) setResults(list.items.filter((p) => p.id !== personId));
-        })
-        .catch(() => {
-          if (!cancelled) setResults([]);
-        });
-    }, 250);
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
-  }, [query, personId]);
-
-  useEffect(() => {
-    if (!otherId) {
-      setPreview(null);
-      return;
-    }
+    // The comparison on screen is what the button merges, so the last one goes
+    // the moment another record is chosen.
+    setPreview(null);
     setChoices({});
+    setError(null);
+    if (!otherId) return undefined;
+    let cancelled = false;
     historyService
       .mergePreview(personId, otherId)
       .then((data) => {
-        setPreview(data);
-        setError(null);
+        if (!cancelled) setPreview(data);
       })
-      .catch((err: unknown) => setError(getErrorMessage(err, 'Unable to compare these records.')));
+      .catch((err: unknown) => {
+        if (!cancelled) setError(getErrorMessage(err, 'Unable to compare these records.'));
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [personId, otherId]);
 
   const differing = useMemo(() => (preview?.fields ?? []).filter((f) => f.state === 'differs'), [preview]);
@@ -119,9 +106,9 @@ export const HistoryMergePage: React.FC = () => {
     if (!ok) return;
     setSaving(true);
     try {
-      await historyService.mergePerson(personId, otherId, choices);
+      await historyService.mergePerson(preview.keep.id, preview.other.id, choices);
       toast.success('Records merged');
-      void navigate(`/history/people/${personId}`);
+      void navigate(`/history/people/${preview.keep.id}`);
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Could not merge these records.'));
     } finally {
@@ -171,6 +158,7 @@ export const HistoryMergePage: React.FC = () => {
           />
           <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} className="form-input pl-9" />
         </label>
+        <SearchOutcome status={status} found={results.length} offered={results.length} />
         {results.length > 0 && (
           <ul className="mt-2 space-y-1">
             {results.map((p) => (
@@ -180,7 +168,7 @@ export const HistoryMergePage: React.FC = () => {
                   onClick={() => {
                     setOtherId(p.id);
                     setQuery('');
-                    setResults([]);
+                    clear();
                   }}
                   className="touch-target-phone text-theme-text-primary text-left text-sm underline"
                 >

@@ -3,11 +3,13 @@
  * Only photos are offered (not recordings or films), which is all an article
  * can show; the server checks the same.
  */
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Image as ImageIcon } from 'lucide-react';
 import { historyMediaService, mediaFileUrl } from '../services/api';
 import type { MediaSummary } from '../types';
+import { keepEnterFromSaving, useArchiveSearch } from '../utils/useArchiveSearch';
 import { PublicationBadge } from './PublicationBadge';
+import { SearchOutcome } from './SearchOutcome';
 
 interface ArchivePhotoPickerProps {
   /** Labels the search box, so two pickers on a page can be told apart. */
@@ -24,28 +26,14 @@ export const ArchivePhotoPicker: React.FC<ArchivePhotoPickerProps> = ({
   disabled = false,
 }) => {
   const [query, setQuery] = useState('');
-  const [results, setResults] = useState<MediaSummary[]>([]);
-  const [searched, setSearched] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-    const timer = window.setTimeout(() => {
+  const { results, status } = useArchiveSearch(
+    query,
+    (search) =>
       historyMediaService
-        .listMedia({ search: query.trim() || undefined, kind: 'photo', limit: 12 })
-        .then((list) => {
-          if (cancelled) return;
-          setResults(list.items);
-          setSearched(true);
-        })
-        .catch(() => {
-          if (!cancelled) setResults([]);
-        });
-    }, 250);
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
-  }, [query]);
+        .listMedia({ search: search || undefined, kind: 'photo', limit: 12 })
+        .then((list) => list.items),
+    0
+  );
 
   return (
     <div className="card-secondary space-y-3 rounded-md p-3">
@@ -56,6 +44,7 @@ export const ArchivePhotoPicker: React.FC<ArchivePhotoPickerProps> = ({
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={keepEnterFromSaving}
             placeholder="Search the archive's photos"
             className="form-input"
             disabled={disabled}
@@ -67,7 +56,7 @@ export const ArchivePhotoPicker: React.FC<ArchivePhotoPickerProps> = ({
           </button>
         )}
       </div>
-      {searched && results.length === 0 && <p className="text-theme-text-secondary text-sm">No photos found.</p>}
+      <SearchOutcome status={status} found={results.length} offered={results.length} />
       {results.length > 0 && (
         <ul className="thumb-grid" aria-label="Photos to choose from">
           {results.map((media) => (

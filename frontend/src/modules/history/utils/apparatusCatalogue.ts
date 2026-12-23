@@ -74,10 +74,29 @@ export const blankDesignation = (): DesignationWrite => ({
   end_circa: false,
 });
 
-/** Whole numbers only: a blank or a half-typed "1,500" sends nothing. */
+const GROUPED = /^\d{1,3}(,\d{3})+$/;
+
+/** A blank is no figure; "1,500" is 1500. */
 const wholeNumber = (value: string): number | null => {
-  const parsed = numberOrNull(value.trim());
+  const typed = value.trim();
+  const parsed = numberOrNull(GROUPED.test(typed) ? typed.replace(/,/g, '') : typed);
   return parsed !== null && Number.isInteger(parsed) && parsed >= 0 ? parsed : null;
+};
+
+const FIGURES = {
+  year: 'Year built',
+  pump_gpm: 'Pump',
+  tank_gallons: 'Tank',
+  ladder_feet: 'Ladder',
+} as const;
+
+/** What is wrong with the figures typed, or null. One that is not a whole
+ * number is stopped here, because it would be stored as no figure at all. */
+export const figureProblem = (form: ApparatusForm): string | null => {
+  for (const [key, label] of Object.entries(FIGURES) as [keyof typeof FIGURES, string][]) {
+    if (form[key].trim() && wholeNumber(form[key]) === null) return `${label} must be a whole number`;
+  }
+  return null;
 };
 
 const designations = (form: ApparatusForm): DesignationWrite[] =>

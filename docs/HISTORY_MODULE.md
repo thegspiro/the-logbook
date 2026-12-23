@@ -116,7 +116,8 @@ department's administrators.
   author".
 - A step whose position has since been deleted blocks with a message rather
   than being skipped.
-- Internal material may be sent through the list for review by choice.
+- Internal material may be sent through the list for review by choice. Such a
+  review does not count as clearing the record for the public.
 
 ## Roster import
 
@@ -137,13 +138,13 @@ makes the period ongoing; a blank Left is unknown.
 
 **Each row becomes**, by the Historian's decision:
 
-| Decision    | What the commit writes                                                                             |
-| ----------- | -------------------------------------------------------------------------------------------------- |
-| Match       | Adds the row's service period to an existing record and fills only its empty fields                |
-| Map         | A new draft record linked to an existing member account (never a new account)                      |
-| Create      | A new, unlinked draft record                                                                       |
-| Same person | Adds the row's period to whatever another line of the file becomes (someone who left and rejoined) |
-| Skip        | Nothing                                                                                            |
+| Decision    | What the commit writes                                                                                                                                                                                                                                                                     |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Match       | Adds the row's service period to an existing record and fills only its empty fields                                                                                                                                                                                                        |
+| Map         | A new draft record linked to an existing member account (never a new account)                                                                                                                                                                                                              |
+| Create      | A new, unlinked draft record                                                                                                                                                                                                                                                               |
+| Same person | Adds the row's period to whatever another line of the file becomes (someone who left and rejoined). A line with the same years adds its titles to that period instead, its other details fill what the record lacks, and a badge number or date that differs is kept in the research notes |
+| Skip        | Nothing                                                                                                                                                                                                                                                                                    |
 
 The server suggests each row's decision (`history_import_engine.suggest`):
 the same last name and a compatible first name with the same badge is a
@@ -253,7 +254,8 @@ and the rest carry on. Every file becomes a draft.
 
 **Albums** (`/history/albums`) are named, ordered lists of photos and
 documents in one order, at draft or members level; an album lists only the
-entries its reader may see. **Sources** are managed in History settings and
+entries its reader may see. The Historian renames an album and edits its
+description on its own page. **Sources** are managed in History settings and
 shared by photos and documents; two sources for one donor can be merged.
 
 **Deleting** an item is allowed only while it is a draft. Its files are removed

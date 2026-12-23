@@ -20,6 +20,8 @@ keeps showing the public its last cleared version until the merged result is
 cleared in turn.
 """
 
+import calendar
+from datetime import date
 from typing import Any, Optional
 
 from sqlalchemy import and_, delete, or_, select, update
@@ -27,6 +29,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.utils import list_within_detail_limit
 from app.models.history import (
+    DatePrecision,
+    FieldVisibility,
     HistoricalMember,
     HistoricalMemberPeriodTitle,
     HistoricalMemberRelation,
@@ -101,6 +105,18 @@ COMBINABLE = ("addresses", "verification_sources", "research_notes")
 
 _BOTH_SEPARATOR = "\n\n---\n\n"
 
+_AUDIENCE = {
+    FieldVisibility.HISTORIAN: "the historian only",
+    FieldVisibility.MEMBERS: "members",
+    FieldVisibility.PUBLIC: "the public",
+}
+
+_LEVEL_STATE = {
+    PublicationLevel.DRAFT: "a draft",
+    PublicationLevel.MEMBERS: "published to members",
+    PublicationLevel.PUBLIC: "published to the public",
+}
+
 _LEVEL_ORDER = [
     PublicationLevel.DRAFT,
     PublicationLevel.MEMBERS,
@@ -112,16 +128,39 @@ def _blank(value: Any) -> bool:
     return value is None or (isinstance(value, str) and not value.strip())
 
 
-def _shown(person: HistoricalMember, columns: tuple[str, ...]) -> Optional[str]:
-    """The group's value as the merge screen shows it."""
+def _date_text(value: date, precision: Optional[DatePrecision], circa: bool) -> str:
+    """A partial date as the archive's pages write it: 1929, March 1929 or
+    Mar 2, 1929. A date known only to its year is stored as January 1, and
+    showing that day would state something nobody recorded."""
+    if precision == DatePrecision.YEAR:
+        text = str(value.year)
+    elif precision == DatePrecision.MONTH:
+        text = f"{calendar.month_name[value.month]} {value.year}"
+    else:
+        text = f"{calendar.month_abbr[value.month]} {value.day}, {value.year}"
+    return f"c. {text}" if circa else text
+
+
+def _shown(
+    person: HistoricalMember, columns: tuple[str, ...], *, with_visibility: bool
+) -> Optional[str]:
+    """The group's value as the merge screen shows it, naming who may read it
+    when that is part of what the two records disagree on."""
     value = getattr(person, columns[0])
     if _blank(value):
         return None
-    if hasattr(value, "isoformat"):
-        circa = getattr(person, f"{columns[0]}_circa", False)
-        text = value.isoformat()
-        return f"c. {text}" if circa else text
-    return str(value)
+    if isinstance(value, date):
+        text = _date_text(
+            value,
+            getattr(person, f"{columns[0]}_precision"),
+            bool(getattr(person, f"{columns[0]}_circa")),
+        )
+    else:
+        text = str(value)
+    if with_visibility:
+        audience = _AUDIENCE[getattr(person, f"{columns[0]}_visibility")]
+        return f"{text} (shown to {audience})"
+    return text
 
 
 def _group_values(person: HistoricalMember, columns: tuple[str, ...]) -> tuple:
@@ -164,12 +203,20 @@ class HistoryMergeService:
                 state = OTHER_BLANK
             else:
                 state = DIFFERS
+            visibility = f"{key}_visibility"
+            with_visibility = visibility in columns and getattr(
+                keep, visibility
+            ) != getattr(other, visibility)
             out.append(
                 {
                     "field": key,
                     "label": label,
-                    "keep_value": _shown(keep, columns),
-                    "other_value": _shown(other, columns),
+                    "keep_value": _shown(
+                        keep, columns, with_visibility=with_visibility
+                    ),
+                    "other_value": _shown(
+                        other, columns, with_visibility=with_visibility
+                    ),
                     "state": state,
                     "can_keep_both": key in COMBINABLE,
                 }
@@ -211,11 +258,11 @@ class HistoryMergeService:
             keep.publication_level
         ):
             warnings.append(
-                f"{display_name(other)} is published to "
-                f"{other.publication_level.value}, and the record you are keeping is "
-                f"{keep.publication_level.value}. The merged record stays "
-                f"{keep.publication_level.value}: publish it again afterwards if it "
-                "should be."
+                f"{display_name(other)} is {_LEVEL_STATE[other.publication_level]}, "
+                "and the record you are keeping is "
+                f"{_LEVEL_STATE[keep.publication_level]}. The merged record stays "
+                f"{_LEVEL_STATE[keep.publication_level]}: publish it afterwards if "
+                "more people should see it."
             )
         if keep.publication_level == PublicationLevel.PUBLIC:
             warnings.append(

@@ -7,10 +7,11 @@
  * A decade loads when it is opened, so a long history does not load at once.
  * The viewer's filter choices are remembered in their browser.
  */
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, ChevronRight, History } from 'lucide-react';
 import { Breadcrumbs } from '../../../components/ux/Breadcrumbs';
 import { EmptyState } from '../../../components/ux/EmptyState';
+import { listEntryName } from '../utils/listEntryName';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { TimelineList } from '../components/TimelineList';
 import { historyListService, historyTimelineService } from '../services/api';
@@ -63,6 +64,8 @@ const writeFilters = (filters: Filters) => {
 export const HistoryTimelinePage: React.FC = () => {
   const [filters, setFilters] = useState<Filters>(readFilters);
   const [eventTypes, setEventTypes] = useState<HistoryListEntry[]>([]);
+  const [typesLoaded, setTypesLoaded] = useState(false);
+  const [failed, setFailed] = useState<Record<number, string>>({});
   const [decades, setDecades] = useState<TimelineDecade[] | null>(null);
   const [open, setOpen] = useState<number | null>(null);
   const [entries, setEntries] = useState<Record<number, TimelineEntry[]>>({});
@@ -78,10 +81,23 @@ export const HistoryTimelinePage: React.FC = () => {
 
   useEffect(() => {
     void historyListService
-      .list('event-types')
+      .list('event-types', true)
       .then(setEventTypes)
-      .catch(() => setEventTypes([]));
+      .catch(() => setEventTypes([]))
+      .finally(() => setTypesLoaded(true));
   }, []);
+
+  // A remembered type that has since been merged away, or that could not be
+  // read, is let go: the box would say "Every type" while the page still
+  // filtered by it.
+  useEffect(() => {
+    if (!typesLoaded) return;
+    setFilters((current) =>
+      current.eventTypeId && !eventTypes.some((type) => type.id === current.eventTypeId)
+        ? { ...current, eventTypeId: '' }
+        : current
+    );
+  }, [typesLoaded, eventTypes]);
 
   useEffect(() => {
     writeFilters(filters);
@@ -91,12 +107,14 @@ export const HistoryTimelinePage: React.FC = () => {
     let cancelled = false;
     setDecades(null);
     setEntries({});
+    setFailed({});
+    setOpen(null);
+    setError(null);
     historyTimelineService
       .decades(query)
       .then((list) => {
         if (cancelled) return;
         setDecades(list);
-        setError(null);
         // The latest decade opens first; the rest load when opened.
         setOpen(list.length > 0 ? (list[list.length - 1]?.decade ?? null) : null);
       })
@@ -108,19 +126,36 @@ export const HistoryTimelinePage: React.FC = () => {
     };
   }, [query]);
 
+  const latestQuery = useRef(query);
+  useEffect(() => {
+    latestQuery.current = query;
+  }, [query]);
+
   const loadDecade = useCallback(
     (decade: number) => {
       historyTimelineService
         .decade(decade, query)
-        .then((list) => setEntries((current) => ({ ...current, [decade]: list })))
-        .catch((err: unknown) => setError(getErrorMessage(err, 'Unable to load this decade.')));
+        .then((list) => {
+          // An answer to filters since changed would show under the new ones.
+          if (latestQuery.current === query) setEntries((current) => ({ ...current, [decade]: list }));
+        })
+        .catch((err: unknown) => {
+          if (latestQuery.current !== query) return;
+          setFailed((current) => ({ ...current, [decade]: getErrorMessage(err, 'Unable to load this decade.') }));
+        });
     },
     [query]
   );
 
   useEffect(() => {
-    if (open !== null && entries[open] === undefined) loadDecade(open);
-  }, [open, entries, loadDecade]);
+    if (open !== null && entries[open] === undefined && failed[open] === undefined) loadDecade(open);
+  }, [open, entries, failed, loadDecade]);
+
+  // Forgetting the failure is enough: the open decade then loads again.
+  const retryDecade = (decade: number) =>
+    setFailed((current) => Object.fromEntries(Object.entries(current).filter(([key]) => Number(key) !== decade)));
+
+  const narrowed = Boolean(filters.eventTypeId) || !filters.milestones || filters.kinds.length < MILESTONE_KINDS.length;
 
   const toggleKind = (kind: TimelineKind) =>
     setFilters((current) => ({
@@ -150,7 +185,7 @@ export const HistoryTimelinePage: React.FC = () => {
               <option value="">Every type</option>
               {eventTypes.map((type) => (
                 <option key={type.id} value={type.id}>
-                  {type.name}
+                  {listEntryName(type)}
                 </option>
               ))}
             </select>
@@ -197,8 +232,12 @@ export const HistoryTimelinePage: React.FC = () => {
       {decades !== null && decades.length === 0 ? (
         <EmptyState
           icon={History}
-          title="Nothing on the timeline yet"
-          description="Events and dated records appear here once they are published."
+          title={narrowed ? 'Nothing matches' : 'Nothing on the timeline yet'}
+          description={
+            narrowed
+              ? 'Try a different event type or more milestones.'
+              : 'Events and dated records appear here once they are published.'
+          }
         />
       ) : (
         <ol className="space-y-3" aria-busy={decades === null}>
@@ -226,7 +265,18 @@ export const HistoryTimelinePage: React.FC = () => {
                 </button>
                 {isOpen && (
                   <div id={panelId} className="mt-3 pl-3">
-                    {entries[decade] === undefined ? (
+                    {failed[decade] !== undefined ? (
+                      <div role="alert" className="text-sm">
+                        <p className="text-theme-text-primary">{failed[decade]}</p>
+                        <button
+                          type="button"
+                          className="btn-secondary btn-sm mt-2 rounded-md"
+                          onClick={() => retryDecade(decade)}
+                        >
+                          Try again
+                        </button>
+                      </div>
+                    ) : entries[decade] === undefined ? (
                       <p className="text-theme-text-secondary text-sm">Loading…</p>
                     ) : (
                       <TimelineList entries={entries[decade] ?? []} emptyText="Nothing in this decade." />

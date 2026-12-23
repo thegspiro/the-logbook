@@ -45,9 +45,19 @@ export const HistoryPersonPage: React.FC = () => {
   const [missing, setMissing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [titles, setTitles] = useState<HistoryTitle[]>([]);
+  const [titlesError, setTitlesError] = useState<string | null>(null);
   const [editingPeriods, setEditingPeriods] = useState(false);
   const [busy, setBusy] = useState(false);
   const [revisionKey, setRevisionKey] = useState(0);
+
+  const loadTitles = useCallback(async () => {
+    try {
+      setTitles(await historyService.listTitles(true));
+      setTitlesError(null);
+    } catch (err: unknown) {
+      setTitlesError(getErrorMessage(err, 'The title list could not be loaded.'));
+    }
+  }, []);
 
   const load = useCallback(async () => {
     try {
@@ -61,13 +71,13 @@ export const HistoryPersonPage: React.FC = () => {
       setPerson(loaded);
       setRevisionKey((k) => k + 1);
       if (loaded.view === 'full') {
-        setTitles(await historyService.listTitles(true));
+        await loadTitles();
       }
     } catch (err: unknown) {
       if (toAppError(err).status === 404) setMissing(true);
       else setError(getErrorMessage(err, 'Unable to load this person.'));
     }
-  }, [personId, navigate]);
+  }, [personId, navigate, loadTitles]);
 
   useEffect(() => {
     void load();
@@ -206,6 +216,18 @@ export const HistoryPersonPage: React.FC = () => {
               <h2 id="edit-service-heading" className="text-theme-text-primary mb-2 text-lg font-semibold">
                 Edit service
               </h2>
+              {titlesError && (
+                <div role="alert" className="alert-warning mb-3 rounded-md p-3 text-sm">
+                  <p>{titlesError} Titles cannot be added until it loads.</p>
+                  <button
+                    type="button"
+                    className="btn-secondary btn-sm mt-2 rounded-md"
+                    onClick={() => void loadTitles()}
+                  >
+                    Try again
+                  </button>
+                </div>
+              )}
               {editingPeriods ? (
                 <ServicePeriodsEditor
                   person={full}

@@ -508,6 +508,15 @@ class HistoryAlbumService:
                 (cover,) = await self._validated_media_ids(
                     album.organization_id, [cover]
                 )
+                # set_entries drops a cover that leaves the album, so one that
+                # was never in it cannot be chosen either.
+                if not await self.db.scalar(
+                    select(HistoryAlbumItem.media_id).where(
+                        HistoryAlbumItem.album_id == album.id,
+                        HistoryAlbumItem.media_id == cover,
+                    )
+                ):
+                    raise ValueError("The cover must be a photo in the album")
             album.cover_media_id = cover or None
         await self.db.flush()
         await self.db.refresh(album)

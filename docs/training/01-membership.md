@@ -3936,7 +3936,7 @@ service, and the date and circumstances of death where those are shared.
 
 To put someone on the Honor Roll, edit their record. Under **Memorial**, tick
 **Died in the line of duty (listed on the Honor Roll)**. This also ticks
-**Has a memorial**. Then fill in the memorial details:
+**Has a memorial** and keeps it ticked. Then fill in the memorial details:
 
 - **Died**, the date of death;
 - **Circumstances**; and
