@@ -1,7 +1,7 @@
 """Ownership-checked renewal for the in-process scheduler's Redis claim.
 
 Only one worker may run the scheduled-task loops, and it says so by holding a
-Redis key stamped with its PID (`startup_task:<name>`, taken with SETNX). The
+Redis key stamped with its owner name (`startup_task:<name>`, taken with SETNX). The
 claim expires, so the holder has to keep extending it — and *how* it extends it
 is the whole problem this module exists to solve.
 
@@ -35,7 +35,10 @@ policy, and it lives at the call site in ``main.py`` where the fail-open
 posture for an unreachable Redis is already established and commented.
 """
 
+import os
+import socket
 from typing import Any
+from uuid import uuid4
 
 CLAIM_KEY_PREFIX = "startup_task:"
 
@@ -61,6 +64,17 @@ if redis.call('get', KEYS[1]) == ARGV[1] then
 end
 return 0
 """
+
+
+def new_claim_owner() -> str:
+    """A name for this worker that no other worker anywhere shares.
+
+    A bare PID is unique inside one container only. With two containers the
+    same PID turns up in both, and each would renew and release the other's
+    claim as its own. The host and PID are kept so that a claim read out of
+    Redis says who holds it.
+    """
+    return f"{socket.gethostname()}:{os.getpid()}:{uuid4().hex}"
 
 
 def claim_key(task_name: str) -> str:
@@ -104,7 +118,7 @@ async def release_claim(redis_client: Any, task_name: str, owner: str) -> bool:
 
     ``True`` when our own claim was removed, so the next worker can take it
     immediately instead of waiting out the TTL — the point of releasing at all.
-    ``False`` means the key held someone else's PID (or had already expired)
+    ``False`` means the key held someone else's name (or had already expired)
     and was left untouched.
 
     Raises on a Redis failure, like ``renew_claim``: a shutdown path that

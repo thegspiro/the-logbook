@@ -6720,7 +6720,7 @@ docker logs intranet-backend | grep "validate_schema"
 
 **Cause:** Leftover tables from a partial previous boot conflict with `create_all()`.
 
-**Resolution:** This is now self-healing. The fast-path init dynamically discovers and drops ALL tables (except `alembic_version`) before running `create_all()`. If you still see this issue:
+**Resolution:** This is now self-healing. The fast-path init drops the empty tables a stopped first start left before running `create_all()`. It refuses to start, and changes nothing, if any of them holds data. If you still see this issue:
 
 On an installation that has data, do not delete the volumes: preserve them and
 follow [Recover from a failed upgrade](./BACKUP.md#recover-from-a-failed-upgrade).
@@ -9942,17 +9942,24 @@ SHOW TABLES;
 **Fix:**
 
 ```bash
-# Check current version
+# See which revision the database is at
 docker-compose exec mysql mysql -u root -p$MYSQL_ROOT_PASSWORD the_logbook \
   -e "SELECT * FROM alembic_version;"
 
-# Update to correct version
-docker-compose exec mysql mysql -u root -p$MYSQL_ROOT_PASSWORD the_logbook \
-  -e "UPDATE alembic_version SET version_num='20260118_0001';"
-
-# Restart backend
-docker-compose restart backend
+# See whether this release knows it
+docker-compose exec backend alembic history | grep '<that revision>'
 ```
+
+If this release does not know the revision, the database was last run by a
+different version: deploy that version or a newer one, or restore the backup
+taken before the upgrade ([BACKUP.md](./BACKUP.md)).
+
+**Never set `version_num` to `20260118_0001`.** That value marks a new, empty
+installation, whose tables the backend drops and rebuilds. Earlier versions of
+this page gave it as the fix, and it erased the database. Since 2026-12-23 the
+backend refuses to start instead when the database holds data. If you followed
+the old advice and startup now stops, put the original revision back with
+`alembic stamp <revision>` and restart.
 
 #### Multiple Heads Detected
 

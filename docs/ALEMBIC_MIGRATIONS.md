@@ -488,3 +488,9 @@ deployed version matches the database, back up, reconcile the stamp
 (`alembic stamp <equivalent-released-revision>`), then `alembic upgrade head`.
 See the matching entry in
 [`TROUBLESHOOTING.md`](./TROUBLESHOOTING.md#migration-version-mismatch).
+
+Since 2026-12-23 the fresh-install path also looks before it drops. A database
+with no revision, or stamped `20260118_0001`, is taken for a new install, but
+if any table holds rows (other than the apparatus and facility defaults an
+interrupted first start leaves) the backend refuses to start, names the
+tables, and changes nothing.

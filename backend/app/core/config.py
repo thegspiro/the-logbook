@@ -124,8 +124,13 @@ RETIRED_SETTINGS: dict[str, str] = {
     ),
     # Retired 2026-10-08 (CI3-33-4): declared and documented, read by nothing.
     "RATE_LIMIT_PER_MINUTE": (
-        "the per-scope limits are fixed in security_middleware.py; "
-        "RATE_LIMIT_DEFAULT is the tunable default"
+        "each route's limit is fixed in security_middleware.py; "
+        "RATE_LIMIT_ENABLED=false turns them all off outside production"
+    ),
+    # Retired 2026-12-23: it configured a second limiter that no route used.
+    "RATE_LIMIT_DEFAULT": (
+        "it never limited anything; each route's limit is fixed in "
+        "security_middleware.py"
     ),
     "DB_POOL_MIN": "only DB_POOL_MAX reaches the connection pool",
     "STORAGE_TYPE": (
@@ -1708,7 +1713,6 @@ class Settings(BaseSettings):
     LOG_FORMAT: str = (
         "text"  # "text" for human-readable, "json" for structured JSON logging
     )
-    RATE_LIMIT_DEFAULT: str = "100/minute"
 
     def __repr__(self) -> str:
         """

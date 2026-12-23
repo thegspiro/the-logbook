@@ -60,7 +60,6 @@ Complete technology reference for The Logbook.
 | **Pillow**       | 13.0    | Image processing and optimization |
 | **python-magic** | 0.4.27  | File type detection               |
 | **cryptography** | 50.0    | Cryptographic operations          |
-| **slowapi**      | —       | Application-level rate limiting   |
 
 ### Backend Capabilities
 
@@ -68,7 +67,7 @@ Complete technology reference for The Logbook.
 - Auto-generated OpenAPI documentation
 - Tamper-evident audit logging (keyed HMAC-SHA256 hash chain)
 - AES-256-GCM authenticated data encryption at rest
-- Application-level rate limiting (slowapi + Redis)
+- Application-level rate limiting (Redis, with an in-memory fallback)
 - CSRF protection (global middleware)
 - httpOnly cookie-based authentication
 - Multi-tenant data isolation with org-scoped queries
