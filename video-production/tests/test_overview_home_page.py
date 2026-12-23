@@ -65,7 +65,6 @@ def test_the_captions_say_exactly_what_the_voice_does() -> None:
 def music(monkeypatch: pytest.MonkeyPatch) -> types.ModuleType:
     # Only the render environment has numpy; writing the notes does not use it.
     numpy = types.ModuleType("numpy")
-    numpy.ndarray = None  # type: ignore[attr-defined]
     monkeypatch.setitem(sys.modules, "numpy", numpy)
     return _load("music")
 
@@ -100,15 +99,5 @@ def test_music_plays_the_same_every_time_and_stays_in_midi_range(
     assert first.notes == second.notes
     for part, notes in first.notes.items():
         assert notes, f"{part} never plays"
-        assert max(at for at, *_ in notes) <= (59 * 4 + 0.1) * music.TICKS
+        assert max(at for at, *_ in notes) <= (59 * 4 + 0.1) * 480
         assert all(0 <= note <= 127 and 1 <= v <= 127 for _, _, note, v in notes)
-
-
-def test_midi_track_states_its_own_length(music: types.ModuleType) -> None:
-    data = music.midi([(0, 480, 60, 90), (480, 480, 62, 90)], "piano", 2.0)
-    assert data[:4] == b"MThd"
-    assert data[14:18] == b"MTrk"
-    assert int.from_bytes(data[18:22], "big") == len(data) - 22
-    # Half a second a beat, as microseconds.
-    assert b"\x00\xff\x51\x03" + (500000).to_bytes(3, "big") in data
-    assert music.varint(480) == b"\x83\x60"

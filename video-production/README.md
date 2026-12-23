@@ -214,6 +214,10 @@ the two-minute introduction on thelogbook.us. It is neither a short nor a guide:
 it has its own steps, described there, and `place_videos.py` lists it under
 **Overview**, apart from the lesson series and their playlists.
 
+[`overviews/ad-30-seconds/`](./overviews/ad-30-seconds/README.md) is the ad: 30
+seconds of music, words and app screens, wide and tall. It reuses the overview's
+filmed screens and is listed beside it.
+
 ## Thumbnails and playlist covers
 
 YouTube shows a thumbnail beside every guide and a cover on every playlist.

@@ -1,0 +1,42 @@
+# The 30-second ad
+
+A fast, loud advertisement for The Logbook: big words and app screens cut to the
+beat, with no narration. It reads with the sound off, because every word is on
+screen. Two files come out of it: `ad-30-seconds.mp4` (16:9) for YouTube and the
+website, and `ad-30-seconds-tall.mp4` (9:16) for Shorts, Reels and stories.
+
+| File         | What it does                                              |
+| ------------ | --------------------------------------------------------- |
+| `shots.json` | the script: each shot's words, app screens and beats      |
+| `stage.js`   | the picture at any moment, wide or tall                   |
+| `music.py`   | the tune, the whooshes and the hits, from the same beats  |
+| `render.mjs` | draws stills, the thumbnail and every frame (60 a second) |
+| `finish.py`  | joins frames and music (−14 LUFS)                         |
+
+Changing a word or a shot's length in `shots.json` moves the picture and the
+music together. A shot starts on a whole beat, and `logo`, the last `claim` and
+`close` start on a bar (a multiple of 4), where the tune changes.
+
+The app screens are the stills filmed for
+[`../overview-home-page`](../overview-home-page/README.md), so film those first.
+That video's rules about what never to say or show apply here too. `crop` is the
+part of a still to show: left, top and width in page pixels.
+
+Only two moments flash, more than 20 seconds apart. Keep it so: more than three
+flashes in a second can harm a viewer with photosensitive epilepsy.
+
+## Rendering
+
+From `video-production/overviews/ad-30-seconds/`, with the tools the overview's
+README lists:
+
+```bash
+B=../../build/overviews/ad-30-seconds
+node render.mjs still wide 5 11        # look at any moment first
+../../build/.venv/bin/python music.py $B
+node render.mjs thumbnail
+for format in wide tall; do
+  node render.mjs frames $format
+  ../../build/.venv/bin/python finish.py $B $format
+done
+```

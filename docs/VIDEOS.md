@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. The file of a guide
 or an overview is `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-379 videos, 11 with a link.
+380 videos, 11 with a link.
 
 ## Generated so far
 
@@ -30,6 +30,7 @@ Every file below has been rendered; a video is listed here once its
 `shots.json` is committed. A ticked box has been uploaded and carries its
 YouTube link; an empty one is still to upload.
 
+- [ ] `ad-30-seconds.mp4`: The Logbook in 30 seconds
 - [ ] `overview-home-page.mp4`: The Logbook in two minutes
 - [ ] `01-install-01-quick-install.mp4`: What You Need and the One-Line Install
 - [x] `01-install-02-manual-docker.mp4`: Manual Docker Setup ([ysX1e0CS2uo](https://youtu.be/ysX1e0CS2uo))
@@ -412,6 +413,7 @@ YouTube link; an empty one is still to upload.
 
 ## Overview
 
+- `ad-30-seconds.mp4`: The Logbook in 30 seconds
 - `overview-home-page.mp4`: The Logbook in two minutes
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)

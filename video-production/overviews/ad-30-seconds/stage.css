@@ -1,0 +1,204 @@
+* {
+  box-sizing: border-box;
+  font-family: 'Inter Display', Inter, 'DejaVu Sans', sans-serif;
+}
+html,
+body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #060a14;
+  color: #fff;
+}
+#world,
+.scene,
+.back,
+#sky {
+  position: absolute;
+  inset: 0;
+}
+#world {
+  transform-origin: 50% 50%;
+}
+.scene {
+  display: none;
+  overflow: hidden;
+}
+
+/* The night behind everything: two warning lights turning, and embers. */
+#sky {
+  background: radial-gradient(90% 90% at 50% 110%, #3b0d12 0%, #0b1120 60%, #060a14 100%);
+  overflow: hidden;
+}
+.beam {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 3200px;
+  height: 3200px;
+  margin: -1600px;
+}
+.beam.red {
+  background: conic-gradient(from 0deg, rgb(220 38 38 / 0.55), transparent 34deg 326deg, rgb(220 38 38 / 0.55));
+}
+.beam.blue {
+  background: conic-gradient(from 180deg, rgb(37 99 235 / 0.55), transparent 34deg 326deg, rgb(37 99 235 / 0.55));
+}
+#embers,
+#flash {
+  position: absolute;
+  inset: 0;
+}
+#flash {
+  background: #fff;
+}
+#wipe {
+  position: absolute;
+  top: -10%;
+  height: 120%;
+  width: 190%;
+  left: -45%;
+  display: none;
+}
+
+.word {
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  word-spacing: 0.06em;
+  line-height: 0.95;
+  white-space: nowrap;
+  text-transform: uppercase;
+}
+.centre {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.word span {
+  display: inline-block;
+}
+.line {
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+.shade {
+  text-shadow: 0 10px 40px rgb(0 0 0 / 0.45);
+}
+/* A shadow for the whole word: each letter's own would fall on its neighbour. */
+.lettered {
+  filter: drop-shadow(0 8px 22px rgb(0 0 0 / 0.45));
+}
+.back {
+  background: radial-gradient(120% 120% at 80% 10%, var(--light), var(--deep) 62%);
+}
+.back .rows {
+  position: absolute;
+  inset: -12% -10%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transform: rotate(-8deg);
+}
+.back .rows div {
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  line-height: 0.9;
+  white-space: nowrap;
+  text-transform: uppercase;
+  color: transparent;
+  -webkit-text-stroke: 3px rgb(255 255 255 / 0.13);
+}
+.deep {
+  position: absolute;
+  inset: 0;
+  perspective: 1900px;
+}
+.card {
+  position: absolute;
+  overflow: hidden;
+  border-radius: 26px;
+  background: #f8fafc;
+  box-shadow:
+    0 50px 110px rgb(0 0 0 / 0.55),
+    0 0 0 6px rgb(255 255 255 / 0.95);
+}
+.card img {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  display: block;
+}
+.phone {
+  position: absolute;
+  padding: 16px;
+  border-radius: 74px;
+  background: #0b1120;
+  box-shadow:
+    0 50px 110px rgb(0 0 0 / 0.55),
+    0 0 0 5px #cbd5e1;
+}
+.phone > div {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 58px;
+}
+.phone img {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+}
+.touch {
+  position: absolute;
+  width: 110px;
+  height: 110px;
+  margin: -55px;
+  border-radius: 50%;
+  border: 9px solid #fff;
+  background: rgb(30 64 175 / 0.45);
+  box-shadow: 0 0 0 6px #1e40af;
+}
+.shock {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 600px;
+  height: 600px;
+  margin: -300px;
+  border-radius: 50%;
+  border: 26px solid #fff;
+}
+.glint {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 42%, rgb(255 255 255 / 0.75) 50%, transparent 58%);
+  mix-blend-mode: overlay;
+}
+.wall {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform-style: preserve-3d;
+}
+.wall .card {
+  border-radius: 18px;
+  box-shadow: 0 0 0 4px rgb(255 255 255 / 0.9);
+}
+.veil {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(70% 55% at 50% 50%, rgb(6 10 20 / 0.86), rgb(6 10 20 / 0.35) 75%);
+}
