@@ -39,8 +39,10 @@ jobs:
     # The selected modules take about 35 minutes against the MySQL service
     # (a leg reached 77% at 27 minutes on 2026-12-15). At 30 minutes every
     # backend leg was cancelled before reporting, every night from at least
-    # 2026-12-05, so this class of bug went unchecked.
-    timeout-minutes: 60
+    # 2026-12-05, so this class of bug went unchecked. At 60 the same happened
+    # again once a slow runner took 54 minutes: two of the four legs were
+    # cancelled on 2026-12-22, so the limit is now well clear of a slow run.
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
