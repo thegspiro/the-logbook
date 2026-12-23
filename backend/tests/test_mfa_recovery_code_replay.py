@@ -25,6 +25,7 @@ from app.api.v1.endpoints.auth import (
 from app.core import issued_secrets
 from app.schemas.auth import MFAVerify
 from app.services import mfa_service
+from tests.fake_request import fake_request
 
 pytestmark = pytest.mark.unit
 
@@ -72,6 +73,7 @@ def _local_store():
 
 async def _regenerate(user, code, key=_KEY):
     return await mfa_regenerate_recovery_codes(
+        request=fake_request(),
         data=MFAVerify(code=code),
         background_tasks=MagicMock(),
         current_user=user,

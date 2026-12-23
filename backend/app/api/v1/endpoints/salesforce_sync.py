@@ -208,6 +208,8 @@ async def push_members_to_salesforce(
             "organization_id": org_id,
             **counts,
         },
+        user_id=str(current_user.id),
+        username=current_user.username,
     )
 
     return {
@@ -263,6 +265,8 @@ async def push_training_to_salesforce(
             "organization_id": org_id,
             **counts,
         },
+        user_id=str(current_user.id),
+        username=current_user.username,
     )
 
     return {
@@ -338,6 +342,8 @@ async def push_events_to_salesforce(
             "updated": updated,
             "failed": failed,
         },
+        user_id=str(current_user.id),
+        username=current_user.username,
     )
 
     return {
@@ -399,6 +405,8 @@ async def pull_contacts_from_salesforce(
             "inbound_enabled": inbound_enabled,
             **counts,
         },
+        user_id=str(current_user.id),
+        username=current_user.username,
     )
 
     return {
