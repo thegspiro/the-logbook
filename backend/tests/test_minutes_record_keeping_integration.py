@@ -940,12 +940,44 @@ class TestMyActionItems:
                 f"/minutes/{current['id']}/carry-forward",
                 json={"item_ids": [earlier["action_items"][0]["id"]]},
             )
+        async with _client(world.db, world.assignee) as c:
+            before_approval = (await c.get("/minutes/action-items/mine")).json()
+        # From the moment it is carried (MM6-21), not a month later; but a
+        # draft the assignee may not open is not named to them.
+        assert [
+            (
+                i["description"],
+                i["minutes_title"],
+                i["meeting_date"],
+                i["minutes_status"],
+            )
+            for i in before_approval
+        ] == [("Long job", None, None, "draft")]
         await _approve(world, current["id"])
         async with _client(world.db, world.assignee) as c:
             mine = (await c.get("/minutes/action-items/mine")).json()
         assert [(i["minutes_title"], i["description"]) for i in mine] == [
             ("October", "Long job")
         ]
+
+    async def test_an_executive_sessions_item_does_not_name_it(self, world: _World):
+        minutes = await _create(
+            world,
+            title="Discipline hearing: J. Doe",
+            meeting_type="executive",
+            items=[
+                {
+                    "description": "Return the radio",
+                    "assignee_id": str(world.assignee.id),
+                }
+            ],
+        )
+        await _approve(world, minutes["id"])
+        async with _client(world.db, world.assignee) as c:
+            mine = (await c.get("/minutes/action-items/mine")).json()
+        assert [
+            (i["description"], i["minutes_title"], i["meeting_date"]) for i in mine
+        ] == [("Return the radio", None, None)]
 
     async def test_another_departments_member_sees_none_of_it(self, world: _World):
         minutes = await _create(
@@ -1001,6 +1033,41 @@ class TestAssignmentEmail:
         assert kwargs["to_emails"] == [world.assignee.email]
         assert "Order hose" in kwargs["html_body"]
         assert "Fix door" in kwargs["html_body"]
+
+    async def test_approving_again_emails_only_newly_assigned_items(
+        self, world: _World, mailer
+    ):
+        """MM6-22: a correction does not announce the same items again."""
+        minutes = await _create(
+            world,
+            items=[
+                {"description": "Order hose", "assignee_id": str(world.assignee.id)},
+                {"description": "Fix door", "assignee_id": str(world.assignee.id)},
+            ],
+        )
+        approved = await _approve(world, minutes["id"])
+        door = next(
+            i for i in approved["action_items"] if i["description"] == "Fix door"
+        )
+        async with _client(world.db, world.secretary) as c:
+            reopened = await c.post(
+                f"/minutes/{minutes['id']}/reopen",
+                json={"reason": "The door belongs to somebody else"},
+            )
+            assert reopened.status_code == 200, reopened.text
+            moved = await c.put(
+                f"/minutes/{minutes['id']}/action-items/{door['id']}",
+                json={"assignee_id": str(world.member.id)},
+            )
+            assert moved.status_code == 200, moved.text
+        mailer.send_email.reset_mock()
+
+        await _approve(world, minutes["id"])
+
+        (again,) = self.assignment_mails(mailer)
+        assert again.kwargs["to_emails"] == [world.member.email]
+        assert "Fix door" in again.kwargs["html_body"]
+        assert "Order hose" not in again.kwargs["html_body"]
 
     async def test_a_member_who_opted_out_is_not_emailed_but_keeps_the_item(
         self, world: _World, mailer

@@ -99,7 +99,6 @@ import type { EventListItem } from '../types/event';
 import { dashboardService } from '../services/api';
 import { positionLabel } from '../modules/scheduling/utils/positionLabels';
 import { useNotificationCountStore } from '../hooks/useNotificationCount';
-import { useConfirm } from '../contexts/ConfirmContext';
 import { OnLeaveBadge } from '../components/events/OnLeaveBadge';
 import {
   describeStack,
@@ -262,7 +261,6 @@ const TIMELINE_ACCENT: Record<TimelineKind, string> = {
 
 const Dashboard: React.FC = () => {
   const navigate = useNavigate();
-  const { confirm } = useConfirm();
   const tz = useTimezone();
   const { isModuleOn, isLoading: modulesLoading } = useEnabledModules();
   const schedulingOn = !modulesLoading && isModuleOn('scheduling');
@@ -302,11 +300,6 @@ const Dashboard: React.FC = () => {
     canViewLegacyAdmin || ['inventory.manage', 'apparatus.manage', 'facilities.manage'].some(checkPermission);
   const canViewChiefOperations = canViewChiefDashboard(checkPermission);
   const canViewOrganization = canViewLegacyAdmin || canViewChiefOperations || canViewAssets;
-  // Clearing a department-wide persistent message is a notifications action;
-  // holding a fleet or facility grant is not authority to retract one, and
-  // neither is settings.manage: PATCH /messages requires notifications.manage
-  // alone, so offering it on settings.manage only produced a 403 (MSG2-9).
-  const canManageMessages = checkPermission('notifications.manage');
   const canManageAdminHours = checkPermission('admin_hours.manage');
   const canViewScheduling = checkPermission('scheduling.manage');
   // Readiness is a verdict on responding, which an administrative member does
@@ -700,15 +693,21 @@ const Dashboard: React.FC = () => {
   // unacknowledged row when it lands, and for an acknowledgement that means
   // asking the member to acknowledge again something the server has recorded.
   //
+  // Each entry holds the action's number, and is applied only to a read that
+  // started before that action was saved. A later read already knows about it,
+  // and may know more: an officer can ask for the acknowledgment again.
+  //
   // Refs rather than state: this is applied at the point a response is stored,
   // and must not itself trigger a render.
-  const locallyReadMessages = useRef(new Set<string>());
-  const locallyAcknowledgedMessages = useRef(new Set<string>());
+  const messageActionCount = useRef(0);
+  const locallyReadMessages = useRef(new Map<string, number>());
+  const locallyAcknowledgedMessages = useRef(new Map<string, number>());
 
-  const applyLocalMessageState = (list: InboxMessage[]): InboxMessage[] =>
+  const applyLocalMessageState = (list: InboxMessage[], actionsAtStart: number): InboxMessage[] =>
     list.map((m) => {
-      if (locallyAcknowledgedMessages.current.has(m.id)) return { ...m, is_read: true, is_acknowledged: true };
-      if (locallyReadMessages.current.has(m.id)) return { ...m, is_read: true };
+      if ((locallyAcknowledgedMessages.current.get(m.id) ?? 0) > actionsAtStart)
+        return { ...m, is_read: true, is_acknowledged: true };
+      if ((locallyReadMessages.current.get(m.id) ?? 0) > actionsAtStart) return { ...m, is_read: true };
       return m;
     });
 
@@ -721,6 +720,7 @@ const Dashboard: React.FC = () => {
     // notification rows too -- so a card whose notifications loaded fine goes
     // to skeletons, indefinitely if either retry hangs.
     const isRetry = only !== undefined;
+    const actionsAtStart = messageActionCount.current;
     if (!isRetry) setLoadingMessages(true);
     const wantInbox = only !== 'unread';
     const wantUnread = only !== 'inbox';
@@ -737,7 +737,7 @@ const Dashboard: React.FC = () => {
     ]);
     if (wantInbox) {
       if (inboxResult.status === 'fulfilled' && inboxResult.value)
-        setDeptMessages(applyLocalMessageState(inboxResult.value));
+        setDeptMessages(applyLocalMessageState(inboxResult.value, actionsAtStart));
       setInboxError(inboxResult.status === 'rejected');
     }
     if (wantUnread) {
@@ -770,7 +770,7 @@ const Dashboard: React.FC = () => {
       // A message that requires acknowledgment stays "pending" until it is
       // acknowledged, so reading it must not drop the unread count.
       const msg = deptMessages.find((m) => m.id === msgId);
-      locallyReadMessages.current.add(msgId);
+      locallyReadMessages.current.set(msgId, ++messageActionCount.current);
       setDeptMessages((prev) => prev.map((m) => (m.id === msgId ? { ...m, is_read: true } : m)));
       if (msg && !msg.requires_acknowledgment) {
         setDeptMsgUnread((prev) => Math.max(0, prev - 1));
@@ -788,7 +788,7 @@ const Dashboard: React.FC = () => {
     setAcknowledgingId(msgId);
     try {
       await messagesService.acknowledge(msgId);
-      locallyAcknowledgedMessages.current.add(msgId);
+      locallyAcknowledgedMessages.current.set(msgId, ++messageActionCount.current);
       setDeptMessages((prev) => prev.map((m) => (m.id === msgId ? { ...m, is_read: true, is_acknowledged: true } : m)));
       setDeptMsgUnread((prev) => Math.max(0, prev - 1));
       void runFresh('messages:unread', () => loadDeptMessages('unread'));
@@ -800,29 +800,23 @@ const Dashboard: React.FC = () => {
     }
   };
 
-  // Clearing deactivates the message for every member, not just this feed,
-  // and the compose form cannot reactivate it — so it is asked first (MSG2-9).
-  const clearPersistentMessage = async (msgId: string, title: string) => {
-    if (
-      !(await confirm({
-        title: 'Clear this message for everyone?',
-        message: `"${title}" will be taken down for every member, not just from your dashboard.`,
-        confirmLabel: 'Clear for everyone',
-        cancelLabel: 'Keep it',
-      }))
-    )
-      return;
+  // Takes a standing message off this member's dashboard only (owner decision
+  // MSG2-14). Nothing is lost, so it is not asked first: the message stays in
+  // their Messages list, and whoever posted it can still take it down for all.
+  const clearPersistentMessage = async (msgId: string) => {
     try {
-      await messagesService.updateMessage(msgId, { is_active: false });
+      await messagesService.clearMessage(msgId);
       setDeptMessages((prev) => prev.filter((m) => m.id !== msgId));
       // An inbox read that started before this one still carries the message,
       // so it puts the cleared row back when it lands. Queued behind it, like
       // the signup and RSVP paths, so the read that lands last is the one that
-      // knows the message is inactive.
+      // knows the message was cleared. The count is re-read because clearing an
+      // unread message also marks it read.
       void runFresh('messages:inbox', () => loadDeptMessages('inbox'));
-      toast.success('Persistent message cleared');
-    } catch {
-      toast.error('Failed to clear message');
+      void runFresh('messages:unread', () => loadDeptMessages('unread'));
+      toast.success('Cleared from your dashboard. It is still in Messages.');
+    } catch (error: unknown) {
+      toast.error(getErrorMessage(error, 'Failed to clear message'));
     }
   };
 
@@ -2415,12 +2409,15 @@ const Dashboard: React.FC = () => {
                                 {rowInner}
                               </button>
                             )}
-                            {msg?.is_persistent && canManageMessages && (
+                            {/* Not while an acknowledgment is owed: that is asked for
+                              until it is given, so clearing would not hide it. */}
+                            {msg?.is_persistent && (!msg.requires_acknowledgment || msg.is_acknowledged) && (
                               <button
-                                onClick={() => void clearPersistentMessage(msg.id, entry.title)}
-                                className="text-theme-text-muted -mr-1 shrink-0 rounded p-2 transition-colors hover:bg-red-500/10 hover:text-red-700 dark:hover:text-red-400"
-                                title="Clear persistent message"
-                                aria-label={`Clear persistent message: ${entry.title}`}
+                                type="button"
+                                onClick={() => void clearPersistentMessage(msg.id)}
+                                className="text-theme-text-muted hover:bg-theme-surface-hover touch:min-h-11 touch:min-w-11 -mr-1 inline-flex shrink-0 items-center justify-center rounded p-2 transition-colors"
+                                title="Clear from my dashboard"
+                                aria-label={`Clear from my dashboard: ${entry.title}`}
                               >
                                 <X className="h-3.5 w-3.5" />
                               </button>

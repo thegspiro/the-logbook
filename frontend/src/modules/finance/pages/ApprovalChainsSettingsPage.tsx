@@ -17,7 +17,7 @@ import toast from 'react-hot-toast';
 import { useSubmitGuard } from '@/hooks/useSubmitGuard';
 import { formatCurrency } from '@/utils/currencyFormatting';
 import { getErrorMessage } from '@/utils/errorHandling';
-import { StepRenumberError, useFinanceStore } from '../store/financeStore';
+import { useFinanceStore } from '../store/financeStore';
 import { SkeletonPage } from '@/components/ux/Skeleton';
 import { FinancePageHeader } from '../hub/FinancePageHeader';
 import { DualApprovalSettingsCard } from '../components/DualApprovalSettingsCard';
@@ -557,11 +557,7 @@ const ApprovalChainsSettingsPage: React.FC = () => {
         await deleteChainStep(chain.id, step.id);
         toast.success('Step deleted');
       } catch (err: unknown) {
-        toast.error(
-          err instanceof StepRenumberError
-            ? `${err.message} Check the order below.`
-            : getErrorMessage(err, 'Could not delete the step.')
-        );
+        toast.error(getErrorMessage(err, 'Could not delete the step.'));
       } finally {
         void refreshCoverage();
       }

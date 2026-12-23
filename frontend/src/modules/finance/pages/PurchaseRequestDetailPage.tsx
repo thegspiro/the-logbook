@@ -638,6 +638,15 @@ const PurchaseRequestDetailPage: React.FC = () => {
         )}
 
         <FundShortfallNotice shortfall={pr.fundShortfall} />
+        {pr.reapprovalFromAmount != null && (
+          <p className="alert-warning mt-4 text-sm">
+            This was approved for {formatCurrency(pr.reapprovalFromAmount)}. The payment came to{' '}
+            {formatCurrency(pr.estimatedAmount)}, more than 10% over, so it{' '}
+            {pr.status === PurchaseRequestStatus.PENDING_APPROVAL
+              ? 'needs approval again before it can be marked paid.'
+              : 'went back for approval.'}
+          </p>
+        )}
         {(pr.grantWarnings ?? []).length > 0 && (
           <div className="mt-4">
             <GrantWarningsNotice warnings={pr.grantWarnings} />

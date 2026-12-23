@@ -71,6 +71,7 @@ from app.services.separation_of_duties import (
     assert_different_person,
 )
 from app.services.skills_testing_service import (
+    PASS_MARK_WITHOUT_POINTS,
     RESULT_VIEW_PENDING,
     AttemptLimitReached,
     _find_criterion_result,
@@ -85,6 +86,7 @@ from app.services.skills_testing_service import (
     lock_attempt_capacity,
     notify_candidate_result_available,
     notify_candidate_result_voided,
+    pass_mark_has_no_points,
     pending_validation_criteria,
     redact_test_for_view,
     resolve_disclosure_policy,
@@ -568,6 +570,15 @@ async def list_templates(
     return items
 
 
+def _refuse_pass_mark_without_points(
+    sections: Any, passing_percentage: float | None, score_pass_fail: Any
+) -> None:
+    if pass_mark_has_no_points(sections, passing_percentage, bool(score_pass_fail)):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=PASS_MARK_WITHOUT_POINTS
+        )
+
+
 @router.post(
     "/templates",
     response_model=SkillTemplateResponse,
@@ -589,6 +600,11 @@ async def create_template(
     """
     # Convert sections to JSON-serializable dicts
     sections_json = [s.model_dump() for s in template_data.sections]
+    _refuse_pass_mark_without_points(
+        sections_json,
+        template_data.passing_percentage,
+        template_data.score_pass_fail_criteria,
+    )
 
     requirement_id = await _validate_requirement_link(
         db, template_data.requirement_id, current_user.organization_id
@@ -859,6 +875,15 @@ async def update_template(
         "score_pass_fail_criteria",
         "time_limit_seconds",
     }
+    if structural_fields & set(update_data):
+        # Judged on what the sheet will be, stored values included.
+        _refuse_pass_mark_without_points(
+            update_data.get("sections", template.sections),
+            update_data.get("passing_percentage", template.passing_percentage),
+            update_data.get(
+                "score_pass_fail_criteria", template.score_pass_fail_criteria
+            ),
+        )
     if template.status == "published" and structural_fields & set(update_data.keys()):
         template.version = (template.version or 1) + 1
 
@@ -987,6 +1012,9 @@ async def publish_template(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Template must have at least one criterion before publishing",
         )
+    _refuse_pass_mark_without_points(
+        sections, template.passing_percentage, template.score_pass_fail_criteria
+    )
 
     template.status = "published"
     await db.commit()
@@ -1800,6 +1828,19 @@ async def create_test(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Candidate not found"
         )
+    # Practice included: the picker offers current members only, and a member
+    # who has left has no use for either (owner decision CS7-11, no override).
+    if (
+        candidate.status not in ACTIVE_ACCOUNT_STATUSES
+        or candidate.deleted_at is not None
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=(
+                "This member is not a current member, so a skills test cannot be "
+                "opened for them"
+            ),
+        )
 
     # SEC (CS-8): the examiner is always the caller and the candidate comes
     # from the request body, so without this anyone could examine themselves
@@ -2073,7 +2114,12 @@ async def update_test(
     # here rather than assigned, so a client cannot inflate it — and a save that
     # merely repeats the flag cannot either, because the examiner screen sends
     # it once per pickup.
-    resumed = update_data.pop("resumed", None)
+    #
+    # Only the examiner's own pickup counts (owner decision CS6-F3): an officer
+    # looking at a live test from Records does not touch its clock.
+    resumed = update_data.pop("resumed", None) and str(test.examiner_id) == str(
+        current_user.id
+    )
 
     # A test's outcome is computed by completing it, never set by saving it
     # (owner decision SKT4-7). complete_test scores the section results and
@@ -3413,13 +3459,14 @@ async def void_test(
 
     # Release the pipeline requirement this pass had credited. After the commit
     # because the progress updater commits internally, mirroring the apply path
-    # in complete_test.
+    # in complete_test. Another pass validated this cycle keeps it met.
     if credited_requirement:
         await revert_test_pass_from_pipeline(
             db=db,
             candidate_id=test.candidate_id,
             requirement_id=credited_requirement,
             organization_id=current_user.organization_id,
+            voided_test=test,
         )
 
     template_result = await db.execute(

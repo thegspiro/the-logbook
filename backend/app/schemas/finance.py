@@ -8,7 +8,7 @@ approval chains, and export operations.
 
 from datetime import date, datetime, timezone
 from decimal import Decimal
-from typing import Optional
+from typing import Literal, Optional
 
 from pydantic import (
     BaseModel,
@@ -951,6 +951,14 @@ class ApprovalChainStepCreate(BaseModel):
     required: bool = True
 
 
+class ApprovalChainStepOrder(BaseModel):
+    """Every step of a chain, in the order requests should pass them"""
+
+    model_config = _REQUEST_CONFIG
+
+    step_ids: list[str] = Field(..., min_length=1, max_length=200)
+
+
 class ApprovalChainStepUpdate(BaseModel):
     """Update a step in an approval chain"""
 
@@ -1759,6 +1767,123 @@ class ScreeningCostForecastResponse(BaseModel):
     requirements: list[ScreeningCostRequirementResponse]
 
 
+class ScreeningInvoiceBase(BaseModel):
+    """A clinic's invoice for screening visits (owner decision 2026-12-18)."""
+
+    model_config = _REQUEST_CONFIG
+
+    vendor_name: str = Field(..., min_length=1, max_length=200)
+    invoice_number: Optional[str] = Field(None, max_length=100)
+    invoice_date: date
+    amount: Decimal = Field(..., ge=0, max_digits=10, decimal_places=2)
+    notes: Optional[str] = Field(None, max_length=2000)
+
+    @field_validator("vendor_name", "invoice_number", "notes")
+    @classmethod
+    def _strip(cls, value: Optional[str]) -> Optional[str]:
+        # A clinic typed with a trailing space is the same clinic, and the
+        # invoice number is unique per clinic.
+        if value is None:
+            return None
+        stripped = value.strip()
+        return stripped or None
+
+
+class ScreeningInvoiceCreate(ScreeningInvoiceBase):
+    @field_validator("vendor_name")
+    @classmethod
+    def _vendor_required(cls, value: Optional[str]) -> str:
+        if not value:
+            raise ValueError("Enter the clinic's name.")
+        return value
+
+
+class ScreeningInvoiceUpdate(BaseModel):
+    """Change an invoice. An omitted field is left alone.
+
+    ``status`` "paid" needs ``paid_on``, given here or already stored;
+    "open" clears it.
+    """
+
+    model_config = _REQUEST_CONFIG
+
+    vendor_name: Optional[str] = Field(None, min_length=1, max_length=200)
+    invoice_number: Optional[str] = Field(None, max_length=100)
+    invoice_date: Optional[date] = None
+    amount: Optional[Decimal] = Field(None, ge=0, max_digits=10, decimal_places=2)
+    notes: Optional[str] = Field(None, max_length=2000)
+    status: Optional[Literal["open", "paid"]] = None
+    paid_on: Optional[date] = None
+
+    @field_validator("vendor_name", "invoice_number", "notes")
+    @classmethod
+    def _strip(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        stripped = value.strip()
+        return stripped or None
+
+
+class ScreeningInvoiceChargesUpdate(BaseModel):
+    """The whole set of visits the invoice covers, replacing the last one."""
+
+    model_config = _REQUEST_CONFIG
+
+    charge_ids: list[str] = Field(..., max_length=1000)
+
+    @field_validator("charge_ids")
+    @classmethod
+    def _ids(cls, value: list[str]) -> list[str]:
+        if any(len(i) > 36 or not i for i in value):
+            raise ValueError("Each visit id must be a record id.")
+        return list(dict.fromkeys(value))
+
+
+class ScreeningVisitChargeResponse(BaseModel):
+    """One screening visit as finance sees it: who, when and what it cost.
+
+    Never the kind of screening or its outcome (owner decision 2026-12-18).
+    """
+
+    model_config = _RESPONSE_CONFIG
+
+    id: str
+    member_id: Optional[str] = None
+    member_name: str
+    visit_date: date
+    cost: Optional[Decimal] = None
+    paid_by: str
+    invoice_id: Optional[str] = None
+
+
+class ScreeningInvoiceResponse(BaseModel):
+    model_config = _RESPONSE_CONFIG
+
+    id: str
+    vendor_name: str
+    invoice_number: Optional[str] = None
+    invoice_date: date
+    amount: Decimal
+    status: str
+    paid_on: Optional[date] = None
+    visit_count: int
+    # The matched visits' costs summed; a visit with no cost counts as none.
+    matched_total: Decimal
+    # amount - matched_total: what the clinic billed beyond (or short of) the
+    # visits marked as covered.
+    difference: Decimal
+    # Matched visits nothing prices yet, so the difference cannot be trusted.
+    unpriced_visits: int
+    created_at: Optional[UTCDateTime] = None
+
+
+class ScreeningInvoiceDetailResponse(ScreeningInvoiceResponse):
+    # Free text that may name a member or a finding: only in the detail,
+    # whose read is audited, never in the list.
+    notes: Optional[str] = None
+    visits: list[ScreeningVisitChargeResponse]
+
+
 class BudgetRequestReminderSettingsResponse(BaseModel):
     """The budget-request reminder schedule the scheduled task follows
     (app/utils/finance_settings.py, ``budget_request_reminders_in``)."""
@@ -1959,6 +2084,9 @@ class PurchaseRequestResponse(UTCResponseBase):
     vendor: Optional[str] = None
     estimated_amount: Decimal
     actual_amount: Optional[Decimal] = None
+    # The amount approved before a payment more than 10% over it sent the
+    # request back for approval at estimated_amount.
+    reapproval_from_amount: Optional[Decimal] = None
     # Once paid, what was paid less what was approved: positive when the
     # invoice came in over the estimate, negative under it. Null until paid,
     # and for a request paid before the amount was asked for (2026-11-06)

@@ -189,6 +189,10 @@ class TestUserAgentFamilies:
             "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
             "Slackbot-LinkExpanding 1.0 (+https://api.slack.com/robots)",
             "WhatsApp/2.23.20.0 A",
+            "Mozilla/5.0 (compatible; AhrefsBot/7.0; +http://ahrefs.com/robot/)",
+            "Mozilla/5.0 (compatible; SemrushBot; +http://www.semrush.com/bot.html)",
+            "Mozilla/5.0 (compatible; ExampleBot)",
+            "examplebot",
             "curl/8.5.0",
             "python-requests/2.32.0",
             "",
@@ -197,6 +201,14 @@ class TestUserAgentFamilies:
     )
     def test_a_crawler_or_a_missing_header_is_a_bot(self, user_agent):
         assert classify_user_agent(user_agent).device_type == "bot"
+
+    @pytest.mark.parametrize("model", ["CUBOT X30", "CUBOT", "CUBOT; wv", "CUBOT/12"])
+    def test_a_phone_whose_name_ends_in_bot_is_a_phone(self, model):
+        user_agent = (
+            f"Mozilla/5.0 (Linux; Android 10; {model}) AppleWebKit/537.36 "
+            "(KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36"
+        )
+        assert classify_user_agent(user_agent).device_type == "mobile"
 
 
 class TestPermissions:

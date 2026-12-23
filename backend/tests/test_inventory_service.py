@@ -1165,6 +1165,7 @@ class TestUpdateLot:
             quantity=10,
         )
         service._get_lot = AsyncMock(return_value=lot)
+        service.get_lot_locked = AsyncMock(return_value=lot)
 
         with pytest.raises(ValueError, match="cannot be cleared"):
             await service.update_lot(
@@ -1185,11 +1186,16 @@ class TestUpdateLot:
             quantity=10,
         )
         service._get_lot = AsyncMock(return_value=lot)
+        service.get_lot_locked = AsyncMock(return_value=lot)
 
         updated = await service.update_lot(
             lot_id=lot.id,
             organization_id=org_id,
-            data={"quantity": 25, "lot_number": "LOT-2"},
+            data={
+                "quantity": 25,
+                "expected_quantity": 10,
+                "lot_number": "LOT-2",
+            },
         )
         assert updated is lot
         assert lot.quantity == 25
@@ -1978,7 +1984,7 @@ class TestMemberOrgValidation:
                 organization_id=org_id,
                 issued_by=uuid4(),
             )
-        assert result is None
+        assert result == 0
         assert err == "Member not found"
 
     @pytest.mark.unit

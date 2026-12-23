@@ -42,7 +42,8 @@ from app.services.dues_terms import (
     bills_member,
     clean_membership_types,
     due_date_outside_year,
-    late_fee_deadline,
+    last_day_before_late_fee,
+    overdue_cutoff,
     targeted_types,
 )
 from app.services.email_policy import EMAIL_POLICIES, EmailKind
@@ -109,12 +110,25 @@ class TestTargeting:
 
 @pytest.mark.unit
 class TestDates:
-    def test_the_late_fee_deadline_is_due_date_plus_grace(self):
+    def test_the_last_day_without_a_fee_is_the_due_day_plus_grace(self):
+        ny = ZoneInfo("America/New_York")
         due = datetime(2026, 3, 1, 5, 0)  # naive, as MySQL returns it
-        assert late_fee_deadline(due, 30) == datetime(
-            2026, 3, 31, 5, 0, tzinfo=timezone.utc
+        # Thirty days on is 31 March, whose midnight is 04:00 UTC: the clocks
+        # went forward on 8 March, and the day is what is promised.
+        assert last_day_before_late_fee(due, 30, ny) == datetime(
+            2026, 3, 31, 4, 0, tzinfo=timezone.utc
         )
-        assert late_fee_deadline(due, None) == due.replace(tzinfo=timezone.utc)
+        assert last_day_before_late_fee(due, None, ny) == due.replace(
+            tzinfo=timezone.utc
+        )
+
+    def test_dues_are_overdue_only_once_the_due_day_has_ended(self):
+        ny = ZoneInfo("America/New_York")
+        due = datetime(2026, 3, 1, 5, 0, tzinfo=timezone.utc)  # 1 March, New York
+        last_minute = datetime(2026, 3, 2, 4, 59, tzinfo=timezone.utc)
+        assert not due < overdue_cutoff(due, ny)
+        assert not due < overdue_cutoff(last_minute, ny)
+        assert due < overdue_cutoff(last_minute + timedelta(minutes=1), ny)
 
     def test_a_due_date_is_read_on_the_departments_calendar(self):
         year = SimpleNamespace(
@@ -145,21 +159,32 @@ class TestWhichReminder:
         return SimpleNamespace(**values)
 
     def test_due_within_a_week_is_coming_due(self):
-        assert reminder_kind(self._dues(5), NOW) == DUE_SOON
-        assert reminder_kind(self._dues(10), NOW) is None
+        assert reminder_kind(self._dues(5), NOW, timezone.utc) == DUE_SOON
+        assert reminder_kind(self._dues(10), NOW, timezone.utc) is None
 
     def test_recently_overdue_is_overdue_and_long_overdue_is_not_announced(self):
-        assert reminder_kind(self._dues(-3), NOW) == OVERDUE
-        assert reminder_kind(self._dues(-90), NOW) is None
+        assert reminder_kind(self._dues(-3), NOW, timezone.utc) == OVERDUE
+        assert reminder_kind(self._dues(-90), NOW, timezone.utc) is None
 
     def test_a_sent_reminder_is_not_sent_again(self):
-        assert reminder_kind(self._dues(5, due_reminder_sent_at=NOW), NOW) is None
-        assert reminder_kind(self._dues(-3, overdue_reminder_sent_at=NOW), NOW) is None
+        assert (
+            reminder_kind(self._dues(5, due_reminder_sent_at=NOW), NOW, timezone.utc)
+            is None
+        )
+        assert (
+            reminder_kind(
+                self._dues(-3, overdue_reminder_sent_at=NOW), NOW, timezone.utc
+            )
+            is None
+        )
 
     def test_settled_dues_are_not_chased(self):
-        assert reminder_kind(self._dues(-3, status=DuesStatus.WAIVED), NOW) is None
+        assert (
+            reminder_kind(self._dues(-3, status=DuesStatus.WAIVED), NOW, timezone.utc)
+            is None
+        )
         paid = self._dues(-3, status=DuesStatus.PARTIAL, amount_paid=Decimal("100"))
-        assert reminder_kind(paid, NOW) is None
+        assert reminder_kind(paid, NOW, timezone.utc) is None
 
     def test_the_kind_is_optional_and_on_by_default(self):
         policy = EMAIL_POLICIES[EmailKind.DUES_REMINDERS]

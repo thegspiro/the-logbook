@@ -111,6 +111,25 @@ describe('ElectionResults — tie banner under a failed quorum', () => {
   });
 });
 
+describe('ElectionResults — a tied motion', () => {
+  beforeEach(() => {
+    mockGetResults.mockReset();
+  });
+
+  it.each(['co_winners', 'runoff', 'revote', 'chair_decides'])('fails under the %s tie policy', async (tie_policy) => {
+    const tied = tiedResults({ quorum_met: true, quorum_detail: null, tie_policy });
+    mockGetResults.mockResolvedValue({
+      ...tied,
+      results_by_position: tied.results_by_position.map((r) => ({ ...r, vote_type: 'approval' })),
+    });
+    render(<ElectionResults electionId="e1" election={election} />);
+
+    const banner = await screen.findByRole('alert');
+    expect(banner).toHaveTextContent('Tie for Chief — the motion fails; a tied question does not carry.');
+    expect(banner).not.toHaveTextContent(/Resolution/);
+  });
+});
+
 describe('ElectionResults — a ballot item with no title', () => {
   beforeEach(() => {
     mockGetResults.mockReset();

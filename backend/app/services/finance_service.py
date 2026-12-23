@@ -36,6 +36,7 @@ from sqlalchemy import (
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, contains_eager, selectinload
+from sqlalchemy.orm.attributes import set_committed_value
 
 from app.api.dependencies import PaginationParams, user_has_permission
 from app.core.config import settings
@@ -103,6 +104,7 @@ from app.services.cash_advances import (
     lock_advance,
     statement_due_date,
 )
+from app.services.dues_terms import dues_cutoff
 from app.services.expense_mileage import (
     has_trip_log,
     load_mileage_rate,
@@ -218,12 +220,17 @@ from app.utils.finance_settings import (
 )
 from app.utils.member_names import format_display_name, format_legal_name
 from app.utils.model_updates import apply_updates
-from app.utils.org_locks import QUICKBOOKS_EXPORT, lock_organization_scope
+from app.utils.org_locks import (
+    FISCAL_YEAR_DATES,
+    QUICKBOOKS_EXPORT,
+    lock_organization_scope,
+)
 from app.utils.org_scoping import assert_in_org
 from app.utils.org_timezone import (
     local_date,
     resolve_org_today,
     resolve_scheduling_timezone,
+    stored_calendar_day,
 )
 from app.utils.quickbooks_chart import ChartAccount
 from app.utils.sql_search import LIKE_ESCAPE_CHAR
@@ -300,13 +307,14 @@ class FundBalanceExceededError(BudgetLimitExceededError):
 
 
 class ExportInProgressError(Exception):
-    """Another QuickBooks export of the department is still running (→ 409)."""
+    """A QuickBooks export of the department is still running (→ 409)."""
 
-    def __init__(self) -> None:
-        super().__init__(
-            "Another QuickBooks export is still being prepared. Wait for it to "
-            "finish, then export again."
-        )
+    def __init__(
+        self,
+        message: str = "Another QuickBooks export is still being prepared. Wait "
+        "for it to finish, then export again.",
+    ) -> None:
+        super().__init__(message)
 
 
 class ReimportConfirmationRequired(Exception):
@@ -494,20 +502,25 @@ class ApprovalTokenNotValidError(ValueError):
 # status goes through these instead of the bare column, so the dues screen,
 # its summary and the task cannot disagree about the same record. A partially
 # paid record stays PARTIAL by design: its payment information is not lost.
-def dues_past_due_unpaid_clause(now: datetime) -> ColumnElement[bool]:
-    """SQL form: a stored-PENDING record that is in fact overdue at ``now``."""
+#
+# Dues are overdue once their due day has ended on the department's calendar
+# (FIN2-6, owner decision 2026-12-16), so each form takes ``cutoff``, the start
+# of the department's current day (``dues_terms.overdue_cutoff``), and never
+# the current instant.
+def dues_past_due_unpaid_clause(cutoff: datetime) -> ColumnElement[bool]:
+    """SQL form: a stored-PENDING record that is in fact overdue."""
     return and_(
         MemberDues.status == DuesStatus.PENDING,
-        MemberDues.due_date < now,
+        MemberDues.due_date < cutoff,
         MemberDues.amount_paid < MemberDues.amount_due,
     )
 
 
-def dues_overdue_clause(now: datetime) -> ColumnElement[bool]:
-    """SQL form: every record whose effective status is OVERDUE at ``now``."""
+def dues_overdue_clause(cutoff: datetime) -> ColumnElement[bool]:
+    """SQL form: every record whose effective status is OVERDUE."""
     return or_(
         MemberDues.status == DuesStatus.OVERDUE,
-        dues_past_due_unpaid_clause(now),
+        dues_past_due_unpaid_clause(cutoff),
     )
 
 
@@ -545,7 +558,7 @@ def effective_dues_status(
     due_date: Optional[datetime],
     amount_paid: Decimal,
     amount_due: Decimal,
-    now: datetime,
+    cutoff: datetime,
 ) -> DuesStatus:
     """Python form of the same rule, for a row already loaded."""
     stored = DuesStatus(status)
@@ -554,14 +567,14 @@ def effective_dues_status(
         and due_date is not None
         # MySQL DATETIME comes back naive; the column is written as UTC.
         and (due_date if due_date.tzinfo else due_date.replace(tzinfo=timezone.utc))
-        < now
+        < cutoff
         and amount_paid < amount_due
     ):
         return DuesStatus.OVERDUE
     return stored
 
 
-def _apply_payment_totals(dues: MemberDues) -> None:
+def _apply_payment_totals(dues: MemberDues, cutoff: datetime) -> None:
     """Re-derive the aggregate columns on ``dues`` from its payment ledger.
 
     The columns on ``MemberDues`` are a cache of the ledger, not an independent
@@ -602,7 +615,7 @@ def _apply_payment_totals(dues: MemberDues) -> None:
             dues.due_date,
             dues.amount_paid,
             dues.amount_due,
-            datetime.now(timezone.utc),
+            cutoff,
         )
 
 
@@ -1139,6 +1152,11 @@ class CoverReasonRequiredError(ValueError):
     """An override of a cover approval needs a reason (→ 400, not 403)."""
 
 
+# A payment above this share of the approved estimate goes back for approval
+# (owner decision FIN2-7).
+REAPPROVAL_CEILING = Decimal("1.10")
+
+
 class FinanceService:
     """Core finance business logic"""
 
@@ -1218,6 +1236,9 @@ class FinanceService:
         self, org_id: str, created_by: str, **kwargs
     ) -> FiscalYear:
         _refuse_backwards_year(kwargs.get("start_date"), kwargs.get("end_date"))
+        await self._refuse_overlapping_year(
+            org_id, kwargs.get("start_date"), kwargs.get("end_date")
+        )
         fy = FiscalYear(
             organization_id=org_id,
             created_by=created_by,
@@ -1231,6 +1252,49 @@ class FinanceService:
         logger.info("Created fiscal year {} for org {}", fy.id, org_id)
         return fy
 
+    async def _refuse_overlapping_year(
+        self,
+        org_id: str,
+        start: Optional[datetime],
+        end: Optional[datetime],
+        exclude_id: Optional[str] = None,
+    ) -> None:
+        """Refuse dates that share a day with another fiscal year (FIN2-8).
+
+        A day in two years would put its payments in both years' reports. Both
+        ends are inclusive, so a year starting the day after another ends is
+        fine. The department's lock serializes the check and the years are read
+        with a locking read, so two years saved together cannot both pass it
+        (CLAUDE.md pitfall #27).
+        """
+        first, last = stored_calendar_day(start), stored_calendar_day(end)
+        if first is None or last is None:
+            return
+        await lock_organization_scope(self.db, org_id, FISCAL_YEAR_DATES)
+        others = await self.db.execute(
+            select(
+                FiscalYear.id,
+                FiscalYear.name,
+                FiscalYear.start_date,
+                FiscalYear.end_date,
+            )
+            .where(FiscalYear.organization_id == org_id)
+            .order_by(FiscalYear.start_date)
+            .with_for_update(read=True)
+        )
+        for other_id, name, other_start, other_end in others.all():
+            if exclude_id is not None and str(other_id) == str(exclude_id):
+                continue
+            other_first = stored_calendar_day(other_start)
+            other_last = stored_calendar_day(other_end)
+            if other_first is None or other_last is None:
+                continue
+            if first <= other_last and other_first <= last:
+                raise ValueError(
+                    f"These dates overlap {name} ({other_first.isoformat()} to "
+                    f"{other_last.isoformat()}). Fiscal years cannot share a day."
+                )
+
     async def update_fiscal_year(self, fy_id: str, org_id: str, **kwargs) -> FiscalYear:
         fy = await self.get_fiscal_year(fy_id, org_id)
         if not fy:
@@ -1241,6 +1305,13 @@ class FinanceService:
             kwargs.get("start_date") or fy.start_date,
             kwargs.get("end_date") or fy.end_date,
         )
+        if kwargs.get("start_date") or kwargs.get("end_date"):
+            await self._refuse_overlapping_year(
+                org_id,
+                kwargs.get("start_date") or fy.start_date,
+                kwargs.get("end_date") or fy.end_date,
+                exclude_id=fy.id,
+            )
         if (
             "request_deadline" in kwargs
             and kwargs["request_deadline"] != fy.request_deadline
@@ -3686,6 +3757,10 @@ class FinanceService:
         self, org_id: str, created_by: str, steps: Optional[list] = None, **kwargs
     ) -> ApprovalChain:
         await self._validate_approval_chain_fks(org_id, kwargs)
+        orders = [step_data["step_order"] for step_data in steps or []]
+        for order in orders:
+            if orders.count(order) > 1:
+                raise ValueError(self._shared_order_message(order))
         # Every nested step is validated before the chain row exists, so one
         # bad approver cannot leave a half-built chain behind in the session.
         for index, step_data in enumerate(steps or [], start=1):
@@ -3877,12 +3952,76 @@ class FinanceService:
         await self.db.flush()
         return name
 
+    @staticmethod
+    def _shared_order_message(order: int) -> str:
+        return (
+            f"Two steps cannot both be step {order}. Give each approval step its "
+            "own place in the order."
+        )
+
+    async def _lock_chain_steps(
+        self, chain_id: str, org_id: str
+    ) -> list[ApprovalChainStep]:
+        """The chain's steps in approval order, held for a change to that order.
+
+        The chain's row is locked first and its steps read under that lock, so
+        two officers editing one chain cannot both take the same place
+        (CLAUDE.md pitfall #27).
+        """
+        locked = await self.db.scalar(
+            select(ApprovalChain.id)
+            .where(
+                ApprovalChain.id == chain_id,
+                ApprovalChain.organization_id == org_id,
+            )
+            .with_for_update()
+        )
+        if locked is None:
+            raise ValueError("Approval chain not found")
+        steps = await self.db.execute(
+            select(ApprovalChainStep)
+            .where(ApprovalChainStep.chain_id == chain_id)
+            .order_by(
+                ApprovalChainStep.step_order,
+                ApprovalChainStep.created_at,
+                ApprovalChainStep.id,
+            )
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        return list(steps.scalars().all())
+
+    async def reorder_chain_steps(
+        self, chain_id: str, org_id: str, step_ids: list[str]
+    ) -> ApprovalChain:
+        """Put a chain's steps in the order given, all of them or none.
+
+        ``step_ids`` names every step once. A list that does not match the
+        chain was made from a stale screen (a step added or deleted since), so
+        it is refused rather than applied to the steps it does name.
+        """
+        steps = await self._lock_chain_steps(chain_id, org_id)
+        by_id = {str(step.id): step for step in steps}
+        if sorted(step_ids) != sorted(by_id):
+            raise ValueError(
+                "This chain's steps have changed. Reload the page and set the "
+                "order again."
+            )
+        for position, step_id in enumerate(step_ids, start=1):
+            by_id[step_id].step_order = position
+        await self.db.flush()
+        chain = await self.get_approval_chain(chain_id, org_id)
+        if chain is None:
+            raise ValueError("Approval chain not found")
+        await self.db.refresh(chain, ["steps"])
+        return chain
+
     async def add_chain_step(
         self, chain_id: str, org_id: str, **kwargs
     ) -> ApprovalChainStep:
-        chain = await self.get_approval_chain(chain_id, org_id)
-        if not chain:
-            raise ValueError("Approval chain not found")
+        existing = await self._lock_chain_steps(chain_id, org_id)
+        if any(step.step_order == kwargs["step_order"] for step in existing):
+            raise ValueError(self._shared_order_message(kwargs["step_order"]))
         await self._validate_chain_step_fks(org_id, kwargs)
         await self._validate_step_approver(org_id, kwargs)
         step = ApprovalChainStep(chain_id=chain_id, **kwargs)
@@ -3894,37 +4033,30 @@ class FinanceService:
     async def update_chain_step(
         self, step_id: str, chain_id: str, org_id: str, **kwargs
     ) -> ApprovalChainStep:
-        chain = await self.get_approval_chain(chain_id, org_id)
-        if not chain:
-            raise ValueError("Approval chain not found")
+        steps = await self._lock_chain_steps(chain_id, org_id)
         await self._validate_chain_step_fks(org_id, kwargs)
-        result = await self.db.execute(
-            select(ApprovalChainStep).where(
-                ApprovalChainStep.id == step_id,
-                ApprovalChainStep.chain_id == chain_id,
-            )
-        )
-        step: ApprovalChainStep | None = result.scalar_one_or_none()
-        if not step:
+        step = next((s for s in steps if str(s.id) == str(step_id)), None)
+        if step is None:
             raise ValueError("Approval chain step not found")
+        order = kwargs.get("step_order")
+        if order is not None and any(
+            other.step_order == order for other in steps if other is not step
+        ):
+            raise ValueError(self._shared_order_message(order))
         await self._validate_step_approver(org_id, kwargs, existing=step)
         apply_updates(step, kwargs)
         await self.db.flush()
         return step
 
     async def delete_chain_step(self, step_id: str, chain_id: str, org_id: str) -> str:
-        """Delete a step no request has used; returns its name for the audit."""
-        chain = await self.get_approval_chain(chain_id, org_id)
-        if not chain:
-            raise ValueError("Approval chain not found")
-        result = await self.db.execute(
-            select(ApprovalChainStep).where(
-                ApprovalChainStep.id == step_id,
-                ApprovalChainStep.chain_id == chain_id,
-            )
-        )
-        step = result.scalar_one_or_none()
-        if not step:
+        """Delete a step no request has used; returns its name for the audit.
+
+        The steps left are renumbered 1..n in the same transaction, so a
+        failure cannot leave the chain half renumbered (FIN2-36).
+        """
+        steps = await self._lock_chain_steps(chain_id, org_id)
+        step = next((s for s in steps if str(s.id) == str(step_id)), None)
+        if step is None:
             raise ValueError("Approval chain step not found")
         # Same reason as delete_approval_chain: the step's records cascade
         # with it, and nothing re-evaluates a request left waiting on it.
@@ -3939,6 +4071,9 @@ class FinanceService:
             )
         name = step.name
         await self.db.delete(step)
+        remaining = [other for other in steps if other is not step]
+        for position, other in enumerate(remaining, start=1):
+            other.step_order = position
         await self.db.flush()
         return name
 
@@ -4292,6 +4427,7 @@ class FinanceService:
             .where(
                 ApprovalStepRecord.entity_type == entity_type,
                 ApprovalStepRecord.entity_id == entity_id,
+                ApprovalStepRecord.superseded_at.is_(None),
                 ApprovalChain.organization_id == org_id,
             )
             # Chain position, not created_at alone: records for one entity are
@@ -5244,11 +5380,13 @@ class FinanceService:
         deliberately not joined to the chain: every record counts, whatever its
         status, because a request that was routed through a chain is decided by
         that chain — including one it denied — and never by the manual path.
+        Steps superseded by a return for approval belong to an earlier round.
         """
         return exists(
             select(1).where(
                 ApprovalStepRecord.entity_type == entity_type_value,
                 ApprovalStepRecord.entity_id == entity_id_column,
+                ApprovalStepRecord.superseded_at.is_(None),
             )
         )
 
@@ -5454,15 +5592,26 @@ class FinanceService:
             if entity_type == ApprovalEntityType.PURCHASE_REQUEST
             else CheckRequestStatus.PENDING_APPROVAL
         )
-        self.db.add(
-            GrantCoverApproval(
-                organization_id=org_id,
-                entity_type=entity_type,
-                entity_id=entity.id,
-                cover_budget_id=entity.cover_budget_id,
-                status=CoverApprovalStatus.PENDING,
+        earlier = await self.get_cover_approval(entity_type, entity.id, org_id)
+        if earlier is not None:
+            # One row per document, so a request sent back for approval
+            # (FIN2-7) puts the same question to the owner again.
+            earlier.cover_budget_id = entity.cover_budget_id
+            earlier.status = CoverApprovalStatus.PENDING
+            earlier.acted_by = None
+            earlier.acted_at = None
+            earlier.reason = None
+            earlier.overridden = False
+        else:
+            self.db.add(
+                GrantCoverApproval(
+                    organization_id=org_id,
+                    entity_type=entity_type,
+                    entity_id=entity.id,
+                    cover_budget_id=entity.cover_budget_id,
+                    status=CoverApprovalStatus.PENDING,
+                )
             )
-        )
         await self.db.flush()
         # Only this submit creates the pending record, under the document's
         # row lock, so a retried submit -- refused as no longer a draft --
@@ -6619,6 +6768,13 @@ class FinanceService:
                     entity.grant_budget_item_id, entity.estimated_amount, org_id
                 )
             entity.status = PurchaseRequestStatus.APPROVED
+            if entity.reapproval_from_amount is not None:
+                # Approved again after ordering: it returns to where it was,
+                # so nobody is asked to order what has already arrived.
+                if entity.received_at is not None:
+                    entity.status = PurchaseRequestStatus.RECEIVED
+                elif entity.ordered_at is not None:
+                    entity.status = PurchaseRequestStatus.ORDERED
         elif entity_type == ApprovalEntityType.EXPENSE_REPORT:
             entity.status = ExpenseReportStatus.APPROVED
             await self._commit_report_lines(entity, org_id, now)
@@ -7014,6 +7170,9 @@ class FinanceService:
         self._assert_single_charge_target(kwargs)
         self._assert_cover_needs_grant_line(kwargs)
         await self._validate_finance_fks(org_id, kwargs)
+        await self._assert_budgets_in_year(
+            org_id, [kwargs.get("budget_id")], kwargs.get("fiscal_year_id")
+        )
         await assert_may_charge(self.db, org_id, charger_id, kwargs.get("budget_id"))
         await self._assert_budget_open_for_new_charges(
             org_id, [kwargs.get("budget_id")]
@@ -7058,6 +7217,11 @@ class FinanceService:
         self._assert_single_charge_target_after(pr, kwargs)
         self._assert_cover_after(pr, kwargs)
         await self._validate_finance_fks(org_id, kwargs, current=pr)
+        await self._assert_budgets_in_year(
+            org_id,
+            [kwargs.get("budget_id", pr.budget_id)],
+            kwargs.get("fiscal_year_id") or pr.fiscal_year_id,
+        )
         # The requester scope doubles as the charger: None is finance.manage.
         # Only a change of line is checked, so a request filed before its line
         # was restricted can still be edited.
@@ -7224,6 +7388,15 @@ class FinanceService:
         if paid <= 0:
             raise ValueError("The amount paid must be more than zero")
 
+        if paid > pr.estimated_amount * REAPPROVAL_CEILING:
+            await self._return_for_approval(pr, org_id, paid)
+            # A chain that approves the new amount on its own has nobody to
+            # ask, and the payment goes ahead.
+            if pr.status == PurchaseRequestStatus.PENDING_APPROVAL:
+                await self.db.flush()
+                await self.db.refresh(pr, ["updated_at"])
+                return pr
+
         # The approval committed the estimate; paying more than it spends the
         # difference, which the fund must still have.
         if paid > pr.estimated_amount:
@@ -7298,6 +7471,52 @@ class FinanceService:
         # Transient, for the endpoint to report; overspend never blocks (GF-7).
         setattr(pr, "_grant_warnings", warnings)
         return pr
+
+    async def _return_for_approval(
+        self, pr: PurchaseRequest, org_id: str, amount: Decimal
+    ) -> None:
+        """Send an approved request back for approval at ``amount`` (FIN2-7).
+
+        Everything its approval held is released, the earlier approvals are
+        set aside, and it takes the route a new request of this amount would.
+        The caller holds the request's lock and records no payment.
+        """
+        # Budget rows before grant lines, as approval and payment take them.
+        if pr.budget_id:
+            await self._release_encumbrance(pr.budget_id, pr.estimated_amount, org_id)
+        if pr.cover_budget_id and pr.cover_portion:
+            await self._release_encumbrance(
+                pr.cover_budget_id, pr.cover_portion, org_id
+            )
+        await self._reserve_grant(
+            pr.grant_budget_item_id, -self._grant_reserved(pr), org_id
+        )
+        # Unlike a cancelled request, this one is approved again and the split
+        # is worked out afresh from what the grant can pay then.
+        pr.grant_portion = None
+        pr.cover_portion = None
+
+        now = datetime.now(timezone.utc)
+        for record in await self.get_approval_records(
+            ApprovalEntityType.PURCHASE_REQUEST, pr.id, org_id
+        ):
+            record.superseded_at = now
+        pr.reapproval_from_amount = pr.estimated_amount
+        pr.estimated_amount = amount
+        pr.approved_by = None
+        pr.approved_at = None
+        pr.first_approved_by = None
+        pr.first_approved_at = None
+        pr.second_approval_requested_at = None
+        await self.db.flush()
+
+        if pr.cover_budget_id:
+            await self._hold_for_cover(ApprovalEntityType.PURCHASE_REQUEST, pr, org_id)
+        else:
+            await self._route_purchase_request(pr, org_id)
+        logger.info(
+            "Purchase request {} returned for approval at {}", pr.request_number, amount
+        )
 
     async def cancel_purchase_request(
         self, pr_id: str, org_id: str, requester_id: Optional[str] = None
@@ -7425,7 +7644,11 @@ class FinanceService:
         ``for_update`` locks the row for the caller's transaction and refreshes
         an instance already in the session (``populate_existing``): a status
         check made off a stale identity-map copy would pass for a request a
-        concurrent transaction has just moved on (CLAUDE.md Pitfall #27).
+        concurrent transaction has just moved on (CLAUDE.md Pitfall #27). Its
+        lines are read again under that lock too (FIN2-55): the eager load is a
+        plain SELECT answered from the request's opening snapshot, so a line
+        committed while this one waited would be missing from the checks a
+        submission makes on each line, though the total includes it.
         """
         query = (
             select(ExpenseReport)
@@ -7441,6 +7664,17 @@ class FinanceService:
             query = query.with_for_update().execution_options(populate_existing=True)
         result = await self.db.execute(query)
         expense_report: Optional[ExpenseReport] = result.scalar_one_or_none()
+        if for_update and expense_report is not None:
+            lines = await self.db.execute(
+                select(ExpenseLineItem)
+                .where(ExpenseLineItem.expense_report_id == str(expense_report.id))
+                .order_by(ExpenseLineItem.created_at, ExpenseLineItem.id)
+                .with_for_update()
+                .execution_options(populate_existing=True)
+            )
+            set_committed_value(
+                expense_report, "line_items", list(lines.scalars().all())
+            )
         return expense_report
 
     async def create_expense_report(
@@ -7459,9 +7693,11 @@ class FinanceService:
             await assert_may_charge(
                 self.db, org_id, charger_id, item_data.get("budget_id")
             )
-        await self._assert_budget_open_for_new_charges(
-            org_id, [item_data.get("budget_id") for item_data in line_items or []]
+        line_budgets = [item_data.get("budget_id") for item_data in line_items or []]
+        await self._assert_budgets_in_year(
+            org_id, line_budgets, kwargs.get("fiscal_year_id")
         )
+        await self._assert_budget_open_for_new_charges(org_id, line_budgets)
         await self._price_trip_logs(org_id, line_items or [])
         if kwargs.get("advance_id"):
             await assert_settleable(self.db, org_id, kwargs["advance_id"], submitted_by)
@@ -7521,6 +7757,12 @@ class FinanceService:
                     self.db, org_id, kwargs["advance_id"], er.submitted_by
                 )
         await self._validate_finance_fks(org_id, kwargs)
+        # A report moved to another year takes its lines with it.
+        await self._assert_budgets_in_year(
+            org_id,
+            [item.budget_id for item in er.line_items],
+            kwargs.get("fiscal_year_id") or er.fiscal_year_id,
+        )
         apply_updates(er, kwargs)
         await self.db.flush()
         await self.db.refresh(er, ["updated_at"])
@@ -7542,6 +7784,9 @@ class FinanceService:
             raise ValueError("Can only add items to draft reports")
         self._assert_single_charge_target(kwargs)
         await self._validate_finance_fks(org_id, kwargs)
+        await self._assert_budgets_in_year(
+            org_id, [kwargs.get("budget_id")], er.fiscal_year_id
+        )
         await assert_may_charge(self.db, org_id, requester_id, kwargs.get("budget_id"))
         await self._assert_budget_open_for_new_charges(
             org_id, [kwargs.get("budget_id")]
@@ -7653,6 +7898,9 @@ class FinanceService:
         er, item = await self._draft_line(er_id, item_id, org_id, requester_id)
         self._assert_single_charge_target_after(item, kwargs)
         await self._validate_finance_fks(org_id, kwargs, current=item)
+        await self._assert_budgets_in_year(
+            org_id, [kwargs.get("budget_id", item.budget_id)], er.fiscal_year_id
+        )
         if "budget_id" in kwargs and kwargs["budget_id"] != item.budget_id:
             await assert_may_charge(
                 self.db, org_id, requester_id, kwargs.get("budget_id")
@@ -7945,6 +8193,9 @@ class FinanceService:
             raise ValueError("Only draft reports can be submitted")
         if er.total_amount <= 0:
             raise ValueError("Expense report must have line items")
+        await self._assert_budgets_in_year(
+            org_id, [item.budget_id for item in er.line_items], er.fiscal_year_id
+        )
         await self._assert_report_targets_open(er, org_id)
         # A mileage line's trip log stands in for its receipt (owner decision
         # 2026-11-01; app/services/expense_mileage.py).
@@ -8865,6 +9116,9 @@ class FinanceService:
         self._assert_single_charge_target(kwargs)
         self._assert_cover_needs_grant_line(kwargs)
         await self._validate_finance_fks(org_id, kwargs)
+        await self._assert_budgets_in_year(
+            org_id, [kwargs.get("budget_id")], kwargs.get("fiscal_year_id")
+        )
         await assert_may_charge(self.db, org_id, charger_id, kwargs.get("budget_id"))
         await self._assert_budget_open_for_new_charges(
             org_id, [kwargs.get("budget_id")]
@@ -8913,6 +9167,11 @@ class FinanceService:
         self._assert_single_charge_target_after(cr, kwargs)
         self._assert_cover_after(cr, kwargs)
         await self._validate_finance_fks(org_id, kwargs, current=cr)
+        await self._assert_budgets_in_year(
+            org_id,
+            [kwargs.get("budget_id", cr.budget_id)],
+            kwargs.get("fiscal_year_id") or cr.fiscal_year_id,
+        )
         # As update_purchase_request: only a change of line is checked.
         if kwargs.get("budget_id") != cr.budget_id:
             await assert_may_charge(
@@ -9558,7 +9817,20 @@ class FinanceService:
     async def delete_advance_return(
         self, org_id: str, advance_id: str, return_id: str
     ) -> AdvanceReturn:
-        """Remove a return recorded by mistake, until an export carries it."""
+        """Remove a return recorded by mistake, until an export carries it.
+
+        Refused while a transactions export is running (FIN2-33): the export
+        stamps what it sent only at its end, so a return deleted while the file
+        streams would be booked in QuickBooks with nothing here to reverse it.
+        The export lock is taken first, as ``_begin_export`` takes it, so an
+        export cannot start between this check and the delete.
+        """
+        await lock_organization_scope(self.db, org_id, QUICKBOOKS_EXPORT)
+        if await self._export_is_running(org_id):
+            raise ExportInProgressError(
+                "A QuickBooks export is being prepared and may already include "
+                "this return. Wait for it to finish, then try again."
+            )
         advance = await lock_advance(self.db, org_id, advance_id)
         if advance is None:
             raise FinanceEntityNotFoundError("Cash advance not found")
@@ -9728,7 +10000,7 @@ class FinanceService:
             due = due.replace(tzinfo=timezone.utc)
         initial_status = (
             DuesStatus.OVERDUE
-            if due is not None and due < datetime.now(timezone.utc)
+            if due is not None and due < await dues_cutoff(self.db, org_id)
             else DuesStatus.PENDING
         )
 
@@ -9813,13 +10085,13 @@ class FinanceService:
             query = query.where(MemberDues.dues_schedule_id == schedule_id)
         if user_id:
             query = query.where(MemberDues.user_id == user_id)
-        now = datetime.now(timezone.utc)
+        cutoff = await dues_cutoff(self.db, org_id)
         if status == DuesStatus.OVERDUE:
-            query = query.where(dues_overdue_clause(now))
+            query = query.where(dues_overdue_clause(cutoff))
         elif status == DuesStatus.PENDING:
             query = query.where(
                 MemberDues.status == DuesStatus.PENDING,
-                ~dues_past_due_unpaid_clause(now),
+                ~dues_past_due_unpaid_clause(cutoff),
             )
         elif status:
             query = query.where(MemberDues.status == status)
@@ -9836,7 +10108,7 @@ class FinanceService:
                 for column in MemberDues.__table__.columns
             }
             data["status"] = effective_dues_status(
-                dues.status, dues.due_date, dues.amount_paid, dues.amount_due, now
+                dues.status, dues.due_date, dues.amount_paid, dues.amount_due, cutoff
             )
             name = format_display_name(first_name, last_name, preferred_name)
             data["member_name"] = name or username or None
@@ -9958,7 +10230,7 @@ class FinanceService:
             )
             dues.payments.append(payment)
 
-            _apply_payment_totals(dues)
+            _apply_payment_totals(dues, await dues_cutoff(self.db, org_id))
 
         if excess:
             await self._record_dues_excess_as_donation(
@@ -10162,7 +10434,7 @@ class FinanceService:
 
         # The ledger decides what the record becomes — PENDING when nothing was
         # ever paid, PARTIAL or PAID when something was. Nothing to guess.
-        _apply_payment_totals(dues)
+        _apply_payment_totals(dues, await dues_cutoff(self.db, org_id))
 
         await self.db.flush()
         await self.db.refresh(dues, ["updated_at"])
@@ -10177,7 +10449,7 @@ class FinanceService:
         result = await self.db.execute(query)
         all_dues = list(result.scalars().all())
 
-        now = datetime.now(timezone.utc)
+        cutoff = await dues_cutoff(self.db, org_id)
         total_expected = sum((d.amount_due for d in all_dues), Decimal("0.00"))
         total_collected = sum((d.amount_paid for d in all_dues), Decimal("0.00"))
         total_waived = sum(
@@ -10201,7 +10473,7 @@ class FinanceService:
                     d.user_id
                     for d in all_dues
                     if effective_dues_status(
-                        d.status, d.due_date, d.amount_paid, d.amount_due, now
+                        d.status, d.due_date, d.amount_paid, d.amount_due, cutoff
                     )
                     == DuesStatus.OVERDUE
                 }
@@ -11473,6 +11745,24 @@ class FinanceService:
 
         return stream()
 
+    async def _export_is_running(self, org_id: str) -> bool:
+        """Whether a transactions export is still being written. Call with the
+        department's export lock held; a locking read, so an export committed
+        while the caller waited for that lock is seen."""
+        running = await self.db.scalar(
+            select(ExportLog.id)
+            .where(
+                ExportLog.organization_id == org_id,
+                ExportLog.export_type == "transactions",
+                ExportLog.status == "pending",
+                ExportLog.exported_at
+                >= datetime.now(timezone.utc) - QB_EXPORT_IN_PROGRESS_WINDOW,
+            )
+            .limit(1)
+            .with_for_update()
+        )
+        return running is not None
+
     async def _begin_export(
         self,
         org_id: str,
@@ -11490,19 +11780,7 @@ class FinanceService:
         for the lock (CLAUDE.md pitfall #27).
         """
         await lock_organization_scope(self.db, org_id, QUICKBOOKS_EXPORT)
-        running = await self.db.scalar(
-            select(ExportLog.id)
-            .where(
-                ExportLog.organization_id == org_id,
-                ExportLog.export_type == "transactions",
-                ExportLog.status == "pending",
-                ExportLog.exported_at
-                >= datetime.now(timezone.utc) - QB_EXPORT_IN_PROGRESS_WINDOW,
-            )
-            .limit(1)
-            .with_for_update()
-        )
-        if running is not None:
+        if await self._export_is_running(org_id):
             await self.db.rollback()
             raise ExportInProgressError()
         log = ExportLog(
@@ -12618,6 +12896,7 @@ class FinanceService:
         charges. ``approve_cover`` runs them again before it routes, since the
         owner may decide long after the submit, without the cover line's owner
         rules (``check_owner``), which its own authorization decides."""
+        await self._assert_budgets_in_year(org_id, [row.budget_id], row.fiscal_year_id)
         await self._assert_budget_open_for_new_charges(org_id, [row.budget_id])
         await self._assert_grant_lines_open_for_new_charges(
             org_id, [row.grant_budget_item_id]
@@ -12696,6 +12975,39 @@ class FinanceService:
         """
         for line_id in sorted({str(line_id) for line_id in line_ids if line_id}):
             await assert_grant_line_chargeable(self.db, org_id, line_id)
+
+    async def _assert_budgets_in_year(
+        self,
+        org_id: str,
+        budget_ids: Iterable[Optional[str]],
+        fiscal_year_id: Optional[str],
+    ) -> None:
+        """Refuse a budget line from another fiscal year than the request's.
+
+        FIN2-3 (owner decision 2026-12-16). Approval encumbers the line and
+        payment spends it, so a line from another year moves that year's
+        figures, a locked year's included, which a direct edit of the line
+        refuses.
+        """
+        wanted = {str(budget_id) for budget_id in budget_ids if budget_id}
+        if not wanted or not fiscal_year_id:
+            return
+        other_year = await self.db.scalar(
+            select(FiscalYear.name)
+            .join(Budget, Budget.fiscal_year_id == FiscalYear.id)
+            .where(
+                Budget.id.in_(wanted),
+                Budget.organization_id == org_id,
+                FiscalYear.organization_id == org_id,
+                Budget.fiscal_year_id != str(fiscal_year_id),
+            )
+            .limit(1)
+        )
+        if other_year is not None:
+            raise ValueError(
+                f"That budget line belongs to {other_year}. Choose a budget line "
+                "from the fiscal year this is charged to."
+            )
 
     async def _assert_budget_open_for_new_charges(
         self, org_id: str, budget_ids: Iterable[Optional[str]]

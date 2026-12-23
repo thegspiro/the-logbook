@@ -11,6 +11,7 @@ const mockDelete = vi.fn();
 const mockAddStep = vi.fn();
 const mockUpdateStep = vi.fn();
 const mockDeleteStep = vi.fn();
+const mockReorderSteps = vi.fn();
 const mockGetCoverage = vi.fn();
 const mockCategoryList = vi.fn();
 const mockGetRoles = vi.fn();
@@ -28,6 +29,7 @@ vi.mock('../services/api', () => ({
     addStep: (...args: unknown[]) => mockAddStep(...args) as unknown,
     updateStep: (...args: unknown[]) => mockUpdateStep(...args) as unknown,
     deleteStep: (...args: unknown[]) => mockDeleteStep(...args) as unknown,
+    reorderSteps: (...args: unknown[]) => mockReorderSteps(...args) as unknown,
     getApproverCoverage: (...args: unknown[]) => mockGetCoverage(...args) as unknown,
   },
   budgetCategoryService: {
@@ -146,6 +148,7 @@ describe('ApprovalChainsSettingsPage', () => {
       mockAddStep,
       mockUpdateStep,
       mockDeleteStep,
+      mockReorderSteps,
       mockGetCoverage,
       mockCategoryList,
       mockGetRoles,
@@ -163,6 +166,7 @@ describe('ApprovalChainsSettingsPage', () => {
     mockAddStep.mockResolvedValue({});
     mockUpdateStep.mockResolvedValue({});
     mockDeleteStep.mockResolvedValue(undefined);
+    mockReorderSteps.mockResolvedValue({});
     mockGetCoverage.mockResolvedValue(structuredClone(healthyCoverage));
     mockGetRoles.mockResolvedValue([{ id: 'r1', slug: 'treasurer', name: 'Treasurer' }]);
     mockGetPermissions.mockResolvedValue([{ name: 'finance.approve', description: '', category: 'finance' }]);
@@ -263,7 +267,7 @@ describe('ApprovalChainsSettingsPage', () => {
     );
   });
 
-  it('deletes a step only after confirmation, then renumbers the rest', async () => {
+  it('deletes a step only after confirmation, in one request', async () => {
     const user = await openChainSteps();
     await user.click(screen.getByRole('button', { name: 'Delete Treasurer review' }));
 
@@ -276,9 +280,8 @@ describe('ApprovalChainsSettingsPage', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Delete step' }));
 
     await waitFor(() => expect(mockDeleteStep).toHaveBeenCalledWith('c1', 's1'));
-    await waitFor(() => expect(mockUpdateStep).toHaveBeenCalledWith('c1', 's2', { step_order: 1 }));
-    expect(mockUpdateStep).toHaveBeenCalledTimes(1);
-    expect(mockToastSuccess).toHaveBeenCalledWith('Step deleted');
+    await waitFor(() => expect(mockToastSuccess).toHaveBeenCalledWith('Step deleted'));
+    expect(mockUpdateStep).not.toHaveBeenCalled();
   });
 
   it('does not delete a step when the confirmation is declined', async () => {
@@ -302,23 +305,6 @@ describe('ApprovalChainsSettingsPage', () => {
       expect(mockToastError).toHaveBeenCalledWith("This step can't be deleted: 1 request has been routed through it")
     );
     expect(mockToastSuccess).not.toHaveBeenCalled();
-  });
-
-  // App review B20 pass 8 (FIN2-49): the delete is one request and the
-  // renumbering after it is more. When only the renumbering failed, the step
-  // was gone but the page reported the delete itself as failed.
-  it('says the step was deleted when only the renumbering after it failed', async () => {
-    mockUpdateStep.mockRejectedValue(new Error('Request failed with status code 500'));
-    const user = await openChainSteps();
-    await user.click(screen.getByRole('button', { name: 'Delete Treasurer review' }));
-    const dialog = await screen.findByRole('dialog');
-    await user.click(within(dialog).getByRole('button', { name: 'Delete step' }));
-
-    await waitFor(() => expect(mockToastError).toHaveBeenCalled());
-    expect(mockDeleteStep).toHaveBeenCalledWith('c1', 's1');
-    expect(mockToastError).toHaveBeenCalledWith(
-      'The step was deleted, but the steps after it could not be renumbered. Check the order below.'
-    );
   });
 
   describe('deleting a chain', () => {
@@ -365,9 +351,9 @@ describe('ApprovalChainsSettingsPage', () => {
 
     await user.click(screen.getByRole('button', { name: 'Move Trustee sign-off up' }));
 
-    await waitFor(() => expect(mockUpdateStep).toHaveBeenCalledTimes(2));
-    expect(mockUpdateStep).toHaveBeenCalledWith('c1', 's2', { step_order: 1 });
-    expect(mockUpdateStep).toHaveBeenCalledWith('c1', 's1', { step_order: 2 });
+    await waitFor(() => expect(mockReorderSteps).toHaveBeenCalledWith('c1', ['s2', 's1']));
+    expect(mockReorderSteps).toHaveBeenCalledTimes(1);
+    expect(mockUpdateStep).not.toHaveBeenCalled();
   });
 
   it('shows the server error and keeps the dialog open when saving a step fails', async () => {
@@ -385,7 +371,7 @@ describe('ApprovalChainsSettingsPage', () => {
   });
 
   it('shows the server error when a reorder fails', async () => {
-    mockUpdateStep.mockRejectedValue(new Error('Approval chain step not found'));
+    mockReorderSteps.mockRejectedValue(new Error('Approval chain step not found'));
     const user = await openChainSteps();
     await user.click(screen.getByRole('button', { name: 'Move Trustee sign-off up' }));
 

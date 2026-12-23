@@ -112,6 +112,8 @@ async function renderLoaded() {
   await waitFor(() => {
     expect(screen.getByRole('heading', { level: 1, name: 'Compliance Settings' })).toBeInTheDocument();
   });
+  // The heading is on screen while the settings are still loading.
+  await screen.findByRole('radio', { name: /Counts now/ });
 }
 
 describe('ComplianceRequirementsConfigPage — training done in an excluded month', () => {
