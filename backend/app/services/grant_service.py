@@ -59,11 +59,6 @@ def _check_grant_period(start: Optional[date], end: Optional[date]) -> None:
         raise ValueError("The grant's end date cannot be before its start date.")
 
 
-def _check_award_range(lowest: Optional[Decimal], highest: Optional[Decimal]) -> None:
-    if lowest is not None and highest is not None and highest < lowest:
-        raise ValueError("The largest typical award cannot be below the smallest.")
-
-
 def _status_value(value: Any) -> str:
     """Read an enum-backed column as its wire value.
 
@@ -236,7 +231,6 @@ class GrantService:
     async def create_opportunity(
         self, organization_id: str, data: Dict[str, Any], user_id: str
     ) -> GrantOpportunity:
-        _check_award_range(data.get("typical_award_min"), data.get("typical_award_max"))
         opportunity = GrantOpportunity(
             organization_id=organization_id,
             created_by=user_id,
@@ -271,11 +265,6 @@ class GrantService:
         )
         if not opportunity:
             return None
-        if "typical_award_min" in data or "typical_award_max" in data:
-            _check_award_range(
-                data.get("typical_award_min", opportunity.typical_award_min),
-                data.get("typical_award_max", opportunity.typical_award_max),
-            )
         apply_updates(opportunity, data, skip={"organization_id", "id"})
         self._check_opportunity(opportunity)
         await self.db.flush()
