@@ -1327,11 +1327,17 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
       parentCompartmentId: comp.parentCompartmentId,
       items: comp.items.map(({ id: _discardId, ...rest }) => ({ ...rest, clientKey: newItemKey() })),
     };
+    // The server copies the locations inside this one as well.
+    let nested: CompartmentFormState[] = [];
     if (comp.id) {
       try {
         await ensureDraftBeforeStructureEdit();
-        copy = compartmentFormFromResponse(await equipmentCheckService.cloneCompartment(comp.id, idx + 1));
-        if (copy.id) savedParentByIdRef.current.set(copy.id, copy.parentCompartmentId);
+        const cloned = await equipmentCheckService.cloneCompartment(comp.id, idx + 1);
+        copy = compartmentFormFromResponse(cloned);
+        nested = (cloned.nested ?? []).map(compartmentFormFromResponse);
+        for (const added of [copy, ...nested]) {
+          if (added.id) savedParentByIdRef.current.set(added.id, added.parentCompartmentId);
+        }
       } catch (err: unknown) {
         toast.error(getErrorMessage(err, 'Failed to duplicate compartment'));
         return;
@@ -1339,7 +1345,7 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
     }
     setCompartments((prev) => {
       const next = [...prev];
-      next.splice(idx + 1, 0, copy);
+      next.splice(idx + 1, 0, copy, ...nested);
       return next;
     });
     // `id ?? clientKey`, matching getCompKey: a clone of a SAVED location comes

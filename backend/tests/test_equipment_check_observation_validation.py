@@ -250,7 +250,10 @@ class TestSubmissionObservationValidation:
 
         item = self.submission(status="pass")
 
-        with pytest.raises(ValueError, match="contradicts"):
+        with pytest.raises(
+            ValueError,
+            match='"Oxygen cylinder" is marked as passing.*expiration date has passed',
+        ):
             EquipmentCheckService._validate_and_snapshot_submission(
                 [item],
                 {

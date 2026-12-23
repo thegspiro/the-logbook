@@ -159,3 +159,45 @@ def describe_status(check_type: Optional[str], status: Optional[str]) -> str:
     if normalize_check_type(check_type) == PRESENCE:
         return PRESENCE_STATUS_LABELS.get(value, value)
     return value
+
+
+#: How a filed answer and a line's type read on a printed or exported report.
+#: Mirrors CHECK_ITEM_STATUS_LABELS and CHECK_TYPE_LABELS on the screens.
+_STATUS_LABELS: Dict[str, str] = {
+    "present": "Present",
+    "absent": "Absent",
+    "pass": "Pass",
+    "fail": "Fail",
+    "not_checked": "Not checked",
+    "not_applicable": "Not on truck",
+    "out_of_service": "Out of service",
+}
+_TYPE_LABELS: Dict[str, str] = {
+    LEVEL: "Level",
+    FUNCTION: "Function",
+    COUNT: "Count",
+    EXPIRY: "Expiry",
+    PRESENCE: "Present",
+    "text": "Statement",
+    "header": "Section Header",
+}
+_TIMING_LABELS: Dict[str, str] = {
+    "start_of_shift": "Start of shift",
+    "end_of_shift": "End of shift",
+}
+
+
+def status_label(check_type: Optional[str], status: Optional[str]) -> str:
+    """A filed status as a report prints it, never the stored code."""
+    value = describe_status(check_type, status)
+    return _STATUS_LABELS.get(value, value)
+
+
+def check_type_label(check_type: Optional[str]) -> str:
+    """A line's type as a report prints it; blank when none was recorded."""
+    return _TYPE_LABELS[normalize_check_type(check_type)] if check_type else ""
+
+
+def timing_label(check_timing: Optional[str]) -> str:
+    """When in the shift a check is done, as a report prints it."""
+    return _TIMING_LABELS.get(check_timing or "", check_timing or "")

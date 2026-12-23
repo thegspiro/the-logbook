@@ -700,6 +700,10 @@ class EquipmentReadinessService:
         today: date,
     ) -> List[_Occasion]:
         """Attach each expected check's submission, or decide why it has none."""
+        # Imported here: that service builds its compliance report from this one.
+        from app.services.equipment_check_service import EquipmentCheckService
+
+        now = datetime.now(timezone.utc)
         checks = await self._load_checks(
             organization_id, [str(s.id) for s, _ in expected]
         )
@@ -730,10 +734,12 @@ class EquipmentReadinessService:
                 occ.status = STATUS_OUT_OF_SERVICE
             elif shift.shift_date > today:
                 occ.status = STATUS_SCHEDULED
-            elif shift.shift_date == today:
-                occ.status = STATUS_DUE
-            else:
+            # By the shift's end, as My Checklists judges overdue: an overnight
+            # crew still on duty at 1am has not missed its check.
+            elif EquipmentCheckService._shift_has_ended(shift, today, now):
                 occ.status = STATUS_MISSED
+            else:
+                occ.status = STATUS_DUE
             occasions.append(occ)
         return occasions
 

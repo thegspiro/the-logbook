@@ -22,6 +22,7 @@ import type {
   ApparatusInventory,
   CheckLogResponse,
   CheckTemplateCompartment,
+  ClonedCompartment,
   CheckTemplateCompartmentCreate,
   CheckTemplateCompartmentUpdate,
   CheckTemplateItem,
@@ -71,6 +72,10 @@ export interface ActiveChecklistRecord {
    *  shift dated yesterday is not overdue until it ends, so never derive this
    *  from `shiftDate`. */
   isOverdue: boolean;
+  /** False when another member left the check part-way: only they, or somebody
+   *  who manages checks, can finish it. */
+  canContinue?: boolean;
+  startedByName?: string | null;
 }
 
 // SEC: the shared axios factory, not a hand-rolled instance — it is what
@@ -273,8 +278,8 @@ export const equipmentCheckService = {
     );
     return response.data;
   },
-  async cloneCompartment(compartmentId: string, sortOrder: number): Promise<CheckTemplateCompartment> {
-    const response = await api.post<CheckTemplateCompartment>(`/equipment-checks/compartments/${compartmentId}/clone`, {
+  async cloneCompartment(compartmentId: string, sortOrder: number): Promise<ClonedCompartment> {
+    const response = await api.post<ClonedCompartment>(`/equipment-checks/compartments/${compartmentId}/clone`, {
       sort_order: sortOrder,
     });
     return response.data;
@@ -472,6 +477,7 @@ export const equipmentCheckService = {
     date_from?: string;
     date_to?: string;
     apparatus_id?: string;
+    item_name?: string;
     template_item_id?: string;
   }): string {
     const searchParams = new URLSearchParams();
@@ -485,6 +491,7 @@ export const equipmentCheckService = {
     date_from?: string;
     date_to?: string;
     apparatus_id?: string;
+    item_name?: string;
     check_id?: string;
     /** 'true' ends the PDF with signature lines. */
     signature_lines?: string;

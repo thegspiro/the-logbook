@@ -785,6 +785,25 @@ describe('EquipmentCheckTemplateBuilder responsive actions', () => {
     expect(cloneCompartment).toHaveBeenCalledWith('cab', 1);
   });
 
+  it('shows the locations inside a duplicated one, which the server copies too', async () => {
+    const user = userEvent.setup();
+    cloneCompartment.mockResolvedValue({
+      ...template.compartments[0],
+      id: 'cab-copy',
+      name: 'Cab (copy)',
+      items: [],
+      nested: [
+        { ...template.compartments[0], id: 'bag-copy', name: 'Drug bag', parentCompartmentId: 'cab-copy', items: [] },
+      ],
+    });
+    renderBuilder();
+    const trigger = await screen.findByLabelText('Actions for Cab');
+    await user.click(trigger);
+    await user.click(within(rowMenu(trigger)).getByRole('button', { name: 'Duplicate' }));
+
+    expect(await screen.findByLabelText('Actions for Drug bag')).toBeInTheDocument();
+  });
+
   it('leaves compartment state unchanged when the transactional clone fails', async () => {
     const user = userEvent.setup();
     cloneCompartment.mockRejectedValue(new Error('clone failed'));

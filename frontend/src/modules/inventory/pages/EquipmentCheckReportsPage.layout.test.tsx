@@ -202,4 +202,22 @@ describe('EquipmentCheckReportsPage — phone layout', () => {
     expect(within(past).getByText(/Antenna cracked/)).toBeInTheDocument();
     expect(within(past).getByText(/J\. Smith/)).toBeInTheDocument();
   });
+
+  it('exports the failures it is filtered to, and marks one taken out of service', async () => {
+    mockGetFailureLog.mockResolvedValue({
+      total: 1,
+      items: [{ id: 'f1', checkId: 'c1', itemName: 'SCBA bottle', status: 'out_of_service', checkType: 'function' }],
+    });
+    renderAt('/inventory/admin/checklists/reports?tab=failures');
+    expect(await screen.findByText('Out of service')).toBeInTheDocument();
+
+    await userEvent.type(screen.getByLabelText('Search by item name...'), 'scba');
+    await userEvent.click(screen.getByText('Export'));
+    await userEvent.click(screen.getByRole('button', { name: 'CSV' }));
+    await userEvent.click(screen.getByText('Export'));
+    await userEvent.click(screen.getByRole('button', { name: 'PDF' }));
+
+    expect(mockExportUrl).toHaveBeenCalledWith(expect.objectContaining({ item_name: 'scba' }));
+    expect(mockPdfUrl).toHaveBeenCalledWith(expect.objectContaining({ item_name: 'scba' }));
+  });
 });
