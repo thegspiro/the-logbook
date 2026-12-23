@@ -3413,8 +3413,8 @@ status changes, payment receipts and reminders, the new-order alert to store
 managers, and four order-window announcements. You edit them like any other
 template.
 
-**Each store notice has an on/off switch** in **Store → Admin → Settings →
-Notifications**. Editing a template does not switch its notice on. If you reword
+**Each store notice has an on/off switch** in **Department Store → Store
+Settings → Notifications**. Editing a template does not switch its notice on. If you reword
 one and nobody receives it, check the switch. Nine switches cover ten
 templates: the cancellation notice has its own template but shares the "status
 changes" switch, so "your order is ready" and "your order is cancelled" can be
