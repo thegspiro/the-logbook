@@ -178,3 +178,51 @@ class TestDocumentationSync:
             if fallback_error_code(s) not in doc
         ]
         assert not missing, f"docs/ERROR_CODES.md is missing: {missing}"
+
+
+class TestTheMenusTheMessagesName:
+    """A fix that names a menu which does not exist leaves the reader looking
+    for it. Each of these was shown to members, and none is on any screen."""
+
+    GONE = (
+        "Settings → Integrations",
+        "Roles & Positions",
+        "Locations → Displays",
+        "Settings → EVOC Levels",
+        "Scheduling → Qualifications",
+        "Scheduling → Position Names",
+        "Settings > File Storage",
+        "Settings > Drop Notifications",
+        "Settings > Shift Reminders",
+        "Settings → Close-out rules",
+        "Settings → Position Names",
+    )
+    # The menu inside Zeffy's own site, which these messages also name.
+    REAL = (
+        "Zeffy's Settings → Integrations",
+        "Settings → Integrations in Zeffy",
+        "Members Administration → Settings → EVOC Levels",
+    )
+
+    def test_no_message_names_a_menu_that_does_not_exist(self):
+        root = Path(__file__).resolve().parents[2]
+        found = []
+        for base, suffixes in (
+            (root / "backend" / "app", {".py"}),
+            (root / "frontend" / "src", {".ts", ".tsx"}),
+        ):
+            for path in base.rglob("*"):
+                if path.suffix not in suffixes or ".test." in path.name:
+                    continue
+                # Adjacent string literals are one sentence on the screen.
+                text = re.sub(
+                    r"[\"'\s]*\n\s*[\"']?", " ", path.read_text(encoding="utf-8")
+                )
+                for real in self.REAL:
+                    text = text.replace(real, "")
+                found += [
+                    f"{path.relative_to(root)}: {name}"
+                    for name in self.GONE
+                    if name in text
+                ]
+        assert found == []

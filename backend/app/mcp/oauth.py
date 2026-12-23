@@ -692,7 +692,7 @@ class McpOAuthService:
         if not config.oauth_enabled:
             raise McpAuthError(
                 "Connecting Claude with a member account is not enabled for this "
-                "organization. An administrator can turn it on under Settings → "
+                "organization. An administrator can turn it on under Administration → "
                 "Integrations → Claude (MCP).",
                 status=403,
             )

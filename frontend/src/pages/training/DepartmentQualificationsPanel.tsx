@@ -3,7 +3,7 @@
  * a seat of its own with (rescue swimmer, tiller operator, hazmat technician).
  *
  * A definition is a name. It clears a seat only when a seat the department
- * created lists it, in Scheduling Settings → Position Names, and it is put on
+ * created lists it, under Position Names in scheduling settings, and it is put on
  * a member from the Qualifications card on their profile. Neither is done
  * here, so the panel says where both are.
  *
@@ -218,8 +218,8 @@ export const DepartmentQualificationsPanel: React.FC = () => {
         <p className="text-theme-text-muted mb-4 text-sm">
           Specialities this department certifies for itself. Put one on a member from the Qualifications card on their
           profile, or have a course certify it in the Course Library. To make it clear a member for a seat, tick it for
-          one of the department’s own seats in Scheduling Settings → Position Names. It cannot clear a built-in seat
-          such as driver or officer.
+          one of the department’s own seats under Position Names, in Scheduling Administration → Settings → General. It
+          cannot clear a built-in seat such as driver or officer.
         </p>
 
         {catalogue.department.length === 0 && !draft && (

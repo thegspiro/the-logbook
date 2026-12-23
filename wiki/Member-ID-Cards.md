@@ -4,7 +4,7 @@ _Added 2026-08-23._ Officers issue physical NFC ID cards to members, and leave
 a check-in station running at the door. Members tap and walk in.
 
 > **Off until you turn it on.** The whole feature is gated by the
-> **NFC ID Cards** integration, under Settings → Integrations. It starts off,
+> **NFC ID Cards** integration, under Administration → Integrations. It starts off,
 > and the check is on the **server**, not just in the interface — hiding a
 > screen would leave a credential surface reachable. The guard fails closed: a
 > department whose integration catalog has never been opened counts as not

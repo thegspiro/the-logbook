@@ -2311,7 +2311,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                         <strong>require end-of-shift checks before finalizing</strong> so every apparatus is verified
                         ready and accountability is documented
                         {canManage
-                          ? ' — turn it on in Scheduling Settings → Close-out rules.'
+                          ? ' — turn it on in Scheduling Administration → Settings → General, under Shift close-out rules.'
                           : '. Ask an admin to enable it in Scheduling Settings.'}
                       </p>
                     </div>

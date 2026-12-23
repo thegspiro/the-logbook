@@ -47,19 +47,19 @@ Gate = Literal["write", "finance", "medical_screening", "medical_supplies"]
 GATE_MESSAGES: dict[str, str] = {
     "write": (
         "This connection is read-only. An administrator can grant read/write "
-        "access to Claude under Settings → Integrations → Claude (MCP)."
+        "access to Claude under Administration → Integrations → Claude (MCP)."
     ),
     "finance": (
         "Finance data is not shared with Claude. An administrator can enable "
-        "it under Settings → Integrations → Claude (MCP)."
+        "it under Administration → Integrations → Claude (MCP)."
     ),
     "medical_screening": (
         "Medical screening status is not shared with Claude. An administrator "
-        "can enable it under Settings → Integrations → Claude (MCP)."
+        "can enable it under Administration → Integrations → Claude (MCP)."
     ),
     "medical_supplies": (
         "Medical supply inventory is not shared with Claude. An administrator "
-        "can enable it under Settings → Integrations → Claude (MCP)."
+        "can enable it under Administration → Integrations → Claude (MCP)."
     ),
 }
 

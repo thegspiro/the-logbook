@@ -439,7 +439,7 @@ const ConfigEditor: React.FC<ConfigEditorProps> = ({ config, onSave, canManageTr
             </h3>
             <p className="text-theme-text-muted mt-1 max-w-3xl text-sm">
               These change the report form officers fill in and who signs it off — not what members see. The same
-              settings appear under Scheduling → Shift Reports.
+              settings appear in Scheduling Administration → Settings → Shift Reports.
             </p>
           </div>
 
