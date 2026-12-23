@@ -551,6 +551,25 @@ def waived_portion(amount_due: Decimal, amount_paid: Decimal, status) -> Decimal
     return max(Decimal(amount_due) - Decimal(amount_paid), Decimal("0.00"))
 
 
+def expected_portion(amount_due: Decimal, amount_paid: Decimal, status) -> Decimal:
+    """What the department expects to have collected on one dues record.
+
+    An exempt member was never meant to pay, so only what they paid before the
+    exemption counts: leaving the rest in would report money as outstanding
+    that nobody owes. A waiver is different (``waived_portion``): the money was
+    owed and then forgiven, so it stays expected and is reported as waived.
+    """
+    return Decimal(amount_paid if status == DuesStatus.EXEMPT else amount_due)
+
+
+def expected_dues_amount() -> Any:
+    """SQL form of ``expected_portion``, for a total summed in the database."""
+    return case(
+        (MemberDues.status == DuesStatus.EXEMPT, MemberDues.amount_paid),
+        else_=MemberDues.amount_due,
+    )
+
+
 def effective_dues_status(
     status: DuesStatus | str,
     due_date: Optional[datetime],
@@ -10249,22 +10268,13 @@ class FinanceService:
         waived_by: str,
         reason: str,
     ) -> MemberDues:
-        # Locked like the payment path it races with, so two officers waiving
-        # together serialize and the second sees the first's waiver.
-        result = await self.db.execute(
-            select(MemberDues)
-            .where(
-                MemberDues.id == dues_id,
-                MemberDues.organization_id == org_id,
-            )
-            .with_for_update()
-        )
-        dues: MemberDues | None = result.scalar_one_or_none()
-        if not dues:
-            raise ValueError("Member dues record not found")
-        # SoD (FIN-4): a member must not waive their own dues.
-        assert_different_person(waived_by, dues.user_id, action="waive", record="dues")
+        dues = await self._dues_to_excuse(dues_id, org_id, waived_by, "waive")
 
+        if dues.status == DuesStatus.EXEMPT:
+            raise ValueError(
+                "These dues are exempt, so there is nothing to waive. "
+                "Remove the exemption first."
+            )
         # A repeat would replace who granted the waiver, when and why with the
         # second caller's; reversing it first (unwaive_dues) is the way to
         # re-record one.
@@ -10298,6 +10308,85 @@ class FinanceService:
         may contain sensitive personal information and must remain eligible for
         the application's privacy scrubbing guarantees.
         """
+        return await self._dues_owed_again(
+            dues_id,
+            org_id,
+            DuesStatus.WAIVED,
+            "These dues are not waived, so there is nothing to reverse.",
+        )
+
+    async def exempt_dues(
+        self,
+        dues_id: str,
+        org_id: str,
+        exempted_by: str,
+        reason: str,
+    ) -> MemberDues:
+        """Mark one member's dues exempt (owner decision 2026-12-23).
+
+        Who, when and why are kept in the ``waived_*`` columns: a record is
+        waived or exempt, never both, and the status says which.
+        """
+        dues = await self._dues_to_excuse(dues_id, org_id, exempted_by, "exempt")
+        if dues.status == DuesStatus.EXEMPT:
+            raise ValueError("These dues are already exempt.")
+        if dues.status == DuesStatus.WAIVED:
+            raise ValueError("These dues are waived. Reverse the waiver first.")
+        if dues.amount_paid >= dues.amount_due:
+            raise ValueError(
+                "These dues are paid in full, so there is nothing to exempt."
+            )
+
+        dues.status = DuesStatus.EXEMPT
+        dues.waived_by = exempted_by
+        dues.waived_at = datetime.now(timezone.utc)
+        dues.waive_reason = reason
+
+        await self.db.flush()
+        await self.db.refresh(dues, ["updated_at"])
+        return dues
+
+    async def unexempt_dues(self, dues_id: str, org_id: str) -> MemberDues:
+        """Remove an exemption: the dues are owed again, less what was paid.
+
+        The reason for the exemption is erased, for the privacy reason
+        ``unwaive_dues`` gives.
+        """
+        return await self._dues_owed_again(
+            dues_id,
+            org_id,
+            DuesStatus.EXEMPT,
+            "These dues are not exempt, so there is no exemption to remove.",
+        )
+
+    async def _dues_to_excuse(
+        self, dues_id: str, org_id: str, actor_id: str, action: str
+    ) -> MemberDues:
+        """The dues an officer is about to waive or exempt.
+
+        Locked like the payment path both race with, so two officers acting
+        together serialize and the second sees what the first did.
+        """
+        result = await self.db.execute(
+            select(MemberDues)
+            .where(
+                MemberDues.id == dues_id,
+                MemberDues.organization_id == org_id,
+            )
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        dues: MemberDues | None = result.scalar_one_or_none()
+        if not dues:
+            raise ValueError("Member dues record not found")
+        # SoD (FIN-4): nobody excuses their own dues.
+        assert_different_person(actor_id, dues.user_id, action=action, record="dues")
+        return dues
+
+    async def _dues_owed_again(
+        self, dues_id: str, org_id: str, expected: DuesStatus, refusal: str
+    ) -> MemberDues:
+        """Take dues out of WAIVED or EXEMPT, to what their ledger says."""
         result = await self.db.execute(
             select(MemberDues)
             .where(
@@ -10314,10 +10403,8 @@ class FinanceService:
         if not dues:
             raise ValueError("Member dues record not found")
 
-        if dues.status != DuesStatus.WAIVED:
-            raise ValueError(
-                "These dues are not waived, so there is nothing to reverse."
-            )
+        if dues.status != expected:
+            raise ValueError(refusal)
 
         dues.waived_by = None
         dues.waived_at = None
@@ -10341,7 +10428,10 @@ class FinanceService:
         all_dues = list(result.scalars().all())
 
         cutoff = await dues_cutoff(self.db, org_id)
-        total_expected = sum((d.amount_due for d in all_dues), Decimal("0.00"))
+        total_expected = sum(
+            (expected_portion(d.amount_due, d.amount_paid, d.status) for d in all_dues),
+            Decimal("0.00"),
+        )
         total_collected = sum((d.amount_paid for d in all_dues), Decimal("0.00"))
         total_waived = sum(
             (waived_portion(d.amount_due, d.amount_paid, d.status) for d in all_dues),

@@ -115,6 +115,7 @@ from app.schemas.admin_hub import (
     AdminMetricSettingsUpdate,
 )
 from app.schemas.medical_screening import ComplianceRosterRow
+from app.services.dues_terms import dues_cutoff
 from app.services.event_attendance_petition_service import (
     pending_petition_criteria,
 )
@@ -2510,12 +2511,12 @@ async def _finance_overdue_dues(ctx: MetricContext) -> tuple[int, Decimal]:
     result = await ctx.db.execute(
         select(MemberDues).where(MemberDues.organization_id == ctx.organization_id)
     )
-    now = datetime.now(timezone.utc)
+    cutoff = await dues_cutoff(ctx.db, ctx.organization_id)
     members: set[str] = set()
     owed = Decimal("0.00")
     for dues in result.scalars().all():
         status = effective_dues_status(
-            dues.status, dues.due_date, dues.amount_paid, dues.amount_due, now
+            dues.status, dues.due_date, dues.amount_paid, dues.amount_due, cutoff
         )
         if status != DuesStatus.OVERDUE:
             continue

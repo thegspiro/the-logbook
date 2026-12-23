@@ -46,6 +46,8 @@ const recordPayment = vi.fn();
 const listPayments = vi.fn();
 const waive = vi.fn();
 const unwaive = vi.fn();
+const exempt = vi.fn();
+const unexempt = vi.fn();
 vi.mock('../services/api', () => ({
   duesService: {
     createSchedule: (...args: unknown[]) => createSchedule(...args) as unknown,
@@ -55,6 +57,8 @@ vi.mock('../services/api', () => ({
     listPayments: (...args: unknown[]) => listPayments(...args) as unknown,
     waive: (...args: unknown[]) => waive(...args) as unknown,
     unwaive: (...args: unknown[]) => unwaive(...args) as unknown,
+    exempt: (...args: unknown[]) => exempt(...args) as unknown,
+    unexempt: (...args: unknown[]) => unexempt(...args) as unknown,
     // The schedule form's membership-type picker; none configured here.
     membershipTypeOptions: () => Promise.resolve([]),
   },
@@ -117,6 +121,8 @@ beforeEach(() => {
     listPayments,
     waive,
     unwaive,
+    exempt,
+    unexempt,
   ]) {
     m.mockReset();
   }
@@ -331,6 +337,39 @@ describe('member dues', () => {
 
     await waitFor(() => expect(waive).toHaveBeenCalledWith('d-terry', 'Hardship, board approved'));
     expect(toastSuccess).toHaveBeenCalledWith('Dues waived');
+  });
+
+  it('marks owing dues exempt with a reason', async () => {
+    exempt.mockResolvedValue(dues({ status: 'exempt' }));
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(screen.getByRole('button', { name: 'Mark Terry Heather exempt from these dues' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.type(within(dialog).getByLabelText(/^reason/i), 'Life member');
+    await user.click(within(dialog).getByRole('button', { name: 'Mark exempt' }));
+
+    await waitFor(() => expect(exempt).toHaveBeenCalledWith('d-terry', 'Life member'));
+    expect(toastSuccess).toHaveBeenCalledWith('Terry Heather is exempt from these dues');
+  });
+
+  it('offers an exempt record only the removal of the exemption', async () => {
+    storeState = {
+      ...storeState,
+      memberDues: [dues({ id: 'd-lee', memberName: 'Lee Life', status: 'exempt', waiveReason: 'Life member' })],
+    };
+    unexempt.mockResolvedValue(dues({ id: 'd-lee', status: 'pending' }));
+    const user = userEvent.setup();
+    renderPage();
+
+    expect(screen.queryByRole('button', { name: /waive the dues|record payment/i })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Remove the exemption for Lee Life' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.type(within(dialog).getByLabelText(/why are you removing/i), 'Wrong member');
+    await user.click(within(dialog).getByRole('button', { name: 'Remove exemption' }));
+
+    await waitFor(() => expect(unexempt).toHaveBeenCalledWith('d-lee', 'Wrong member'));
+    expect(toastSuccess).toHaveBeenCalledWith('Exemption removed — the dues are Pending again');
   });
 
   it('offers a waived record only a reversal, which needs a reason', async () => {

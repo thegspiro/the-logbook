@@ -12,7 +12,7 @@
 import React, { useEffect, useState } from 'react';
 import { AlertTriangle, Receipt } from 'lucide-react';
 import { duesService } from '../services/api';
-import { DUES_STATUS_COLORS } from '../types';
+import { DuesStatus, DUES_STATUS_COLORS } from '../types';
 import type { MyDues } from '../types';
 import { DUES_PAYMENT_METHODS } from '../utils/dues';
 import { formatCurrency } from '@/utils/currencyFormatting';
@@ -79,7 +79,11 @@ const DuesCard: React.FC<{ dues: MyDues; tz: string }> = ({ dues, tz }) => {
           {formatDate(dues.lateFeeAfter, tz)}.
         </p>
       )}
-      {dues.waiveReason && <p className="text-theme-text-secondary mt-3 text-sm">Waived: {dues.waiveReason}</p>}
+      {dues.waiveReason && (
+        <p className="text-theme-text-secondary mt-3 text-sm">
+          {dues.status === DuesStatus.EXEMPT ? 'Exempt' : 'Waived'}: {dues.waiveReason}
+        </p>
+      )}
 
       {dues.payments.length > 0 && (
         <div className="mt-3">
