@@ -361,7 +361,11 @@ const WriteOffsPage: React.FC = () => {
                 </div>
                 <div>
                   <dt className="text-theme-text-muted">Charge / clearance</dt>
-                  <dd>{reviewModal.item.linked_charge_record || reviewModal.item.clearance_record || 'None'}</dd>
+                  <dd>
+                    {[reviewModal.item.linked_charge_record, reviewModal.item.clearance_record]
+                      .filter(Boolean)
+                      .join('. ') || 'None'}
+                  </dd>
                 </div>
                 <div>
                   <dt className="text-theme-text-muted">Open maintenance</dt>

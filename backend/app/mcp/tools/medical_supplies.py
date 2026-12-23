@@ -93,10 +93,11 @@ def register(server: Any) -> None:
         limit: int = 50,
         offset: int = 0,
     ) -> dict:
-        """Active medical supply items with category, quantity on record,
-        unit, reorder point, storage location and station. ``search``
-        matches the item name. Quantities kept in lots are reported by
-        ``list_expiring_medical_lots``."""
+        """Active medical supply items with category, quantity on hand in
+        the stock room, unit, reorder point, storage location and station.
+        ``quantity`` counts the lots in date for an item stocked in lots
+        (``counted_from_lots``); stock on apparatus is not included.
+        ``search`` matches the item name."""
         limit = clamp_limit(limit)
         offset = clamp_offset(offset)
         items, total = await InventoryService(db).get_items(
@@ -116,7 +117,8 @@ def register(server: Any) -> None:
                 "model_number": i.model_number,
                 "status": iso(i.status),
                 "condition": iso(i.condition),
-                "quantity": i.quantity,
+                "quantity": (i.lot_stock or 0) if i.is_lot_stocked else i.quantity,
+                "counted_from_lots": i.is_lot_stocked,
                 "unit_of_measure": i.unit_of_measure,
                 "reorder_point": i.reorder_point,
                 "storage_location": i.storage_location,

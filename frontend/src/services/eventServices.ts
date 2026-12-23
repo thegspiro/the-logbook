@@ -2215,7 +2215,7 @@ export interface ReorderRequestUpdate {
 }
 
 export interface ReorderTransition {
-  action: 'approve' | 'mark_ordered' | 'cancel';
+  action: 'approve' | 'mark_ordered' | 'cancel' | 'close_short';
   expected_version: number;
   /** Null clears it, as for the purchase order; omitted leaves it alone. */
   vendor_id?: string | null;
@@ -2512,6 +2512,8 @@ export interface ImpactPlannerNotifiedMember {
 
 export interface ImpactPlannerRequestSizesResponse {
   notified_count: number;
+  /** Asked in the last week, so not asked again. */
+  already_asked_count?: number;
   members: ImpactPlannerNotifiedMember[];
 }
 

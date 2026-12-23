@@ -1441,10 +1441,14 @@ its linked item cannot be changed.
 | **Approved**           | Approved by a supervisor                                                             |
 | **Ordered**            | Ordered from the vendor (vendor, order reference and expected delivery are recorded) |
 | **Partially received** | Some of the order has arrived                                                        |
-| **Received**           | Everything has arrived and the stock count is updated                                |
+| **Received**           | The order is finished and the stock count is updated                                 |
 | **Cancelled**          | Withdrawn before it arrived                                                          |
 
 Each change of status is recorded with who made it, when, and any notes.
+
+If the supplier will not send the rest of a partially received order, select
+**Close short**. The order moves to **Received** and keeps both figures, so it
+still shows that 7 of 10 arrived.
 
 **Receiving** a delivery adds the units to the item's stock straight away, so
 they can be issued at once.
@@ -3188,8 +3192,10 @@ hand.
 **Request sizes** appears in a banner above the results, only when someone in
 the analysis has no size on file.
 
-- It sends those members an in-app notice asking them to add their sizes on
-  **My Issued Gear**.
+- It sends those members an email and an in-app notice asking them to add their
+  sizes on **My Issued Gear**.
+- A member asked for the same size in the last seven days is not asked again.
+  The message says how many were left out for that reason.
 - Once they have, run the analysis again.
 - The banner then reads "Requested from _N_", so you can see it has been done.
 

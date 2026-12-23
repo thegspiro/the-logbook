@@ -21,7 +21,7 @@ from app.mcp.tools._common import (
     org_uuid,
     page,
 )
-from app.models.inventory import MEDICAL_ITEM_TYPES, ItemStatus
+from app.models.inventory import MEDICAL_ITEM_TYPES, InventoryItem, ItemStatus
 from app.services.inventory_service import InventoryService
 
 
@@ -30,7 +30,8 @@ def register(server: Any) -> None:
         server,
         title="Inventory summary",
         module="inventory",
-        permissions=("inventory.view", "inventory.manage"),
+        # As GET /inventory/summary: anyone else gets only their own holdings.
+        permissions=("inventory.manage", "settings.manage"),
     )
     async def get_inventory_summary(db: AsyncSession, principal: McpPrincipal) -> dict:
         """Totals for the inventory: items, value, assigned, checked out,
@@ -44,12 +45,13 @@ def register(server: Any) -> None:
         server,
         title="Low stock",
         module="inventory",
-        permissions=("inventory.view", "inventory.manage"),
+        # As GET /inventory/low-stock, which answers nobody else.
+        permissions=("inventory.manage", "settings.manage"),
     )
     async def list_low_stock_items(
         db: AsyncSession, principal: McpPrincipal, limit: int = 50, offset: int = 0
     ) -> dict:
-        """Categories whose stock has fallen below their reorder point, by
+        """Categories whose stock has fallen to their low-stock threshold, by
         name, with the item names involved. Medical supplies are not
         included. Paged; ``has_more`` says whether to ask for the next page."""
         limit = clamp_limit(limit)
@@ -82,7 +84,9 @@ def register(server: Any) -> None:
     ) -> dict:
         """Gear, uniforms and equipment with quantity, condition, status,
         location and who they are assigned to; medical supplies are not
-        listed. ``status`` is available, assigned, checked_out,
+        listed. ``quantity`` is what is on hand: the lots in date for an item
+        stocked in lots (``counted_from_lots``). A member who does not manage
+        inventory is told the holder only of their own gear. ``status`` is available, assigned, checked_out,
         in_maintenance, lost or stolen."""
         limit = clamp_limit(limit)
         offset = clamp_offset(offset)
@@ -100,8 +104,18 @@ def register(server: Any) -> None:
             skip=offset,
             limit=limit,
         )
+        sees_holders = principal.member_allows(("inventory.manage",))
+
+        def holder_of(item: InventoryItem) -> Optional[str]:
+            holder = item.assigned_to_user_id
+            if sees_holders or (
+                holder and str(holder) == str(principal.issued_by_user_id)
+            ):
+                return holder
+            return None
+
         names = await member_names(
-            db, principal.organization_id, (i.assigned_to_user_id for i in items)
+            db, principal.organization_id, (holder_of(i) for i in items)
         )
         rendered = [
             {
@@ -116,14 +130,15 @@ def register(server: Any) -> None:
                 "color": i.color,
                 "condition": iso(i.condition),
                 "status": iso(i.status),
-                "quantity": i.quantity,
+                "quantity": (i.lot_stock or 0) if i.is_lot_stocked else i.quantity,
+                "counted_from_lots": i.is_lot_stocked,
                 "quantity_issued": i.quantity_issued,
                 "unit_of_measure": i.unit_of_measure,
                 "reorder_point": i.reorder_point,
                 "storage_location": i.storage_location,
                 "station": i.station,
-                "assigned_to_member_id": i.assigned_to_user_id,
-                "assigned_to": names.get(i.assigned_to_user_id or ""),
+                "assigned_to_member_id": holder_of(i),
+                "assigned_to": names.get(holder_of(i) or ""),
                 "next_inspection_due": iso(i.next_inspection_due),
                 "warranty_expiration": iso(i.warranty_expiration),
             }
@@ -135,7 +150,8 @@ def register(server: Any) -> None:
         server,
         title="Overdue checkouts",
         module="inventory",
-        permissions=("inventory.view", "inventory.manage"),
+        # As GET /inventory/checkout/overdue: it names who is late.
+        permissions=("inventory.manage",),
     )
     async def list_overdue_checkouts(
         db: AsyncSession, principal: McpPrincipal, limit: int = 100, offset: int = 0

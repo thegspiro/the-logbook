@@ -50,7 +50,12 @@ async def test_storage_area_tree_uses_filtered_query_results():
     )
 
     db = AsyncMock()
-    db.execute.side_effect = [_rows([]), _rows([]), _rows([root, child])]
+    db.execute.side_effect = [
+        _rows([]),
+        _rows([]),
+        _rows([root, child]),
+        _rows([root, child]),
+    ]
     user = SimpleNamespace(organization_id=org_id)
 
     response = await list_storage_areas(
@@ -63,9 +68,9 @@ async def test_storage_area_tree_uses_filtered_query_results():
 
     assert [area["name"] for area in response] == ["Station cabinet"]
     assert [area["name"] for area in response[0]["children"]] == ["Top shelf"]
-    # Counts, location names, and one filtered area query: there is no second,
-    # unfiltered reload that can replace the requested result set.
-    assert db.execute.await_count == 3
+    # Counts, location names, parent names, and one filtered area query: there
+    # is no unfiltered reload that can replace the requested result set.
+    assert db.execute.await_count == 4
     area_query = str(db.execute.await_args_list[-1].args[0])
     assert "storage_areas.location_id" in area_query
 

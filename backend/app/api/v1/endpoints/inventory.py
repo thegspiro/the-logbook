@@ -227,6 +227,7 @@ from app.services.inventory_service import (
 from app.services.label_printer_service import LabelPrinterService
 from app.services.label_service import UNSET, LabelService
 from app.services.organization_service import OrganizationService
+from app.services.size_request_emails import send_size_request_emails
 from app.services.upload_scanning import reject_if_malicious
 from app.utils import label_renderer
 from app.utils.item_aliases import normalize_aliases
@@ -3742,15 +3743,17 @@ async def bulk_issue_from_impact_plan(
 )
 async def request_member_sizes(
     payload: ImpactPlannerRequest,
+    background_tasks: BackgroundTasks,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("inventory.manage")),
 ):
     """
     Ask members with no size on file to submit their equipment sizes.
 
-    Sends an in-app notification to each member who needs the item but has no
-    size on record, so the next plan run can size and cost them. Requires a
-    size field.
+    Sends an email and an in-app notification to each member who needs the
+    item but has no size on record, so the next plan run can size and cost
+    them. A member asked in the last week is not asked again. Requires a size
+    field.
 
     **Authentication required**
     **Requires permission: inventory.manage**
@@ -3785,6 +3788,13 @@ async def request_member_sizes(
         },
         user_id=str(current_user.id),
         organization_id=str(current_user.organization_id),
+    )
+    background_tasks.add_task(
+        send_size_request_emails,
+        str(current_user.organization_id),
+        [str(member["user_id"]) for member in result["members"]],
+        result["subject"],
+        result["message"],
     )
 
     return result
@@ -4799,10 +4809,15 @@ async def review_equipment_request(
     **Requires permission: inventory.manage**
     """
     result = await db.execute(
-        select(EquipmentRequest).where(
+        select(EquipmentRequest)
+        .where(
             EquipmentRequest.id == str(request_id),
             EquipmentRequest.organization_id == str(current_user.organization_id),
         )
+        # Two officers can open the same request. Without the lock both pass
+        # the pending check, and the member is told yes and no.
+        .with_for_update()
+        .execution_options(populate_existing=True)
     )
     req = result.scalar_one_or_none()
 
@@ -5005,6 +5020,13 @@ async def list_storage_areas(
     )
     loc_names = {row.id: row.name for row in loc_result.all()}
 
+    parent_result = await db.execute(
+        select(StorageArea.id, StorageArea.name).where(
+            StorageArea.organization_id == str(current_user.organization_id)
+        )
+    )
+    area_names = {row.id: row.name for row in parent_result.all()}
+
     def build_response(area: StorageArea) -> dict:
         return _build_storage_area_response(
             area,
@@ -5012,6 +5034,7 @@ async def list_storage_areas(
             location_name=(
                 loc_names.get(area.location_id) if area.location_id else None
             ),
+            parent_name=area_names.get(area.parent_id) if area.parent_id else None,
         )
 
     # Use the same filtered row set for flat and tree responses. Previously the
@@ -5032,12 +5055,15 @@ async def list_storage_areas(
     for a in areas:
         resp = area_map[a.id]
         if a.parent_id and a.parent_id in area_map:
-            resp["parent_name"] = area_map[a.parent_id]["name"]
             area_map[a.parent_id]["children"].append(resp)
         else:
             roots.append(resp)
 
     return roots
+
+
+# Two shelves with one barcode, and a scan opens whichever comes back first.
+_AREA_BARCODE_TAKEN = "Another storage area or item already uses that barcode"
 
 
 @router.post(
@@ -5091,6 +5117,10 @@ async def create_storage_area(
     barcode = (data.barcode or "").strip() or None
     if barcode is None:
         barcode = await service.next_storage_area_barcode(current_user.organization_id)
+    elif await service.storage_area_barcode_in_use(
+        str(current_user.organization_id), barcode
+    ):
+        raise HTTPException(status_code=400, detail=_AREA_BARCODE_TAKEN)
 
     area = StorageArea(
         id=generate_uuid(),
@@ -5231,8 +5261,12 @@ async def update_storage_area(
             # an option the UI offers, and a blank arriving from an older
             # client must not strip the code already printed on the shelf.
             value = (value or "").strip() or None
-            if value is None:
+            if value is None or value == area.barcode:
                 continue
+            if await InventoryService(db).storage_area_barcode_in_use(
+                area.organization_id, value, exclude_area_id=area.id
+            ):
+                raise HTTPException(status_code=400, detail=_AREA_BARCODE_TAKEN)
         setattr(area, field, value)
 
     # Areas created before barcodes were mandatory pick one up on first edit.
@@ -5291,13 +5325,16 @@ async def put_away_items(
     **Requires permission: inventory.manage**
     """
     service = InventoryService(db)
-    result = await service.put_away_items(
-        area_id=area_id,
-        item_ids=request.item_ids,
-        organization_id=current_user.organization_id,
-        # A barcode put-away counts as seeing each item (Items Not Seen).
-        barcode_scanned_by=current_user.id,
-    )
+    try:
+        result = await service.put_away_items(
+            area_id=area_id,
+            item_ids=request.item_ids,
+            organization_id=current_user.organization_id,
+            # A barcode put-away counts as seeing each item (Items Not Seen).
+            barcode_scanned_by=current_user.id,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=safe_error_detail(e))
     if result is None:
         raise HTTPException(status_code=404, detail="Storage area not found")
 
@@ -5587,6 +5624,29 @@ async def deactivate_vendor(
     )
 
 
+async def _audit_vendor_contact(
+    db: AsyncSession,
+    current_user: User,
+    action: str,
+    vendor_id: UUID,
+    contact_id: UUID | str,
+    **details: Any,
+) -> None:
+    await log_audit_event(
+        db=db,
+        event_type=f"inventory_vendor_contact_{action}",
+        event_category="inventory",
+        severity="info",
+        event_data={
+            "vendor_id": str(vendor_id),
+            "contact_id": str(contact_id),
+            **details,
+        },
+        user_id=str(current_user.id),
+        organization_id=str(current_user.organization_id),
+    )
+
+
 @router.post(
     "/vendors/{vendor_id}/contacts",
     response_model=InventoryVendorContactResponse,
@@ -5615,7 +5675,9 @@ async def add_vendor_contact(
         raise HTTPException(
             status_code=status_code, detail=sanitize_error_message(error)
         )
-    return InventoryVendorContactResponse.model_validate(contact)
+    payload = InventoryVendorContactResponse.model_validate(contact)
+    await _audit_vendor_contact(db, current_user, "added", vendor_id, payload.id)
+    return payload
 
 
 @router.patch(
@@ -5652,7 +5714,16 @@ async def update_vendor_contact(
         raise HTTPException(
             status_code=status_code, detail=sanitize_error_message(error)
         )
-    return InventoryVendorContactResponse.model_validate(contact)
+    payload = InventoryVendorContactResponse.model_validate(contact)
+    await _audit_vendor_contact(
+        db,
+        current_user,
+        "updated",
+        vendor_id,
+        contact_id,
+        fields_updated=sorted(data.model_dump(exclude_unset=True)),
+    )
+    return payload
 
 
 @router.delete(
@@ -5686,6 +5757,7 @@ async def delete_vendor_contact(
         raise HTTPException(
             status_code=status_code, detail=sanitize_error_message(error)
         )
+    await _audit_vendor_contact(db, current_user, "removed", vendor_id, contact_id)
 
 
 @router.post(
@@ -5965,18 +6037,22 @@ async def create_nfpa_compliance(
         raise HTTPException(status_code=404, detail="Item not found")
 
     # Verify category has NFPA tracking enabled
-    if item.category_id:
-        cat_result = await db.execute(
-            select(InventoryCategory.nfpa_tracking_enabled).where(
-                InventoryCategory.id == str(item.category_id)
-            )
+    if not item.category_id:
+        raise HTTPException(
+            status_code=400,
+            detail="Give this item a category with NFPA tracking turned on first",
         )
-        nfpa_enabled = cat_result.scalar_one_or_none()
-        if not nfpa_enabled:
-            raise HTTPException(
-                status_code=400,
-                detail="NFPA tracking is not enabled for this item's category",
-            )
+    nfpa_enabled = await db.scalar(
+        select(InventoryCategory.nfpa_tracking_enabled).where(
+            InventoryCategory.id == str(item.category_id),
+            InventoryCategory.organization_id == str(current_user.organization_id),
+        )
+    )
+    if not nfpa_enabled:
+        raise HTTPException(
+            status_code=400,
+            detail="NFPA tracking is not enabled for this item's category",
+        )
 
     # Check for existing record
     existing = await db.execute(
@@ -6290,11 +6366,17 @@ async def get_nfpa_summary(
     from datetime import timedelta
 
     retirement_warning_date = today + timedelta(days=180)
+    # Retired gear is on none of the lists these totals sit above.
+    active_items = select(InventoryItem.id).where(
+        InventoryItem.organization_id == org_id,
+        InventoryItem.active.is_(True),
+    )
 
     # Total NFPA items
     total_result = await db.execute(
         select(sa_func.count(NFPAItemCompliance.id)).where(
-            NFPAItemCompliance.organization_id == org_id
+            NFPAItemCompliance.organization_id == org_id,
+            NFPAItemCompliance.item_id.in_(active_items),
         )
     )
     total_nfpa = total_result.scalar() or 0
@@ -6306,6 +6388,7 @@ async def get_nfpa_summary(
             NFPAItemCompliance.expected_retirement_date != None,  # noqa: E711
             NFPAItemCompliance.expected_retirement_date <= retirement_warning_date,
             NFPAItemCompliance.is_retired_by_age == False,  # noqa: E712
+            NFPAItemCompliance.item_id.in_(active_items),
         )
     )
     nearing_retirement = nearing_result.scalar() or 0
@@ -6332,6 +6415,7 @@ async def get_nfpa_summary(
             NFPAExposureRecord.organization_id == org_id,
             NFPAExposureRecord.decon_required == True,  # noqa: E712
             NFPAExposureRecord.decon_completed == False,  # noqa: E712
+            NFPAExposureRecord.item_id.in_(active_items),
         )
     )
     pending_decon = pending_decon_result.scalar() or 0
@@ -6341,6 +6425,7 @@ async def get_nfpa_summary(
         select(sa_func.count(sa_func.distinct(NFPAItemCompliance.ensemble_id))).where(
             NFPAItemCompliance.organization_id == org_id,
             NFPAItemCompliance.ensemble_id != None,  # noqa: E711
+            NFPAItemCompliance.item_id.in_(active_items),
         )
     )
     ensembles_count = ensemble_result.scalar() or 0
@@ -7167,6 +7252,7 @@ async def review_return_request(
             "return_request_id": str(request_id),
             "decision": data.status,
             "observed_condition": data.observed_condition,
+            "received_quantity": data.received_quantity,
         },
         user_id=str(current_user.id),
         username=current_user.username,
@@ -7349,7 +7435,8 @@ async def transition_reorder_request(
     )
     if error:
         raise HTTPException(
-            status_code=409 if "another user" in error else 400, detail=error
+            status_code=409 if "another user" in error else 400,
+            detail=sanitize_error_message(error),
         )
     await log_audit_event(
         db=db,
@@ -7389,7 +7476,8 @@ async def correct_reorder_status(
     )
     if error:
         raise HTTPException(
-            status_code=409 if "another user" in error else 400, detail=error
+            status_code=409 if "another user" in error else 400,
+            detail=sanitize_error_message(error),
         )
     await log_audit_event(
         db=db,
@@ -7429,7 +7517,7 @@ async def receive_reorder_stock(
     if error:
         raise HTTPException(
             status_code=409 if ("already" in error or "another user" in error) else 400,
-            detail=error,
+            detail=sanitize_error_message(error),
         )
     await log_audit_event(
         db=db,
@@ -7582,7 +7670,21 @@ async def create_variant_group(
         raise HTTPException(status_code=400, detail=sanitize_error_message(error))
     await db.commit()
     await db.refresh(group)
-    return ItemVariantGroupResponse.model_validate(group)
+    payload = ItemVariantGroupResponse.model_validate(group)
+    await log_audit_event(
+        db=db,
+        event_type="variant_group_created",
+        event_category="inventory",
+        severity="info",
+        event_data={
+            "resource_type": "variant_group",
+            "resource_id": str(payload.id),
+            "name": payload.name,
+        },
+        user_id=str(current_user.id),
+        organization_id=str(current_user.organization_id),
+    )
+    return payload
 
 
 @router.get(
@@ -7750,7 +7852,23 @@ async def create_equipment_kit(
     kit = await service.get_equipment_kit_by_id(
         UUID(kit.id), current_user.organization_id
     )
-    return EquipmentKitDetailResponse.model_validate(kit)
+    payload = EquipmentKitDetailResponse.model_validate(kit)
+    payload.item_count = len(payload.line_items)
+    await log_audit_event(
+        db=db,
+        event_type="equipment_kit_created",
+        event_category="inventory",
+        severity="info",
+        event_data={
+            "resource_type": "equipment_kit",
+            "resource_id": str(payload.id),
+            "name": payload.name,
+            "item_count": payload.item_count,
+        },
+        user_id=str(current_user.id),
+        organization_id=str(current_user.organization_id),
+    )
+    return payload
 
 
 # Declared before /kits/{kit_id}: that route would otherwise claim the path and
@@ -7811,8 +7929,24 @@ async def update_equipment_kit(
     if error:
         raise HTTPException(status_code=400, detail=sanitize_error_message(error))
     await db.commit()
-    await db.refresh(kit)
-    return EquipmentKitResponse.model_validate(kit)
+    kit = await service.get_equipment_kit_by_id(kit_id, current_user.organization_id)
+    payload = EquipmentKitResponse.model_validate(kit)
+    payload.item_count = len(kit.line_items or []) if kit else 0
+    await log_audit_event(
+        db=db,
+        event_type="equipment_kit_updated",
+        event_category="inventory",
+        severity="info",
+        event_data={
+            "resource_type": "equipment_kit",
+            "resource_id": str(kit_id),
+            "name": payload.name,
+            "fields_updated": sorted(data.model_dump(exclude_unset=True)),
+        },
+        user_id=str(current_user.id),
+        organization_id=str(current_user.organization_id),
+    )
+    return payload
 
 
 @router.delete("/kits/{kit_id}", status_code=status.HTTP_204_NO_CONTENT)

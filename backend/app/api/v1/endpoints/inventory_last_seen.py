@@ -95,7 +95,7 @@ async def export_not_seen_report(
             "Status",
             "Storage Area",
             "Last Seen",
-            "Last Seen By",
+            "How It Was Seen",
             "Days Since Seen",
         ]
     )
@@ -107,7 +107,7 @@ async def export_not_seen_report(
                 row["serial_number"] or "",
                 row["asset_tag"] or "",
                 row["category_name"] or "",
-                row["status"].value,
+                row["status"].value.replace("_", " ").capitalize(),
                 row["storage_area_name"] or "",
                 (
                     to_local(seen_at, tz).strftime("%Y-%m-%d %H:%M %Z")

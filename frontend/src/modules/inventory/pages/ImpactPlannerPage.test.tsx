@@ -464,6 +464,19 @@ describe('ImpactPlannerPage', () => {
     expect(await screen.findByText(/Requested from 1/)).toBeInTheDocument();
   });
 
+  it('says how many members were left out because they were asked this week', async () => {
+    const user = userEvent.setup();
+    mockRequestMemberSizes.mockResolvedValue({ notified_count: 0, already_asked_count: 2, members: [] });
+    renderWithRouter(<ImpactPlannerPage />);
+    expect(await screen.findByText('Firefighter')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Analyze Impact/i }));
+
+    await user.click(await screen.findByRole('button', { name: /Request sizes/i }));
+
+    expect(await screen.findByText(/Requested from 0, 2 asked in the last week/)).toBeInTheDocument();
+    expect(mockToastSuccess).toHaveBeenCalledWith('Requested sizes from 0 members, 2 already asked in the last week');
+  });
+
   it('sorts the member list when a column header is clicked', async () => {
     const user = userEvent.setup();
     renderWithRouter(<ImpactPlannerPage />);

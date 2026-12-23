@@ -608,18 +608,20 @@ const ReorderFormModal: React.FC<{
 };
 
 // -- Contextual workflow action modal --
-type WorkflowAction = 'approve' | 'mark_ordered' | 'receive' | 'cancel';
+type WorkflowAction = 'approve' | 'mark_ordered' | 'receive' | 'cancel' | 'close_short';
 const ACTION_LABELS: Record<WorkflowAction, string> = {
   approve: 'Approve',
   mark_ordered: 'Mark ordered',
   receive: 'Receive stock',
   cancel: 'Cancel request',
+  close_short: 'Close short',
 };
 const ACTION_DONE: Record<WorkflowAction, string> = {
   approve: 'Request approved',
   mark_ordered: 'Marked as ordered',
   receive: 'Stock received',
   cancel: 'Request cancelled',
+  close_short: 'Order closed',
 };
 type ActionField =
   'item' | 'quantity' | 'storage_location' | 'unit_cost' | 'lot_number' | 'vendor_id' | 'purchase_order_number';
@@ -945,6 +947,12 @@ const WorkflowActionModal: React.FC<{
             Cancel this request? This action is recorded in the audit log.
           </p>
         )}
+        {action === 'close_short' && request && (
+          <p className="text-theme-text-secondary text-sm">
+            {request.quantity_received} of {request.quantity_requested} arrived. Close the order without the other{' '}
+            {request.quantity_outstanding}? Nothing more can be received against it.
+          </p>
+        )}
       </div>
     </Modal>
   );
@@ -1126,8 +1134,8 @@ export const ReorderRequestsPage: React.FC = () => {
               autoCorrect="off"
               spellCheck={false}
               className={`${inp} pl-9`}
-              aria-label="Search by item name..."
-              placeholder="Search by item name..."
+              aria-label="Search by item, vendor or order number"
+              placeholder="Search item, vendor or PO..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -1324,6 +1332,17 @@ export const ReorderRequestsPage: React.FC = () => {
                             className="bg-theme-surface-secondary hover:bg-theme-surface-hover text-theme-text-primary touch:min-h-[44px] touch:min-w-[44px] rounded px-2 py-1 text-xs"
                           >
                             Edit
+                          </button>
+                        )}
+                        {req.status === 'partially_received' && (
+                          <button
+                            onClick={() => {
+                              setStatusRequest(req);
+                              setWorkflowAction('close_short');
+                            }}
+                            className="btn-secondary btn-sm"
+                          >
+                            Close short
                           </button>
                         )}
                       </div>

@@ -798,7 +798,7 @@ GET    /api/v1/inventory/impact-planner/options          # Filter options (ranks
 POST   /api/v1/inventory/impact-planner                  # Analyze impact for a filter set → matched members, per-size breakdown, counts
 POST   /api/v1/inventory/impact-planner/reorder          # Create one pending reorder request per size with a shortfall (pre-priced)
 POST   /api/v1/inventory/impact-planner/issue            # Bulk-issue matching on-hand pool stock to members who need it
-POST   /api/v1/inventory/impact-planner/request-sizes    # Notify (in-app) members who need the item but have no size on file
+POST   /api/v1/inventory/impact-planner/request-sizes    # Email and notify (in-app) members who need the item but have no size on file; not repeated within 7 days
 POST   /api/v1/inventory/impact-planner/pdf              # Stream a print-ready PDF summary
 GET    /api/v1/inventory/impact-planner/plans            # List saved plans
 POST   /api/v1/inventory/impact-planner/plans            # Save a named plan (filter set)
