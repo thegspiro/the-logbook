@@ -1010,9 +1010,16 @@ back to pending, and the reason is recorded in the audit log. If another officer
 changed the charge while you had it open, nothing is reversed and the current
 amount is shown.
 
-For a pool item, the cost is based on the item's replacement cost (or its
-purchase price if no replacement cost is set) on the day it was issued. Later
-price changes do not change the amount owed for gear already issued.
+The suggested amount for a pool item depends on whether it came back:
+
+- **Returned**, for example damaged: the item's replacement cost on the day it
+  was issued, or its purchase price if no replacement cost was set. Later price
+  changes do not change it.
+- **Not returned**: the item's value today, which is its current value, or its
+  purchase price if no current value is set. A former member's return letter,
+  reminders and departure clearance use the same figure. _(2026-12-23)_
+
+You can enter another amount before you apply the charge.
 
 ---
 

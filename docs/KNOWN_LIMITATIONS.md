@@ -11331,26 +11331,20 @@ they import from now on reads "Imported". What remains is the records they
 imported before then: nothing distinguishes them, and they still read "The
 Logbook".
 
-## LIFE-2 — A Pool Issuance Is Valued Two Ways: Today's Value and Its Cost When Issued (2026-08-05, narrowed 2026-12-23)
+## LIFE-2 — A Pool Issuance Was Valued Two Ways (2026-08-05, resolved 2026-12-23)
 
-A departing member's unreturned pool issuance (uniform pieces and the like) is
-valued two ways by the places that state what the member owes:
+✅ **Owner decision 2026-12-23: today's value.** A former member's unreturned
+pool issuance (uniform pieces and the like) carries today's value everywhere:
+the property-return letter, the return reminders, the departure clearance and
+the charge suggested for it. Today's value is the item's current value, or its
+purchase price when no current value is on file (`app/utils/item_value.py`).
 
-| Where                                                    | Formula                                   |
-| -------------------------------------------------------- | ----------------------------------------- |
-| Member charges (`inventory_service.py`)                  | `unit_cost_at_issuance × quantity issued` |
-| Property-return letter (`property_return_service.py`)    | `current_value × quantity issued`         |
-| Return reminders (`property_return_reminder_service.py`) | `current_value × quantity issued`         |
-| Departure clearance (`departure_clearance_service.py`)   | `current_value × quantity issued`         |
+Units that came back, for example damaged, are still billed at the cost recorded
+when they were issued. The officer can enter another amount in either case.
 
-**Fixed 2026-12-23:** the clearance divided the per-unit value by the whole
-pool's size, so two $25 shirts from a pool of 40 showed $1.25 outstanding. It now
-agrees with the letter. Clearances opened before then keep the values they
-stored.
-
-Which basis is right — today's value, or the cost recorded at issuance that
-charges already use — is an accounting decision for the owner. Whichever is
-chosen, all four should use it.
+The clearance also divided the per-unit value by the whole pool's size, so two
+$25 shirts from a pool of 40 showed $1.25 outstanding. Clearances opened before
+2026-12-23 keep the values they stored.
 
 ## DASH-2 — `GET /dashboard/stats` Returns Three Made-Up Figures, and Nothing Calls It (2026-08-05, recorded here 2026-11-10, app review A7)
 

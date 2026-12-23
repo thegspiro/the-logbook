@@ -116,7 +116,9 @@ every screen. Some screens still use older wording: the expanded row on
   views and the admin dashboard
 - **Charges & Cost Recovery** — damage fees or replacement costs attached to
   return/write-off events; pool items snapshot a per-unit replacement cost on
-  each issuance. **Apply Charge** requires an amount above $0. **Reverse
+  each issuance, which is the suggested charge for returned units. Units still
+  out are suggested at today's value, as the return letter, reminders and
+  departure clearance state them _(2026-12-23)_. **Apply Charge** requires an amount above $0. **Reverse
   charge** (`inventory.manage`) returns an applied charge to pending with a
   reason, recorded in the audit log _(2026-12-22)_
 - **Overdue Tracking** — computed at read time; the

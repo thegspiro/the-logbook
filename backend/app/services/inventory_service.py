@@ -132,6 +132,7 @@ from app.utils.garment_styles import (
 )
 from app.utils.impact_plan_pdf import render_impact_plan_pdf
 from app.utils.item_dates import item_date_error, touches_item_dates
+from app.utils.item_value import unit_value
 from app.utils.label_renderer import (
     SYMBOLOGY_CODE128,
     LabelSpec,
@@ -9205,6 +9206,7 @@ class InventoryService:
                 select(ItemIssuance)
                 .where(ItemIssuance.id == str(issuance_id))
                 .where(ItemIssuance.organization_id == str(organization_id))
+                .options(selectinload(ItemIssuance.item))
                 .with_for_update()
                 .execution_options(populate_existing=True)
             )
@@ -9216,11 +9218,8 @@ class InventoryService:
             new_amount: Optional[Decimal] = None
             if new_status == ChargeStatus.CHARGED:
                 new_amount = charge_amount
-                if new_amount is None and issuance.unit_cost_at_issuance:
-                    # Default to the cost snapshot × quantity
-                    new_amount = (
-                        issuance.unit_cost_at_issuance * issuance.quantity_issued
-                    )
+                if new_amount is None:
+                    new_amount = self._amount_owed_for(issuance)
                 if not new_amount or new_amount <= 0:
                     return False, (
                         "Enter an amount above $0 to charge. To bill nothing, "
@@ -9273,6 +9272,23 @@ class InventoryService:
             await self.db.rollback()
             raise
 
+    @staticmethod
+    def _amount_owed_for(issuance: ItemIssuance) -> Optional[Decimal]:
+        """What the units on an issuance come to before an officer sets a figure.
+
+        Units still out are worth what they are worth today, as the
+        property-return letter, the reminders and the departure clearance say
+        (LIFE-2, owner decision 2026-12-23). Units that came back damaged are
+        billed at their cost on the day of issue. ``None`` when no figure is
+        on file.
+        """
+        unit = (
+            issuance.unit_cost_at_issuance
+            if issuance.is_returned
+            else unit_value(issuance.item)
+        )
+        return None if unit is None else unit * issuance.quantity_issued
+
     async def get_charges(
         self,
         organization_id: UUID | str,
@@ -9302,9 +9318,8 @@ class InventoryService:
             user_name = self._format_user_name(iss.user)
             item_name = iss.item.name if iss.item else "Unknown"
 
-            cost = iss.charge_amount or (
-                (iss.unit_cost_at_issuance or Decimal("0")) * iss.quantity_issued
-            )
+            suggested = self._amount_owed_for(iss)
+            cost = iss.charge_amount or suggested or Decimal("0")
 
             if iss.charge_status == "pending":
                 total_pending += cost
@@ -9328,6 +9343,7 @@ class InventoryService:
                         iss.return_condition.value if iss.return_condition else None
                     ),
                     "unit_cost_at_issuance": iss.unit_cost_at_issuance,
+                    "suggested_charge": suggested,
                     "charge_status": iss.charge_status,
                     "charge_amount": iss.charge_amount,
                 }

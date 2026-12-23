@@ -105,9 +105,7 @@ const ChargeManagementPanel: React.FC = () => {
 
   const openChargeModal = (item: IssuanceChargeListItem) => {
     setActionModal({ open: true, item, action: 'charged' });
-    const defaultAmount = item.unit_cost_at_issuance
-      ? (Number(item.unit_cost_at_issuance) * item.quantity_issued).toFixed(2)
-      : '';
+    const defaultAmount = item.suggested_charge ? Number(item.suggested_charge).toFixed(2) : '';
     setChargeAmount(defaultAmount);
   };
 
@@ -196,12 +194,7 @@ const ChargeManagementPanel: React.FC = () => {
                 </div>
                 <div className="text-theme-text-secondary flex items-center justify-between text-xs">
                   <span>Qty: {item.quantity_issued}</span>
-                  <span>
-                    {formatCurrency(
-                      item.charge_amount ??
-                        (item.unit_cost_at_issuance ? Number(item.unit_cost_at_issuance) * item.quantity_issued : null)
-                    )}
-                  </span>
+                  <span>{formatCurrency(item.charge_amount ?? item.suggested_charge ?? null)}</span>
                 </div>
                 {item.charge_status === 'pending' && (
                   <div className="mt-3 flex gap-2">
@@ -277,12 +270,7 @@ const ChargeManagementPanel: React.FC = () => {
                       {item.return_condition?.replace(/_/g, ' ') || '--'}
                     </td>
                     <td data-label="Amount" className="text-theme-text-primary p-3 text-right font-medium">
-                      {formatCurrency(
-                        item.charge_amount ??
-                          (item.unit_cost_at_issuance
-                            ? Number(item.unit_cost_at_issuance) * item.quantity_issued
-                            : null)
-                      )}
+                      {formatCurrency(item.charge_amount ?? item.suggested_charge ?? null)}
                     </td>
                     <td data-label="Status" className="p-3 text-center">
                       <span
@@ -393,9 +381,15 @@ const ChargeManagementPanel: React.FC = () => {
                         Enter an amount above $0. To bill nothing, waive the charge instead. An applied charge can be
                         reversed later, with a reason.
                       </p>
+                      {!actionModal.item.is_returned && Boolean(actionModal.item.suggested_charge) && (
+                        <p className="text-theme-text-muted mt-1 text-xs">
+                          Not returned, so the suggested amount is today&apos;s value:{' '}
+                          {formatCurrency(actionModal.item.suggested_charge ?? null)}
+                        </p>
+                      )}
                       {actionModal.item.unit_cost_at_issuance && (
                         <p className="text-theme-text-muted mt-1 text-xs">
-                          Replacement cost at issuance:{' '}
+                          Cost when issued:{' '}
                           {formatCurrency(
                             Number(actionModal.item.unit_cost_at_issuance) * actionModal.item.quantity_issued
                           )}
