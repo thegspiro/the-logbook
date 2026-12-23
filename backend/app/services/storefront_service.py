@@ -801,7 +801,7 @@ class StorefrontService:
             current = (
                 existing.get(variant_id)
                 if variant_id
-                else removed.get(payload.get("label"))
+                else removed.get(str(payload.get("label")))
             )
             if current is not None:
                 current.label = payload.get("label", current.label)
