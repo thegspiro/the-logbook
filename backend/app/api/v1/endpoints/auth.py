@@ -112,6 +112,7 @@ from app.services.auth_service import (
     session_limits,
 )
 from app.services.branding_service import get_primary_branding
+from app.services.organization_service import OrganizationService
 from app.services.security_monitoring import security_monitor
 from app.services.suspension_policy import may_sign_in
 from app.utils.constant_time import text_equals
@@ -2174,16 +2175,17 @@ async def set_mfa_policy(
 ):
     """Set the org-wide MFA requirement. When on, un-enrolled members are
     forced into MFA setup before they can use the rest of the app."""
-    result = await db.execute(
-        select(Organization).where(Organization.id == current_user.organization_id)
+    # Locked: the whole settings document is written back, so one read without
+    # the lock would undo a change another administrator saved meanwhile.
+    org = await OrganizationService(db).get_organization(
+        current_user.organization_id, for_update=True
     )
-    org = result.scalar_one_or_none()
     if not org:
         raise HTTPException(status_code=404, detail="Organization not found")
 
     # Deep-copy the JSON column before mutating a nested key (Pitfall #12).
     new_settings = copy.deepcopy(org.settings or {})
-    security = new_settings.get("security", {})
+    security = new_settings.get("security") or {}
     security["mfa_required"] = bool(data.mfa_required)
     if data.passkeys_enabled is not None:
         security["passkeys_enabled"] = bool(data.passkeys_enabled)
