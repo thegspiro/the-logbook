@@ -19,9 +19,8 @@ from app.api.dependencies import require_permission
 from app.core.audit import log_audit_event
 from app.core.config import settings
 from app.core.database import get_db
-from app.core.event_audience import not_from_restricted_event, public_event_clause
+from app.core.event_audience import not_from_restricted_event
 from app.core.security_middleware import get_client_ip
-from app.models.event import Event
 from app.models.integration import Integration
 from app.models.training import TrainingRecord
 from app.models.user import User
