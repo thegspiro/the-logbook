@@ -36,6 +36,7 @@ from enum import Enum
 from functools import lru_cache
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any, Dict, Iterable, List, Optional, Sequence
+from zoneinfo import ZoneInfo
 
 from loguru import logger
 from sqlalchemy import delete, func, select, union_all, update
@@ -81,6 +82,7 @@ from app.services.user_deletion_service import (
     release_user_references,
 )
 from app.utils.edit_window import EDIT_TOLERANCE, as_utc, changed_since
+from app.utils.org_timezone import to_local
 
 if TYPE_CHECKING:
     # Imported where used at runtime, as the void below is.
@@ -337,6 +339,7 @@ class HistoricalImportUndoService:
         kind: ImportedRecordKind,
         model: Any,
     ) -> None:
+        tz = ZoneInfo(record.timezone)
         ledger = await self._ledger(record, kind)
         rows = await self._load(
             model, record.organization_id, sorted({e.record_id for e in ledger})
@@ -351,7 +354,9 @@ class HistoricalImportUndoService:
         for record_id, row in rows.items():
             if changed_since(row.updated_at, entered[record_id]):
                 kept_ids.add(record_id)
-                plan.kept.append(KeptRecord(kind.value, record_id, _label(kind, row)))
+                plan.kept.append(
+                    KeptRecord(kind.value, record_id, _label(kind, row, tz))
+                )
             else:
                 plan._remove_ids.append(record_id)
         plan.removable = len(plan._remove_ids)
@@ -561,6 +566,7 @@ class HistoricalImportUndoService:
         Kept as an officer's work: a record changed since, a shift or event
         someone else has since been added to.
         """
+        tz = ZoneInfo(record.timezone)
         org_id = record.organization_id
         entries = {
             kind: await self._ledger(record, kind)
@@ -621,7 +627,7 @@ class HistoricalImportUndoService:
                 else:
                     keep.add(record_id)
                     plan.kept.append(
-                        KeptRecord(kind.value, record_id, _label(kind, row))
+                        KeptRecord(kind.value, record_id, _label(kind, row, tz))
                     )
 
         classify(ImportedRecordKind.EVENT_RSVP)
@@ -669,6 +675,7 @@ class HistoricalImportUndoService:
             EventRSVP.event_id,
             remove[ImportedRecordKind.EVENT_RSVP],
             rows,
+            tz,
         )
         await self._keep_occupied(
             plan,
@@ -679,6 +686,7 @@ class HistoricalImportUndoService:
             ShiftAssignment.shift_id,
             remove[ImportedRecordKind.SHIFT_ASSIGNMENT],
             rows,
+            tz,
         )
         for shift_id in sorted(remove[ImportedRecordKind.SHIFT]):
             attended = await self.db.scalar(
@@ -696,6 +704,7 @@ class HistoricalImportUndoService:
                         _label(
                             ImportedRecordKind.SHIFT,
                             rows[ImportedRecordKind.SHIFT][shift_id],
+                            tz,
                         ),
                     )
                 )
@@ -721,6 +730,7 @@ class HistoricalImportUndoService:
         parent_column: Any,
         leaving: set[str],
         rows: Dict[ImportedRecordKind, Dict[str, Any]],
+        tz: ZoneInfo,
     ) -> None:
         parents = sorted(remove[parent_kind])
         for chunk in _chunks(parents):
@@ -735,7 +745,7 @@ class HistoricalImportUndoService:
                     KeptRecord(
                         parent_kind.value,
                         parent_id,
-                        _label(parent_kind, rows[parent_kind][parent_id]),
+                        _label(parent_kind, rows[parent_kind][parent_id], tz),
                     )
                 )
 
@@ -798,6 +808,7 @@ class HistoricalImportUndoService:
         created within ``EDIT_TOLERANCE`` of the attendance it carries; a shift
         the batch only added crew to is used, and loses only that crew.
         """
+        tz = ZoneInfo(record.timezone)
         org_id = record.organization_id
         attendance_entries = await self._ledger(
             record, ImportedRecordKind.SHIFT_ATTENDANCE
@@ -865,7 +876,7 @@ class HistoricalImportUndoService:
                     KeptRecord(
                         ImportedRecordKind.SHIFT.value,
                         shift_id,
-                        _label(ImportedRecordKind.SHIFT, shift),
+                        _label(ImportedRecordKind.SHIFT, shift, tz),
                     )
                 )
             else:
@@ -1425,19 +1436,23 @@ async def count_shift_references(db: AsyncSession, shift_id: str) -> int:
     return sum(int(n or 0) for (n,) in (await db.execute(union_all(*branches))).all())
 
 
-def _label(kind: ImportedRecordKind, row: Any) -> str:
-    """A short description of a kept record for the preview."""
+def _label(kind: ImportedRecordKind, row: Any, tz: ZoneInfo) -> str:
+    """A short description of a kept record for the preview.
+
+    Dated by the day in ``tz``, the department's: an evening entry is already
+    the next day in UTC.
+    """
     if kind == ImportedRecordKind.TRAINING_RECORD:
         day = row.completion_date.isoformat() if row.completion_date else "undated"
         return f"{row.course_name} ({day})"
     if kind == ImportedRecordKind.ADMIN_HOURS_ENTRY:
-        start = as_utc(row.clock_in_at)
+        start = to_local(row.clock_in_at, tz) if row.clock_in_at else None
         return (
             f"{start.date().isoformat() if start else 'undated'}: "
             f"{round((row.duration_minutes or 0) / 60, 2)} h"
         )
     if kind == ImportedRecordKind.EVENT:
-        start = as_utc(row.start_datetime)
+        start = to_local(row.start_datetime, tz) if row.start_datetime else None
         return f"{row.title} ({start.date().isoformat() if start else 'undated'})"
     if kind == ImportedRecordKind.SHIFT:
         day = row.shift_date.isoformat() if row.shift_date else "undated"

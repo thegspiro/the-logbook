@@ -642,7 +642,9 @@ class TestAdminHours:
         assert preview["pending_records"] == 4
         assert [m["key"] for m in preview["members"]] == ["number:6178"]
         assert preview["can_commit"] is False
-        with pytest.raises(HistoricalImportNotReady, match="need a decision"):
+        with pytest.raises(
+            HistoricalImportNotReady, match="1 member still needs a decision"
+        ):
             await service.commit_admin(org, record.id, _uid())
 
     async def _long_row(self, db_session, hours):

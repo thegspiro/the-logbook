@@ -97,7 +97,7 @@ const StepUndo: React.FC<StepUndoProps> = ({ importId, step, noun, onUndone }) =
         }`
       );
       setPreview(result.preview.steps[step] ?? null);
-      announceStepChanged();
+      announceStepChanged(step);
       onUndone();
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Could not undo this step'));

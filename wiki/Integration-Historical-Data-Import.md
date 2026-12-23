@@ -151,6 +151,14 @@ second run of the same file — or a later export from the same system that
 overlaps it — leaves those rows out, and a batch that somehow still carries one
 skips it. Use the same source system name each time for this to work.
 
+Two guards keep that true _(2026-12-23)_. Once rows are imported, changing the
+source system, the row id column or a second hours column in a way that would
+give an imported row a new ledger id is refused; undo the step first. And two
+rows with the same id, or identical rows in a file with no id column, are named
+as a problem before the commit, because the ledger can hold only one of them.
+
+Discarding an import keeps what it imported, but removes the means to undo it.
+
 ## Undoing a step
 
 _(2026-11-19)_ Each committed step has **Undo this step** on the import's page:
