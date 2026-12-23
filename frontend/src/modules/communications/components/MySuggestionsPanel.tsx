@@ -81,7 +81,11 @@ const MySuggestionsPanel: React.FC<MySuggestionsPanelProps> = ({ selectedId, onS
 
   const reply = async (body: string) => {
     try {
-      setDetail(await suggestionsService.replyMine(detailId, body));
+      const updated = await suggestionsService.replyMine(detailId, body);
+      setDetail(updated);
+      setItems((current) =>
+        current.map((item) => (item.id === updated.id ? { ...item, messageCount: updated.messages.length } : item))
+      );
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Unable to send your reply.'));
       throw err;

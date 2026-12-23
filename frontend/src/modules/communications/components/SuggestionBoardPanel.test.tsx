@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../../test/utils';
 import type { BoardEntry } from '../types/suggestions';
@@ -77,5 +77,39 @@ describe('SuggestionBoardPanel', () => {
     renderWithRouter(<SuggestionBoardPanel boxes={[]} />);
 
     expect(await screen.findByText('No ideas here yet')).toBeInTheDocument();
+  });
+
+  it('keeps the list for the current filter when an older answer arrives last', async () => {
+    const answers = new Map<string, (page: { items: BoardEntry[]; total: number }) => void>();
+    mockListBoard.mockImplementation(
+      ({ disposition }: { disposition: string }) => new Promise((resolve) => answers.set(disposition, resolve))
+    );
+    renderWithRouter(<SuggestionBoardPanel boxes={[]} />);
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Accepted' }));
+    await vi.waitFor(() => expect(answers.has('accepted')).toBe(true));
+
+    await act(async () => {
+      answers.get('accepted')?.({ items: [entry({ id: 'e3', title: 'Accepted idea' })], total: 1 });
+      await Promise.resolve();
+    });
+    await act(async () => {
+      answers.get('')?.({ items: [entry({ id: 'e4', title: 'Any idea' })], total: 1 });
+      await Promise.resolve();
+    });
+
+    expect(screen.getByText('Accepted idea')).toBeInTheDocument();
+    expect(screen.queryByText('Any idea')).not.toBeInTheDocument();
+  });
+
+  it('shows an idea once when votes move it onto the next page', async () => {
+    mockListBoard
+      .mockResolvedValueOnce({ items: [entry()], total: 3 })
+      .mockResolvedValueOnce({ items: [entry(), entry({ id: 'e2', title: 'Radio straps' })], total: 3 });
+    renderWithRouter(<SuggestionBoardPanel boxes={[]} />);
+
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Load more' }));
+
+    expect(await screen.findByText('Radio straps')).toBeInTheDocument();
+    expect(screen.getAllByText('Hose dryer')).toHaveLength(1);
   });
 });

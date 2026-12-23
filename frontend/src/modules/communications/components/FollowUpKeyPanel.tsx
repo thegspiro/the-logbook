@@ -8,7 +8,7 @@
 import React, { useCallback, useState } from 'react';
 import toast from 'react-hot-toast';
 import { KeyRound, Loader2 } from 'lucide-react';
-import { getErrorMessage } from '../../../utils/errorHandling';
+import { getErrorMessage, toAppError } from '../../../utils/errorHandling';
 import { suggestionsService } from '../services/suggestionsService';
 import type { SubmitterSuggestionDetail } from '../types/suggestions';
 import SubmitterSuggestionView from './SubmitterSuggestionView';
@@ -18,21 +18,27 @@ const FollowUpKeyPanel: React.FC = () => {
   const [activeKey, setActiveKey] = useState('');
   const [detail, setDetail] = useState<SubmitterSuggestionDetail | null>(null);
   const [isLooking, setIsLooking] = useState(false);
-  const [notFound, setNotFound] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const lookup = async (e: React.FormEvent) => {
     e.preventDefault();
     const key = keyInput.trim();
     if (!key) return;
     setIsLooking(true);
-    setNotFound(false);
+    setError(null);
     try {
       setDetail(await suggestionsService.lookupByKey(key));
       setActiveKey(key);
-    } catch {
+    } catch (err: unknown) {
       setDetail(null);
       setActiveKey('');
-      setNotFound(true);
+      // The key is blamed only when the server looked and found nothing. A
+      // refused or failed lookup says nothing about the key.
+      setError(
+        toAppError(err).status === 404
+          ? 'No submission matches that key. Check it was copied in full.'
+          : getErrorMessage(err, 'Unable to look up that key. Try again.')
+      );
     } finally {
       setIsLooking(false);
     }
@@ -78,9 +84,9 @@ const FollowUpKeyPanel: React.FC = () => {
             spellCheck={false}
             maxLength={100}
           />
-          {notFound && (
+          {error && (
             <p role="alert" className="alert-danger text-sm">
-              No submission matches that key. Check it was copied in full.
+              {error}
             </p>
           )}
           <button

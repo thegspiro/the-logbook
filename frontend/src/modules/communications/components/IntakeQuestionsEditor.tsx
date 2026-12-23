@@ -127,6 +127,13 @@ const IntakeQuestionsEditor: React.FC<IntakeQuestionsEditorProps> = ({
     (t) => anonymityMode !== SuggestionAnonymityMode.REQUIRED || t.anonymityMode !== SuggestionAnonymityMode.DISABLED
   );
 
+  // A route chosen before the anonymity setting changed is still stored, and
+  // the server refuses it. Shown as it is, never as "Keep in this box".
+  const isRefusedRoute = (boxId: string | null | undefined): boolean =>
+    Boolean(boxId) && !allowedTargets.some((t) => t.id === boxId);
+  const targetName = (boxId: string | null | undefined): string =>
+    routeTargets.find((t) => t.id === boxId)?.name ?? 'That box';
+
   const update = (id: string, patch: Partial<EditableQuestion>) =>
     onChange(questions.map((q) => (q.id === id ? { ...q, ...patch } : q)));
 
@@ -399,6 +406,11 @@ const IntakeQuestionsEditor: React.FC<IntakeQuestionsEditorProps> = ({
                             Send to {target.name}
                           </option>
                         ))}
+                        {isRefusedRoute(option.routeToBoxId) && (
+                          <option value={option.routeToBoxId ?? ''}>
+                            {targetName(option.routeToBoxId)} cannot take these
+                          </option>
+                        )}
                       </select>
                     )}
                     <button
@@ -409,6 +421,14 @@ const IntakeQuestionsEditor: React.FC<IntakeQuestionsEditorProps> = ({
                     >
                       <Trash2 className="h-4 w-4" aria-hidden="true" />
                     </button>
+                    {canRoute && isRefusedRoute(option.routeToBoxId) && (
+                      <p className={`w-full text-sm ${FIELD_ERROR_CLASS}`}>
+                        {routeTargets.some((t) => t.id === option.routeToBoxId)
+                          ? `A box that is always anonymous cannot send submissions to ${targetName(option.routeToBoxId)}, which records names.`
+                          : 'The box this sent submissions to no longer exists.'}{' '}
+                        Choose another box or keep them here.
+                      </p>
+                    )}
                   </div>
                 ))}
                 <div className="flex flex-wrap gap-2">
