@@ -145,6 +145,7 @@ class TestReverseApproval:
         db = RecordingSession([_one(record)])
         svc = TrainingSubmissionService(db)
         svc.get_submission = AsyncMock(return_value=submission)
+        svc._display_name = AsyncMock(return_value="Pat Officer")
 
         reverse_mock = AsyncMock(return_value=1)
         monkeypatch.setattr(
@@ -166,7 +167,9 @@ class TestReverseApproval:
         # Spawned record voided (kept for audit), with the reason the member
         # sees, and the qualification it conferred recomputed.
         assert record.status == TrainingStatus.CANCELLED
-        assert "VOIDED" in record.notes
+        assert record.notes == (
+            "orig\n[Voided: Pat Officer reversed the approval. wrong member]"
+        )
         assert record.void_reason == "wrong member"
         assert record.voided_by == reviewer_id
         assert record.voided_at is not None
@@ -191,6 +194,7 @@ class TestReverseApproval:
         )
         svc = TrainingSubmissionService(RecordingSession())
         svc.get_submission = AsyncMock(return_value=submission)
+        svc._display_name = AsyncMock(return_value="Pat Officer")
 
         reverse_mock = AsyncMock(return_value=0)
         monkeypatch.setattr(

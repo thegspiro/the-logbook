@@ -68,7 +68,11 @@ class TestEquipmentCheckNameMap:
             checked_at=datetime.now(timezone.utc),
         )
         apparatus = SimpleNamespace(
-            id="a1", unit_number="E1", has_deficiency=False, deficiency_since=None
+            id="a1",
+            unit_number="E1",
+            has_deficiency=False,
+            deficiency_since=None,
+            is_archived=False,
         )
         db = MagicMock()
         db.execute = AsyncMock(
