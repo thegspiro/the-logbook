@@ -60,9 +60,9 @@ export const OUTCOME_LEGEND: { status: CheckOutcome; label: string }[] = [
   { status: CheckOutcome.FAILED, label: 'Found a problem' },
   { status: CheckOutcome.PARTIAL, label: 'Started, not finished' },
   { status: CheckOutcome.MISSED, label: 'Missed' },
-  { status: CheckOutcome.OUT_OF_SERVICE, label: 'Out of service' },
   { status: CheckOutcome.DUE, label: 'Due today' },
   { status: CheckOutcome.SCHEDULED, label: 'Scheduled' },
+  { status: CheckOutcome.OUT_OF_SERVICE, label: 'Out of service' },
 ];
 
 export const TIMING_LABELS: Record<string, string> = {
