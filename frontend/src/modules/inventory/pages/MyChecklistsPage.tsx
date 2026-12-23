@@ -42,6 +42,7 @@ import { lazyWithRetry } from '../../../utils/lazyWithRetry';
 import { listStartedDrafts, startedDraftRevision, type StartedDraft } from '../../../utils/equipmentCheckDrafts';
 import { draftShiftId } from '../../../utils/equipmentCheckDraftKey';
 import { crewVisibleTemplates } from './equipmentCheckTemplates';
+import { apparatusTypeLabel } from './equipmentCheckPresets';
 
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import { useOverlaySurface } from '../../../hooks/useOverlaySurface';
@@ -1104,7 +1105,7 @@ export const MyChecklistsPage: React.FC = () => {
                             {tmpl.apparatusType && (
                               <span className="flex items-center gap-1">
                                 <Truck className="h-3 w-3" />
-                                {tmpl.apparatusType}
+                                {apparatusTypeLabel(tmpl.apparatusType)}
                               </span>
                             )}
                             <span>
