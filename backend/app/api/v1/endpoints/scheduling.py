@@ -919,6 +919,32 @@ async def _visible_shift(service: SchedulingService, current_user: User, shift_i
     return shift
 
 
+async def _ensure_shift_record_reader(
+    service: SchedulingService, current_user: User, shift
+) -> None:
+    """Hold who-checked-in-when and what-calls-ran to the people on the shift.
+
+    Owner decision 2026-12-15 (SCH2-79): the shift's crew, its officer and
+    ``scheduling.manage``. Opening a shift is wider than this: someone who may
+    staff it, or could sign up for it, needs its crew but not its records.
+    """
+    if user_has_permission(current_user, "scheduling.manage") or _is_shift_officer(
+        shift, current_user
+    ):
+        return
+    seated = await service.member_seated_shift_ids(
+        current_user.id, current_user.organization_id, [shift.id]
+    )
+    if str(shift.id) not in seated:
+        raise HTTPException(
+            status_code=403,
+            detail=(
+                "Attendance and calls are shown to the shift's crew, its "
+                "officer and scheduling administrators"
+            ),
+        )
+
+
 # ============================================
 # Shift Endpoints
 # ============================================
@@ -1864,9 +1890,13 @@ async def get_attendance(
         require_permission("scheduling.view", "scheduling.manage")
     ),
 ):
-    """Get all attendance records for a shift the caller can open."""
+    """Get all attendance records for a shift.
+
+    Answered for the shift's crew, its officer and scheduling.manage.
+    """
     service = SchedulingService(db)
-    await _visible_shift(service, current_user, shift_id)
+    shift = await _visible_shift(service, current_user, shift_id)
+    await _ensure_shift_record_reader(service, current_user, shift)
     attendance = await service.get_shift_attendance(
         shift_id, current_user.organization_id
     )
@@ -2600,9 +2630,13 @@ async def list_shift_calls(
         require_permission("scheduling.view", "scheduling.manage")
     ),
 ):
-    """List all calls for a shift the caller can open."""
+    """List all calls for a shift.
+
+    Answered for the shift's crew, its officer and scheduling.manage.
+    """
     service = SchedulingService(db)
-    await _visible_shift(service, current_user, shift_id)
+    shift = await _visible_shift(service, current_user, shift_id)
+    await _ensure_shift_record_reader(service, current_user, shift)
     calls = await service.get_shift_calls(shift_id, current_user.organization_id)
     return calls
 
@@ -2611,15 +2645,21 @@ async def list_shift_calls(
 async def get_call(
     call_id: UUID,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_permission("scheduling.view")),
+    current_user: User = Depends(
+        require_permission("scheduling.view", "scheduling.manage")
+    ),
 ):
-    """Get a specific call by ID, on a shift the caller can open."""
+    """Get a specific call by ID.
+
+    Answered for the shift's crew, its officer and scheduling.manage.
+    """
     service = SchedulingService(db)
     call = ensure_found(
         await service.get_shift_call_by_id(call_id, current_user.organization_id),
         "Call",
     )
-    await _visible_shift(service, current_user, call.shift_id)
+    shift = await _visible_shift(service, current_user, call.shift_id)
+    await _ensure_shift_record_reader(service, current_user, shift)
     return call
 
 

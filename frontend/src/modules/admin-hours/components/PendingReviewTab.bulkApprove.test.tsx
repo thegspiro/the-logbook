@@ -5,20 +5,20 @@
  * endpoint response and this screen's toast both discarded it — "Approved 3
  * entries" from a 5-entry selection, with nothing saying why 2 were left.
  * This pass wires the already-computed count through the API response and
- * onto the toast, closing the "silently" half of AH2-4 (the broader
- * decision — hiding or disabling the control on one's own entries — stays
- * open, recorded in KNOWN_LIMITATIONS.md).
+ * onto the toast. The controls on one's own entries are switched off too, when
+ * the department does not allow self-approval (owner decision 2026-12-16).
  */
 
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithRouter } from '../../../test/utils';
 import type { AdminHoursEntry } from '../types';
+import { useAuthStore } from '../../../stores/authStore';
 import PendingReviewTab from './PendingReviewTab';
 
-const { store, toastSuccess } = vi.hoisted(() => {
+const { store, toastSuccess, getReviewSettings } = vi.hoisted(() => {
   const state: { current: Record<string, unknown> } = { current: {} };
-  return { store: state, toastSuccess: vi.fn() };
+  return { store: state, toastSuccess: vi.fn(), getReviewSettings: vi.fn() };
 });
 
 vi.mock('react-hot-toast', () => ({ default: { success: toastSuccess, error: vi.fn() } }));
@@ -27,7 +27,10 @@ vi.mock('../store/adminHoursStore', () => ({
   useAdminHoursStore: (selector: (state: unknown) => unknown) => selector(store.current),
 }));
 vi.mock('../services/api', () => ({
-  adminHoursEntryService: { exportCsv: vi.fn() },
+  adminHoursEntryService: {
+    exportCsv: vi.fn(),
+    getReviewSettings: (...args: unknown[]) => getReviewSettings(...args) as unknown,
+  },
   adminHoursSeedService: { seedDefaults: vi.fn() },
 }));
 vi.mock('../../../hooks/useTimezone', () => ({ useTimezone: () => 'America/Chicago' }));
@@ -63,6 +66,9 @@ const bulkApprove = vi.fn();
 beforeEach(() => {
   toastSuccess.mockReset();
   bulkApprove.mockReset();
+  getReviewSettings.mockReset();
+  getReviewSettings.mockResolvedValue({ allowSelfApproval: true });
+  useAuthStore.setState({ user: { id: 'u-1' } as never });
   store.current = {
     categories: [],
     allEntries: [entry({ id: 'e-1' }), entry({ id: 'e-2', userId: 'u-2', userName: 'Sam Lee' })],
@@ -121,5 +127,33 @@ describe('Pending review bulk approve', () => {
 
     await waitFor(() => expect(bulkApprove).toHaveBeenCalledWith(['e-1', 'e-2']));
     expect(toastSuccess).toHaveBeenCalledWith('Approved 2 entries');
+  });
+});
+
+describe('The officer’s own entry', () => {
+  it('cannot be approved or selected while self-approval is off, and says why', async () => {
+    getReviewSettings.mockResolvedValue({ allowSelfApproval: false });
+    bulkApprove.mockResolvedValue({ approvedCount: 1, skippedSelf: 0 });
+    renderWithRouter(<PendingReviewTab />);
+
+    expect(await screen.findByText('This is your own entry. Another approver must approve it.')).toBeInTheDocument();
+    const [own, other] = screen.getAllByRole('button', { name: /^Approve .*(Jordan Avery|Sam Lee)/ });
+    expect(own).toBeDisabled();
+    expect(own).toHaveAccessibleDescription('This is your own entry. Another approver must approve it.');
+    expect(other).toBeEnabled();
+
+    fireEvent.click(screen.getByLabelText('Select All'));
+    fireEvent.click(screen.getByRole('button', { name: 'Approve 1 Selected' }));
+    await waitFor(() => expect(bulkApprove).toHaveBeenCalledWith(['e-2']));
+  });
+
+  it('is offered like any other while self-approval is on', async () => {
+    renderWithRouter(<PendingReviewTab />);
+
+    await waitFor(() => expect(getReviewSettings).toHaveBeenCalled());
+    for (const button of screen.getAllByRole('button', { name: /^Approve .*(Jordan Avery|Sam Lee)/ })) {
+      expect(button).toBeEnabled();
+    }
+    expect(screen.queryByText(/your own entry/)).not.toBeInTheDocument();
   });
 });

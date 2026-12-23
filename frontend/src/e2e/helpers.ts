@@ -85,7 +85,7 @@ export const TEST_USER = {
     'users.view',
     'scheduling.view',
     'scheduling.manage',
-    'scheduling.reports',
+    'scheduling.report',
     'forms.view',
     'forms.manage',
     'prospective_members.view',

@@ -29,10 +29,8 @@ describe('ComplianceRequirementsConfigPage admin hours requirements', () => {
     expect(pageSource).toContain('setProfileHoursReqs(profile.adminHoursRequirements ?? [])');
   });
 
-  it('lets compliance.manage holders reach the config page', () => {
-    // Elected officers (President, VP, Secretary) and compliance officers
-    // hold compliance.manage but usually not settings.manage.
+  it('asks for compliance.manage, as every endpoint the page calls does', () => {
     const routeBlock = routesSource.match(/path="\/training\/compliance-config"[\s\S]*?\/>/)?.[0] ?? '';
-    expect(routeBlock).toContain("requiredAnyPermission={['settings.manage', 'compliance.manage']}");
+    expect(routeBlock).toContain('requiredPermission="compliance.manage"');
   });
 });

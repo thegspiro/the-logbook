@@ -47,6 +47,7 @@ OFFICER_PERMISSIONS = [
     "members.manage",
     "scheduling.assign",
     "settings.manage",
+    "compliance.manage",
 ]
 
 

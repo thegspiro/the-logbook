@@ -36,7 +36,7 @@ the organization.
 | Shift Templates           | `/scheduling/admin/planning/templates`           | `scheduling.manage` |
 | Shift Patterns            | `/scheduling/admin/planning/patterns`            | `scheduling.manage` |
 | Shift Close-Out           | `/scheduling/admin/closeout`                     | `scheduling.manage` |
-| Scheduling Reports        | `/scheduling/admin/reports`                      | `scheduling.manage` |
+| Scheduling Reports        | `/scheduling/admin/reports`                      | `scheduling.report` |
 | Platoons                  | `/scheduling/admin/platoons`                     | `scheduling.manage` |
 | Shift History Import      | `/scheduling/admin/history-import`               | `scheduling.manage` |
 | History Import review     | `/scheduling/admin/history-import/:importId`     | `scheduling.manage` |

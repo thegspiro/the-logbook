@@ -255,6 +255,27 @@ describe('CommandPalette hub destinations', () => {
     expect(screen.getByText('No results found for "submissions"')).toBeInTheDocument();
   });
 
+  it('withholds the QR code figures from an events manager without analytics.view', async () => {
+    permissions.current = new Set(['events.manage']);
+    await search('qr code analytics');
+    expect(screen.queryByRole('option', { name: /QR Code Analytics/ })).not.toBeInTheDocument();
+  });
+
+  it('offers the QR code figures once, with both grants they need', async () => {
+    permissions.current = new Set(['events.manage', 'analytics.view']);
+    await search('qr code analytics');
+    expect(screen.getAllByRole('option', { name: /QR Code Analytics/ })).toHaveLength(1);
+  });
+
+  // A holder of the reports grant alone has no Administration entry to reach
+  // them by.
+  it('offers Scheduling Reports on scheduling.report', async () => {
+    permissions.current = new Set(['scheduling.report']);
+    const user = await search('scheduling reports');
+    await user.click(screen.getByRole('option', { name: /Scheduling Reports/ }));
+    expect(window.location.pathname).toBe('/scheduling/admin/reports');
+  });
+
   it('withholds a members tab that needs a grant of its own', async () => {
     permissions.current = new Set(['members.manage']);
     await search('import');

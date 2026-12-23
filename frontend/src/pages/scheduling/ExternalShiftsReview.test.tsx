@@ -3,18 +3,22 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../test/utils';
 import { ExternalShiftsReview } from './ExternalShiftsReview';
+import { useAuthStore } from '../../stores/authStore';
+import { useSchedulingStore } from '../../modules/scheduling/store/schedulingStore';
 import type { ExternalShiftEntry } from '../../modules/scheduling/services/api';
 
 const mockList = vi.fn();
 const mockReject = vi.fn();
 const mockRestore = vi.fn();
 const mockApprove = vi.fn();
+const mockSettings = vi.fn();
 
 vi.mock('../../modules/scheduling/services/api', () => ({
   schedulingService: {
     getExternalShifts: (...args: unknown[]) => mockList(...args) as unknown,
     rejectExternalShift: (...args: unknown[]) => mockReject(...args) as unknown,
     restoreExternalShift: (...args: unknown[]) => mockRestore(...args) as unknown,
+    getFeatureSettings: (...args: unknown[]) => mockSettings(...args) as unknown,
     approveExternalShift: (...args: unknown[]) => mockApprove(...args) as unknown,
   },
 }));
@@ -50,6 +54,10 @@ describe('ExternalShiftsReview', () => {
     mockReject.mockReset();
     mockRestore.mockReset();
     mockApprove.mockReset();
+    mockSettings.mockReset();
+    mockSettings.mockResolvedValue({});
+    useAuthStore.setState({ user: null });
+    useSchedulingStore.getState().resetSettings();
     onChanged.mockReset();
     mockList.mockResolvedValue({ items: [entry()], total: 1 });
     mockReject.mockResolvedValue(entry({ status: 'rejected' }));
@@ -120,6 +128,34 @@ describe('ExternalShiftsReview', () => {
 
     await waitFor(() => expect(mockApprove).toHaveBeenCalledWith('e1'));
     expect(onChanged).toHaveBeenCalled();
+  });
+
+  describe('the officer’s own shift', () => {
+    const own = async (status: 'pending' | 'rejected', approvalRequired: boolean) => {
+      useAuthStore.setState({ user: { id: 'u1' } as never });
+      mockSettings.mockResolvedValue({ external_shifts_require_approval: approvalRequired });
+      mockList.mockResolvedValue({ items: [entry({ status })], total: 1 });
+      renderWithRouter(
+        <ExternalShiftsReview startDate="2026-03-01" endDate="2026-03-31" canManage onChanged={onChanged} />
+      );
+      return screen.findByRole('button', { name: status === 'pending' ? 'Approve' : 'Restore' });
+    };
+
+    it.each([
+      ['pending', 'approve'],
+      ['rejected', 'restore'],
+    ] as const)('cannot be vouched for while %s, and says who can', async (status, verb) => {
+      const button = await own(status, true);
+      await waitFor(() => expect(button).toBeDisabled());
+      expect(button).toHaveAccessibleDescription(`This is your own shift. Another officer must ${verb} it.`);
+    });
+
+    it('can be restored when the department requires no approval', async () => {
+      const button = await own('rejected', false);
+      await waitFor(() => expect(mockSettings).toHaveBeenCalled());
+      expect(button).toBeEnabled();
+      expect(screen.queryByText(/your own shift/)).not.toBeInTheDocument();
+    });
   });
 
   it('offers no approval to a report-only viewer', async () => {

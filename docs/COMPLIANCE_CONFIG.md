@@ -278,30 +278,26 @@ The daily `compliance_auto_reports` task generates a period's report on its conf
 
 | Method   | Path                                                      | Permission                                      | Description                                                                                                             |
 | -------- | --------------------------------------------------------- | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `GET`    | `/api/v1/compliance/config`                               | `training.manage`                               | Get org compliance config                                                                                               |
-| `PUT`    | `/api/v1/compliance/config`                               | `settings.manage`                               | Create/update compliance config                                                                                         |
-| `POST`   | `/api/v1/compliance/config/initialize`                    | `settings.manage`                               | First-time setup (errors if already exists)                                                                             |
-| `GET`    | `/api/v1/compliance/config/requirements`                  | `training.manage`                               | Available training requirements for profile setup                                                                       |
-| `GET`    | `/api/v1/compliance/config/positions`                     | `training.manage`                               | Positions (id and name only) a profile's `role_ids` can select                                                          |
-| `POST`   | `/api/v1/compliance/config/profiles`                      | `settings.manage`                               | Create compliance profile                                                                                               |
-| `PUT`    | `/api/v1/compliance/config/profiles/{id}`                 | `settings.manage`                               | Update compliance profile                                                                                               |
-| `DELETE` | `/api/v1/compliance/config/profiles/{id}`                 | `settings.manage`                               | Delete compliance profile                                                                                               |
-| `POST`   | `/api/v1/compliance/reports/generate`                     | `training.manage`                               | Generate report (body: `type`, `send_email`, `additional_recipients`)                                                   |
-| `GET`    | `/api/v1/compliance/reports`                              | `training.manage`                               | List stored reports (filter: `type`, `year`; pagination: `limit`, `offset`)                                             |
+| `GET`    | `/api/v1/compliance/config`                               | `compliance.manage`                             | Get org compliance config                                                                                               |
+| `PUT`    | `/api/v1/compliance/config`                               | `compliance.manage`                             | Create/update compliance config                                                                                         |
+| `POST`   | `/api/v1/compliance/config/initialize`                    | `compliance.manage`                             | First-time setup (errors if already exists)                                                                             |
+| `GET`    | `/api/v1/compliance/config/requirements`                  | `compliance.manage`                             | Available training requirements for profile setup                                                                       |
+| `GET`    | `/api/v1/compliance/config/positions`                     | `compliance.manage`                             | Positions (id and name only) a profile's `role_ids` can select                                                          |
+| `POST`   | `/api/v1/compliance/config/profiles`                      | `compliance.manage`                             | Create compliance profile                                                                                               |
+| `PUT`    | `/api/v1/compliance/config/profiles/{id}`                 | `compliance.manage`                             | Update compliance profile                                                                                               |
+| `DELETE` | `/api/v1/compliance/config/profiles/{id}`                 | `compliance.manage`                             | Delete compliance profile                                                                                               |
+| `POST`   | `/api/v1/compliance/reports/generate`                     | `compliance.manage`                             | Generate report (body: `type`, `send_email`, `additional_recipients`)                                                   |
+| `GET`    | `/api/v1/compliance/reports`                              | `compliance.manage`                             | List stored reports (filter: `type`, `year`; pagination: `limit`, `offset`)                                             |
 | `GET`    | `/api/v1/compliance/event-requirements`                   | `compliance.view` or `compliance.manage`        | Event attendance requirements on active profiles                                                                        |
 | `GET`    | `/api/v1/compliance/event-requirements/{id}/roster`       | `compliance.view` or `compliance.manage`        | Every current member the requirement applies to, with progress                                                          |
 | `GET`    | `/api/v1/compliance/event-requirements/members/{user_id}` | own, or `compliance.view` / `compliance.manage` | A member's progress on each requirement, with the events that counted; another member's is a 403 without the permission |
 
-> **Permissions tightened 2026-08-13.** Report **generation** accepts
-> `training.manage` only — `reports.manage` was removed, because generating a
-> report returns full member-level compliance data while `reports.manage` only
-> manages saved report definitions. Config and report **reads** dropped
-> `compliance.view`: config reads accept `training.manage` / `compliance.manage`
-> and the stored-report list accepts `training.manage` / `reports.view`, so
-> organization-level configuration and member summaries are no longer exposed to
-> baseline members holding only `compliance.view`. Elected officers who
-> previously used these actions through `reports.manage` or `compliance.view`
-> need one of the accepted permissions granted explicitly.
+> **One permission since 2026-12-22 (CS6-F14).** `compliance.manage` owns the
+> settings page, so every config and report endpoint above asks for it and
+> nothing else. `training.manage`, `settings.manage`, `reports.view` and
+> `reports.manage` no longer open any of them. Previewing a monthly email that
+> names members also needs `training.manage`. `compliance.view` alone opens
+> none of them, because the stored reports carry member-level data.
 
 ---
 
@@ -400,7 +396,7 @@ reminder per member, requirement and quarter.
 ## Frontend Page
 
 **URL**: `/training/compliance-config` (the screen calls `GET`/`PUT /api/v1/compliance/config`)
-**Permission**: `compliance.manage` **or** `settings.manage`
+**Permission**: `compliance.manage`
 
 The `ComplianceRequirementsConfigPage` provides:
 

@@ -2757,6 +2757,9 @@ The **Maintenance** page itself has three tabs: **Due Items**, **Never
 Inspected** and **Maintenance History**. The **Category** column on **Due
 Items** shows the item's category.
 
+_(2026-12-22)_ Medical items appear on **Due Items** and **Never Inspected** only
+for officers who may view medical inventory, as they do in the item list.
+
 ### Items that have never been inspected
 
 An item only gets a due date once its first inspection is recorded. So a new

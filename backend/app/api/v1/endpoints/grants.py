@@ -78,6 +78,7 @@ from app.services.donor_privacy import (
     MANAGE_PERMISSION,
     present_donation,
     present_donor,
+    present_pledges,
 )
 from app.services.fundraising_service import FundraisingService
 from app.services.grant_charges import (
@@ -1744,12 +1745,19 @@ async def list_pledges(
     """
     try:
         service = FundraisingService(db)
-        return await service.list_pledges(
+        pledges = await service.list_pledges(
             organization_id=str(current_user.organization_id),
             status=status_filter,
             campaign_id=str(campaign_id) if campaign_id else None,
             skip=pagination.skip,
             limit=pagination.limit,
+        )
+        # GF2-35: a pledge an anonymous gift pays toward names its donor.
+        return await present_pledges(
+            db,
+            str(current_user.organization_id),
+            pledges,
+            user_has_permission(current_user, MANAGE_PERMISSION),
         )
     except ValueError as e:
         raise HTTPException(

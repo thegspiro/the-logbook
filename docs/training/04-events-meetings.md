@@ -3193,7 +3193,7 @@ under them a strip of the chosen area's pages with a line naming the open one.
 | ---------------------- | -------------------------------------------------------------------------------------------------- |
 | **Events**             | **Create Event**, **Past Events**                                                                  |
 | **Community Outreach** | **Overview**, **Outreach Requests**, **CRR Activities**, **Outreach Impact**, **Apparatus Events** |
-| **Check-ins**          | **QR Code Analytics**, **Card Check-ins**                                                          |
+| **Check-ins**          | **QR Code Analytics** (needs **analytics.view**), **Card Check-ins**                               |
 | **Settings**           | **Settings**                                                                                       |
 
 An area card and the page under it carry a red count when the **Needs

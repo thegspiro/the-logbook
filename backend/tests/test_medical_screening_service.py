@@ -21,6 +21,7 @@ from app.models.medical_screening import (
     ScreeningStatus,
     ScreeningType,
 )
+from app.schemas.medical_screening import ScreeningSubject, ScreeningSubjects
 from app.services.medical_screening_service import MedicalScreeningService
 
 
@@ -400,8 +401,13 @@ class TestExpiringSoon:
         mock_result = MagicMock()
         mock_result.scalars.return_value.all.return_value = [record]
         mock_db.execute.return_value = mock_result
+        roster = ScreeningSubjects(
+            members=[ScreeningSubject(id=record.user_id, name="Pat Member")],
+            prospects=[],
+        )
 
-        result = await service.get_expiring_soon(org_id, days=30)
+        with patch.object(service, "list_subjects", return_value=roster):
+            result = await service.get_expiring_soon(org_id, days=30)
 
         assert len(result) == 1
         assert result[0].days_until_expiration == 15

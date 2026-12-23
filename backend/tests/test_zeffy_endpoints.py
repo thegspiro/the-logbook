@@ -19,6 +19,7 @@ from app.api.v1.endpoints import zeffy as endpoints
 from app.models.finance import DuesFrequency, DuesSchedule, DuesStatus
 from app.models.grant import CampaignType, Donation, FundraisingCampaign
 from app.models.integration import Integration
+from app.models.user import UserStatus
 from app.models.zeffy import ZeffyLinkTarget, ZeffyPaymentState
 from app.schemas.zeffy import ZeffyDuesConfirm, ZeffyLinkUpsert, ZeffyPaymentResponse
 from app.services.zeffy_sync_service import ZeffySyncService
@@ -34,8 +35,16 @@ from tests.test_zeffy_sync_service import (
 pytestmark = [pytest.mark.integration]
 
 
-def _user(org_id: str, user_id: str) -> SimpleNamespace:
-    return SimpleNamespace(id=user_id, organization_id=org_id)
+def _user(
+    org_id: str, user_id: str, permissions: tuple[str, ...] = ("fundraising.manage",)
+) -> SimpleNamespace:
+    return SimpleNamespace(
+        id=user_id,
+        organization_id=org_id,
+        status=UserStatus.ACTIVE,
+        rank=None,
+        positions=[SimpleNamespace(permissions=list(permissions))],
+    )
 
 
 async def _connect(db: AsyncSession, org_id: str) -> Integration:
@@ -275,6 +284,42 @@ class TestStatusAndPayments:
         dumped = listing.model_dump(by_alias=True)
         assert "pat@example.org" not in str(dumped)
         assert dumped["items"][0]["payerName"] == "Pat Donor"
+
+    async def test_an_anonymous_gifts_payer_is_hidden_from_a_view_only_caller(
+        self, db_session, scene
+    ):
+        """GF2-28: ``/donations`` hides this donor from the same caller."""
+        org_id, user_id, manager = scene
+        campaign = await _campaign(db_session, org_id)
+        service = ZeffySyncService(db_session)
+        await _link(
+            db_session, org_id, ZeffyLinkTarget.FUNDRAISING_CAMPAIGN, campaign.id
+        )
+        for payment_id in ("pay_named", "pay_anon"):
+            await service.record_payment(org_id, payment_id, zeffy_payment(payment_id))
+
+        async def rows(user):
+            listing = await endpoints.list_zeffy_payments(
+                state=None, limit=50, offset=0, db=db_session, current_user=user
+            )
+            return {row.zeffy_payment_id: row for row in listing.items}
+
+        gift = await db_session.get(
+            Donation, (await rows(manager))["pay_anon"].donation_id
+        )
+        # The receipt is made out to the payer, so it is not kept on the gift.
+        assert "zeffy.example" not in (gift.notes or "")
+        gift.is_anonymous = True
+        await db_session.flush()
+
+        seen = await rows(_user(org_id, user_id, ("fundraising.view",)))
+        hidden, named = seen["pay_anon"], seen["pay_named"]
+        assert (hidden.payer_name, hidden.receipt_url) == (None, None)
+        assert hidden.payer_hidden is True
+        assert named.payer_name == "Pat Donor"
+
+        managed = await rows(manager)
+        assert managed["pay_anon"].payer_name == "Pat Donor"
 
     async def test_another_departments_payments_are_not_listed(self, db_session, scene):
         _, _, user = scene

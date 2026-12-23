@@ -12776,7 +12776,7 @@ viewer sees department totals beside a list of their own dues.
 **The decision:** limit the summary to what the viewer's list shows, or accept
 department totals as visible to `finance.view`.
 
-✅ **Owner decision 2026-12-16: a non-manager's dues summary is limited to their own dues.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: a non-manager's dues summary is limited to their own dues.** Built 2026-12-22 (#5574).
 
 ## Scheduling — Decisions From App Review B19 Pass 6 (2026-11-26)
 
@@ -12871,7 +12871,7 @@ page to a 403.
 
 **The decision:** which permission the reports belong to.
 
-✅ **Owner decision 2026-12-15: `scheduling.report` owns the reports page;** Availability keeps `scheduling.assign`. Recorded, not yet built.
+✅ **Owner decision 2026-12-15: `scheduling.report` owns the reports page;** Availability keeps `scheduling.assign`. Built 2026-12-22 (#5574). An officer without `scheduling.manage` reaches the page and its hub card, and no other administration screen.
 
 ### SCH2-13 — A moved seat keeps `confirmed_at`
 
@@ -13112,7 +13112,7 @@ were left for another approver ("Approved 1 entry (1 of your own left for
 another approver)"), from a new `skipped_self` count in the response. The
 controls are still offered on one's own entries.
 
-✅ **Owner decision 2026-12-16: Approve and selection are disabled, with a note, on one's own entries when self-approval is off.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: Approve and selection are disabled, with a note, on one's own entries when self-approval is off.** Built 2026-12-22 (#5574).
 
 ### AH2-5 — A retired category cannot be brought back from the screen
 
@@ -13175,7 +13175,7 @@ dashboard.
 **The decision:** refuse the server-owned types on `/track`, or retire the
 route.
 
-✅ **Owner decision 2026-12-16: refuse the server-owned event types on `/track`.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: refuse the server-owned event types on `/track`.** Built 2026-12-22 (#5574).
 
 ### RPT2-34 — A certificate on its expiry day
 
@@ -13196,7 +13196,7 @@ offered.
 **The decision:** hide the tab without `analytics.view`, or grant it with
 `events.manage`.
 
-✅ **Owner decision 2026-12-16: hide the tab without `analytics.view`.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: hide the tab without `analytics.view`.** Built 2026-12-22 (#5574).
 
 ### RPT2-36 — Comparing a saved report with its previous period
 
@@ -13522,7 +13522,7 @@ officers can open screens whose data or actions are then refused.
 **The decision:** which permission owns this page, and aligning the endpoints
 and the route to it.
 
-✅ **Owner decision 2026-12-15: `compliance.manage` owns the page; the route and its config, report, email and delete endpoints are aligned to it.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: `compliance.manage` owns the page; the route and its config, report, email and delete endpoints are aligned to it.** Built 2026-12-22 (#5574). Previewing a monthly email that names members still also needs `training.manage`.
 
 ## Core Infrastructure — Decision From App Review B24 Pass 6 (2026-11-30)
 
@@ -13893,7 +13893,7 @@ named there, with the screening that is lapsing.
 roster's population. This shortens the list and stops naming departed people
 beside PHI.
 
-✅ **Owner decision 2026-12-15: limit the expiring list and its MCP tool to the roster's population.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: limit the expiring list and its MCP tool to the roster's population.** Built 2026-12-22 (#5574). The reminder emails read the same list, so they are limited too.
 
 ### MS2-19 — The Records tab shows only the newest 100 records
 
@@ -13993,7 +13993,7 @@ which `/items` keeps behind `inventory.view_medical`.
 
 **The decision:** whether to carve medical items out of these lists.
 
-✅ **Owner decision 2026-12-16: carve medical items out of both lists without `inventory.view_medical`, as `/items` does.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: carve medical items out of both lists without `inventory.view_medical`, as `/items` does.** Built 2026-12-22 (#5574).
 
 ### INV2-31 — Write-off integrity
 
@@ -14161,7 +14161,7 @@ cannot list keys or revoke them, which need `facilities.edit` or
 **The decision:** whether issuing a credential should need edit or manage, as
 revoking does.
 
-✅ **Owner decision 2026-12-16: issuing a key or code needs `facilities.edit` or `facilities.manage`.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: issuing a key or code needs `facilities.edit` or `facilities.manage`.** Built 2026-12-22 (#5574).
 
 ## Facilities — Decisions From App Review B4 Pass 7 (2026-11-30)
 
@@ -15128,7 +15128,7 @@ responses would break those flows.
 **The decision:** a separate member-facing shape without the path, or a split
 between what organizers and members see.
 
-✅ **Owner decision 2026-12-16: members receive attachments without `file_path`; organizer flows keep it.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: members receive attachments without `file_path`; organizer flows keep it.** Built 2026-12-22 (#5574).
 
 ### EV2-45 (LOW) — "Declined without asking" accepts either event type
 
@@ -15505,7 +15505,7 @@ anonymous donation pays toward. Related to GF2-28.
 **The decision:** mask notes and the pledge's donor for view-only users, or
 accept the exposure.
 
-✅ **Owner decision 2026-12-16: notes and pledge donors that would reveal an anonymous gift are masked for view-only users.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: notes and pledge donors that would reveal an anonymous gift are masked for view-only users.** Built 2026-12-22 (#5574).
 
 ## Grants & Fundraising — Decisions From App Review B14 Pass 7 (2026-12-01)
 
@@ -15543,7 +15543,7 @@ the donor was not checked against Zeffy.
 gifts, or for every view-only caller. Either way, stop copying the receipt URL
 into `notes`.
 
-✅ **Owner decision 2026-12-16: payer and receipt are masked on anonymous gifts for view-only callers, and the receipt URL is no longer copied into notes.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: payer and receipt are masked on anonymous gifts for view-only callers, and the receipt URL is no longer copied into notes.** Built 2026-12-22 (#5574).
 
 ### GF2-29 (LOW) — Changes to money are not audit-logged
 
@@ -15808,7 +15808,7 @@ may be intended, but under "approval required" it is self-vouching.
 **The decision:** whether an officer may approve or restore their own outside
 shift.
 
-✅ **Owner decision 2026-12-15: under "approval required", an officer may not approve or restore their own outside shift.** With approval off nothing changes. Recorded, not yet built.
+✅ **Owner decision 2026-12-15: under "approval required", an officer may not approve or restore their own outside shift.** With approval off nothing changes. Built 2026-12-22 (#5574).
 
 ### SCH2-41 (LOW/MED) — Logging an outside shift has no idempotency key
 
@@ -15989,7 +15989,7 @@ attendance and no calls.
 staff the shift (today's behaviour), or are held to the crew, the shift
 officer and `scheduling.manage`.
 
-✅ **Owner decision 2026-12-15: attendance and calls are held to the shift's crew, its officer and `scheduling.manage`.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: attendance and calls are held to the shift's crew, its officer and `scheduling.manage`.** Built 2026-12-22 (#5574).
 
 ### SCH2-81 (MEDIUM) — Naming a shift officer seats them without the checks every other seat gets
 

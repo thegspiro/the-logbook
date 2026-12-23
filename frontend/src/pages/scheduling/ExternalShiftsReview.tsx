@@ -16,6 +16,8 @@ import toast from 'react-hot-toast';
 import { AlertCircle, CheckCircle2, Loader2, RotateCcw, XCircle } from 'lucide-react';
 import { schedulingService } from '../../modules/scheduling/services/api';
 import type { ExternalShiftEntry, ExternalShiftStatus } from '../../modules/scheduling/services/api';
+import { useSchedulingStore } from '../../modules/scheduling/store/schedulingStore';
+import { useAuthStore } from '../../stores/authStore';
 import { PromptDialog } from '../../components/ux/PromptDialog';
 import { useTimezone } from '../../hooks/useTimezone';
 import { formatCalendarDate } from '../../utils/dateFormatting';
@@ -50,6 +52,14 @@ export const ExternalShiftsReview: React.FC<ExternalShiftsReviewProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [rejecting, setRejecting] = useState<ExternalShiftEntry | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const userId = useAuthStore((s) => s.user?.id);
+  // The server refuses an officer vouching for their own shift while the
+  // department requires approval.
+  const approvalRequired = useSchedulingStore((s) => s.externalShiftsRequireApproval);
+  const loadSettings = useSchedulingStore((s) => s.loadSettings);
+  useEffect(() => {
+    void loadSettings();
+  }, [loadSettings]);
 
   // Only the newest load may write the list. A slower answer for the filter
   // or period the reviewer had just left landed last and showed its entries
@@ -205,6 +215,7 @@ export const ExternalShiftsReview: React.FC<ExternalShiftsReviewProps> = ({
               {entries.map((entry) => {
                 const rejected = entry.status === 'rejected';
                 const pending = entry.status === 'pending';
+                const needsAnotherOfficer = approvalRequired && Boolean(userId) && entry.user_id === userId;
                 const detail = [entry.apparatus_name, entry.role].filter(Boolean).join(' · ');
                 const times = externalShiftTimeRange(entry, tz);
                 return (
@@ -256,8 +267,9 @@ export const ExternalShiftsReview: React.FC<ExternalShiftsReviewProps> = ({
                           {pending && (
                             <button
                               type="button"
-                              className="mobile-touch-target inline-flex items-center gap-1 rounded-md px-2 py-1 text-sm font-medium text-green-800 hover:bg-green-500/10 dark:text-green-400"
-                              disabled={busyId === entry.id}
+                              className="mobile-touch-target inline-flex items-center gap-1 rounded-md px-2 py-1 text-sm font-medium text-green-800 hover:bg-green-500/10 disabled:opacity-50 dark:text-green-400"
+                              disabled={busyId === entry.id || needsAnotherOfficer}
+                              aria-describedby={needsAnotherOfficer ? `own-shift-${entry.id}` : undefined}
                               onClick={() => void handleApprove(entry)}
                             >
                               <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
@@ -267,8 +279,9 @@ export const ExternalShiftsReview: React.FC<ExternalShiftsReviewProps> = ({
                           {rejected ? (
                             <button
                               type="button"
-                              className="mobile-touch-target text-theme-text-primary hover:bg-theme-surface-secondary inline-flex items-center gap-1 rounded-md px-2 py-1 text-sm font-medium"
-                              disabled={busyId === entry.id}
+                              className="mobile-touch-target text-theme-text-primary hover:bg-theme-surface-secondary inline-flex items-center gap-1 rounded-md px-2 py-1 text-sm font-medium disabled:opacity-50"
+                              disabled={busyId === entry.id || needsAnotherOfficer}
+                              aria-describedby={needsAnotherOfficer ? `own-shift-${entry.id}` : undefined}
                               onClick={() => void handleRestore(entry)}
                             >
                               <RotateCcw className="h-4 w-4" aria-hidden="true" />
@@ -284,6 +297,11 @@ export const ExternalShiftsReview: React.FC<ExternalShiftsReviewProps> = ({
                               <XCircle className="h-4 w-4" aria-hidden="true" />
                               Reject
                             </button>
+                          )}
+                          {needsAnotherOfficer && (pending || rejected) && (
+                            <p id={`own-shift-${entry.id}`} className="text-theme-text-secondary mt-1 text-xs">
+                              This is your own shift. Another officer must {pending ? 'approve' : 'restore'} it.
+                            </p>
                           )}
                         </div>
                       </td>

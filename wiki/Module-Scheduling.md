@@ -1336,8 +1336,9 @@ and not an empty result.
 
 ## Scheduling Reports
 
-**Scheduling Reports** (`/scheduling/admin/reports`; the endpoints need
-`scheduling.report`):
+**Scheduling Reports** (`/scheduling/admin/reports`; the page and its
+endpoints need `scheduling.report`, and **Availability** needs
+`scheduling.assign`):
 
 - **Member Hours** — hours per member from shift assignments (outreach signup
   sheets excluded since 2026-11-24), with the

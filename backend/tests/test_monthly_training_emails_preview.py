@@ -163,7 +163,7 @@ class TestTheRoute:
             "chief_escalation"
         )
 
-    def test_only_settings_editors_may_preview(self):
+    def test_only_compliance_managers_may_preview(self):
         route = next(
             r
             for r in endpoints.router.routes
@@ -175,9 +175,7 @@ class TestTheRoute:
             for d in route.dependant.dependencies
             if isinstance(d.call, PermissionChecker)
         ]
-        assert [c.required_permissions for c in checkers] == [
-            ["settings.manage", "compliance.manage"]
-        ]
+        assert [c.required_permissions for c in checkers] == [["compliance.manage"]]
 
 
 def test_preview_period_matches_the_real_send():

@@ -717,7 +717,12 @@ export const ALL_ROUTES: RouteCheck[] = [
   { path: '/scheduling/admin', maxSmallTargets: 0, maxTinyText: 0, permissions: SCHEDULING_ADMIN },
   { path: '/scheduling/admin/planning', maxSmallTargets: 0, maxTinyText: 0, permissions: SCHEDULING_ADMIN },
   { path: '/scheduling/admin/closeout', maxSmallTargets: 0, maxTinyText: 0, permissions: SCHEDULING_ADMIN },
-  { path: '/scheduling/admin/reports', maxSmallTargets: 0, maxTinyText: 0, permissions: SCHEDULING_ADMIN },
+  {
+    path: '/scheduling/admin/reports',
+    maxSmallTargets: 0,
+    maxTinyText: 0,
+    permissions: [...SCHEDULING_ADMIN, 'scheduling.report', 'scheduling.assign'],
+  },
   // Measured once helpers.ts served templates, patterns, history imports, the
   // platoon overview and the position roster; before, three drew empty states
   // and Platoons and Positions threw on the catch-all's `{}`.

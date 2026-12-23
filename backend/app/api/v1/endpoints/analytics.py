@@ -5,6 +5,7 @@ Endpoints for tracking and retrieving analytics data.
 """
 
 import json
+import re
 from datetime import date, datetime, time, timezone
 from typing import Optional
 
@@ -35,6 +36,16 @@ MAX_FAILURE_REASON_CHARS = 100
 MAX_EVENT_METADATA_BYTES = 4096
 
 
+# Recorded by the check-in endpoints as each scan and check-in happens. The QR
+# dashboard counts these, so a posted one would be a scan that never happened.
+SERVER_OWNED_EVENT_TYPES = frozenset(
+    {ANALYTICS_QR_SCAN, ANALYTICS_CHECK_IN_SUCCESS, ANALYTICS_CHECK_IN_FAILURE}
+)
+
+
+_EVENT_TYPE_NAME = re.compile(r"[A-Za-z0-9._:-]+")
+
+
 class AnalyticsEventCreate(BaseModel):
     event_type: str = Field(
         default="unknown", max_length=50, description="Type of analytics event"
@@ -43,6 +54,20 @@ class AnalyticsEventCreate(BaseModel):
         default=None, max_length=36, description="Reference to the tracked event"
     )
     metadata: Optional[dict] = Field(default_factory=dict)
+
+    @field_validator("event_type")
+    @classmethod
+    def _not_recorded_by_the_server(cls, value: str) -> str:
+        # MySQL's collation counts "QR_SCAN", "qr_scan " and "qr_scán" as
+        # qr_scan. Allowing only plain ASCII names leaves case as the one
+        # difference to compare away here.
+        if not _EVENT_TYPE_NAME.fullmatch(value):
+            raise ValueError(
+                "An event type may use only letters, digits, and . _ : or -"
+            )
+        if value.lower() in SERVER_OWNED_EVENT_TYPES:
+            raise ValueError("Scans and check-ins are recorded by the server")
+        return value
 
     @field_validator("metadata")
     @classmethod

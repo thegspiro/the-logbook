@@ -94,12 +94,12 @@ export interface TrainingAdminArea {
 
 /**
  * Who may use the compliance configuration screen. Thresholds and profiles
- * decide who reads as compliant, so saving them takes `settings.manage` or
- * `compliance.manage`, not `training.manage` — `PUT /compliance/config` and
- * the page's own route both say so. Every link to that screen from inside the
- * hub is gated on this list, so none is offered to someone it would turn away.
+ * decide who reads as compliant, so the screen, and everything it loads and
+ * saves, takes `compliance.manage`, not `training.manage`. Every link to that
+ * screen from inside the hub is gated on this list, so none is offered to
+ * someone it would turn away.
  */
-export const COMPLIANCE_CONFIG_PERMISSIONS: readonly string[] = ['settings.manage', 'compliance.manage'];
+export const COMPLIANCE_CONFIG_PERMISSIONS: readonly string[] = ['compliance.manage'];
 
 export const TRAINING_ADMIN_AREAS: TrainingAdminArea[] = [
   {

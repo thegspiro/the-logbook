@@ -177,11 +177,11 @@ describe('ComplianceOfficerDashboard', () => {
       expect(window.location.pathname).toBe('/training/compliance-config');
     });
 
-    it('is offered on settings.manage as well', () => {
+    it('is not offered on settings.manage, which the page refuses', () => {
       useAuthStore.setState({ user: signedInWith(['training.manage', 'settings.manage']) });
       renderWithRouter(<ComplianceOfficerDashboard activeTab="annual-report" />);
 
-      expect(screen.getByRole('button', { name: 'Configure' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Configure' })).not.toBeInTheDocument();
     });
 
     // The hub admits training.manage, but the configuration page and
