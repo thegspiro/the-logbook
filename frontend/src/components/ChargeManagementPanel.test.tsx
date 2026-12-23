@@ -91,11 +91,55 @@ describe('ChargeManagementPanel', () => {
     renderWithRouter(<ChargeManagementPanel />);
     await screen.findAllByText('Nitrile Gloves');
 
-    expect(screen.getAllByText('out of service').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Out of service').length).toBeGreaterThan(0);
     expect(screen.queryByText(/of_service/)).not.toBeInTheDocument();
 
     await user.click(firstOf(screen.getAllByRole('button', { name: 'Charge' })));
     const dialog = screen.getByRole('dialog', { name: 'Apply Charge' });
     expect(within(dialog).getByText('Returned in out of service condition')).toBeInTheDocument();
+  });
+
+  it('keeps the department totals when the list is filtered', async () => {
+    mockGetCharges.mockImplementation((status?: string) =>
+      Promise.resolve({
+        items: [pending, { ...pending, issuance_id: 'is-2', item_name: 'Coat', charge_status: 'charged' }].filter(
+          (i) => !status || i.charge_status === status
+        ),
+        total_pending: status === 'charged' ? 0 : 40,
+        total_charged: 90,
+        total_waived: status ? 0 : 1,
+      })
+    );
+    const user = userEvent.setup();
+    renderWithRouter(<ChargeManagementPanel />);
+    await screen.findAllByText('Nitrile Gloves');
+    await user.selectOptions(screen.getByRole('combobox', { name: /Filter/ }), 'charged');
+
+    await waitFor(() => expect(screen.queryByText('Nitrile Gloves')).not.toBeInTheDocument());
+    expect((await screen.findAllByText('Coat'))[0]).toBeInTheDocument();
+    expect(screen.getByText('$40.00')).toBeInTheDocument();
+    expect(screen.getByText('1 charge')).toBeInTheDocument();
+  });
+
+  it('shows no amount owed on a waived charge, and its status in words', async () => {
+    mockGetCharges.mockResolvedValue({
+      items: [{ ...pending, charge_status: 'waived', unit_cost_at_issuance: 75 }],
+      total_pending: 0,
+      total_charged: 0,
+      total_waived: 1,
+    });
+    renderWithRouter(<ChargeManagementPanel />);
+
+    expect((await screen.findAllByText('Waived', { selector: 'span.rounded-full' }))[0]).toBeInTheDocument();
+    expect(screen.queryByText('$75.00')).not.toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Issued' })).toBeInTheDocument();
+  });
+
+  it('says the charges failed to load instead of reading as empty', async () => {
+    mockGetCharges.mockRejectedValue(new Error('down'));
+    renderWithRouter(<ChargeManagementPanel />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('could not be loaded');
+    expect(screen.queryByText('No charge records found.')).not.toBeInTheDocument();
   });
 });

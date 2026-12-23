@@ -40,6 +40,9 @@ import { formatDateTime, formatForDateTimeInput, localToUTC } from '../utils/dat
 import { useScanFeedback } from '../hooks/useScanFeedback';
 import { ScanSuccessFlash } from './ux/ScanSuccessFlash';
 import { FlashlightToggle } from './ux/FlashlightToggle';
+import { exactCodeMatch } from '../modules/inventory/utils/scanMatch';
+import { inventoryWord } from '../modules/inventory/utils/inventoryWords';
+import { sizeLabel } from '../modules/inventory/types';
 import { trackSupportsFlashlight, setTrackFlashlight } from '../utils/cameraTorch';
 import { useAuthStore } from '../stores/authStore';
 import {
@@ -118,6 +121,7 @@ export const InventoryScanModal: React.FC<InventoryScanModalProps> = ({
   const [transferCondition, setTransferCondition] = useState('good');
   const [transferReason, setTransferReason] = useState('');
   const [holderConfirmed, setHolderConfirmed] = useState(false);
+  const [transferError, setTransferError] = useState<string | null>(null);
 
   // One dialog is reused for every conflicting scan result, and its
   // attestation is per-holder: "I confirm the current holder is <name>". Left
@@ -130,6 +134,7 @@ export const InventoryScanModal: React.FC<InventoryScanModalProps> = ({
     setHolderConfirmed(false);
     setTransferReason('');
     setTransferCondition('good');
+    setTransferError(null);
   };
   const openTransfer = (result: ResultItem) => {
     resetTransferFields();
@@ -170,6 +175,12 @@ export const InventoryScanModal: React.FC<InventoryScanModalProps> = ({
   const resumeNativeCameraRef = useRef(false);
   const isOpenRef = useRef(isOpen);
   isOpenRef.current = isOpen;
+  // Read by a lookup when it answers: two quick scans both start before either
+  // is listed, so the list as it stood at the scan cannot tell a repeat.
+  const listedIdsRef = useRef(new Set<string>());
+  // Moves on when the dialog closes, so a lookup still running then cannot add
+  // its item to the next member's list.
+  const scanSessionRef = useRef(0);
 
   // ── Camera scanning ──────────────────────────────────────────
 
@@ -393,6 +404,9 @@ export const InventoryScanModal: React.FC<InventoryScanModalProps> = ({
     if (!isOpen) {
       resumeNativeCameraRef.current = false;
       stopCamera();
+      scanSessionRef.current += 1;
+      setShowConfirm(false);
+      setLookupLoading(false);
       setScannedItems([]);
       setManualCode('');
       setLookupError(null);
@@ -406,6 +420,10 @@ export const InventoryScanModal: React.FC<InventoryScanModalProps> = ({
       setExpectedReturnAt('');
     }
   }, [isOpen, stopCamera]);
+
+  useEffect(() => {
+    listedIdsRef.current = new Set(scannedItems.map((si) => si.itemId));
+  }, [scannedItems]);
 
   // Re-focus the manual input after the Modal's own focus effect
   // steals focus to the modal container on open.
@@ -490,12 +508,13 @@ export const InventoryScanModal: React.FC<InventoryScanModalProps> = ({
   // Add an item from a search result directly (used by live dropdown and barcode scan)
   const addItemFromResult = (match: ScanLookupResult) => {
     // Don't add duplicates (check by item ID)
-    if (scannedItems.some((si) => si.itemId === match.item.id)) {
+    if (listedIdsRef.current.has(match.item.id)) {
       setLookupError(`"${match.item.name}" is already in the list`);
       setTimeout(() => setLookupError(null), 2000);
       return;
     }
 
+    listedIdsRef.current.add(match.item.id);
     setScannedItems((prev) => [
       ...prev,
       {
@@ -518,7 +537,8 @@ export const InventoryScanModal: React.FC<InventoryScanModalProps> = ({
   };
 
   // Keep ref in sync so startCamera's interval always calls the latest version
-  const handleCodeScanned = async (code: string) => {
+  const handleCodeScanned = async (code: string, typed = false) => {
+    const session = scanSessionRef.current;
     const trimmed = code.trim();
     if (!trimmed) return;
     // Bound the lookup key — a malfunctioning scanner can emit a very long
@@ -537,6 +557,7 @@ export const InventoryScanModal: React.FC<InventoryScanModalProps> = ({
 
     try {
       const response: ScanLookupResponse = await inventoryService.lookupByCode(trimmed);
+      if (session !== scanSessionRef.current) return;
       // A whole shelf label wins over an item that merely contains the code.
       const area = response.storage_areas?.[0];
       if (area) {
@@ -544,17 +565,23 @@ export const InventoryScanModal: React.FC<InventoryScanModalProps> = ({
         return;
       }
       setScannedArea(null);
-      if (response.results.length === 0) {
+      const exact = exactCodeMatch(trimmed, response.results);
+      // Typed text may be part of a name, so a single hit is what was meant
+      // and several are offered. A scanned label names one item or none.
+      const match = exact ?? (typed && response.results.length === 1 ? response.results[0] : undefined);
+      if (!match && typed && response.results.length > 1) {
+        setManualCode((current) => current || trimmed);
+        return;
+      }
+      if (!match) {
         setLookupError(`No item found for "${trimmed}"`);
         setTimeout(() => setLookupError(null), 3000);
         return;
       }
-      const firstResult = response.results[0];
-      if (firstResult) {
-        signalScanSuccess();
-        addItemFromResult(firstResult);
-      }
+      signalScanSuccess();
+      addItemFromResult(match);
     } catch (err: unknown) {
+      if (session !== scanSessionRef.current) return;
       const is404 =
         err instanceof Error &&
         'response' in err &&
@@ -566,7 +593,7 @@ export const InventoryScanModal: React.FC<InventoryScanModalProps> = ({
       }
       setTimeout(() => setLookupError(null), 3000);
     } finally {
-      setLookupLoading(false);
+      if (session === scanSessionRef.current) setLookupLoading(false);
     }
   };
 
@@ -581,6 +608,7 @@ export const InventoryScanModal: React.FC<InventoryScanModalProps> = ({
   // barcode lookup: a chip serial that happened to be a substring of some
   // item's barcode would otherwise add the wrong item.
   const handleNfcTag = async (tag: { serialNumber: string; payload: string | null }) => {
+    const session = scanSessionRef.current;
     const code = parseInventoryTagCode(tag.payload);
     const serial = tag.serialNumber.replace(/[^0-9A-Za-z]/g, '');
     if (!code && serial.length < 4) {
@@ -595,13 +623,15 @@ export const InventoryScanModal: React.FC<InventoryScanModalProps> = ({
         code: code || undefined,
         serial_number: serial.length >= 4 ? serial : undefined,
       });
+      if (session !== scanSessionRef.current) return;
       signalScanSuccess();
       addItemFromResult(match);
     } catch (err: unknown) {
+      if (session !== scanSessionRef.current) return;
       setLookupError(getErrorMessage(err, 'Could not look up the tag. Check your connection and try again.'));
       setTimeout(() => setLookupError(null), 3000);
     } finally {
-      setLookupLoading(false);
+      if (session === scanSessionRef.current) setLookupLoading(false);
     }
   };
   const handleNfcTagRef = useRef(handleNfcTag);
@@ -628,20 +658,26 @@ export const InventoryScanModal: React.FC<InventoryScanModalProps> = ({
 
   const handleManualSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    // While a search is running the list still answers the earlier text.
+    const listed = showDropdown && !searchLoading;
     // If dropdown is showing and an item is highlighted, add it
-    if (showDropdown && activeDropdownIndex >= 0 && searchResults[activeDropdownIndex]) {
+    if (listed && activeDropdownIndex >= 0 && searchResults[activeDropdownIndex]) {
       addItemFromResult(searchResults[activeDropdownIndex]);
       return;
     }
-    // If dropdown is showing with results, add the first one
-    if (showDropdown && searchResults.length > 0) {
-      const firstResult = searchResults[0];
-      if (firstResult) addItemFromResult(firstResult);
+    if (listed && searchResults.length > 0) {
+      const match = exactCodeMatch(manualCode, searchResults) ?? (searchResults.length === 1 ? searchResults[0] : null);
+      if (match) {
+        addItemFromResult(match);
+      } else {
+        setLookupError(`${searchResults.length} items match. Choose one from the list.`);
+        setTimeout(() => setLookupError(null), 3000);
+      }
       return;
     }
     // Fallback: search by what was typed
     if (manualCode.trim()) {
-      void handleCodeScanned(manualCode);
+      void handleCodeScanned(manualCode, true);
       setManualCode('');
       inputRef.current?.focus();
     }
@@ -713,8 +749,8 @@ export const InventoryScanModal: React.FC<InventoryScanModalProps> = ({
         setResults(response.results);
         onComplete?.(response);
       }
-    } catch {
-      setLookupError('Could not process the batch. Try again.');
+    } catch (err: unknown) {
+      setLookupError(getErrorMessage(err, 'Could not process the batch. Try again.'));
     } finally {
       setSubmitting(false);
     }
@@ -724,6 +760,7 @@ export const InventoryScanModal: React.FC<InventoryScanModalProps> = ({
     const conflict = transferResult?.conflict;
     if (!conflict || !transferResult?.item_id || !holderConfirmed || !transferReason.trim()) return;
     setSubmitting(true);
+    setTransferError(null);
     try {
       await inventoryService.transferItem({
         item_id: transferResult.item_id,
@@ -748,10 +785,8 @@ export const InventoryScanModal: React.FC<InventoryScanModalProps> = ({
           }) ?? null
       );
       closeTransfer();
-    } catch {
-      setLookupError(
-        'Transfer failed because custody changed or the operation could not be completed. Rescan the item.'
-      );
+    } catch (err: unknown) {
+      setTransferError(getErrorMessage(err, 'The item could not be transferred. Try again.'));
     } finally {
       setSubmitting(false);
     }
@@ -893,7 +928,7 @@ export const InventoryScanModal: React.FC<InventoryScanModalProps> = ({
                         <p
                           className={`text-xs ${r.success ? 'text-theme-text-muted' : 'font-medium text-red-600 dark:text-red-400'}`}
                         >
-                          {r.success ? r.action.replace(/_/g, ' ') : r.error}
+                          {r.success ? inventoryWord(r.action) : r.error}
                         </p>
                         {r.conflict && (
                           <div
@@ -905,7 +940,8 @@ export const InventoryScanModal: React.FC<InventoryScanModalProps> = ({
                               Current holder: <strong>{r.conflict.holder_name}</strong>
                             </p>
                             <p>
-                              {r.conflict.holding_type} since {formatDateTime(r.conflict.held_since, tz)}
+                              {r.conflict.holding_type === 'checkout' ? 'On loan' : 'Assigned'} since{' '}
+                              {formatDateTime(r.conflict.held_since, tz)}
                             </p>
                             {r.conflict.expected_return_date && (
                               <p>Expected return: {formatDateTime(r.conflict.expected_return_date, tz)}</p>
@@ -1023,7 +1059,7 @@ export const InventoryScanModal: React.FC<InventoryScanModalProps> = ({
                                   </p>
                                   {result.item.size && (
                                     <span className="inline-flex shrink-0 items-center rounded-sm bg-blue-100 px-1.5 py-0.5 text-[11px] font-medium text-blue-800 dark:bg-blue-900/40 dark:text-blue-300">
-                                      {result.item.size}
+                                      {sizeLabel(result.item.size)}
                                     </span>
                                   )}
                                   {result.item.color && (
@@ -1047,7 +1083,7 @@ export const InventoryScanModal: React.FC<InventoryScanModalProps> = ({
                                         : 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-400'
                                   }`}
                                 >
-                                  {result.item.status}
+                                  {inventoryWord(result.item.status)}
                                 </span>
                                 {isAlreadyAdded && <Check className="h-3.5 w-3.5 text-green-700 dark:text-green-600" />}
                               </div>
@@ -1151,7 +1187,7 @@ export const InventoryScanModal: React.FC<InventoryScanModalProps> = ({
                           <p className="text-theme-text-primary truncate text-sm font-medium">{si.itemName}</p>
                           {si.size && (
                             <span className="inline-flex shrink-0 items-center rounded-sm bg-blue-100 px-1.5 py-0.5 text-[11px] font-medium text-blue-800 dark:bg-blue-900/40 dark:text-blue-300">
-                              {si.size}
+                              {sizeLabel(si.size)}
                             </span>
                           )}
                           {si.color && (
@@ -1351,6 +1387,11 @@ export const InventoryScanModal: React.FC<InventoryScanModalProps> = ({
                   onChange={(e) => setTransferReason(e.target.value)}
                 />
               </label>
+              {transferError && (
+                <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+                  {transferError}
+                </p>
+              )}
               <div className="flex justify-end gap-2">
                 <button className="btn-secondary" onClick={() => closeTransfer()}>
                   Cancel

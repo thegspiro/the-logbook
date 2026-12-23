@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { DialogPanel } from '../components/ux/DialogPanel';
 import { ArrowDownToLine, CheckCircle, ClipboardCheck, XCircle, Clock } from 'lucide-react';
 import { inventoryService } from '../services/inventoryService';
@@ -8,6 +8,7 @@ import { getErrorMessage } from '../utils/errorHandling';
 import { formatDate } from '../utils/dateFormatting';
 import { useTimezone } from '../hooks/useTimezone';
 import { useDeepLinkedRecord } from '../hooks/useDeepLinkedRecord';
+import { inventoryWord } from '../modules/inventory/utils/inventoryWords';
 import toast from 'react-hot-toast';
 import {
   RETURN_REQUEST_STATUS_LABELS,
@@ -33,16 +34,18 @@ const SUBMIT_LABELS: Record<ReviewAction, string> = {
   inspected: 'Record inspection',
 };
 
-/** "out_of_service" → "Out of service". */
-const conditionLabel = (condition: string): string => {
-  const words = condition.replace(/_/g, ' ');
-  return words.charAt(0).toUpperCase() + words.slice(1);
+const REVIEWED_MESSAGES: Record<ReviewAction, string> = {
+  received: 'Item received',
+  denied: 'Return request denied',
+  inspected: 'Inspection recorded',
 };
 
 const ReturnRequestsPanel: React.FC = () => {
   const tz = useTimezone();
   const [requests, setRequests] = useState<ReturnRequestItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const loadSeqRef = useRef(0);
   const [filter, setFilter] = useState<string>('requested');
   const [reviewModal, setReviewModal] = useState<{ open: boolean; request: ReturnRequestItem | null }>({
     open: false,
@@ -60,14 +63,19 @@ const ReturnRequestsPanel: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
 
   const loadRequests = useCallback(async () => {
+    const seq = ++loadSeqRef.current;
     setLoading(true);
+    setLoadError(null);
     try {
       const data = await inventoryService.getReturnRequests({ status: filter || undefined });
+      if (seq !== loadSeqRef.current) return;
       setRequests(data);
     } catch (err: unknown) {
-      toast.error(getErrorMessage(err, 'Failed to load return requests'));
+      if (seq !== loadSeqRef.current) return;
+      setRequests([]);
+      setLoadError(getErrorMessage(err, 'Failed to load return requests'));
     } finally {
-      setLoading(false);
+      if (seq === loadSeqRef.current) setLoading(false);
     }
   }, [filter]);
 
@@ -120,7 +128,7 @@ const ReturnRequestsPanel: React.FC = () => {
         follow_up:
           observes && (UNSAFE_CONDITIONS as readonly string[]).includes(observedCondition) ? followUp : undefined,
       });
-      toast.success(`Return request ${reviewAction}`);
+      toast.success(REVIEWED_MESSAGES[reviewAction]);
       setReviewModal({ open: false, request: null });
       setReviewNotes('');
       setObservedCondition('');
@@ -175,6 +183,13 @@ const ReturnRequestsPanel: React.FC = () => {
         <div className="card p-8 text-center">
           <div className="mx-auto h-8 w-8 animate-spin rounded-full border-b-2 border-emerald-500" />
         </div>
+      ) : loadError ? (
+        <div className="alert-danger flex items-center justify-between gap-3" role="alert">
+          <p className="text-theme-alert-danger-text text-sm">{loadError}</p>
+          <button type="button" className="btn-secondary btn-sm" onClick={() => void loadRequests()}>
+            Try again
+          </button>
+        </div>
       ) : requests.length === 0 ? (
         <div className="card p-8 text-center">
           <ArrowDownToLine className="text-theme-text-muted mx-auto mb-3 h-12 w-12" />
@@ -196,9 +211,7 @@ const ReturnRequestsPanel: React.FC = () => {
                     {req.requester_name || 'Unknown member'} — {RETURN_REQUEST_TYPE_LABELS[req.return_type]}
                   </p>
                   <div className="text-theme-text-muted mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs">
-                    <span>
-                      Reported condition: <span className="capitalize">{req.reported_condition.replace('_', ' ')}</span>
-                    </span>
+                    <span>Reported condition: {inventoryWord(req.reported_condition)}</span>
                     <span>{formatDate(req.created_at, tz)}</span>
                   </div>
                   {req.member_notes && (
@@ -278,8 +291,8 @@ const ReturnRequestsPanel: React.FC = () => {
                     <p className="text-theme-text-muted text-xs">
                       {reviewModal.request.requester_name} — Qty: {reviewModal.request.quantity_returning}
                     </p>
-                    <p className="text-theme-text-muted mt-1 text-xs capitalize">
-                      Member reported: {reviewModal.request.reported_condition.replace('_', ' ')}
+                    <p className="text-theme-text-muted mt-1 text-xs">
+                      Member reported: {inventoryWord(reviewModal.request.reported_condition)}
                     </p>
                     {reviewModal.request.member_notes && (
                       <p className="text-theme-text-muted mt-1 text-xs italic">
@@ -312,7 +325,7 @@ const ReturnRequestsPanel: React.FC = () => {
                         <option value="">Select the condition you observe…</option>
                         {CONDITION_OPTIONS.map((c) => (
                           <option key={c} value={c}>
-                            {conditionLabel(c)}
+                            {inventoryWord(c)}
                           </option>
                         ))}
                       </select>

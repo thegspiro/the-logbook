@@ -6,6 +6,7 @@ import type { IssuanceChargeListItem } from '../services/eventServices';
 import { getErrorMessage } from '../utils/errorHandling';
 import { formatDate } from '../utils/dateFormatting';
 import { useTimezone } from '../hooks/useTimezone';
+import { inventoryWord } from '../modules/inventory/utils/inventoryWords';
 import { formatCurrency } from '@/utils/currencyFormatting';
 import toast from 'react-hot-toast';
 
@@ -15,10 +16,20 @@ const CHARGE_STATUS_BADGES: Record<string, string> = {
   waived: 'bg-gray-500/10 text-gray-600 dark:text-gray-400',
 };
 
+/** What the row is worth: the amount billed, or the replacement cost until then. */
+const rowAmount = (item: IssuanceChargeListItem): string => {
+  if (item.charge_status === 'waived') return 'None';
+  return formatCurrency(
+    item.charge_amount ??
+      (item.unit_cost_at_issuance ? Number(item.unit_cost_at_issuance) * item.quantity_issued : null)
+  );
+};
+
 const ChargeManagementPanel: React.FC = () => {
   const tz = useTimezone();
-  const [items, setItems] = useState<IssuanceChargeListItem[]>([]);
+  const [allItems, setAllItems] = useState<IssuanceChargeListItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [filter, setFilter] = useState<string>('');
   const [totals, setTotals] = useState({ pending: 0, charged: 0, waived: 0 });
   const [actionModal, setActionModal] = useState<{
@@ -31,20 +42,26 @@ const ChargeManagementPanel: React.FC = () => {
 
   const loadCharges = useCallback(async () => {
     setLoading(true);
+    setLoadFailed(false);
     try {
-      const data = await inventoryService.getCharges(filter || undefined);
-      setItems(data.items);
+      // Always every charge: the three tiles total the department, and a
+      // filtered request made the other two read $0.00.
+      const data = await inventoryService.getCharges();
+      setAllItems(data.items);
       setTotals({
         pending: Number(data.total_pending),
         charged: Number(data.total_charged),
         waived: data.total_waived,
       });
     } catch (err: unknown) {
+      setLoadFailed(true);
       toast.error(getErrorMessage(err, 'Failed to load charges'));
     } finally {
       setLoading(false);
     }
-  }, [filter]);
+  }, []);
+
+  const items = filter ? allItems.filter((item) => item.charge_status === filter) : allItems;
 
   useEffect(() => {
     void loadCharges();
@@ -108,7 +125,9 @@ const ChargeManagementPanel: React.FC = () => {
             <XCircle className="h-4 w-4 text-gray-600 dark:text-gray-400" />
             <span className="text-sm font-medium text-gray-700 dark:text-gray-400">Waived</span>
           </div>
-          <p className="text-2xl font-bold text-gray-700 dark:text-gray-300">{totals.waived}</p>
+          <p className="text-2xl font-bold text-gray-700 dark:text-gray-300">
+            {totals.waived} {totals.waived === 1 ? 'charge' : 'charges'}
+          </p>
         </div>
       </div>
 
@@ -135,6 +154,13 @@ const ChargeManagementPanel: React.FC = () => {
         <div className="card p-8 text-center">
           <div className="mx-auto h-8 w-8 animate-spin rounded-full border-b-2 border-emerald-500" />
         </div>
+      ) : loadFailed ? (
+        <div className="alert-danger flex items-center justify-between gap-3" role="alert">
+          <p className="text-theme-alert-danger-text text-sm">The charges could not be loaded.</p>
+          <button type="button" className="btn-secondary btn-sm" onClick={() => void loadCharges()}>
+            Try again
+          </button>
+        </div>
       ) : items.length === 0 ? (
         <div className="card p-8 text-center">
           <DollarSign className="text-theme-text-muted mx-auto mb-3 h-12 w-12" />
@@ -154,17 +180,12 @@ const ChargeManagementPanel: React.FC = () => {
                   <span
                     className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${CHARGE_STATUS_BADGES[item.charge_status] ?? ''}`}
                   >
-                    {item.charge_status}
+                    {inventoryWord(item.charge_status)}
                   </span>
                 </div>
                 <div className="text-theme-text-secondary flex items-center justify-between text-xs">
                   <span>Qty: {item.quantity_issued}</span>
-                  <span>
-                    {formatCurrency(
-                      item.charge_amount ??
-                        (item.unit_cost_at_issuance ? Number(item.unit_cost_at_issuance) * item.quantity_issued : null)
-                    )}
-                  </span>
+                  <span>{rowAmount(item)}</span>
                 </div>
                 {item.charge_status === 'pending' && (
                   <div className="mt-3 flex gap-2">
@@ -209,7 +230,7 @@ const ChargeManagementPanel: React.FC = () => {
                     Status
                   </th>
                   <th scope="col" className="text-theme-text-muted p-3 text-left text-xs font-medium uppercase">
-                    Date
+                    Issued
                   </th>
                   <th scope="col" className="text-theme-text-muted p-3 text-center text-xs font-medium uppercase">
                     Actions
@@ -228,25 +249,20 @@ const ChargeManagementPanel: React.FC = () => {
                     <td data-label="Qty" className="text-theme-text-secondary p-3 text-center">
                       {item.quantity_issued}
                     </td>
-                    <td data-label="Condition" className="text-theme-text-secondary p-3 capitalize">
-                      {item.return_condition?.replace(/_/g, ' ') || '--'}
+                    <td data-label="Condition" className="text-theme-text-secondary p-3">
+                      {inventoryWord(item.return_condition) || '--'}
                     </td>
                     <td data-label="Amount" className="text-theme-text-primary p-3 text-right font-medium">
-                      {formatCurrency(
-                        item.charge_amount ??
-                          (item.unit_cost_at_issuance
-                            ? Number(item.unit_cost_at_issuance) * item.quantity_issued
-                            : null)
-                      )}
+                      {rowAmount(item)}
                     </td>
                     <td data-label="Status" className="p-3 text-center">
                       <span
                         className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${CHARGE_STATUS_BADGES[item.charge_status] ?? ''}`}
                       >
-                        {item.charge_status}
+                        {inventoryWord(item.charge_status)}
                       </span>
                     </td>
-                    <td data-label="Date" className="text-theme-text-muted p-3 text-xs">
+                    <td data-label="Issued" className="text-theme-text-muted p-3 text-xs">
                       {formatDate(item.issued_at, tz)}
                     </td>
                     <td data-label="Actions" className="p-3 text-center">

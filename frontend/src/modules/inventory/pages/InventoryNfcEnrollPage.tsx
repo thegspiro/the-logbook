@@ -354,7 +354,16 @@ export const InventoryNfcEnrollPage: React.FC = () => {
               !loadingItems && (
                 <p className="text-theme-text-primary flex items-center gap-2 text-sm">
                   <Check className="h-4 w-4 text-green-700 dark:text-green-400" aria-hidden="true" />
-                  {items.length === 0 ? 'Every matching item already has a working tag.' : 'End of the list.'}
+                  {items.length === 0
+                    ? 'Every matching item already has a working tag.'
+                    : items.length >= LIST_LIMIT
+                      ? `That is the first ${LIST_LIMIT} items. There may be more without a tag.`
+                      : 'End of the list.'}
+                  {items.length >= LIST_LIMIT && (
+                    <button type="button" className="btn-secondary btn-sm" onClick={() => void load(lastQuery)}>
+                      Load more items
+                    </button>
+                  )}
                 </p>
               )
             )}

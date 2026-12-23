@@ -13,6 +13,7 @@
  */
 
 import { screen, waitFor, within } from '@testing-library/react';
+import toast from 'react-hot-toast';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithRouter } from '../../../test/utils';
@@ -214,5 +215,18 @@ describe('InventoryNfcRegisterPage', () => {
     );
     expect(screen.queryByLabelText('Tagged')).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Tag items in bulk/ })).not.toBeInTheDocument();
+  });
+
+  it('says when the CSV could not hold every tag', async () => {
+    URL.createObjectURL = vi.fn(() => 'blob:x');
+    URL.revokeObjectURL = vi.fn();
+    service.getNfcRegister.mockResolvedValue({ items: TAGS, total: 12000 });
+    service.exportNfcRegister.mockResolvedValue(new Blob(['x']));
+    const user = userEvent.setup();
+    renderWithRouter(<InventoryNfcRegisterPage />);
+    await screen.findByText('Helmet 12');
+    await user.click(screen.getByRole('button', { name: /CSV/ }));
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith(expect.stringContaining('first 10,000 of 12,000')));
   });
 });

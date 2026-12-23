@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -442,5 +442,143 @@ describe('InventoryScanModal scanning a shelf label', () => {
 
     expect(await screen.findByText('Nitrile Gloves')).toBeInTheDocument();
     expect(screen.queryByText(/is the label for the storage area/)).not.toBeInTheDocument();
+  });
+});
+
+describe('InventoryScanModal scans and failures', () => {
+  const hit = (id: string, name: string, barcode: string, extra: object = {}) => ({
+    matched_field: 'barcode',
+    matched_value: barcode,
+    item: { id, name, barcode, status: 'in_maintenance', tracking_type: 'individual', ...extra },
+  });
+  const modal = (props: object = {}) => (
+    <InventoryScanModal
+      isOpen
+      onClose={vi.fn()}
+      mode="distribute"
+      userId="new-member"
+      memberName="New Member"
+      {...props}
+    />
+  );
+  const tapTag = async (serialNumber: string) => {
+    await act(async () => {
+      nfcScanner.onTag?.({ serialNumber, payload: null });
+      await Promise.resolve();
+    });
+  };
+
+  beforeEach(() => {
+    for (const m of [lookupByCode, distributeItems, transferItem, getNfcSettings, resolveNfcTag]) m.mockReset();
+    getNfcSettings.mockResolvedValue({ enabled: true });
+  });
+
+  it('adds the item whose own barcode was scanned, not one that contains it', async () => {
+    lookupByCode.mockResolvedValue({
+      total: 2,
+      results: [hit('i-1234', 'Ladder', '1234'), hit('i-123', 'Radio', '123')],
+    });
+    const user = userEvent.setup();
+    render(modal());
+    await user.type(screen.getByPlaceholderText(/Search by name/), '123{Enter}');
+
+    expect(await screen.findByRole('button', { name: 'Remove item Radio' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Remove item Ladder' })).not.toBeInTheDocument();
+  });
+
+  it('offers the matches rather than picking one when typed text fits several', async () => {
+    lookupByCode.mockResolvedValue({
+      total: 2,
+      results: [hit('i-1', 'Ladder', '1234', { size: 'one_size' }), hit('i-2', 'Radio', '1235')],
+    });
+    const user = userEvent.setup();
+    render(modal());
+    await user.type(screen.getByPlaceholderText(/Search by name/), '123{Enter}');
+
+    expect((await screen.findAllByText('In maintenance'))[0]).toBeInTheDocument();
+    expect(screen.queryByText('one_size')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Remove item/ })).not.toBeInTheDocument();
+  });
+
+  it('lists an item once when two quick taps read it twice', async () => {
+    resolveNfcTag.mockResolvedValue({ ...hit('i-1', 'Radio', 'R-1'), matched_field: 'nfc_tag' });
+    render(modal());
+    await act(async () => {
+      nfcScanner.onTag?.({ serialNumber: '04:a2:24', payload: null });
+      nfcScanner.onTag?.({ serialNumber: '04:a2:24', payload: null });
+      await Promise.resolve();
+    });
+
+    expect(await screen.findByText('Scanned Items (1)')).toBeInTheDocument();
+  });
+
+  it('does not add an item to the next list when its lookup outlives the dialog', async () => {
+    let answer: (value: unknown) => void = () => undefined;
+    resolveNfcTag.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        })
+    );
+    const { rerender } = render(modal());
+    await tapTag('04:a2:24');
+    rerender(modal({ isOpen: false }));
+    rerender(modal({ userId: 'other', memberName: 'Other Member' }));
+    await act(async () => {
+      answer({ ...hit('i-1', 'Radio', 'R-1'), matched_field: 'nfc_tag' });
+      await Promise.resolve();
+    });
+
+    expect(screen.getByText('Scanned Items (0)')).toBeInTheDocument();
+  });
+
+  const submitRadio = async (user: ReturnType<typeof userEvent.setup>) => {
+    lookupByCode.mockResolvedValue({ total: 1, results: [hit('i-1', 'Radio', 'R-1')] });
+    render(modal());
+    await user.type(screen.getByPlaceholderText(/Search by name/), 'R-1{Enter}');
+    await screen.findByRole('button', { name: 'Remove item Radio' });
+    await user.click(screen.getByRole('radio', { name: 'Ongoing assignment' }));
+    await user.click(screen.getByRole('button', { name: /Review 1 Item/ }));
+    await user.click(screen.getByRole('button', { name: 'Confirm' }));
+  };
+
+  it('gives the reason a batch was refused', async () => {
+    distributeItems.mockRejectedValue(new Error('That member has left the department'));
+    const user = userEvent.setup();
+    await submitRadio(user);
+
+    expect(await screen.findByText('That member has left the department')).toBeInTheDocument();
+  });
+
+  it('says in the transfer dialog why a transfer failed', async () => {
+    distributeItems.mockResolvedValue({
+      results: [
+        {
+          code: 'R-1',
+          item_id: 'i-1',
+          item_name: 'Radio',
+          action: 'none',
+          success: false,
+          error: 'Item is not available',
+          conflict: {
+            holder_id: 'old',
+            holder_name: 'Alex Holder',
+            holding_type: 'checkout',
+            record_id: 'c-1',
+            held_since: '2026-08-01T12:00:00Z',
+          },
+        },
+      ],
+    });
+    transferItem.mockRejectedValue(new Error('Custody changed since the scan'));
+    const user = userEvent.setup();
+    await submitRadio(user);
+    expect(await screen.findByText(/^On loan since/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Transfer item' }));
+    await user.click(screen.getByRole('checkbox', { name: /Alex Holder/ }));
+    await user.type(screen.getByRole('textbox', { name: /Transfer reason/ }), 'Swap');
+    await user.click(screen.getByRole('button', { name: 'Confirm transfer' }));
+
+    expect(await screen.findByText('Custody changed since the scan')).toBeInTheDocument();
   });
 });

@@ -18,6 +18,7 @@ import type { PutAwayResult, StorageAreaResponse } from '../types';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { formatNumber } from '../../../utils/dateFormatting';
 import { MAX_LABEL_BATCH } from '../utils/labelPrintQuery';
+import { exactCodeMatch } from '../utils/scanMatch';
 import { ScanCodeField } from './ScanCodeField';
 
 interface QueuedItem {
@@ -62,7 +63,9 @@ export const PutAwayPanel: React.FC<PutAwayPanelProps> = ({ areas, initialArea, 
       // shelf they were scanned for; make the member finish or clear first.
       if (queued.length > 0) {
         setMessage(
-          `File the ${formatNumber(queued.length)} scanned items first, or clear them, before changing shelf.`
+          queued.length === 1
+            ? 'File the scanned item first, or clear it, before changing shelf.'
+            : `File the ${formatNumber(queued.length)} scanned items first, or clear them, before changing shelf.`
         );
         return false;
       }
@@ -81,7 +84,7 @@ export const PutAwayPanel: React.FC<PutAwayPanelProps> = ({ areas, initialArea, 
     }
     try {
       const { results } = await inventoryService.lookupByCode(code);
-      const item = results[0]?.item;
+      const item = exactCodeMatch(code, results)?.item;
       if (!item) {
         setMessage(`No item has the barcode ${code}.`);
         return false;

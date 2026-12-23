@@ -6678,6 +6678,23 @@ class InventoryService:
                 ),
             )
             .options(selectinload(InventoryItem.category))
+            # The item whose own code this is must survive the limit: a short
+            # scanned code is part of many longer ones.
+            .order_by(
+                case(
+                    (
+                        or_(
+                            InventoryItem.barcode == code,
+                            InventoryItem.serial_number == code,
+                            InventoryItem.asset_tag == code,
+                        ),
+                        0,
+                    ),
+                    else_=1,
+                ),
+                InventoryItem.name,
+                InventoryItem.id,
+            )
             .limit(limit * 2)  # fetch extra to allow dedup headroom
         )
         items = result.scalars().all()
@@ -6699,9 +6716,15 @@ class InventoryService:
                     break
             results.append((item, matched_field, matched_value))
 
-        # Sort by field priority so barcode matches come first
+        # The item whose own code was given first, then by field priority so
+        # barcode matches come before name matches.
         priority = {name: i for i, name in enumerate(field_names)}
-        results.sort(key=lambda r: priority.get(r[1], 99))
+
+        def _is_own_code(item: InventoryItem) -> bool:
+            own = (item.barcode, item.serial_number, item.asset_tag)
+            return any((value or "").lower() == safe_lower for value in own)
+
+        results.sort(key=lambda r: (not _is_own_code(r[0]), priority.get(r[1], 99)))
 
         return results[:limit]
 
