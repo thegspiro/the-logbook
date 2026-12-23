@@ -228,8 +228,9 @@ test.describe('A page does not jump when its own data arrives after it is shown 
 
 // A line's worth of movement scores well under the 0.1 above, so it is measured
 // as a position. The event's name used to arrive in the breadcrumb, which
-// wrapped it to a second line on a phone, and the "Organized by" line had no
-// placeholder: the figures dropped 79px, or 24px on a tablet.
+// wrapped it to a second line on a phone, the "Organized by" line had no
+// placeholder, and the check-in badge's was shorter than the badge: the figures
+// dropped 79px, or 24px on a tablet.
 test.describe('Check-in monitoring keeps its place when the figures arrive', () => {
   for (const { name, width, height } of [
     { name: 'phone', width: 390, height: 844 },
