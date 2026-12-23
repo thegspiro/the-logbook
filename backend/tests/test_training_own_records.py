@@ -68,7 +68,6 @@ async def test_their_own_record_is_refused(db_session, people):
                 status="completed",
                 completion_date=date(2026, 1, 5),
             ),
-            background_tasks=BackgroundTasks(),
             db=db_session,
             current_user=officer,
         )
@@ -96,7 +95,6 @@ async def test_a_group_entry_keeps_everyone_but_them(db_session, people):
 
     result = await create_records_bulk(
         BulkTrainingRecordCreate(records=entries),
-        background_tasks=BackgroundTasks(),
         db=db_session,
         current_user=officer,
     )

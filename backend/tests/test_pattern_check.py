@@ -89,7 +89,7 @@ async def test_an_answer_that_could_not_be_checked_is_refused(monkeypatch):
 
 
 async def test_the_answer_is_checked_as_it_was_typed():
-    """Escaping turns the apostrophe into an entity after typing."""
+    """An answer is stored as typed, so the pattern sees the apostrophe."""
     field = FormField(
         id="f1",
         label="Surname",
@@ -100,4 +100,4 @@ async def test_the_answer_is_checked_as_it_was_typed():
     data, error = await FormsService.sanitize_submission({"f1": "O'Brien"}, [field])
 
     assert error is None
-    assert data == {"f1": "O&#x27;Brien"}
+    assert data == {"f1": "O'Brien"}
