@@ -17175,3 +17175,14 @@ caught path, at the cost of a second Redis call; or to accept this, since it
 only appears once the form is already at its limit.
 
 ✅ **Owner decision 2026-12-16: a honeypot-caught submission reads the day's counter without spending it, so at the limit it is refused like a person's.** Recorded, not yet built.
+
+## Department Store — A Fully Refunded Order Owes Nothing (2026-12-23)
+
+A full refund left the order showing its whole price as due again, and counted
+it among the members to chase, unless somebody also cancelled it. Since the
+2026-12-23 review a refunded order owes nothing, the same as a waived or
+cancelled one.
+
+**The decision:** whether that is right for a department that refunds a wrong
+payment and still expects the member to pay another way. Today they would
+record the new payment on a new order.

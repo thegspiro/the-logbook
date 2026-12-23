@@ -400,6 +400,82 @@ class TestPaymentEvents:
 
         assert locked[0] is True
 
+    async def test_an_unmatched_payment_is_applied_by_order_number(self, db_session):
+        """The number is the only name for an order that any screen shows."""
+        org = await _make_org(db_session)
+        service = StorefrontService(db_session)
+        order = await _placed_order(db_session, org, service)
+        event = await service.record_external_payment(org.id, "paypal", _capture())
+        assert event.matched_order_id is None
+
+        applied = await service.apply_payment_event(
+            event.id, org.id, None, order_id=f" {order.order_number.lower()} "
+        )
+
+        assert applied.matched_order_id == order.id
+
+    async def test_the_payers_contact_details_are_not_kept_in_plain_text(
+        self, db_session
+    ):
+        """``payer_email`` is encrypted; the stored payload undid that."""
+        org = await _make_org(db_session)
+        raw = {
+            "id": "WH-1",
+            "resource": {
+                "amount": {"value": "45.00"},
+                "payer": {
+                    "email_address": "pat@example.org",
+                    "name": {"given_name": "Pat"},
+                    "address": {"address_line_1": "12 Elm St"},
+                    "phone": {"phone_number": {"national_number": "7035550100"}},
+                },
+                "shipping": {"address": {"address_line_1": "12 Elm St"}},
+            },
+        }
+
+        event = await StorefrontService(db_session).record_external_payment(
+            org.id, "paypal", _capture(), raw_payload=raw
+        )
+
+        assert event.payer_email == "pat@example.org"
+        assert event.raw_payload == {
+            "id": "WH-1",
+            "resource": {
+                "amount": {"value": "45.00"},
+                "payer": {"name": {"given_name": "Pat"}},
+                "shipping": {},
+            },
+        }
+        assert raw["resource"]["payer"]["email_address"] == "pat@example.org"
+
+    async def test_a_payment_in_another_currency_is_not_added_to_the_order(
+        self, db_session
+    ):
+        org = await _make_org(db_session)
+        service = StorefrontService(db_session)
+        order = await _placed_order(db_session, org, service)
+        event = await service.record_external_payment(
+            org.id, "paypal", _capture(order.order_number, currency="EUR")
+        )
+        assert event.status != StorePaymentEventStatus.APPLIED
+
+        with pytest.raises(ValueError, match="in EUR"):
+            await service.apply_payment_event(event.id, org.id, None)
+
+    async def test_another_departments_order_number_is_not_found(self, db_session):
+        org = await _make_org(db_session)
+        other = await _make_org(db_session)
+        service = StorefrontService(db_session)
+        theirs = await _placed_order(db_session, other, service)
+        theirs.order_number = "ORD-2026-9999"
+        await db_session.flush()
+        event = await service.record_external_payment(org.id, "paypal", _capture())
+
+        with pytest.raises(ValueError, match="Order not found"):
+            await service.apply_payment_event(
+                event.id, org.id, None, order_id="ORD-2026-9999"
+            )
+
 
 class TestWindowNotices:
     @pytest.mark.parametrize(("enabled", "notices"), [(True, 1), (False, 0)])
@@ -508,6 +584,40 @@ async def store_admin(db_session, monkeypatch):
         base_url="http://test",
     ) as client:
         yield org_id, client, events
+
+
+class TestVendorOrderDetails:
+    async def test_a_null_detail_is_cleared_and_an_omitted_one_is_kept(
+        self, store_admin
+    ):
+        _org_id, client, _events = store_admin
+        created = await client.post("/store/windows", json={"name": "Spring"})
+        url = f"/store/windows/{created.json()['id']}"
+        await client.post(f"{url}/open", json={"notifyMembers": False})
+        await client.post(
+            f"{url}/vendor-order",
+            json={
+                "vendorName": "Acme",
+                "vendorReference": "PO-1",
+                "expectedDeliveryDate": "2027-03-01",
+                "notifyMembers": False,
+            },
+        )
+
+        # The delivery slipped with no new date, and the reference was wrong.
+        response = await client.post(
+            f"{url}/vendor-order",
+            json={
+                "vendorReference": None,
+                "expectedDeliveryDate": None,
+                "notifyMembers": False,
+            },
+        )
+
+        window = response.json()["window"]
+        assert window["vendorName"] == "Acme"
+        assert window["vendorReference"] is None
+        assert window["expectedDeliveryDate"] is None
 
 
 class TestAuditTrail:

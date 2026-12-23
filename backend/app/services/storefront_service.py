@@ -18,6 +18,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from typing import (
     Any,
     AsyncIterator,
+    Collection,
     Dict,
     Iterable,
     List,
@@ -59,6 +60,7 @@ from app.models.storefront import (
     StoreWindowStatus,
 )
 from app.models.user import Organization, User
+from app.services.integration_services.paypal_service import redact_payer
 from app.services.notifications_service import NotificationsService
 from app.services.separation_of_duties import assert_different_person
 from app.services.storefront_notification_service import (
@@ -119,6 +121,8 @@ _BEFORE_VENDOR_ORDER_STATUSES = (
     StoreOrderStatus.AWAITING_PAYMENT,
     StoreOrderStatus.PAID,
 )
+# What recording a vendor order may set or empty on the window.
+VENDOR_DETAIL_FIELDS = ("vendor_name", "vendor_reference", "expected_delivery_date")
 _DASHBOARD_ACTIVITY_LIMIT = 100
 
 # Order numbers are allocated as ORD-YYYY-NNNN. Matching a payment reference
@@ -1163,6 +1167,7 @@ class StorefrontService:
         advance_orders: bool = True,
         notify_members: bool = True,
         message: Optional[str] = None,
+        clear: Collection[str] = (),
     ) -> Dict[str, Any]:
         """Log that the bulk order has gone to the vendor, and move the orders.
 
@@ -1175,6 +1180,9 @@ class StorefrontService:
         Orders the payment policy holds back are skipped rather than advanced —
         they were not on the sheet the vendor received, so saying they were
         ordered would be a lie the member later discovers at pickup.
+
+        ``clear`` names the vendor details to empty: ``None`` for one of them
+        means it was not mentioned.
         """
         window = await self.get_window(window_id, organization_id)
         if not window:
@@ -1190,6 +1198,10 @@ class StorefrontService:
             window.vendor_reference = vendor_reference.strip() or None
         if expected_delivery_date is not None:
             window.expected_delivery_date = expected_delivery_date
+        for field in clear:
+            if field not in VENDOR_DETAIL_FIELDS:
+                raise ValueError(f"{field} cannot be cleared here")
+            setattr(window, field, None)
         # Recording again corrects the vendor details or orders the late
         # payers. Whether this is the first recording decides who is emailed
         # below, so a re-run does not tell everyone a second time (W67b-13).
@@ -3418,7 +3430,7 @@ class StorefrontService:
             payer_name=capture.get("payer_name"),
             payer_email=capture.get("payer_email"),
             reference=(str(reference)[:255] if reference else None),
-            raw_payload=raw_payload,
+            raw_payload=redact_payer(raw_payload),
             status=StorePaymentEventStatus.UNMATCHED,
         )
 
@@ -3528,7 +3540,28 @@ class StorefrontService:
 
         order = await self.get_order(target_id, organization_id)
         if order is None:
+            # Staff type the order number: no screen shows them an order's id.
+            named = await self.db.execute(
+                select(StoreOrder.id).where(
+                    StoreOrder.organization_id == str(organization_id),
+                    StoreOrder.order_number == target_id.strip().upper(),
+                )
+            )
+            found = named.scalar_one_or_none()
+            order = await self.get_order(found, organization_id) if found else None
+        if order is None:
             raise ValueError("Order not found")
+
+        # Automatic matching leaves such a payment for a person; applying the
+        # bare number here would credit 45 EUR as 45 of the store's currency.
+        paid_in = (event.currency or "USD").upper()
+        store_currency = await self._currency(organization_id)
+        if paid_in != store_currency.upper():
+            raise ValueError(
+                f"This payment is in {paid_in} and the store charges in "
+                f"{store_currency}. Record what it was worth on the order itself, "
+                "then dismiss this payment."
+            )
 
         # Pending until record_payment commits, which writes these with the
         # payment or, if it refuses, leaves them for the caller's rollback.
@@ -4307,8 +4340,9 @@ class StorefrontService:
             "label": chosen["label"] if chosen else None,
             "payment_url": chosen["payment_url"] if chosen else None,
             "handle": chosen["handle"] if chosen else None,
-            "instructions": (chosen and chosen["instructions"])
-            or settings.payment_instructions,
+            # The note for every order. A method's own text travels with its
+            # option, and repeating it here printed it twice on the order.
+            "instructions": settings.payment_instructions,
             "reference": order.order_number,
             "amount_due": balance,
             "options": options,

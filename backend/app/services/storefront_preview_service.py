@@ -1,7 +1,7 @@
 """
 Storefront Notification Previews
 
-Renders any of the store's nine notices against a sample order or window so a
+Renders any of the store's ten notices against a sample order or window so a
 quartermaster can see what a member receives before switching it on — and,
 more usefully, before wording the payment instructions and receipt footer that
 sit inside it.

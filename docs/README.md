@@ -214,7 +214,7 @@ marked `[DEPARTMENT: ...]` wherever a department decision is required.
     - Ordering windows, per-member limits, stock locking, vendor tallies
     - Payment tracking for Venmo / PayPal / Cash App / Zelle / cash / check
     - Per-department rules for what an unpaid order may do
-    - The nine notices, their switches, previews and test sends
+    - The ten notices, their switches, previews and test sends
     - Editing the store's emails in Communications → Email Templates
     - Why the platform never takes a payment, and what that means for scope
     - Data model, permissions, exports, and design decisions

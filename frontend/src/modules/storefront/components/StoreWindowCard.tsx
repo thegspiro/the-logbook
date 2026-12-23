@@ -136,6 +136,12 @@ export const StoreWindowCard: React.FC<StoreWindowCardProps> = ({ storefront, on
         <p className="text-theme-text-secondary mt-3 text-sm whitespace-pre-line">{openWindow.description}</p>
       )}
 
+      {openWindow.pickupInstructions && (
+        <p className="text-theme-text-secondary mt-3 text-sm whitespace-pre-line">
+          <span className="text-theme-text-primary font-semibold">Pickup:</span> {openWindow.pickupInstructions}
+        </p>
+      )}
+
       <p className="sr-only" role="status" aria-live="polite">
         {announcement}
       </p>

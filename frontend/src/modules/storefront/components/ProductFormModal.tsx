@@ -153,11 +153,35 @@ const IDS: Record<ProductField, string> = {
   internalNotes: 'product-notes',
 };
 
+/** Options still sold. One taken off the item keeps its row on the server for
+ *  the orders that used it, and listing it here made it look for sale. */
+const toRows = (variants: StoreProduct['variants']): VariantRow[] =>
+  variants
+    .filter((variant) => variant.isActive)
+    .map((variant) => ({
+      id: variant.id,
+      label: variant.label,
+      sku: variant.sku ?? '',
+      priceDelta: String(variant.priceDelta),
+      stockQuantity: variant.stockQuantity != null ? String(variant.stockQuantity) : '',
+      isActive: variant.isActive,
+    }));
+
+/** A row added and never filled in, which is dropped rather than refused. */
+const isUntouchedRow = (row: VariantRow): boolean =>
+  !row.id && !row.label.trim() && !row.stockQuantity && Number(row.priceDelta || 0) === 0;
+
+interface Photo {
+  imageUrl: string | null;
+  hasImage: boolean;
+}
+
 export const ProductFormModal: React.FC<ProductFormModalProps> = ({ isOpen, product, onClose, onSaved }) => {
   const [form, setForm] = useState<FormState>(emptyForm);
   const [variants, setVariants] = useState<VariantRow[]>([]);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [photo, setPhoto] = useState<Photo>({ imageUrl: null, hasImage: false });
   const [errors, setErrors] = useState<Partial<Record<ProductField, string>>>({});
   // What the form held when it opened (or last saved), so Escape, the X and
   // Cancel can ask before discarding anything typed since (forms review F-6).
@@ -169,7 +193,8 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({ isOpen, prod
     if (!product) return;
     setUploading(true);
     try {
-      await storefrontService.uploadProductImage(product.id, file);
+      const saved = await storefrontService.uploadProductImage(product.id, file);
+      setPhoto({ imageUrl: saved.imageUrl ?? null, hasImage: true });
       toast.success('Photo uploaded');
       onSaved();
     } catch (err: unknown) {
@@ -184,6 +209,17 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({ isOpen, prod
     setUploading(true);
     try {
       await storefrontService.deleteProductImage(product.id);
+      setPhoto({ imageUrl: null, hasImage: false });
+      // Without the photo the item falls back to its image link, which the
+      // server does not send while a photo stands in front of it.
+      const { imageUrl } = await storefrontService.getProduct(product.id);
+      const link = imageUrl ?? '';
+      setPhoto({ imageUrl: imageUrl ?? null, hasImage: false });
+      setForm((prev) => ({ ...prev, imageUrl: link }));
+      setBaseline((prev) => {
+        const kept = JSON.parse(prev) as { form: FormState; variants: VariantRow[] };
+        return JSON.stringify({ ...kept, form: { ...kept.form, imageUrl: link } });
+      });
       toast.success('Photo removed');
       onSaved();
     } catch (err: unknown) {
@@ -202,7 +238,9 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({ isOpen, prod
         name: product.name,
         sku: product.sku ?? '',
         description: product.description ?? '',
-        imageUrl: product.imageUrl ?? '',
+        // With a photo uploaded this is the photo's own address, not a link
+        // anyone typed, and saving it back would break once the photo goes.
+        imageUrl: product.hasImage ? '' : (product.imageUrl ?? ''),
         category: product.category ?? '',
         price: String(product.price),
         cost: product.cost != null ? String(product.cost) : '',
@@ -222,18 +260,12 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({ isOpen, prod
         sortOrder: String(product.sortOrder),
         internalNotes: product.internalNotes ?? '',
       };
-      seededVariants = product.variants.map((variant) => ({
-        id: variant.id,
-        label: variant.label,
-        sku: variant.sku ?? '',
-        priceDelta: String(variant.priceDelta),
-        stockQuantity: variant.stockQuantity != null ? String(variant.stockQuantity) : '',
-        isActive: variant.isActive,
-      }));
+      seededVariants = toRows(product.variants);
     }
     setForm(seeded);
     setVariants(seededVariants);
     setBaseline(JSON.stringify({ form: seeded, variants: seededVariants }));
+    setPhoto({ imageUrl: product?.imageUrl ?? null, hasImage: product?.hasImage ?? false });
     setErrors({});
   }, [isOpen, product]);
 
@@ -249,12 +281,16 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({ isOpen, prod
   };
 
   /** After an edit that wrote everything but `refused`: flag those, and count only them as unsaved. */
-  const keepRefused = (refused: Partial<Record<ProductField, string>>) => {
+  const keepRefused = (refused: Partial<Record<ProductField, string>>, saved: StoreProduct) => {
     showErrors(refused);
     const stored = (JSON.parse(baseline) as { form: FormState }).form;
     const keys = Object.keys(refused) as ProductField[];
     const kept = { ...form, ...Object.fromEntries(keys.map((k) => [k, stored[k]])) };
-    setBaseline(JSON.stringify({ form: kept, variants }));
+    // The rows as saved, so an option added in this save carries its id into
+    // the next one instead of being sent as new again.
+    const rows = Array.isArray(saved.variants) ? toRows(saved.variants) : variants;
+    setVariants(rows);
+    setBaseline(JSON.stringify({ form: kept, variants: rows }));
     const first = (Object.keys(IDS) as ProductField[]).find((k) => refused[k]);
     if (first) {
       toast.error(
@@ -286,22 +322,26 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({ isOpen, prod
       return;
     }
     // The options are a list, not one field, so this refusal stays a message.
-    if (form.requiresVariant && variants.length === 0) {
+    const rows = variants.filter((row) => !isUntouchedRow(row));
+    const unnamed = variants.findIndex((row) => !row.label.trim() && !isUntouchedRow(row));
+    if (unnamed >= 0) {
+      toast.error(`Option ${unnamed + 1} has no label. Type one, or remove it.`);
+      return;
+    }
+    if (form.requiresVariant && rows.length === 0) {
       toast.error('Add at least one option, or turn off "requires an option"');
       return;
     }
 
-    const variantPayload: StoreProductVariantInput[] = variants
-      .filter((row) => row.label.trim())
-      .map((row, index) => ({
-        id: row.id,
-        label: row.label.trim(),
-        sku: row.sku.trim() || undefined,
-        priceDelta: Number(row.priceDelta || 0),
-        stockQuantity: row.stockQuantity ? Number(row.stockQuantity) : undefined,
-        isActive: row.isActive,
-        sortOrder: index,
-      }));
+    const variantPayload: StoreProductVariantInput[] = rows.map((row, index) => ({
+      id: row.id,
+      label: row.label.trim(),
+      sku: row.sku.trim() || undefined,
+      priceDelta: Number(row.priceDelta || 0),
+      stockQuantity: row.stockQuantity ? Number(row.stockQuantity) : undefined,
+      isActive: row.isActive,
+      sortOrder: index,
+    }));
 
     // Blank optional fields go as an explicit null, not omitted: on update
     // that is what clears them, and on create it is equivalent to omitting
@@ -310,7 +350,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({ isOpen, prod
       name: form.name.trim(),
       sku: blankToNull(form.sku),
       description: blankToNull(form.description),
-      imageUrl: blankToNull(form.imageUrl),
+      ...(photo.hasImage ? {} : { imageUrl: blankToNull(form.imageUrl) }),
       category: blankToNull(form.category),
       price,
       cost: numberOrNull(form.cost),
@@ -345,17 +385,18 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({ isOpen, prod
           for (const key of Object.keys(skip)) delete rest[key];
           return storefrontService.updateProduct(product.id, rest);
         };
+        let saved: StoreProduct;
         try {
-          await send(refused);
+          saved = await send(refused);
         } catch (err) {
           const mapped = mapServerFieldErrors(err, PRODUCT_FIELDS);
           if (!mapped || Object.keys(mapped.fieldErrors).length === 0 || mapped.unmatched.length > 0) throw err;
           refused = { ...refused, ...mapped.fieldErrors };
-          await send(refused);
+          saved = await send(refused);
         }
         if (Object.keys(refused).length > 0) {
           onSaved();
-          keepRefused(refused);
+          keepRefused(refused, saved);
           return;
         }
         toast.success('Item updated');
@@ -511,26 +552,30 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({ isOpen, prod
           </FormField>
         </div>
 
-        <FormField
-          label="Image URL"
-          error={errors.imageUrl}
-          id={IDS.imageUrl}
-          maxLength={PRODUCT_FIELDS.imageUrl.maxLength}
-          count={form.imageUrl.length}
-          optional
-        >
-          {(field) => (
-            <input
-              {...field}
-              className="form-input"
-              type="url"
-              inputMode="url"
-              autoComplete="off"
-              value={form.imageUrl}
-              onChange={(e) => update('imageUrl', e.target.value)}
-            />
-          )}
-        </FormField>
+        {/* An uploaded photo is shown instead of a link, so there is no link to
+            edit while one is there. */}
+        {!photo.hasImage && (
+          <FormField
+            label="Image URL"
+            error={errors.imageUrl}
+            id={IDS.imageUrl}
+            maxLength={PRODUCT_FIELDS.imageUrl.maxLength}
+            count={form.imageUrl.length}
+            optional
+          >
+            {(field) => (
+              <input
+                {...field}
+                className="form-input"
+                type="url"
+                inputMode="url"
+                autoComplete="off"
+                value={form.imageUrl}
+                onChange={(e) => update('imageUrl', e.target.value)}
+              />
+            )}
+          </FormField>
+        )}
 
         <FormField label="Description" error={errors.description} id={IDS.description}>
           {(field) => (
@@ -775,9 +820,9 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({ isOpen, prod
           <section className="border-theme-surface-border rounded-lg border p-3">
             <h3 className="text-theme-text-primary mb-2 text-sm font-semibold">Photo</h3>
             <div className="flex items-center gap-4">
-              {product.imageUrl ? (
+              {photo.imageUrl ? (
                 <img
-                  src={product.imageUrl}
+                  src={photo.imageUrl}
                   alt={product.name}
                   className="bg-theme-surface-secondary h-20 w-20 rounded-lg object-cover"
                 />
@@ -802,7 +847,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({ isOpen, prod
                     }}
                   />
                 </label>
-                {product.hasImage && (
+                {photo.hasImage && (
                   <button
                     type="button"
                     className="btn-secondary btn-sm"

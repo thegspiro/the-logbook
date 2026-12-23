@@ -54,6 +54,7 @@ from app.services.integration_services.paypal_service import (
     fetch_completed_capture,
     get_access_token,
     paypal_auto_apply,
+    redact_payer,
     search_incoming_transactions,
 )
 from app.services.storefront_service import StorefrontService
@@ -178,7 +179,7 @@ async def backfill_paypal_captures(
         if capture is None:
             not_captures += 1
             continue
-        raw_payload = {"source": "paypal_backfill", "resource": resource}
+        raw_payload = redact_payer({"source": "paypal_backfill", "resource": resource})
         event = await service.record_external_payment(
             organization_id,
             PROVIDER,

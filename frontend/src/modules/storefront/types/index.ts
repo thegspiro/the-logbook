@@ -816,6 +816,8 @@ export interface CartLine {
   /** Free text to embroider/engrave. Part of the line identity: two shirts
    *  with different names are different goods, never merged into one line. */
   personalizationText?: string | undefined;
+  /** How the text is applied, so an engraved coin is not called embroidered. */
+  personalizationMethod?: PersonalizationMethod | undefined;
   unitPrice: number;
   quantity: number;
   isTaxable: boolean;

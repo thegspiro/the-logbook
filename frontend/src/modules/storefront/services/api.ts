@@ -138,6 +138,11 @@ export const storefrontService = {
     return asArray(response.data);
   },
 
+  async getProduct(productId: string): Promise<StoreProduct> {
+    const response = await api.get<StoreProduct>(`/store/products/${productId}`);
+    return response.data;
+  },
+
   async createProduct(payload: StoreProductInput): Promise<StoreProduct> {
     const response = await api.post<StoreProduct>('/store/products', payload);
     return response.data;
@@ -226,9 +231,10 @@ export const storefrontService = {
   async recordVendorOrder(
     windowId: string,
     payload: {
-      vendorName?: string | undefined;
-      vendorReference?: string | undefined;
-      expectedDeliveryDate?: string | undefined;
+      /** An explicit null empties the detail; one left out is kept. */
+      vendorName?: string | null | undefined;
+      vendorReference?: string | null | undefined;
+      expectedDeliveryDate?: string | null | undefined;
       advanceOrders: boolean;
       notifyMembers: boolean;
       message?: string | undefined;
@@ -425,9 +431,28 @@ export const storefrontService = {
   },
 
   /** Download the line-level order export as a CSV blob. */
-  async exportOrders(params?: { windowId?: string | undefined; status?: string | undefined }): Promise<Blob> {
+  /** Takes the order list's own filters, so the file holds what the list shows. */
+  async exportOrders(params?: {
+    windowId?: string | undefined;
+    status?: string | undefined;
+    paymentStatus?: string | undefined;
+    paymentMethod?: string | undefined;
+    search?: string | undefined;
+    submittedWithinHours?: number | undefined;
+    openOnly?: boolean | undefined;
+    excludeCancelled?: boolean | undefined;
+  }): Promise<Blob> {
     const response = await api.get('/store/orders/export', {
-      params: { window_id: params?.windowId, status: params?.status },
+      params: {
+        window_id: params?.windowId,
+        status: params?.status,
+        payment_status: params?.paymentStatus,
+        payment_method: params?.paymentMethod,
+        search: params?.search,
+        submitted_within_hours: params?.submittedWithinHours,
+        open_only: params?.openOnly,
+        exclude_cancelled: params?.excludeCancelled,
+      },
       responseType: 'blob',
     });
     return response.data as Blob;

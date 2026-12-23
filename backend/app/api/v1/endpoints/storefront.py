@@ -82,7 +82,10 @@ from app.services.storefront_preview_service import (
     PreviewNotAvailable,
     StorefrontPreviewService,
 )
-from app.services.storefront_service import StorefrontService
+from app.services.storefront_service import (
+    VENDOR_DETAIL_FIELDS,
+    StorefrontService,
+)
 from app.services.upload_scanning import reject_if_malicious
 from app.utils.image_processing import optimize_image
 from app.utils.storefront_payments import (
@@ -1153,6 +1156,12 @@ async def record_vendor_order(
             advance_orders=payload.advance_orders,
             notify_members=payload.notify_members,
             message=payload.message,
+            # An explicit null empties a detail; one left out is kept.
+            clear=[
+                field
+                for field in VENDOR_DETAIL_FIELDS
+                if field in payload.model_fields_set and getattr(payload, field) is None
+            ],
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=safe_error_detail(exc))

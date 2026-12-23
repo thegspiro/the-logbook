@@ -17,7 +17,7 @@
  */
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { orderStatusLabel } from '../utils/orderStatus';
+import { itemCountLabel, orderStatusLabel } from '../utils/orderStatus';
 import { useSearchParams } from 'react-router';
 import { CalendarClock, Clock3, Loader2, RefreshCw } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -425,8 +425,7 @@ const StoreAdminPage: React.FC = () => {
                         </p>
                         <p className="text-theme-text-muted text-xs">
                           {order.windowName ?? 'No order window'} · {formatDateTime(order.submittedAt, tz)} ·{' '}
-                          {order.items.length} {order.items.length === 1 ? 'item' : 'items'} ·{' '}
-                          {formatCurrency(Number(order.total))}
+                          {itemCountLabel(order)} · {formatCurrency(Number(order.total))}
                         </p>
                         {order.events.length > 0 && (
                           <p className="text-theme-text-secondary mt-1 flex items-center gap-1 text-xs">
@@ -455,7 +454,7 @@ const StoreAdminPage: React.FC = () => {
                         <button
                           type="button"
                           className="btn-secondary btn-sm"
-                          onClick={() => openOrders({ status: order.status })}
+                          onClick={() => openOrders({ orderId: order.id })}
                         >
                           Manage
                         </button>

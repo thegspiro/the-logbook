@@ -6,7 +6,7 @@
  */
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { orderStatusLabel } from '../utils/orderStatus';
+import { amountOwed, itemCountLabel, orderStatusLabel } from '../utils/orderStatus';
 import { CircleDollarSign, Download, Loader2, ShoppingBag } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { EmptyState } from '../../../components/ux/EmptyState';
@@ -27,6 +27,7 @@ import {
   type StoreOrder,
   type StoreOrderWindow,
 } from '../types';
+import { LoadFailed } from './LoadFailed';
 import { OrderDetailModal } from './OrderDetailModal';
 
 interface StoreOrdersTabProps {
@@ -59,6 +60,7 @@ export const StoreOrdersTab: React.FC<StoreOrdersTabProps> = ({
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [windowFilter, setWindowFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState(initialStatusFilter ?? '');
   const [paymentFilter, setPaymentFilter] = useState(initialPaymentFilter ?? '');
@@ -92,6 +94,7 @@ export const StoreOrdersTab: React.FC<StoreOrdersTabProps> = ({
   const load = useCallback(async () => {
     const sequence = (loadSequence.current += 1);
     setLoading(true);
+    setLoadError(null);
     try {
       const response = await storefrontService.getOrders({
         windowId: windowFilter || undefined,
@@ -118,13 +121,13 @@ export const StoreOrdersTab: React.FC<StoreOrdersTabProps> = ({
       if (sequence !== loadSequence.current) return;
       // A body that is not this page (a captive portal's HTML page) is a failed
       // load, reported like one, rather than a crash on `orders.length`. The
-      // toast shows this message, so it is the user's wording, not a type's.
+      // screen shows this message, so it is the user's wording, not a type's.
       if (!Array.isArray(response?.items)) throw new Error('Could not load orders');
       setOrders(response.items);
       setTotal(typeof response.total === 'number' ? response.total : 0);
     } catch (err: unknown) {
       if (sequence !== loadSequence.current) return;
-      toast.error(getErrorMessage(err, 'Could not load orders'));
+      setLoadError(getErrorMessage(err, 'Could not load orders'));
     } finally {
       // The spinner belongs to the newest request too: an older one finishing
       // last would otherwise clear it while the current fetch is still running.
@@ -187,7 +190,7 @@ export const StoreOrdersTab: React.FC<StoreOrdersTabProps> = ({
         notifyMembers: true,
       });
       toast.success(
-        `${ordersLabel(result.updated)} marked paid${result.skipped ? `, ${result.skipped} already settled` : ''}`
+        `${ordersLabel(result.updated)} marked paid${result.skipped ? `, ${result.skipped} skipped (already settled or cancelled)` : ''}`
       );
       setSelected([]);
       setBulkReference('');
@@ -222,6 +225,12 @@ export const StoreOrdersTab: React.FC<StoreOrdersTabProps> = ({
       const blob = await storefrontService.exportOrders({
         windowId: windowFilter || undefined,
         status: statusFilter || undefined,
+        paymentStatus: paymentFilter || undefined,
+        paymentMethod: methodFilter || undefined,
+        search: search.trim() || undefined,
+        submittedWithinHours,
+        openOnly: openOnly || undefined,
+        excludeCancelled: paymentFilter === StorePaymentStatus.PENDING_VERIFICATION || undefined,
       });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -232,7 +241,7 @@ export const StoreOrdersTab: React.FC<StoreOrdersTabProps> = ({
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Could not export the orders'));
     }
-  }, [statusFilter, windowFilter]);
+  }, [methodFilter, openOnly, paymentFilter, search, statusFilter, submittedWithinHours, windowFilter]);
 
   return (
     <div>
@@ -467,6 +476,8 @@ export const StoreOrdersTab: React.FC<StoreOrdersTabProps> = ({
         <div className="flex justify-center py-12" role="status" aria-live="polite">
           <Loader2 className="text-theme-text-muted h-6 w-6 animate-spin" />
         </div>
+      ) : loadError ? (
+        <LoadFailed message={loadError} onRetry={() => void load()} />
       ) : orders.length === 0 ? (
         <EmptyState
           icon={ShoppingBag}
@@ -515,13 +526,11 @@ export const StoreOrdersTab: React.FC<StoreOrdersTabProps> = ({
                     {order.orderNumber} — {order.customerName}
                   </p>
                   <p className="text-theme-text-muted text-xs">
-                    {formatDateTime(order.submittedAt, tz)} · {order.items.length}{' '}
-                    {order.items.length === 1 ? 'item' : 'items'} · {formatCurrency(Number(order.total))}
+                    {formatDateTime(order.submittedAt, tz)} · {itemCountLabel(order)} ·{' '}
+                    {formatCurrency(Number(order.total))}
                     {/* A cancelled order keeps its balance on the record, but nobody
                         owes it: the order dialog and My Orders read it the same way. */}
-                    {Number(order.balanceDue) > 0 && order.status !== StoreOrderStatus.CANCELLED
-                      ? ` · ${formatCurrency(Number(order.balanceDue))} due`
-                      : ''}
+                    {amountOwed(order) > 0 ? ` · ${formatCurrency(amountOwed(order))} due` : ''}
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -532,7 +541,7 @@ export const StoreOrdersTab: React.FC<StoreOrdersTabProps> = ({
                     {PAYMENT_STATUS_LABELS[order.paymentStatus] ?? order.paymentStatus}
                   </span>
                 </div>
-                {Number(order.balanceDue) > 0 && order.status !== StoreOrderStatus.CANCELLED && (
+                {amountOwed(order) > 0 && (
                   <button
                     type="button"
                     className="btn-success btn-sm"
