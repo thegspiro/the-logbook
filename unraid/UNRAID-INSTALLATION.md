@@ -789,11 +789,6 @@ nginx configuration, or turn access logging off for this host.
 
 ### Automated Backups
 
-**Community Applications container:** it makes no backups. Dump its MySQL
-database on a schedule, and copy that dump, the uploads folder, the audit
-archives and the encryption key and salt somewhere off the server. The rest of
-this section is about the Docker Compose install.
-
 Backups run automatically at `BACKUP_TIME` (default: 02:00 daily, in the backup container's `TZ` — `America/New_York` unless you change it).
 
 Every `VERIFY_EVERY_N_BACKUPS` runs (default 7), the service performs an
@@ -838,14 +833,10 @@ cd /mnt/user/appdata/the-logbook && \
 
 ### Cloud Backup Integration
 
-`./scripts/backup.sh`, run on the host, sends each backup to the destination
-set in `.env`. The nightly backup container does not; sync its folder with your
-own tool instead.
-
 **AWS S3:**
 
 ```bash
-# Add to .env:
+# Add to template environment:
 BACKUP_DESTINATION=s3
 AWS_S3_BUCKET=your-bucket-name
 AWS_ACCESS_KEY_ID=your-key
