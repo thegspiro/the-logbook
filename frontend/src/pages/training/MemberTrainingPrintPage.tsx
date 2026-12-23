@@ -15,23 +15,25 @@ import { useTimezone } from '../../hooks/useTimezone';
 import { formatDate, formatDateCustom } from '../../utils/dateFormatting';
 import { formatHours } from '../../utils/hoursFormatting';
 import type { TrainingRecord, ComplianceSummary, UserTrainingStats, ProgramEnrollment } from '../../types/training';
+import { TRAINING_TYPE_LABELS } from '../../constants/enums';
+import { useAuthStore } from '../../stores/authStore';
+import { toAppError } from '../../utils/errorHandling';
+import { getTrainingStatusLabel } from '../../utils/trainingColors';
 import PrintPageStyles from '../../components/print/PrintPageStyles';
 import { isCertificationExpired } from '../../utils/certificationExpiry';
 
-const STATUS_LABELS: Record<string, string> = {
-  completed: 'Completed',
-  in_progress: 'In Progress',
-  scheduled: 'Scheduled',
-  expired: 'Expired',
-  cancelled: 'Cancelled',
-  failed: 'Failed',
-};
+const recordStatus = (record: TrainingRecord): string =>
+  record.voided_at ? 'Voided' : getTrainingStatusLabel(record.status);
+
+/** A voided record earns nothing, so its hours are not printed as if it did. */
+const recordHours = (record: TrainingRecord): string => (record.voided_at ? '—' : formatHours(record.hours_completed));
 
 const MemberTrainingPrintPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const userId = searchParams.get('id') || '';
   const memberName = searchParams.get('name') || 'Member';
   const tz = useTimezone();
+  const viewerId = useAuthStore((state) => state.user?.id);
 
   const [records, setRecords] = useState<TrainingRecord[]>([]);
   const [stats, setStats] = useState<UserTrainingStats | null>(null);
@@ -39,6 +41,10 @@ const MemberTrainingPrintPage: React.FC = () => {
   const [enrollments, setEnrollments] = useState<ProgramEnrollment[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [loadKey, setLoadKey] = useState(0);
+  // Whether the reader's own access leaves the programs out, which the page
+  // then says: a supervisor may read a crew member's records but not those.
+  const [enrollmentsWithheld, setEnrollmentsWithheld] = useState(false);
 
   useEffect(() => {
     if (!userId) {
@@ -46,21 +52,41 @@ const MemberTrainingPrintPage: React.FC = () => {
       setLoading(false);
       return;
     }
+    let cancelled = false;
+    setLoading(true);
+    setError('');
+    // All or nothing: a part that failed to load would print as a part the
+    // member does not have, on a page that is kept as their record.
     Promise.all([
-      trainingService.getRecords({ user_id: userId }).catch(() => []),
-      trainingService.getUserStats(userId).catch(() => null),
-      trainingService.getComplianceSummary(userId).catch(() => null),
-      trainingProgramService.getUserEnrollments(userId).catch(() => []),
+      trainingService.getRecords({ user_id: userId }),
+      trainingService.getUserStats(userId),
+      trainingService.getComplianceSummary(userId),
+      (userId === viewerId
+        ? trainingProgramService.getMyEnrollments()
+        : trainingProgramService.getUserEnrollments(userId)
+      ).catch((err: unknown) => {
+        if (toAppError(err).status === 403) return null;
+        throw err;
+      }),
     ])
       .then(([recs, st, comp, enr]) => {
+        if (cancelled) return;
         setRecords(recs);
         setStats(st);
         setCompliance(comp);
-        setEnrollments(enr);
+        setEnrollments(enr ?? []);
+        setEnrollmentsWithheld(enr === null);
       })
-      .catch(() => setError('Failed to load training data'))
-      .finally(() => setLoading(false));
-  }, [userId]);
+      .catch(() => {
+        if (!cancelled) setError('This training record could not be loaded, so there is nothing to print yet.');
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [userId, viewerId, loadKey]);
 
   useEffect(() => {
     if (loading || error) return;
@@ -80,9 +106,16 @@ const MemberTrainingPrintPage: React.FC = () => {
   if (error) {
     return (
       <div data-page-main className="flex min-h-screen items-center justify-center">
-        <p className="text-red-600" role="alert">
-          {error}
-        </p>
+        <div className="flex flex-col items-center gap-3">
+          <p className="text-red-600" role="alert">
+            {error}
+          </p>
+          {userId && (
+            <button type="button" className="btn-secondary" onClick={() => setLoadKey((key) => key + 1)}>
+              Try again
+            </button>
+          )}
+        </div>
       </div>
     );
   }
@@ -142,7 +175,9 @@ const MemberTrainingPrintPage: React.FC = () => {
               <div>
                 <dt>Requirements Met</dt>
                 <dd>
-                  {compliance.requirements_met} / {compliance.requirements_total}
+                  {compliance.requirements_total === 0
+                    ? 'None apply'
+                    : `${compliance.requirements_met} / ${compliance.requirements_total}`}
                 </dd>
               </div>
               <div>
@@ -181,7 +216,7 @@ const MemberTrainingPrintPage: React.FC = () => {
                     {enrollments.map((e) => (
                       <tr key={e.id}>
                         <td>{e.program?.name || '—'}</td>
-                        <td>{e.status}</td>
+                        <td>{getTrainingStatusLabel(e.status)}</td>
                         <td>{Math.round(e.progress_percentage)}%</td>
                         <td>{fmtDate(e.enrolled_at)}</td>
                         <td>{fmtDate(e.target_completion_date)}</td>
@@ -191,6 +226,12 @@ const MemberTrainingPrintPage: React.FC = () => {
                 </table>
               </div>
             </section>
+          )}
+
+          {enrollmentsWithheld && (
+            <p className="member-training-print__section">
+              Program enrollments are left out: your access does not include this member&apos;s programs.
+            </p>
           )}
 
           {/* Certifications */}
@@ -229,7 +270,7 @@ const MemberTrainingPrintPage: React.FC = () => {
                         >
                           {fmtDate(r.expiration_date)}
                         </td>
-                        <td>{STATUS_LABELS[r.status] || r.status}</td>
+                        <td>{recordStatus(r)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -271,12 +312,14 @@ const MemberTrainingPrintPage: React.FC = () => {
                       .map((r) => (
                         <tr key={r.id}>
                           <td>{r.course_name}</td>
-                          <td>{r.training_type?.replace(/_/g, ' ') || '—'}</td>
+                          <td>
+                            {TRAINING_TYPE_LABELS[r.training_type] ?? (r.training_type?.replace(/_/g, ' ') || '—')}
+                          </td>
                           <td>{fmtDate(r.completion_date || r.scheduled_date)}</td>
-                          <td className="member-training-print__hours">{formatHours(r.hours_completed)}</td>
+                          <td className="member-training-print__hours">{recordHours(r)}</td>
                           <td>{r.instructor || '—'}</td>
                           <td>{r.source_label || '—'}</td>
-                          <td>{STATUS_LABELS[r.status] || r.status}</td>
+                          <td>{recordStatus(r)}</td>
                         </tr>
                       ))}
                   </tbody>

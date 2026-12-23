@@ -41,6 +41,7 @@ from app.models.training import (
     TrainingSubmission,
 )
 from app.models.user import User
+from app.services.training_record_source import SOURCE_IMPORTED, record_sources
 from app.utils.training_match_key import training_match_key
 
 SAME_COURSE = "same_course"
@@ -171,6 +172,7 @@ class DuplicateCreditPair:
     event_record: TrainingRecord
     other_record: TrainingRecord
     other_from_self_report: bool
+    other_imported: bool
 
 
 async def count_open_flags(
@@ -226,6 +228,7 @@ async def list_open_flags(
         )
     ).all()
     from_self_report = await submission_record_ids(db, [str(row[2].id) for row in rows])
+    sources = await record_sources(db, organization_id, [row[2] for row in rows])
     pairs: List[DuplicateCreditPair] = []
     for flag, event_rec, other_rec, user in rows:
         name = user.display_name or (user.username or "Member")
@@ -236,6 +239,7 @@ async def list_open_flags(
                 event_record=event_rec,
                 other_record=other_rec,
                 other_from_self_report=str(other_rec.id) in from_self_report,
+                other_imported=sources[str(other_rec.id)].kind == SOURCE_IMPORTED,
             )
         )
     return pairs

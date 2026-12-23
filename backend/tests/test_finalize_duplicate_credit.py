@@ -17,6 +17,7 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.v1.endpoints.training import keep_both_double_credit
 from app.models.training import (
     SubmissionStatus,
     TrainingRecord,
@@ -24,6 +25,7 @@ from app.models.training import (
     TrainingSubmission,
     TrainingType,
 )
+from app.models.user import User
 from app.schemas.event import EventCreate, RSVPOverride
 from app.schemas.training_session import AttendeeApprovalData, TrainingSessionAttach
 from app.services.admin_hub_service import MODULE_REGISTRY, MetricContext
@@ -33,6 +35,7 @@ from app.services.training_credit_duplicates import (
     keep_both,
     list_open_flags,
 )
+from app.services.training_record_source import ledger_csv_imports
 from app.services.training_session_service import TrainingSessionService
 
 pytestmark = [pytest.mark.integration]
@@ -370,6 +373,38 @@ class TestRefinalizeIsANoOp:
         assert await count_open_flags(db_session, org) == (0, None)
         flags = await _flags(db_session, org)
         assert [f["resolution"] for f in flags] == ["kept_both"]
+
+
+class TestWhereTheOtherRecordCameFrom:
+    async def test_a_hand_entered_record_is_not_called_imported(self, db_session, dept):
+        org, officer, member = dept
+        event_id, day = await _training_event(db_session, org, officer, member)
+        await _with_session(db_session, event_id, org, officer)
+        await _hand_entered(db_session, org, officer, member, "Hose Ops", day)
+        await _finalize(db_session, event_id, org, officer)
+
+        (pair,) = await list_open_flags(db_session, org)
+        assert pair.other_imported is False
+
+    async def test_a_record_an_import_wrote_is(self, db_session, dept):
+        org, officer, member = dept
+        event_id, day = await _training_event(db_session, org, officer, member)
+        await _with_session(db_session, event_id, org, officer)
+        other = await _hand_entered(db_session, org, officer, member, "Hose Ops", day)
+        record = await db_session.get(TrainingRecord, other)
+        await ledger_csv_imports(db_session, org, [record])
+        await _finalize(db_session, event_id, org, officer)
+
+        (pair,) = await list_open_flags(db_session, org)
+        assert pair.other_imported is True
+
+        # The answer to Keep both describes the pair the same way.
+        answer = await keep_both_double_credit(
+            uuid.UUID(str(pair.flag.id)),
+            db=db_session,
+            current_user=await db_session.get(User, officer),
+        )
+        assert answer.other_imported is True
 
 
 class TestResolving:

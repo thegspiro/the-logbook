@@ -57,7 +57,8 @@ const DoubleCreditPanel: React.FC<DoubleCreditPanelProps> = ({ onResolved }) => 
     void load();
   }, [load]);
 
-  const otherLabel = (pair: DoubleCreditPair) => (pair.other_from_self_report ? 'Self-report' : 'Entered by hand');
+  const otherLabel = (pair: DoubleCreditPair) =>
+    pair.other_from_self_report ? 'Self-report' : pair.other_imported ? 'Imported' : 'Entered by hand';
 
   const keepBoth = async (pair: DoubleCreditPair) => {
     const ok = await confirm({
@@ -117,10 +118,10 @@ const DoubleCreditPanel: React.FC<DoubleCreditPanelProps> = ({ onResolved }) => 
       <div>
         <h2 className="text-theme-text-primary text-lg font-semibold">Possible Double Credit</h2>
         <p className="text-theme-text-secondary mt-1 text-sm">
-          A finalized event credited a member who already had a record of the same class on the same day — a self-report
-          or one entered by hand. Neither record was changed, so the hours count twice until you keep both or void one.
-          Records match when they name the same library course, or when their names are the same once case, spacing and
-          punctuation are ignored.
+          A finalized event credited a member who already had a record of the same class on the same day — a
+          self-report, an imported record or one entered by hand. Neither record was changed, so the hours count twice
+          until you keep both or void one. Records match when they name the same library course, or when their names are
+          the same once case, spacing and punctuation are ignored.
         </p>
       </div>
 

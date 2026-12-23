@@ -718,16 +718,16 @@ describe('requirementMeta', () => {
           credited_seat_label: 'Driver/Operator',
         })
       )
-    ).toBe('annual · 12 shifts · as Driver/Operator');
+    ).toBe('Annual · 12 shifts · as Driver/Operator');
   });
 
   it('states the frequency and the countable target', () => {
-    expect(requirementMeta(requirement())).toBe('annual · 24 hours');
+    expect(requirementMeta(requirement())).toBe('Annual · 24 hours');
   });
 
   it('states the type when there is no countable target', () => {
     expect(requirementMeta(requirement({ requirement_type: 'certification', target: null, target_unit: null }))).toBe(
-      'annual · certification'
+      'Annual · certification'
     );
   });
 
@@ -736,11 +736,26 @@ describe('requirementMeta', () => {
       requirementMeta(
         requirement({ requirement_type: 'session_attendance', target: 60, target_unit: 'percent_of_sessions' })
       )
-    ).toBe('annual · 60% of sessions');
+    ).toBe('Annual · 60% of sessions');
   });
 
   it('is empty for an unknown requirement', () => {
     expect(requirementMeta(undefined)).toBe('');
+  });
+
+  // Stored as "biannual" for a two-year cycle, which reads as twice a year.
+  it('says a two-year cycle in words', () => {
+    expect(requirementMeta(requirement({ frequency: 'biannual' }))).toBe('Every 2 years · 24 hours');
+  });
+
+  it('keeps a quarter hour of the target', () => {
+    expect(requirementMeta(requirement({ target: 2.25 }))).toBe('Annual · 2.25 hours');
+  });
+
+  it('counts one shift as a shift', () => {
+    expect(requirementMeta(requirement({ requirement_type: 'shifts', target: 1, target_unit: 'shifts' }))).toBe(
+      'Annual · 1 shift'
+    );
   });
 });
 

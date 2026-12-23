@@ -206,7 +206,7 @@ describe('StaffingSection', () => {
 
     mockCommitView.mockResolvedValue(commit(5));
     await user.selectOptions(screen.getByLabelText('Activity'), 'eDate');
-    expect(await screen.findByText(/5 crew seats on 1 shifts/)).toBeInTheDocument();
+    expect(await screen.findByText(/5 crew seats on 1 shift\./)).toBeInTheDocument();
   });
 
   it('uploads a file as the kind its drop zone names', async () => {

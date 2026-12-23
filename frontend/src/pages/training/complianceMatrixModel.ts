@@ -23,6 +23,7 @@ import { COMPLIANCE_EXPIRING_SOON_DAYS } from '@/constants/config';
 import { CellTone, MemberClass, Standing } from '@/constants/enums';
 import { calendarDaysBetween, formatCalendarDate, getTodayLocalDate } from '@/utils/dateFormatting';
 import { formatHoursExact, formatHoursTowardTarget, roundHoursToQuarter } from '@/utils/hoursFormatting';
+import { requirementFrequencyLabel } from '@/utils/requirementFrequency';
 import { monthlyPaceOf, paceLabel, paceSpoken } from '@/utils/requirementPace';
 
 // CellTone and Standing live in constants/enums.ts with every other `as const`
@@ -171,9 +172,7 @@ const num = (value: number): string => (Number.isInteger(value) ? String(value) 
 
 const unitLabel = (unit: string | null | undefined, count: number): string => {
   if (!unit) return '';
-  if (unit === 'hours') return count === 1 ? 'hour' : 'hours';
-  if (unit === 'sessions') return count === 1 ? 'session' : 'sessions';
-  return unit;
+  return count === 1 ? unit.replace(/s$/, '') : unit;
 };
 
 /**
@@ -506,17 +505,18 @@ export const certificationExpiryText = (cell: EvaluatedCell | undefined): string
   return '';
 };
 
-/** Frequency + target, e.g. "Annual · 24 hours" or "Biannual · certification". */
+/** Frequency + target, e.g. "Annual · 24 hours" or "Every 2 years · certification". */
 export const requirementMeta = (requirement: ComplianceMatrixRequirement | undefined): string => {
   if (!requirement) return '';
   const parts: string[] = [];
   if (requirement.frequency) {
-    parts.push(requirement.frequency.replace(/_/g, ' '));
+    parts.push(requirementFrequencyLabel(requirement.frequency));
   }
   if (requirement.target && requirement.target_unit === 'percent_of_sessions') {
     parts.push(`${num(requirement.target)}% of sessions`);
   } else if (requirement.target && requirement.target_unit) {
-    parts.push(`${num(requirement.target)} ${unitLabel(requirement.target_unit, requirement.target)}`);
+    const amount = requirement.target_unit === 'hours' ? formatHoursExact(requirement.target) : num(requirement.target);
+    parts.push(`${amount} ${unitLabel(requirement.target_unit, requirement.target)}`);
   } else if (requirement.requirement_type) {
     parts.push(requirement.requirement_type.replace(/_/g, ' '));
   }

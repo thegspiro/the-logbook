@@ -169,4 +169,28 @@ describe('CourseLinksPanel', () => {
     await waitFor(() => expect(mockGet).toHaveBeenCalledTimes(2));
     expect(onLinksChanged).toHaveBeenCalledTimes(1);
   });
+
+  it('shows the answer to the latest search, whatever order they arrive in', async () => {
+    let answerFirst: (view: CourseLinksView) => void = () => undefined;
+    mockGet.mockImplementation(({ search }: { search?: string }) => {
+      if (search === 'cpr')
+        return new Promise<CourseLinksView>((resolve) => {
+          answerFirst = resolve;
+        });
+      if (search === 'cpr l') return Promise.resolve({ ...VIEW, items: VIEW.items.slice(1), total: 1 });
+      return Promise.resolve(VIEW);
+    });
+    const user = userEvent.setup();
+    renderWithRouter(<CourseLinksPanel />);
+    const box = await screen.findByRole('searchbox');
+
+    await user.type(box, 'cpr');
+    await waitFor(() => expect(mockGet).toHaveBeenCalledWith(expect.objectContaining({ search: 'cpr' })));
+    await user.type(box, ' l');
+    await waitFor(() => expect(screen.queryAllByText(/CPR Refresher/, { selector: 'p, h3' })).toHaveLength(0));
+
+    answerFirst({ ...VIEW, items: VIEW.items.slice(0, 1), total: 1 });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(screen.queryAllByText(/CPR Refresher/, { selector: 'p, h3' })).toHaveLength(0);
+  });
 });

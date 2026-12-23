@@ -247,3 +247,33 @@ describe('RequirementMonthlyHours', () => {
     expect(screen.getByLabelText('Jan 2026: 1 call')).toBeInTheDocument();
   });
 });
+
+describe('RequirementMonthlyHours wording', () => {
+  it('prints excused hours at the precision the card uses', async () => {
+    await open(
+      requirement({
+        completed_hours: 6.75,
+        monthly_hours: [
+          { month: '2026-01', hours: 2 },
+          { month: '2026-02', hours: 4.75, waived: true, on_leave: true },
+        ],
+      })
+    );
+    expect(screen.getByText(/4\.75 earned on leave/)).toBeInTheDocument();
+  });
+
+  it('counts one shift as a shift', async () => {
+    const user = userEvent.setup();
+    render(
+      <RequirementMonthlyHours
+        requirement={requirement({
+          requirement_type: 'shifts',
+          monthly_hours: null,
+          monthly_counts: [{ month: '2026-01', count: 1 }],
+        })}
+      />
+    );
+    await user.click(screen.getByRole('button', { name: /show monthly shifts/i }));
+    expect(screen.getByText(/^1 shift over 1 month/)).toBeInTheDocument();
+  });
+});

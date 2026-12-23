@@ -112,6 +112,14 @@ const MemberTrainingStatusPage: React.FC = () => {
     // Only the latest may write the roster, or the screen shows one month's
     // rows under another month's heading.
     const seq = ++loadSeq.current;
+    // A custom range with a box emptied is one the officer is still choosing.
+    if (!startDate || !endDate) {
+      setRows([]);
+      setRowsPeriod(null);
+      setLoading(false);
+      setLoadFailed(false);
+      return;
+    }
     if (endDate < startDate) {
       setRows([]);
       setRowsPeriod(null);
@@ -251,12 +259,16 @@ const MemberTrainingStatusPage: React.FC = () => {
         <div className="split-row-main flex flex-wrap items-center gap-2">
           <div className="border-theme-surface-border inline-flex overflow-hidden rounded-lg border">
             <button
+              type="button"
+              aria-pressed={mode === 'month'}
               onClick={() => setMode('month')}
               className={`touch-target-phone px-3 py-1.5 text-sm ${mode === 'month' ? 'bg-red-600/20 text-red-800 dark:text-red-400' : 'text-theme-text-muted hover:text-theme-text-primary'}`}
             >
               Month
             </button>
             <button
+              type="button"
+              aria-pressed={mode === 'range'}
               onClick={() => setMode('range')}
               className={`touch-target-phone px-3 py-1.5 text-sm ${mode === 'range' ? 'bg-red-600/20 text-red-800 dark:text-red-400' : 'text-theme-text-muted hover:text-theme-text-primary'}`}
             >
@@ -329,6 +341,8 @@ const MemberTrainingStatusPage: React.FC = () => {
         <SkeletonCard />
       ) : loadFailed ? (
         <LoadFailedNotice message="Failed to load member training status" onRetry={() => void load()} />
+      ) : !startDate || !endDate ? (
+        <EmptyState icon={Users} title="Choose a start and an end date." />
       ) : rows.length === 0 ? (
         <EmptyState
           icon={Users}

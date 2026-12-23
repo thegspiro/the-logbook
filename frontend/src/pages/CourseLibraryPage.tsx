@@ -16,6 +16,8 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { qualificationCatalogueService, trainingService } from '../services/api';
+import { LoadFailedNotice } from '../components/training/LoadFailedNotice';
+import { countOf } from '../utils/countOf';
 import { CourseSyllabusBuilder } from '../components/training/CourseSyllabusBuilder';
 import { SkeletonCardGrid } from '../components/ux/Skeleton';
 import { Pagination } from '../components/ux/Pagination';
@@ -732,10 +734,12 @@ const CourseLibraryPage: React.FC<{ embedded?: boolean }> = ({ embedded = false 
     });
   };
 
+  const [loadFailed, setLoadFailed] = useState(false);
   const includeInactive = canManage && showInactive;
 
   const loadData = useCallback(async () => {
     setLoading(true);
+    setLoadFailed(false);
     try {
       const [coursesData, categoriesData] = await Promise.all([
         trainingService.getCourses(!includeInactive),
@@ -744,7 +748,8 @@ const CourseLibraryPage: React.FC<{ embedded?: boolean }> = ({ embedded = false 
       setCourses(coursesData);
       setCategories(categoriesData);
     } catch (_error) {
-      toast.error('Failed to load course library');
+      // Shown in place of the list: an empty one reads as no courses.
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -753,6 +758,12 @@ const CourseLibraryPage: React.FC<{ embedded?: boolean }> = ({ embedded = false 
   useEffect(() => {
     void loadData();
   }, [loadData]);
+
+  // By the X or Escape alike: the builder may have added or changed courses.
+  const closeSyllabus = () => {
+    setSyllabusCourse(null);
+    void loadData();
+  };
 
   const handleDelete = async (courseId: string, courseName: string) => {
     if (
@@ -948,6 +959,8 @@ const CourseLibraryPage: React.FC<{ embedded?: boolean }> = ({ embedded = false 
         {/* Course Grid */}
         {loading ? (
           <SkeletonCardGrid count={6} />
+        ) : loadFailed ? (
+          <LoadFailedNotice message="The course library could not be loaded." onRetry={() => void loadData()} />
         ) : filteredCourses.length === 0 ? (
           <div className="bg-theme-surface-secondary rounded-lg py-16 text-center">
             <BookOpen className="text-theme-text-secondary mx-auto mb-4 h-16 w-16" aria-hidden="true" />
@@ -1062,9 +1075,9 @@ const CourseLibraryPage: React.FC<{ embedded?: boolean }> = ({ embedded = false 
                       </div>
                     )}
                     {course.credit_hours != null && course.credit_hours !== course.duration_hours && (
-                      <span>{course.credit_hours} credits</span>
+                      <span>{countOf(course.credit_hours, 'credit hour')}</span>
                     )}
-                    {course.expiration_months && (
+                    {!!course.expiration_months && (
                       <div className="flex items-center space-x-1">
                         <Award className="h-3 w-3" />
                         <span>Expires {course.expiration_months}mo</span>
@@ -1119,10 +1132,7 @@ const CourseLibraryPage: React.FC<{ embedded?: boolean }> = ({ embedded = false 
               aria-modal="true"
               aria-label={`Classes for ${syllabusCourse.name}`}
             >
-              <DialogPanel
-                onClose={() => setSyllabusCourse(null)}
-                className="max-h-[90dvh] w-full max-w-3xl overflow-y-auto"
-              >
+              <DialogPanel onClose={closeSyllabus} className="max-h-[90dvh] w-full max-w-3xl overflow-y-auto">
                 <div className="border-theme-surface-border flex items-center justify-between border-b p-6">
                   <div>
                     <h2 className="text-theme-text-primary text-xl font-bold">{syllabusCourse.name}</h2>
@@ -1130,10 +1140,7 @@ const CourseLibraryPage: React.FC<{ embedded?: boolean }> = ({ embedded = false 
                   </div>
                   <button
                     data-dialog-close
-                    onClick={() => {
-                      setSyllabusCourse(null);
-                      void loadData();
-                    }}
+                    onClick={closeSyllabus}
                     className="text-theme-text-muted hover:text-theme-text-primary"
                     aria-label="Close"
                   >

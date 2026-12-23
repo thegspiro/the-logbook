@@ -16,6 +16,7 @@ import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { AlertCircle, BookOpen, Search, X } from 'lucide-react';
 import type { TrainingCourse } from '../../types/training';
+import { countOf } from '../../utils/countOf';
 import { TRAINING_TYPE_LABELS } from '../../constants/enums';
 import { FIELD_ERROR_CLASS } from '../ux/FormField';
 
@@ -218,7 +219,7 @@ export const CourseLibraryPicker: React.FC<CourseLibraryPickerProps> = ({
                       </span>
                       <span className="text-theme-text-muted block text-xs">
                         {TRAINING_TYPE_LABELS[course.training_type] ?? course.training_type}
-                        {course.credit_hours != null && ` · ${course.credit_hours} credit hrs`}
+                        {course.credit_hours != null && ` · ${countOf(course.credit_hours, 'credit hour')}`}
                         {course.active === false && ' · archived'}
                       </span>
                     </span>

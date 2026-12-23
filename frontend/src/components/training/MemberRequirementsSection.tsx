@@ -32,6 +32,10 @@ export const MemberRequirementsSection: React.FC<MemberRequirementsSectionProps>
     let cancelled = false;
     setLoading(true);
     setError(null);
+    // The section stays mounted between members, so the last member's
+    // requirements would sit under the next one's name until this load ends,
+    // and for good if it fails.
+    setData(null);
     trainingModuleConfigService
       .getMemberRequirements(userId)
       .then((res) => {

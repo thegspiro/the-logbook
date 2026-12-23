@@ -216,7 +216,7 @@ export const DepartmentQualificationsPanel: React.FC = () => {
           )}
         </div>
         <p className="text-theme-text-muted mb-4 text-sm">
-          Specialities this department certifies for itself. Put one on a member from the Qualifications card on their
+          Specialties this department certifies for itself. Put one on a member from the Qualifications card on their
           profile, or have a course certify it in the Course Library. To make it clear a member for a seat, tick it for
           one of the department’s own seats under Position Names, in Scheduling Administration → Settings → General. It
           cannot clear a built-in seat such as driver or officer.

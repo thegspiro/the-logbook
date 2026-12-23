@@ -10,7 +10,7 @@
 import type { MyTrainingSummary, RequirementDetail } from '../types/training';
 import { formatHoursTowardTarget, roundHoursToQuarter } from './hoursFormatting';
 import { countingWindowLabel } from './requirementMonths';
-import { requirementUnitSuffix } from './requirementUnits';
+import { requirementUnit, requirementUnitSuffix } from './requirementUnits';
 
 /** How far ahead the list looks, in days. */
 export const UPCOMING_WINDOW_DAYS = 183;
@@ -32,8 +32,9 @@ export interface UpcomingItem {
    */
   date: string | null;
   days: number | null;
-  /** Hours still to earn, for a shortfall. */
-  hoursShort?: number;
+  /** What is still to do, for a shortfall, and the unit it is counted in. */
+  amountShort?: number;
+  shortUnit?: string;
   urgency: UpcomingUrgency;
 }
 
@@ -53,15 +54,15 @@ const urgencyFor = (days: number): UpcomingUrgency => {
   return days <= DUE_SOON_DAYS ? 'soon' : 'later';
 };
 
+const isHours = (req: RequirementDetail): boolean => !req.requirement_type || req.requirement_type === 'hours';
+
 /**
  * The completed figure as the requirement card prints it: an hours total at
  * quarter-hour precision (`completed_hours` is the raw sum), a count as is. A
  * requirement sent without a type is an hours one, as the card reads it.
  */
 const completedShown = (req: RequirementDetail): string | number =>
-  !req.requirement_type || req.requirement_type === 'hours'
-    ? formatHoursTowardTarget(req.completed_hours, req.required_hours)
-    : req.completed_hours;
+  isHours(req) ? formatHoursTowardTarget(req.completed_hours, req.required_hours) : req.completed_hours;
 
 const requirementItems = (details: RequirementDetail[], today: string): UpcomingItem[] =>
   details.flatMap((req): UpcomingItem[] => {
@@ -87,10 +88,14 @@ const requirementItems = (details: RequirementDetail[], today: string): Upcoming
     }
     const date = req.catch_up_deadline ?? req.due_date;
     if (!date) {
-      // An hours requirement counted over a rolling window has no deadline: it
-      // is met or short on any day. Left out, an unmet 72-hour requirement
-      // would be the one obligation on the page the list never mentioned.
-      if (!req.monthly_hours?.length) return [];
+      // An hours, shift or call requirement counted over a rolling window has
+      // no deadline: it is met or short on any day. Left out, an unmet 72-hour
+      // requirement would be the one obligation the list never mentioned.
+      const months = req.monthly_hours?.length ? req.monthly_hours : (req.monthly_counts ?? []);
+      if (months.length === 0) return [];
+      // Hours are short by what the card shows: its quarter-hour figure.
+      const done = isHours(req) ? roundHoursToQuarter(req.completed_hours) : req.completed_hours;
+      const amountShort = Math.max(req.required_hours - done, 0);
       return [
         {
           key: `short-${req.id}`,
@@ -99,10 +104,11 @@ const requirementItems = (details: RequirementDetail[], today: string): Upcoming
           // completed_hours is the raw sum; the requirement card prints it at
           // quarter-hour precision, so the list states the same figure and
           // what remains from it.
-          detail: `${completedShown(req)}/${req.required_hours} hrs · counting ${countingWindowLabel(req.monthly_hours)}`,
+          detail: `${completedShown(req)}/${req.required_hours}${requirementUnitSuffix(req.requirement_type, req.required_hours)} · counting ${countingWindowLabel(months)}`,
           date: null,
           days: null,
-          hoursShort: Math.max(req.required_hours - roundHoursToQuarter(req.completed_hours), 0),
+          amountShort,
+          shortUnit: requirementUnit(req.requirement_type, amountShort),
           urgency: 'soon',
         },
       ];
