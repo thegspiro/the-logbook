@@ -37,6 +37,7 @@ import {
   CHECK_REQUEST_STATUS_COLORS,
   APPROVAL_STEP_STATUS_COLORS,
   QuickBooksPaymentType,
+  type CheckRequest,
 } from '../types';
 import { ApprovalStepActions } from '../components/ApprovalStepActions';
 import { QuickBooksPostingNote } from '../components/QuickBooksPostingNote';
@@ -58,7 +59,8 @@ const APPROVAL_STEP_LABELS: Record<string, string> = {
   denied: 'Denied',
   skipped: 'Skipped',
   auto_approved: 'Auto-Approved',
-  sent: 'Sent',
+  // A notification step: it emails no one and nobody acts on it.
+  sent: 'For information',
 };
 
 const DetailSkeleton: React.FC = () => (
@@ -83,6 +85,18 @@ const DetailSkeleton: React.FC = () => (
     </div>
   </div>
 );
+
+/** What voiding gives back, naming only what this check was charged to. */
+const voidedCharge = (cr: CheckRequest): string => {
+  if (cr.isAdvance) return '. The member no longer has to account for it';
+  const charged = [
+    cr.budgetId ? "the budget line's spending" : null,
+    cr.fundCampaignId ? "the fund's spending" : null,
+    cr.grantBudgetItemId ? 'the grant' : null,
+    cr.coverPortion != null && Number(cr.coverPortion) > 0 ? "its cover line's spending" : null,
+  ].filter((part) => part !== null);
+  return charged.length > 0 ? ` and its amount taken off ${charged.join(' and ')}` : '';
+};
 
 const CheckRequestDetailPage: React.FC = () => {
   const tz = useTimezone();
@@ -174,7 +188,7 @@ const CheckRequestDetailPage: React.FC = () => {
         // its expense report back to approved, so another check can be cut.
         message: cr.expenseReportId
           ? `${cr.requestNumber}, ${formatCurrency(cr.amount)} to ${cr.payeeName}, will be marked as voided. Expense report ${cr.expenseReportNumber ?? ''} goes back to approved and unpaid, its spending is taken off its budget lines, and the finance office can pay it again. This cannot be undone.`
-          : `${cr.requestNumber}, ${formatCurrency(cr.amount)} to ${cr.payeeName}, will be marked as voided and its amount taken off the budget line's spending. This cannot be undone.`,
+          : `${cr.requestNumber}, ${formatCurrency(cr.amount)} to ${cr.payeeName}, will be marked as voided${voidedCharge(cr)}. This cannot be undone.`,
         confirmLabel: 'Void check',
         cancelLabel: 'Keep it',
         variant: 'danger',
@@ -558,7 +572,7 @@ const CheckRequestDetailPage: React.FC = () => {
                     <div className="flex-1 pt-0.5">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="text-theme-text-primary text-sm font-medium">
-                          {step.stepName ?? `Step ${String((step.stepOrder ?? 0) + 1)}`}
+                          {step.stepName ?? `Step ${String(step.stepOrder ?? idx + 1)}`}
                         </span>
                         <span
                           className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${APPROVAL_STEP_STATUS_COLORS[step.status] ?? 'bg-gray-100 text-gray-800 dark:bg-gray-500/20 dark:text-gray-400'}`}

@@ -38,7 +38,8 @@ from app.models.finance import (
     FiscalYearStatus,
 )
 from app.models.user import User
-from app.schemas.finance import BudgetAmendmentCreate
+from app.schemas.finance import BudgetAmendmentCreate, BudgetResponse
+from app.services.finance_service import FinanceService
 
 _VALID = {
     "amount": "250.00",
@@ -680,6 +681,20 @@ class TestConfirmation:
 
         assert resp.status_code == 400
         assert resp.json()["detail"].startswith("This fiscal year is locked")
+
+    async def test_the_line_says_its_year_is_locked(self, db_session, dept):
+        line = dept["lines"]["closed"]
+        service = FinanceService(db_session)
+        before = await service.get_budget_detail(line, dept["org_id"])
+        assert before["fiscal_year_locked"] is False
+
+        year = await db_session.get(FiscalYear, before["fiscal_year_id"])
+        year.is_locked = True
+        await db_session.flush()
+
+        after = await service.get_budget_detail(line, dept["org_id"])
+        assert after["fiscal_year_locked"] is True
+        assert BudgetResponse.model_validate(after).fiscal_year_locked is True
 
     async def test_another_departments_amendment_is_not_found(
         self, db_session, dept, audit

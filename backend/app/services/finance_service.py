@@ -91,6 +91,7 @@ from app.models.reimbursement_request import (
     ReimbursementRequest,
     ReimbursementRequestPayout,
     ReimbursementRequestStatus,
+    ReimbursementRequestType,
 )
 from app.models.user import Organization, Position, User
 from app.services.cash_advances import (
@@ -216,6 +217,7 @@ from app.utils.finance_settings import (
     advance_accounts,
     dues_default_accounts,
     load_finance_settings,
+    screening_cost_category_in,
 )
 from app.utils.member_names import format_display_name, format_legal_name
 from app.utils.model_updates import apply_updates
@@ -2113,9 +2115,25 @@ class FinanceService:
         naming the category would fall to NULL, which ``pick_approval_chain``
         reads as "any category": a category-specific chain would silently
         start routing every request in the department. A proposal for a new
-        line would lose the category it asked for.
+        line would lose the category it asked for. A sub-category would become
+        a top-level one and lose the restriction, owner and accounts it
+        inherits; a reimbursement type would start accepting any budget line;
+        and the screening-cost forecast would lose the category it plans in.
         """
+        settings = await self.db.scalar(
+            select(Organization.settings).where(Organization.id == org_id)
+        )
+        if screening_cost_category_in(settings) == str(cat_id):
+            return True
         references = (
+            select(BudgetCategory.id).where(
+                BudgetCategory.parent_category_id == cat_id,
+                BudgetCategory.organization_id == org_id,
+            ),
+            select(ReimbursementRequestType.id).where(
+                ReimbursementRequestType.budget_category_id == cat_id,
+                ReimbursementRequestType.organization_id == org_id,
+            ),
             select(Budget.id).where(
                 Budget.category_id == cat_id, Budget.organization_id == org_id
             ),
@@ -2323,6 +2341,7 @@ class FinanceService:
                 if isinstance(fiscal_year_status, FiscalYearStatus)
                 else fiscal_year_status
             ),
+            fiscal_year_locked=bool(row.fiscal_year_locked),
             station_name=row.station_name,
             owner_position_name=row.line_owner_name,
             effective_owner_position_id=effective_id,
@@ -7947,6 +7966,9 @@ class FinanceService:
             await assert_may_charge(
                 self.db, org_id, requester_id, kwargs.get("budget_id")
             )
+            await self._assert_budget_open_for_new_charges(
+                org_id, [kwargs.get("budget_id")]
+            )
         await self._settle_edited_trip_log(item, kwargs, org_id)
         apply_updates(item, kwargs)
         await self.db.flush()
@@ -10047,14 +10069,20 @@ class FinanceService:
         # every member twice (app-review FIN6-2). The schedule row serializes
         # the runs, and the billed set is a locking read so the second run
         # sees the first's rows rather than its older snapshot (pitfall 27).
-        await self.db.execute(
-            select(DuesSchedule.id)
+        is_active = await self.db.scalar(
+            select(DuesSchedule.is_active)
             .where(
                 DuesSchedule.id == schedule_id,
                 DuesSchedule.organization_id == org_id,
             )
             .with_for_update()
         )
+        # The Dues screen turns the button off for these; a page left open
+        # since the schedule was retired still has it on.
+        if not is_active:
+            raise ValueError(
+                "This dues schedule is inactive. Make it active to generate dues from it."
+            )
         already_billed = set(
             (
                 await self.db.execute(
@@ -12468,7 +12496,6 @@ class FinanceService:
             "pending_check_requests": pending_cr,
             "pending_reimbursement_requests": pending_rr,
             "dues_collection_rate": dues_summary.get("collection_rate", 0),
-            "recent_transactions": [],
         }
 
     # ========================================

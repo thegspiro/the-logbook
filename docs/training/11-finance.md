@@ -427,8 +427,9 @@ Nobody else sees a restricted line in the request form's picker, and a request t
 
 ### Retiring a Category
 
-To retire a category, delete it. A category that has budget lines, requests or
-approval chains is **deactivated** instead of deleted: its budget lines in every
+To retire a category, delete it. A category that budget lines, budget requests,
+approval chains, sub-categories, reimbursement types or the medical screening
+cost forecast use is **deactivated** instead of deleted: its budget lines in every
 fiscal year are kept, and a category-specific approval chain stays specific
 rather than becoming a catch-all. The confirmation and the toast say which
 happened. A deactivated category is hidden from new-record pickers but still
@@ -452,7 +453,7 @@ category nothing uses is deleted outright.
 | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | Deleting a category with existing budgets | The category is deactivated, not deleted. Its budgets, requests and approval chains are kept; it no longer appears when you add a budget line |
 | Category with no QuickBooks account       | The category can still be used for budgets; its export accounts can be set on **QuickBooks Export**                                           |
-| A category as its own parent or ancestor  | Refused. Deleting a parent leaves its children as top-level categories                                                                        |
+| A category as its own parent or ancestor  | Refused. Deleting a parent that has sub-categories deactivates it instead                                                                     |
 
 ---
 
@@ -989,7 +990,7 @@ As a request moves through its approval chain, each step has a status:
 **Approvals** card in Finance Administration, lists
 the requests waiting on an approval step you can act on — one row per request,
 showing **Request**, **Type**, **Requested by**, **Amount**, **Step**,
-**Waiting on** and **Submitted**, with **Approve** and **Deny** buttons.
+**Waiting on** and **Created**, with **Approve** and **Deny** buttons.
 
 The page reads _"Requests waiting on you."_ and lists only the steps **you are
 the named approver for**. A **Waiting on** column says who each step is assigned
@@ -999,7 +1000,7 @@ buttons: those open **Approve as approvals admin** or **Deny as approvals
 admin**, a dialog that names who the step is
 assigned to and requires an **Override reason** (up to 2,000 characters,
 _"Recorded in the audit log."_) as well as the usual notes. When nothing is
-waiting on you the page says _"Nothing is waiting on you."_ The dashboard's
+waiting on you the page says _"No approval step is waiting on you."_ The dashboard's
 **Pending Approvals** count is unchanged and still counts every waiting request.
 
 - **Approve** opens **Approve request** with an optional **Notes** box (_"Shown

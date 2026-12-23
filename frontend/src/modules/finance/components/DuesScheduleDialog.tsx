@@ -398,7 +398,13 @@ export const DuesScheduleDialog: React.FC<DuesScheduleDialogProps> = ({ schedule
               />
             )}
           </FormField>
-          <FormField id={FIELD_IDS.frequency} label="Frequency" required error={errors.frequency}>
+          <FormField
+            id={FIELD_IDS.frequency}
+            label="Frequency"
+            required
+            error={errors.frequency}
+            hint="A label for the list. Each schedule bills a member once, so add another schedule for the next period."
+          >
             {(field) => (
               <select
                 {...field}
@@ -649,7 +655,7 @@ export const DuesScheduleDialog: React.FC<DuesScheduleDialogProps> = ({ schedule
               }}
             />
             <span className="text-theme-text-primary">
-              Active — inactive schedules are hidden from the schedule list; their dues records stay.
+              Active — an inactive schedule is listed last and bills nobody; its dues records stay.
             </span>
           </label>
         )}

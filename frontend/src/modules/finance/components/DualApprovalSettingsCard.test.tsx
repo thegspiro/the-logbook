@@ -66,6 +66,30 @@ describe('DualApprovalSettingsCard', () => {
     expect(screen.queryByRole('button', { name: 'Turn off' })).not.toBeInTheDocument();
   });
 
+  it('does not claim one approval completes any request while a type has its own threshold', async () => {
+    mockGetSettings.mockResolvedValue({
+      dualApprovalThreshold: null,
+      dualApprovalThresholds: [{ entityType: 'check_request', threshold: '500.00', followsDefault: false }],
+    });
+    renderWithRouter(<DualApprovalSettingsCard />);
+    expect(
+      await screen.findByText('Off, except for the request types below that have their own threshold.')
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Off: one approval completes any request.')).not.toBeInTheDocument();
+  });
+
+  it('names every request type it applies to, and what turning it off leaves on', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<DualApprovalSettingsCard />);
+    expect(
+      screen.getByText(/Applies to purchase requests, check requests, expense reports and reimbursement requests/)
+    ).toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'Turn off' }));
+    expect(await screen.findByRole('dialog')).toHaveTextContent(
+      'A request type with its own threshold keeps it. Every other request will be approved by a single approver, however large.'
+    );
+  });
+
   it('lets a settings administrator change it, then re-reads it', async () => {
     const user = userEvent.setup();
     renderWithRouter(<DualApprovalSettingsCard />);

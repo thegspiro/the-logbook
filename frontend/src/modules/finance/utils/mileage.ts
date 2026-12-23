@@ -73,6 +73,22 @@ function thousandths(rate: string): number | null {
   return Number(match[1] ?? '0') * 1000 + Number((match[2] ?? '').padEnd(3, '0'));
 }
 
+const rateFormatter = new Intl.NumberFormat('en-US', {
+  style: 'currency',
+  currency: 'USD',
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 3,
+});
+
+/**
+ * A rate per mile as money. The IRS rate runs to a tenth of a cent, so
+ * rounding it to cents would show a price that does not multiply out.
+ */
+export function formatMileageRate(rate: string | number | null | undefined): string {
+  if (rate == null || rate === '' || !Number.isFinite(Number(rate))) return '-';
+  return rateFormatter.format(Number(rate));
+}
+
 /** The log's total miles, as a string to a tenth; trips with no valid miles count as none. */
 export function totalMiles(trips: TripEntry[]): string {
   const sum = trips.reduce((acc, trip) => acc + (tenths(trip.miles) ?? 0), 0);

@@ -10,7 +10,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, act } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, act } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { ConfirmProvider } from '@/contexts/ConfirmContext';
 
@@ -121,5 +121,22 @@ describe('editing a purchase request', () => {
     });
     await waitFor(() => expect(budget.value).toBe('b-2'));
     expect(budget.selectedOptions[0]?.textContent).toBe('Training');
+  });
+
+  it('shows why the request did not load instead of a blank form', () => {
+    const fetchPurchaseRequest = vi.fn();
+    storeState = {
+      ...storeState,
+      selectedPurchaseRequest: null,
+      error: 'You do not have permission to view this request',
+      fetchPurchaseRequest,
+    };
+    renderEdit();
+
+    expect(screen.getByRole('alert')).toHaveTextContent('You do not have permission to view this request');
+    expect(screen.queryByLabelText(/^Title/)).not.toBeInTheDocument();
+    fetchPurchaseRequest.mockClear();
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(fetchPurchaseRequest).toHaveBeenCalledWith('pr-1');
   });
 });

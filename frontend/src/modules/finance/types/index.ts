@@ -401,6 +401,8 @@ export interface Budget {
   categoryName?: string | null;
   fiscalYearName?: string | null;
   fiscalYearStatus?: FiscalYearStatus | null;
+  /** The year is locked: no amendment or reversal can be made. */
+  fiscalYearLocked?: boolean;
   stationId?: string | null;
   /** The facility name — the same one the request forms label the line with. */
   stationName?: string | null;
@@ -1783,7 +1785,6 @@ export interface FinanceDashboard {
   pendingCheckRequests: number;
   pendingReimbursementRequests: number;
   duesCollectionRate: number;
-  recentTransactions: Record<string, unknown>[];
 }
 
 // =============================================================================

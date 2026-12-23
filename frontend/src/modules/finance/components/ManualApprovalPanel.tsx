@@ -173,7 +173,11 @@ export const ManualApprovalPanel: React.FC<ManualApprovalPanelProps> = ({
         onClose={() => setDialog(null)}
         onSubmit={(notes) => void decide('approve', notes)}
         title="Approve request"
-        message="The request will be marked approved."
+        message={
+          awaitingSecondApproval
+            ? 'The request will be marked approved.'
+            : 'Your approval is recorded. If the request needs a second approver, it waits for them; otherwise it is approved.'
+        }
         label="Note"
         required={false}
         multiline

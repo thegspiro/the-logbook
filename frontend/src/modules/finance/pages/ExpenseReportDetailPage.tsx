@@ -47,6 +47,7 @@ import { FunctionalClassControl } from '../components/FunctionalClassControl';
 import { FundShortfallNotice } from '../components/FundShortfallNotice';
 import { GrantWarningsNotice } from '../components/GrantWarningsNotice';
 import { toastGrantWarnings } from '../utils/grantWarnings';
+import { formatMileageRate } from '../utils/mileage';
 import { Skeleton } from '@/components/ux/Skeleton';
 import { EmptyState } from '@/components/ux/EmptyState';
 import { Breadcrumbs } from '@/components/ux/Breadcrumbs';
@@ -64,6 +65,7 @@ import {
   QuickBooksPaymentType,
   EXPENSE_TYPE_LABELS,
   type ExpenseLineItem,
+  type ExpenseReport,
 } from '../types';
 import { ApprovalStepActions } from '../components/ApprovalStepActions';
 import { QuickBooksPostingNote } from '../components/QuickBooksPostingNote';
@@ -92,7 +94,8 @@ const APPROVAL_STEP_LABELS: Record<string, string> = {
   denied: 'Denied',
   skipped: 'Skipped',
   auto_approved: 'Auto-Approved',
-  sent: 'Sent',
+  // A notification step: it emails no one and nobody acts on it.
+  sent: 'For information',
 };
 
 const DetailSkeleton: React.FC = () => (
@@ -117,6 +120,17 @@ const DetailSkeleton: React.FC = () => (
     </div>
   </div>
 );
+
+/** What marking the report paid records: what the member is owed, once an advance is taken off. */
+const markPaidSummary = (er: ExpenseReport): string => {
+  const total = Number(er.totalAmount);
+  const owed = Number(er.amountOwed ?? er.totalAmount);
+  if (owed >= total) return `Record ${er.reportNumber} (${formatCurrency(total)}) as reimbursed to the member.`;
+  if (owed <= 0) {
+    return `Record ${er.reportNumber} (${formatCurrency(total)}) as settled. The advance covered all of it, so nothing is paid to the member.`;
+  }
+  return `Record ${er.reportNumber} as reimbursed: ${formatCurrency(owed)} to the member, of a ${formatCurrency(total)} report. The rest was already paid by the advance.`;
+};
 
 const ExpenseReportDetailPage: React.FC = () => {
   const tz = useTimezone();
@@ -158,7 +172,7 @@ const ExpenseReportDetailPage: React.FC = () => {
         title: 'Mark as paid?',
         message: (
           <>
-            {`Record ${er.reportNumber} (${formatCurrency(er.totalAmount)}) as reimbursed to the member. This cannot be undone from this screen.`}
+            {`${markPaidSummary(er)} This cannot be undone from this screen.`}
             {(er.grantWarnings ?? []).length > 0 && (
               <div className="mt-3">
                 <GrantWarningsNotice warnings={er.grantWarnings} />
@@ -628,7 +642,7 @@ const ExpenseReportDetailPage: React.FC = () => {
                       <td data-label="Receipt" className="px-4 py-3 text-sm">
                         {hasTripLog(item) ? (
                           <span className="text-theme-text-secondary text-xs">
-                            Trip log: {item.totalMiles ?? ''} mi at {formatCurrency(item.mileageRate ?? null)}/mi
+                            Trip log: {item.totalMiles ?? ''} mi at {formatMileageRate(item.mileageRate)}/mi
                           </span>
                         ) : canAttachReceipt || item.receiptFileUrl || item.receiptUrl ? (
                           <div className="min-w-0">
@@ -774,7 +788,7 @@ const ExpenseReportDetailPage: React.FC = () => {
                     <div className="flex-1 pt-0.5">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="text-theme-text-primary text-sm font-medium">
-                          {step.stepName ?? `Step ${String((step.stepOrder ?? 0) + 1)}`}
+                          {step.stepName ?? `Step ${String(step.stepOrder ?? idx + 1)}`}
                         </span>
                         <span
                           className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${APPROVAL_STEP_STATUS_COLORS[step.status] ?? 'bg-gray-100 text-gray-800 dark:bg-gray-500/20 dark:text-gray-400'}`}

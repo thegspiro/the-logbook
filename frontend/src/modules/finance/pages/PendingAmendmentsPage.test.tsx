@@ -147,9 +147,7 @@ describe('Pending amendments queue', () => {
     await renderPage();
     const locked = within(rowFor('Old year'));
     expect(locked.queryByRole('button')).not.toBeInTheDocument();
-    expect(
-      locked.getByText('FY2024 is locked; it cannot be confirmed or rejected until the year is unlocked.')
-    ).toBeInTheDocument();
+    expect(locked.getByText('FY2024 is locked, so this can no longer be confirmed or rejected.')).toBeInTheDocument();
   });
 
   it('confirms through the confirmation dialog, then re-reads the queue', async () => {

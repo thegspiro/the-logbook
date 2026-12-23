@@ -172,7 +172,7 @@ const PendingAmendmentsPage: React.FC = () => {
                     </p>
                     {row.yearLocked ? (
                       <p className="text-theme-text-secondary text-xs">
-                        {row.fiscalYearName} is locked; it cannot be confirmed or rejected until the year is unlocked.
+                        {row.fiscalYearName} is locked, so this can no longer be confirmed or rejected.
                       </p>
                     ) : (
                       <div className="flex flex-wrap gap-2">

@@ -15,7 +15,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Plus, Trash2, ChevronDown, ChevronRight, ChevronUp, AlertTriangle, GitBranch, Pencil } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useSubmitGuard } from '@/hooks/useSubmitGuard';
-import { formatCurrencyWhole } from '@/utils/currencyFormatting';
+import { formatCurrency } from '@/utils/currencyFormatting';
 import { getErrorMessage } from '@/utils/errorHandling';
 import { useFinanceStore } from '../store/financeStore';
 import { SkeletonPage } from '@/components/ux/Skeleton';
@@ -187,13 +187,13 @@ const ChainCard: React.FC<ChainCardProps> = ({
               {chain.minAmount != null && (
                 <>
                   <span className="text-theme-text-secondary/50">|</span>
-                  <span>Min: {formatCurrencyWhole(chain.minAmount)}</span>
+                  <span>Min: {formatCurrency(chain.minAmount)}</span>
                 </>
               )}
               {chain.maxAmount != null && (
                 <>
                   <span className="text-theme-text-secondary/50">|</span>
-                  <span>Max: {formatCurrencyWhole(chain.maxAmount)}</span>
+                  <span>Max: {formatCurrency(chain.maxAmount)}</span>
                 </>
               )}
               {chain.isDefault && (
@@ -282,7 +282,7 @@ const ChainCard: React.FC<ChainCardProps> = ({
                     <CoverageWarning row={coverageProblems.get(step.id)} />
                     {step.autoApproveUnder != null && (
                       <p className="text-theme-text-secondary mt-0.5 text-xs">
-                        Auto-approves under {formatCurrencyWhole(step.autoApproveUnder)}
+                        Auto-approves under {formatCurrency(step.autoApproveUnder)}
                       </p>
                     )}
                   </div>
@@ -580,7 +580,7 @@ const ApprovalChainsSettingsPage: React.FC = () => {
       <div className="space-y-6">
         <FinancePageHeader
           title="Approval Chains"
-          description="Set who approves purchase requests, expense reports, and check requests"
+          description="Set who approves purchase requests, expense reports, check requests, and reimbursement requests"
         />
         <SkeletonPage rows={4} showStats={false} />
       </div>
@@ -592,7 +592,7 @@ const ApprovalChainsSettingsPage: React.FC = () => {
       {/* The trail's "Settings" crumb is the way back to Finance Settings. */}
       <FinancePageHeader
         title="Approval Chains"
-        description="Set who approves purchase requests, expense reports, and check requests"
+        description="Set who approves purchase requests, expense reports, check requests, and reimbursement requests"
         actions={
           // Not while the chains failed to load: a chain added beside ones that
           // cannot be seen is the duplicate default chain FIN2-31 guards against.

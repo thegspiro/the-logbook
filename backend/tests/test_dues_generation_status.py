@@ -40,6 +40,7 @@ def _service(due_date: datetime) -> tuple[FinanceService, list]:
 
     db = MagicMock()
     db.execute = AsyncMock(side_effect=[users_result, no_existing, no_existing])
+    db.scalar = AsyncMock(return_value=True)  # the schedule is active
     db.flush = AsyncMock()
     added: list = []
     db.add = MagicMock(side_effect=added.append)
