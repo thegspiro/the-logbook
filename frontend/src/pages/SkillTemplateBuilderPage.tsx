@@ -612,11 +612,12 @@ const SectionEditor: React.FC<{
   return (
     <div className="card overflow-hidden">
       {/* Section Header */}
-      <div className="bg-theme-surface-hover/50 border-theme-surface-border flex items-center gap-3 border-b px-4 py-3">
+      <div className="bg-theme-surface-hover/50 border-theme-surface-border flex flex-wrap items-center gap-3 border-b px-4 py-3 sm:flex-nowrap">
         <GripVertical className="text-theme-text-muted h-5 w-5 cursor-grab" />
-        <span className="text-theme-text-muted text-sm font-bold">Section {index + 1}</span>
+        <span className="text-theme-text-muted mr-auto text-sm font-bold sm:mr-0">Section {index + 1}</span>
 
-        <div className="flex flex-1 gap-3">
+        {/* Under the heading and its buttons on a phone: between them the name had about 5 letters of room. */}
+        <div className="order-last flex min-w-0 flex-1 basis-full gap-3 sm:order-none sm:basis-0">
           <div className="flex min-w-0 flex-1 flex-col">
             <input
               id={nameId}

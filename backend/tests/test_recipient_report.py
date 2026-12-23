@@ -320,3 +320,30 @@ def test_a_sensitive_message_does_not_also_report_hidden_subjects():
     message = _message(report, "leave_request")
     assert message["sensitive"] is True
     assert message["subjects_hidden"] is False
+
+
+@pytest.mark.parametrize(
+    "key",
+    [
+        "department_message",
+        "event_headcount",
+        "event_reminder",
+        "event_transfer",
+        "event_unfilled_roles",
+        "event_validation",
+        "events",
+        "series_end_reminder",
+    ],
+)
+def test_an_event_or_department_message_title_is_listed(key):
+    # Owner decision, 2026-12-22: a title somebody typed for an event or a
+    # department message is shown.
+    assert shows_subjects(key)
+    report = _report(
+        [Delivery(key, "ff", _at(1), subject="Reminder: Live burn drill")],
+        channel="in_app",
+    )
+
+    message = _message(report, key)
+    assert message["subjects"] == [{"subject": "Reminder: Live burn drill", "count": 1}]
+    assert message["subjects_hidden"] is False

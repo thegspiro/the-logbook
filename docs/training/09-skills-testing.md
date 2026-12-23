@@ -421,7 +421,7 @@ officer cannot score or complete an official test in which they are the
 candidate.
 
 **Practice mode is exempt.** Practice runs are never recorded against you, so
-you can practise on yourself freely.
+you can practice on yourself freely.
 
 The rule holds after the test too. An officer cannot validate, **Void result**
 or **Send back to examiner** on a test in which they are the candidate. The
