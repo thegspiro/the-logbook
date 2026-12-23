@@ -300,6 +300,11 @@ are `lib/quartermaster-mail.json`. Episode 3 scans an ID card, so
 `lib/quartermaster.ts` draws one for the browser's camera to look at; its
 barcode is an invented member's number.
 
+A dump goes stale when a migration merges. Restore it, start the backend on it once so
+it migrates, and dump it again before recording. Restoring an old dump under a running
+backend leaves the new code on the old tables: the recording then holds 500 answers and
+films a "did not respond" banner. `grep -E '"status": ?5' guides/<id>/api.json` finds one.
+
 The Communications guides (`26-communications-*`) are recorded the same way,
 through `lib/communications.ts`. What differs:
 
