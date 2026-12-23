@@ -38,6 +38,7 @@ import type {
 import { StepProgressStatus } from '../types';
 import { applicantService, pipelineService } from '../services/api';
 import { userService } from '../../../services/api';
+import { PASSWORD_MAX_LENGTH } from '../../../utils/passwordValidation';
 import { useProspectiveMembersStore } from '../store/prospectiveMembersStore';
 import TargetRolePicker from './TargetRolePicker';
 import { useConfirm } from '../../../contexts/ConfirmContext';
@@ -300,6 +301,10 @@ export const ConversionModal: React.FC<ConversionModalProps> = ({ isOpen, onClos
     if (passwordDelivery === 'set') {
       if (initialPassword.length < 12) {
         setPasswordError('The password must be at least 12 characters.');
+        return;
+      }
+      if (initialPassword.length > PASSWORD_MAX_LENGTH) {
+        setPasswordError(`The password must be no more than ${PASSWORD_MAX_LENGTH} characters.`);
         return;
       }
       if (initialPassword !== confirmPassword) {

@@ -18,7 +18,7 @@ import { DraftRestoredNotice } from '../components/ux/DraftRestoredNotice';
 import { useSessionDraft } from '../hooks/useSessionDraft';
 import { FIELD_ERROR_CLASS } from '../components/ux/FormField';
 import type { CreatedMember } from '../services/userServices';
-import { PASSWORD_CHECKLIST, validatePasswordStrength } from '../utils/passwordValidation';
+import { passwordChecklist, validatePasswordStrength } from '../utils/passwordValidation';
 import { ADMINISTRATIVE_RANK_HINT } from '../utils/membership';
 import { MemberClass, MemberStatus } from '../constants/enums';
 import { MemberClassificationFields } from '../components/members/MemberClassificationFields';
@@ -1014,7 +1014,7 @@ const AddMember: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
 
               {useCustomPassword && (
                 <ul className="space-y-1 text-xs" aria-label="Password rules">
-                  {PASSWORD_CHECKLIST.map(({ key, label }) => {
+                  {passwordChecklist(initialPassword).map(({ key, label }) => {
                     const met = passwordChecks[key];
                     return (
                       <li key={key} className="flex items-center space-x-2">
