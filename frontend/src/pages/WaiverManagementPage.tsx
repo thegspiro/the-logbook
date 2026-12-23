@@ -600,18 +600,20 @@ export const WaiverManagementPage: React.FC = () => {
                           {getWaiverTypeLabel(waiver.waiver_type)}
                         </td>
                         <td data-label="Applies To" className="px-4 py-3">
-                          <span className="bg-theme-surface-hover text-theme-text-secondary rounded-full px-2 py-1 text-xs">
-                            {waiver.applies_to === 'all'
-                              ? 'Training, Meetings, Shifts'
-                              : waiver.applies_to === 'training'
-                                ? 'Training Only'
-                                : waiver.applies_to === 'meetings'
-                                  ? 'Meetings & Shifts'
-                                  : waiver.applies_to}
-                          </span>
-                          {limitedTo(waiver) && (
-                            <p className="text-theme-text-muted mt-1 text-xs">{limitedTo(waiver)}</p>
-                          )}
+                          <div className="min-w-0">
+                            <span className="bg-theme-surface-hover text-theme-text-secondary rounded-full px-2 py-1 text-xs">
+                              {waiver.applies_to === 'all'
+                                ? 'Training, Meetings, Shifts'
+                                : waiver.applies_to === 'training'
+                                  ? 'Training Only'
+                                  : waiver.applies_to === 'meetings'
+                                    ? 'Meetings & Shifts'
+                                    : waiver.applies_to}
+                            </span>
+                            {limitedTo(waiver) && (
+                              <p className="text-theme-text-muted mt-1 text-xs">{limitedTo(waiver)}</p>
+                            )}
+                          </div>
                         </td>
                         <td data-label="Period" className="text-theme-text-secondary px-4 py-3 text-sm">
                           {formatDate(waiver.start_date, tz)} -{' '}
@@ -1001,18 +1003,20 @@ export const WaiverManagementPage: React.FC = () => {
                             {getWaiverTypeLabel(waiver.waiver_type)}
                           </td>
                           <td data-label="Applies To" className="px-4 py-3">
-                            <span className="bg-theme-surface-hover text-theme-text-secondary rounded-full px-2 py-1 text-xs">
-                              {waiver.applies_to === 'all'
-                                ? 'All'
-                                : waiver.applies_to === 'training'
-                                  ? 'Training'
-                                  : waiver.applies_to === 'meetings'
-                                    ? 'Meetings/Shifts'
-                                    : waiver.applies_to}
-                            </span>
-                            {limitedTo(waiver) && (
-                              <p className="text-theme-text-muted mt-1 text-xs">{limitedTo(waiver)}</p>
-                            )}
+                            <div className="min-w-0">
+                              <span className="bg-theme-surface-hover text-theme-text-secondary rounded-full px-2 py-1 text-xs">
+                                {waiver.applies_to === 'all'
+                                  ? 'All'
+                                  : waiver.applies_to === 'training'
+                                    ? 'Training'
+                                    : waiver.applies_to === 'meetings'
+                                      ? 'Meetings/Shifts'
+                                      : waiver.applies_to}
+                              </span>
+                              {limitedTo(waiver) && (
+                                <p className="text-theme-text-muted mt-1 text-xs">{limitedTo(waiver)}</p>
+                              )}
+                            </div>
                           </td>
                           <td data-label="Period" className="text-theme-text-secondary px-4 py-3 text-sm">
                             {formatDate(waiver.start_date, tz)} -{' '}
