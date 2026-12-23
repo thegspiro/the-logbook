@@ -52,7 +52,7 @@ export const ReactivateMemberModal: React.FC<ReactivateMemberModalProps> = ({
     if (!member || submitting || rejoin.loading || rejoin.hasInvalidDates) return;
     setSubmitting(true);
     setError(null);
-    let accessRemoved = false;
+    let accessRemoved: boolean;
     try {
       const result = await memberStatusService.reactivateMember(member.id, {
         reason: reason.trim() || undefined,
