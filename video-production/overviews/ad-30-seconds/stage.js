@@ -98,7 +98,7 @@
   const side = W * (TALL ? 0.08 : 0.055);
 
   function word(shot) {
-    const size = fitted(shot.word, W * 0.86, TALL ? 230 : 330);
+    const size = fitted(shot.word, W * (shot.kind === 'enough' ? 0.74 : 0.86), TALL ? 230 : 330);
     const el =
       $(`<div class="scene"><div class="centre"><div class="word shade" style="font-size:${size}px">${shot.word}</div>
       ${shot.line ? `<div class="line shade" style="font-size:${TALL ? 58 : 66}px;margin-top:34px;max-width:86%">${shot.line}</div>` : ''}</div></div>`);
