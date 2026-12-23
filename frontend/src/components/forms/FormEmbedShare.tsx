@@ -8,12 +8,13 @@
  */
 
 import toast from 'react-hot-toast';
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Check, Copy } from 'lucide-react';
 import { Link } from 'react-router';
 import { organizationService } from '../../services/api';
 import type { FormDef } from '../../services/api';
 import { copyToClipboard } from '../../utils/clipboard';
+import { LoadFailedNotice } from '../training/LoadFailedNotice';
 import { buildFormEmbedSnippet } from '../../utils/formEmbedSnippet';
 
 interface FormEmbedShareProps {
@@ -23,22 +24,22 @@ interface FormEmbedShareProps {
 
 export const FormEmbedShare: React.FC<FormEmbedShareProps> = ({ form, onToggleEmbed }) => {
   const [origins, setOrigins] = useState<string[] | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  useEffect(() => {
-    let cancelled = false;
-    organizationService
-      .getSettings()
-      .then((data) => {
-        if (!cancelled) setOrigins(data.forms?.embed_allowed_origins ?? []);
-      })
-      .catch(() => {
-        if (!cancelled) setOrigins([]);
-      });
-    return () => {
-      cancelled = true;
-    };
+  const loadOrigins = useCallback(async () => {
+    setLoadFailed(false);
+    try {
+      const data = await organizationService.getSettings();
+      setOrigins(data.forms?.embed_allowed_origins ?? []);
+    } catch {
+      setLoadFailed(true);
+    }
   }, []);
+
+  useEffect(() => {
+    void loadOrigins();
+  }, [loadOrigins]);
 
   const needsSignIn = form.require_authentication || !form.allow_multiple_submissions;
   const snippet = form.public_slug ? buildFormEmbedSnippet(window.location.origin, form.public_slug, form.name) : '';
@@ -70,6 +71,13 @@ export const FormEmbedShare: React.FC<FormEmbedShareProps> = ({ form, onToggleEm
           </span>
         </span>
       </label>
+
+      {form.allow_embed && loadFailed && (
+        <LoadFailedNotice
+          message="Unable to load the websites your department has listed."
+          onRetry={() => void loadOrigins()}
+        />
+      )}
 
       {form.allow_embed && origins !== null && origins.length === 0 && (
         <div className="alert-warning text-sm" role="note">

@@ -192,6 +192,8 @@ export interface FormSubmission {
   sensitive_answers?: Record<string, unknown> | null | undefined;
   /** The submission holds sensitive answers this response left out. */
   sensitive_withheld?: boolean | undefined;
+  /** Names for the member ids given as answers, by id. */
+  member_names?: Record<string, string> | undefined;
 }
 
 export interface SubmissionsListResponse {

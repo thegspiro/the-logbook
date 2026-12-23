@@ -250,6 +250,7 @@ const FieldRenderer = ({
             value={value}
             onChange={(e) => onChange(field.id, e.target.value)}
             required={field.required}
+            disabled={disabled}
             {...ariaProps}
           />
         );
@@ -263,6 +264,7 @@ const FieldRenderer = ({
             value={value}
             onChange={(val) => onChange(field.id, val)}
             required={field.required}
+            disabled={disabled}
             {...ariaProps}
           />
         );

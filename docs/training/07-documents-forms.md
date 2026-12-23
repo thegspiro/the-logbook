@@ -719,6 +719,9 @@ the public link stops working until you publish it again. Select
 **Unpublish** to go ahead, then **Publish Form** when the form is ready.
 Before this, the only way to stop a form taking answers was **Archive**.
 
+An archived form shows **Restore** _(2026-12-23)_, which returns it to draft with
+its submissions. Publish it again to take new ones.
+
 ![The Unpublish this form confirmation for a public form explains that submissions are kept but the public link stops working, with Cancel and Unpublish buttons](./images/07-56-form-unpublish-confirm.png)
 
 ### Internal Forms
