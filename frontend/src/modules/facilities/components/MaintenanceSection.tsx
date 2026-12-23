@@ -2,19 +2,7 @@
  * MaintenanceSection — Maintenance records for a single facility.
  */
 
-import {
-  Wrench,
-  Plus,
-  Search,
-  Loader2,
-  X,
-  CheckCircle2,
-  Clock,
-  AlertTriangle,
-  Calendar,
-  DollarSign,
-  Pencil,
-} from 'lucide-react';
+import { Wrench, Plus, Search, Loader2, X, CheckCircle2, Clock, AlertTriangle, Calendar, Pencil } from 'lucide-react';
 import ListPager from './ListPager';
 import { inputCls } from '../constants';
 import { useMaintenanceForm } from '../hooks/useMaintenanceForm';
@@ -156,12 +144,7 @@ export default function MaintenanceSection({ facilityId, canEdit, canDelete }: P
                     )}
                     {record.vendor && <span>{record.vendor}</span>}
                     {/* A Decimal column: the cost arrives as a string ("1250.50"). */}
-                    {record.cost != null && Number(record.cost) > 0 && (
-                      <span className="flex items-center gap-1">
-                        <DollarSign className="h-3 w-3" aria-hidden="true" />
-                        {formatCurrency(record.cost)}
-                      </span>
-                    )}
+                    {record.cost != null && Number(record.cost) > 0 && <span>{formatCurrency(record.cost)}</span>}
                     {record.workOrderNumber && <span>WO# {record.workOrderNumber}</span>}
                   </div>
                 </div>

@@ -1723,6 +1723,32 @@ describe('EventDetailPage', () => {
       );
     });
 
+    it("carries a restricted meeting's positions, attendance mode and link, never its members", async () => {
+      vi.mocked(eventService.getEvent).mockResolvedValue({
+        ...training,
+        is_restricted: true,
+        attendance_mode: 'virtual',
+        virtual_meeting_url: 'https://meet.example.org/board',
+        audience_position_ids: ['pos-trustee'],
+        audience_added_member_ids: ['member-guest'],
+        audience_removed_member_ids: ['member-recused'],
+      });
+      await saveAsTemplate();
+
+      await waitFor(() => expect(eventService.createTemplate).toHaveBeenCalledTimes(1));
+      const saved = vi.mocked(eventService.createTemplate).mock.calls[0]?.[0];
+      expect(saved).toEqual(
+        expect.objectContaining({
+          is_restricted: true,
+          audience_position_ids: ['pos-trustee'],
+          attendance_mode: 'virtual',
+          virtual_meeting_url: 'https://meet.example.org/board',
+        })
+      );
+      expect(saved).not.toHaveProperty('audience_added_member_ids');
+      expect(saved).not.toHaveProperty('audience_removed_member_ids');
+    });
+
     it('saves no training details for a Training event without a session', async () => {
       await saveAsTemplate();
 

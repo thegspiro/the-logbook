@@ -110,3 +110,34 @@ describe('WorkflowEditor number boxes while a value is typed', () => {
     expect(due).toHaveValue(7);
   });
 });
+
+// The member is shown the items calibration flagged once the evaluation is
+// released to them; only the step itself is kept from them.
+describe('WorkflowEditor calibration step', () => {
+  it('says what the member sees of calibration', () => {
+    renderWithRouter(
+      <WorkflowEditor
+        workflow={{
+          ...workflow,
+          steps: [
+            {
+              key: 'calibration',
+              type: EvaluationStepType.CALIBRATION,
+              label: 'Calibration',
+              actor: { kind: StepActorKind.VIEW_ALL, position_id: null },
+              due_days: 7,
+            },
+          ],
+        }}
+        kind={EvaluationTemplateKind.ANNUAL}
+        positions={[]}
+        onChange={vi.fn()}
+      />
+    );
+
+    expect(
+      screen.getByText(/the member sees which items were flagged once the evaluation is released/i)
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Hidden from member')).not.toBeInTheDocument();
+  });
+});

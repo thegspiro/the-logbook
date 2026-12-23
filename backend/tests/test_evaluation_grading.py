@@ -23,6 +23,7 @@ from app.schemas.evaluation import (
 )
 from app.services.evaluation_document_service import _grade_lines, _standing
 from app.services.evaluation_grading import (
+    _weighted,
     describe_calculated,
     grade_content,
     grade_errors,
@@ -113,6 +114,14 @@ class TestTheArithmetic:
         result = _grade({"scene": 4, "safety": 3})
         assert result["sections"][0]["score"] == 3.5
         assert result["sections"][0]["label"] == "Exceeds expectations"
+
+    @pytest.mark.parametrize(("low", "shown"), [(1, 1.5), (2, 2.5), (3, 3.5), (4, 4.5)])
+    def test_a_score_halfway_between_two_tenths_rounds_up_at_every_level(
+        self, low, shown
+    ):
+        # 55% at one rating and 45% at the next is x.45 at every level, and
+        # binary floats hold 1.45 a hair under and 2.45 a hair over.
+        assert _weighted([(55, float(low)), (45, float(low + 1))]) == shown
 
     def test_an_unanswered_or_na_item_drops_out_and_its_weight_is_shared(self):
         result = _grade({"scene": 5})
