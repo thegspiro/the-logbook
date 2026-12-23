@@ -949,6 +949,14 @@ class ApprovalChainStepCreate(BaseModel):
     required: bool = True
 
 
+class ApprovalChainStepOrder(BaseModel):
+    """Every step of a chain, in the order requests should pass them"""
+
+    model_config = _REQUEST_CONFIG
+
+    step_ids: list[str] = Field(..., min_length=1, max_length=200)
+
+
 class ApprovalChainStepUpdate(BaseModel):
     """Update a step in an approval chain"""
 

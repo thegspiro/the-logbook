@@ -1555,6 +1555,10 @@ reorder it; the eye button only changes who can read it.
 
 ### Recording a Knowledge Test
 
+Use this for an exam taken **on paper**. A test the member took online records
+its own score on every requirement it is linked to, so do not type that one in
+as well: it would use up another of the member's attempts.
+
 For a **knowledge test** requirement, the officer records the result:
 
 1. Open the member's progress and find the knowledge-test requirement.
@@ -3194,7 +3198,7 @@ Administrative, Social, then Unclassified), each table carrying only the
 requirements that apply to its members; a roster of one class prints a single
 table with every requirement.
 
-![The Compliance Matrix triage rail opened from the dashboard's non-compliant deep link: the Non-compliant + at risk only chip, members grouped by standing worst first, and Bram Hollis's detail with each requirement's figure — 44 of 24 hours, Not recorded, 0 of 1 shifts](./images/02-66-compliance-matrix.png)
+![The Compliance Matrix triage rail opened from the dashboard's non-compliant deep link: the Non-compliant + at risk only chip, members grouped by standing worst first, and Bram Hollis's detail with each requirement's figure — 208 of 24 hours, Not recorded, 0 of 1 shifts](./images/02-66-compliance-matrix.png)
 
 ![The Compliance Matrix with an Exempt group below the others: Jonah Whitfield's detail with his requirement figures and the grey Exempt badge, and the summary line counting 21 tracked members and 1 exempt](./images/02-251-compliance-matrix-exempt-group.png)
 
@@ -3341,7 +3345,7 @@ the same rules, so their figures agree:
 
 ![The Compliance Matrix triage rail with a Not applicable group beneath Compliant holding the one member no requirement asks anything of, and that member's detail panel saying nothing grades them](./images/02-125-compliance-matrix-not-applicable.png)
 
-![The Training dashboard Overview: the Compliance figure in the header and the Department Compliance card both read 91%, with the Compliance Matrix tab beside the Dashboard tab](./images/02-118-compliance-card-and-matrix.png)
+![The Training dashboard Overview: the Compliance figure in the header and the Department Compliance card both read 95%, with the Compliance Matrix tab beside the Dashboard tab](./images/02-118-compliance-card-and-matrix.png)
 
 > **Compliance is judged on your department's date.** "Is it expired? Is it
 > this month?" is answered using the date in your department's time zone. A
@@ -8158,10 +8162,7 @@ member rated Meets on every item read as failing.
 
 ![A section’s calculated grade is Meets expectations; the evaluator chose Exceeds expectations and entered a reason](./images/02-224-evaluation-section-grade.png)
 
-> **Screenshot needed**: `02-256-evaluation-grade-confirmed` — at 1280px, a
-> finalized evaluation's section grade panel, read-only, where the evaluator
-> picked **Meets expectations** by name at the calculated level: the
-> calculated grade line and **Confirmed by the evaluator.** beneath it.
+![A finalized evaluation's section grade, read-only: the calculated grade, Meets expectations, with Confirmed by the evaluator. beneath it](./images/02-256-evaluation-grade-confirmed.png)
 
 ### The page header _(2026-11-04)_
 

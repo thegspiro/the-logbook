@@ -24,6 +24,7 @@ from app.schemas.meetings import (
     ActionItemUpdate,
     MeetingAttendeeCreate,
     MeetingCreate,
+    MeetingReopen,
     MeetingUpdate,
 )
 
@@ -110,6 +111,27 @@ class TestMeetingAuditTrail:
             meetings.log_audit_event.await_args.kwargs["event_type"]
             == "meeting_approved"
         )
+
+    async def test_reopen_logs_the_reason_and_the_prior_approval(self, svc):
+        svc.reopen_meeting = AsyncMock(
+            return_value=(
+                MagicMock(id="m-1", title="Drill Night"),
+                {"previous_approved_by": "u-9"},
+                None,
+            )
+        )
+
+        await meetings.reopen_meeting(
+            "m-1",
+            MeetingReopen(reason="Lee was left off the roll"),
+            db=AsyncMock(),
+            current_user=_user(),
+        )
+
+        logged = meetings.log_audit_event.await_args.kwargs
+        assert logged["event_type"] == "meeting_reopened"
+        assert logged["event_data"]["reason"] == "Lee was left off the roll"
+        assert logged["event_data"]["previous_approved_by"] == "u-9"
 
     async def test_add_attendee_logs_an_audit_event(self, svc):
         svc.add_attendee = AsyncMock(return_value=(MagicMock(id="a-1"), None))

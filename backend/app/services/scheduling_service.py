@@ -12098,8 +12098,8 @@ class SchedulingService:
                 .where(User.id.in_(missing_prep))
                 .where(User.organization_id == str(organization_id))
             )
-            for row in prep_users.all():
-                _entry(row)
+            for prep_user in prep_users.all():
+                _entry(prep_user)
         for uid, prep_minutes in prep.items():
             prep_entry = members.get(uid)
             if prep_entry is None:
@@ -12130,8 +12130,8 @@ class SchedulingService:
                 .where(User.id.in_(missing))
                 .where(User.organization_id == str(organization_id))
             )
-            for row in user_rows.all():
-                _entry(row)
+            for external_user in user_rows.all():
+                _entry(external_user)
         for uid, totals in external.items():
             external_entry = members.get(uid)
             if external_entry is None:
@@ -14174,6 +14174,32 @@ class SchedulingService:
     # Resumable close-out
     # ============================================
 
+    @staticmethod
+    def _closeout_shown_checkout(att: ShiftAttendance) -> Optional[datetime]:
+        """The check-out the close-out wizard is shown for a row.
+
+        The wizard works hours out from the two times. A row can hold hours
+        its pair does not yield: the checklist close-out stores hours an
+        officer typed beside the shift's scheduled start and end, and a
+        history import stores stated hours beside the source's own times.
+        Handed the stored pair, the wizard showed 12 hours for a member
+        credited 8. It is sent the end that yields the credit instead, by the
+        same test update_attendance uses to tell a stated figure from a
+        derived one. save_closeout_attendance leaves a row alone when this
+        value comes back unchanged, so showing it never overwrites the
+        stored end.
+        """
+        minutes = int(att.duration_minutes or 0)
+        if (
+            minutes
+            and att.checked_in_at
+            and att.checked_out_at
+            and minutes
+            != int((att.checked_out_at - att.checked_in_at).total_seconds() / 60)
+        ):
+            return att.checked_in_at + timedelta(minutes=minutes)
+        return att.checked_out_at
+
     async def get_closeout_state(
         self, shift_id: UUID, organization_id: UUID | str
     ) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
@@ -14251,12 +14277,13 @@ class SchedulingService:
         for att in att_rows:
             minutes = int(att.duration_minutes or 0)
             combined_minutes += minutes
+            checked_out_at = self._closeout_shown_checkout(att)
             members.append(
                 {
                     "user_id": str(att.user_id),
                     "user_name": name_map.get(str(att.user_id), ""),
                     "checked_in_at": att.checked_in_at,
-                    "checked_out_at": att.checked_out_at,
+                    "checked_out_at": checked_out_at,
                     "hours": hours_from_minutes(minutes) if minutes else 0.0,
                     # NULL means "never asked", which the wizard shows as the
                     # apparatus count rather than as a deliberate zero.
@@ -14410,6 +14437,21 @@ class SchedulingService:
 
             checked_in = entry.get("checked_in_at")
             checked_out = entry.get("checked_out_at")
+            # The wizard sends every member on each save, edited or not. A
+            # row shown an end worked out for display, and sent back as
+            # shown, was not edited: writing it would put that end over the
+            # stored one. Only such rows are skipped. A row shown its own
+            # times is saved as before, so its credit is the one the wizard
+            # works out from its whole-minute fields and shows the officer.
+            shown_out = self._closeout_shown_checkout(att)
+            if (
+                att.checked_in_at is not None
+                and att.checked_out_at is not None
+                and shown_out != att.checked_out_at
+                and _to_minute(checked_in) == _to_minute(att.checked_in_at)
+                and _to_minute(checked_out) == _to_minute(shown_out)
+            ):
+                continue
             if checked_in and checked_out and checked_out <= checked_in:
                 return None, (
                     "A member cannot be recorded as leaving before they arrived"
