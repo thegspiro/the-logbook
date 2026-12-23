@@ -63,11 +63,48 @@ The committed image stays. Nothing seen says these screens changed.
 
 - **No network from the capture machine:** `02-68-vector-category-mapping`
   (Vector Solutions), `04-113` (map tiles).
-- **Needs `--bulk-prospects`:** `02-102`, `15-02`.
-- **The recipe did not find its state in this demo database:** `00-29`,
-  `00-30`, `01-24`, `01-29`, `01-40`, `01-42`, `01-51`, `03-08`, `03-09`,
-  `03-138`, `03-162`, `04-59`, `04-140`, `04-145`, `04-146`, `04-149`,
-  `07-55`, `08-11`, `10-06`, `19-27`, `19-31`, `19-32`.
+- **Needed `--bulk-prospects`:** `15-02-board-truncated`, taken on 2026-12-23.
+  `02-102` was listed here by mistake: it captured normally and has not
+  changed.
+- **Repaired on 2026-12-23:** the 22 images whose recipe did not find its
+  state. See the next section.
+
+### Retaken 2026-12-23
+
+Most of the 22 recipes had failed because the app had moved on, so their
+images were out of date after all. The recipes now follow the current labels,
+routes and settings.
+
+**Retaken because the screen had changed (14):** `00-29-notification-stacks`,
+`00-30-notification-stack-expanded`, `01-24-delete-member-modal`,
+`01-29-status-change-modal`, `01-40-member-directory-member`,
+`01-42-archived-member-row`, `03-09-log-call-form`,
+`03-162-shift-details-crew-load-failed`, `04-145-attendance-member-request`,
+`04-146-export-requests-confirm`, `07-55-document-preview`,
+`08-11-error-monitor`, `10-06-mobile-inventory-admin`,
+`19-27-paper-ballot-over-roster`.
+
+**Retaken with a padded applicant pipeline (2):** `15-02-board-truncated`,
+`15-09-bulk-action-result`.
+
+**Checked and still right (8):** `01-51`, `03-08`, `03-138`, `04-59`,
+`04-140`, `04-149`, `19-31`, `19-32`. The first seven were captured again and
+differed only in demo records and dates. `19-32` could not be: its event is
+already finalized in this demo. It pictures the same stack as `19-31`, which
+has not changed.
+
+**New (5):** `01-63-leave-approver-cover`, `01-68-leave-calendar`,
+`01-69-leave-export`, `01-70-leave-cover-prompt`,
+`04-216-mandatory-event-responses`. The leave calendar and both approver cover
+cards use a served response, because a real cover stops the demo administrator
+deciding the requests other shots picture. Their rows in the queues below are closed.
+
+**Still to create:** the **Check In Members** dialog (guide 04). #5603 changes
+its wording, so it waits for that.
+
+The other author notes left in guides 01, 02, 04, 08 and 17 are gone: the
+images they asked for are these, or existed already (`01-49`, `01-53` to
+`01-56`, `02-79`, `02-135`, `08-129`, `08-206`).
 
 ### Replaced 2026-12-22
 
