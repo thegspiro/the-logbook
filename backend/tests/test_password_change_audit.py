@@ -270,6 +270,7 @@ class TestTokenResetAttribution:
         await auth_ep.reset_password(
             reset_data=PasswordReset(token=token, new_password=_NEW),
             request=_request(),
+            background_tasks=BackgroundTasks(),
             db=db_session,
         )
 
@@ -287,6 +288,7 @@ class TestTokenResetAttribution:
             await auth_ep.reset_password(
                 reset_data=PasswordReset(token=bogus, new_password=_NEW),
                 request=_request(),
+                background_tasks=BackgroundTasks(),
                 db=db_session,
             )
         await db_session.rollback()

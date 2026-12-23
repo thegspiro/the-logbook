@@ -284,3 +284,39 @@ async def test_ms_resolve_user_conflicts_with_other_provider():
 
 if __name__ == "__main__":  # pragma: no cover
     raise SystemExit(pytest.main([__file__, "-v"]))
+
+
+class TestTokenChecksRunOffTheEventLoop:
+    """Verifying an ID token downloads the provider's signing keys with a
+    blocking client. On the event loop, a slow answer from Google or Microsoft
+    would hold every other request in the process."""
+
+    @pytest.mark.parametrize(
+        "service_class", [GoogleOAuthService, MicrosoftOAuthService]
+    )
+    async def test_verification_runs_in_a_worker_thread(
+        self, monkeypatch, service_class
+    ):
+        import threading
+
+        ran_on: list[int] = []
+
+        def verify(_token):
+            ran_on.append(threading.get_ident())
+            return {"sub": "s-1"}
+
+        response = MagicMock(status_code=200)
+        response.json.return_value = {"id_token": "token"}
+        client = MagicMock()
+        client.__aenter__ = AsyncMock(return_value=client)
+        client.__aexit__ = AsyncMock(return_value=False)
+        client.post = AsyncMock(return_value=response)
+        monkeypatch.setattr(
+            "app.services.oauth_service.httpx.AsyncClient", lambda **_kw: client
+        )
+        monkeypatch.setattr(service_class, "_verify_id_token", staticmethod(verify))
+
+        claims = await service_class(MagicMock()).exchange_code_for_idinfo("code")
+
+        assert claims == {"sub": "s-1"}
+        assert ran_on != [threading.get_ident()]
