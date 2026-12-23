@@ -3479,6 +3479,43 @@ class TestSwapsFollowTheirSeat:
         assert err is None
         assert await self._status(svc, org_id, swap) == SwapRequestStatus.CANCELLED
 
+    async def test_approved_time_off_tells_the_shift_officer_of_the_empty_seat(
+        self, db_session, setup_org_and_users
+    ):
+        """Owner decision 2026-12-23: as a member giving up the seat does."""
+        svc, org_id, user_id, _, manager_id, shift, _, _ = await self._offer(
+            db_session, setup_org_and_users
+        )
+        officer_id = await _add_user(db_session, org_id, f"off_{_uid()[:8]}")
+        shift_id, day = str(shift.id), shift.shift_date
+        shift.shift_officer_id = officer_id
+        await db_session.commit()
+        time_off, _ = await svc.create_time_off(
+            uuid.UUID(org_id),
+            uuid.UUID(user_id),
+            {"start_date": day, "end_date": day},
+        )
+
+        _, err = await svc.review_time_off(
+            uuid.UUID(time_off.id),
+            uuid.UUID(org_id),
+            uuid.UUID(manager_id),
+            TimeOffStatus.APPROVED,
+        )
+
+        assert err is None
+        notices = (
+            await db_session.scalars(
+                select(NotificationLog).where(
+                    NotificationLog.recipient_id == officer_id,
+                    NotificationLog.category == "shift_decline",
+                )
+            )
+        ).all()
+        assert len(notices) == 1
+        assert "has approved time off and no longer holds the " in notices[0].message
+        assert notices[0].action_url == f"/scheduling?shift={shift_id}"
+
     async def test_a_leave_cancels_the_offer(self, db_session, setup_org_and_users):
         svc, org_id, user_id, _, _, shift, _, swap = await self._offer(
             db_session, setup_org_and_users
