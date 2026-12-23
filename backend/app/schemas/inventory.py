@@ -2597,7 +2597,10 @@ class IssuanceChargeRequest(BaseModel):
     charge_amount: Optional[Decimal] = Field(
         None,
         ge=0,
-        description="Amount to charge (defaults to unit_cost_at_issuance)",
+        description=(
+            "Amount to charge. Defaults to today's value for units still out, "
+            "and to the cost when issued for units returned"
+        ),
         le=MONEY_MAX,
     )
     reason: Optional[FreeText] = Field(
@@ -2628,6 +2631,8 @@ class IssuanceChargeListItem(UTCResponseBase):
     is_returned: bool
     return_condition: Optional[str] = None
     unit_cost_at_issuance: Optional[Decimal] = None
+    # What to charge unless the officer enters another figure.
+    suggested_charge: Optional[Decimal] = None
     charge_status: str = "none"
     charge_amount: Optional[Decimal] = None
 

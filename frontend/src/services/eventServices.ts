@@ -2739,6 +2739,8 @@ export interface IssuanceChargeListItem {
   is_returned: boolean;
   return_condition?: string;
   unit_cost_at_issuance?: number;
+  /** Today's value for units still out, the cost when issued for units returned. */
+  suggested_charge?: number | null;
   charge_status: string;
   charge_amount?: number;
 }

@@ -52,6 +52,25 @@ describe('ChargeManagementPanel', () => {
     mockUpdateIssuanceCharge.mockResolvedValue({});
   });
 
+  it("suggests today's value for units that were not returned", async () => {
+    mockGetCharges.mockResolvedValue({
+      items: [{ ...pending, quantity_issued: 2, is_returned: false, unit_cost_at_issuance: 30, suggested_charge: 24 }],
+      total: 1,
+      total_pending: 24,
+      total_charged: 0,
+      total_waived: 0,
+    });
+    const user = userEvent.setup();
+    renderWithRouter(<ChargeManagementPanel />);
+    await screen.findAllByText('Nitrile Gloves');
+    await user.click(firstOf(screen.getAllByRole('button', { name: 'Charge' })));
+
+    const dialog = screen.getByRole('dialog', { name: 'Apply Charge' });
+    expect(within(dialog).getByRole('spinbutton', { name: 'Charge Amount ($)' })).toHaveValue(24);
+    expect(dialog).toHaveTextContent("today's value: $24.00");
+    expect(dialog).toHaveTextContent('Cost when issued: $60.00');
+  });
+
   // A blank or $0 amount was applied as "charged $0.00".
   it('applies a charge only for an amount above $0, and names its dialog', async () => {
     const user = userEvent.setup();

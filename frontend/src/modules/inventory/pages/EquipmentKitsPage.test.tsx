@@ -403,7 +403,7 @@ describe('EquipmentKitsPage', () => {
     await user.selectOptions(within(dialog).getByRole('combobox', { name: 'Item for Any jacket' }), 'j-l');
     await user.click(issue);
 
-    await waitFor(() => expect(mockIssueKitToMember).toHaveBeenCalledWith('k-1', 'u-9', { 'li-1': 'j-l' }));
+    await waitFor(() => expect(mockIssueKitToMember).toHaveBeenCalledWith('k-1', 'u-9', { 'li-1': 'j-l' }, []));
   });
 
   it('lets an optional line with no size on file be left out', async () => {

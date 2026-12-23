@@ -470,10 +470,12 @@ export interface OverdueMember {
     serial_number: string;
     asset_tag: string;
     value: number;
-    type: 'assigned' | 'checked_out';
+    type: 'assigned' | 'checked_out' | 'issued';
   }>;
-  /** Reminder marks already sent, e.g. "30_day". */
+  /** Reminder marks emailed to the member, e.g. "30_day". */
   reminders_sent: string[];
+  /** Marks that came due but whose email did not reach the member. */
+  reminders_not_emailed: string[];
 }
 
 export interface MembershipTierBenefits {

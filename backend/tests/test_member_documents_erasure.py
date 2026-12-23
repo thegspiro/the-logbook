@@ -52,6 +52,7 @@ def _letter_html(name="Pat Firefighter", number="0417", street=STREET):
         "organization_address": f"1 Station Way\n{CITY_LINE}",
         "drop_type": "dropped_voluntary",
         "drop_type_display": "Voluntary Separation",
+        "letter_date": "November 01, 2026",
         "effective_date": "November 01, 2026",
         "return_deadline": "November 15, 2026",
         "return_deadline_days": 14,

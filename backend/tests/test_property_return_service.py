@@ -113,6 +113,8 @@ def _db(member, org, officer, assignments, checkouts, issuances=None):
             _scalars(issuances or []),
         ]
     )
+    # The officer's rank, which these departments have not renamed.
+    db.scalar = AsyncMock(return_value=None)
     return db
 
 

@@ -97,7 +97,7 @@ class TestOutstandingItems:
     async def test_counts_and_sums_assignments_and_checkouts(self):
         assignment = SimpleNamespace(item=_item("Helmet", 100.0))
         checkout = SimpleNamespace(item=_item("Radio", 250.0))
-        db = _db([_scalars([assignment]), _scalars([checkout])])
+        db = _db([_scalars([assignment]), _scalars([checkout]), _scalars([])])
         out = await PropertyReturnReminderService(db)._get_outstanding_items(
             "u1", "org-1"
         )
@@ -106,7 +106,7 @@ class TestOutstandingItems:
         assert {i["type"] for i in out["items"]} == {"assigned", "checked_out"}
 
     async def test_empty_when_nothing_outstanding(self):
-        db = _db([_scalars([]), _scalars([])])
+        db = _db([_scalars([]), _scalars([]), _scalars([])])
         out = await PropertyReturnReminderService(db)._get_outstanding_items(
             "u1", "org-1"
         )
@@ -130,7 +130,9 @@ class TestProcessReminders:
         monkeypatch.setattr(
             svc,
             "_send_reminder",
-            AsyncMock(return_value=(send or {"reminder_type": "x"})),
+            AsyncMock(
+                return_value=(send or {"reminder_type": "x", "member_email_sent": True})
+            ),
         )
         _recorded_drops(svc, monkeypatch)
         return svc
@@ -174,7 +176,9 @@ class TestProcessReminders:
             [
                 _scalars([_member(days_ago=120)]),
                 _one(_org()),
-                _one(SimpleNamespace(id="r90")),  # existing 90-day -> sent
+                _one(
+                    SimpleNamespace(id="r90", sent_to_member=True)
+                ),  # existing 90-day -> sent
             ]
         )
         svc = self._svc(db, monkeypatch)
@@ -196,7 +200,9 @@ class TestProcessReminders:
             [
                 _scalars([_member(days_ago=45)]),
                 _one(_org()),
-                _one(SimpleNamespace(id="r1")),  # existing 30-day -> sent
+                _one(
+                    SimpleNamespace(id="r1", sent_to_member=True)
+                ),  # existing 30-day -> sent
             ]
         )
         svc = self._svc(db, monkeypatch)
@@ -275,7 +281,9 @@ class TestOverdueReturns:
             [
                 _one(_org()),  # org/timezone
                 _scalars([member]),  # dropped members
-                _scalars([SimpleNamespace(reminder_type="30_day")]),  # sent reminders
+                _scalars(
+                    [SimpleNamespace(reminder_type="30_day", sent_to_member=True)]
+                ),  # sent reminders
             ]
         )
         svc = PropertyReturnReminderService(db)
@@ -445,6 +453,7 @@ async def test_a_switched_off_template_stops_only_the_members_email(switched_off
         )
     ]
     svc = PropertyReturnReminderService(_db([admin_rows]))
+    svc.db.scalar = AsyncMock(return_value=None)
     send = AsyncMock(return_value=(1, 0))
 
     with (

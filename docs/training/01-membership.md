@@ -2620,9 +2620,17 @@ have property:
 - Each time, it also emails a summary to the department's administrative
   officers.
 
+The email gives the return deadline from the member's own return letter. It
+lists everything still out: gear assigned or checked out to them, and pieces
+issued from stock such as uniforms.
+
+If a reminder does not reach the member, the officers' summary says so and why:
+no email address, the email turned off in **Email Templates**, or a failed
+send. A reminder that did not go out is tried again each day for a week.
+
 A member gets at most one reminder per check: the latest one they are due. A
 member first found at day 100 gets only the 90-day reminder, never a late
-30-day one. No reminder is ever sent twice.
+30-day one. No reminder is ever sent to a member twice.
 
 The 30 and 90 days count from the drop's **Effective date** — the day the
 member left — not the day you recorded it. A drop entered with an effective
@@ -2630,7 +2638,8 @@ date 35 days back gets its 30-day reminder at the next daily check.
 
 **Who still has property.** The **Former members still holding property**
 panel lists every dropped member with items still out. It shows when they
-were dropped (the effective date), how many items, their value and which reminders have gone. You
+were dropped (the effective date), how many items, their value, which reminders
+have gone and which came due but could not be emailed. You
 find it on the Inventory **Member Equipment** page and on **Members Admin →
 Member Management**. Select a name to open the member's profile.
 

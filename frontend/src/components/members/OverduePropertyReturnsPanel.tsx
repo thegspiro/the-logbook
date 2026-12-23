@@ -23,6 +23,9 @@ import { formatDate } from '../../utils/dateFormatting';
 import { formatCurrency } from '../../utils/currencyFormatting';
 import { getErrorMessage } from '../../utils/errorHandling';
 
+/** "30-day, 90-day" for the stored marks `30_day` and `90_day`. */
+const reminderNames = (marks: string[]): string => marks.map((mark) => mark.replace('_', '-')).join(', ');
+
 interface OverduePropertyReturnsPanelProps {
   tz: string;
 }
@@ -51,7 +54,7 @@ export const OverduePropertyReturnsPanel: React.FC<OverduePropertyReturnsPanelPr
     const ok = await confirm({
       title: 'Send due reminders?',
       message:
-        'Emails the 30- and 90-day property return reminders that are due now. Each reminder goes to a member once, so anyone already reminded is skipped.',
+        'Emails the 30- and 90-day property return reminders that are due now. Each reminder goes to a member once, so anyone already emailed is skipped.',
       confirmLabel: 'Send reminders',
       cancelLabel: 'Not now',
       variant: 'info',
@@ -60,8 +63,17 @@ export const OverduePropertyReturnsPanel: React.FC<OverduePropertyReturnsPanelPr
     setSending(true);
     try {
       const result = await memberStatusService.processPropertyReturnReminders();
-      const sent = result.reminders_sent;
-      toast.success(sent === 1 ? '1 reminder sent' : `${sent} reminders sent`);
+      const { reminders_sent: sent, members_not_emailed: missed } = result;
+      if (missed > 0) {
+        toast.error(
+          `${missed === 1 ? '1 member' : `${missed} members`} due a reminder could not be emailed. See the list below.`
+        );
+      }
+      if (sent > 0) {
+        toast.success(sent === 1 ? '1 reminder sent' : `${sent} reminders sent`);
+      } else if (missed === 0) {
+        toast.success('No reminders are due');
+      }
       await load();
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Could not send reminders'));
@@ -112,7 +124,9 @@ export const OverduePropertyReturnsPanel: React.FC<OverduePropertyReturnsPanelPr
                 </Link>
                 <p className="text-theme-text-muted text-xs">
                   Dropped {formatDate(m.dropped_date, tz)} · {m.days_since_drop} days ago
-                  {m.reminders_sent.length > 0 && ` · reminded (${m.reminders_sent.join(', ')})`}
+                  {m.reminders_sent.length > 0 && ` · reminded (${reminderNames(m.reminders_sent)})`}
+                  {m.reminders_not_emailed.length > 0 &&
+                    ` · reminder not emailed (${reminderNames(m.reminders_not_emailed)})`}
                 </p>
               </div>
               <p className="text-theme-text-secondary">

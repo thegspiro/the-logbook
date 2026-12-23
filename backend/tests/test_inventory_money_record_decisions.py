@@ -323,6 +323,38 @@ class TestIssuanceCharges:
         assert error is not None
         assert "amount" in error
 
+    @pytest.mark.parametrize(
+        ("returned", "owed"), [(False, Decimal("24.00")), (True, Decimal("60.00"))]
+    )
+    async def test_units_still_out_are_charged_at_todays_value(
+        self, db_session, dept, returned, owed
+    ):
+        """LIFE-2: what the letter and the clearance say, not the price at issue."""
+        org, chief, _, member = dept
+        issuance = await self._issuance(
+            db_session,
+            org,
+            member,
+            unit_cost_at_issuance=Decimal("30.00"),
+            is_returned=returned,
+            charge_status="pending",
+        )
+        issuance.quantity_issued = 2
+        item = await db_session.get(InventoryItem, issuance.item_id)
+        item.current_value = Decimal("12.00")
+        await db_session.commit()
+        service = InventoryService(db_session)
+
+        listed = await service.get_charges(org.id)
+        assert listed["items"][0]["suggested_charge"] == owed
+        assert listed["total_pending"] == owed
+
+        ok, error = await service.update_issuance_charge(
+            issuance.id, org.id, "charged", None, actor=chief
+        )
+        assert (ok, error) == (True, None)
+        assert issuance.charge_amount == owed
+
     @pytest.mark.parametrize("shown", [None, Decimal("45.00")])
     async def test_a_reversal_applies_only_to_the_charge_that_was_shown(
         self, db_session, dept, shown
