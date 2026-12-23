@@ -164,20 +164,10 @@ COLUMN_BACKED = [
     "app.schemas.equipment_check:LotSwapRequest.quantity=CheckItemDeployedLot.quantity",
     # app.schemas.event
     "app.schemas.event:EventBase.max_attendees=Event.max_attendees",
-    "app.schemas.event:EventDefaultsUpdate.check_in_minutes_after=Event.check_in_minutes_after",
-    "app.schemas.event:EventDefaultsUpdate.check_in_minutes_before=Event.check_in_minutes_before",
-    "app.schemas.event:EventTemplateCreate.check_in_minutes_after=EventTemplate.check_in_minutes_after",
-    "app.schemas.event:EventTemplateCreate.check_in_minutes_before=EventTemplate.check_in_minutes_before",
-    "app.schemas.event:EventTemplateCreate.default_duration_minutes=EventTemplate.default_duration_minutes",
     "app.schemas.event:EventTemplateCreate.max_attendees=EventTemplate.max_attendees",
-    "app.schemas.event:EventTemplateUpdate.check_in_minutes_after=EventTemplate.check_in_minutes_after",
-    "app.schemas.event:EventTemplateUpdate.check_in_minutes_before=EventTemplate.check_in_minutes_before",
-    "app.schemas.event:EventTemplateUpdate.default_duration_minutes=EventTemplate.default_duration_minutes",
     "app.schemas.event:EventTemplateUpdate.max_attendees=EventTemplate.max_attendees",
     "app.schemas.event:EventUpdate.max_attendees=Event.max_attendees",
     "app.schemas.event:RSVPOverride.override_duration_minutes=EventRSVP.override_duration_minutes",
-    "app.schemas.event:RecurringEventCreate.check_in_minutes_after=Event.check_in_minutes_after",
-    "app.schemas.event:RecurringEventCreate.check_in_minutes_before=Event.check_in_minutes_before",
     "app.schemas.event:RecurringEventCreate.max_attendees=Event.max_attendees",
     # app.schemas.facilities
     "app.schemas.facilities:FacilityBase.latitude=Facility.latitude",
@@ -565,6 +555,19 @@ NOT_COLUMN_BACKED = {
 # schemas (a donation or pledge above $0 and at most $1,000,000; everything else
 # at most $100,000,000). See app/schemas/grant.py, MAX_GIFT_AMOUNT / MAX_AMOUNT.
 POLICY_BOUNDED = [
+    # A template or series may not run longer than an event may (30 days), nor
+    # open or keep check-in open longer than an event may (a day): see
+    # MAX_EVENT_DURATION_MINUTES and MAX_CHECK_IN_MARGIN_MINUTES.
+    "app.schemas.event:EventDefaultsUpdate.check_in_minutes_after=Event.check_in_minutes_after",
+    "app.schemas.event:EventDefaultsUpdate.check_in_minutes_before=Event.check_in_minutes_before",
+    "app.schemas.event:EventTemplateCreate.check_in_minutes_after=EventTemplate.check_in_minutes_after",
+    "app.schemas.event:EventTemplateCreate.check_in_minutes_before=EventTemplate.check_in_minutes_before",
+    "app.schemas.event:EventTemplateCreate.default_duration_minutes=EventTemplate.default_duration_minutes",
+    "app.schemas.event:EventTemplateUpdate.check_in_minutes_after=EventTemplate.check_in_minutes_after",
+    "app.schemas.event:EventTemplateUpdate.check_in_minutes_before=EventTemplate.check_in_minutes_before",
+    "app.schemas.event:EventTemplateUpdate.default_duration_minutes=EventTemplate.default_duration_minutes",
+    "app.schemas.event:RecurringEventCreate.check_in_minutes_after=Event.check_in_minutes_after",
+    "app.schemas.event:RecurringEventCreate.check_in_minutes_before=Event.check_in_minutes_before",
     # A week ordinal is 1 to 5 or -1 (app/schemas/recurrence_fields.py): no month
     # has any other, so the column's range was never the right bound for it.
     "app.schemas.event:RecurringEventCreate.recurrence_week_ordinal=Event.recurrence_week_ordinal",
