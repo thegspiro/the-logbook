@@ -186,7 +186,7 @@ describe('AdminHoursSection', () => {
     const dialog = await screen.findByRole('dialog');
     expect(dialog).toHaveTextContent('36,105 approved Admin Hours entries');
     // Nothing is deleted, so the dialog is not drawn as a deletion.
-    expect(within(dialog).getByRole('button', { name: 'Import entries' })).toHaveClass('bg-blue-600');
+    expect(within(dialog).getByRole('button', { name: 'Import entries' })).toHaveClass('bg-blue-800');
     await user.click(within(dialog).getByRole('button', { name: 'Import entries' }));
 
     await waitFor(() => expect(mockCommit).toHaveBeenCalledWith('hist-1', null));
