@@ -228,17 +228,20 @@ describe('ShiftHistoryImportReviewPage', () => {
     await waitFor(() => expect(mockSettings).toHaveBeenCalledWith('imp-1', { timezone: 'America/Chicago' }));
   });
 
-  it('leaves a historical import batch in its import time zone', async () => {
+  it('offers a historical import batch the same re-read, since its commit is blocked too', async () => {
+    const stale = draft();
     mockGet.mockResolvedValue({
-      ...draft(),
+      ...stale,
       department_timezone: 'America/Chicago',
-      import: { ...draft().import, historical_import_id: 'hist-1' },
+      import: { ...stale.import, historical_import_id: 'hist-1' },
     });
+    mockSettings.mockResolvedValue(draft());
     const user = userEvent.setup();
     renderPage();
     await user.click(await screen.findByRole('tab', { name: /Columns & time zone/ }));
 
-    expect(screen.queryByRole('button', { name: /Re-read in/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Re-read in America/Chicago' }));
+    await waitFor(() => expect(mockSettings).toHaveBeenCalledWith('imp-1', { timezone: 'America/Chicago' }));
   });
 
   it('loads the draft named in the URL and lists what blocks it', async () => {

@@ -207,9 +207,9 @@ requirement is ciphertext (MS-18), and a plaintext copy here would undo it.
   saves on its own; a record saved with an unsaved cost keeps the dialog open
   ("Record saved. The visit cost below is not saved yet: save it, or undo the
   change to it."), and the discard guard counts an unsaved cost.
-- **No finance screen lists charges yet.** The section's note says "Finance
-  sees the member, the date and the cost, never the result"; today finance
-  reads charges only through the forecast's totals.
+- **Finance reads charges through the forecast's totals.** The section's note
+  says "Finance counts this cost in its screening forecast. It never sees the
+  result."
 
 ### `screening_records` Table
 
@@ -447,7 +447,7 @@ Create/edit form with:
 - **Applies to Positions** and each position price are chosen from the department's positions (`useScreeningPositions`, _2026-12-22_)
 - Grace period configuration
 - **Standard** (`standard_reference`, cleared with `blankToNull` on update) and **Required for duty** _(2026-12-14)_
-- **Cost** _(2026-12-17)_: **Cost per visit**, **Prices for particular positions** (**Add a position price**) and **Billing**. A blank cost is omitted on create and sent as `null` on edit; costs are sent as decimal strings (`utils/screeningCost.ts` `parseCost`). The note reads "Finance uses these prices to forecast screening costs. Nothing is charged from them yet." The list shows `costSummary`, e.g. "Cost: $150.00 per visit, Interior Firefighter $425.50. Billed quarterly."
+- **Cost** _(2026-12-17)_: **Cost per visit**, **Prices for particular positions** (**Add a position price**) and **Billing**. A blank cost is omitted on create and sent as `null` on edit; costs are sent as decimal strings (`utils/screeningCost.ts` `parseCost`). The note reads "Each visit takes its price from here when it is recorded, and Finance uses the prices to forecast screening costs. No one is billed from them." The list shows `costSummary`, e.g. "Cost: $150.00 per visit, Interior Firefighter $425.50. Billed quarterly."
 - Active/inactive toggle
 
 `AdoptStandardDialog` _(2026-12-14)_ is opened by **Start from a standard** on the Requirements tab; `MemberViewSetting` sits at the top of the Info Page tab, editable with `.manage`.

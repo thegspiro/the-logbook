@@ -11,9 +11,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.training import AssignmentStatus, Shift, ShiftAssignment, ShiftStatus
 from app.models.user import Organization
+from app.services.shift_scope import MAX_SCOPE_WINDOW_DAYS, shift_in_window
 from app.utils.positions import normalize_stored_positions, training_seat_tokens
 
-MAX_WIDGET_WINDOW_DAYS = 93
+MAX_WIDGET_WINDOW_DAYS = MAX_SCOPE_WINDOW_DAYS
 ACTIVE_ASSIGNMENTS = {
     AssignmentStatus.ASSIGNED.value,
     AssignmentStatus.CONFIRMED.value,
@@ -94,8 +95,7 @@ class SchedulingWidgetService:
         query = select(Shift).where(
             Shift.organization_id == organization_id,
             Shift.status == ShiftStatus.SCHEDULED.value,
-            Shift.start_time < window_end,
-            Shift.end_time > window_start,
+            shift_in_window(window_start, window_end),
         )
         if station_id:
             query = query.where(Shift.station_id == station_id)

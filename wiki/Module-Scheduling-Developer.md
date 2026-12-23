@@ -616,6 +616,15 @@ seven tiles (`today_staffing`, `future_coverage_gaps`, `open_slots`,
 `special_operations`); an unknown widget key on save is a `422`, and a
 saved station or platoon that no longer exists is dropped on read.
 
+**The lists a tile opens** _(2026-12-22)_ take the tile's filters as
+`platoon` and `horizon_days` (1 to 93, from
+the department's today): `GET /scheduling/shifts/open`, `GET
+/scheduling/swap-requests`, `GET /scheduling/time-off` and the `my-reports`, `by-officer`, `pending-review`,
+`flagged` and `drafts` lists under `/training/shift-reports`. The rule is
+`app/services/shift_scope.py`, which also gives the tiles their window. The
+calendar filters the week or month it already holds with the same rule in
+`modules/scheduling/utils/staffingTileFilter.ts`.
+
 **Member shift history** _(2026-11-20, #4394)_. `my-shift-history` and
 `members/{id}/shift-history` take `?year=` and return `MemberShiftHistoryResponse`:
 `department_shifts` (one `MemberDepartmentShift` per shift: `hours` is

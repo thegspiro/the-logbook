@@ -5478,7 +5478,7 @@ async def send_event_reminders(
     Send reminders for an event.
 
     - **non_respondents**: only members who have not RSVP'd
-    - **all**: every active member in the organization
+    - **all**: every active member who has not answered Not Going
     """
     if body.reminder_type not in ("non_respondents", "all"):
         raise HTTPException(

@@ -307,8 +307,26 @@ class TestScheduledReminders:
         assert dept.member in recipients
         assert dept.other in recipients
 
+    async def test_the_all_audience_skips_a_member_who_answered_not_going(
+        self, db_session, dept
+    ):
+        """Owner decision 2026-12-22 (EV2-103). The member who declined is not
+        the one on leave, so leave cannot be what drops them."""
+        recipients = await self._run_all_audience(
+            db_session, dept, answer=None, other_answer=RSVPStatus.NOT_GOING
+        )
+        assert dept.other not in recipients
+
+    async def test_the_all_audience_still_reminds_a_member_who_answered_maybe(
+        self, db_session, dept
+    ):
+        recipients = await self._run_all_audience(
+            db_session, dept, answer=None, other_answer=RSVPStatus.MAYBE
+        )
+        assert dept.other in recipients
+
     @staticmethod
-    async def _run_all_audience(db_session, dept, answer):
+    async def _run_all_audience(db_session, dept, answer, other_answer=None):
 
         now = datetime.now(timezone.utc)
         event = Event(
@@ -330,6 +348,10 @@ class TestScheduledReminders:
         )
         if answer is not None:
             db_session.add(_rsvp(dept, event.id, answer))
+        if other_answer is not None:
+            other = _rsvp(dept, event.id, other_answer)
+            other.user_id = dept.other
+            db_session.add(other)
         await db_session.commit()
 
         with patch.object(

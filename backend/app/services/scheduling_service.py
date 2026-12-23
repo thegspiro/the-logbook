@@ -102,6 +102,7 @@ from app.services.shift_eligibility_service import (
     DEFAULT_LATE_SIGNUP_GRACE_MINUTES,
     DEFAULT_SIGNUP_CLOSES_MINUTES_BEFORE,
 )
+from app.services.shift_scope import BoundShiftScope
 from app.services.shift_wording import shift_wording
 from app.services.suspension_policy import (
     SUSPENDED_FROM_SHIFTS,
@@ -2103,7 +2104,7 @@ class SchedulingService:
     async def open_shift_candidate_criteria(
         self,
         organization_id: UUID | str,
-        start_date: date,
+        start_date: Optional[date],
         end_date: date,
         now: Optional[datetime] = None,
         outreach_end_date: Optional[date] = None,
@@ -2120,6 +2121,8 @@ class SchedulingService:
         duty shifts (owner decision, 2026-11-20): an outreach event is booked
         weeks out, behind a lead time of its own, so a 30-day window hid most
         of them from the members asked to staff them.
+
+        ``start_date`` is ``None`` only when the caller bounds the start itself.
         """
         now = now or datetime.now(timezone.utc)
         org = (
@@ -2137,9 +2140,10 @@ class SchedulingService:
                     Shift.shift_date <= outreach_end_date,
                 ),
             )
+        starts = [] if start_date is None else [Shift.shift_date >= start_date]
         return [
             Shift.organization_id == str(organization_id),
-            Shift.shift_date >= start_date,
+            *starts,
             in_window,
             Shift.is_finalized.is_(False),
             Shift.status != ShiftStatus.CANCELLED,
@@ -2155,6 +2159,7 @@ class SchedulingService:
         max_candidates: int = 500,
         now: Optional[datetime] = None,
         outreach_end_date: Optional[date] = None,
+        scope: Optional[BoundShiftScope] = None,
     ) -> List[Shift]:
         """Shifts in the window that could still be signed up for.
 
@@ -2167,15 +2172,25 @@ class SchedulingService:
         The date window alone is not enough: it is calendar days, so it keeps
         every shift dated today however long ago it ended. A shift that is over
         has no gap left to fill, for a member or for the department.
+
+        ``scope`` is a staffing tile's filter, applied before the cap so other
+        stations' shifts cannot crowd out the ones asked for. Its window counts
+        a shift that began yesterday and is still running, so a range opening
+        on the window's first day is not also cut by shift date.
         """
+        from_window_start = bool(
+            scope and scope.window_days and start_date <= scope.window_days[0]
+        )
         criteria = await self.open_shift_candidate_criteria(
             organization_id,
-            start_date,
+            None if from_window_start else start_date,
             end_date,
             now=now,
             outreach_end_date=outreach_end_date,
         )
         query = select(Shift).where(*criteria)
+        if scope:
+            query = query.where(*scope.shift_criteria())
         if apparatus_id:
             query = query.where(Shift.apparatus_id == apparatus_id)
         query = query.order_by(Shift.shift_date.asc(), Shift.start_time.asc()).limit(
@@ -2193,6 +2208,7 @@ class SchedulingService:
         exclude_user_id: Optional[str] = None,
         max_candidates: int = 500,
         outreach_end_date: Optional[date] = None,
+        scope: Optional[BoundShiftScope] = None,
     ) -> List[Shift]:
         """Return every shift in the window that still has an open position.
 
@@ -2211,6 +2227,7 @@ class SchedulingService:
             apparatus_id=apparatus_id,
             max_candidates=max_candidates,
             outreach_end_date=outreach_end_date,
+            scope=scope,
         )
         return await self.filter_shifts_with_open_positions(
             organization_id, candidates, exclude_user_id=exclude_user_id
@@ -2225,6 +2242,7 @@ class SchedulingService:
         apparatus_id: Optional[str] = None,
         max_candidates: int = 500,
         outreach_end_date: Optional[date] = None,
+        scope: Optional[BoundShiftScope] = None,
     ) -> List[Shift]:
         """The open-shift board, as one member sees it.
 
@@ -2255,6 +2273,7 @@ class SchedulingService:
             apparatus_id=apparatus_id,
             max_candidates=max_candidates,
             outreach_end_date=outreach_end_date,
+            scope=scope,
         )
         if not candidates:
             return []
@@ -9334,6 +9353,7 @@ class SchedulingService:
         limit: int = 50,
         *,
         viewer_id: UUID | str | None = None,
+        scope: Optional[BoundShiftScope] = None,
     ) -> Tuple[List[ShiftSwapRequest], int]:
         """Get swap requests with optional filtering and pagination.
 
@@ -9367,6 +9387,9 @@ class SchedulingService:
                 else reached_officers
             )
 
+        if scope is not None:
+            query = query.where(scope.swap_criterion())
+
         # Count
         count_query = select(func.count()).select_from(query.subquery())
         total_result = await self.db.execute(count_query)
@@ -9396,6 +9419,7 @@ class SchedulingService:
         status: Optional[SwapRequestStatus] = None,
         skip: int = 0,
         limit: int = 50,
+        scope: Optional[BoundShiftScope] = None,
     ) -> Tuple[List[ShiftSwapRequest], int]:
         """Get only swaps in which ``user_id`` is a participant.
 
@@ -9403,7 +9427,12 @@ class SchedulingService:
         optional client filter on the organization-wide query.
         """
         return await self.get_swap_requests(
-            organization_id, status=status, user_id=user_id, skip=skip, limit=limit
+            organization_id,
+            status=status,
+            user_id=user_id,
+            skip=skip,
+            limit=limit,
+            scope=scope,
         )
 
     async def get_swap_request_by_id(
@@ -11164,6 +11193,7 @@ class SchedulingService:
         skip: int = 0,
         limit: int = 50,
         supervised_ids: Sequence[UUID | str] = (),
+        scope: Optional[BoundShiftScope] = None,
     ) -> Tuple[List[ShiftTimeOff], int]:
         """Get time-off requests with optional filtering and pagination.
 
@@ -11189,6 +11219,9 @@ class SchedulingService:
             )
         if scopes:
             query = query.where(or_(*scopes))
+
+        if scope is not None:
+            query = query.where(scope.time_off_criterion())
 
         # Count
         count_query = select(func.count()).select_from(query.subquery())
@@ -11217,10 +11250,16 @@ class SchedulingService:
         status: Optional[TimeOffStatus] = None,
         skip: int = 0,
         limit: int = 50,
+        scope: Optional[BoundShiftScope] = None,
     ) -> Tuple[List[ShiftTimeOff], int]:
         """Get only ``user_id``'s time-off requests for member-facing reads."""
         return await self.get_time_off_requests(
-            organization_id, status=status, user_id=user_id, skip=skip, limit=limit
+            organization_id,
+            status=status,
+            user_id=user_id,
+            skip=skip,
+            limit=limit,
+            scope=scope,
         )
 
     async def get_time_off_by_id(

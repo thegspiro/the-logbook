@@ -75,7 +75,7 @@ async def test_member_lists_are_forced_to_authenticated_identity():
         "limit": 100,
     }
     service.get_swap_requests_for_user.assert_awaited_once_with(
-        org_id, member_id, status=None, skip=0, limit=100
+        org_id, member_id, status=None, skip=0, limit=100, scope=None
     )
     assert leave == {
         "items": ["member leave"],
@@ -84,7 +84,7 @@ async def test_member_lists_are_forced_to_authenticated_identity():
         "limit": 100,
     }
     service.get_time_off_requests_for_user.assert_awaited_once_with(
-        org_id, member_id, status=None, skip=0, limit=100
+        org_id, member_id, status=None, skip=0, limit=100, scope=None
     )
     service.get_time_off_requests.assert_not_awaited()
 

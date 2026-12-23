@@ -127,7 +127,8 @@ const SchedulingWidgets: React.FC<{ timezone: string }> = ({ timezone }) => {
     const params = new URLSearchParams(baseQuery);
     const filters = preferences.widgets[key] ?? DEFAULT_FILTERS;
     params.set('date', getTodayLocalDate(timezone));
-    params.set('horizon_days', String(filters.horizon_days));
+    // Today's staffing counts today alone whatever the saved window is.
+    params.set('horizon_days', key === 'today_staffing' ? '1' : String(filters.horizon_days));
     if (filters.station_id) params.set('station_id', filters.station_id);
     if (filters.platoon) params.set('platoon', filters.platoon);
     return `/scheduling?${params.toString()}`;

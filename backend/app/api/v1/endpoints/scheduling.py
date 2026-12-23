@@ -27,6 +27,7 @@ from sqlalchemy.orm import selectinload
 
 from app.api.dependencies import (
     PaginationParams,
+    ShiftScopeParams,
     get_current_user,
     require_permission,
     user_has_permission,
@@ -182,6 +183,7 @@ from app.services.sheet_waitlist_service import join_waitlist, leave_waitlist
 from app.services.shift_completion_service import reports_filed_by_shift_officer
 from app.services.shift_eligibility_service import ShiftEligibilityService
 from app.services.shift_evaluation_service import ShiftEvaluationService
+from app.services.shift_scope import ShiftScope
 from app.services.standing_shift_service import MAX_SERIES_DAYS, StandingShiftService
 from app.services.suspension_policy import (
     SUSPENDED_FROM_EVENTS,
@@ -1057,11 +1059,13 @@ async def get_open_shifts(
     start_date: str | None = None,
     end_date: str | None = None,
     apparatus_id: str | None = None,
+    shift_scope: ShiftScopeParams = ShiftScope(),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
     """
-    Get upcoming shifts (optionally filtered by date range and apparatus).
+    Get upcoming shifts, optionally filtered by date range, apparatus and the
+    dashboard staffing tiles' filters (platoon, days from today).
 
     For a member, "open" means a seat *they* can claim — a shift whose only
     empty seats are positions they are not cleared for is not listed. A holder
@@ -1110,6 +1114,7 @@ async def get_open_shifts(
     # refused at signup with a message about a race that had not happened.
     # `scheduling.manage` keeps the department-wide view it has always had:
     # this tab is also how a scheduling admin finds the gaps.
+    bound_scope = await shift_scope.bind(db, current_user.organization_id)
     if user_has_permission(current_user, "scheduling.manage"):
         shifts_list = await service.get_open_shifts(
             current_user.organization_id,
@@ -1118,6 +1123,7 @@ async def get_open_shifts(
             apparatus_id=apparatus_id,
             exclude_user_id=str(current_user.id),
             outreach_end_date=outreach_end,
+            scope=bound_scope,
         )
     else:
         shifts_list = await service.get_claimable_shifts(
@@ -1127,6 +1133,7 @@ async def get_open_shifts(
             end,
             apparatus_id=apparatus_id,
             outreach_end_date=outreach_end,
+            scope=bound_scope,
         )
 
     return await _enrich_shifts(service, current_user.organization_id, shifts_list)
@@ -3633,6 +3640,7 @@ async def list_swap_requests(
     current_user: User = Depends(
         require_permission("scheduling.swap", "scheduling.manage")
     ),
+    shift_scope: ShiftScopeParams = ShiftScope(),
 ):
     """List shift swap requests.
 
@@ -3640,7 +3648,11 @@ async def list_swap_requests(
     only sees their own; the flag matters for an officer, whose org-wide page
     can push their own pending offer past the page limit — the board asks the
     question "what is waiting on me", not "what is outstanding anywhere".
+
     An exchange joins the org-wide page once its named colleague accepts it.
+
+    The staffing-tile filters keep swaps that offer or ask for a matching
+    shift.
     """
     service = SchedulingService(db)
     swap_status = None
@@ -3651,6 +3663,7 @@ async def list_swap_requests(
             raise HTTPException(
                 status_code=400, detail=f"Invalid status: {status_filter}"
             )
+    bound_scope = await shift_scope.bind(db, current_user.organization_id)
     if user_has_permission(current_user, "scheduling.manage") and not mine:
         requests, total = await service.get_swap_requests(
             current_user.organization_id,
@@ -3658,6 +3671,7 @@ async def list_swap_requests(
             skip=pagination.skip,
             limit=pagination.limit,
             viewer_id=current_user.id,
+            scope=bound_scope,
         )
     else:
         requests, total = await service.get_swap_requests_for_user(
@@ -3666,6 +3680,7 @@ async def list_swap_requests(
             status=swap_status,
             skip=pagination.skip,
             limit=pagination.limit,
+            scope=bound_scope,
         )
     return {
         "items": await service.enrich_swap_requests(requests),
@@ -3926,8 +3941,13 @@ async def list_time_off_requests(
     current_user: User = Depends(
         require_permission("scheduling.view", "scheduling.manage")
     ),
+    shift_scope: ShiftScopeParams = ShiftScope(),
 ):
-    """List time-off requests"""
+    """List time-off requests.
+
+    The staffing-tile filters keep requests that overlap the window, from
+    members rostered on a matching shift when they name a platoon.
+    """
     service = SchedulingService(db)
     time_off_status = None
     if status_filter:
@@ -3937,6 +3957,7 @@ async def list_time_off_requests(
             raise HTTPException(
                 status_code=400, detail=f"Invalid status: {status_filter}"
             )
+    bound_scope = await shift_scope.bind(db, current_user.organization_id)
     if user_has_permission(current_user, "scheduling.manage"):
         requests, total = await service.get_time_off_requests(
             current_user.organization_id,
@@ -3944,6 +3965,7 @@ async def list_time_off_requests(
             user_id=user_id,
             skip=pagination.skip,
             limit=pagination.limit,
+            scope=bound_scope,
         )
     else:
         # The authenticated identity, never a client-provided user_id, defines
@@ -3964,6 +3986,7 @@ async def list_time_off_requests(
                 supervised_ids=[str(user_id)] if one_member else crew,
                 skip=pagination.skip,
                 limit=pagination.limit,
+                scope=bound_scope,
             )
         else:
             requests, total = await service.get_time_off_requests_for_user(
@@ -3972,6 +3995,7 @@ async def list_time_off_requests(
                 status=time_off_status,
                 skip=pagination.skip,
                 limit=pagination.limit,
+                scope=bound_scope,
             )
     return {
         "items": await _time_off_items(service, current_user, requests),

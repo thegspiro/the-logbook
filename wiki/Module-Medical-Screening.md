@@ -154,10 +154,10 @@ could not be checked." with **Check again**, instead of showing no banner.
 in each person's history.
 
 **Prices feed the Finance forecast and each visit's recorded cost.** The form
-says _"Finance uses these prices to forecast screening costs. Nothing is
-charged from them yet."_ Nothing is billed from The Logbook, but since
-2026-12-18 a visit that takes place copies its price onto its own **Visit
-cost** (see [2](#2-record-a-screening)).
+says _"Each visit takes its price from here when it is recorded, and
+Finance uses the prices to forecast screening costs. No one is billed from
+them."_ Since 2026-12-18 a visit that takes place copies its price onto
+its own **Visit cost** (see [2](#2-record-a-screening)).
 **Finance → Reports → Screening costs** prices booked screenings and every
 current member's due screenings and renewals, by the month the clinic bills
 them (see [Finance](Module-Finance#reports)). Prices sit on the requirement,
@@ -283,8 +283,8 @@ Expired.
 took place — any status but Scheduled or Waived, with a **Completed Date** of
 today or earlier — editing it shows a **Visit cost** box. It reads "Priced at
 $150.00 when the visit was recorded." (or "Nothing priced this visit when it
-was recorded."), then "Finance sees the member, the date and the cost, never
-the result."
+was recorded."), then "Finance counts this cost in its
+screening forecast. It never sees the result."
 
 - **This visit's cost** (optional, "Leave blank to use the price.") sets a
   different figure for this one visit. **Who paid the clinic** is **The

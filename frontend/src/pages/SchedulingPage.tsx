@@ -26,6 +26,8 @@ import { enumLabel } from '../utils/displayValue';
 import { schedulingService, useSchedulingStore } from '../modules/scheduling';
 import type { ShiftRecord, ShiftTemplateRecord } from '../modules/scheduling';
 import { resolveTemplatePositions } from '../modules/scheduling/services/api';
+import { FilteredToChip } from '../modules/scheduling/components/FilteredToChip';
+import { useStaffingTileFilter } from '../modules/scheduling/hooks/useStaffingTileFilter';
 import { positionLabel } from '../modules/scheduling/utils/positionLabels';
 import { trainingModuleConfigService } from '../services/api';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
@@ -180,6 +182,9 @@ const SchedulingPage: React.FC = () => {
     [shiftReportsEnabled]
   );
   const [searchParams, setSearchParams] = useSearchParams();
+  // Read here for the calendar; the other tabs a dashboard tile opens read it
+  // themselves, beside the list each one filters.
+  const { filter: tileFilter, clear: clearTileFilter } = useStaffingTileFilter();
 
   // Shared store — members, templates, apparatus loaded once and cached
   const {
@@ -698,7 +703,13 @@ const SchedulingPage: React.FC = () => {
                 the old month/week grid of ShiftCards — a card told you a shift
                 existed; the board tells you whether it still needs somebody
                 and lets you be that somebody without leaving the page. */}
+            {tileFilter && (
+              <div className="mb-3">
+                <FilteredToChip filter={tileFilter} onClear={clearTileFilter} />
+              </div>
+            )}
             <ShiftBoard
+              tileFilter={tileFilter}
               view={viewMode === 'week' ? 'week' : 'month'}
               visibleDate={currentDate}
               onVisibleDateChange={setCurrentDate}

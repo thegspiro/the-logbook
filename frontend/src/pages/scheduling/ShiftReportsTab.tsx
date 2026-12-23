@@ -78,6 +78,9 @@ import { callTypesAreOrgSlugs, useOrgCallTypes } from '../../modules/scheduling/
 import { PendingSkillSignoffs } from '../../components/training/PendingSkillSignoffs';
 import { getErrorMessage } from '../../utils/errorHandling';
 import { blankToNull } from '../../utils/formValues';
+import { FilteredToChip } from '../../modules/scheduling/components/FilteredToChip';
+import { useStaffingTileFilter } from '../../modules/scheduling/hooks/useStaffingTileFilter';
+import { staffingTileParams } from '../../modules/scheduling/utils/staffingTileFilter';
 import { saveDraft, loadDraft, deleteDraft, type ShiftReportDraft } from '../../utils/shiftReportDrafts';
 import { enqueueShiftReport, pendingReportCount } from '../../utils/shiftReportOfflineQueue';
 import { SHIFT_REPORTS_SYNCED_EVENT } from '../../utils/shiftReportSync';
@@ -116,6 +119,7 @@ export const ShiftReportsTab: React.FC = () => {
   const isOnline = useOnlineStatus();
   const [pendingOfflineCount, setPendingOfflineCount] = useState(0);
   const [searchParams, setSearchParams] = useSearchParams();
+  const { filter: tileFilter, clear: clearTileFilter } = useStaffingTileFilter();
 
   const linkedShiftId = searchParams.get('shift') || undefined;
   const linkedReportId = searchParams.get('report') || undefined;
@@ -464,19 +468,20 @@ export const ShiftReportsTab: React.FC = () => {
     };
     setLoading(true);
     setReportsLoadFailed(false);
+    const scope = staffingTileParams(tileFilter);
     try {
       if (viewMode === 'my-reports') {
-        settle(await shiftCompletionService.getMyReports());
+        settle(await shiftCompletionService.getMyReports(scope));
       } else if (viewMode === 'department') {
         settle([]);
       } else if (viewMode === 'filed-by-me') {
-        settle(await shiftCompletionService.getReportsByOfficer());
+        settle(await shiftCompletionService.getReportsByOfficer(scope));
       } else if (viewMode === 'pending-review') {
-        settle(await shiftCompletionService.getPendingReviewReports());
+        settle(await shiftCompletionService.getPendingReviewReports(scope));
       } else if (viewMode === 'flagged') {
-        settle(await shiftCompletionService.getFlaggedReports());
+        settle(await shiftCompletionService.getFlaggedReports(scope));
       } else if (viewMode === 'drafts') {
-        settle(await shiftCompletionService.getDraftReports());
+        settle(await shiftCompletionService.getDraftReports(scope));
       }
     } catch {
       if (seq === reportsSeq.current) {
@@ -486,7 +491,7 @@ export const ShiftReportsTab: React.FC = () => {
     } finally {
       if (seq === reportsSeq.current) setLoading(false);
     }
-  }, [viewMode]);
+  }, [viewMode, tileFilter]);
 
   useEffect(() => {
     if (viewMode !== 'create') void loadReports();
@@ -2618,29 +2623,38 @@ export const ShiftReportsTab: React.FC = () => {
       {/* Reports List — the department view is totals only */}
       {viewMode !== 'create' && viewMode !== 'department' && (
         <>
+          {tileFilter && (
+            <div className="mb-3">
+              <FilteredToChip filter={tileFilter} onClear={clearTileFilter} />
+            </div>
+          )}
           {viewMode === 'drafts' && !loading && reports.length > 0 && (
             <div className="mb-3 flex items-center justify-between">
               <p className="text-theme-text-muted text-sm">
                 {reports.length} draft{reports.length !== 1 ? 's' : ''} pending
               </p>
-              <button
-                onClick={() => {
-                  void (async () => {
-                    try {
-                      const result = await shiftCompletionService.submitAllDrafts();
-                      toast.success(`Submitted ${result.submitted} of ${result.total} drafts`);
-                      void loadReports();
-                      setDraftBadgeCount(0);
-                    } catch (err: unknown) {
-                      toast.error(getErrorMessage(err, 'Failed to submit drafts'));
-                    }
-                  })();
-                }}
-                className="inline-flex items-center gap-2 rounded-lg bg-violet-700 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-violet-800"
-              >
-                <Check className="h-4 w-4" />
-                Submit All Drafts
-              </button>
+              {/* Submits every draft the officer has, so it is not offered over a
+                  list that is showing only some of them. */}
+              {!tileFilter && (
+                <button
+                  onClick={() => {
+                    void (async () => {
+                      try {
+                        const result = await shiftCompletionService.submitAllDrafts();
+                        toast.success(`Submitted ${result.submitted} of ${result.total} drafts`);
+                        void loadReports();
+                        setDraftBadgeCount(0);
+                      } catch (err: unknown) {
+                        toast.error(getErrorMessage(err, 'Failed to submit drafts'));
+                      }
+                    })();
+                  }}
+                  className="inline-flex items-center gap-2 rounded-lg bg-violet-700 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-violet-800"
+                >
+                  <Check className="h-4 w-4" />
+                  Submit All Drafts
+                </button>
+              )}
             </div>
           )}
           {loading ? (
@@ -2654,6 +2668,13 @@ export const ShiftReportsTab: React.FC = () => {
                 Try again
               </button>
             </div>
+          ) : reports.length === 0 && tileFilter ? (
+            <EmptyState
+              icon={FileText}
+              className="border-theme-surface-border rounded-xl border border-dashed"
+              title="No reports match the filter"
+              description="Clear the filter to see every report in this list."
+            />
           ) : reports.length === 0 && viewMode === 'my-reports' ? (
             <div className="border-theme-surface-border rounded-xl border border-dashed px-4 py-10 sm:px-8">
               <div className="mx-auto max-w-md text-center">

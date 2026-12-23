@@ -9572,7 +9572,8 @@ class EventService:
             event_id: The event to send reminders for.
             organization_id: The organization scope.
             reminder_type: "non_respondents" (only those without RSVPs)
-                           or "all" (every active member).
+                           or "all" (every active member who has not
+                           answered Not Going).
 
         Returns:
             Tuple of (list of user IDs to remind, error message or None).
@@ -9620,17 +9621,28 @@ class EventService:
         if reminder_type == "all":
             # Leave stops the nudge, not the reminder: a member on leave who
             # answered Going or Maybe anyway is reminded like anyone attending.
-            attending: set[str] = set()
-            if away:
-                attending_result = await self.db.execute(
-                    select(EventRSVP.user_id).where(
-                        EventRSVP.event_id == str(event_id),
-                        EventRSVP.status.in_([RSVPStatus.GOING, RSVPStatus.MAYBE]),
+            # A member who answered Not Going is left out, the scheduled
+            # reminder's rule (owner decision 2026-12-22).
+            answers = {
+                str(user_id): status
+                for user_id, status in (
+                    await self.db.execute(
+                        select(EventRSVP.user_id, EventRSVP.status).where(
+                            EventRSVP.event_id == str(event_id)
+                        )
                     )
-                )
-                attending = {str(row[0]) for row in attending_result.all()}
+                ).all()
+            }
+            attending = {
+                uid
+                for uid, status in answers.items()
+                if status in (RSVPStatus.GOING, RSVPStatus.MAYBE)
+            }
             all_member_ids = [
-                uid for uid in all_member_ids if uid not in away or uid in attending
+                uid
+                for uid in all_member_ids
+                if answers.get(uid) != RSVPStatus.NOT_GOING
+                and (uid not in away or uid in attending)
             ]
             logger.info(
                 "Sending reminders to all {} members for event {}",

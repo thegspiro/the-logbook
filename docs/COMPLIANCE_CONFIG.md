@@ -291,8 +291,6 @@ The daily `compliance_auto_reports` task generates a period's report on its conf
 | `DELETE` | `/api/v1/compliance/config/profiles/{id}`                 | `compliance.manage`                             | Delete compliance profile                                                                                               |
 | `POST`   | `/api/v1/compliance/reports/generate`                     | `compliance.manage`                             | Generate report (body: `type`, `send_email`, `additional_recipients`)                                                   |
 | `GET`    | `/api/v1/compliance/reports`                              | `compliance.manage`                             | List stored reports (filter: `type`, `year`; pagination: `limit`, `offset`)                                             |
-| `GET`    | `/api/v1/compliance/event-requirements`                   | `compliance.view` or `compliance.manage`        | Event attendance requirements on active profiles                                                                        |
-| `GET`    | `/api/v1/compliance/event-requirements/{id}/roster`       | `compliance.view` or `compliance.manage`        | Every current member the requirement applies to, with progress                                                          |
 | `GET`    | `/api/v1/compliance/event-requirements/members/{user_id}` | own, or `compliance.view` / `compliance.manage` | A member's progress on each requirement, with the events that counted; another member's is a 403 without the permission |
 
 > **One permission since 2026-12-22 (CS6-F14).** `compliance.manage` owns the

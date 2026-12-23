@@ -9,6 +9,7 @@ import { createApiClient } from '../../../utils/createApiClient';
 import { asArray, expectArray } from '../../../utils/asArray';
 import { readDeleteOutcome, type DeleteOutcome } from '../../../utils/deleteOutcome';
 import type { ShiftDutyType } from '../../../constants/enums';
+import type { StaffingTileParams } from '../utils/staffingTileFilter';
 import type {
   Assignment,
   SwapRequest as SchedulingSwapRequest,
@@ -1667,11 +1668,13 @@ export const schedulingService = {
   },
 
   // --- Open Shifts ---
-  async getOpenShifts(params?: {
-    start_date?: string | undefined;
-    end_date?: string;
-    apparatus_id?: string;
-  }): Promise<ShiftRecord[]> {
+  async getOpenShifts(
+    params?: {
+      start_date?: string | undefined;
+      end_date?: string;
+      apparatus_id?: string;
+    } & StaffingTileParams
+  ): Promise<ShiftRecord[]> {
     const response = await api.get<ShiftRecord[]>('/scheduling/shifts/open', { params });
     return asArray(response.data).map(normalizeShift);
   },

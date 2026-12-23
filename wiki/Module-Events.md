@@ -702,7 +702,8 @@ all read `getEventUrgency`, so they agree.
   _(2026-12-02)_, but never **Missed**. **Remind Non-respondents** and a **Not
   responded** notification always leave them out. **All active members** and
   **Remind All Members** leave them out unless they answered **Going** or
-  **Maybe** _(2026-12-02; before, even then)_; the `going` audience reminds
+  **Maybe** _(2026-12-02; before, even then)_. Both also leave out anyone who
+  answered **Not Going** _(2026-12-22)_; the `going` audience reminds
   them as anyone else.
 - **`requires_rsvp` means "a response is expected", not "responses are
   permitted".** It drives the Required badge, the deadline and the
@@ -1621,11 +1622,11 @@ Event and template forms persist the reminder schedule (`reminder_schedule`,
 multi-tier, e.g. 24 hours and 1 hour before) and the audience
 (`reminder_target`) separately:
 
-| `reminder_target` | Audience                                                                                                                                                             |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `going`           | Active members who RSVP'd Going or Maybe                                                                                                                             |
-| `all`             | All active members in the organization, less those on leave for a training session or business meeting who have not answered Going or Maybe (2026-12-01, 2026-12-02) |
-| `none`            | No reminders                                                                                                                                                         |
+| `reminder_target` | Audience                                                                                                                                                                                                           |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `going`           | Active members who RSVP'd Going or Maybe                                                                                                                                                                           |
+| `all`             | All active members in the organization, less those who answered Not Going (2026-12-22) and those on leave for a training session or business meeting who have not answered Going or Maybe (2026-12-01, 2026-12-02) |
+| `none`            | No reminders                                                                                                                                                                                                       |
 
 Optional events default to `going`; mandatory events default to `all` until an
 organizer makes an explicit choice. Email follows each recipient's

@@ -2282,10 +2282,18 @@ async def run_event_reminders(db: AsyncSession) -> Dict[str, Any]:
                         for rsvp in event.rsvps
                         if rsvp.status in (RSVPStatus.GOING, RSVPStatus.MAYBE)
                     }
+                    # A member who said they are not coming is not reminded
+                    # (owner decision 2026-12-22), mandatory event or not.
+                    declined = {
+                        str(rsvp.user_id)
+                        for rsvp in event.rsvps
+                        if rsvp.status == RSVPStatus.NOT_GOING
+                    }
                     recipients = [
                         u
                         for u in recipients
-                        if str(u.id) not in away or str(u.id) in attending
+                        if str(u.id) not in declined
+                        and (str(u.id) not in away or str(u.id) in attending)
                     ]
                 elif reminder_target == "going":
                     going_user_ids = [

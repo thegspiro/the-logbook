@@ -958,3 +958,30 @@ describe('SchedulingPage — Create Shift validation', () => {
     expect(within(dialog).queryByText(/status code 409/)).not.toBeInTheDocument();
   });
 });
+
+describe('SchedulingPage opened by a dashboard staffing tile', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockCheckPermission.mockReturnValue(true);
+  });
+
+  it('names the filter over the calendar, and Clear drops only the filter', async () => {
+    const user = userEvent.setup();
+    window.history.replaceState({}, '', '/scheduling?date=2026-08-20&view=week&platoon=A&horizon_days=14');
+    renderWithRouter(<SchedulingPage />);
+
+    expect(await screen.findByText('Filtered to Platoon A, next 14 days')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Clear filter' }));
+
+    await waitFor(() => expect(screen.queryByText(/Filtered to/)).not.toBeInTheDocument());
+    expect(window.location.search).toBe('?date=2026-08-20&view=week');
+  });
+
+  it('shows no filter on an ordinary link', async () => {
+    window.history.replaceState({}, '', '/scheduling');
+    renderWithRouter(<SchedulingPage />);
+
+    await screen.findAllByRole('grid', { name: /calendar/i });
+    expect(screen.queryByText(/Filtered to/)).not.toBeInTheDocument();
+  });
+});
