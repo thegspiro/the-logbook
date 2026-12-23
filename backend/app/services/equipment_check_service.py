@@ -5888,13 +5888,9 @@ class EquipmentCheckService:
             organization_id, [(r[0], str(r[1]), r[3]) for r in positions]
         )
         rows: List[Dict[str, Any]] = []
-        for (
-            item,
-            _tmpl_id,
-            tmpl_name,
-            template_apparatus_id,
-            app_type,
-        ) in [(held, *r[1:]) for r in positions for held in aboard[str(r[0].id)]]:
+        for item, tmpl_name, template_apparatus_id, app_type in [
+            (held, r[2], r[3], r[4]) for r in positions for held in aboard[str(r[0].id)]
+        ]:
             app_id = self._carried_by(item, template_apparatus_id)
             if isinstance(item, TruckPosition):
                 carrier = item.apparatus_name or tmpl_name
@@ -6047,8 +6043,10 @@ class EquipmentCheckService:
             holding.setdefault((str(line_id), str(lot_item)), set()).add(
                 str(truck_id or "")
             )
-        rows = []
-        for line, *rest in only(
+        rows: List[
+            Tuple[str, str, str, str, Optional[str], Optional[str], Optional[Set[str]]]
+        ] = []
+        for line, comp_id, tmpl_id, tmpl_name, app_id, app_type in only(
             await PublishedChecklists(self.db).as_published(
                 [(r[0], str(r[2])) for r in placed]
             ),
@@ -6057,10 +6055,19 @@ class EquipmentCheckService:
             linked = str(line.inventory_item_id or "")
             for item_id in ids:
                 trucks_holding = holding.get((str(line.id), item_id))
-                if item_id == linked:
-                    rows.append((item_id, *rest, None))
-                elif trucks_holding:
-                    rows.append((item_id, *rest, trucks_holding))
+                if item_id != linked and not trucks_holding:
+                    continue
+                rows.append(
+                    (
+                        item_id,
+                        comp_id,
+                        tmpl_id,
+                        tmpl_name,
+                        app_id,
+                        app_type,
+                        None if item_id == linked else trucks_holding,
+                    )
+                )
         if not rows:
             return {}
         paths = await self._compartment_paths({str(r[2]) for r in rows})
