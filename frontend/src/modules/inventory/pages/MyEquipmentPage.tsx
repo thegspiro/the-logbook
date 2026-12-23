@@ -262,12 +262,14 @@ const MyEquipmentPage: React.FC = () => {
     equipRequests.filter((r) => r.status === 'pending').length +
     returnRequests.filter((r) => r.status === 'requested').length;
   const totalItems = myGear.length + checkouts.length;
-  // Items the member has already told the quartermaster about, keyed the way
+  // Holdings the member has already told the quartermaster about, keyed the way
   // the server refuses a second notice (create_return_request: one open
-  // `requested` notice per item), so a row offers the button exactly when a
+  // `requested` notice per holding), so a row offers the button exactly when a
   // press would be accepted.
   const notifiedAt = new Map(
-    returnRequests.filter((r) => r.status === 'requested').map((r) => [r.item_id, r.created_at] as const)
+    returnRequests
+      .filter((r) => r.status === 'requested')
+      .map((r) => [r[`${r.return_type}_id`] ?? '', r.created_at] as const)
   );
 
   /* ---------- Extend checkout ---------- */
@@ -549,8 +551,8 @@ const MyEquipmentPage: React.FC = () => {
                     )}
                   </div>
                 </div>
-                {notifiedAt.has(g.itemId) ? (
-                  <NotifiedNote at={notifiedAt.get(g.itemId) ?? ''} tz={tz} />
+                {notifiedAt.has(g.refId) ? (
+                  <NotifiedNote at={notifiedAt.get(g.refId) ?? ''} tz={tz} />
                 ) : (
                   <button
                     type="button"
@@ -626,8 +628,8 @@ const MyEquipmentPage: React.FC = () => {
                     <CalendarClock className="mr-1 inline h-3 w-3" />
                     Extend
                   </button>
-                  {notifiedAt.has(c.item_id) ? (
-                    <NotifiedNote at={notifiedAt.get(c.item_id) ?? ''} tz={tz} />
+                  {notifiedAt.has(c.checkout_id) ? (
+                    <NotifiedNote at={notifiedAt.get(c.checkout_id) ?? ''} tz={tz} />
                   ) : (
                     <button
                       type="button"

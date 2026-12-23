@@ -117,7 +117,7 @@ from app.models.user import (
     UserStatus,
     user_positions,
 )
-from app.schemas.inventory import is_inspection_type
+from app.schemas.inventory import INSPECTION_MAINTENANCE_TYPES, is_inspection_type
 from app.schemas.user import resolve_profile_visibility
 from app.services.inventory_sightings import add_sighting, record_creation_sightings
 from app.services.separation_of_duties import assert_different_person
@@ -150,7 +150,13 @@ from app.utils.org_locks import (
     lock_organization_scope,
 )
 from app.utils.org_scoping import assert_in_org, is_in_org
-from app.utils.org_timezone import resolve_org_today, scheduling_timezone
+from app.utils.org_timezone import (
+    local_day_start_utc,
+    resolve_org_today,
+    resolve_scheduling_timezone,
+    scheduling_timezone,
+    today_in,
+)
 from app.utils.sql_results import rows_affected
 from app.utils.sql_search import LIKE_ESCAPE_CHAR, like_pattern
 
@@ -500,6 +506,15 @@ LABEL_HIDE_NAME = "no_name"
 # renderers drop anything a printer's font may not carry.
 _AREA_PATH_SEPARATOR = " > "
 
+# Editing one of these on a completed record can change which inspection an
+# item's dates come from.
+_INSPECTION_CLOCK_FIELDS = {
+    "maintenance_type",
+    "completed_date",
+    "next_due_date",
+    "is_completed",
+}
+
 _RETIRE_VIA_RETIRE_ACTION = "Use the item's retire action to deactivate it"
 
 # Identifiers checked for a clash before an insert/update reaches the matching
@@ -728,6 +743,11 @@ def is_pool_without_stock(item_data: Dict[str, Any]) -> bool:
         and item_data.get("quantity", 1) < 1
         and not item_data.get("apparatus_only")
     )
+
+
+def _status_words(item: "InventoryItem") -> str:
+    """An item's status as an officer reads it: "checked out"."""
+    return str(getattr(item.status, "value", item.status)).replace("_", " ")
 
 
 def overdue_checkout_clause(now: datetime) -> Any:
@@ -4023,12 +4043,16 @@ class InventoryService:
             if (
                 "tracking_type" in update_data
                 and update_data["tracking_type"] != item.tracking_type.value
-                and (item.assigned_to_user_id or (item.quantity_issued or 0) > 0)
+                and (
+                    item.assigned_to_user_id
+                    or item.status == ItemStatus.CHECKED_OUT
+                    or (item.quantity_issued or 0) > 0
+                )
             ):
                 return (
                     None,
-                    "Tracking type cannot be changed while the item is assigned "
-                    "or has stock issued. Return it first.",
+                    "Tracking type cannot be changed while the item is assigned, "
+                    "checked out or has stock issued. Return it first.",
                 )
 
             # Validate pool quantity constraints
@@ -4360,7 +4384,7 @@ class InventoryService:
             # assignment.  Callers must use transfer_item_holding so the old
             # record cannot be silently closed.
             if item.status != ItemStatus.AVAILABLE:
-                return None, f"Item is not available (status: {item.status})"
+                return None, f"Item is not available ({_status_words(item)})"
 
             # Create assignment record
             assignment = ItemAssignment(
@@ -5523,7 +5547,7 @@ class InventoryService:
             if item.status != ItemStatus.AVAILABLE:
                 return (
                     None,
-                    f"Item is not available for checkout (status: {item.status})",
+                    f"Item is not available for checkout ({_status_words(item)})",
                 )
 
             # Create checkout record
@@ -5730,6 +5754,25 @@ class InventoryService:
         result = await self.db.execute(query)
         return list(result.scalars().all())
 
+    async def count_checkouts(
+        self,
+        organization_id: UUID | str,
+        user_id: Optional[UUID] = None,
+        overdue_only: bool = False,
+    ) -> int:
+        """How many open checkouts there are across every page of the list."""
+        query = select(func.count(CheckOutRecord.id)).where(
+            CheckOutRecord.organization_id == str(organization_id),
+            (
+                overdue_checkout_clause(datetime.now(timezone.utc))
+                if overdue_only
+                else CheckOutRecord.is_returned.is_(False)
+            ),
+        )
+        if user_id:
+            query = query.where(CheckOutRecord.user_id == str(user_id))
+        return int(await self.db.scalar(query) or 0)
+
     async def get_overdue_checkouts(
         self,
         organization_id: UUID | str,
@@ -5877,11 +5920,21 @@ class InventoryService:
         # interval -- a coat repaired in August had its annual NFPA 1851
         # inspection silently rescheduled from April, and the department read
         # as compliant four months longer than it was.
-        if completed and is_inspection_type(maintenance_type):
+        #
+        # Nor may an older inspection, logged late, move it back: the newest
+        # one on file decides when the next is due.
+        if completed and isinstance(completed, str):
+            completed = date.fromisoformat(completed)
+        if (
+            completed
+            and is_inspection_type(maintenance_type)
+            and (
+                item.last_inspection_date is None
+                or completed >= item.last_inspection_date
+            )
+        ):
             item.last_inspection_date = completed
             if item.inspection_interval_days:
-                if isinstance(completed, str):
-                    completed = date.fromisoformat(completed)
                 item.next_inspection_due = completed + timedelta(
                     days=item.inspection_interval_days
                 )
@@ -6036,6 +6089,11 @@ class InventoryService:
                 return None, _RETIRE_VIA_RETIRE_ACTION
 
             was_completed_before = record.is_completed
+            inspected_before = (
+                record.completed_date
+                if was_completed_before and is_inspection_type(record.maintenance_type)
+                else None
+            )
 
             # INV-4 (XC-1): a re-pointed performed_by must be an in-org user.
             if "performed_by" in safe_data:
@@ -6091,6 +6149,10 @@ class InventoryService:
                         passed=record.passed,
                         condition_after=safe_data.get("condition_after"),
                     )
+            elif was_completed_before and safe_data.keys() & _INSPECTION_CLOCK_FIELDS:
+                await self._reset_inspection_clock(
+                    item_id, organization_id, inspected_before
+                )
 
             await self.db.commit()
             await self.db.refresh(record)
@@ -6098,6 +6160,60 @@ class InventoryService:
         except Exception as e:
             await self.db.rollback()
             return None, str(e)
+
+    async def _reset_inspection_clock(
+        self,
+        item_id: UUID,
+        organization_id: UUID | str,
+        inspected_before: Optional[date],
+    ) -> None:
+        """Set an item's inspection dates again after a completed record changed.
+
+        The item copies its dates from its newest completed inspection. When
+        that record's date or type is corrected the copy has to follow, or the
+        item keeps a due date worked out from an inspection that did not
+        happen then. An item whose date did not come from the corrected record
+        (``inspected_before``) keeps it, unless the record is now the newest.
+        """
+        item = await self._get_item_locked(item_id, organization_id)
+        if not item:
+            return
+        await self.db.flush()
+        newest = (
+            await self.db.execute(
+                select(MaintenanceRecord)
+                .where(
+                    MaintenanceRecord.item_id == str(item_id),
+                    MaintenanceRecord.organization_id == str(organization_id),
+                    MaintenanceRecord.is_completed.is_(True),
+                    MaintenanceRecord.completed_date.is_not(None),
+                    MaintenanceRecord.maintenance_type.in_(
+                        INSPECTION_MAINTENANCE_TYPES
+                    ),
+                )
+                .order_by(MaintenanceRecord.completed_date.desc())
+                .limit(1)
+            )
+        ).scalar_one_or_none()
+        current = item.last_inspection_date
+        came_from_record = inspected_before is not None and current == inspected_before
+        if newest is None:
+            if came_from_record:
+                item.last_inspection_date = None
+                item.next_inspection_due = None
+            return
+        inspected = newest.completed_date
+        if inspected is None:
+            return
+        if not (came_from_record or current is None or inspected > current):
+            return
+        item.last_inspection_date = inspected
+        if item.inspection_interval_days:
+            item.next_inspection_due = inspected + timedelta(
+                days=item.inspection_interval_days
+            )
+        elif newest.next_due_date:
+            item.next_inspection_due = newest.next_due_date
 
     async def get_maintenance_due(
         self,
@@ -6521,8 +6637,7 @@ class InventoryService:
         overdue_result = await self.db.execute(
             select(func.count(CheckOutRecord.id)).where(
                 *checkout_filters,
-                CheckOutRecord.is_returned.is_(False),
-                CheckOutRecord.expected_return_at < datetime.now(timezone.utc),
+                overdue_checkout_clause(datetime.now(timezone.utc)),
             )
         )
         overdue_checkouts = overdue_result.scalar()
@@ -6657,8 +6772,7 @@ class InventoryService:
             select(func.count(CheckOutRecord.id))
             .where(CheckOutRecord.organization_id == org_id)
             .where(CheckOutRecord.user_id == user_id)
-            .where(CheckOutRecord.is_returned.is_(False))
-            .where(CheckOutRecord.is_overdue.is_(True))
+            .where(overdue_checkout_clause(datetime.now(timezone.utc)))
         )
         overdue_checkouts = overdue_result.scalar() or 0
 
@@ -6930,6 +7044,13 @@ class InventoryService:
                     User.preferred_name.ilike(pattern, escape=LIKE_ESCAPE_CHAR),
                     User.last_name.ilike(pattern, escape=LIKE_ESCAPE_CHAR),
                     User.membership_number.ilike(pattern, escape=LIKE_ESCAPE_CHAR),
+                    # The list shows whole names, so a whole name finds its row.
+                    func.concat(User.first_name, " ", User.last_name).ilike(
+                        pattern, escape=LIKE_ESCAPE_CHAR
+                    ),
+                    func.concat(User.preferred_name, " ", User.last_name).ilike(
+                        pattern, escape=LIKE_ESCAPE_CHAR
+                    ),
                 )
             )
 
@@ -8779,10 +8900,9 @@ class InventoryService:
             }
 
         # Count issued this period
-        now = datetime.now(timezone.utc)
         period_start = None
         if allowance.period_type == "annual":
-            period_start = datetime(now.year, 1, 1, tzinfo=timezone.utc)
+            period_start = await self._allowance_year_start(organization_id)
         # "career" and "one_time" count all time
 
         # Get items in this category
@@ -8823,6 +8943,11 @@ class InventoryService:
             "remaining": remaining,
             "period_type": allowance.period_type,
         }
+
+    async def _allowance_year_start(self, organization_id: UUID | str) -> datetime:
+        """The instant 1 January begins on the department's own calendar."""
+        tz = await resolve_scheduling_timezone(self.db, organization_id)
+        return local_day_start_utc(date(today_in(tz).year, 1, 1), tz)
 
     async def _get_primary_role_id(self, user_id, organization_id) -> Optional[UUID]:
         """Return the member's highest-priority position id, used to resolve
@@ -9519,16 +9644,37 @@ class InventoryService:
         if not holding:
             return None, "No matching active holding was found for this member"
 
-        # Check for duplicate requested return requests
-        dupe_query = (
-            select(ReturnRequest)
-            .where(ReturnRequest.organization_id == str(organization_id))
-            .where(ReturnRequest.requester_id == str(requester_id))
-            .where(ReturnRequest.item_id == str(item_id))
-            .where(ReturnRequest.status == ReturnRequestStatus.REQUESTED)
+        # One open notice per holding: a member can hold the same pool item
+        # from two issuances and bring both back. The member's row is locked
+        # first so that two taps of the button are judged one after the other,
+        # and the notices are then read as they are now, not as this
+        # transaction first saw them.
+        await self.db.execute(
+            select(User.id)
+            .where(
+                User.id == str(requester_id),
+                User.organization_id == str(organization_id),
+            )
+            .with_for_update()
         )
-        dupe_result = await self.db.execute(dupe_query)
-        if dupe_result.scalar_one_or_none():
+        noted_holding = {
+            "assignment": ReturnRequest.assignment_id == str(assignment_id),
+            "issuance": ReturnRequest.issuance_id == str(issuance_id),
+            "checkout": ReturnRequest.checkout_id == str(checkout_id),
+        }[return_type]
+        duplicate = await self.db.execute(
+            select(ReturnRequest.id)
+            .where(
+                ReturnRequest.organization_id == str(organization_id),
+                ReturnRequest.requester_id == str(requester_id),
+                ReturnRequest.item_id == str(item_id),
+                ReturnRequest.status == ReturnRequestStatus.REQUESTED,
+                noted_holding,
+            )
+            .limit(1)
+            .with_for_update()
+        )
+        if duplicate.scalar_one_or_none():
             return None, "You already notified the quartermaster about this item"
 
         condition_enum = (
@@ -9660,9 +9806,10 @@ class InventoryService:
             return False, "Item not found"
 
         if item.tracking_type == TrackingType.INDIVIDUAL:
-            entered = (verified_identifier or "").strip()
+            # Case is ignored, as it is when the same code is looked up.
+            entered = (verified_identifier or "").strip().casefold()
             valid = {
-                str(v).strip()
+                str(v).strip().casefold()
                 for v in (item.barcode, item.asset_tag, item.serial_number)
                 if v
             }
@@ -9796,11 +9943,34 @@ class InventoryService:
                 issuance if req.return_type == ReturnRequestType.ISSUANCE else None,
             )
             req.status = ReturnRequestStatus.COMPLETED
+            # The member hears of it and a departed member is archived, as
+            # after a return taken at the counter.
+            member_id = str(req.requester_id)
+            await self._queue_inventory_notification(
+                organization_id,
+                member_id,
+                {
+                    ReturnRequestType.ASSIGNMENT: InventoryActionType.UNASSIGNED,
+                    ReturnRequestType.CHECKOUT: InventoryActionType.CHECKED_IN,
+                    ReturnRequestType.ISSUANCE: InventoryActionType.RETURNED,
+                }[ReturnRequestType(req.return_type)],
+                item,
+                quantity=qty,
+                performed_by=reviewer_id,
+            )
             await self.db.commit()
-            return True, None
         except (ValueError, SQLAlchemyError) as exc:
             await self.db.rollback()
             return False, str(exc)
+
+        # The receipt is committed: a failure here must not report it as lost.
+        try:
+            from app.services.member_archive_service import check_and_auto_archive
+
+            await check_and_auto_archive(self.db, member_id, str(organization_id))
+        except Exception as e:
+            logger.warning("Auto-archive check failed after a notice receipt: {}", e)
+        return True, None
 
     async def _record_return_follow_up(
         self,
@@ -14799,7 +14969,6 @@ class InventoryService:
                 if allowance is not None:
                     groups.setdefault(allowance.id, []).append(uid)
             by_id = {a.id: a for a in allowances}
-            now = datetime.now(timezone.utc)
             for aid, uids in groups.items():
                 allowance = by_id[aid]
                 q = (
@@ -14815,7 +14984,7 @@ class InventoryService:
                 if allowance.period_type == "annual":
                     q = q.where(
                         ItemIssuance.issued_at
-                        >= datetime(now.year, 1, 1, tzinfo=timezone.utc)
+                        >= await self._allowance_year_start(organization_id)
                     )
                 for uid, cnt in (await self.db.execute(q)).all():
                     issued[uid] = int(cnt or 0)
