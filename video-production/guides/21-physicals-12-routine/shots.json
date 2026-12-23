@@ -1,0 +1,64 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/21-physicals-coordinator-guide.md — EPISODE 12",
+  "series": "The Physicals Coordinator's Guide",
+  "chapter": "Episode 12",
+  "title": "Your Weekly, Monthly and Yearly Routine",
+  "callout": "Weekly: badges and visits. Monthly: calls. Yearly: the rules.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Every week",
+      "say": "This job goes wrong slowly, one forgotten appointment at a time. A small routine fixes that."
+    },
+    {
+      "id": "badge",
+      "say": "Once a week, open Records. Check anything with a Self-recorded badge."
+    },
+    {
+      "id": "visits",
+      "say": "Then find the appointments whose date has gone by and still say Scheduled. Either the result is in your inbox, or they didn't go. Find out which.",
+      "speak": "Then find the appointments whose date has gone by and still say Sked-yooled. Either the result is in your inbox, or they didn't go. Find out which."
+    },
+    {
+      "id": "overdue",
+      "section": "Every month",
+      "say": "Once a month, open Compliance. Call the people who are overdue."
+    },
+    {
+      "id": "sixty",
+      "say": "Then work down the sixty-day list, and get the next group booked. Give the chief the numbers."
+    },
+    {
+      "id": "rules",
+      "section": "Every year",
+      "say": "Once a year, sit down with your chief and your physician. Go through the requirements, the grace periods, and what's required for duty. Update your prices."
+    },
+    {
+      "id": "page",
+      "say": "Read your Physicals page, and call the phone number on it to see if it still works."
+    },
+    {
+      "id": "holders",
+      "say": "Then look at who holds the medical permissions, and ask for anyone who doesn't need them to be taken off."
+    },
+    {
+      "id": "handover",
+      "section": "Handing it over",
+      "say": "One day somebody else will do this. They won't need your folder, or your calendar, or your memory. They'll need the position, and an hour with you."
+    },
+    {
+      "id": "thanks",
+      "say": "People trusted you with something personal, and you took care of it. Thank you for doing this job."
+    }
+  ]
+}

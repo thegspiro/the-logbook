@@ -2463,6 +2463,9 @@ dialog.
 
 ### Screening Costs
 
+<!-- video: 21-physicals-11-cost.mp4 -->
+<!-- /video -->
+
 **Finance > Reports > Screening costs** estimates what physicals and other
 medical screenings will cost the department from today to the end of the
 chosen fiscal year. It is built from the prices on each screening requirement

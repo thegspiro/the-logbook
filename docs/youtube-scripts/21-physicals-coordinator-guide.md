@@ -1,7 +1,7 @@
 # Script 21: The Physicals Coordinator's Guide — Getting Everyone Seen, and Keeping It Private
 
 **Video Type:** Role-Based Guide (Medium-Form series)
-**Estimated Length:** 17–20 minutes across 12 episodes
+**Estimated Length:** 15–18 minutes across 12 episodes
 **Target Audience:** Physicals coordinators, medical officers, health and safety officers, and whoever books the department's physicals
 **Roles Covered:** physicals coordinator, plus what the chief, scheduling, the treasurer, members and applicants see of the same work
 **Chapters:** 12 (each designed as a standalone video with its own clock starting at 0:00)
@@ -36,8 +36,8 @@
 | Episode | Title                                                             | Length |
 | ------- | ----------------------------------------------------------------- | ------ |
 | 1       | Physicals Coordinator: Your Job in Medical Screening              | 1:20   |
-| 2       | Physicals Coordinator: Who Can See the Results                    | 2:05   |
-| 3       | Physicals Coordinator: Set Up What Your Department Requires       | 1:40   |
+| 2       | Physicals Coordinator: Who Can See the Results                    | 2:15   |
+| 3       | Physicals Coordinator: Set Up What Your Department Requires       | 2:05   |
 | 4       | Physicals Coordinator: Decide Who's Cleared for Duty              | 1:35   |
 | 5       | Physicals Coordinator: Write the Page That Answers the Phone      | 1:20   |
 | 6       | Physicals Coordinator: Let Members Book Their Own                 | 1:30   |
@@ -86,7 +86,7 @@ the four tabs nor the members' Physicals page is in the menu.]**
 
 ---
 
-## EPISODE 2: Physicals Coordinator: Who Can See the Results (0:00 – 2:05)
+## EPISODE 2: Physicals Coordinator: Who Can See the Results (0:00 – 2:15)
 
 ### THE HOOK (0:00 – 0:10)
 
@@ -94,13 +94,17 @@ the four tabs nor the members' Physicals page is in the menu.]**
 
 > "Before anybody hands you a medical form, they'll want to know one thing. Who's going to see this? You should be able to answer without guessing."
 
-### WHO SEES THEM ON DAY ONE (0:10 – 0:30)
+### WHO SEES THEM ON DAY ONE (0:10 – 0:40)
 
 **[SCREEN: Role Management, the Chief position open, scrolled to the three medical screening permissions, unticked.]**
 
 > "When a department first sets up The Logbook, only two positions can open Medical Screening. One is the IT manager, because that position can open everything. The other is yours, the physicals coordinator. The chief can't. The safety officer can't. If your department wants them to, it has to choose that."
 
-### THREE PERMISSIONS (0:30 – 1:15)
+**[SCREEN: Signed in as the chief: First Annual Approvals, with one new member on it.]**
+
+> "The chief does get one small page, called First Annual Approvals. It lists names and dates, for new members whose first yearly physical would come late. It has no results on it."
+
+### THREE PERMISSIONS (0:40 – 1:25)
 
 **[SCREEN: Role Management, the Physicals Coordinator position open, scrolled to Compliance. Highlight medical_screening.view, medical_screening.view_details and medical_screening.manage in turn, all ticked.]**
 
@@ -114,7 +118,7 @@ the four tabs nor the members' Physicals page is in the menu.]**
 
 > "Anyone with even one of these has to sign in with a second step, like a code from their phone. If you haven't set that up, do it today."
 
-### WHAT EVERYONE ELSE SEES (1:15 – 1:50)
+### WHAT EVERYONE ELSE SEES (1:25 – 2:00)
 
 **[SCREEN: Info Page tab, "What members see about their own screenings", the three choices.]**
 
@@ -122,7 +126,7 @@ the four tabs nor the members' Physicals page is in the menu.]**
 
 > "Whichever you choose, a member can still download their own data, and their screening records are in it. So write every note as if they'll read it, because they can."
 
-### IT'S WRITTEN DOWN (1:50 – 2:05)
+### IT'S WRITTEN DOWN (2:00 – 2:15)
 
 **[SCREEN: The Audit Log, a row for screening records viewed.]**
 
@@ -142,7 +146,7 @@ this episode names them and moves on.]**
 
 ---
 
-## EPISODE 3: Physicals Coordinator: Set Up What Your Department Requires (0:00 – 1:40)
+## EPISODE 3: Physicals Coordinator: Set Up What Your Department Requires (0:00 – 2:05)
 
 ### START FROM A STANDARD (0:00 – 0:30)
 
@@ -158,19 +162,27 @@ this episode names them and moves on.]**
 
 **[SCREEN: Add Requirement. Name "Annual Physical", Screening Type Physical Exam, Frequency 12.]**
 
-> "Or build your own with Add Requirement. Name it the way your members say it. Pick the type, then how often. Twelve months is already filled in. For something people only do once, tick One-time requirement."
+> "Or build your own. Choose Add Requirement. Name it the way your members say it. Pick the type, then how often. Twelve months is already filled in. For something people only do once, tick One-time requirement."
 
 **[CALLOUT: "One appointment at your clinic? One requirement might be enough."]**
 
 > "Keep the list short. If your clinic does everything in one visit, one requirement called Annual Physical is easier to keep up with than thirteen."
 
-### WHO IT APPLIES TO (0:55 – 1:20)
+### WHEN IT'S DUE (0:55 – 1:20)
+
+**[SCREEN: When it is due. Choose Same date or month for all, then June, with Day on Last day. Then End of their birth month.]**
+
+> "Next, when it's due. You can count from each person's last visit. You can give everyone the same date, or the same month, like the end of June."
+
+> "Or make it the end of their birth month. If someone has no birthday on file, the Compliance tab tells you, and you can add it there."
+
+### WHO IT APPLIES TO (1:20 – 1:45)
 
 **[SCREEN: Applies to Positions. Choose Firefighter from the list, then EMT.]**
 
 > "Applies to Positions decides who's on the hook. Leave it empty, and it's everybody, including the member who only does the books. Choose positions from the list, and only people who hold one of them are counted. The list is your own department's positions. If you rename one later, the requirement still follows the people who hold it."
 
-### THE GRACE PERIOD (1:20 – 1:40)
+### THE GRACE PERIOD (1:45 – 2:05)
 
 **[SCREEN: Grace Period (days past expiration), reading 30. Then the same field on a requirement from the standard, reading 0.]**
 
@@ -178,9 +190,8 @@ this episode names them and moves on.]**
 
 **[CALLOUT: "Your own: 30 days. From the standard: 0."]**
 
-**[PRODUCTION NOTE — 2026-12-21. Short 8DB walks the standards window tick by tick. A
-position typed here that does not exist matches nobody, so film real position names from
-the demo department. Prospects hold no positions and are always graded.
+**[PRODUCTION NOTE — 2026-12-21. Short 8DB walks the standards window tick by tick. The standard's requirements
+start as counted from the last visit too. Prospects hold no positions and are always graded.
 Turning a requirement off (untick Active) keeps it; deleting it unlinks its records.
 Required for duty is Episode 4 and the Cost section is Episode 11; do not linger on
 either.]**
@@ -211,9 +222,9 @@ either.]**
 
 > "Marking it doesn't keep anyone out of a seat. That part belongs to whoever runs scheduling. In their settings, they choose which seats need clearance, and whether to warn or to block. Either way, The Logbook checks for the day of the shift, not for today."
 
-**[SCREEN: A member signing up for a marked seat and getting the refusal, which names no medical reason.]**
+**[SCREEN: Open Shifts, signed in as a member who isn't cleared. Block is on and only marked seats are open: "No open shifts available".]**
 
-> "When someone's turned away, the message doesn't mention medical. It says to ask an officer. That officer may send them to you, so be ready for a quiet conversation."
+> "If they choose to block, a member who isn't cleared isn't offered those seats. The screen doesn't say it's medical. They may come and ask you why, so be ready for a quiet conversation."
 
 ### THE MORNING EMAIL (1:15 – 1:35)
 
@@ -224,7 +235,8 @@ either.]**
 **[CALLOUT: "It won't take anyone off a shift. It tells you, so you can."]**
 
 **[PRODUCTION NOTE — 2026-12-21. The digest goes to everyone who can view medical
-screening, and only when seats are marked and enforcement is Warn or Block. Under Block
+screening, and only when seats are marked and enforcement is Warn or Block. Under Warn
+nothing is hidden and nobody is stopped. Under Block
 a scheduling manager can still seat somebody with a written reason, kept in the audit
 log. Shorts 8CJ, 8CE and 8CQ show these three screens closely. A Waived record counts as
 met, so a waiver clears a member for duty too: Episode 8 says so.]**
@@ -387,7 +399,7 @@ certification reminders, unless the department has made it required. Shorts 8EC,
 
 **[SCREEN: Another record, Status Failed. Then that member's panel on the Compliance tab: "Failed — not cleared".]**
 
-> "If the doctor says no, set it to Failed, with the date they were seen. That wins over last year's pass, right away. The Logbook won't tell the member. You should, in person, and in private. And it won't take them off shifts they already have, so let scheduling know they're unavailable. You don't have to say why."
+> "If the doctor says no, set it to Failed, with the date they were seen. That wins over last year's pass, right away. And The Logbook won't tell the member. You should, in person, and in private. And it won't take them off shifts they already have, so let scheduling know they're unavailable. You don't have to say why."
 
 **[SCREEN: Status Waiting on the Doctor, with the visit's Completed Date.]**
 
@@ -449,12 +461,9 @@ never film a real clinic letter.]**
 
 **[CALLOUT: "Numbers for the room. Names in private."]**
 
-**[PRODUCTION NOTE — 2026-12-21. The Records tab shows only the newest 100 records, with no search or
-filter, so use View on the Compliance tab to look somebody up. Paging and filters are decided
-(MS2-19) but not built; when they ship, add them here. The expiring list can still name
-people who have left (MS2-18, also decided and not built), so keep one out of the shot.
-The four counts include open prospects as well as members, so the board line should be
-spoken over a demo department with none.]**
+**[PRODUCTION NOTE — 2026-12-23. The Records tab opens on the newest 25 records. To show an older
+visit, choose the member in the Person filter first. The four counts include open prospects as
+well as members, so the board line should be spoken over a demo department with none.]**
 
 ---
 

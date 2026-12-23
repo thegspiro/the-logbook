@@ -203,9 +203,10 @@ and Subscribe there in YouTube Studio, over those 5 seconds. A short's 9:16 end 
 ### Recorded guides
 
 Most guides answer the app's API calls by hand, in the capture. The Community
-Outreach guides (`20-outreach-*`) cross too many screens that read each other's
-work for that, so theirs were recorded once from a real backend and are kept
-beside the capture as `api.json`. Rendering one needs no backend:
+Outreach guides (`20-outreach-*`) and the Physicals Coordinator guides
+(`21-physicals-*`) cross too many screens that read each other's work for that,
+so theirs were recorded once from a real backend and are kept beside the
+capture as `api.json`. Both are filmed through `lib/recorded-guide.ts`. Rendering one needs no backend:
 `make-short.sh` plays the recording back, with the browser's date set to the
 moment it was made. A call the recording does not hold fails the capture and is
 named in the error.
@@ -230,6 +231,14 @@ capture takes a different path:
 The emails on screen are `lib/outreach-mail.json`, copied from that mail
 catcher. Record all of the guides on the same day: the guides share one department, and its
 dates should agree from one video to the next.
+
+The Physicals Coordinator guides are recorded the same way, from
+`demo/seed_physicals.py`. After it, run it again with `--applicants` and keep a
+second dump, which only Episode 10 is recorded from. Then
+`demo/mail_physicals.py --inbox <the mail catcher's folder>`, run with the
+backend's Python, writes `lib/physicals-mail.json` and prints the applicant's
+private link; give that to the Episode 10 recording as `VIDEO_PRIVATE_LINK`, and
+the recording keeps a stand-in for it. Restore the first dump afterwards.
 
 ## Thumbnails and playlist covers
 

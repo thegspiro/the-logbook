@@ -1,0 +1,52 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/21-physicals-coordinator-guide.md — EPISODE 9",
+  "series": "The Physicals Coordinator's Guide",
+  "chapter": "Episode 9",
+  "title": "Find Out Who's Behind",
+  "callout": "Numbers for the room. Names in private.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "The numbers",
+      "say": "The chief stops you in the hallway and asks how we're doing on physicals. Open the Compliance tab, and you've got the answer. This many are current, this many are about to run out, and this many aren't current."
+    },
+    {
+      "id": "list",
+      "section": "Who to call",
+      "say": "Now change Show to Not compliant. That's your call list. Tap View on a name to see why. Expired means they're late."
+    },
+    {
+      "id": "missing",
+      "say": "No qualifying record means nothing's on file, or something is and it isn't linked. Check that before you call. It's no fun chasing someone who already went."
+    },
+    {
+      "id": "next",
+      "section": "Who's next",
+      "say": "Below that is everything expiring within sixty days, soonest first. Red is a week or less. Work from the top. If the clinic books three weeks out, the people in amber need to be on your list today."
+    },
+    {
+      "id": "passed",
+      "section": "When it doesn't look right",
+      "say": "Two things confuse people. First, a record still says Passed after it's run out. That's right. They did pass. Compliance is the tab that knows it's old."
+    },
+    {
+      "id": "grace",
+      "say": "Second, someone can be past due and still count as current. They're in their grace period. Call them anyway. It has an end date, and it's written right there."
+    },
+    {
+      "id": "report",
+      "section": "What to tell the chief",
+      "say": "When you report to the board, give them the numbers, not the names. Forty-one of forty-five is an answer. Who the other four are is between you, them, and whoever needs to know."
+    }
+  ]
+}

@@ -85,9 +85,31 @@ def trim_quiet(cap: dict, dur: dict, shots: list[str]) -> dict:
     }
 
 
+def without_half_drawn(frames: list[dict], sizes: list[int]) -> list[dict]:
+    """Leave out frames Chromium captured before it had painted the page.
+
+    A long scroll outruns the painter, and the capture keeps a frame or two of
+    bare background, which flashes white in the finished video. Such a frame is
+    much smaller than the ones on either side and gone within half a second.
+    The frame before it is held instead. The first and last frames always stay.
+    """
+    kept = []
+    for i, frame in enumerate(frames):
+        if 0 < i < len(frames) - 1:
+            near = sorted(sizes[max(0, i - 4) : i] + sizes[i + 1 : i + 5])
+            held = frames[i + 1]["t"] - frame["t"]
+            if held < 0.5 and sizes[i] < 0.7 * near[len(near) // 2]:
+                continue
+        kept.append(frame)
+    return kept
+
+
 def main(short_dir: Path, build: Path, fmt: str, out: Path) -> None:
     spec = json.loads((short_dir / "shots.json").read_text(encoding="utf-8"))
     cap = json.loads((build / "frames.json").read_text(encoding="utf-8"))
+    cap["frames"] = without_half_drawn(
+        cap["frames"], [(build / f["file"]).stat().st_size for f in cap["frames"]]
+    )
     dur = json.loads((build / "audio" / "durations.json").read_text(encoding="utf-8"))
     layout = json.loads(
         (build / "overlays" / "layout.json").read_text(encoding="utf-8")

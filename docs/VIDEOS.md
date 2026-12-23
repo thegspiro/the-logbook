@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-407 videos, 11 with a link.
+419 videos, 11 with a link.
 
 ## Generated so far
 
@@ -437,6 +437,18 @@ YouTube link; an empty one is still to upload.
 - [ ] `20-outreach-11-feedback.mp4`: Hear Back
 - [ ] `20-outreach-12-impact.mp4`: Show Your Impact
 - [ ] `20-outreach-13-routine.mp4`: Your Weekly, Monthly and Yearly Routine
+- [ ] `21-physicals-01-job.mp4`: Your Job in Medical Screening
+- [ ] `21-physicals-02-who-sees.mp4`: Who Can See the Results
+- [ ] `21-physicals-03-require.mp4`: Set Up What Your Department Requires
+- [ ] `21-physicals-04-cleared.mp4`: Decide Who's Cleared for Duty
+- [ ] `21-physicals-05-page.mp4`: Write the Page That Answers the Phone
+- [ ] `21-physicals-06-members-book.mp4`: Let Members Book Their Own
+- [ ] `21-physicals-07-book.mp4`: Book a Physical and Let the Reminders Work
+- [ ] `21-physicals-08-result.mp4`: Record the Result
+- [ ] `21-physicals-09-behind.mp4`: Find Out Who's Behind
+- [ ] `21-physicals-10-applicants.mp4`: Physicals for New Applicants
+- [ ] `21-physicals-11-cost.mp4`: What Physicals Cost
+- [ ] `21-physicals-12-routine.mp4`: Your Weekly, Monthly and Yearly Routine
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
@@ -1690,3 +1702,42 @@ YouTube link; an empty one is still to upload.
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Outreach Goals
 - `20-outreach-13-routine.mp4`: Your Weekly, Monthly and Yearly Routine
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Public Outreach Request Pipeline
+
+## The Physicals Coordinator's Guide (`21-physicals-coordinator-guide.md`)
+
+- `21-physicals-01-job.mp4`: Your Job in Medical Screening
+  - Placed in [13-medical-screening.md](../docs/training/13-medical-screening.md) › Medical Screening Overview
+  - Placed in [Module-Medical-Screening.md](../wiki/Module-Medical-Screening.md) › The page
+- `21-physicals-02-who-sees.mp4`: Who Can See the Results
+  - Placed in [13-medical-screening.md](../docs/training/13-medical-screening.md) › Permissions
+  - Placed in [Module-Medical-Screening.md](../wiki/Module-Medical-Screening.md) › Who can see what
+- `21-physicals-03-require.mp4`: Set Up What Your Department Requires
+  - Placed in [13-medical-screening.md](../docs/training/13-medical-screening.md) › Creating Requirements
+  - Placed in [Module-Medical-Screening.md](../wiki/Module-Medical-Screening.md) › 1. Set up requirements
+- `21-physicals-04-cleared.mp4`: Decide Who's Cleared for Duty
+  - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › Seats that need medical clearance _(2026-12-14)_
+  - Placed in [13-medical-screening.md](../docs/training/13-medical-screening.md) › Required for Duty _(2026-12-14)_
+  - Placed in [Module-Medical-Screening.md](../wiki/Module-Medical-Screening.md) › 1a. Duty clearance and standards _(2026-12-14)_
+- `21-physicals-05-page.mp4`: Write the Page That Answers the Phone
+  - Placed in [13-medical-screening.md](../docs/training/13-medical-screening.md) › Editing the page
+  - Placed in [Module-Medical-Screening.md](../wiki/Module-Medical-Screening.md) › 4. The Physicals page _(2026-12-02)_
+- `21-physicals-06-members-book.mp4`: Let Members Book Their Own
+  - Placed in [13-medical-screening.md](../docs/training/13-medical-screening.md) › Self-Recorded Screenings
+  - Placed in [Module-Medical-Screening.md](../wiki/Module-Medical-Screening.md) › 4a. Booking and marking done your own _(2026-12-07)_
+- `21-physicals-07-book.mp4`: Book a Physical and Let the Reminders Work
+  - Placed in [13-medical-screening.md](../docs/training/13-medical-screening.md) › The Email a Member Gets When You Schedule a Screening
+  - Placed in [Module-Medical-Screening.md](../wiki/Module-Medical-Screening.md) › 5. The scheduled-screening email _(2026-12-02)_
+- `21-physicals-08-result.mp4`: Record the Result
+  - Placed in [13-medical-screening.md](../docs/training/13-medical-screening.md) › Recording a Screening
+  - Placed in [Module-Medical-Screening.md](../wiki/Module-Medical-Screening.md) › 2. Record a screening
+- `21-physicals-09-behind.mp4`: Find Out Who's Behind
+  - Placed in [13-medical-screening.md](../docs/training/13-medical-screening.md) › Compliance Dashboard
+  - Placed in [Module-Medical-Screening.md](../wiki/Module-Medical-Screening.md) › 3. Check compliance
+- `21-physicals-10-applicants.mp4`: Physicals for New Applicants
+  - Placed in [13-medical-screening.md](../docs/training/13-medical-screening.md) › Prospect Screening
+  - Placed in [Module-Medical-Screening.md](../wiki/Module-Medical-Screening.md) › 6. The applicant's private link _(2026-12-05)_
+- `21-physicals-11-cost.mp4`: What Physicals Cost
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Screening Costs
+  - Placed in [13-medical-screening.md](../docs/training/13-medical-screening.md) › Prices and Billing
+- `21-physicals-12-routine.mp4`: Your Weekly, Monthly and Yearly Routine
+  - Placed in [13-medical-screening.md](../docs/training/13-medical-screening.md) › Lesson at a Glance
