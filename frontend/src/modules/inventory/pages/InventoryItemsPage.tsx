@@ -86,6 +86,8 @@ import { useInventoryAdminShell } from '../components/inventoryAdminShell';
 import { LabelPrintMenu } from '../components/LabelPrintMenu';
 
 const PAGE_SIZE = 50;
+/** The most rows the list endpoint returns at once (its `limit` cap). */
+const MAX_PAGE_ROWS = 500;
 
 /**
  * Consecutive pages the list may fetch on its own to refill a table that a
@@ -1230,13 +1232,13 @@ const InventoryItemsPage: React.FC = () => {
   const listGeneration = useRef(0);
 
   const loadItems = useCallback(
-    async (reset = false) => {
+    async (reset = false, limit = PAGE_SIZE) => {
       const generation = ++listGeneration.current;
       const s = reset ? 0 : skip;
       const params = filterParams();
       const requestedGroupBy = params.group_by ?? '';
       try {
-        const res = await inventoryService.getItems({ ...params, skip: s, limit: PAGE_SIZE });
+        const res = await inventoryService.getItems({ ...params, skip: s, limit });
         if (generation !== listGeneration.current) return;
         const items = asArray(res.items);
         setItems(reset || s === 0 ? items : (prev) => [...prev, ...items]);
@@ -1258,7 +1260,8 @@ const InventoryItemsPage: React.FC = () => {
         // contain.
         setLoadedParams(params);
         setItemsLoadError(null);
-        if (reset) setSkip(0);
+        // `skip` is where the last page began, so the next one follows on.
+        if (reset) setSkip(limit - PAGE_SIZE);
       } catch (err: unknown) {
         if (generation !== listGeneration.current) return;
         const message = getLoadFailureMessage(err, 'the items');
@@ -1386,10 +1389,12 @@ const InventoryItemsPage: React.FC = () => {
   }, [filterParams]);
 
   // WebSocket
+  // Somebody else's change must not throw away the pages this reader has
+  // already brought in, which would move the row they are looking at.
   const onWs = useCallback(() => {
-    void loadItems(true);
+    void loadItems(true, Math.min(skip + PAGE_SIZE, MAX_PAGE_ROWS));
     void loadSummary();
-  }, [loadItems, loadSummary]);
+  }, [loadItems, loadSummary, skip]);
   useInventoryWebSocket({ onEvent: onWs });
 
   /* ---- pagination ----

@@ -87,9 +87,12 @@ export function labelExtraLine(item: InventoryItem, lines: string[], names: Labe
   const parts: string[] = [];
   for (const key of lines) {
     if (key === 'location' && item.location_id) {
-      parts.push(names.locations.get(item.location_id) ?? item.location_id);
+      // Nobody reading a printed label can use a record id.
+      const name = names.locations.get(item.location_id);
+      if (name) parts.push(name);
     } else if (key === 'category' && item.category_id) {
-      parts.push(names.categories.get(item.category_id) ?? item.category_id.slice(0, 8));
+      const name = names.categories.get(item.category_id);
+      if (name) parts.push(name);
     } else if (key === 'condition' && item.condition) {
       parts.push(item.condition.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()));
     } else if (key === 'size' && item.size) {

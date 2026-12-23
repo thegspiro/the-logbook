@@ -707,19 +707,15 @@ def _build_extra_lines(
     parts: list[str] = []
     for key in extra_lines:
         if key == "location":
-            # Prefer the resolved relationship name over the raw UUID.
+            # Nobody reading a printed label can use a record id, so a place
+            # whose name is not known is left off.
             loc = getattr(item, "location", None)
-            val = getattr(loc, "name", None) if loc else None
-            if not val:
-                val = getattr(item, "location_id", None)
-            if val:
-                parts.append(str(val))
+            if loc and getattr(loc, "name", None):
+                parts.append(str(loc.name))
         elif key == "category":
             cat = getattr(item, "category", None)
             if cat and getattr(cat, "name", None):
                 parts.append(cat.name)
-            elif getattr(item, "category_id", None):
-                parts.append(str(item.category_id)[:8])
         elif key == "condition":
             cond = getattr(item, "condition", None)
             if cond:

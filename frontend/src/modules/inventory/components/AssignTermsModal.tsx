@@ -128,7 +128,7 @@ export const AssignTermsModal: React.FC<AssignTermsModalProps> = ({
           id="assign-return-date"
           className="mt-3"
           error={dateError}
-          hint="Needed for a temporary loan."
+          hint="Needed for a temporary assignment."
         >
           {(field) => (
             <input

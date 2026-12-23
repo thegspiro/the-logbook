@@ -90,6 +90,8 @@ interface InventoryItemPickerProps {
    * the search input so the field's label names it and its error is read.
    */
   controlProps?: Partial<FieldControlProps> | undefined;
+  /** What the X on a chosen item does, for uses that link nothing. */
+  clearLabel?: string;
 }
 
 const InventoryItemPicker: React.FC<InventoryItemPickerProps> = ({
@@ -101,6 +103,7 @@ const InventoryItemPicker: React.FC<InventoryItemPickerProps> = ({
   searchScope = GEAR_ONLY,
   canCreateMedical = false,
   controlProps,
+  clearLabel = 'Unlink inventory item',
 }) => {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<{ id: string; name: string; sub?: string; domain: CatalogDomain }[]>([]);
@@ -111,6 +114,7 @@ const InventoryItemPicker: React.FC<InventoryItemPickerProps> = ({
   const [creating, setCreating] = useState(false);
   const [searchFailed, setSearchFailed] = useState(false);
   const [selectedName, setSelectedName] = useState<string | null>(null);
+  const [nameFailed, setNameFailed] = useState(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Sequences responses: a slow earlier search resolving last would otherwise
   // gate the create row against a query the user has already moved on from.
@@ -144,12 +148,14 @@ const InventoryItemPicker: React.FC<InventoryItemPickerProps> = ({
       return;
     }
     let cancelled = false;
+    setNameFailed(false);
     void resolveItemName(value, { gear: searchGear, medical: searchMedical })
       .then((name) => {
         if (!cancelled) setSelectedName(name);
       })
       .catch(() => {
-        if (!cancelled) setSelectedName(null);
+        // The name handed over with a fresh choice is still right.
+        if (!cancelled) setNameFailed(true);
       });
     return () => {
       cancelled = true;
@@ -262,7 +268,9 @@ const InventoryItemPicker: React.FC<InventoryItemPickerProps> = ({
     return (
       <div className="card-secondary flex items-center gap-2 px-3 py-2">
         <Package className="text-theme-text-muted h-4 w-4 shrink-0" />
-        <span className="text-theme-text-primary min-w-0 flex-1 truncate text-sm">{selectedName ?? 'Linked item'}</span>
+        <span className="text-theme-text-primary min-w-0 flex-1 truncate text-sm">
+          {selectedName ?? (nameFailed ? 'Linked item (its name could not be loaded)' : 'Loading…')}
+        </span>
         <button
           type="button"
           onClick={() => {
@@ -271,7 +279,7 @@ const InventoryItemPicker: React.FC<InventoryItemPickerProps> = ({
             setResults([]);
           }}
           className="text-theme-text-muted hover:text-red-500"
-          aria-label="Unlink inventory item"
+          aria-label={clearLabel}
         >
           <X className="h-4 w-4" />
         </button>
@@ -284,6 +292,7 @@ const InventoryItemPicker: React.FC<InventoryItemPickerProps> = ({
       <div className="card focus-within:ring-theme-focus-ring flex items-center gap-2 px-3 py-2 focus-within:ring-2">
         <Search className="text-theme-text-muted h-4 w-4 shrink-0" />
         <input
+          aria-label={controlProps?.id ? undefined : placeholder}
           {...controlProps}
           autoCapitalize="none"
           autoCorrect="off"

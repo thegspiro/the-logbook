@@ -299,10 +299,11 @@ export const RequestEquipmentModal: React.FC<RequestEquipmentModalProps> = ({ is
 
   const activeVariant = sizeOptions.find((variant) => variantKey(variant) === selectedVariant);
 
-  const isPool = selected?.tracking_type === 'pool';
+  // A described item may be anything, so how many is asked for it as well.
+  const asksQuantity = selected ? selected.tracking_type === 'pool' : freeText.trim() !== '';
   const parsedQuantity = Number(quantity);
   const quantityValid = Number.isInteger(parsedQuantity) && parsedQuantity >= 1 && parsedQuantity <= MAX_QUANTITY;
-  const notice = selected ? availabilityNotice(activeVariant, selected.has_sizes, parsedQuantity, isPool) : null;
+  const notice = selected ? availabilityNotice(activeVariant, selected.has_sizes, parsedQuantity, asksQuantity) : null;
 
   const handleSubmit = async (e?: React.FormEvent) => {
     e?.preventDefault();
@@ -311,7 +312,7 @@ export const RequestEquipmentModal: React.FC<RequestEquipmentModalProps> = ({ is
     const found: FieldErrors<RequestField> = {};
     if (!itemName) found.freeText = 'Choose an item from the list, or describe what you need here.';
     if (selected?.has_sizes && !activeVariant) found.size = 'Choose a size.';
-    if (isPool && !quantityValid) found.quantity = `Enter a quantity between 1 and ${MAX_QUANTITY}.`;
+    if (asksQuantity && !quantityValid) found.quantity = `Enter a quantity between 1 and ${MAX_QUANTITY}.`;
     if (Object.keys(found).length > 0) {
       showErrors(found);
       return;
@@ -325,7 +326,7 @@ export const RequestEquipmentModal: React.FC<RequestEquipmentModalProps> = ({ is
         // to be omitted rather than sent as an empty string.
         item_id: activeVariant?.item_id || undefined,
         category_id: selected?.category_id || undefined,
-        quantity: isPool ? parsedQuantity : 1,
+        quantity: asksQuantity ? parsedQuantity : 1,
         requested_duration: duration,
         requested_size: activeVariant?.size || undefined,
         reason: reason.trim() || undefined,
@@ -373,6 +374,26 @@ export const RequestEquipmentModal: React.FC<RequestEquipmentModalProps> = ({ is
           <option value="temporary">Temporary — I expect to return it</option>
           <option value="ongoing">Ongoing — I need it as regular assigned gear</option>
         </select>
+      )}
+    </FormField>
+  );
+
+  const quantityField = (
+    <FormField label="Quantity" id={REQUEST_FIELDS.quantity.id} error={errors.quantity}>
+      {(field) => (
+        <input
+          {...field}
+          type="number"
+          inputMode="numeric"
+          min={1}
+          max={MAX_QUANTITY}
+          value={quantity}
+          onChange={(e) => {
+            setQuantity(e.target.value);
+            clearError('quantity');
+          }}
+          className="form-input w-28"
+        />
       )}
     </FormField>
   );
@@ -556,6 +577,7 @@ export const RequestEquipmentModal: React.FC<RequestEquipmentModalProps> = ({ is
             {freeText.trim() !== '' && (
               <div className="space-y-4 pt-2">
                 {durationField}
+                {quantityField}
                 {reasonField}
               </div>
             )}
@@ -647,25 +669,7 @@ export const RequestEquipmentModal: React.FC<RequestEquipmentModalProps> = ({ is
 
           {durationField}
 
-          {isPool && (
-            <FormField label="Quantity" id={REQUEST_FIELDS.quantity.id} error={errors.quantity}>
-              {(field) => (
-                <input
-                  {...field}
-                  type="number"
-                  inputMode="numeric"
-                  min={1}
-                  max={MAX_QUANTITY}
-                  value={quantity}
-                  onChange={(e) => {
-                    setQuantity(e.target.value);
-                    clearError('quantity');
-                  }}
-                  className="form-input w-28"
-                />
-              )}
-            </FormField>
-          )}
+          {asksQuantity && quantityField}
 
           {notice && (
             <div className="alert-info flex items-start gap-2" role="status">

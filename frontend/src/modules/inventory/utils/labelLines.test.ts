@@ -31,8 +31,13 @@ describe('labelLines', () => {
     expect(labelIdentifierLine(item, 'INV-1', ['no_serial_number'])).toBeNull();
   });
 
-  it('builds the extra line in the chosen order, falling back as the PDF does', () => {
-    expect(labelExtraLine(item, ['condition', 'location'], EMPTY_LABEL_NAMES)).toBe('Needs Repair | loc-1');
+  it('builds the extra line in the chosen order', () => {
+    const names = { ...EMPTY_LABEL_NAMES, locations: new Map([['loc-1', 'Station 1']]) };
+    expect(labelExtraLine(item, ['condition', 'location'], names)).toBe('Needs Repair | Station 1');
+  });
+
+  it('leaves off a place whose name is not known, as the PDF does, rather than print its id', () => {
+    expect(labelExtraLine(item, ['condition', 'location'], EMPTY_LABEL_NAMES)).toBe('Needs Repair');
   });
 
   it('walks storage areas to the root and survives a cycle', () => {

@@ -55,7 +55,12 @@ vi.mock('../../../stores/authStore', () => ({
 }));
 
 vi.mock('../../../hooks/useTimezone', () => ({ useTimezone: () => 'UTC' }));
-vi.mock('../../../hooks/useInventoryWebSocket', () => ({ useInventoryWebSocket: () => undefined }));
+let liveUpdate: () => void = () => undefined;
+vi.mock('../../../hooks/useInventoryWebSocket', () => ({
+  useInventoryWebSocket: (options: { onEvent: () => void }) => {
+    liveUpdate = options.onEvent;
+  },
+}));
 
 // Stub heavy / out-of-scope child components.
 vi.mock('../components/ItemFormModal', () => ({
@@ -997,6 +1002,27 @@ describe('InventoryItemsPage — pinned shortlist', () => {
 
     // A bare "(1)" would read as "there is one available item" when 87 match.
     expect(await screen.findByText('(1 so far)')).toBeInTheDocument();
+  });
+
+  it('keeps the pages already loaded when somebody else changes the inventory', async () => {
+    const all = Array.from({ length: 120 }, (_, i) => makeItem({ id: `it-${i}`, name: `Drill ${i}` }));
+    mockGetItems.mockImplementation((params: { skip: number; limit: number }) =>
+      Promise.resolve({ items: all.slice(params.skip, params.skip + params.limit), total: all.length })
+    );
+    // Found by text: a role query over 100 rows takes seconds on a busy runner.
+    const user = userEvent.setup();
+    renderWithRouter(<InventoryItemsPage />);
+    await user.click(await screen.findByText(/Load more/i));
+    expect(await screen.findByText('(100 so far)')).toBeInTheDocument();
+
+    mockGetItems.mockClear();
+    act(() => liveUpdate());
+    await waitFor(() => expect(mockGetItems).toHaveBeenCalledWith(expect.objectContaining({ skip: 0, limit: 100 })));
+    expect(await screen.findByText('(100 so far)')).toBeInTheDocument();
+
+    // The next page still follows on from what is loaded.
+    await user.click(screen.getByText(/Load more/i));
+    await waitFor(() => expect(mockGetItems).toHaveBeenCalledWith(expect.objectContaining({ skip: 100, limit: 50 })));
   });
 
   it('shows no Pinned section when the member has pinned nothing', async () => {
