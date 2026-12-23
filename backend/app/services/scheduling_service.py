@@ -10883,7 +10883,11 @@ class SchedulingService:
         yours = wording.yours(shift_date_str)
         offer = wording.offer
         recipients: List[Tuple[str, str, str]] = []
-        tell_officer = not swap_request.kept_between_members
+        # Also what the member below is told, so a shift with no officer must
+        # not promise that one heard about it.
+        tell_officer = bool(
+            shift.shift_officer_id and not swap_request.kept_between_members
+        )
 
         if swap_request.requesting_user_id:
             recipients.append(
@@ -10912,7 +10916,7 @@ class SchedulingService:
                     ),
                 )
             )
-        if shift.shift_officer_id and tell_officer:
+        if tell_officer:
             recipients.append(
                 (
                     str(shift.shift_officer_id),

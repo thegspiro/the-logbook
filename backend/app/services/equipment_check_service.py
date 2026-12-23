@@ -5315,7 +5315,10 @@ class EquipmentCheckService:
                 ),
             },
         )
+        if item.inventory_item_id:
+            self._counted_inventory_ids.add(str(item.inventory_item_id))
         await self.db.commit()
+        await self._reorder_after_counts(organization_id, str(user.id))
         return await self.get_item_deployed_lots(
             template_item_id, organization_id, apparatus_id
         )
