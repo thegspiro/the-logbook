@@ -152,7 +152,8 @@ every screen. Some screens still use older wording: the expanded row on
   per-category issue caps by role and period (`annual` / `career` /
   `one_time`). `role_id` NULL applies to all members; the most specific match
   (highest-priority position) wins. Enforced on pool issuance unless an admin
-  sets `override_allowance`; all mutations are audit-logged. A category with
+  sets `override_allowance`; all mutations are audit-logged. Units the member
+  has returned do not count toward the cap. A category with
   no rule is unlimited, and the UI says so in words
 - **Member Size Preferences** — `SizePreferencesModal` lets members edit
   their own sizes (`/inventory/my/size-preferences`) and quartermasters edit

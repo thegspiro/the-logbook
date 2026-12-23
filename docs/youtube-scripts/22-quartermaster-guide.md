@@ -389,7 +389,8 @@ fulfilled automatically when stock is received.]**
 > "That's fair, and it's written down. When somebody asks why Sam got four, you have an answer."
 
 **[PRODUCTION NOTE — 2026-12-21. Allowances apply to counted (pool) items only, not to
-individually tracked gear. A maximum of zero means none. Only a
+individually tracked gear. A maximum of zero means none. Returned units do not count, so
+the override is for a member who did not hand the torn shirt back. Only a
 member's highest-ranking position is looked at. If that position has no allowance, the
 one for all members applies, or no limit if there isn't one, even when a lower position
 they hold has an allowance. The category and the Applies To choice can't be changed on an

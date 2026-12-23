@@ -434,3 +434,72 @@ def test_a_return_date_with_an_offset_is_stored_as_utc():
 
     assert assigned.expected_return_date.utcoffset() == timedelta(0)
     assert scanned.expected_return_at.utcoffset() == timedelta(0)
+
+
+@pytest.mark.parametrize("period", ["annual", "career", "one_time"])
+async def test_returned_units_give_their_allowance_back(db_session, period):
+    org = await _org(db_session)
+    member = await _user(db_session, org)
+    officer = await _user(db_session, org, "Sam", "Reyes")
+    category = InventoryCategory(
+        id=str(uuid.uuid4()),
+        organization_id=org.id,
+        name="Job Shirts",
+        item_type=ItemType.UNIFORM,
+    )
+    db_session.add(category)
+    await db_session.flush()
+    item = await _item(
+        db_session, org, TrackingType.POOL, quantity=9, category_id=category.id
+    )
+    db_session.add(
+        IssuanceAllowance(
+            organization_id=org.id,
+            category_id=category.id,
+            max_quantity=3,
+            period_type=period,
+        )
+    )
+    await db_session.flush()
+    service = InventoryService(db_session)
+
+    async def issue(quantity):
+        return await service.issue_from_pool(
+            item_id=item.id,
+            user_id=member.id,
+            organization_id=org.id,
+            issued_by=officer.id,
+            quantity=quantity,
+        )
+
+    async def used():
+        check = await service.check_allowance(member.id, category.id, org.id)
+        over = await service._get_over_allowance_uids(org.id, category.id, [member.id])
+        return check["issued_this_period"], check["remaining"], over
+
+    pair, error = await issue(2)
+    assert error is None
+    single, error = await issue(1)
+    assert error is None
+    assert await used() == (3, 0, {member.id})
+    _, error = await issue(1)
+    assert "exceeds allowance" in error
+
+    returned, error = await service.return_to_pool(
+        issuance_id=single.id, organization_id=org.id, returned_by=officer.id
+    )
+    assert (returned, error) == (True, None)
+    assert await used() == (2, 1, set())
+
+    returned, error = await service.return_to_pool(
+        issuance_id=pair.id,
+        organization_id=org.id,
+        returned_by=officer.id,
+        quantity_returned=1,
+    )
+    assert (returned, error) == (True, None)
+    assert await used() == (1, 2, set())
+
+    _, error = await issue(2)
+    assert error is None
+    assert await used() == (3, 0, {member.id})

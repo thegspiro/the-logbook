@@ -59,7 +59,7 @@ deliberately stable and sometimes differ from the display term.
 - **Member-facing self-service** — my equipment, my size preferences, equipment
   requests, return requests
 - **Issuance allowances** — per-category caps ("3 polos per year") with a
-  quartermaster override
+  quartermaster override; returned units stop counting
 - **Departure clearance** — what a leaving member must return, line by line,
   with dispositions and charges
 - **Write-offs** — a request/approve workflow for lost, damaged, obsolete or

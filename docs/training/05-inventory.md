@@ -1311,8 +1311,11 @@ allowance for that category. Only pool items in the category count.
   position-specific allowance wins over the all-members one. If that position
   has no allowance, the all-members one applies, or no limit if there is none.
   An allowance on a lower position the member also holds is not used.
-- **Per Year** counts issuances since 1 January. **Per Career** and **One
-  Time** count everything ever issued.
+- **Per Year** counts what was issued since 1 January. **Per Career** and
+  **One Time** have no start date.
+- Units the member has **returned** do not count, whatever condition they came
+  back in. A member at their limit who returns one shirt can be issued another
+  without an override.
 - A category with **no** allowance is unlimited. The issue window says "No
   issuance allowance is set for this category."
 - The window checks the allowance as soon as you pick the member. If the
