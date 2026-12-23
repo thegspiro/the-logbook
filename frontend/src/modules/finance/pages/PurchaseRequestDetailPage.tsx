@@ -87,7 +87,8 @@ const APPROVAL_STEP_LABELS: Record<string, string> = {
   denied: 'Denied',
   skipped: 'Skipped',
   auto_approved: 'Auto-Approved',
-  sent: 'Sent',
+  // A notification step: it emails no one and nobody acts on it.
+  sent: 'For information',
 };
 
 // =============================================================================
@@ -187,7 +188,7 @@ const ApprovalTimeline: React.FC<ApprovalTimelineProps> = ({ isDraft, steps }) =
             <div className="flex-1 pt-0.5">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-theme-text-primary text-sm font-medium">
-                  {step.stepName ?? `Step ${String((step.stepOrder ?? 0) + 1)}`}
+                  {step.stepName ?? `Step ${String(step.stepOrder ?? idx + 1)}`}
                 </span>
                 <span
                   className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${APPROVAL_STEP_STATUS_COLORS[step.status] ?? 'bg-gray-100 text-gray-800 dark:bg-gray-500/20 dark:text-gray-400'}`}
@@ -264,8 +265,8 @@ const PurchaseRequestDetailPage: React.FC = () => {
         await purchaseRequestService.markOrdered(id);
         toast.success('Marked as ordered');
         void fetchPurchaseRequest(id);
-      } catch {
-        toast.error('Failed to mark as ordered');
+      } catch (err: unknown) {
+        toast.error(getErrorMessage(err, 'Could not mark the request as ordered'));
       }
     });
 
@@ -276,8 +277,8 @@ const PurchaseRequestDetailPage: React.FC = () => {
         await purchaseRequestService.markReceived(id);
         toast.success('Marked as received');
         void fetchPurchaseRequest(id);
-      } catch {
-        toast.error('Failed to mark as received');
+      } catch (err: unknown) {
+        toast.error(getErrorMessage(err, 'Could not mark the request as received'));
       }
     });
 

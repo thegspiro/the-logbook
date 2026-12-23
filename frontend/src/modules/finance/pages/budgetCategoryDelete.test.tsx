@@ -110,6 +110,10 @@ describe('FiscalYearSettingsPage category delete', () => {
 
     expect(within(dialog).getByText(/Delete "Gear"\?/)).toBeInTheDocument();
     expect(within(dialog).getByText(/it is deactivated instead of deleted/)).toBeInTheDocument();
+    // Everything `budget_category_in_use` counts.
+    expect(dialog).toHaveTextContent(
+      'If a budget line in any fiscal year, a budget request, an approval chain, a sub-category, a reimbursement type or the screening cost setting uses it'
+    );
     expect(within(dialog).queryByText(/budgets in every fiscal year are deleted too/)).not.toBeInTheDocument();
   });
 
@@ -119,7 +123,7 @@ describe('FiscalYearSettingsPage category delete', () => {
 
     await waitFor(() => expect(toastSuccess).toHaveBeenCalledTimes(1));
     expect(deleteCategory).toHaveBeenCalledWith('cat-gear');
-    expect(toastSuccess.mock.calls[0]?.[0]).toMatch(/Gear is still used .* deactivated instead of deleted/);
+    expect(toastSuccess.mock.calls[0]?.[0]).toMatch(/Gear is still in use, .* deactivated instead of deleted/);
     expect(fetchBudgetCategories).toHaveBeenCalled();
   });
 
@@ -139,6 +143,12 @@ describe('FiscalYearSettingsPage category delete', () => {
 
     await waitFor(() => expect(toastError).toHaveBeenCalledTimes(1));
     expect(toastError.mock.calls[0]?.[0]).toContain('Budget category not found');
+  });
+
+  it('does not say there are none when they could not be loaded', () => {
+    storeState = { ...storeState, budgetCategories: [], error: 'Network Error' };
+    renderPage();
+    expect(screen.queryByText('No budget categories')).not.toBeInTheDocument();
   });
 
   it('marks a deactivated category as inactive in the list', () => {

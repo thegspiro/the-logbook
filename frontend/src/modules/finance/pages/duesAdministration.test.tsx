@@ -326,6 +326,7 @@ describe('member dues', () => {
 
     await user.click(screen.getByRole('button', { name: 'Waive the dues for Terry Heather' }));
     const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveTextContent('will no longer owe the $100.00 still due on this schedule');
     await user.type(within(dialog).getByLabelText('Reason'), 'Hardship, board approved');
     await user.click(within(dialog).getByRole('button', { name: 'Waive dues' }));
 

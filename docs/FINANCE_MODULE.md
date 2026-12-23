@@ -836,7 +836,8 @@ Receipts**, linked by `receipt_document_id`, migration `c0bf0b155719`).
   queue linked an approver without `finance.manage` to a report that answered 404.
 - **The year's close.** Attaching a receipt also passes
   `require_year_accepts`, which refuses it only in a locked year: a closing
-  year still takes late reports, so it takes their receipts too.
+  year still takes late reports, so it takes their receipts too. Purchase
+  and check requests follow the same rule _(2026-12-23)_.
 - **Screen.** _Expense report_ disables **Submit for Approval** while any line
   has no receipt, with the count of lines still missing one beside it.
 
@@ -1570,7 +1571,9 @@ preferences — the deadline runs from it. Each is recorded in
 `emailed_at`), unique per advance and quarter: a run claims the row, commits,
 then sends and stamps `emailed_at`, so a second run sends nothing and a row a
 crash left unstamped goes out on the next one (at least once). A quarter the
-scheduler misses entirely is not sent late. The advance's page lists the
+scheduler misses entirely is not sent late, and _(2026-12-23)_ nor is a row left
+unstamped once a newer quarter is due or the advance is settled; one sent on a
+later run states what is outstanding then. The advance's page lists the
 statements — those emailed, with what each listed, the ones due so far and
 the next.
 
@@ -1845,7 +1848,7 @@ Budget categories are the department's own; none are seeded.
   and `GET /finance/fiscal-years/{id}/open-items` — see "Starting, closing and
   locking a year"
 - `GET/POST /finance/budget-categories`
-- `PUT/DELETE /finance/budget-categories/{id}`
+- `PUT/DELETE /finance/budget-categories/{id}` — a delete deactivates instead when the category is in use: by a budget line, budget request or approval chain, and _(2026-12-23)_ by a sub-category, a reimbursement type or the medical screening cost forecast
 - `GET/POST /finance/budgets`
 - `GET/PUT /finance/budgets/{id}`
 - `GET /finance/budgets/summary` (aggregated budget-vs-actual). `percentUsed` is spent plus encumbered over total budgeted, two decimals, as on every budget line and as `totalRemaining` counts it _(2026-12-14, #5252; it was spent alone, so 20% spent and 30% committed read 20% used beside 50% left)_
@@ -2111,7 +2114,7 @@ rather than refusing the first.
 Pages:
 
 - **ApprovalChainsSettingsPage** — `/finance/settings/approval-chains` — create and delete chains; edit a chain's name, description and active flag; add, edit, delete and reorder (move up/down) its steps. Protected: `finance.configure_approvals`. As built, the step form offers what the backend reads: step type, approver type and value (positions, permissions and members from their lists when the viewer can load them), auto-approve threshold, and self-approval for Email approvers only. It does not offer `notification_emails`, `email_template_id` or `required`, because nothing reads them yet (CLAUDE.md pitfall #19); a notification step is marked SENT without sending email. Only a step's named approver can act on it (see **Who may act on a step**), and a step's approver is checked when it is saved; a refused value shows the API's "Approver value …" message. The page also loads `GET /finance/approval-chains/approver-coverage` (and re-loads it after every chain or step change): a step nobody can act on carries a warning chip — "No position chosen" (or member / permission / email), "That position / member / permission no longer exists", "No active member can act on this step", "Not a valid email address" — with "N requests waiting" when any are, its chain's header says how many of its steps need an approver, and a page banner counts them all. The step form's help text says only the named approver (or, with None, any `finance.approve` holder) can act, that an approvals admin can override with a reason, and that the Email type also sends a link. A step or chain that any request has been routed through cannot be deleted: its `approval_step_records` (each request's record of who approved or denied the step) cascade with it, so `delete_chain_step` / `delete_approval_chain` refuse with a 400 telling the admin to edit the step or turn the chain off (clear **Active**) instead; the page's confirmations say so and the refusal is shown as a toast. Chain update/delete and step add/update/delete are audited as `finance.approval_chain_updated` / `_deleted` and `finance.approval_chain_step_added` / `_updated` / `_deleted`
-- **ApprovalsPage** — `/finance/approvals` — "Requests waiting on you.": the requests waiting on an approval step the viewer is the named approver of, with a **Waiting on** column (`assigneeLabel`) and Approve (optional notes) / Deny (reason required) for that step. Protected: `finance.approve` or `finance.request` (since 2026-12-20, for a cover line's owner; the step lists load only for `finance.approve`, and above them `CoverApprovalsSection` lists the covers waiting on the viewer, see [Covering a grant overrun](#covering-a-grant-overrun-2026-12-20)). Linked from the dashboard's Pending Approvals KPI and an Approvals quick link, both shown only to `finance.approve` holders. An approvals admin also sees the steps assigned to others (`requiresOverride`), badged "Not assigned to you" with secondary-styled "Approve as admin" / "Deny as admin" actions whose dialog requires an override reason (up to 2000 characters, recorded in the audit log); the header tells them so. Empty state: "Nothing is waiting on you." The page reads `canAct` / `requiresOverride` and does not re-derive the matching rule
+- **ApprovalsPage** — `/finance/approvals` — "Requests waiting on you.": the requests waiting on an approval step the viewer is the named approver of, with a **Waiting on** column (`assigneeLabel`) and Approve (optional notes) / Deny (reason required) for that step. Protected: `finance.approve` or `finance.request` (since 2026-12-20, for a cover line's owner; the step lists load only for `finance.approve`, and above them `CoverApprovalsSection` lists the covers waiting on the viewer, see [Covering a grant overrun](#covering-a-grant-overrun-2026-12-20)). Linked from the dashboard's Pending Approvals KPI and an Approvals quick link, both shown only to `finance.approve` holders. An approvals admin also sees the steps assigned to others (`requiresOverride`), badged "Not assigned to you" with secondary-styled "Approve as admin" / "Deny as admin" actions whose dialog requires an override reason (up to 2000 characters, recorded in the audit log); the header tells them so. Empty state: "No approval step is waiting on you." The page reads `canAct` / `requiresOverride` and does not re-derive the matching rule
 
 Components:
 
@@ -2306,7 +2309,7 @@ Enums:
 
 - `GET/POST /finance/dues-schedules`
 - `PUT /finance/dues-schedules/{id}`
-- `POST /finance/dues-schedules/{id}/generate` (bulk-create member_dues for all eligible members — see "Schedule terms" below). _(2026-11-27)_ It locks the schedule row and reads the already-billed members with a locking read, so two runs at once no longer bill every member twice. `member_dues` still has no unique key on schedule and member (KNOWN_LIMITATIONS, FIN2-4)
+- `POST /finance/dues-schedules/{id}/generate` (bulk-create member_dues for all eligible members — see "Schedule terms" below). _(2026-11-27)_ It locks the schedule row and reads the already-billed members with a locking read, so two runs at once no longer bill every member twice. `member_dues` still has no unique key on schedule and member (KNOWN_LIMITATIONS, FIN2-4). An inactive schedule is refused (400) _(2026-12-23)_
 - `GET /finance/dues-schedules/membership-type-options` _(2026-11-06)_ — the department's membership tiers (`id`, `name`), for the schedule form's "Applies to". `finance.manage`
 - `GET /finance/dues` (list with member/status filters). Each row carries `memberName` _(2026-10-11)_ — the member's display name, joined in the query, because the Treasurer reading the Dues page holds `finance.manage` but not necessarily `users.view`. The single-record write responses (payment, waive, unwaive) do not carry it; the page re-reads the list after every write
 - `PUT /finance/dues/{id}` (record payment — appends to the ledger; idempotent on `transaction_reference`; refuses `WAIVED`/`EXEMPT`). A resubmitted reference records nothing and, _(2026-11-27)_, writes no audit event; it used to be audited as a second payment
@@ -2365,8 +2368,6 @@ Pages:
   `pendingExpenseReports` and `pendingCheckRequests` — requests in
   `pending_approval`
 - `duesCollectionRate`: the collection rate across all dues schedules
-- `recentTransactions`: always an empty list — the field is declared but
-  nothing fills it
 
 The dashboard carries no grant figures.
 

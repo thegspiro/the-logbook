@@ -172,8 +172,8 @@ const CreateFYModal: React.FC<CreateFYModalProps> = ({ onClose }) => {
     else if (name.trim().length > MAX_FY_NAME) next.name = `Keep the name to ${String(MAX_FY_NAME)} characters.`;
     if (!startDate) next.startDate = 'Enter the date the fiscal year starts.';
     if (!endDate) next.endDate = 'Enter the date the fiscal year ends.';
-    // ISO dates compare as text. The backend does not check the order, so a
-    // year ending before it starts would otherwise be stored as typed.
+    // ISO dates compare as text. The backend refuses a year that ends
+    // before it starts too; this says so on the field.
     else if (startDate && endDate < startDate) next.endDate = 'The end date cannot be before the start date.';
     if (!flag(next)) return;
     setFormError(null);
@@ -1228,7 +1228,7 @@ const FiscalYearSettingsPage: React.FC = () => {
           ? " Its sub-categories' budget lines also stop taking new charges."
           : '';
         toast.success(
-          `${name} is still used by budget lines, budget requests or approval chains, so it was deactivated instead of deleted. Those keep it; new budget lines can't use it.${subCategories}`
+          `${name} is still in use, so it was deactivated instead of deleted. Those keep it; new budget lines can't use it.${subCategories}`
         );
       } else {
         toast.success('Category deleted');
@@ -1376,7 +1376,7 @@ const FiscalYearSettingsPage: React.FC = () => {
               </button>
             </div>
 
-            {budgetCategories.length === 0 ? (
+            {budgetCategories.length === 0 && error ? null : budgetCategories.length === 0 ? (
               <EmptyState
                 compact
                 headingLevel={3}
@@ -1478,7 +1478,7 @@ const FiscalYearSettingsPage: React.FC = () => {
           if (deletingCategoryId) void handleDeleteCategory(deletingCategoryId);
         }}
         title="Delete Category"
-        message={`Delete ${deletingCategory ? `"${deletingCategory.name}"` : 'this category'}? If budget lines in any fiscal year, budget requests or approval chains use it, it is deactivated instead of deleted: they keep it, and new budget lines can't choose it.${subCategoryNote} Otherwise it is deleted, which can't be undone.`}
+        message={`Delete ${deletingCategory ? `"${deletingCategory.name}"` : 'this category'}? If a budget line in any fiscal year, a budget request, an approval chain, a sub-category, a reimbursement type or the screening cost setting uses it, it is deactivated instead of deleted: they keep it, and new budget lines can't choose it.${subCategoryNote} Otherwise it is deleted, which can't be undone.`}
         confirmLabel="Delete"
         variant="danger"
       />

@@ -303,6 +303,22 @@ class TestGenerationHonoursTheTerms:
         # A later save does not move it: fees already due stay due.
         assert again.terms_effective_at == first
 
+    async def test_generation_refuses_an_inactive_schedule(self, db_session, dept):
+        schedule = await dept.service.create_dues_schedule(
+            dept.org_id,
+            dept.treasurer.id,
+            name="Retired assessment",
+            amount=Decimal("100"),
+            frequency="annual",
+            due_date=datetime.now(timezone.utc) + timedelta(days=30),
+        )
+        await dept.service.update_dues_schedule(
+            schedule.id, dept.org_id, is_active=False
+        )
+        with pytest.raises(ValueError, match="inactive"):
+            await dept.service.generate_member_dues(schedule.id, dept.org_id)
+        assert await _dues_for(db_session, schedule.id) == {}
+
     async def test_generation_refuses_a_closing_fiscal_year(self, db_session, dept):
         year = FiscalYear(
             organization_id=dept.org_id,

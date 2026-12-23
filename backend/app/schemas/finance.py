@@ -418,6 +418,8 @@ class BudgetResponse(UTCResponseBase):
     category_name: Optional[str] = None
     fiscal_year_name: Optional[str] = None
     fiscal_year_status: Optional[str] = None
+    # Closed is not locked: a closing year still takes amendments.
+    fiscal_year_locked: bool = False
     station_id: Optional[str] = None
     station_name: Optional[str] = None
     # The line's own owner; None when it has none (and may inherit).
@@ -3114,7 +3116,6 @@ class FinanceDashboardResponse(BaseModel):
     pending_check_requests: int
     pending_reimbursement_requests: int = 0
     dues_collection_rate: float
-    recent_transactions: list[dict] = []
 
 
 # ============================================

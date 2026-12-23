@@ -63,7 +63,7 @@ vi.mock('../services/api', () => ({
 
 import CheckRequestDetailPage from './CheckRequestDetailPage';
 
-const renderPage = (status: string) => {
+const renderPage = (status: string, extra: Record<string, unknown> = {}) => {
   storeState.current = {
     selectedCheckRequest: {
       id: 'cr-1',
@@ -80,6 +80,7 @@ const renderPage = (status: string) => {
       receiptRequired: true,
       approvalSteps: [],
       createdAt: '2026-10-14T16:52:00Z',
+      ...extra,
       updatedAt: '2026-10-14T16:52:00Z',
     },
     isLoading: false,
@@ -150,5 +151,30 @@ describe('Issuing and voiding a check (W65)', () => {
 
     await waitFor(() => expect(voidCheck).toHaveBeenCalledWith('cr-1'));
     await waitFor(() => expect(toastError).toHaveBeenCalledWith(expect.stringContaining('Only issued checks')));
+  });
+
+  it.each([
+    ['a budget line', { budgetId: 'b-1' }, "its amount taken off the budget line's spending"],
+    ['a grant', { grantBudgetItemId: 'g-1' }, 'its amount taken off the grant'],
+    [
+      'a grant with a cover line',
+      { grantBudgetItemId: 'g-1', coverPortion: '50.00' },
+      "its amount taken off the grant and its cover line's spending",
+    ],
+    ['nothing', {}, 'will be marked as voided. This cannot be undone.'],
+    ['a member, as an advance', { isAdvance: true }, 'The member no longer has to account for it.'],
+  ])('says what voiding a check charged to %s takes back', async (_what, extra, words) => {
+    const user = userEvent.setup();
+    renderPage('issued', extra);
+    await user.click(screen.getByRole('button', { name: 'Void Request' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent(words);
+  });
+
+  it('does not say a budget line gets money back when the check was charged to a grant', async () => {
+    const user = userEvent.setup();
+    renderPage('issued', { grantBudgetItemId: 'g-1' });
+    await user.click(screen.getByRole('button', { name: 'Void Request' }));
+    expect(await screen.findByRole('dialog')).not.toHaveTextContent("off the budget line's");
   });
 });

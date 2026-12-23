@@ -54,7 +54,7 @@ vi.mock('../services/api', () => ({
 
 import ExpenseReportDetailPage from './ExpenseReportDetailPage';
 
-const renderPage = (status: string) => {
+const renderPage = (status: string, extra: Record<string, unknown> = {}) => {
   storeState.current = {
     selectedExpenseReport: {
       id: 'er-1',
@@ -69,6 +69,7 @@ const renderPage = (status: string) => {
       approvalSteps: [],
       createdAt: '2026-10-14T16:15:00Z',
       updatedAt: '2026-10-14T16:15:00Z',
+      ...extra,
     },
     isLoading: false,
     error: null,
@@ -103,6 +104,24 @@ describe('Mark Paid on an expense report (W64)', () => {
 
     await waitFor(() => expect(markPaid).toHaveBeenCalledWith('er-1'));
     expect(fetchExpenseReport).toHaveBeenCalledWith('er-1');
+  });
+
+  it('names what is owed, not the total, on a report an advance paid part of', async () => {
+    const user = userEvent.setup();
+    renderPage('approved', { amountOwed: '65.20' });
+    await user.click(screen.getByRole('button', { name: 'Mark Paid' }));
+    expect(await screen.findByRole('dialog')).toHaveTextContent(
+      'Record ER-2026-0001 as reimbursed: $65.20 to the member, of a $165.20 report. The rest was already paid by the advance.'
+    );
+  });
+
+  it('says nothing is owed on a report its advance covered', async () => {
+    const user = userEvent.setup();
+    renderPage('approved', { amountOwed: '0.00' });
+    await user.click(screen.getByRole('button', { name: 'Mark Paid' }));
+    expect(await screen.findByRole('dialog')).toHaveTextContent(
+      'Record ER-2026-0001 ($165.20) as settled. The advance covered all of it, so nothing is paid to the member.'
+    );
   });
 
   it('does nothing when the confirmation is declined', async () => {

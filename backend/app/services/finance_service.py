@@ -2212,6 +2212,7 @@ class FinanceService:
                 if isinstance(fiscal_year_status, FiscalYearStatus)
                 else fiscal_year_status
             ),
+            fiscal_year_locked=bool(row.fiscal_year_locked),
             station_name=row.station_name,
             owner_position_name=row.line_owner_name,
             effective_owner_position_id=effective_id,
@@ -9735,14 +9736,20 @@ class FinanceService:
         # every member twice (app-review FIN6-2). The schedule row serializes
         # the runs, and the billed set is a locking read so the second run
         # sees the first's rows rather than its older snapshot (pitfall 27).
-        await self.db.execute(
-            select(DuesSchedule.id)
+        is_active = await self.db.scalar(
+            select(DuesSchedule.is_active)
             .where(
                 DuesSchedule.id == schedule_id,
                 DuesSchedule.organization_id == org_id,
             )
             .with_for_update()
         )
+        # The Dues screen turns the button off for these; a page left open
+        # since the schedule was retired still has it on.
+        if not is_active:
+            raise ValueError(
+                "This dues schedule is inactive. Make it active to generate dues from it."
+            )
         already_billed = set(
             (
                 await self.db.execute(
@@ -10100,12 +10107,6 @@ class FinanceService:
         # re-record one.
         if dues.status == DuesStatus.WAIVED:
             raise ValueError("These dues are already waived.")
-        # The dues summary counts a waived record as waived, so waiving a paid
-        # one would take the member's payment out of what was collected.
-        if dues.status in (DuesStatus.PAID, DuesStatus.EXEMPT):
-            raise ValueError(
-                f"These dues are {dues.status.value}, so there is nothing to waive."
-            )
 
         dues.status = DuesStatus.WAIVED
         dues.waived_by = waived_by
@@ -12140,7 +12141,6 @@ class FinanceService:
             "pending_check_requests": pending_cr,
             "pending_reimbursement_requests": pending_rr,
             "dues_collection_rate": dues_summary.get("collection_rate", 0),
-            "recent_transactions": [],
         }
 
     # ========================================

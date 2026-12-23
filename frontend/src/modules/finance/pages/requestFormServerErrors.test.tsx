@@ -116,6 +116,33 @@ describe('check request', () => {
     expect(payee).toHaveAccessibleDescription('Payee Name is too long — keep it to 300 characters.');
     expect(payee).toHaveFocus();
   });
+
+  it('asks before Cancel throws away what was entered', async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={['/finance/check-requests/new']}>
+        <ConfirmProvider>
+          <Routes>
+            <Route path="/finance/check-requests/new" element={<CheckRequestFormPage />} />
+            <Route path="/finance/check-requests" element={<p>The list</p>} />
+          </Routes>
+        </ConfirmProvider>
+      </MemoryRouter>
+    );
+    await user.type(screen.getByLabelText(/^Payee Name/), 'Acme');
+
+    const unload = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(unload);
+    expect(unload.defaultPrevented).toBe(true);
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    await user.click(await screen.findByRole('button', { name: 'Keep editing' }));
+    expect(screen.getByLabelText(/^Payee Name/)).toHaveValue('Acme');
+
+    await user.click(screen.getByRole('button', { name: 'Back to Check Requests' }));
+    await user.click(await screen.findByRole('button', { name: 'Discard changes' }));
+    expect(await screen.findByText('The list')).toBeInTheDocument();
+  });
 });
 
 describe('expense report', () => {
@@ -137,5 +164,26 @@ describe('expense report', () => {
     await waitFor(() => expect(description).toHaveAttribute('aria-invalid', 'true'));
     expect(description).toHaveAccessibleDescription('Description is too long — keep it to 500 characters.');
     expect(description).toHaveFocus();
+  });
+
+  it('keeps each error with its line when an earlier line is removed', async () => {
+    const user = userEvent.setup();
+    renderAt('/finance/expenses/new', <ExpenseReportFormPage />);
+    await user.type(screen.getByLabelText(/^Title/), 'Conference');
+    for (let i = 0; i < 3; i += 1) await user.click(screen.getByRole('button', { name: /Add Item/ }));
+    const descriptions = screen.getAllByLabelText(/^Description \*/);
+    await user.type(descriptions[0] as HTMLElement, 'Hotel');
+    await user.type(descriptions[1] as HTMLElement, 'Taxi');
+    for (const amount of screen.getAllByLabelText(/^Amount/)) fireEvent.change(amount, { target: { value: '20' } });
+    for (const date of screen.getAllByLabelText(/^Date/)) fireEvent.change(date, { target: { value: '2026-10-01' } });
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    expect(await screen.findByText('Description is required')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Remove item 1' }));
+    expect(screen.getByText('Description is required')).toBeInTheDocument();
+
+    // The line in error goes, and its message with it.
+    await user.click(screen.getByRole('button', { name: 'Remove item 2' }));
+    expect(screen.queryByText('Description is required')).not.toBeInTheDocument();
   });
 });

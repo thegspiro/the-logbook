@@ -132,7 +132,13 @@ const PurchaseRequestFormPage: React.FC = () => {
   const navigate = useNavigate();
   const isEdit = !!id;
 
-  const { selectedPurchaseRequest, isLoading, fetchPurchaseRequest, createPurchaseRequest } = useFinanceStore();
+  const {
+    selectedPurchaseRequest,
+    isLoading,
+    error: loadError,
+    fetchPurchaseRequest,
+    createPurchaseRequest,
+  } = useFinanceStore();
   const { confirm } = useConfirm();
   const tz = useTimezone();
   const [baseline, setBaseline] = useState<PurchaseRequestFormData | null>(null);
@@ -399,6 +405,36 @@ const PurchaseRequestFormPage: React.FC = () => {
           Back to Purchase Requests
         </button>
         <FormSkeleton />
+      </div>
+    );
+  }
+
+  // Without the request there is nothing to edit: the form would open blank,
+  // and saving it would overwrite a request the member never saw.
+  if (isEdit && !selectedPurchaseRequest && loadError) {
+    return (
+      <div className="space-y-6">
+        <Breadcrumbs />
+        <button
+          type="button"
+          onClick={() => void navigate('/finance/purchase-requests')}
+          className="touch:min-h-11 text-theme-text-secondary hover:text-theme-text-primary inline-flex items-center gap-2 text-sm"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Back to Purchase Requests
+        </button>
+        <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">
+          <span>{loadError}</span>
+          <button
+            type="button"
+            onClick={() => {
+              if (id) void fetchPurchaseRequest(id);
+            }}
+            className="btn-secondary"
+          >
+            Try again
+          </button>
+        </div>
       </div>
     );
   }

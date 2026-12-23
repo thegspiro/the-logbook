@@ -83,6 +83,8 @@ export const QuickBooksOnlineSection: React.FC = () => {
       setPostFrom(next.postFrom ? toLocalISODate(next.postFrom, tz) : '');
       if (next.status !== QuickBooksConnectionStatus.DISCONNECTED || next.counts.posted > 0) {
         setPostings(await quickBooksOnlineService.postings());
+      } else {
+        setPostings([]);
       }
     } catch (err: unknown) {
       setError(getErrorMessage(err, 'Could not load the QuickBooks connection.'));

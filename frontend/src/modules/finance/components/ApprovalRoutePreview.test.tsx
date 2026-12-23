@@ -76,7 +76,7 @@ describe('ApprovalRoutePreview', () => {
     expect(items).toEqual([
       'Officer review — waits on Lieutenant position',
       'Petty cash — approved automatically at this amount',
-      'Tell the accountant — notified, nothing to approve',
+      'Tell the accountant — for information, nothing to approve',
     ]);
   });
 

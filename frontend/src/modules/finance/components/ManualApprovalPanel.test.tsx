@@ -242,4 +242,20 @@ describe('ManualApprovalPanel', () => {
       expect(screen.getByRole('button', { name: 'Deny' })).toBeInTheDocument();
     });
   });
+
+  it('does not promise a first approval will approve the request', async () => {
+    const user = userEvent.setup();
+    renderPanel();
+    await user.click(screen.getByRole('button', { name: 'Approve' }));
+    expect(await screen.findByRole('dialog')).toHaveTextContent(
+      'Your approval is recorded. If the request needs a second approver, it waits for them; otherwise it is approved.'
+    );
+  });
+
+  it('says a second approval completes it', async () => {
+    const user = userEvent.setup();
+    renderPanel({ awaitingSecondApproval: true });
+    await user.click(screen.getByRole('button', { name: 'Approve' }));
+    expect(await screen.findByRole('dialog')).toHaveTextContent('The request will be marked approved.');
+  });
 });
