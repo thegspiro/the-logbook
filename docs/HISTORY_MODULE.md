@@ -276,7 +276,7 @@ History folder from Documents: it would sit there uncatalogued and unstripped.
 partial date, place, source or donor, rights note, accession number, where the
 original is kept, research notes) plus a **document type** from a managed list
 (a department starts with Letter, Minutes, Newspaper clipping, Certificate,
-Programme, Report and Other, made the first time the list is read), **author
+Program, Report and Other, made the first time the list is read), **author
 or sender**, **recipient** and a **transcription**. Research notes are
 encrypted; the transcription and the text a PDF carries are not, because both
 are searched. A change to the title, description, date, author, recipient,
@@ -368,7 +368,7 @@ requests at once are decided by that key (409).
 (required: an undated event cannot be placed on a timeline) and an optional end
 date, both partial and "circa", a place, a station and an event type from
 managed lists (a department starts with Fire or incident, Station, Apparatus,
-Organisation, Ceremony or celebration, Line-of-duty death, Community and
+Organization, Ceremony or celebration, Line-of-duty death, Community and
 Other), a description, the source and research notes. There are no civilian
 fields (owner decision): a civilian's name goes in the description, which the
 clearance list checks before anything is public, or in the encrypted research

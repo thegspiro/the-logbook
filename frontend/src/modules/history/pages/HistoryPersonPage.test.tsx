@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { ConfirmProvider } from '../../../contexts/ConfirmContext';
 import type { HistoricalMemberFullView, HistoricalMemberMemberView } from '../types';
@@ -7,6 +8,7 @@ import type { HistoricalMemberFullView, HistoricalMemberMemberView } from '../ty
 const mockGetPerson = vi.fn();
 const mockListTitles = vi.fn();
 const mockListRevisions = vi.fn();
+const mockUnpublish = vi.fn();
 
 const mockPersonMedia = vi.fn();
 const mockPersonDocuments = vi.fn();
@@ -20,6 +22,7 @@ vi.mock('../services/api', () => ({
   historyService: {
     getPerson: (...args: unknown[]) => mockGetPerson(...args) as unknown,
     listTitles: (...args: unknown[]) => mockListTitles(...args) as unknown,
+    unpublish: (...args: unknown[]) => mockUnpublish(...args) as unknown,
     listRevisions: (...args: unknown[]) => mockListRevisions(...args) as unknown,
   },
   historyMediaService: {
@@ -279,6 +282,20 @@ describe('HistoryPersonPage', () => {
 
     expect(await screen.findByRole('button', { name: 'Publish to the public' })).toBeEnabled();
     expect(screen.queryByRole('button', { name: 'Submit for public clearance' })).not.toBeInTheDocument();
+  });
+
+  it('takes a public record straight back to draft, or back to members', async () => {
+    mockGetPerson.mockResolvedValue(fullView({ publication_level: 'public' }));
+    mockUnpublish.mockReset();
+    mockUnpublish.mockResolvedValue(undefined);
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(await screen.findByRole('button', { name: 'Return to draft' }));
+    expect(mockUnpublish).toHaveBeenLastCalledWith('p1', 'draft');
+
+    await user.click(await screen.findByRole('button', { name: 'Members only' }));
+    expect(mockUnpublish).toHaveBeenLastCalledWith('p1', 'members');
   });
 
   it('offers deleting only a draft', async () => {

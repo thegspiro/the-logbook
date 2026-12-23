@@ -6,6 +6,7 @@
 import React, { useId, useState } from 'react';
 import toast from 'react-hot-toast';
 import { getErrorMessage } from '../../../utils/errorHandling';
+import { withArticle } from '../utils/historyFormat';
 import { historyListService, type ManagedListPath } from '../services/api';
 import type { HistoryListEntry } from '../types';
 
@@ -101,7 +102,7 @@ export const ListEntrySelect: React.FC<ListEntrySelectProps> = ({
             onClick={() => setAdding(true)}
             disabled={disabled}
           >
-            Add a {noun} to the list
+            Add {withArticle(noun)} to the list
           </button>
         ))}
     </div>
