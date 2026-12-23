@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
-import { useNavigate, useLocation } from 'react-router';
+import { Link, useNavigate, useLocation } from 'react-router';
 import {
   LogOut,
   Sun,
@@ -24,9 +24,16 @@ import { offersSkillsTesting, usePracticalSkillsMethod } from '../../stores/prac
 import { useConnectedIntegrations } from '../../hooks/useConnectedIntegrations';
 import { NFC_ID_CARDS_INTEGRATION } from '../../modules/membership/constants/idCards';
 import { OPEN_MOBILE_NAV_EVENT } from './BottomNavigation';
-import { EVENTS_OWNED_ELSEWHERE, MEMBERS_OWNED_ELSEWHERE, canOpenAdministrationSection } from './adminNavigation';
+import {
+  EVENTS_OWNED_ELSEWHERE,
+  INVENTORY_ADMIN_OWNED_ELSEWHERE,
+  SCHEDULING_OWNED_ELSEWHERE,
+  canOpenAdministrationSection,
+  membersOwnedElsewhere,
+} from './adminNavigation';
 import { useNotificationCountStore } from '../../hooks/useNotificationCount';
 import { useOnlineStatus } from '../../hooks/useOnlineStatus';
+import { OFFLINE_EXPLANATION, OFFLINE_LABEL } from './offlineStatusText';
 import { usePendingSyncStore } from '../../stores/pendingSyncStore';
 import { triggerAllOfflineDrains } from '../../hooks/useOfflineSyncEngine';
 import { fitNavItems } from './topNavigationOverflow';
@@ -195,7 +202,7 @@ export const TopNavigation: React.FC<TopNavigationProps> = ({ departmentName, lo
   // Match the side navigation structure
   const navItems: NavItem[] = [
     // ── Member-facing pages (logo links to Dashboard) ──
-    { label: 'Members', path: '/members', excludePrefixes: MEMBERS_OWNED_ELSEWHERE },
+    { label: 'Members', path: '/members', excludePrefixes: membersOwnedElsewhere(currentUser?.id) },
     { label: 'Events', path: '/events', excludePrefixes: EVENTS_OWNED_ELSEWHERE },
     { label: 'Documents', path: '/documents' },
     // Gate mirrors SideNavigation's My Applicants — see there.
@@ -239,16 +246,19 @@ export const TopNavigation: React.FC<TopNavigationProps> = ({ departmentName, lo
         ]
       : []),
     { label: 'My Admin Hours', path: '/admin-hours', excludePrefixes: ['/admin-hours/manage'] },
-    ...(isModuleOn('scheduling') ? [{ label: 'Shift Scheduling', path: '/scheduling' } as NavItem] : []),
+    ...(isModuleOn('scheduling')
+      ? [{ label: 'Shift Scheduling', path: '/scheduling', excludePrefixes: SCHEDULING_OWNED_ELSEWHERE } as NavItem]
+      : []),
     {
       label: 'Operations',
       path: '/inventory',
       // One list with SideNavigation and the section strip on every
       // Operations page; the reasoning behind each row's gate lives there.
       subItems: operationsNavItems(isModuleOn, isAdministrativeMember(undefined, currentUser?.membership_type)).map(
-        ({ label, path, permission, anyPermission }) => ({
+        ({ label, path, permission, anyPermission, excludePrefixes }) => ({
           label,
           path,
+          ...(excludePrefixes ? { excludePrefixes } : {}),
           ...(permission ? { permission } : {}),
           ...(anyPermission ? { anyPermission } : {}),
         })
@@ -385,6 +395,7 @@ export const TopNavigation: React.FC<TopNavigationProps> = ({ departmentName, lo
                       label: 'Inventory Administration',
                       path: '/inventory/admin',
                       anyPermission: ['inventory.manage', 'inventory.check_manage'],
+                      excludePrefixes: INVENTORY_ADMIN_OWNED_ELSEWHERE,
                     },
                   ]
                 : []),
@@ -493,9 +504,9 @@ export const TopNavigation: React.FC<TopNavigationProps> = ({ departmentName, lo
   }, []);
 
   const handleNavigation = (path: string, e?: React.MouseEvent) => {
-    if (e) {
-      e.preventDefault();
-    }
+    // Ctrl, Cmd or Shift asks the browser for a new tab or window.
+    if (e && (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey)) return;
+    e?.preventDefault();
     if (path !== '#') {
       void navigate(path);
       setMobileMenuOpen(false);
@@ -683,8 +694,9 @@ export const TopNavigation: React.FC<TopNavigationProps> = ({ departmentName, lo
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex h-16 items-center justify-between">
             {/* Logo and Department Name */}
-            <a
-              href="/dashboard"
+            <Link
+              to="/dashboard"
+              onClick={() => setMobileMenuOpen(false)}
               className="focus:ring-theme-focus-ring flex min-h-[44px] items-center rounded-lg focus:ring-2 focus:ring-offset-2 focus:outline-hidden"
             >
               <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-lg">
@@ -700,7 +712,7 @@ export const TopNavigation: React.FC<TopNavigationProps> = ({ departmentName, lo
                 </span>
                 <p className="text-theme-text-muted text-xs">Dashboard</p>
               </div>
-            </a>
+            </Link>
 
             {/* Desktop Navigation */}
             <nav
@@ -827,7 +839,7 @@ export const TopNavigation: React.FC<TopNavigationProps> = ({ departmentName, lo
                       title={
                         pendingSyncCount > 0
                           ? `Offline · ${pendingSyncCount} pending. Will sync when reconnected.`
-                          : 'You are offline. Submissions will queue and sync when reconnected.'
+                          : OFFLINE_EXPLANATION
                       }
                     >
                       <WifiOff className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1050,7 +1062,7 @@ export const TopNavigation: React.FC<TopNavigationProps> = ({ departmentName, lo
                       <span>
                         {pendingSyncCount > 0
                           ? `Offline · ${pendingSyncCount} pending — will sync when reconnected`
-                          : 'Offline — changes will sync when reconnected'}
+                          : OFFLINE_LABEL}
                       </span>
                     </div>
                   )}

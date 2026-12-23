@@ -157,6 +157,29 @@ describe('the shell arrangement', () => {
     expect(await screen.findByTestId('top-nav')).toHaveAttribute('data-logo', logo);
   });
 
+  it('drops a logo the department has removed', async () => {
+    // Every browser that had seen the logo kept its own copy, and only the one
+    // that removed it was told.
+    localStorage.setItem('logoData', 'data:image/png;base64,iVBORw0KGgo=');
+    getBranding.mockResolvedValue({ name: 'Engine Co.', logo: null, navigation_layout: 'left' });
+
+    renderShell();
+
+    await waitFor(() => expect(localStorage.getItem('logoData')).toBeNull());
+    expect(screen.getByTestId('side-nav')).not.toHaveAttribute('data-logo', expect.stringContaining('data:'));
+  });
+
+  it('keeps the logo when the answer does not mention one', async () => {
+    const logo = 'data:image/png;base64,iVBORw0KGgo=';
+    localStorage.setItem('logoData', logo);
+
+    renderShell();
+
+    await waitFor(() => expect(getBranding).toHaveBeenCalled());
+    await waitFor(() => expect(localStorage.getItem('departmentName')).toBe('Engine Co.'));
+    expect(screen.getByTestId('side-nav')).toHaveAttribute('data-logo', logo);
+  });
+
   it('ignores a layout value it does not recognise', async () => {
     getBranding.mockResolvedValue({ name: 'Engine Co.', navigation_layout: 'sideways' });
 
