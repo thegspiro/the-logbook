@@ -812,11 +812,7 @@ Open such a record with the pencil button. Below the record's fields, a
 | **Who paid the clinic** | **The department paid the clinic** (the default) or **The member paid, to be reimbursed**. The department bears the cost either way                                                                                                                            |
 | **Save cost**           | Saves these two fields. It reads _"Cost saved: $175.00."_ when done                                                                                                                                                                                            |
 
-> **Screenshot needed**: `13-52-record-visit-cost` — at 1280px, the Edit
-> Screening Record dialog for a Passed physical, scrolled to the **Visit
-> cost** box: "Priced at $150.00 when the visit was recorded.", **This
-> visit's cost** set to 175.00, **Who paid the clinic** on **The member paid,
-> to be reimbursed**, and "Cost saved: $175.00." beside **Save cost**.
+![The Visit cost box on a Passed physical's record: Priced at $150.00 when the visit was recorded, This visit's cost set to 175.00, Who paid the clinic set to The member paid, to be reimbursed, and Cost saved: $175.00 beside Save cost](./images/13-52-record-visit-cost.png)
 
 Things to know:
 

@@ -143,10 +143,7 @@ filter, so you see everyone the tile counted. Your sort order and page size
 still apply. The link does not replace what you had chosen until you change
 something on the page.
 
-> **Screenshot needed**: `01-114-roster-former-tile` — at 1280px, the Members
-> page as an officer who manages members: the tiles Total Members, Active,
-> Inactive, On Leave and Former, and the status filter open on **All Current**
-> with **Dropped**, **Retired** and **Archived** in the list.
+![The Members page for an officer who manages members: the Total Members, Active, Inactive, On Leave and Former tiles, and the status filter open on All Current with Dropped, Retired and Archived among its choices](./images/01-114-roster-former-tile.png)
 
 > **Good to know.** What the directory hides from a member is not sent to
 > their browser either. A member's directory carries only what it shows: no
