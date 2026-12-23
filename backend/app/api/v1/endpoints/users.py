@@ -1398,19 +1398,15 @@ async def _enforce_rank_grant_ceiling(
     """
     if not rank:
         return
-    caller_perms = _collect_user_permissions(current_user)
-    for perm in await rank_permissions_for(db, str(current_user.organization_id), rank):
-        if not _has_permission(perm, caller_perms):
-            await report_privilege_escalation_attempt(
-                db, str(current_user.id), f"rank:{rank}", ip_address
-            )
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail=(
-                    "You cannot assign a rank that grants permissions "
-                    "beyond your own."
-                ),
-            )
+    granted = await rank_permissions_for(db, str(current_user.organization_id), rank)
+    if not within_grant_ceiling(granted, _collect_user_permissions(current_user)):
+        await report_privilege_escalation_attempt(
+            db, str(current_user.id), f"rank:{rank}", ip_address
+        )
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You cannot assign a rank that grants permissions beyond your own.",
+        )
 
 
 async def _accepted_member_status_or_400(

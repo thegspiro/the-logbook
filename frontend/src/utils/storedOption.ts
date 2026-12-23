@@ -1,6 +1,8 @@
 export interface SelectOption {
   value: string;
   label: string;
+  /** Listed, but not a choice: its label says why. */
+  disabled?: boolean | undefined;
 }
 
 /**

@@ -6,6 +6,8 @@ import ImportMembers from './ImportMembers';
 
 const mockCreateMember = vi.fn();
 const mockGetRoles = vi.fn();
+// Default: no ladder, so the server alone judges a rank. Kept by vi.clearAllMocks.
+const mockGetRankLadder = vi.fn(() => Promise.resolve<unknown[]>([]));
 const mockGetUsers = vi.fn();
 const mockGetWelcomeEmailAvailability = vi.fn();
 // Default: numbering off, as in a fresh install. vi.clearAllMocks keeps this
@@ -22,6 +24,7 @@ vi.mock('../services/api', () => ({
   roleService: {
     getRoles: (...args: unknown[]) => mockGetRoles(...args) as unknown,
   },
+  ranksService: { getRankLadder: () => mockGetRankLadder() },
   organizationService: {
     previewNextMembershipId: () => mockPreviewMembershipId(),
   },
@@ -992,6 +995,44 @@ describe('ImportMembers — a role column naming a rank', () => {
       await screen.findByText(/role "Treasurer" grants access you do not have, so you cannot give it to a member/)
     ).toBeInTheDocument();
     expect(mockCreateMember).not.toHaveBeenCalled();
+  });
+
+  it('reports a rank the uploader cannot give out before the import, by its name or its code', async () => {
+    mockGetRankLadder.mockResolvedValueOnce([
+      { rank_code: 'fire_chief', display_name: 'Chief of Department', can_assign: false },
+    ]);
+
+    renderWithRouter(<ImportMembers />);
+    await uploadCsv(
+      'firstName,lastName,email,rank\nJohn,Doe,john@example.com,Chief of Department\nJane,Roe,jane@example.com,fire_chief'
+    );
+
+    expect(await screen.findByText(/rank "Chief of Department" grants access you do not have/)).toBeInTheDocument();
+    expect(screen.getByText(/rank "fire_chief" grants access you do not have/)).toBeInTheDocument();
+    expect(mockCreateMember).not.toHaveBeenCalled();
+  });
+
+  // The screens show a rank's name, and the server knows it by its code only.
+  // A name that is also another rank's code is read as the code, as the server
+  // would read it.
+  it('sends the code for a rank written as the screens show it', async () => {
+    mockGetRankLadder.mockResolvedValueOnce([
+      { rank_code: 'fire_chief', display_name: 'Captain', can_assign: true },
+      { rank_code: 'captain', display_name: 'Company Officer', can_assign: true },
+    ]);
+    mockCreateMember.mockResolvedValue({ id: 'u1' });
+
+    renderWithRouter(<ImportMembers />);
+    await uploadCsv(
+      'firstName,lastName,email,rank\nJohn,Doe,john@example.com,Company Officer\nJane,Roe,jane@example.com,Captain'
+    );
+    await clickImport();
+
+    await waitFor(() => expect(mockCreateMember).toHaveBeenCalledTimes(2));
+    expect(mockCreateMember.mock.calls.map(([payload]) => (payload as { rank?: string }).rank)).toEqual([
+      'captain',
+      'captain',
+    ]);
   });
 
   it('still resolves an ordinary role beside it', async () => {

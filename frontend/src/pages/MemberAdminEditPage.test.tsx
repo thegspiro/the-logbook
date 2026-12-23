@@ -7,7 +7,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AxiosError } from 'axios';
 
@@ -48,6 +48,7 @@ vi.mock('../hooks/useRanks', () => ({
     rankOptions: [
       { value: 'captain', label: 'Captain' },
       { value: 'firefighter', label: 'Firefighter' },
+      { value: 'fire_chief', label: 'Fire Chief', disabled: true },
     ],
     ranks: [],
     loading: false,
@@ -120,6 +121,21 @@ describe('MemberAdminEditPage rank field', () => {
     await user.click(screen.getByRole('button', { name: /save/i }));
     await waitFor(() => expect(mockUpdateUserProfile).toHaveBeenCalled());
     expect(mockUpdateUserProfile.mock.calls[0]?.[1]).not.toHaveProperty('rank');
+  });
+
+  it('greys out a rank the officer cannot give', async () => {
+    mockGetUserWithRoles.mockResolvedValue(member({ rank: 'captain' }));
+    await renderPage();
+    expect(
+      within(rankSelect()).getByRole('option', { name: 'Fire Chief (grants access you do not have)' })
+    ).toBeDisabled();
+  });
+
+  it('still offers a rank the officer cannot give to the member who holds it', async () => {
+    mockGetUserWithRoles.mockResolvedValue(member({ rank: 'fire_chief' }));
+    await renderPage();
+    expect(rankSelect()).toHaveValue('fire_chief');
+    expect(within(rankSelect()).getByRole('option', { name: 'Fire Chief' })).toBeEnabled();
   });
 
   it('disables and explains the rank field for an administrative member', async () => {

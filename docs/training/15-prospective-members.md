@@ -1072,7 +1072,8 @@ When an applicant has completed the pipeline, convert them to a member.
      settings. Changing it here affects this applicant only."
      **Convert to Member** stays disabled until both are set. Choosing
      Administrative clears and disables **Rank**.
-   - **Rank** — starting rank, typed in (for example, Firefighter).
+   - **Rank** — starting rank, picked from your department's ranks. A rank that
+     carries access you do not have is greyed out.
    - **Station** — assigned station, typed in.
    - **Target Role** — filled in from the application and changeable here:
      "Granted to the new member in addition to the default member position." You

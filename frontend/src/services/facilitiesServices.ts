@@ -1158,6 +1158,8 @@ export interface OperationalRankResponse {
    * change. Custom ranks report false and may be recoded freely.
    */
   is_built_in: boolean;
+  /** Whether the signed-in officer may give this rank to a member. */
+  can_assign?: boolean | undefined;
   created_at: string;
   updated_at: string;
 }
