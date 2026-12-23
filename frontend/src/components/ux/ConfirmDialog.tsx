@@ -49,13 +49,13 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
       icon: AlertTriangle,
       iconBg: 'bg-yellow-500/10',
       iconColor: 'text-yellow-700 dark:text-yellow-400',
-      buttonClass: 'bg-yellow-700 hover:bg-yellow-800 text-white',
+      buttonClass: 'bg-amber-800 hover:bg-amber-900 text-white',
     },
     info: {
       icon: AlertTriangle,
       iconBg: 'bg-blue-500/10',
       iconColor: 'text-blue-600 dark:text-blue-400',
-      buttonClass: 'bg-blue-600 hover:bg-blue-700 text-white',
+      buttonClass: 'bg-blue-800 hover:bg-blue-900 text-white',
     },
   };
 
@@ -76,10 +76,11 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
       <div className="mt-6 flex gap-3">
         {/* Focus starts on the answer that changes nothing, so an Enter
             pressed before the question is read cannot carry out a deletion. */}
-        <button onClick={onClose} disabled={loading} className="btn-secondary flex-1" data-autofocus>
+        <button type="button" onClick={onClose} disabled={loading} className="btn-secondary flex-1" data-autofocus>
           {cancelLabel}
         </button>
         <button
+          type="button"
           onClick={onConfirm}
           disabled={loading}
           className={`inline-flex flex-1 items-center justify-center gap-2 rounded-lg px-4 py-2 transition-colors disabled:opacity-50 ${config.buttonClass}`}

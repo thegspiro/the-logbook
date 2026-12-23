@@ -74,7 +74,7 @@ const ExpiringCertsTab: React.FC = () => {
             Expiring Certifications
           </h2>
           <p className="text-theme-text-muted mt-1 text-sm">
-            Certifications expiring within the next {daysWindow} days
+            Certifications that have expired or expire within the next {daysWindow} days
           </p>
         </div>
         <select
@@ -122,7 +122,7 @@ const ExpiringCertsTab: React.FC = () => {
       ) : certs.length === 0 ? (
         <div className="text-theme-text-muted py-12 text-center">
           <Shield className="mx-auto mb-3 h-12 w-12 opacity-50" />
-          <p>No certifications expiring within {daysWindow} days</p>
+          <p>No certifications have expired or expire within {daysWindow} days</p>
         </div>
       ) : (
         <div className="card-secondary rwd-table-container overflow-hidden overflow-x-auto">

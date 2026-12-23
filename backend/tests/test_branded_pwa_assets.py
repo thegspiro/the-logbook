@@ -392,8 +392,9 @@ class TestEmailLogoEndpoint:
         assert excinfo.value.status_code == 404
 
     def test_the_route_has_no_png_extension(self):
-        # frontend/nginx.conf serves any URL ending in .png from disk, ahead of
-        # its /api proxy; an extension would make this route unreachable.
+        # A proxy in front may serve any URL ending in .png from disk, as
+        # frontend/nginx.conf does outside /api; an extension would make this
+        # route unreachable there.
         assert not branding_service.EMAIL_LOGO_PATH.endswith(".png")
         conf = NGINX_CONF.read_text()
         assert re.search(r"location ~\*? \\\.\((?:[a-z0-9]+\|)*png", conf), (

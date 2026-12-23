@@ -137,21 +137,28 @@ const ApplyToPipelinePicker: React.FC<{
     };
   }, [enabled, userId, loadKey]);
 
-  const selectEnrollment = (id: string) => {
-    setEnrollmentId(id);
-    setRequirementId('');
-    onChange(undefined, undefined);
+  const [requirementsFailed, setRequirementsFailed] = useState(false);
+
+  const loadRequirements = (id: string) => {
     const seq = ++progressSeq.current;
     setRequirements([]);
+    setRequirementsFailed(false);
     if (!id) return;
     void (async () => {
       try {
         const progress = await trainingProgramService.getEnrollmentProgress(id);
         if (seq === progressSeq.current) setRequirements(progress.requirement_progress);
       } catch {
-        if (seq === progressSeq.current) setRequirements([]);
+        if (seq === progressSeq.current) setRequirementsFailed(true);
       }
     })();
+  };
+
+  const selectEnrollment = (id: string) => {
+    setEnrollmentId(id);
+    setRequirementId('');
+    onChange(undefined, undefined);
+    loadRequirements(id);
   };
 
   const selectRequirement = (reqId: string) => {
@@ -217,7 +224,13 @@ const ApplyToPipelinePicker: React.FC<{
                   ))}
                 </select>
               </div>
-              {enrollmentId && (
+              {enrollmentId && requirementsFailed && (
+                <LoadFailedNotice
+                  message="This program's requirements could not be loaded."
+                  onRetry={() => loadRequirements(enrollmentId)}
+                />
+              )}
+              {enrollmentId && !requirementsFailed && (
                 <div>
                   <label htmlFor={`${fieldId}-requirement`} className="text-theme-text-muted text-xs">
                     Requirement
@@ -259,6 +272,9 @@ const ApplyRecordToPipelinePanel: React.FC<{
   const [programId, setProgramId] = useState<string | undefined>();
   const [requirementId, setRequirementId] = useState<string | undefined>();
   const [applying, setApplying] = useState(false);
+  // A new key starts the picker again once a requirement is applied: it kept
+  // showing the one just used beside a button that did nothing.
+  const [pickerKey, setPickerKey] = useState(0);
 
   const handleChange = useCallback((p?: string, r?: string) => {
     setProgramId(p);
@@ -273,6 +289,7 @@ const ApplyRecordToPipelinePanel: React.FC<{
       toast.success('Applied to the pipeline requirement');
       setProgramId(undefined);
       setRequirementId(undefined);
+      setPickerKey((key) => key + 1);
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Failed to apply to the requirement'));
     } finally {
@@ -283,7 +300,7 @@ const ApplyRecordToPipelinePanel: React.FC<{
   return (
     <div className="border-theme-surface-border mt-4 border-t pt-4">
       <h4 className="text-theme-text-primary mb-2 text-sm font-semibold">Apply to a training pipeline</h4>
-      <ApplyToPipelinePicker userId={userId} onChange={handleChange} alwaysOpen />
+      <ApplyToPipelinePicker key={pickerKey} userId={userId} onChange={handleChange} alwaysOpen />
       <button
         onClick={() => {
           void apply();
