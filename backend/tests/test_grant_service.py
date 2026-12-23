@@ -3,7 +3,8 @@ Tests for the grant service (app/services/grant_service.py).
 
 Focus on the date-driven compliance-task generation (_generate_compliance_tasks)
 — how many periodic performance reports are created for each reporting
-frequency, the +90-day closeout report, and the equipment-inventory task —
+frequency, the closeout report (the entered final-report
+date, else 120 days after the grant ends), and the equipment-inventory task —
 plus the budget-item spent/remaining recompute. DB mocked; no MySQL.
 """
 
@@ -41,9 +42,13 @@ def _application(
     end=date(2026, 12, 31),
     category=None,
     already_generated=False,
+    final_report_due=None,
 ):
     return SimpleNamespace(
         id="app-1",
+        organization_id="org-1",
+        opportunity_id="opp-1" if category else None,
+        final_report_due=final_report_due,
         reporting_frequency=SimpleNamespace(value=freq) if freq else None,
         grant_start_date=start,
         grant_end_date=end,
@@ -56,6 +61,10 @@ async def _generate(application):
     """Run the generator and return the objects added to the session."""
     db = MagicMock()
     db.add = MagicMock()
+    # The one query it makes: the linked opportunity's category.
+    db.scalar = AsyncMock(
+        return_value=getattr(application.opportunity, "category", None)
+    )
     await GrantService(db)._generate_compliance_tasks(application, "user-1")
     return [c.args[0] for c in db.add.call_args_list]
 
@@ -75,8 +84,20 @@ class TestComplianceTaskGeneration:
         ]
         closeout = _by_type(added, "closeout_report")
         assert len(closeout) == 1
-        # Closeout is 90 days after grant end.
-        assert closeout[0].due_date == date(2027, 3, 31)
+        # 2 CFR 200.344: 120 days after the period of performance ends.
+        assert closeout[0].due_date == date(2027, 4, 30)
+
+    async def test_an_entered_final_report_date_is_when_closeout_is_due(self):
+        added = await _generate(_application(final_report_due=date(2027, 2, 15)))
+        (closeout,) = _by_type(added, "closeout_report")
+        assert closeout.due_date == date(2027, 2, 15)
+
+    async def test_a_final_report_date_alone_is_enough_for_closeout(self):
+        added = await _generate(
+            _application(end=None, final_report_due=date(2027, 2, 15))
+        )
+        (closeout,) = _by_type(added, "closeout_report")
+        assert closeout.due_date == date(2027, 2, 15)
 
     async def test_monthly_creates_eleven_reports(self):
         added = await _generate(_application(freq="monthly"))
