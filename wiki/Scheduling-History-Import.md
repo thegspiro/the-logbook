@@ -196,7 +196,7 @@ before, it said only "An unexpected error occurred")_. The **Imports**
 list on the main page shows every draft and committed import, with the time zone
 each one was read in. **Review** reopens a draft, and the bin icon discards one.
 
-![The Shift History Import page with sample.csv chosen, the time zone left as the department's, and the Upload and review button](images/history-import-upload.png)
+![The Upload a file box of Shift History Import with sample.csv chosen, the note naming the department's time zone, and the Upload and review button](images/history-import-upload.png)
 
 ---
 
@@ -256,7 +256,7 @@ this import_.
   _Not in this file_ for anything the file doesn't have, then click **Save
   columns**. Re-mapping keeps any per-row edits you've made.
 
-![The Columns & time zone tab: times read in America/New York, and each import field mapped to the matching column of the template](images/history-import-columns.png)
+![The Columns & time zone tab: times read in America/New York, and each import field mapped to the matching column of the file](images/history-import-columns.png)
 
 ### Members
 
