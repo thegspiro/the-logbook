@@ -3845,7 +3845,7 @@ Each item offers these actions:
 | **Flag**                | On a counted item: damaged, contaminated, missing or recalled. It raises a restock report **without** changing the count — use **−** for units actually used         | Crew                                           |
 | **Used**                | On an item with no count: report it used or pulled                                                                                                                    | Crew                                           |
 | **_N_ lots**            | Opens the lots aboard. An item carrying lots shows this **instead of** the − and + buttons, because two units with two dates cannot move with one plus or minus       | Crew                                           |
-| **Swap**                | Takes units off a shelf lot and puts them on the truck. It suggests the shortfall, so filling a gap needs no arithmetic                                               | Officers who can edit checklists, or the quartermaster |
+| **Swap**                | Takes units off a shelf lot and puts them on the truck. It suggests the shortfall, so filling a gap needs no arithmetic                                               | Crew, up to the shortfall on a counted item. Any other swap: officers who can edit checklists, or the quartermaster |
 | **Undo**                | Withdraws a restock report without restocking                                                                                                                         | Officers who can edit checklists, or the quartermaster |
 
 **Flag** and **Used** open a box for an optional note, such as "used two on a
