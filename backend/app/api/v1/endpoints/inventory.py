@@ -7419,7 +7419,10 @@ async def get_variant_group(
     )
     if not group:
         raise HTTPException(status_code=404, detail="Variant group not found")
-    return ItemVariantGroupDetailResponse.model_validate(group)
+    response = ItemVariantGroupDetailResponse.model_validate(group)
+    # A retired size is not stock: it would sit in the matrix as a red zero.
+    response.items = [item for item in response.items if item.active]
+    return response
 
 
 @router.patch(

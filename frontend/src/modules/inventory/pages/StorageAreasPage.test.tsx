@@ -44,6 +44,7 @@ const mockGetStorageAreas = vi.fn();
 const mockCreateStorageArea = vi.fn();
 const mockUpdateStorageArea = vi.fn();
 const mockDeleteStorageArea = vi.fn();
+const mockGetItems = vi.fn();
 
 vi.mock('../../../services/api', () => ({
   // Read by the Operations section strip in the page header.
@@ -61,7 +62,7 @@ vi.mock('../../../services/api', () => ({
     createStorageArea: (...a: unknown[]) => mockCreateStorageArea(...a) as unknown,
     updateStorageArea: (...a: unknown[]) => mockUpdateStorageArea(...a) as unknown,
     deleteStorageArea: (...a: unknown[]) => mockDeleteStorageArea(...a) as unknown,
-    getItems: vi.fn(),
+    getItems: (...a: unknown[]) => mockGetItems(...a) as unknown,
   },
 }));
 
@@ -654,5 +655,108 @@ describe('StorageAreasPage — a failed load', () => {
     expect(screen.queryByText('No storage areas yet.')).not.toBeInTheDocument();
     await user.click(within(alert).getByRole('button', { name: 'Try again' }));
     expect(await screen.findByText('No storage areas yet.')).toBeInTheDocument();
+  });
+});
+
+describe('StorageAreasPage — items, parents and search results', () => {
+  beforeEach(() => {
+    mockGetLocations.mockReset();
+    mockGetLocations.mockResolvedValue([
+      makeRoom({ id: 'room-1', name: 'Bay' }),
+      makeRoom({ id: 'room-2', name: 'Office' }),
+    ]);
+    mockGetFacilities.mockReset();
+    mockGetFacilities.mockResolvedValue([]);
+    mockGetStorageAreas.mockReset();
+    mockUpdateStorageArea.mockReset();
+    mockUpdateStorageArea.mockResolvedValue({});
+    mockGetItems.mockReset();
+    setViewportWidth(1024);
+  });
+
+  const item = (n: number, overrides: Record<string, unknown> = {}) => ({
+    id: `i-${n}`,
+    name: `Mask ${n}`,
+    status: 'available',
+    condition: 'good',
+    tracking_type: 'pool',
+    quantity: 0,
+    ...overrides,
+  });
+
+  it('says the items failed to load rather than that there are none, and retries', async () => {
+    mockGetStorageAreas.mockResolvedValue([makeArea({ item_count: 1 })]);
+    mockGetItems.mockRejectedValueOnce(new Error('offline'));
+    mockGetItems.mockResolvedValue({ items: [item(1, { is_lot_stocked: true, lot_stock: 12 })], total: 1 });
+    const user = userEvent.setup();
+    renderWithRouter(<StorageAreasPage />);
+    await user.click(await screen.findByRole('button', { name: 'Show 1 item in Rack A' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('offline');
+    expect(screen.queryByText('No items found in this area.')).not.toBeInTheDocument();
+    await user.click(within(alert).getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('qty: 12')).toBeInTheDocument();
+  });
+
+  it('says how many of the items it shows, and shows more', async () => {
+    mockGetStorageAreas.mockResolvedValue([makeArea({ item_count: 60 })]);
+    mockGetItems.mockImplementation(({ limit }: { limit: number }) =>
+      Promise.resolve({ items: Array.from({ length: Math.min(limit, 60) }, (_, n) => item(n)), total: 60 })
+    );
+    const user = userEvent.setup();
+    renderWithRouter(<StorageAreasPage />);
+    await user.click(await screen.findByRole('button', { name: 'Show 60 items in Rack A' }));
+
+    expect(await screen.findByText('Showing 50 of 60')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Show more' }));
+    expect(await screen.findByText('Mask 59')).toBeInTheDocument();
+    expect(screen.queryByText(/^Showing/)).not.toBeInTheDocument();
+  });
+
+  it('keeps a parent outside the filter, and does not move a shelf into the filtered room', async () => {
+    mockGetStorageAreas.mockResolvedValue([
+      makeArea({ id: 'p', name: 'Cage', location_id: 'room-2' }),
+      makeArea({ id: 'c', name: 'Shelf', parent_id: 'p', location_id: 'room-1' }),
+      makeArea({ id: 'g', name: 'Bin', parent_id: 'c' }),
+    ]);
+    const user = userEvent.setup();
+    renderWithRouter(<StorageAreasPage />);
+    await screen.findByText('Cage');
+    await user.selectOptions(screen.getByLabelText('Room'), 'room-1');
+
+    await user.click(screen.getByRole('button', { name: 'Edit Shelf' }));
+    const parent = await screen.findByLabelText('Parent Area');
+    expect(parent).toHaveValue('p');
+    // Nested inside the shelf, so the server would refuse it.
+    expect(within(parent).queryByRole('option', { name: /Bin/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    await user.click(screen.getByRole('button', { name: 'Expand Shelf' }));
+    await user.click(screen.getByRole('button', { name: 'Edit Bin' }));
+    await user.click(await screen.findByRole('button', { name: 'Update' }));
+    await waitFor(() =>
+      expect(mockUpdateStorageArea).toHaveBeenCalledWith('g', expect.objectContaining({ location_id: null }))
+    );
+  });
+
+  it('lists every search result with its path', async () => {
+    mockGetStorageAreas.mockResolvedValue([
+      makeArea({ id: 'r1', name: 'Shelf rack' }),
+      makeArea({ id: 's1', name: 'Shelf 1', parent_id: 'r1' }),
+      makeArea({ id: 'r2', name: 'Cabinet' }),
+      makeArea({ id: 's2', name: 'Shelf 1', parent_id: 'r2' }),
+    ]);
+    const user = userEvent.setup();
+    renderWithRouter(<StorageAreasPage />);
+    await screen.findByText('Cabinet');
+    await user.type(screen.getByPlaceholderText(/Search storage areas/), 'shelf');
+
+    expect(await screen.findByText('3 results found')).toBeInTheDocument();
+    expect(screen.getAllByTestId('storage-area-row-path').map((n) => n.textContent)).toEqual([
+      'Shelf rack',
+      'Shelf rack › Shelf 1',
+      'Cabinet › Shelf 1',
+    ]);
   });
 });

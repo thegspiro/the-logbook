@@ -2872,6 +2872,10 @@ class ItemVariantGroupResponse(UTCResponseBase):
     active: bool
     created_at: datetime
     updated_at: datetime
+    # Set by the list endpoint only: the group's active items, and how many of
+    # them have nothing on the shelf.
+    item_count: Optional[int] = None
+    out_of_stock_count: Optional[int] = None
 
     model_config = _response_config
 

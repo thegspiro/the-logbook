@@ -12356,7 +12356,51 @@ class InventoryService:
             query = query.where(ItemVariantGroup.active.is_(True))
         query = query.order_by(ItemVariantGroup.name)
         result = await self.db.execute(query)
-        return list(result.scalars().all())
+        groups = list(result.scalars().all())
+        await self._attach_variant_counts(str(organization_id), groups)
+        return groups
+
+    async def _attach_variant_counts(
+        self, organization_id: str, groups: List[ItemVariantGroup]
+    ) -> None:
+        """Hang the active-item and out-of-stock counts on each group.
+
+        Transient attributes for the list response, like ``_attach_lot_stock``.
+        """
+        if not groups:
+            return
+        result = await self.db.execute(
+            select(InventoryItem).where(
+                InventoryItem.organization_id == organization_id,
+                InventoryItem.variant_group_id.in_([str(g.id) for g in groups]),
+                InventoryItem.active.is_(True),
+            )
+        )
+        items = list(result.scalars().all())
+        await self._attach_lot_stock(organization_id, items)
+        totals: Dict[str, int] = {}
+        empty: Dict[str, int] = {}
+        for item in items:
+            key = str(item.variant_group_id)
+            totals[key] = totals.get(key, 0) + 1
+            if self._units_on_shelf(item) == 0:
+                empty[key] = empty.get(key, 0) + 1
+        for group in groups:
+            group.item_count = totals.get(str(group.id), 0)
+            group.out_of_stock_count = empty.get(str(group.id), 0)
+
+    @classmethod
+    def _units_on_shelf(cls, item: InventoryItem) -> int:
+        """Units held in stores, as the stock matrix counts them.
+
+        Needs ``_attach_lot_stock`` first: a lot-stocked item's ``quantity`` is
+        maintained by nothing. A serialized unit counts only while it is in.
+        """
+        if getattr(item, "is_lot_stocked", False):
+            return int(getattr(item, "lot_stock", 0) or 0)
+        if cls._enum_value(item.tracking_type) == TrackingType.POOL.value:
+            return max(int(item.quantity or 0), 0)
+        return 1 if cls._enum_value(item.status) == ItemStatus.AVAILABLE.value else 0
 
     async def get_variant_group_by_id(
         self, group_id: UUID, organization_id: UUID | str
@@ -12372,6 +12416,10 @@ class InventoryService:
         )
         result = await self.db.execute(query)
         item_variant_group: Optional[ItemVariantGroup] = result.scalar_one_or_none()
+        if item_variant_group:
+            await self._attach_lot_stock(
+                str(organization_id), list(item_variant_group.items)
+            )
         return item_variant_group
 
     async def update_variant_group(

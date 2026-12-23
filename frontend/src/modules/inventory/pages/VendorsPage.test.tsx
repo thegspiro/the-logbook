@@ -559,7 +559,7 @@ describe('VendorsPage — failed, empty and overtaken searches', () => {
     await screen.findByText('Galls');
 
     await user.type(screen.getByLabelText('Search vendors'), 'g');
-    await waitFor(() => expect(mockGetVendors).toHaveBeenLastCalledWith(expect.objectContaining({ search: 'g' })));
+    await waitFor(() => expect(mockGetVendors).toHaveBeenCalledWith(expect.objectContaining({ search: 'g' })));
     await user.type(screen.getByLabelText('Search vendors'), 'r');
     expect(await screen.findByText('Grainger')).toBeInTheDocument();
 
@@ -569,5 +569,69 @@ describe('VendorsPage — failed, empty and overtaken searches', () => {
     });
     expect(screen.queryByText('Globe Gear')).not.toBeInTheDocument();
     expect(screen.getByText('Grainger')).toBeInTheDocument();
+  });
+});
+
+describe('VendorsPage — vendors the list is not showing', () => {
+  const galls = makeVendor();
+  const old = makeVendor({ id: 'v-2', name: 'Galls Inc.', is_active: false, open_reorder_count: 2 });
+
+  beforeEach(() => {
+    mockGetVendors.mockReset();
+    mockGetVendors.mockImplementation(({ search, active_only }: { search?: string; active_only?: boolean }) =>
+      Promise.resolve(
+        [galls, old].filter((v) => (!active_only || v.is_active) && v.name.toLowerCase().includes(search ?? ''))
+      )
+    );
+    mockGetUnlinkedVendorNames.mockReset();
+    mockGetUnlinkedVendorNames.mockResolvedValue([]);
+    mockCreateVendor.mockReset();
+    mockAttachVendorName.mockReset();
+    mockToastError.mockReset();
+    mockCheckPermission.mockReset();
+    mockCheckPermission.mockReturnValue(true);
+  });
+
+  it('offers an inactive duplicate to merge, and keeps the tiles during a search', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<VendorsPage />);
+    await user.click(await screen.findByRole('button', { name: 'Merge a duplicate into Galls' }));
+    expect(await screen.findByRole('option', { name: 'Galls Inc. (inactive)' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    await user.type(screen.getByLabelText('Search vendors'), 'zzz');
+    await screen.findByText(/No vendors match/);
+    // 1 active vendor, 1 preferred, 1 + 2 open reorders.
+    expect(screen.getByText('3')).toBeInTheDocument();
+    expect(screen.getAllByText('1')).toHaveLength(2);
+  });
+
+  it('says every vendor is inactive rather than that there are none', async () => {
+    mockGetVendors.mockImplementation(({ active_only }: { active_only?: boolean }) =>
+      Promise.resolve(active_only ? [] : [old])
+    );
+    renderWithRouter(<VendorsPage />);
+    expect(await screen.findByText('No active vendors')).toBeInTheDocument();
+    expect(screen.queryByText('No vendors yet')).not.toBeInTheDocument();
+  });
+
+  it('leaves an added vendor ready to attach when linking its items fails', async () => {
+    mockGetUnlinkedVendorNames.mockResolvedValue([{ name: 'Grainger', item_count: 2, reorder_count: 0 }]);
+    const added = makeVendor({ id: 'v-new', name: 'Grainger' });
+    mockCreateVendor.mockImplementation(() => {
+      mockGetVendors.mockResolvedValue([galls, added]);
+      return Promise.resolve(added);
+    });
+    mockAttachVendorName.mockRejectedValue(new Error('offline'));
+    const user = userEvent.setup();
+    renderWithRouter(<VendorsPage />);
+    await user.click(await screen.findByRole('button', { name: /Review and attach/ }));
+    await user.click(await screen.findByRole('button', { name: 'Add as vendor' }));
+
+    await waitFor(() =>
+      expect(mockToastError).toHaveBeenCalledWith(expect.stringContaining('Grainger was added as a vendor'))
+    );
+    await waitFor(() => expect(screen.getByLabelText('Attach Grainger to an existing vendor')).toHaveValue('v-new'));
+    expect(screen.getByRole('button', { name: 'Attach' })).toBeEnabled();
   });
 });

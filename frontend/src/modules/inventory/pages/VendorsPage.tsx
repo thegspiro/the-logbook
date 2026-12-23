@@ -959,15 +959,26 @@ const UnlinkedNamesModal: React.FC<{
   // a real supplier nobody has entered yet.
   const createAndAttach = async (name: string) => {
     setBusy(name);
+    let addedId: string | null = null;
     try {
       const created = await inventoryService.createVendor({ name });
+      addedId = created.id;
       const result = await inventoryService.attachVendorName(created.id, name);
       toast.success(
         `Added ${created.name} and linked ${result.items_linked} item${result.items_linked === 1 ? '' : 's'}`
       );
       onChanged();
     } catch (err: unknown) {
-      toast.error(getErrorMessage(err, 'Failed to add the vendor'));
+      if (addedId) {
+        // The vendor is on the list now, so adding it again would be refused
+        // as a duplicate. Attaching is the step left.
+        const id = addedId;
+        setTargets((p) => ({ ...p, [name]: id }));
+        toast.error(`${name} was added as a vendor, but its items were not linked. Press Attach to try again.`);
+        onChanged();
+      } else {
+        toast.error(getErrorMessage(err, 'Failed to add the vendor'));
+      }
     } finally {
       setBusy(null);
     }
@@ -1016,6 +1027,7 @@ const UnlinkedNamesModal: React.FC<{
                       {sorted.map((v) => (
                         <option key={v.id} value={v.id}>
                           {v.name}
+                          {v.is_active ? '' : ' (inactive)'}
                         </option>
                       ))}
                     </select>
@@ -1052,6 +1064,9 @@ export const VendorsPage: React.FC = () => {
   const { confirm } = useConfirm();
   const canManage = useAuthStore((s) => s.checkPermission)('inventory.manage');
   const [vendors, setVendors] = useState<InventoryVendor[]>([]);
+  // Every vendor on file, whatever the search or "Show inactive" says: the
+  // tiles count the department, and a duplicate is often the inactive one.
+  const [allVendors, setAllVendors] = useState<InventoryVendor[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [includeInactive, setIncludeInactive] = useState(false);
@@ -1075,11 +1090,12 @@ export const VendorsPage: React.FC = () => {
     setLoading(true);
     setLoadError(null);
     try {
-      const [data, names] = await Promise.all([
+      const [data, all, names] = await Promise.all([
         inventoryService.getVendors({
           search: search || undefined,
           active_only: !includeInactive,
         }),
+        inventoryService.getVendors({ active_only: false }),
         // Never fatal: the list is worth showing even if the cleanup prompt
         // cannot be worked out.
         canManage
@@ -1088,6 +1104,7 @@ export const VendorsPage: React.FC = () => {
       ]);
       if (seq !== loadSeq.current) return;
       setVendors(data);
+      setAllVendors(all);
       setUnlinked(names);
     } catch (err: unknown) {
       if (seq !== loadSeq.current) return;
@@ -1105,10 +1122,13 @@ export const VendorsPage: React.FC = () => {
   // Kept as an id rather than the object so the open contacts modal shows the
   // freshly-loaded contact list after each add, edit or removal.
   const contactsVendor = useMemo(
-    () => vendors.find((v) => v.id === contactsVendorId) ?? null,
-    [vendors, contactsVendorId]
+    () => allVendors.find((v) => v.id === contactsVendorId) ?? null,
+    [allVendors, contactsVendorId]
   );
-  const mergeVendor = useMemo(() => vendors.find((v) => v.id === mergeVendorId) ?? null, [vendors, mergeVendorId]);
+  const mergeVendor = useMemo(
+    () => allVendors.find((v) => v.id === mergeVendorId) ?? null,
+    [allVendors, mergeVendorId]
+  );
 
   const unlinkedTotals = useMemo(
     () => ({
@@ -1119,11 +1139,13 @@ export const VendorsPage: React.FC = () => {
   );
 
   const stats = useMemo(() => {
-    const active = vendors.filter((v) => v.is_active).length;
-    const preferred = vendors.filter((v) => v.is_preferred).length;
-    const openOrders = vendors.reduce((sum, v) => sum + v.open_reorder_count, 0);
-    return { active, preferred, openOrders };
-  }, [vendors]);
+    const active = allVendors.filter((v) => v.is_active);
+    return {
+      active: active.length,
+      preferred: active.filter((v) => v.is_preferred).length,
+      openOrders: allVendors.reduce((sum, v) => sum + v.open_reorder_count, 0),
+    };
+  }, [allVendors]);
 
   const setActive = async (vendor: InventoryVendor, active: boolean) => {
     if (!active) {
@@ -1251,6 +1273,12 @@ export const VendorsPage: React.FC = () => {
             title={`No vendors match “${search.trim()}”`}
             description="Check the spelling, or search by account number or email instead."
           />
+        ) : vendors.length === 0 && allVendors.length > 0 ? (
+          <EmptyState
+            icon={Truck}
+            title="No active vendors"
+            description="Every vendor on file is inactive. Tick Show inactive to see them."
+          />
         ) : vendors.length === 0 ? (
           <EmptyState
             icon={Truck}
@@ -1310,7 +1338,7 @@ export const VendorsPage: React.FC = () => {
                         >
                           <Pencil className="h-4 w-4" />
                         </button>
-                        {vendors.length > 1 && (
+                        {allVendors.length > 1 && (
                           <button
                             type="button"
                             onClick={() => setMergeVendorId(vendor.id)}
@@ -1452,7 +1480,7 @@ export const VendorsPage: React.FC = () => {
         />
         <MergeVendorModal
           vendor={mergeVendor}
-          vendors={vendors}
+          vendors={allVendors}
           onClose={() => setMergeVendorId(null)}
           onMerged={() => {
             void load();
@@ -1461,7 +1489,7 @@ export const VendorsPage: React.FC = () => {
         <UnlinkedNamesModal
           isOpen={showUnlinked}
           names={unlinked}
-          vendors={vendors}
+          vendors={allVendors}
           onClose={() => setShowUnlinked(false)}
           onChanged={() => {
             void load();
