@@ -209,7 +209,8 @@ class TestARealChangeIsSavedAndAnswered:
         await bench.reset()
         response = await bench.client.patch(
             f"/events/{event_id}/rsvps/{member_id}/override",
-            json={"override_duration_minutes": 90},
+            # Longer than the hour the event ran, which asks to be confirmed.
+            json={"override_duration_minutes": 90, "confirm_outside_event": True},
         )
         await bench.reset()
         assert response.status_code == 200, response.text

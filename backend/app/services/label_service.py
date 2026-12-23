@@ -98,6 +98,7 @@ async def _build_apparatus_specs(db, org_id, ids, extra_lines):
                 barcode_value=barcode,
                 asset_tag=a.asset_tag,
                 serial_number=getattr(a, "vin", None),
+                record_id=str(a.id),
             )
         )
     return specs, 0
@@ -122,7 +123,7 @@ async def _build_prospect_specs(db, org_id, ids, extra_lines):
         # nothing scans a prospect label back, so the short id loses nothing
         # (workflow review W17-3).
         barcode = _short_id(p.id)
-        specs.append(LabelSpec(name=name, barcode_value=barcode))
+        specs.append(LabelSpec(name=name, barcode_value=barcode, record_id=str(p.id)))
     return specs, 0
 
 
@@ -145,6 +146,7 @@ async def _build_facility_specs(db, org_id, ids, extra_lines):
                 name=f.name or "Facility",
                 barcode_value=barcode,
                 asset_tag=f.facility_number,
+                record_id=str(f.id),
             )
         )
     return specs, 0
@@ -187,6 +189,7 @@ async def _build_member_specs(db, org_id, ids, extra_lines):
                 name=name,
                 barcode_value=member_badge_value(u),
                 asset_tag=u.membership_number,
+                record_id=str(u.id),
             )
         )
     return specs, 0
@@ -205,8 +208,7 @@ async def _build_storage_area_specs(db, org_id, ids, extra_lines):
     from app.models.location import Location
     from app.services.inventory_service import InventoryService
 
-    # Request order, deduplicated: the print page pairs each preview with the
-    # id at the same position.
+    # Request order, deduplicated, so the sheet prints as it was picked.
     wanted = list(dict.fromkeys(str(i) for i in ids))
     # The whole org's areas, not just the requested ones: a label names its
     # parents ("Engine 1 › Driver side"), and a compartment is only
@@ -265,6 +267,7 @@ async def _build_storage_area_specs(db, org_id, ids, extra_lines):
                     area.barcode, fallback=_short_id(area.id)
                 ),
                 extra=trail(area) or None,
+                record_id=str(area.id),
             )
         )
     return specs, assigned
@@ -600,8 +603,12 @@ class LabelService:
         ids: List[str],
         exclude_ids: Optional[Set[str]] = None,
     ) -> List[Dict[str, Any]]:
-        """Return label preview data (name, barcode value, subtitle) for the
-        on-screen preview — read-only, no side effects."""
+        """Return label preview data (record id, name, barcode value, subtitle)
+        for the on-screen preview — read-only, no side effects.
+
+        Each item names its own record (AP2-51): a builder may return rows in
+        another order than they were asked for and leaves out ids it cannot
+        find, so position in the list says nothing about which is which."""
         entry = MODULE_LABELS.get(module)
         if entry is None:
             raise ValueError(f"Labels are not available for module: {module}")
@@ -611,6 +618,7 @@ class LabelService:
         )
         return [
             {
+                "id": s.record_id,
                 "name": s.name,
                 "barcode_value": s.barcode_value,
                 "subtitle": s.asset_tag or s.serial_number or None,

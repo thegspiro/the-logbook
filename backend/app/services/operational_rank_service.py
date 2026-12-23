@@ -9,7 +9,6 @@ from typing import Any, Dict, List, Optional
 from uuid import UUID
 
 from sqlalchemy import func, select, update
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.attributes import flag_modified
 
@@ -24,7 +23,11 @@ from app.models.user import Organization, User, UserStatus
 from app.schemas.hours_board import SETTINGS_KEY as HOURS_BOARD_KEY
 from app.schemas.operational_rank import RankCreate, RankUpdate
 from app.utils.member_names import format_display_name
-from app.utils.org_locks import lock_organization_row
+from app.utils.org_locks import (
+    FIRST_USE_DEFAULTS,
+    lock_organization_row,
+    lock_organization_scope,
+)
 
 # Statuses considered non-active for rank validation purposes.
 # Members with these statuses are no longer interacting with the platform,
@@ -208,12 +211,15 @@ class OperationalRankService:
         because the seed only ever fires into an empty table, whatever it
         writes on day one is what the department lives with.
         """
-        result = await self.db.execute(
-            select(func.count(OperationalRank.id)).where(
-                OperationalRank.organization_id == organization_id,
-            )
-        )
-        if (result.scalar() or 0) > 0:
+        if await self._has_ranks(organization_id):
+            return []
+        # A brand-new org's very first load can race: two requests both find
+        # no ranks. Look again once this request alone may seed them. Letting
+        # both insert in a savepoint and catching the duplicate is not enough:
+        # MySQL answers some of these races with a deadlock, which rolls back
+        # the whole transaction, savepoint included, and the request fails.
+        await lock_organization_scope(self.db, organization_id, FIRST_USE_DEFAULTS)
+        if await self._has_ranks(organization_id, lock=True):
             return []
 
         ranks = []
@@ -230,33 +236,22 @@ class OperationalRankService:
             )
             ranks.append(rank)
 
-        try:
-            # A brand-new org's very first load can race: two concurrent
-            # requests both see count == 0 and both attempt to seed. The
-            # `(organization_id, rank_code)` unique constraint stops the
-            # second insert from duplicating rows, but a plain session
-            # rollback() here would expire every object in the request's
-            # identity map — including `current_user`, loaded earlier by
-            # get_current_user on this same request-scoped session — and the
-            # endpoint's next synchronous access to current_user.organization_id
-            # would then need an implicit refresh outside the async greenlet
-            # context, raising MissingGreenlet (the same class of bug as the
-            # reopen-attendance 500, see CHANGELOG 2026-08-25). A SAVEPOINT
-            # (begin_nested) rollback only expires objects modified within it,
-            # leaving current_user untouched.
-            async with self.db.begin_nested():
-                for rank in ranks:
-                    self.db.add(rank)
-                await self.db.flush()
-        except IntegrityError:
-            # Someone else already seeded it — treat the same as
-            # skip-when-ranks-exist.
-            return []
+        for rank in ranks:
+            self.db.add(rank)
+        await self.db.flush()
 
         # Refresh server-computed timestamps to prevent MissingGreenlet
         for rank in ranks:
             await self.db.refresh(rank, attribute_names=["created_at", "updated_at"])
         return ranks
+
+    async def _has_ranks(self, organization_id: str, *, lock: bool = False) -> bool:
+        query = select(func.count(OperationalRank.id)).where(
+            OperationalRank.organization_id == organization_id
+        )
+        if lock:
+            query = query.with_for_update()
+        return bool((await self.db.execute(query)).scalar())
 
     async def _seed_set(self, organization_id: str) -> List[tuple]:
         """The rank entries to seed, chosen by the organization's agency type.

@@ -30,9 +30,8 @@ from app.services.member_service_history_service import (
     MemberServiceHistoryService,
 )
 from app.services.training_compliance import (
-    ComplianceGrading,
-    _load_compliance_config,
     evaluate_member_requirement_detail,
+    load_compliance_grading,
     load_graded_records,
     member_join_date,
 )
@@ -249,9 +248,7 @@ class MemberIdCardService:
         if not requirements or not graded:
             return {}
         today = await resolve_org_today(self.db, org_id)
-        grading = ComplianceGrading.from_config(
-            await _load_compliance_config(self.db, org_id)
-        )
+        grading = await load_compliance_grading(self.db, org_id)
         records_by_user: Dict[str, list] = {}
         for record in await load_graded_records(
             self.db,

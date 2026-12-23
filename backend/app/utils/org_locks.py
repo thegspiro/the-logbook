@@ -23,6 +23,10 @@ EVALUATION_TEMPLATE_MATCHING = "evaluation_template_matching"
 INVENTORY_CATEGORY_NAMES = "inventory_category_names"
 CERT_ALERT_RUN = "cert_alert_run"
 KNOWLEDGE_TEST_EVIDENCE = "knowledge_test_evidence"
+# Creating the rows a screen starts with the first time anyone reads it. After
+# taking it, look for the rows again with a locking read: a plain one answers
+# from the snapshot the request took before it waited (CLAUDE.md pitfall #27).
+FIRST_USE_DEFAULTS = "first_use_defaults"
 
 
 async def lock_organization_scope(

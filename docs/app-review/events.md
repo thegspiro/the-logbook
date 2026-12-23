@@ -346,6 +346,8 @@ to the list worked out; with nobody due the route says so.
   themselves in at a full event becomes Going past the queue (an open
   security-review finding); their waitlisted guests then count as occupied
   seats; a postponement clears the check-in and keeps the changed answer.
+  **Fixed 2026-12-22** (migration `f3a8d15c7e42`): a check-in at a full event
+  takes no seat, and a postponement restores the earlier answer.
 - **EV2-81 (LOW) —** the seat count on a capped event is a locking range read
   (`create_or_update_rsvp`), which on an event with no going RSVPs yet takes a
   gap lock; two first RSVPs to different capped events can then deadlock. Not

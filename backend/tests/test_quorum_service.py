@@ -35,6 +35,7 @@ def _minutes(**kw):
         quorum_count=kw.get("quorum_count"),
         quorum_required=kw.get("quorum_required"),
         quorum_basis=kw.get("quorum_basis"),
+        quorum_override_reason=kw.get("quorum_override_reason"),
         status=kw.get("status", "draft"),
     )
 

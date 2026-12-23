@@ -296,5 +296,24 @@ class TestAnOpenElectionPastItsClosingDateIsSeededAgain(unittest.TestCase):
         assert len(seeder.blocked) == 1
 
 
+class TestTheRestrictedBallotIsNotAlsoGatedOnAttendance(unittest.TestCase):
+    def test_it_is_created_without_the_department_wide_voter_rules(self):
+        # Copying them skipped twenty members for meeting attendance, and the
+        # banner 14-24 pictures said nothing of the ballot's own restriction.
+        class Api(RecordingApi):
+            def post(self, path: str, payload: dict | None = None):
+                self.writes.append(("POST", path, payload or {}))
+                return {"id": "e-1"}
+
+        api = Api({"/elections/e-1": {"id": "e-1"}})
+        seeder = seed.Seeder(api, "http://127.0.0.1:3001")
+        seeder._seed_restricted_election([])
+        _, path, payload = api.writes[0]
+        assert path == "/elections"
+        assert payload["eligibility_rules"] is None
+        assert payload["eligibility_override_reason"]
+        assert payload["ballot_items"][0]["eligible_voter_types"] == ["operational"]
+
+
 if __name__ == "__main__":
     unittest.main()

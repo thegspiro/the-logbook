@@ -41,6 +41,7 @@ async def test_the_export_lists_the_members_reminders_only(db_session):
                 workflow=AttendanceWaiverWorkflow.TRAINING_SESSION,
                 event_id=drill,
                 user_id=user_id,
+                deadline_at=utc(2026, 12, 5, 23),
             )
         )
     await db_session.flush()

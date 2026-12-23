@@ -106,7 +106,8 @@ class TestClockOutPastTheLimit:
 
         assert out.status == AdminHoursEntryStatus.PENDING
         assert out.duration_minutes == 60
-        assert "Auto-closed: exceeded 1.0h session limit" in (out.description or "")
+        assert out.system_note == "Auto-closed: exceeded 1.0h session limit"
+        assert out.description is None
         clock_in = out.clock_in_at.replace(tzinfo=timezone.utc)
         assert out.clock_out_at.replace(tzinfo=timezone.utc) - clock_in == timedelta(
             hours=1
@@ -275,6 +276,8 @@ class TestReviewIsAudited:
             clock_out_at=None,
             duration_minutes=60,
             description=None,
+            system_note=None,
+            times_changed_by_member=False,
             source_event_id=None,
             entry_method=AdminHoursEntryMethod.MANUAL,
             status=AdminHoursEntryStatus.REJECTED,
