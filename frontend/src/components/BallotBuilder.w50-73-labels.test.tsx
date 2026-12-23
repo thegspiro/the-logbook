@@ -5,18 +5,20 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../test/utils';
 import type { Election } from '../types/election';
 
 const getBallotTemplates = vi.fn();
 const getSavedBallotTemplates = vi.fn();
+const updateElection = vi.fn();
 
 vi.mock('../services/api', () => ({
   electionService: {
     getBallotTemplates: (...args: unknown[]) => getBallotTemplates(...args) as unknown,
     getSavedBallotTemplates: (...args: unknown[]) => getSavedBallotTemplates(...args) as unknown,
+    updateElection: (...args: unknown[]) => updateElection(...args) as unknown,
   },
 }));
 
@@ -38,6 +40,7 @@ describe('BallotBuilder custom item form labels (W50-73)', () => {
   beforeEach(() => {
     getBallotTemplates.mockReset();
     getSavedBallotTemplates.mockReset();
+    updateElection.mockReset();
     getBallotTemplates.mockResolvedValue([]);
     getSavedBallotTemplates.mockResolvedValue([]);
   });
@@ -58,5 +61,19 @@ describe('BallotBuilder custom item form labels (W50-73)', () => {
 
     await user.selectOptions(screen.getByLabelText('Vote Type'), 'candidate_selection');
     expect(screen.getByLabelText('Position')).toBeInstanceOf(HTMLSelectElement);
+  });
+
+  it('keeps what was typed when the server refuses the item', async () => {
+    const user = userEvent.setup();
+    updateElection.mockRejectedValue(new Error('Titles are limited'));
+    renderWithRouter(<BallotBuilder electionId="elec-1" election={election} onUpdate={vi.fn()} />);
+    const [open] = await screen.findAllByRole('button', { name: /Custom Item/ });
+    await user.click(open as HTMLElement);
+    await user.type(screen.getByLabelText('Title *'), 'Adopt the budget');
+    await user.click(screen.getByRole('button', { name: 'Add to Ballot' }));
+
+    await waitFor(() => expect(updateElection).toHaveBeenCalled());
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Add to Ballot' })).toBeEnabled());
+    expect(screen.getByLabelText('Title *')).toHaveValue('Adopt the budget');
   });
 });

@@ -151,6 +151,9 @@ const ToggleRow: React.FC<ToggleRowProps> = ({ label, description, checked, onCh
 export const ElectionsSettingsPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const [loading, setLoading] = useState(true);
+  // Every control below writes the whole settings object, so showing built-in
+  // values after a failed load would overwrite the department's own.
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [settings, setSettings] = useState<ElectionSettings>({});
   const [elections, setElections] = useState<ElectionListItem[]>([]);
   const [selectedTestElection, setSelectedTestElection] = useState('');
@@ -172,6 +175,7 @@ export const ElectionsSettingsPage: React.FC = () => {
   const loadData = useCallback(async () => {
     try {
       setLoading(true);
+      setLoadError(null);
       const [settingsData, electionsData] = await Promise.all([
         electionService.getSettings(),
         electionService.getElections('draft'),
@@ -181,7 +185,7 @@ export const ElectionsSettingsPage: React.FC = () => {
       settingsRef.current = settingsData;
       setElections(electionsData);
     } catch (err: unknown) {
-      toast.error(getErrorMessage(err, 'Failed to load settings'));
+      setLoadError(getErrorMessage(err, 'Failed to load settings'));
     } finally {
       setLoading(false);
     }
@@ -280,6 +284,19 @@ export const ElectionsSettingsPage: React.FC = () => {
       return (
         <div className="flex items-center justify-center py-20" role="status" aria-live="polite">
           <Loader2 className="text-theme-text-muted h-8 w-8 animate-spin" />
+        </div>
+      );
+    }
+
+    if (loadError) {
+      return (
+        <div className="alert-danger flex flex-wrap items-center gap-2" role="alert">
+          <p className="text-theme-alert-danger-text flex-1 text-sm">
+            We couldn&apos;t load the election settings, so they cannot be changed yet. {loadError}
+          </p>
+          <button type="button" onClick={() => void loadData()} className="btn-secondary btn-sm">
+            Try again
+          </button>
         </div>
       );
     }

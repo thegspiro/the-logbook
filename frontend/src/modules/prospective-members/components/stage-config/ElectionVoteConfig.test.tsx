@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent, within } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import ElectionVoteConfig from './ElectionVoteConfig';
 import type { ElectionStageConfig } from '../../types';
 
@@ -22,10 +22,12 @@ describe('ElectionVoteConfig two-thirds', () => {
     expect(setConfig).toHaveBeenCalledWith({ ...baseConfig, victory_condition: 'two_thirds' });
   });
 
-  it('does not offer two-thirds as a voting method', () => {
+  // The vote runs on the ballot the applicant is added to, under that
+  // election's own voting method and secrecy, so neither is chosen here.
+  it('offers no setting the vote does not read', () => {
     render(<ElectionVoteConfig config={baseConfig} setConfig={vi.fn()} errors={{}} />);
 
-    const method = screen.getByLabelText('Voting Method');
-    expect(within(method).queryByRole('option', { name: /two-thirds/i })).toBeNull();
+    expect(screen.queryByLabelText('Voting Method')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Anonymous voting/i)).not.toBeInTheDocument();
   });
 });

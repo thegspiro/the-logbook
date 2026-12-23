@@ -201,6 +201,7 @@ async def perform_ballot_send(
     message: Optional[str],
     base_ballot_url: Optional[str],
     send_eligibility_summary: bool,
+    requested_by: Optional[str] = None,
 ) -> EmailBallotResponse:
     """Send the ballots, the optional eligibility summary, and report both.
 
@@ -257,6 +258,7 @@ async def perform_ballot_send(
                 sent_count=recipients_count,
                 skipped_count=skipped_count,
                 skipped_details=skipped_details,
+                requested_by=requested_by,
             )
         except Exception as e:
             logger.warning(f"Failed to send eligibility summary email: {e}")
@@ -337,6 +339,7 @@ class BallotSend:
     message: Optional[str]
     base_ballot_url: Optional[str]
     send_eligibility_summary: bool
+    requested_by: Optional[str] = None
 
     kind = BallotSendJobKind.BALLOTS
     guard_kinds = BALLOT_GUARD_KINDS
@@ -357,6 +360,7 @@ class BallotSend:
             message=self.message,
             base_ballot_url=self.base_ballot_url,
             send_eligibility_summary=self.send_eligibility_summary,
+            requested_by=self.requested_by,
         )
 
 

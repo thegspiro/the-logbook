@@ -4171,6 +4171,7 @@ async def start_ballot_send_job_endpoint(
             message=email_data.message,
             base_ballot_url=_ballot_base_url(email_data),
             send_eligibility_summary=bool(email_data.send_eligibility_summary),
+            requested_by=str(current_user.id),
         ),
         precheck,
     )

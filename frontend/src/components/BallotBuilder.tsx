@@ -46,6 +46,7 @@ import type {
   BallotItem,
   BallotTemplate,
   ElectionEligibilityRules,
+  VoterRow,
   EligibilityDefaults,
   SavedBallotTemplate,
   VictoryCondition,
@@ -152,6 +153,7 @@ interface SortableBallotCardProps {
   election: Election;
   /** The department's regular voter rules, where custom item rules start. */
   fallbackRules: ElectionEligibilityRules;
+  voterRows?: VoterRow[] | undefined;
   onToggleExpand: (id: string) => void;
   onRequestDelete: (id: string) => void;
   onConfirmDelete: (id: string) => void;
@@ -170,6 +172,7 @@ const SortableBallotCard: React.FC<SortableBallotCardProps> = ({
   saving,
   election,
   fallbackRules,
+  voterRows,
   onToggleExpand,
   onRequestDelete,
   onConfirmDelete,
@@ -538,6 +541,7 @@ const SortableBallotCard: React.FC<SortableBallotCardProps> = ({
                 item={item}
                 electionRules={election.eligibility_rules}
                 fallbackRules={fallbackRules}
+                voterRows={voterRows}
                 disabled={isLocked || saving}
                 onApply={(updates) => onUpdateItem(item.id, updates)}
               />
@@ -685,6 +689,8 @@ interface BallotBuilderProps {
    * apply — every member, check-in required.
    */
   eligibilityDefaults?: EligibilityDefaults | undefined;
+  /** The department's member types and tiers, so an item's rules name them. */
+  voterRows?: VoterRow[] | undefined;
   /**
    * Told whenever ballot changes start or finish saving, so the page can
    * keep the election from opening on a ballot that is still being written.
@@ -700,6 +706,7 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
   election,
   onUpdate,
   eligibilityDefaults = DEFAULT_ELIGIBILITY,
+  voterRows,
   onPendingSavesChange,
 }) => {
   const blankCustomForm = useCallback(
@@ -1079,12 +1086,14 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
     // Shown at once, so the position it takes is reserved for any picker
     // while it saves; a refused add disappears again with the error.
     setPendingAddIds((ids) => new Set(ids).add(newItem.id));
-    await saveEdit((items) => [...items, newItem], { optimistic: true });
+    const saved = await saveEdit((items) => [...items, newItem], { optimistic: true });
     setPendingAddIds((ids) => {
       const next = new Set(ids);
       next.delete(newItem.id);
       return next;
     });
+    // Refused: what was typed stays in the form to be corrected and sent again.
+    if (!saved) return;
     setSelectedTemplate(null);
     setTemplateNameInput('');
     setShowTemplatePopover(false);
@@ -1117,12 +1126,14 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
     // Shown at once, so the position it takes is reserved for any picker
     // while it saves; a refused add disappears again with the error.
     setPendingAddIds((ids) => new Set(ids).add(newItem.id));
-    await saveEdit((items) => [...items, newItem], { optimistic: true });
+    const saved = await saveEdit((items) => [...items, newItem], { optimistic: true });
     setPendingAddIds((ids) => {
       const next = new Set(ids);
       next.delete(newItem.id);
       return next;
     });
+    // Refused: what was typed stays in the form to be corrected and sent again.
+    if (!saved) return;
     setShowCustomForm(false);
     setCustomForm(blankCustomForm());
   };
@@ -1503,6 +1514,7 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
                       saving={saving}
                       election={election}
                       fallbackRules={eligibilityDefaults.rules}
+                      voterRows={voterRows}
                       onToggleExpand={handleToggleExpand}
                       onRequestDelete={handleRequestDelete}
                       onConfirmDelete={handleConfirmDelete}

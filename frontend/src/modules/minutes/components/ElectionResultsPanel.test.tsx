@@ -67,6 +67,17 @@ describe('ElectionResultsPanel', () => {
     mockImportable.mockResolvedValue([]);
   });
 
+  it('says the results could not be loaded instead of that none are filed', async () => {
+    mockList.mockRejectedValue(new Error('Server unavailable'));
+    renderWithRouter(<ElectionResultsPanel minutesId="m1" canFile={false} canRemoveDrafted={false} />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Server unavailable');
+    mockList.mockResolvedValue([filed]);
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('heading', { name: 'Officer election' })).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   // total_votes counts votes, one per race a ballot marked, so "ballots cast"
   // overstated a multi-race election (W50-76, as the certified PDF reads).
   it('labels the total as votes, in the singular for one', async () => {
@@ -141,15 +152,6 @@ describe('ElectionResultsPanel', () => {
 
   it('renders nothing for a reader when no result is filed', async () => {
     mockList.mockResolvedValue([]);
-    const { container } = renderWithRouter(
-      <ElectionResultsPanel minutesId="m1" canFile={false} canRemoveDrafted={false} />
-    );
-    await waitFor(() => expect(mockList).toHaveBeenCalled());
-    expect(container).toBeEmptyDOMElement();
-  });
-
-  it('renders nothing when the results cannot be loaded and the user cannot edit', async () => {
-    mockList.mockRejectedValue(new Error('404'));
     const { container } = renderWithRouter(
       <ElectionResultsPanel minutesId="m1" canFile={false} canRemoveDrafted={false} />
     );

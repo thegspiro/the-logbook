@@ -48,7 +48,7 @@ const election = () => ({
 
 const submission = {
   success: true,
-  message: 'Ballot submitted successfully. 1 vote(s) cast, 0 abstention(s).',
+  message: 'Ballot submitted successfully. 1 vote cast, 0 abstentions.',
   votes_cast: 1,
   abstentions: 0,
   receipt_hashes: ['abc123'],

@@ -865,8 +865,8 @@ Coming back onto the vote stage reuses the package that exists. It never adds a
 second one.
 
 **The stage's vote settings.** When you add or edit the stage, choose the
-**Voting Method**, the **Victory Condition** and whether it is **Anonymous
-voting**. **Victory Condition** offers **Most Votes**, **Majority (>50%)**,
+**Victory Condition**. Whether the vote is anonymous is set on the election the
+applicant is added to. **Victory Condition** offers **Most Votes**, **Majority (>50%)**,
 **Supermajority** (with a **Required Percentage**, 67 unless you change it)
 and, since 2026-12-15, **Two-thirds (exactly 2/3)**. Choose two-thirds when
 your bylaws say "two-thirds": no whole percentage is exactly two-thirds, so a
@@ -879,8 +879,7 @@ takes this stage's **Victory Condition**, and its **Required Percentage** for
 **Supermajority** (67 if none was typed). Only a stage with no rule set leaves
 the item on the election's rule. Before, every membership item used the
 election's rule, so a stage set to two-thirds could pass an applicant on a
-plurality. The **Voting Method** is not copied: a membership item is always
-one Approve or Deny per voter. Under the default tie rule, **Declare all
+plurality. A membership item is always one Approve or Deny per voter. Under the default tie rule, **Declare all
 tied candidates winners**, a tied vote fails and the package reads **Not
 Elected**; before, it read **Elected**.
 

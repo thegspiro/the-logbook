@@ -99,7 +99,7 @@ describe('EligibilityRoster (W50-55)', () => {
     expect(within(unsentRow).getByRole('img', { name: /will receive ballot/i })).toBeInTheDocument();
 
     // The counters say how many actually went out and when.
-    expect(screen.getByText(/1 ballot\(s\) sent/i)).toHaveTextContent(/September 30, 2026/);
+    expect(screen.getByText(/1 ballot sent/i)).toHaveTextContent(/September 30, 2026/);
     expect(screen.queryByText('Will Receive Ballot')).not.toBeInTheDocument();
     expect(screen.getByText('Eligible', { selector: 'div' })).toBeInTheDocument();
   });
@@ -129,7 +129,7 @@ describe('EligibilityRoster (W50-55)', () => {
 
     // Nothing has been sent yet, so no row claims a delivery.
     expect(screen.queryByText(/received ballot/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/ballot\(s\) sent/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/ballots? sent/i)).not.toBeInTheDocument();
     expect(screen.getByText('Will Receive Ballot')).toBeInTheDocument();
   });
 });

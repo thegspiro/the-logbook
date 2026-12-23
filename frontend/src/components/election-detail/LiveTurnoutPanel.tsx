@@ -140,7 +140,10 @@ const LiveTurnoutPanel: React.FC<LiveTurnoutPanelProps> = ({ electionId, electio
       )}
 
       <p className="text-theme-text-muted mt-3 text-xs">
-        Auto-refreshes every 15 seconds. Candidate tallies stay sealed until the election closes.
+        Auto-refreshes every 15 seconds.{' '}
+        {election.results_visible_immediately
+          ? 'Candidate tallies are not shown here; this election shows its live results on its Results section.'
+          : 'Candidate tallies stay sealed until the election closes.'}
       </p>
     </div>
   );

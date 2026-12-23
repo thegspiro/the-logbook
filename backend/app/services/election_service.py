@@ -31,7 +31,7 @@ from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
 
 from loguru import logger
-from sqlalchemy import and_, case, func, or_, select
+from sqlalchemy import and_, case, func, not_, or_, select
 from sqlalchemy import update as sql_update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -2327,7 +2327,7 @@ class ElectionService:
         # A secretary override admits the member to every position and item,
         # past their voter types and attendance rules, as the roster, the
         # preview and the emailed ballot already treat it
-        # (annotate_ballot_items_for_user, eligible_plain_positions).
+        # (annotate_ballot_items_for_user, _eligible_plain_positions).
         # Check position-specific eligibility (if checking for a specific position)
         if position and election.position_eligibility and not _has_override:
             position_rules = election.position_eligibility.get(position)
@@ -3646,14 +3646,20 @@ class ElectionService:
         ]
 
         # 4. Audit log entries for this election
+        audit_filters = (
+            AuditLog.event_category == "elections",
+            AuditLog.event_data["election_id"].as_string() == str(election_id),
+        )
         audit_result = await self.db.execute(
             select(AuditLog)
-            .where(AuditLog.event_category == "elections")
-            .where(AuditLog.event_data["election_id"].as_string() == str(election_id))
+            .where(*audit_filters)
             .order_by(AuditLog.timestamp.desc())
             .limit(200)
         )
         audit_entries = audit_result.scalars().all()
+        audit_total = (
+            await self.db.execute(select(func.count(AuditLog.id)).where(*audit_filters))
+        ).scalar() or 0
 
         audit_records = [
             {
@@ -3764,7 +3770,7 @@ class ElectionService:
                 "records": token_records,
             },
             "audit_log": {
-                "total_entries": len(audit_records),
+                "total_entries": audit_total,
                 "entries": audit_records,
             },
             "anomaly_detection": {
@@ -7008,18 +7014,20 @@ class ElectionService:
                 .where(Candidate.accepted.is_(True))
                 # A write-in was put there by last time's voters, not nominated.
                 .where(Candidate.is_write_in.is_(False))
+                # Approve and Deny are created again when the copy opens;
+                # copied, they showed in the draft as two nominees.
+                .where(
+                    not_(
+                        and_(
+                            Candidate.position.in_(approval_option_positions(source)),
+                            Candidate.name.in_(APPROVAL_OPTION_NAMES),
+                        )
+                    )
+                )
                 .where(Candidate.merged_into_candidate_id.is_(None))
                 .order_by(Candidate.position, Candidate.display_order)
             )
-            option_positions = approval_option_positions(source)
             for cand in cand_result.scalars().all():
-                # Approve and Deny are created again when the copy opens;
-                # copied, they showed in the draft as two nominees.
-                if (
-                    cand.position in option_positions
-                    and cand.name in APPROVAL_OPTION_NAMES
-                ):
-                    continue
                 self.db.add(
                     Candidate(
                         id=str(uuid4()),
@@ -11274,10 +11282,12 @@ class ElectionService:
         sent_count: int,
         skipped_count: int,
         skipped_details: List[Dict],
+        requested_by: Optional[str] = None,
     ) -> Tuple[bool, str]:
         """
-        Send the secretary an email summarizing who received ballots
-        and who was skipped (with per-member reasons).
+        Email a summary of who received ballots and who was skipped (with
+        per-member reasons) to the officer who sent them, whose dialog says
+        "Email me a summary"; without one, to the election's creator.
 
         Called after ballot emails are dispatched when the secretary
         opts in via the send_eligibility_summary flag.
@@ -11304,17 +11314,22 @@ class ElectionService:
         if not organization:
             return False, "Organization not found"
 
-        # Determine the secretary (election creator)
         to_emails: List[str] = []
         secretary_name = "Secretary"
-        if election.created_by:
-            creator_result = await self.db.execute(
-                select(User).where(User.id == election.created_by)
+        recipient_id = requested_by or election.created_by
+        if recipient_id:
+            # Active members only: the summary names members and why each could
+            # not vote, which is not for a creator who has since left.
+            recipient_result = await self.db.execute(
+                select(User)
+                .where(User.id == str(recipient_id))
+                .where(User.organization_id == str(organization_id))
+                .where(User.is_active)
             )
-            creator = creator_result.scalar_one_or_none()
-            if creator and creator.email:
-                to_emails.append(creator.email)
-                secretary_name = creator.full_name or "Secretary"
+            recipient = recipient_result.scalar_one_or_none()
+            if recipient and recipient.email:
+                to_emails.append(recipient.email)
+                secretary_name = recipient.full_name or "Secretary"
 
         if not to_emails:
             return False, "No recipient found for eligibility summary"

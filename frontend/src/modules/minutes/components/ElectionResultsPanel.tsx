@@ -101,6 +101,9 @@ export const ElectionResultsPanel: React.FC<ElectionResultsPanelProps> = ({
   const tz = useTimezone();
   const [results, setResults] = useState<MinutesElectionResult[]>([]);
   const [loaded, setLoaded] = useState(false);
+  // Reported rather than shown as "no results filed": a filed result is part
+  // of the record, and its absence reads as a statement about it.
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [showPicker, setShowPicker] = useState(false);
   const [elections, setElections] = useState<ImportableElection[] | null>(null);
   const [pickerError, setPickerError] = useState<string | null>(null);
@@ -109,8 +112,9 @@ export const ElectionResultsPanel: React.FC<ElectionResultsPanelProps> = ({
   const load = useCallback(async () => {
     try {
       setResults(await minutesService.getElectionResults(minutesId));
-    } catch {
-      setResults([]);
+      setLoadError(null);
+    } catch (err: unknown) {
+      setLoadError(getErrorMessage(err, 'Could not load the filed election results'));
     } finally {
       setLoaded(true);
     }
@@ -161,7 +165,7 @@ export const ElectionResultsPanel: React.FC<ElectionResultsPanelProps> = ({
     }
   };
 
-  if (!loaded || (results.length === 0 && !canFile)) return null;
+  if (!loaded || (results.length === 0 && !canFile && !loadError)) return null;
 
   return (
     <PanelDisclosure
@@ -184,7 +188,15 @@ export const ElectionResultsPanel: React.FC<ElectionResultsPanelProps> = ({
         )
       }
     >
-      {results.length === 0 && (
+      {loadError && (
+        <div className="alert-danger mt-2 flex flex-wrap items-center gap-2" role="alert">
+          <p className="text-theme-alert-danger-text flex-1 text-sm">{loadError}</p>
+          <button type="button" onClick={() => void load()} className="btn-secondary btn-sm">
+            Try again
+          </button>
+        </div>
+      )}
+      {results.length === 0 && !loadError && (
         <p className="text-theme-text-muted mt-2 text-xs italic">
           No election results filed. An election held at this meeting belongs here once it closes, even if it runs past
           the end of the meeting or the minutes have already been adopted.

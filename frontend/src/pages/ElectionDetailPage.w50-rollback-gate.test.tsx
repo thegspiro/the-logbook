@@ -143,7 +143,7 @@ describe('ElectionDetailPage rollback gate (W50-29)', () => {
   });
 
   it('says the reopen invalidates sent ballot links rather than a bare "Reopen voting"', async () => {
-    getElection.mockResolvedValue({ ...baseElection, anonymous_voting: false });
+    getElection.mockResolvedValue({ ...baseElection, anonymous_voting: false, total_votes: 0 });
     renderWithRouter(<ElectionDetailPage />);
 
     const user = userEvent.setup();

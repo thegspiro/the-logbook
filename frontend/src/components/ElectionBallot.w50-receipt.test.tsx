@@ -106,7 +106,7 @@ describe('ElectionBallot (ballot convergence, W50-10, W50-53)', () => {
       success: true,
       votes_cast: 2,
       abstentions: 0,
-      message: 'Ballot recorded. 2 vote(s) cast, 0 item(s) left open.',
+      message: 'Ballot recorded. 2 votes cast, 0 items left open.',
       receipt_hashes: ['hash-budget', 'hash-chief'],
     });
     const user = userEvent.setup();
@@ -148,7 +148,7 @@ describe('ElectionBallot (ballot convergence, W50-10, W50-53)', () => {
       success: true,
       votes_cast: 2,
       abstentions: 0,
-      message: 'Ballot recorded. 2 vote(s) cast, 0 item(s) left open.',
+      message: 'Ballot recorded. 2 votes cast, 0 items left open.',
       receipt_hashes: ['hash-budget', 'hash-chief'],
     });
     const user = userEvent.setup();
@@ -226,7 +226,7 @@ describe('ElectionBallot (ballot convergence, W50-10, W50-53)', () => {
       success: true,
       votes_cast: 1,
       abstentions: 1,
-      message: 'Ballot recorded. 1 vote(s) cast, 1 item(s) left open.',
+      message: 'Ballot recorded. 1 vote cast, 1 item left open.',
       receipt_hashes: ['hash-proxy'],
     });
     const user = userEvent.setup();

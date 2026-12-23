@@ -123,7 +123,9 @@ invalidated and how many ballots need re-sending). Reopening a closed
 **anonymous** election that has votes is refused, because its anonymity salt
 was destroyed at close and prior voters could vote again undetected — create a
 new election instead. With zero votes a reopen mints a fresh salt; the old
-ballot links are retired (`superseded_at`) and new ones must be sent.
+ballot links are retired (`superseded_at`) and new ones must be sent. When the
+election's end has passed, a reopen needs `new_end_date`: without one the
+election would close again at the next check, so it is refused.
 
 Reopening a closed election also corrects any result already filed with
 meeting minutes (owner decision 2026-11-01). In circulated or adopted minutes
@@ -1134,7 +1136,7 @@ ballots count. A disputed batch is voided with a reason.
   sums every race's tally, one row per race a sheet marked, so the dialog
   reads "Total: N votes" / **Record N Votes**, the batch card "4 ballots · 11
   votes" (the ballots part from `ballots_cast`, omitted when unset), the
-  record and void endpoints "Recorded/Voided N paper vote(s)", and the
+  record and void endpoints "Recorded/Voided N paper votes", and the
   certified PDF's batch table has **Ballots** (`ballots_cast`, or a dash) and
   **Votes** columns. A void reason ending in a full stop no longer prints
   "..".

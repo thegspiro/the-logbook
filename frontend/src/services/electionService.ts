@@ -61,6 +61,7 @@ import type {
   VoterOverride,
   VoterOverrideCreate,
   BulkVoterOverrideCreate,
+  BulkVoterOverrideResult,
 } from '../types/election';
 import { asArray } from '../utils/asArray';
 
@@ -144,14 +145,15 @@ export const electionService = {
    */
   async rollbackElection(
     electionId: string,
-    reason: string
+    reason: string,
+    newEndDate?: string
   ): Promise<{ success: boolean; election: Election; message: string; notifications_sent: number }> {
     const response = await api.post<{
       success: boolean;
       election: Election;
       message: string;
       notifications_sent: number;
-    }>(`/elections/${electionId}/rollback`, { reason });
+    }>(`/elections/${electionId}/rollback`, newEndDate ? { reason, new_end_date: newEndDate } : { reason });
     return response.data;
   },
 
@@ -452,14 +454,8 @@ export const electionService = {
   /**
    * Bulk add voter overrides
    */
-  async bulkAddVoterOverrides(
-    electionId: string,
-    data: BulkVoterOverrideCreate
-  ): Promise<{ added: number; skipped: number }> {
-    const response = await api.post<{ added: number; skipped: number }>(
-      `/elections/${electionId}/voter-overrides/bulk`,
-      data
-    );
+  async bulkAddVoterOverrides(electionId: string, data: BulkVoterOverrideCreate): Promise<BulkVoterOverrideResult> {
+    const response = await api.post<BulkVoterOverrideResult>(`/elections/${electionId}/voter-overrides/bulk`, data);
     return response.data;
   },
 

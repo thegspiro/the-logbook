@@ -42,6 +42,20 @@ describe('describeEligibilityRules — version 2', () => {
     expect(lines).toEqual(['Senior members may not vote']);
   });
 
+  it('counts a single month as one', () => {
+    const lines = describeEligibilityRules({
+      ...typeRules,
+      types: {
+        senior: {
+          may_vote: true,
+          wait: { months: 1, counted_from: 'joined' },
+          attendance: [{ mode: 'percent', min_pct: 50, period_months: 1 }],
+        },
+      },
+    });
+    expect(lines.join(' ')).toMatch(/wait 1 month after .* in the last 1 month$/);
+  });
+
   it('keeps the version 1 wording', () => {
     expect(
       describeEligibilityRules({

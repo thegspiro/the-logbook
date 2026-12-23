@@ -13,7 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.endpoints import elections as endpoints
-from app.models.audit import AuditLog
+from app.models.audit import AuditLog, SeverityLevel
 from app.models.election import Candidate, Election, ElectionStatus, Vote, VotingToken
 from app.models.meeting import Meeting, MeetingAttendee, MeetingType
 from app.models.user import Organization, OrganizationType, User, UserStatus
@@ -575,6 +575,61 @@ async def test_audit_rows_name_the_department_and_the_officer(world: World):
     ):
         rows = await world.audit(event_type)
         assert [str(r.user_id) for r in rows] == [world.officer.id], event_type
+
+
+class TestTheSendSummary:
+    async def _send(self, world: World, election: Election, **kw: Any) -> list[str]:
+        sender = AsyncMock(return_value=(1, 0))
+        with patch(
+            "app.services.email_service.EmailService.send_eligibility_summary", sender
+        ):
+            await ElectionService(world.db).send_eligibility_summary_email(
+                election_id=uuid.UUID(election.id),
+                organization_id=world.org_id,
+                sent_count=1,
+                skipped_count=0,
+                skipped_details=[],
+                **kw,
+            )
+        return sender.await_args.kwargs["to_emails"] if sender.await_args else []
+
+    async def test_goes_to_the_officer_who_asked_for_it(self, world: World):
+        """The box they tick reads "Email me a summary"."""
+        election = await world.election()
+        sender = await world.member("Sam")
+        assert await self._send(world, election, requested_by=sender.id) == [
+            sender.email
+        ]
+
+    async def test_does_not_go_to_a_creator_who_left(self, world: World):
+        gone = await world.member("Gone", status=UserStatus.DROPPED_VOLUNTARY)
+        election = await world.election(created_by=gone.id)
+        assert await self._send(world, election) == []
+
+
+async def test_the_forensics_total_counts_entries_past_the_ones_listed(world: World):
+    election = await world.election()
+    world.db.add_all(
+        AuditLog(
+            event_type="election_updated",
+            event_category="elections",
+            severity=SeverityLevel.INFO,
+            event_data={"election_id": election.id},
+            organization_id=world.org_id,
+            timestamp=_now(),
+            timestamp_nanos=n,
+            previous_hash="0" * 64,
+            current_hash=secrets.token_hex(32),
+        )
+        for n in range(201)
+    )
+    await world.db.flush()
+    report = await ElectionService(world.db).get_election_forensics(
+        uuid.UUID(election.id), world.org_id
+    )
+    assert report is not None
+    assert len(report["audit_log"]["entries"]) == 200
+    assert report["audit_log"]["total_entries"] == 201
 
 
 async def test_a_runoff_blocking_a_delete_is_named(world: World):

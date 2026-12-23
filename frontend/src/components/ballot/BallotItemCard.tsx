@@ -25,9 +25,10 @@ interface BallotItemCardProps {
   closedNote?: React.ReactNode;
   /**
    * The item title's level under the host's own heading: h2 on the emailed
-   * ballot, which has only its h1 above; h3 under the in-app "Cast Your Vote".
+   * ballot, which has only its h1 above; h3 under the in-app "Cast Your Vote";
+   * h4 in the officer's preview dialog, whose own title is an h3.
    */
-  headingLevel?: 'h2' | 'h3';
+  headingLevel?: 'h2' | 'h3' | 'h4';
 }
 
 const CandidateText: React.FC<{ candidate: Candidate }> = ({ candidate }) => (
