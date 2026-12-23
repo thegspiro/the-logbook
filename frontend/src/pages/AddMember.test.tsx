@@ -649,7 +649,7 @@ describe('AddMember', { timeout: 20_000 }, () => {
       await waitFor(() => expect(mockGetRoles).toHaveBeenCalled());
 
       await fillRequired(user);
-      const email = document.getElementById('add-email') as HTMLInputElement;
+      const email = screen.getByPlaceholderText('john.doe@example.com');
       await user.clear(email);
       await user.type(email, 'jo@dept.test');
       await user.click(screen.getByRole('button', { name: /save member/i }));
