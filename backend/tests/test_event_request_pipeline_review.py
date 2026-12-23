@@ -412,7 +412,7 @@ class TestTemplateEmail:
         )
         db = _seq_db([_result(event_request), _result(template), _result(org)])
         email_service = MagicMock()
-        email_service.send_email = AsyncMock()
+        email_service.send_email = AsyncMock(return_value=(1, 0))
 
         with (
             patch(
@@ -450,7 +450,7 @@ class TestTemplateEmail:
         )
         db = _seq_db([_result(event_request), _result(template), _result(org)])
         email_service = MagicMock()
-        email_service.send_email = AsyncMock()
+        email_service.send_email = AsyncMock(return_value=(1, 0))
         url = "https://logbook.example.org/event-request/status/tok"
 
         with (
@@ -494,7 +494,7 @@ class TestTemplateEmail:
         )
         db = _seq_db([_result(event_request), _result(template), _result(org)])
         email_service = MagicMock()
-        email_service.send_email = AsyncMock()
+        email_service.send_email = AsyncMock(return_value=(1, 0))
 
         with (
             patch(
@@ -826,7 +826,7 @@ class TestVolunteerCall:
         db = _seq_db([_scalars_result(members), _rows_result([])])
         db.scalar = AsyncMock(return_value=_shift())
         email_service = MagicMock()
-        email_service.send_email = AsyncMock()
+        email_service.send_email = AsyncMock(return_value=(2, 0))
 
         with patch(
             "app.services.email_service.EmailService",
@@ -866,7 +866,7 @@ class TestVolunteerCall:
         )
         db.scalar = AsyncMock(return_value=_shift())
         email_service = MagicMock()
-        email_service.send_email = AsyncMock()
+        email_service.send_email = AsyncMock(return_value=(1, 0))
 
         with patch(
             "app.services.email_service.EmailService",
@@ -894,7 +894,7 @@ class TestVolunteerCall:
         )
         db = _seq_db([_scalars_result([_member("Sam", "sam@fire.example.org")])])
         email_service = MagicMock()
-        email_service.send_email = AsyncMock()
+        email_service.send_email = AsyncMock(return_value=(1, 0))
 
         with patch(
             "app.services.email_service.EmailService",

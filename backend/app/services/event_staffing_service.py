@@ -38,6 +38,7 @@ from app.services.event_request_service import (
     roles_still_needed,
     staffing_counts_by_request,
     validate_staffing_roles,
+    volunteer_call_message,
     volunteer_call_recipients,
 )
 from app.services.member_audience import AudienceFilter
@@ -461,7 +462,7 @@ async def send_event_volunteer_call(
             "This event came from a public request. Email the membership from "
             "the request, where its staffing is kept."
         )
-    if not event.staffing_shift_id:
+    if await get_live_staffing_shift(db, event) is None:
         raise ValueError("Open volunteer signups before asking the membership.")
     end = event.end_datetime or event.start_datetime
     if end.tzinfo is None:
@@ -482,7 +483,7 @@ async def send_event_volunteer_call(
     if where:
         detail_rows.append(("Where", where))
 
-    await email_volunteer_call(
+    sent = await email_volunteer_call(
         org,
         recipients,
         label=event.title,
@@ -497,9 +498,8 @@ async def send_event_volunteer_call(
 
     sent_at = datetime.now(timezone.utc)
     event.volunteer_call_sent_at = sent_at
-    sent = len(recipients)
     return {
-        "message": f"Volunteer call emailed to {sent} members.",
+        "message": volunteer_call_message(sent, len(recipients)),
         "recipients": sent,
         "skipped_opted_out": skipped,
         "volunteer_call_sent_at": sent_at,
