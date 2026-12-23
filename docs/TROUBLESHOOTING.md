@@ -8953,7 +8953,7 @@ Pin `COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml` in `.env` so bare 
 
 ### Problem: Setting `MODULE_TRAINING_ENABLED` (or similar) has no effect
 
-**Status (Removed):** The backend never read them — all API routers register unconditionally — so they only misled operators. They are gone from the composes, installers, the Unraid template and the docs.
+**Status (Removed):** The backend never read them, so they only misled operators. They are gone from the composes, installers, the Unraid template and the docs.
 
 **Fix:** Module availability is per organization, at runtime, under Organization Settings → Modules (`enabled_modules`).
 

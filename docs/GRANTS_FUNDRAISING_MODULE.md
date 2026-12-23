@@ -205,7 +205,7 @@ The platform has significant groundwork for this module:
 - `fundraising.manage` — Manage fundraising activities
 - Role assignments: `treasurer`, `fundraising_chair`
 
-**Availability**: Controlled per organization at runtime via the organization's `enabled_modules` setting (Organization/Admin Settings); the API routers register unconditionally.
+**Availability**: Controlled per organization at runtime via the organization's `enabled_modules` setting (Organization/Admin Settings). While it is off, the API refuses Grants requests with a 403.
 
 **Module definition** (historical): this section once cited `types/modules.ts`,
 which listed the module as optional with `comingSoon: true`, route `/grants`.

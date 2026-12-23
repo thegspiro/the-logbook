@@ -412,13 +412,14 @@ Automated monitoring for:
 
 #### Default Positions
 
-31 system positions are seeded (`DEFAULT_POSITIONS` in
-`backend/app/core/permissions.py`) — command ranks (Chief through
+36 system positions are seeded (`DEFAULT_POSITIONS` in
+`backend/app/core/permissions.py`; an EMS-only department gets fewer) —
+command ranks (Chief through
 Lieutenant), operational ranks (Engineer / Driver Operator, Firefighter, EMT),
 administrative officers (President, Secretary, Treasurer, Board of Directors,
 IT Manager and others), functional coordinators (Training Officer,
 Quartermaster, Membership Coordinator, Safety Officer, Scheduling Officer and
-others), and **Member**, the baseline every member holds. Departments can
+others), four committees, and **Member**, the baseline every member holds. Departments can
 edit them and add their own.
 
 #### Permission Granularity
@@ -994,8 +995,9 @@ Organizations may pursue:
 
 For security questions or concerns:
 
-- Email: security@yourfiredept.org
+- About one department's installation: the contact in its
+  `/.well-known/security.txt`
+- To report a vulnerability in The Logbook: a [GitHub security advisory](https://github.com/thegspiro/the-logbook/security/advisories/new)
 - GitHub Discussions: https://github.com/thegspiro/the-logbook/discussions
-- Documentation: https://docs.the-logbook.org/security
 
 **Remember**: Security is everyone's responsibility!

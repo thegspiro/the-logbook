@@ -142,7 +142,7 @@ NGINX_HTTPS_PORT=443
    ```
 3. Restart containers:
    ```bash
-   docker-compose up -d
+   docker compose up -d
    ```
 
 ### For Docker Compose:

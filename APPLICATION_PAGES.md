@@ -1955,6 +1955,5 @@ IP Security and print/label routes, all of which are now listed above.)_
 > (`/onboarding/modules`) is where an organization chooses them, and they are
 > editable afterwards in Organization Settings. There are **no deployment-level
 > `MODULE_*_ENABLED` environment flags** — those were removed because they gated
-> nothing (every router registers unconditionally) and merely duplicated the
-> per-org mechanism. A module switched off hides its navigation; it does not by
-> itself return 403 from the API.
+> nothing and merely duplicated the per-org mechanism. A module switched off
+> hides its navigation, and the API refuses its requests with a 403.

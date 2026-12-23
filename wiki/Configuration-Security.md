@@ -556,20 +556,16 @@ limiter masks the behaviour under test.
 
 ## Monitoring & Alerts
 
-```bash
-# Check security status
-curl http://YOUR-IP:3001/api/v1/security/status
+Each of these needs a signed-in member with `audit.view`. Open the address in
+the browser where you are signed in, or [sign in from a script](API-Reference#signing-in)
+and send the cookies it saves (`curl -b cookies.txt …`).
 
-# View security alerts (scoped to the caller's organization — an org admin
-# only sees, acknowledges, and resolves their own org's alerts)
-curl http://YOUR-IP:3001/api/v1/security/alerts
-
-# Verify audit log integrity
-curl http://YOUR-IP:3001/api/v1/security/audit-log/integrity
-
-# Check intrusion detection
-curl http://YOUR-IP:3001/api/v1/security/intrusion-detection/status
-```
+| Address                                                             | Shows                                               |
+| ------------------------------------------------------------------- | --------------------------------------------------- |
+| `https://<your address>/api/v1/security/status`                     | Security status                                     |
+| `https://<your address>/api/v1/security/alerts`                     | Security alerts, for the caller's organization only |
+| `https://<your address>/api/v1/security/audit-log/integrity`        | Whether the audit log's hash chain verifies         |
+| `https://<your address>/api/v1/security/intrusion-detection/status` | Intrusion detection status                          |
 
 ---
 

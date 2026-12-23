@@ -200,7 +200,7 @@ To change ports, edit `FRONTEND_PORT` and `BACKEND_PORT` in `.env` and update `A
 
 ### Modules
 
-Modules are enabled or disabled per organization from inside the app, under Organization/Admin Settings > Modules (`enabled_modules`) — not through `.env`. All API routers register unconditionally, so there are no deployment-level module flags to set here.
+Modules are enabled or disabled per organization from inside the app, under Organization/Admin Settings > Modules (`enabled_modules`) — not through `.env`. There are no deployment-level module flags to set here.
 
 ### Email Notifications
 

@@ -346,7 +346,7 @@ These variables are baked into the frontend at build time via Vite.
 ## Module Toggles
 
 There are **no** deployment-level `MODULE_*_ENABLED` environment variables. The
-backend never reads them and all API routers register unconditionally. Module
+backend never reads them. Module
 availability is controlled **per organization** at runtime via the
 organization's settings (`enabled_modules`), configured inside the app
 (Organization/Admin Settings → Modules). See [Module Configuration](Configuration-Modules).

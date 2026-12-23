@@ -39,12 +39,12 @@ The Logbook includes security features designed with HIPAA (Health Insurance Por
 
 ### Person or Entity Authentication (§ 164.312(d))
 
-| HIPAA Requirement           | Feature                                                                                                                                       |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| Strong passwords            | Argon2id hashing, 12+ character minimum                                                                                                       |
-| Multi-factor authentication | TOTP-based 2FA (optional or admin-enforced)                                                                                                   |
-| Account lockout             | 5 failed attempts (`MAX_LOGIN_ATTEMPTS`) = 15-minute lockout by default (`ACCOUNT_LOCKOUT_DURATION_MINUTES`); wrong MFA codes count toward it |
-| Session management          | JWT tokens with configurable expiration                                                                                                       |
+| HIPAA Requirement           | Feature                                                                                                                                                               |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Strong passwords            | Argon2id hashing, 12+ character minimum                                                                                                                               |
+| Multi-factor authentication | TOTP-based 2FA. Required for members with privileged access after a grace period (`MFA_GRACE_DAYS`, 14 days by default); an administrator can require it for everyone |
+| Account lockout             | 5 failed attempts (`MAX_LOGIN_ATTEMPTS`) = 15-minute lockout by default (`ACCOUNT_LOCKOUT_DURATION_MINUTES`); wrong MFA codes count toward it                         |
+| Session management          | JWT tokens with configurable expiration                                                                                                                               |
 
 ### Transmission Security (§ 164.312(e))
 
@@ -66,7 +66,7 @@ The Logbook includes security features designed with HIPAA (Health Insurance Por
 ### Workforce Security
 
 - Role-Based Access Control (RBAC) with granular permissions
-- 31 built-in system positions with principle of least privilege
+- Built-in system positions for ranks, offices and committees, each with only the permissions its work needs
 - Audit trail for all permission changes
 
 ### Security Awareness Training
@@ -103,16 +103,14 @@ The Logbook includes security features designed with HIPAA (Health Insurance Por
 
 ### Security Dashboard
 
-```bash
-# Check security status
-curl http://YOUR-IP:3001/api/v1/security/status
+While signed in with the `audit.view` permission, open these addresses in the
+same browser (from a script, [sign in first](API-Reference#signing-in)):
 
-# Verify audit log integrity
-curl http://YOUR-IP:3001/api/v1/security/audit-log/integrity
-
-# Review security alerts
-curl http://YOUR-IP:3001/api/v1/security/alerts
-```
+| Address                                                      | Shows                               |
+| ------------------------------------------------------------ | ----------------------------------- |
+| `https://<your address>/api/v1/security/status`              | Security status                     |
+| `https://<your address>/api/v1/security/audit-log/integrity` | Whether the audit log is intact     |
+| `https://<your address>/api/v1/security/alerts`              | Security alerts for your department |
 
 ### Security Checklist
 

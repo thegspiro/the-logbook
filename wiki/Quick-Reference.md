@@ -215,11 +215,19 @@ docker exec -i logbook-backend tar -xzf - --no-overwrite-dir -C /app < uploads-b
 
 ## 🏥 Training & Compliance Quick Tips
 
+> The `curl` examples need a session. [Sign in](API-Reference#signing-in) first,
+> which saves `cookies.txt`. Commands that change something also send the value
+> of the `csrf_token` cookie, shown here as `$CSRF`:
+>
+> ```bash
+> CSRF=$(awk '$6 == "csrf_token" { print $7 }' cookies.txt)
+> ```
+
 ### Check Member Compliance
 
 ```bash
-# Via API
-curl http://localhost:3001/api/v1/training/compliance-summary/{user_id}
+# Via API (sign in first, see the note above)
+curl -b cookies.txt http://localhost:3001/api/v1/training/compliance-summary/{user_id}
 # Returns: requirements_met, requirements_total, compliance_status (green/yellow/red)
 ```
 
@@ -231,7 +239,8 @@ curl http://localhost:3001/api/v1/training/compliance-summary/{user_id}
 ### Bulk Create Training Records
 
 ```bash
-curl -X POST http://localhost:3001/api/v1/training/records/bulk \
+curl -b cookies.txt -H "X-CSRF-Token: $CSRF" \
+  -X POST http://localhost:3001/api/v1/training/records/bulk \
   -H "Content-Type: application/json" \
   -d '{"records": [...], "skip_duplicates": true}'
 # Up to 500 records per request with duplicate detection
@@ -244,12 +253,14 @@ curl -X POST http://localhost:3001/api/v1/training/records/bulk \
 
 ```bash
 # Preview first — read-only, creates nothing
-curl -X POST http://localhost:3001/api/v1/training/cohorts/preview \
+curl -b cookies.txt -H "X-CSRF-Token: $CSRF" \
+  -X POST http://localhost:3001/api/v1/training/cohorts/preview \
   -H "Content-Type: application/json" \
   -d '{"course_id": "<uuid>", "start_date": "2026-09-08", "date_roll_policy": "next_business_day"}'
 
 # Then generate: one event + one training session per class, in one transaction
-curl -X POST http://localhost:3001/api/v1/training/cohorts \
+curl -b cookies.txt -H "X-CSRF-Token: $CSRF" \
+  -X POST http://localhost:3001/api/v1/training/cohorts \
   -H "Content-Type: application/json" \
   -d '{"course_id": "<uuid>", "name": "Recruit School — Fall 2026", "start_date": "2026-09-08", "member_user_ids": ["<uuid>"]}'
 ```
@@ -258,7 +269,8 @@ curl -X POST http://localhost:3001/api/v1/training/cohorts \
 
 ```bash
 # Run daily alert processing (90/60/30/7-day tiers + expired escalation)
-curl -X POST http://localhost:3001/api/v1/training/certifications/process-alerts/all-orgs
+curl -b cookies.txt -H "X-CSRF-Token: $CSRF" \
+  -X POST http://localhost:3001/api/v1/training/certifications/process-alerts/all-orgs
 ```
 
 ### Hours Board (Year-End Awards)
@@ -270,7 +282,7 @@ curl -X POST http://localhost:3001/api/v1/training/certifications/process-alerts
 ### Check Rank Validation
 
 ```bash
-curl http://localhost:3001/api/v1/operational-ranks/validate
+curl -b cookies.txt http://localhost:3001/api/v1/operational-ranks/validate
 # Lists active members with ranks not matching configured operational ranks
 ```
 
