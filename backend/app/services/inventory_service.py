@@ -43,6 +43,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import load_only, selectinload
 from sqlalchemy.sql import Select
 
+from app.core import permissions as permission_registry
 from app.core.audit import log_audit_event
 from app.core.utils import generate_uuid
 from app.models.apparatus import (
@@ -13648,6 +13649,9 @@ class InventoryService:
             .scalars()
             .all()
         )
+        if user.rank in permission_registry.RANK_MIRRORING_POSITION_SLUGS:
+            # A Chief normally has the rank and no position row of that name.
+            slugs.add(str(user.rank))
         self._position_slug_cache = (str(user.id), slugs)
         return slugs
 
