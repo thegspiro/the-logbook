@@ -65,7 +65,12 @@ const MessagesInboxPage: React.FC = () => {
         limit: pageSize,
       });
       if (requestId !== requestIdRef.current) return;
-      setMessages((current) => [...current, ...data]);
+      // A message posted since the last page moves every row down one, so this
+      // page can start with one already shown.
+      setMessages((current) => {
+        const shown = new Set(current.map((m) => m.id));
+        return [...current, ...data.filter((m) => !shown.has(m.id))];
+      });
       setHasMore(data.length === pageSize);
     } catch {
       if (requestId !== requestIdRef.current) return;

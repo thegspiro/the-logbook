@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { LoadFailedNotice } from '../components/training/LoadFailedNotice';
 import { DialogPanel } from '../components/ux/DialogPanel';
 import { useNavigate, useSearchParams } from 'react-router';
 import {
@@ -502,6 +503,8 @@ const NotificationsPage: React.FC = () => {
   }, [logChannelFilter, failedOnly, failedDays, logScope, loadLogPage]);
 
   // Fetch admin data on mount (only if user has permission)
+  const [rulesError, setRulesError] = useState<string | null>(null);
+  const [rulesAttempt, setRulesAttempt] = useState(0);
   useEffect(() => {
     if (!canView) {
       setLoading(false);
@@ -509,7 +512,7 @@ const NotificationsPage: React.FC = () => {
     }
     const fetchData = async () => {
       setLoading(true);
-      setError(null);
+      setRulesError(null);
       try {
         const [rulesRes, summaryRes] = await Promise.all([
           notificationsService.getRules(),
@@ -518,15 +521,14 @@ const NotificationsPage: React.FC = () => {
         setRules(rulesRes.rules);
         setSummary(summaryRes);
       } catch (err: unknown) {
-        const message = getErrorMessage(err, 'Failed to load notification data');
-        setError(message);
+        setRulesError(getErrorMessage(err, 'Failed to load notification data'));
       } finally {
         setLoading(false);
       }
     };
 
     void fetchData();
-  }, [canView]);
+  }, [canView, rulesAttempt]);
 
   const toggleRule = async (ruleId: string, currentEnabled: boolean) => {
     if (togglingRuleIdsRef.current.has(ruleId)) return;
@@ -917,18 +919,18 @@ const NotificationsPage: React.FC = () => {
           >
             <div className="card p-4">
               <p className="text-theme-text-muted text-xs font-medium uppercase">Notification Rules</p>
-              <p className="text-theme-text-primary mt-1 text-2xl font-bold">{summary?.total_rules ?? rules.length}</p>
+              <p className="text-theme-text-primary mt-1 text-2xl font-bold">{summary?.total_rules ?? '—'}</p>
             </div>
             <div className="card p-4">
               <p className="text-theme-text-muted text-xs font-medium uppercase">Active Rules</p>
               <p className="mt-1 text-2xl font-bold text-green-700 dark:text-green-400">
-                {summary?.active_rules ?? rules.filter((r) => r.enabled).length}
+                {summary?.active_rules ?? '—'}
               </p>
             </div>
             <div className="card p-4">
               <p className="text-theme-text-muted text-xs font-medium uppercase">Sent This Month</p>
               <p className="mt-1 text-2xl font-bold text-orange-700 dark:text-orange-400">
-                {(summary?.emails_sent_this_month ?? 0) + (summary?.notifications_sent_this_month ?? 0)}
+                {summary ? summary.emails_sent_this_month + summary.notifications_sent_this_month : '—'}
               </p>
             </div>
           </div>
@@ -1146,7 +1148,11 @@ const NotificationsPage: React.FC = () => {
 
             {/* Rules List */}
             <div className="space-y-3">
-              {filteredRules.length === 0 && (
+              {loading && rules.length === 0 && <SkeletonPage rows={3} />}
+              {rulesError && (
+                <LoadFailedNotice message={rulesError} onRetry={() => setRulesAttempt((attempt) => attempt + 1)} />
+              )}
+              {!loading && !rulesError && filteredRules.length === 0 && (
                 <div className="card p-12 text-center">
                   <Bell className="text-theme-text-muted mx-auto mb-4 h-16 w-16" />
                   <h3 className="text-theme-text-primary mb-2 text-xl font-bold">No Notification Rules</h3>

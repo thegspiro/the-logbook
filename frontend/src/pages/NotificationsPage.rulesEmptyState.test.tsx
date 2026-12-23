@@ -142,3 +142,26 @@ describe('NotificationRules empty state', () => {
     expect(screen.queryByText('Create Notification Rule')).not.toBeInTheDocument();
   });
 });
+
+describe('NotificationRules while the rules are not known', () => {
+  it('does not say there are no rules while they load', async () => {
+    held = ['notifications.view'];
+    vi.mocked(notificationsService.getRules).mockReturnValue(new Promise(() => {}));
+    renderRulesTab();
+
+    expect(await screen.findByRole('tab', { name: /rules/i })).toBeInTheDocument();
+    expect(screen.queryByText('No Notification Rules')).not.toBeInTheDocument();
+  });
+
+  it('says a failed load failed, and loads again on request', async () => {
+    held = ['notifications.view'];
+    vi.mocked(notificationsService.getRules).mockRejectedValueOnce(new Error('offline'));
+    renderRulesTab();
+
+    const retry = await screen.findByRole('button', { name: /retry|try again/i });
+    expect(screen.queryByText('No Notification Rules')).not.toBeInTheDocument();
+    await userEvent.setup().click(retry);
+
+    expect(await screen.findByText('No Notification Rules')).toBeInTheDocument();
+  });
+});

@@ -6,7 +6,7 @@ Handles creation, targeting, delivery, and read tracking.
 """
 
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import AbstractSet, Any, Dict, List, Optional, Set, Tuple
 
 from sqlalchemy import and_, desc, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -355,7 +355,7 @@ class MessagingService:
             updates = dict(updates)
             ask_again = bool(updates.pop("ask_again", False))
             message = await self.get_message_by_id(message_id, organization_id)
-            if not message:
+            if not message or message.deleted_at is not None:
                 return None, "Message not found"
 
             now = datetime.now(timezone.utc)
@@ -466,6 +466,7 @@ class MessagingService:
                     target_member_ids=member_ids,
                 )
 
+            expiry_before = _as_utc(message.expires_at)
             allowed_fields = {
                 "title",
                 "body",
@@ -493,6 +494,11 @@ class MessagingService:
                     elif key == "target_type":
                         value = MessageTargetType(value)
                     setattr(message, key, value)
+
+            if not message.is_active:
+                await self._withdraw_bell_notices(message)
+            elif _as_utc(message.expires_at) != expiry_before:
+                await self._move_bell_expiry(message, expiry_before)
 
             # The stored audience, compared — not the keys present. The edit
             # form sends every targeting field on every save, so a typo fix on
@@ -721,6 +727,7 @@ class MessagingService:
                 return False, "Message not found"
             message.deleted_at = datetime.now(timezone.utc)
             message.is_active = False
+            await self._withdraw_bell_notices(message)
             await self.db.commit()
             return True, None
         except Exception as e:
@@ -798,7 +805,7 @@ class MessagingService:
             query.order_by(
                 desc(DepartmentMessage.is_pinned),
                 desc(DepartmentMessage.is_persistent),
-                desc(DepartmentMessage.created_at),
+                desc(DepartmentMessageRecipient.created_at),
                 desc(DepartmentMessage.id),
             )
             .offset(skip)
@@ -846,9 +853,14 @@ class MessagingService:
     ) -> Dict[str, Any]:
         """Shape one message + the caller's read record into an inbox entry.
 
+        ``created_at`` is when the message reached this member, which their
+        recipient row records. A message written on the 1st and scheduled for
+        the 20th is news on the 20th.
+
         author_name is left None for _attach_author_names to fill, so callers
         resolve author names in one query rather than per message.
         """
+        received_at = (read_record and read_record.created_at) or msg.created_at
         return {
             "id": msg.id,
             "title": msg.title,
@@ -868,7 +880,7 @@ class MessagingService:
             "requires_acknowledgment": msg.requires_acknowledgment,
             "posted_by": msg.posted_by,
             "author_name": None,
-            "created_at": (msg.created_at.isoformat() if msg.created_at else None),
+            "created_at": received_at.isoformat() if received_at else None,
             "expires_at": (msg.expires_at.isoformat() if msg.expires_at else None),
             "is_read": bool(read_record and read_record.read_at is not None),
             "read_at": (
@@ -1004,6 +1016,7 @@ class MessagingService:
                 DepartmentMessageRecipient.user_id.in_(sorted(user_ids)),
             )
         )
+        await self._withdraw_bell_notices(message, user_ids)
         now = datetime.now(timezone.utc)
         for row in result.scalars().all():
             if not self._has_receipt(row):
@@ -1043,7 +1056,10 @@ class MessagingService:
                     organization_id=str(message.organization_id),
                 )
             )
-        for user_id in existing.keys() - targeted:
+        removed = existing.keys() - targeted
+        if removed:
+            await self._withdraw_bell_notices(message, removed)
+        for user_id in removed:
             row = existing[user_id]
             # A receipt is evidence. read_at/acknowledged_at live on this row
             # and nowhere else, so deleting it destroys the only record that a
@@ -1154,6 +1170,70 @@ class MessagingService:
             .values(read=True, read_at=now)
         )
         return bool(rows_affected(result))
+
+    @staticmethod
+    def _bell_notices_of(message: DepartmentMessage) -> Tuple[Any, ...]:
+        """The in-app notices delivery wrote for ``message``, as conditions."""
+        return (
+            NotificationLog.organization_id == str(message.organization_id),
+            NotificationLog.channel == NotificationChannel.IN_APP,
+            NotificationLog.category == "department_message",
+            NotificationLog.notification_metadata["message_id"].as_string()
+            == str(message.id),
+        )
+
+    async def _withdraw_bell_notices(
+        self,
+        message: DepartmentMessage,
+        user_ids: Optional[AbstractSet[str]] = None,
+    ) -> None:
+        """Take ``message`` out of the bell, for everyone or for ``user_ids``.
+
+        The bell repeats the message's whole text, so leaving it there kept a
+        withdrawn message readable under a link that no longer opened. The
+        rows are expired rather than deleted: they are the send log.
+        """
+        # Whole seconds, as archive_related_notifications: MySQL rounds a
+        # fraction up, which left the notice live for up to half a second.
+        now = datetime.now(timezone.utc).replace(microsecond=0)
+        query = update(NotificationLog).where(
+            *self._bell_notices_of(message),
+            or_(
+                NotificationLog.expires_at.is_(None),
+                NotificationLog.expires_at > now,
+            ),
+        )
+        if user_ids is not None:
+            query = query.where(NotificationLog.recipient_id.in_(sorted(user_ids)))
+        await self.db.execute(
+            query.values(
+                expires_at=now,
+                read=True,
+                read_at=func.coalesce(NotificationLog.read_at, now),
+            ).execution_options(synchronize_session=False)
+        )
+
+    async def _move_bell_expiry(
+        self, message: DepartmentMessage, previous: Optional[datetime]
+    ) -> None:
+        """Expire the bell notices when the message now does.
+
+        Only rows still on the message's previous expiry: a notice withdrawn
+        from a member dropped from the audience stays withdrawn.
+        """
+        await self.db.execute(
+            update(NotificationLog)
+            .where(
+                *self._bell_notices_of(message),
+                (
+                    NotificationLog.expires_at.is_(None)
+                    if previous is None
+                    else NotificationLog.expires_at == previous
+                ),
+            )
+            .values(expires_at=message.expires_at)
+            .execution_options(synchronize_session=False)
+        )
 
     async def _visible_message_or_none(
         self, message_id: str, user_id: str, organization_id: str

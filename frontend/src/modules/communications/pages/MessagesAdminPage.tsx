@@ -141,6 +141,12 @@ const MessagesAdminPage: React.FC = () => {
         ...(priorityFilter ? { priority: priorityFilter } : {}),
       });
       if (requestId !== requestIdRef.current) return;
+      if (data.messages.length === 0 && data.total > 0 && page > 1) {
+        // The last message on this page is gone; show the page before it
+        // rather than an empty list under a total that says otherwise.
+        setPage(Math.max(1, Math.ceil(data.total / pageSize)));
+        return;
+      }
       setMessages(data.messages);
       setTotal(data.total);
       setLoadFailed(false);
@@ -249,6 +255,8 @@ const MessagesAdminPage: React.FC = () => {
               void load();
             }}
             onCancel={() => {
+              // A save that refused one field stored the rest before this.
+              if (editing) void load();
               setComposing(false);
               setEditing(null);
             }}
