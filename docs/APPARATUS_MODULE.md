@@ -428,7 +428,7 @@ Request (scheduling.assign / scheduling.manage / apparatus.manage)
 ### Module availability
 
 Controlled per organization at runtime via the organization's `enabled_modules`
-setting (**Organization Settings → Modules**). There is no
+setting (**Organization/Admin Settings → Modules**). There is no
 deployment-level environment flag; the API routers register unconditionally.
 
 ### NFPA tracking
