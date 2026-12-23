@@ -27295,7 +27295,7 @@ export const SHOTS = [
     mutatesSeedData: true,
     prepare: async (page) => {
       // The one election whose ballot item restricts eligible_voter_types, so
-      // the send skips the two administrative members rather than nobody.
+      // the send skips the members who are not operational rather than nobody.
       await openFirstFromApi(
         "/elections?limit=50",
         (id) => `/elections/${id}`,
@@ -27308,7 +27308,6 @@ export const SHOTS = [
       // below", and the banner is the part that names who was skipped.
       const banner = page.getByText(/member\(s\) skipped when sending ballots/);
       await banner.waitFor({ timeout: 30_000 });
-      await banner.evaluate((el) => el.scrollIntoView({ block: "center" }));
       // Get the toast out of frame. It reports "N sent, M failed, M skipped",
       // and in a demo with no SMTP configured every send fails — "0 voter(s), 20
       // failed" over a caption about *skipped* members reads as a broken
@@ -27327,6 +27326,10 @@ export const SHOTS = [
         .getByText(/Ballots sent to \d+ voter/)
         .waitFor({ state: "hidden", timeout: 15_000 })
         .catch(() => {});
+      // Scrolled to last: the closing dialog hands focus back to the send
+      // button further down the page, and the browser scrolls that into view
+      // after an earlier scroll, leaving only the banner's last lines showing.
+      await banner.evaluate((el) => el.scrollIntoView({ block: "center" }));
       await page.waitForTimeout(600);
     },
     // Viewport rather than a selector: the banner is a plain div with no
