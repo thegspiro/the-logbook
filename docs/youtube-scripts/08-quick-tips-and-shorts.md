@@ -3286,8 +3286,8 @@ screening.]**
 **Added:** 2026-12-19
 
 **[0:00 — SCREEN: The **Physicals** page, **Your physicals** at the top: "You
-are not cleared for duty. Contact your medical officer to arrange what is
-due.", **Annual Physical** "Not up to date", **Drug Screening** "Up to date
+are cleared for duty.", **Annual Physical** "Due by …", three weeks away,
+**Drug Screening** "Up to date
 until …", each with **Set date** and **Mark done**.]**
 
 > "Have a physical coming up? Put it in yourself. At the top of the Physicals
@@ -3311,29 +3311,29 @@ button now **Change date**.]**
 > "It now shows as booked, and a reminder comes the day before."
 
 **[0:27 — SCREEN: After the visit: **Mark done**; **Mark it done**, "Annual
-Physical. It counts right away, and your officers can see you recorded it.",
-**Date it was done** filled with the booked date; **Mark done**; "Marked
-done."]**
+Physical. It then waits on the doctor. If you went before it was due, you stay
+up to date while you wait.", **Date it was done** filled with the booked date;
+**Mark done**; "Marked done, waiting on the doctor."]**
 
 > "After the visit, tap Mark done. The date it was done comes from your
 > booking. Tap Mark done again to save it."
 
-**[0:36 — SCREEN: Annual Physical: "Up to date until" a year after the
-visit; the booking is gone.]**
+**[0:36 — SCREEN: Annual Physical: "Up to date. Visit on …, waiting on the
+doctor"; the booking is gone.]**
 
-> "It counts toward your requirement right away, and your officers can see you
-> recorded it yourself."
+> "It now waits on the doctor. You went before your last one ran out, so you
+> stay up to date in the meantime."
 
-**[0:41 — SCREEN: The duty line at the top of the box, unchanged: "You are not
-cleared for duty. …"]**
+**[0:41 — SCREEN: The duty line at the top of the box, unchanged: "You are
+cleared for duty."]**
 
-> "But it does not clear you for duty until an officer who manages screenings
-> checks and saves the record."
+> "If your last one had already run out, you are not up to date until an officer
+> who manages screenings records the result."
 
 **Production:** new footage. An ordinary member with no medical-screening
 permission, in a department on the default **Requirements and due dates**
-view, with Annual Physical marked **Required for duty** and lapsed. No
-results, providers or medical detail appear: the page shows none under that
+view, with Annual Physical marked **Required for duty** and due in
+three weeks. No results, providers or medical detail appear: the page shows none under that
 view.
 
 **[PRODUCTION NOTE — 2026-12-19, as filmed (`8cf-book-your-physical`). The
@@ -3346,12 +3346,11 @@ completion (`POST …/complete` with exactly `{completed_date}`, the booked
 date, since the department offers no admin hours). Between the two the
 browser's clock moves to the afternoon of the appointment, because **Mark
 done** refuses a future date and fills **Date it was done** from a booking
-only once that day has come. The closing line follows `duty_clearance` in
-`medical_screening_service.py`, which leaves a `self_recorded` record out
-until someone who can manage screenings saves it (2026-12-14); the compliance
-grade counts it at once, so the row reads "Up to date" while the duty line
-still reads "not cleared". The **Self-recorded** badge itself is on the
-officers' screens, not the member's, so it is narrated rather than shown. The
+only once that day has come. Re-filmed 2026-12-23: a visit now
+waits on the doctor, and `current_result` in `medical_screening_service.py`
+counts it meanwhile only while the result before it was still in date. The
+short therefore shows a member who goes on time, and the closing line covers
+one whose last result had lapsed, which is narrated rather than shown. The
 opening line is reworded from "Booked your physical?", which the voice said as
 "Book to your physical".]**
 
@@ -3563,8 +3562,8 @@ CSV** is greyed out while no request matches. The browser saves the file as
 Physical** and **Drug Screening**, both **Active**, neither marked. Tap the
 pencil beside **Annual Physical**.]**
 
-> "Which screenings decide who may ride? On the Medical Screening Requirements
-> tab, edit the Annual Physical."
+> "Which screenings decide who may ride? On the Medical Screening page, open
+> Requirements and edit the Annual Physical."
 
 **[0:07 — SCREEN: **Edit Screening Requirement**, scrolled to **Required for
 duty** and its hint: "A member is cleared for duty only when every
@@ -3716,8 +3715,8 @@ the card **What members see about their own screenings**, its sentence
 member anything about another.", and the three choices, **Requirements and
 due dates** selected.]**
 
-> "How much should members see of their own screenings? On the Medical
-> Screening Info Page tab, pick one of three."
+> "How much should members see of their own screenings? On the Medical Screening
+> page, open Info Page and pick one of three."
 
 **[0:06 — SCREEN: A member's **Physicals** page. **Your physicals**: "You are
 cleared for duty.", **Annual Physical** and **Drug Screening**, each "Up to
@@ -4910,8 +4909,8 @@ column. Runs 48 seconds with the end card.]**
 standard** and **Add Requirement** under the title. Tap **Start from a
 standard**.]**
 
-> "No need to type every screening requirement. On the Requirements tab, tap
-> Start from a standard."
+> "No need to type every screening requirement. On Medical Screening, open
+> Requirements and tap Start from a standard."
 
 **[0:05 — SCREEN: The **Start from a standard** window: **NFPA 1582 annual
 medical evaluation**, its note, and the components, each with its screening
@@ -5684,7 +5683,8 @@ they can claim the time they spent as admin hours in this category…" **Credit
 physicals to** reads "Don't offer admin hours". Choose **Health & Wellness**.]**
 
 > "Want members credited for the time at their physicals? On the Medical
-> Screening Info Page tab, choose a category under Credit physicals to."
+> Screening page, open Info Page, and choose a category under Credit physicals
+> to."
 
 **[0:07 — SCREEN: Tap **Save page**. "Information page saved".]**
 
@@ -5707,8 +5707,9 @@ done**.]**
 > "They enter when it started and finished, on the day it was done, and tap
 > Mark done."
 
-**[0:27 — SCREEN: "Marked done. Your hours are waiting for approval." Annual
-Physical now reads "Up to date until" a year on.]**
+**[0:27 — SCREEN: "Marked done, waiting on the doctor. Your hours are
+waiting for approval." Annual Physical now reads "Up to date. Visit on …,
+waiting on the doctor".]**
 
 > "The message says their hours are waiting for approval."
 
@@ -6744,7 +6745,7 @@ screenings for applicants in the membership pipeline
 tab, no records yet. Tap **Add Record**.]**
 
 > "An applicant can't sign in, but they still need directions to their
-> physical. On the Records tab, tap Add Record."
+> physical. On Medical Screening, open Records and tap Add Record."
 
 **[0:07 — SCREEN: **Add Screening Record**. Under **Record is for**, tap
 **Prospect**, pick **Taylor Brooks**, and set **Linked Requirement** to

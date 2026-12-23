@@ -10,7 +10,7 @@
   "shots": [
     {
       "id": "hook",
-      "say": "How much should members see of their own screenings? On the Medical Screening Info Page tab, pick one of three.",
+      "say": "How much should members see of their own screenings? On the Medical Screening page, open Info Page and pick one of three.",
       "caption": "What members see about their own screenings"
     },
     {

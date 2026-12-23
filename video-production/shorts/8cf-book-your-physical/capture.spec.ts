@@ -22,7 +22,7 @@ import { json } from '../../guides/10-pipelines-01-progress/pipeline';
  *
  * The Physicals page (`/medical-screening/info`, open to every member) opens
  * with Your physicals: the Annual Physical, a requirement marked Required for
- * duty, lapsed ("Not up to date"), so the box opens with "You are not cleared
+ * duty, due in three weeks ("Due by …"), so the box opens with "You are cleared
  * for duty." Set date books it for the first Tuesday at least four days out
  * at 9:30 AM with the confirmation email ticked (asserted: one PUT
  * /medical-screening/my/screenings/{id}/appointment carrying exactly
@@ -34,10 +34,11 @@ import { json } from '../../guides/10-pipelines-01-progress/pipeline';
  * (MyScreeningDoneDialog), and is asserted to POST
  * /medical-screening/my/screenings/{id}/complete with exactly
  * {completed_date} (the department offers no admin hours, so no times). The
- * row then reads "Up to date until" a year on, and the duty line still reads
- * "not cleared": duty_clearance in medical_screening_service.py skips a
- * self_recorded record until a medical officer saves it (2026-12-14), while
- * the compliance grade counts it at once. The mocked responses follow that.
+ * row then reads "Up to date. Visit on …, waiting on the doctor": current_result in
+ * medical_screening_service.py lets a visit waiting on the doctor (pending
+ * review) stand only while the result before it still counted on the day. The
+ * closing line describes the other case, a visit after the last one lapsed,
+ * and is narrated, not shown. The mocked responses follow that.
  *
  * Every GET that reaches the fixtures' catch-all (which answers `{}`) is
  * recorded and fails the capture. Every name and place is invented.
@@ -45,7 +46,7 @@ import { json } from '../../guides/10-pipelines-01-progress/pipeline';
 
 const REQ = 'req-annual-physical';
 const DRUG = 'req-drug-screening';
-const NOT_CLEARED = 'You are not cleared for duty. Contact your medical officer to arrange what is due.';
+const CLEARED = 'You are cleared for duty.';
 
 /** The first Tuesday at least `from` days out. */
 function tuesdayFrom(from: number): number {
@@ -62,6 +63,8 @@ const NEXT_YEAR = (() => {
   d.setUTCFullYear(d.getUTCFullYear() + 1);
   return dayKey(d);
 })();
+/** After the visit, so the member goes on time. */
+const PHYSICAL_DUE = dayKey(zoneDay(21));
 const DRUG_DUE = dayKey(zoneDay(200));
 
 /** formatCalendarDate's output, so the on-screen text is asserted exactly. */
@@ -94,10 +97,10 @@ const INFO_PAGE = {
   admin_hours_category_id: null,
 };
 
-type Stage = 'lapsed' | 'booked' | 'done';
+type Stage = 'due' | 'booked' | 'done';
 
 const state = {
-  stage: 'lapsed' as Stage,
+  stage: 'due' as Stage,
   puts: [] as unknown[],
   posts: [] as unknown[],
   unmocked: new Set<string>(),
@@ -108,11 +111,12 @@ function mine(stage: Stage) {
   const physical = {
     requirement_id: REQ,
     requirement_name: 'Annual Physical',
-    is_compliant: stage === 'done',
-    expiring_soon: false,
-    due_date: stage === 'done' ? NEXT_YEAR : null,
+    is_compliant: true,
+    expiring_soon: stage !== 'done',
+    due_date: stage === 'done' ? NEXT_YEAR : PHYSICAL_DUE,
     in_grace_period: false,
-    last_done: stage === 'done' ? VISIT : null,
+    last_done: stage === 'done' ? VISIT : dayKey(zoneDay(-344)),
+    awaiting_result_since: stage === 'done' ? VISIT : null,
     self_recorded: stage === 'done',
     appointment:
       stage === 'booked' ? { record_id: 'rec-booked', scheduled_date: VISIT, scheduled_time: '09:30:00' } : null,
@@ -130,8 +134,8 @@ function mine(stage: Stage) {
   };
   return {
     member_view: 'standing',
-    // A self-recorded completion does not clear a member for duty.
-    duty_clearance: 'not_cleared',
+    // The earlier result is still in date, so the member's own entry changes nothing here.
+    duty_clearance: 'cleared',
     items: [physical, drug],
     claims_admin_hours: false,
   };
@@ -203,10 +207,10 @@ test('capture 8cf-book-your-physical', async ({ page }) => {
   const main = page.getByRole('main');
   const panel = main.getByRole('region', { name: 'Your physicals' });
   const physicalRow = panel.getByRole('listitem').filter({ hasText: 'Annual Physical' });
-  const duty = panel.getByText(NOT_CLEARED, { exact: true });
+  const duty = panel.getByText(CLEARED, { exact: true });
   await expect(panel).toBeVisible();
   await expect(duty).toBeVisible();
-  await expect(physicalRow.getByText('Not up to date', { exact: true })).toBeVisible();
+  await expect(physicalRow.getByText(`Due by ${calendar(PHYSICAL_DUE)}`, { exact: true })).toBeVisible();
   await expect(main.getByRole('heading', { name: 'Oakville Occupational Health' })).toBeVisible();
   await settle(page);
 
@@ -265,12 +269,14 @@ test('capture 8cf-book-your-physical', async ({ page }) => {
       await expect.poll(() => state.posts.length).toBe(1);
       expect(state.posts[0]).toEqual({ completed_date: VISIT });
       await expect(done).toBeHidden();
-      await expect(page.getByText('Marked done.', { exact: true })).toBeVisible();
+      await expect(page.getByText('Marked done, waiting on the doctor.', { exact: true })).toBeVisible();
     });
 
     await shot('counts', async () => {
-      const upToDate = physicalRow.getByText(`Up to date until ${calendar(NEXT_YEAR)}`, { exact: true });
-      await expect(upToDate).toBeVisible();
+      const waiting = physicalRow.getByText(`Up to date. Visit on ${calendar(VISIT)}, waiting on the doctor`, {
+        exact: true,
+      });
+      await expect(waiting).toBeVisible();
       await expect(booked).toHaveCount(0);
       await centre(page, physicalRow);
       await page.waitForTimeout(1500);

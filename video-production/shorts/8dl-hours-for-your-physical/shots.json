@@ -10,7 +10,7 @@
   "shots": [
     {
       "id": "hook",
-      "say": "Want members credited for the time at their physicals? On the Medical Screening Info Page tab, choose a category under Credit physicals to.",
+      "say": "Want members credited for the time at their physicals? On the Medical Screening page, open Info Page, and choose a category under Credit physicals to.",
       "caption": "Info Page → Credit physicals to"
     },
     {

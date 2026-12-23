@@ -155,6 +155,7 @@ function mine() {
         due_date: state.done ? NEXT_YEAR : PHYSICAL_DUE,
         in_grace_period: false,
         last_done: state.done ? TODAY : dayKey(zoneDay(-345)),
+        awaiting_result_since: state.done ? TODAY : null,
         self_recorded: state.done,
         appointment: null,
       },
@@ -381,8 +382,12 @@ test('capture 8dl-hours-for-your-physical', async ({ page }) => {
     });
 
     await shot('waiting', async () => {
-      await expect(page.getByText('Marked done. Your hours are waiting for approval.', { exact: true })).toBeVisible();
-      await expect(physicalRow.getByText(`Up to date until ${calendar(NEXT_YEAR)}`, { exact: true })).toBeVisible();
+      await expect(
+        page.getByText('Marked done, waiting on the doctor. Your hours are waiting for approval.', { exact: true })
+      ).toBeVisible();
+      await expect(
+        physicalRow.getByText(`Up to date. Visit on ${calendar(TODAY)}, waiting on the doctor`, { exact: true })
+      ).toBeVisible();
       await page.waitForTimeout(1200);
       await offCamera(asApprover);
     });

@@ -94,12 +94,22 @@ interface Requirement {
   standard_component_key: string | null;
 }
 
+/** What Applies to Positions offers; both requirements here apply to everyone. */
+const POSITIONS = [
+  { id: 'pos-firefighter', name: 'Firefighter', slug: 'firefighter' },
+  { id: 'pos-lieutenant', name: 'Lieutenant', slug: 'lieutenant' },
+];
+
 const requirementOf = (r: Requirement) => ({
   ...r,
   organization_id: ORG,
   standard_cost: null,
   position_costs: [],
   billing_cadence: 'per_visit',
+  due_basis: 'after_visit',
+  due_month: null,
+  due_day: null,
+  applies_to_positions: [],
   created_at: STAMP,
   updated_at: STAMP,
 });
@@ -187,6 +197,7 @@ async function mock(page: Page) {
   );
   await page.route('**/api/v1/medical-screening/records**', (route) => json(route, []));
   await page.route('**/api/v1/medical-screening/expiring**', (route) => json(route, []));
+  await page.route('**/api/v1/medical-screening/positions', (route) => json(route, POSITIONS));
   await page.route(
     (url) => url.pathname === '/api/v1/medical-screening/requirements',
     (route) => json(route, listed())
@@ -354,6 +365,9 @@ test('capture 8db-start-from-a-standard', async ({ page }) => {
         screening_type: 'physical_exam',
         description: `${ANNUAL} Examination by the department's physician.`,
         frequency_months: 12,
+        due_basis: 'after_visit',
+        due_month: null,
+        due_day: null,
         applies_to_roles: null,
         is_active: true,
         grace_period_days: 30,
