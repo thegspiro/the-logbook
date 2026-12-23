@@ -771,6 +771,13 @@ async def create_budget_category(
     org_id = str(current_user.organization_id)
     try:
         category = await service.create_budget_category(org_id, **data.model_dump())
+        await _audit(
+            db,
+            current_user,
+            "budget_category_created",
+            category_id=category.id,
+            name=category.name,
+        )
         return await service.get_budget_category_detail(category.id, org_id)
     except BudgetLimitExceededError as e:
         raise HTTPException(status_code=409, detail=str(e))
@@ -792,6 +799,13 @@ async def update_budget_category(
     try:
         category = await service.update_budget_category(
             cat_id, org_id, **data.model_dump(exclude_unset=True)
+        )
+        await _audit(
+            db,
+            current_user,
+            "budget_category_updated",
+            category_id=category.id,
+            fields=sorted(data.model_fields_set),
         )
         return await service.get_budget_category_detail(category.id, org_id)
     except BudgetLimitExceededError as e:
@@ -819,6 +833,12 @@ async def delete_budget_category(
     try:
         deleted = await service.delete_budget_category(
             cat_id, str(current_user.organization_id)
+        )
+        await _audit(
+            db,
+            current_user,
+            "budget_category_deleted" if deleted else "budget_category_deactivated",
+            category_id=cat_id,
         )
         set_delete_outcome(response, deleted)
     except BudgetLimitExceededError as e:
@@ -976,6 +996,13 @@ async def create_budget(
     try:
         budget = await service.create_budget(
             org_id, str(current_user.id), **data.model_dump()
+        )
+        await _audit(
+            db,
+            current_user,
+            "budget_created",
+            budget_id=budget.id,
+            amount=str(budget.amount_budgeted),
         )
         return await service.get_budget_detail(budget.id, org_id)
     except BudgetLimitExceededError as e:
@@ -1143,6 +1170,13 @@ async def update_budget(
     try:
         budget = await service.update_budget(
             budget_id, org_id, **data.model_dump(exclude_unset=True)
+        )
+        await _audit(
+            db,
+            current_user,
+            "budget_updated",
+            budget_id=budget.id,
+            fields=sorted(data.model_fields_set),
         )
         return await service.get_budget_detail(budget.id, org_id)
     except BudgetLimitExceededError as e:
@@ -3820,6 +3854,21 @@ async def deny_cover(
         raise _cover_decision_error(e)
 
 
+async def _audit(
+    db: AsyncSession, user: User, event_type: str, **event_data: Any
+) -> None:
+    """Record a finance change under the member who made it."""
+    await log_audit_event(
+        db=db,
+        event_type=f"finance.{event_type}",
+        event_category="finance",
+        severity="info",
+        event_data=event_data,
+        user_id=str(user.id),
+        username=user.username,
+    )
+
+
 async def _commit_and_send_notices(db: AsyncSession, service: FinanceService) -> None:
     """Commit the change, then email whoever it concerns.
 
@@ -4461,6 +4510,12 @@ async def mark_pr_ordered(
     service = FinanceService(db)
     try:
         row = await service.mark_pr_ordered(pr_id, str(current_user.organization_id))
+        await _audit(
+            db,
+            current_user,
+            "purchase_request_ordered",
+            request_number=row.request_number,
+        )
         return _as_viewer(PurchaseRequestResponse, row, current_user)
     except BudgetLimitExceededError as e:
         raise HTTPException(status_code=409, detail=str(e))
@@ -4482,6 +4537,12 @@ async def mark_pr_received(
     service = FinanceService(db)
     try:
         row = await service.mark_pr_received(pr_id, str(current_user.organization_id))
+        await _audit(
+            db,
+            current_user,
+            "purchase_request_received",
+            request_number=row.request_number,
+        )
         return _as_viewer(PurchaseRequestResponse, row, current_user)
     except BudgetLimitExceededError as e:
         raise HTTPException(status_code=409, detail=str(e))
@@ -4568,6 +4629,12 @@ async def cancel_purchase_request(
             pr_id,
             str(current_user.organization_id),
             requester_id=_requester_scope(current_user),
+        )
+        await _audit(
+            db,
+            current_user,
+            "purchase_request_cancelled",
+            request_number=row.request_number,
         )
         return _as_viewer(PurchaseRequestResponse, row, current_user)
     except FinanceEntityNotFoundError as e:
@@ -4996,6 +5063,12 @@ async def submit_expense_report(
             str(current_user.organization_id),
             current_user,
         )
+        await _audit(
+            db,
+            current_user,
+            "expense_report_submitted",
+            report_number=er.report_number,
+        )
         response = await _with_reimbursement_links(
             service, payload, KIND_EXPENSE, er, str(current_user.organization_id)
         )
@@ -5097,7 +5170,11 @@ async def request_reimbursement_check(
             org_id,
             current_user,
         )
-        return await _with_reimbursement_links(service, payload, KIND_CHECK, cr, org_id)
+        response = await _with_reimbursement_links(
+            service, payload, KIND_CHECK, cr, org_id
+        )
+        await _commit_and_send_notices(db, service)
+        return response
     except BudgetLimitExceededError as e:
         raise HTTPException(status_code=409, detail=str(e))
     except ValueError as e:
@@ -5308,6 +5385,12 @@ async def submit_check_request(
             cr.id,
             str(current_user.organization_id),
             current_user,
+        )
+        await _audit(
+            db,
+            current_user,
+            "check_request_submitted",
+            request_number=cr.request_number,
         )
         response = await _with_reimbursement_links(
             service, payload, KIND_CHECK, cr, str(current_user.organization_id)
@@ -5639,11 +5722,19 @@ async def create_dues_schedule(
 ):
     service = FinanceService(db)
     try:
-        return await service.create_dues_schedule(
+        schedule = await service.create_dues_schedule(
             str(current_user.organization_id),
             str(current_user.id),
             **data.model_dump(),
         )
+        await _audit(
+            db,
+            current_user,
+            "dues_schedule_created",
+            schedule_id=schedule.id,
+            amount=str(schedule.amount),
+        )
+        return schedule
     except BudgetLimitExceededError as e:
         raise HTTPException(status_code=409, detail=str(e))
     except ValueError as e:
@@ -5661,11 +5752,19 @@ async def update_dues_schedule(
 ):
     service = FinanceService(db)
     try:
-        return await service.update_dues_schedule(
+        schedule = await service.update_dues_schedule(
             schedule_id,
             str(current_user.organization_id),
             **data.model_dump(exclude_unset=True),
         )
+        await _audit(
+            db,
+            current_user,
+            "dues_schedule_updated",
+            schedule_id=schedule.id,
+            fields=sorted(data.model_fields_set),
+        )
+        return schedule
     except BudgetLimitExceededError as e:
         raise HTTPException(status_code=409, detail=str(e))
     except ValueError as e:
@@ -5687,6 +5786,13 @@ async def generate_member_dues(
     try:
         count = await service.generate_member_dues(
             schedule_id, str(current_user.organization_id)
+        )
+        await _audit(
+            db,
+            current_user,
+            "dues_generated",
+            schedule_id=schedule_id,
+            generated=count,
         )
         return {"generated": count}
     except BudgetLimitExceededError as e:
@@ -5947,10 +6053,18 @@ async def create_export_mapping(
 ):
     service = FinanceService(db)
     try:
-        return await service.create_export_mapping(
+        mapping = await service.create_export_mapping(
             str(current_user.organization_id),
             **data.model_dump(),
         )
+        await _audit(
+            db,
+            current_user,
+            "export_mapping_created",
+            mapping_id=mapping.id,
+            internal_category=mapping.internal_category,
+        )
+        return mapping
     except BudgetLimitExceededError as e:
         raise HTTPException(status_code=409, detail=str(e))
     except ValueError as e:
@@ -5968,11 +6082,19 @@ async def update_export_mapping(
 ):
     service = FinanceService(db)
     try:
-        return await service.update_export_mapping(
+        mapping = await service.update_export_mapping(
             mapping_id,
             str(current_user.organization_id),
             **data.model_dump(exclude_unset=True),
         )
+        await _audit(
+            db,
+            current_user,
+            "export_mapping_updated",
+            mapping_id=mapping.id,
+            fields=sorted(data.model_fields_set),
+        )
+        return mapping
     except BudgetLimitExceededError as e:
         raise HTTPException(status_code=409, detail=str(e))
     except ValueError as e:
@@ -5992,6 +6114,7 @@ async def delete_export_mapping(
         await service.delete_export_mapping(
             mapping_id, str(current_user.organization_id)
         )
+        await _audit(db, current_user, "export_mapping_deleted", mapping_id=mapping_id)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=safe_error_detail(e))
     except Exception as e:
@@ -6363,6 +6486,17 @@ _ER_RECEIPT_OPEN_TO_REQUESTER = {
 }
 
 
+async def _require_year_open(
+    service: FinanceService, fiscal_year_id: Optional[str], org_id: str
+) -> None:
+    """A locked year takes nothing at all; a closing year still takes receipts,
+    from members and the finance office alike."""
+    try:
+        await service.require_year_accepts(fiscal_year_id, org_id)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=safe_error_detail(e))
+
+
 async def _lock_receipts_folder(db: AsyncSession, user: User) -> DocumentFolder:
     """Finance > Receipts, share-locked before the request or report is.
 
@@ -6459,6 +6593,7 @@ async def upload_purchase_request_receipt(
             status_code=400,
             detail="A receipt can't be attached to a request in this status",
         )
+    await _require_year_open(service, pr.fiscal_year_id, org_id)
 
     document = await _store_receipt(
         db, receipt, current_user, folder, f"Receipt {pr.request_number}", str(pr.id)
@@ -6472,7 +6607,7 @@ async def upload_purchase_request_receipt(
     except Exception:
         await module_documents.discard_file(document)
         raise
-    return await _with_approval_steps(
+    payload = await _with_approval_steps(
         service,
         PurchaseRequestResponse.model_validate(pr),
         ApprovalEntityType.PURCHASE_REQUEST,
@@ -6480,6 +6615,7 @@ async def upload_purchase_request_receipt(
         org_id,
         current_user,
     )
+    return await _with_reimbursement_links(service, payload, KIND_PURCHASE, pr, org_id)
 
 
 @router.get("/purchase-requests/{pr_id}/receipt")
@@ -6550,6 +6686,7 @@ async def upload_check_request_receipt(
             status_code=400,
             detail="A receipt can't be attached to a request in this status",
         )
+    await _require_year_open(service, cr.fiscal_year_id, org_id)
 
     document = await _store_receipt(
         db, receipt, current_user, folder, f"Receipt {cr.request_number}", str(cr.id)
@@ -6678,12 +6815,7 @@ async def upload_expense_line_item_receipt(
             status_code=400,
             detail="A receipt can't be attached to a report in this status",
         )
-    # A locked year takes nothing at all; a closing year still takes receipts,
-    # from members and the finance office alike.
-    try:
-        await FinanceService(db).require_year_accepts(er.fiscal_year_id, org_id)
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=safe_error_detail(e))
+    await _require_year_open(FinanceService(db), er.fiscal_year_id, org_id)
     item = await _locked_expense_line_item(db, er, item_id)
 
     document = await _store_receipt(

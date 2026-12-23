@@ -26,8 +26,10 @@ same balance.
 no-op is (advance, statement date), unique on ``advance_statements``. A run
 first claims the statement by inserting its row, committed before anything is
 sent, so a concurrent run's insert fails on the constraint and it moves on.
-It then sends every claimed row not yet stamped ``emailed_at`` and stamps
-each once the mailer accepts it: send, then stamp. A crash between the two
+It then sends that quarter's rows not yet stamped ``emailed_at`` and stamps
+each once the mailer accepts it: send, then stamp. A row claimed earlier and
+not delivered is sent with what is outstanding now, and not at all once the
+advance is settled. A crash between the two
 sends the statement again on the next run -- at least once, because a
 duplicate statement is a nuisance and a missing one leaves the member
 without the notice their deadline counts from.
@@ -177,6 +179,7 @@ async def send_advance_statements(db: AsyncSession, org: Organization) -> int:
     today = org_today(org)
     tz = scheduling_timezone(org)
     balances = await advance_balances(db, org_id)
+    due: dict[str, tuple[date, Decimal]] = {}
     for balance in balances.values():
         if (
             balance.method != ADVANCE_PERIODIC_STATEMENT
@@ -186,6 +189,7 @@ async def send_advance_statements(db: AsyncSession, org: Organization) -> int:
             continue
         day = latest_statement_date(local_date(balance.issued_at, tz), today)
         if day is not None:
+            due[str(balance.advance_id)] = (day, balance.outstanding)
             await _claim(db, org_id, balance.advance_id, day, balance.outstanding)
     await db.commit()
 
@@ -210,6 +214,10 @@ async def send_advance_statements(db: AsyncSession, org: Organization) -> int:
     for statement, advance, holder in pending.all():
         if not holder.email or holder.deleted_at is not None:
             continue
+        day, outstanding = due.get(str(advance.id), (None, None))
+        if day != statement.statement_date or outstanding is None:
+            continue
+        statement.outstanding = outstanding
         if await _send_one(db, org, statement, advance, holder):
             statement.emailed_at = datetime.now(timezone.utc)
             await db.commit()

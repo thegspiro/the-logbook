@@ -939,7 +939,7 @@ class ApprovalChainStepCreate(BaseModel):
     name: str = Field(..., min_length=1, max_length=200)
     step_type: str = "approval"
     approver_type: Optional[str] = None
-    approver_value: Optional[str] = None
+    approver_value: Optional[str] = Field(None, max_length=500)
     notification_emails: Optional[list[str]] = None
     email_template_id: Optional[str] = None
     allow_self_approval: bool = False
@@ -965,7 +965,7 @@ class ApprovalChainStepUpdate(BaseModel):
     name: Optional[str] = Field(None, min_length=1, max_length=200)
     step_type: Optional[str] = None
     approver_type: Optional[str] = None
-    approver_value: Optional[str] = None
+    approver_value: Optional[str] = Field(None, max_length=500)
     notification_emails: Optional[list[str]] = None
     email_template_id: Optional[str] = None
     allow_self_approval: Optional[bool] = None
@@ -1864,7 +1864,7 @@ class PurchaseRequestCreate(BaseModel):
     _check_cover = field_validator("cover_budget_id")(_cover_needs_grant_line)
     title: str = Field(..., min_length=1, max_length=300)
     description: Optional[str] = None
-    vendor: Optional[str] = None
+    vendor: Optional[str] = Field(None, max_length=300)
     estimated_amount: Decimal = Field(..., gt=0, max_digits=12, decimal_places=2)
     priority: str = "medium"
     notes: Optional[str] = None
@@ -1893,7 +1893,7 @@ class PurchaseRequestUpdate(BaseModel):
     _check_cover = field_validator("cover_budget_id")(_cover_beside_no_other_target)
     title: Optional[str] = Field(None, min_length=1, max_length=300)
     description: Optional[str] = None
-    vendor: Optional[str] = None
+    vendor: Optional[str] = Field(None, max_length=300)
     estimated_amount: Optional[Decimal] = Field(
         None, gt=0, max_digits=12, decimal_places=2
     )
@@ -1902,7 +1902,7 @@ class PurchaseRequestUpdate(BaseModel):
     )
     priority: Optional[str] = None
     notes: Optional[str] = None
-    receipt_url: Optional[str] = None
+    receipt_url: Optional[str] = Field(None, max_length=500)
     apparatus_id: Optional[str] = None
     facility_id: Optional[str] = None
 
@@ -2087,8 +2087,8 @@ class ExpenseLineItemCreate(BaseModel):
     # "Data truncated for column 'expense_type'" — surfaced to the client as a
     # bare 500 with nothing pointing at the offending field.
     expense_type: ExpenseType = ExpenseType.GENERAL
-    receipt_url: Optional[str] = None
-    merchant: Optional[str] = None
+    receipt_url: Optional[str] = Field(None, max_length=500)
+    merchant: Optional[str] = Field(None, max_length=300)
     # A mileage line's trips, in place of an uploaded log.
     mileage_trips: Optional[list[MileageTrip]] = Field(None, max_length=100)
 
@@ -2358,7 +2358,7 @@ class CheckRequestCreate(BaseModel):
     payee_name: str = Field(..., min_length=1, max_length=300)
     payee_address: Optional[str] = None
     amount: Decimal = Field(..., gt=0, max_digits=12, decimal_places=2)
-    memo: Optional[str] = None
+    memo: Optional[str] = Field(None, max_length=500)
     purpose: Optional[str] = None
     notes: Optional[str] = None
 
@@ -2383,10 +2383,10 @@ class CheckRequestUpdate(BaseModel):
     payee_name: Optional[str] = Field(None, min_length=1, max_length=300)
     payee_address: Optional[str] = None
     amount: Optional[Decimal] = Field(None, gt=0, max_digits=12, decimal_places=2)
-    memo: Optional[str] = None
+    memo: Optional[str] = Field(None, max_length=500)
     purpose: Optional[str] = None
     notes: Optional[str] = None
-    check_number: Optional[str] = None
+    check_number: Optional[str] = Field(None, max_length=50)
     check_date: Optional[UTCDateTime] = None
 
 

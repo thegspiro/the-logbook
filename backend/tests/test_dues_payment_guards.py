@@ -300,6 +300,17 @@ class TestWaive:
         assert result.waived_by == officer
         assert result.waive_reason == "Hardship"
 
+    @pytest.mark.parametrize("settled", [DuesStatus.PAID, DuesStatus.EXEMPT])
+    async def test_dues_that_owe_nothing_cannot_be_waived(self, settled):
+        """Waiving paid dues moved what the member paid out of collections."""
+        dues = _dues(status=settled)
+
+        with pytest.raises(ValueError, match="nothing to waive"):
+            await _service_for(dues).waive_dues(
+                dues.id, ORG_ID, str(uuid.uuid4()), "Hardship"
+            )
+        assert dues.status == settled
+
     async def test_waiving_already_waived_dues_is_refused_and_keeps_the_first(self):
         first_officer = str(uuid.uuid4())
         dues = _dues(
