@@ -120,8 +120,9 @@ class SalesforceService:
         # one Salesforce still accepts.
         await self._keep_rotated_token(token_data.get("refresh_token"))
 
-        self._access_token = token_data.get("access_token", "")
-        if not self._access_token:
+        access_token: str = token_data.get("access_token", "")
+        self._access_token = access_token
+        if not access_token:
             raise Exception("Salesforce token response missing access_token")
 
         # Salesforce returns the canonical instance_url in the token
@@ -133,7 +134,7 @@ class SalesforceService:
                 raise Exception("Salesforce returned an invalid instance URL")
             self.instance_url = canonical_url
 
-        return self._access_token
+        return access_token
 
     async def _refresh_with_stored_token(self) -> httpx.Response:
         """Refresh with the token stored now rather than the one loaded earlier.
