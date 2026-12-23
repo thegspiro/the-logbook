@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import toast from 'react-hot-toast';
 
 const getModuleSettings = vi.fn();
+const updateModuleSettings = vi.fn();
 const getForms = vi.fn();
 const createEmailTemplate = vi.fn();
 const listEmailTemplates = vi.fn();
@@ -13,7 +14,7 @@ const getUsers = vi.fn();
 vi.mock('../services/api', () => ({
   eventService: {
     getModuleSettings: (...args: unknown[]) => getModuleSettings(...args) as unknown,
-    updateModuleSettings: vi.fn(),
+    updateModuleSettings: (...args: unknown[]) => updateModuleSettings(...args) as unknown,
   },
   eventRequestService: {
     listEmailTemplates: (...args: unknown[]) => listEmailTemplates(...args) as unknown,
@@ -411,5 +412,60 @@ describe('EventsSettingsTab', () => {
       await waitFor(() => expect(deleteEmailTemplate).toHaveBeenCalledWith('tpl-9'));
       await waitFor(() => expect(screen.queryByText('Request received')).not.toBeInTheDocument());
     });
+  });
+});
+
+describe('EventsSettingsTab categories', () => {
+  beforeEach(() => {
+    getModuleSettings.mockReset();
+    getModuleSettings.mockResolvedValue({
+      ...structuredClone(settings),
+      custom_event_categories: [{ value: 'k9', label: 'K9', color: 'bg-green-100' }],
+    });
+    updateModuleSettings.mockReset();
+    updateModuleSettings.mockImplementation((changes: object) => Promise.resolve({ ...settings, ...changes }));
+    getForms.mockReset();
+    getForms.mockResolvedValue({ forms: [], total: 0, skip: 0, limit: 50 });
+    getUsers.mockReset();
+    getUsers.mockResolvedValue([]);
+    listEmailTemplates.mockReset();
+    listEmailTemplates.mockResolvedValue([]);
+  });
+
+  const openCategories = async (user: ReturnType<typeof userEvent.setup>) => {
+    renderWithRouter(<EventsSettingsTab />);
+    await screen.findByRole('heading', { name: 'Event Settings' });
+    await user.click(screen.getByRole('button', { name: 'Categories' }));
+  };
+
+  // Two of them used to share the key "_" or "", so the second "already existed".
+  it('adds two names that hold no letters a key can use', async () => {
+    const user = userEvent.setup();
+    await openCategories(user);
+
+    for (const name of ['\u6d88\u9632', '\u6551\u6025']) {
+      await user.type(await screen.findByLabelText('Category Name'), name);
+      await user.click(screen.getByRole('button', { name: /^Add/ }));
+      await waitFor(() => expect(screen.getByLabelText('Category Name')).toHaveValue(''));
+    }
+
+    const [saved] = updateModuleSettings.mock.lastCall as [{ custom_event_categories: { value: string }[] }];
+    expect(saved.custom_event_categories.map((c) => c.value)).toEqual(['k9', 'custom', 'custom_2']);
+  });
+
+  it('asks before removing a category, and says what happens to its events', async () => {
+    const user = userEvent.setup();
+    await openCategories(user);
+
+    await user.click(await screen.findByTitle('Remove "K9"'));
+
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent('Events already in this category are kept');
+    await user.click(within(dialog).getByRole('button', { name: 'Keep it' }));
+    expect(updateModuleSettings).not.toHaveBeenCalled();
+
+    await user.click(screen.getByTitle('Remove "K9"'));
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Remove' }));
+    await waitFor(() => expect(updateModuleSettings).toHaveBeenCalledTimes(1));
   });
 });

@@ -1,5 +1,6 @@
 import React from 'react';
 import { Modal } from '../Modal';
+import { minutesBetween } from './attendanceSpan';
 import DateTimeQuarterHour from '../ux/DateTimeQuarterHour';
 import { formatShortDateTime } from '../../utils/dateFormatting';
 
@@ -30,6 +31,7 @@ const EventRecordTimesModal: React.FC<EventRecordTimesModalProps> = ({
   onClose,
   timezone,
 }) => {
+  const minutes = actualStartTime && actualEndTime ? minutesBetween(actualStartTime, actualEndTime) : null;
   return (
     <Modal
       isOpen
@@ -112,11 +114,16 @@ const EventRecordTimesModal: React.FC<EventRecordTimesModalProps> = ({
           )}
         </div>
 
-        {actualStartTime && actualEndTime && (
+        {actualStartTime && actualEndTime && minutes === null && (
+          <p className="alert-warning rounded-lg p-3 text-sm" role="status">
+            The end time is not after the start time.
+          </p>
+        )}
+
+        {minutes !== null && (
           <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 dark:border-blue-700 dark:bg-blue-900/30">
             <p className="text-sm text-blue-800 dark:text-blue-300">
-              <strong>Duration:</strong>{' '}
-              {Math.round((new Date(actualEndTime).getTime() - new Date(actualStartTime).getTime()) / 60000)} minutes
+              <strong>Duration:</strong> {minutes} {minutes === 1 ? 'minute' : 'minutes'}
             </p>
           </div>
         )}

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../test/utils';
 import type { EventBusyBlock, EventListItem } from '../types/event';
@@ -124,10 +124,101 @@ describe('CalendarView busy blocks', () => {
     );
   });
 
+  it('shows a private meeting on every day it runs', async () => {
+    loadBusyBlocks.mockReset();
+    loadBusyBlocks.mockResolvedValue([{ ...block, end_datetime: '2026-12-17T18:00:00Z' }]);
+    const user = userEvent.setup();
+    renderWithRouter(<CalendarView events={[]} timezone={TZ} loadBusyBlocks={loadBusyBlocks} />);
+
+    await screen.findByRole('button', { name: /December 15, 2026, 1 private meeting/ });
+    await user.click(screen.getByRole('button', { name: /December 17, 2026, 1 private meeting/ }));
+    expect(screen.queryByRole('button', { name: /December 18, 2026, 1 private meeting/ })).not.toBeInTheDocument();
+    expect(screen.getByText(/Dec 15.*6:00 PM.*Dec 17.*1:00 PM/)).toBeInTheDocument();
+  });
+
   it('shows no blocks when given no loader', () => {
     renderWithRouter(<CalendarView events={[]} timezone={TZ} />);
 
     expect(screen.queryByText('Private meeting')).not.toBeInTheDocument();
     expect(loadBusyBlocks).not.toHaveBeenCalled();
+  });
+});
+
+const renderCalendar = (timezone: string) => renderWithRouter(<CalendarView events={[]} timezone={timezone} />);
+
+describe('CalendarView months', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    // Still 31 October in Los Angeles, already 1 November in Auckland.
+    vi.setSystemTime(new Date('2026-11-01T03:00:00Z'));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("opens on the department's month, not the browser's", () => {
+    const { unmount } = renderCalendar('America/Los_Angeles');
+    expect(screen.getByRole('heading', { name: 'October 2026' })).toBeInTheDocument();
+    unmount();
+
+    renderCalendar('Pacific/Auckland');
+    expect(screen.getByRole('heading', { name: 'November 2026' })).toBeInTheDocument();
+  });
+
+  it('steps over a year end one year at a time', () => {
+    renderCalendar('UTC');
+    fireEvent.click(screen.getByRole('button', { name: 'Next month' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next month' }));
+    expect(screen.getByRole('heading', { name: 'January 2027' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Previous month' }));
+    expect(screen.getByRole('heading', { name: 'December 2026' })).toBeInTheDocument();
+  });
+});
+
+const camp = (patch: Partial<EventListItem>) =>
+  ({
+    id: 'e1',
+    title: 'Wildland camp',
+    event_type: 'training',
+    start_datetime: '2026-03-10T18:00:00Z',
+    end_datetime: '2026-03-12T16:00:00Z',
+    is_cancelled: false,
+    ...patch,
+  }) as EventListItem;
+
+const day = (n: number) => screen.getByRole('button', { name: new RegExp(`^March ${n}, 2026`) });
+
+describe('CalendarView events', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-03-04T12:00:00Z'));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('shows an event on every day it runs, with both ends in the day list', () => {
+    renderWithRouter(<CalendarView events={[camp({})]} timezone="UTC" />);
+
+    expect(day(9)).not.toHaveTextContent('Wildland camp');
+    for (const n of [10, 11, 12]) expect(day(n)).toHaveTextContent('Wildland camp');
+    expect(day(13)).not.toHaveTextContent('Wildland camp');
+
+    fireEvent.click(day(11));
+    expect(screen.getByText(/Mar 10.*6:00 PM.*Mar 12.*4:00 PM/)).toBeInTheDocument();
+  });
+
+  it('leaves an event that ends at midnight off the next day', () => {
+    renderWithRouter(<CalendarView events={[camp({ end_datetime: '2026-03-11T00:00:00Z' })]} timezone="UTC" />);
+
+    expect(day(10)).toHaveTextContent('Wildland camp');
+    expect(day(11)).not.toHaveTextContent('Wildland camp');
+  });
+
+  it('marks a cancelled event in the grid, not only once its day is opened', () => {
+    renderWithRouter(<CalendarView events={[camp({ is_cancelled: true })]} timezone="UTC" />);
+
+    expect(day(10)).toHaveTextContent('Cancelled: Wildland camp');
   });
 });

@@ -51,6 +51,7 @@ import { useSettingsAutosave } from '../hooks/useSettingsAutosave';
 import { AdminMetricsSettings } from '../components/admin';
 import { asArray } from '../utils/asArray';
 import { useConfirm } from '../contexts/ConfirmContext';
+import { getErrorMessage } from '../utils/errorHandling';
 
 // ─── Helpers ────────────────────────────────────────────────────────────────────
 
@@ -60,6 +61,22 @@ const toSlug = (label: string): string =>
     .toLowerCase()
     .replace(/\s+/g, '_')
     .replace(/[^a-z0-9_]/g, '');
+
+/**
+ * The key a new entry is stored under, or null when its name is already on the
+ * list. Names are what the officer compares, so names decide: two different
+ * ones can reduce to one slug ("K-9" and "K9"), and one in another alphabet or
+ * all symbols reduces to nothing, which made the second such name "already
+ * exist" and the first one's key empty.
+ */
+const newKey = (label: string, taken: readonly { key: string; label: string }[]): string | null => {
+  const name = label.toLowerCase();
+  if (taken.some((entry) => entry.label.trim().toLowerCase() === name)) return null;
+  const base = toSlug(label).replace(/^_+$/, '') || 'custom';
+  let key = base;
+  for (let n = 2; taken.some((entry) => entry.key === key); n += 1) key = `${base}_${n}`;
+  return key;
+};
 
 const DEFAULT_CATEGORY_COLOR = 'bg-blue-100 text-blue-800 dark:bg-blue-500/20 dark:text-blue-400';
 
@@ -358,9 +375,12 @@ const EventsSettingsTab: React.FC<EventsSettingsTabProps> = ({ onMetricsSaved })
       return;
     }
 
-    const value = toSlug(label);
     const existing = settings.custom_event_categories || [];
-    if (existing.some((c) => c.value === value)) {
+    const value = newKey(
+      label,
+      existing.map((c) => ({ key: c.value, label: c.label }))
+    );
+    if (value === null) {
       toast.error('A category with that name already exists.');
       return;
     }
@@ -373,8 +393,19 @@ const EventsSettingsTab: React.FC<EventsSettingsTabProps> = ({ onMetricsSaved })
     }
   };
 
-  const removeCustomCategory = (categoryValue: string) => {
+  const removeCustomCategory = async (categoryValue: string) => {
     if (!settings) return;
+    if (
+      !(await confirm({
+        title: `Remove "${settings.custom_event_categories?.find((c) => c.value === categoryValue)?.label ?? categoryValue}"?`,
+        message:
+          'It is no longer offered on new events. Events already in this category are kept, and are listed under their base type.',
+        confirmLabel: 'Remove',
+        cancelLabel: 'Keep it',
+        variant: 'warning',
+      }))
+    )
+      return;
     const existing = settings.custom_event_categories || [];
     // Also remove from visible list so deleted slugs don't linger
     void saveSettings(
@@ -396,8 +427,11 @@ const EventsSettingsTab: React.FC<EventsSettingsTabProps> = ({ onMetricsSaved })
       return;
     }
 
-    const value = toSlug(label);
-    if (settings.outreach_event_types.some((t) => t.value === value)) {
+    const value = newKey(
+      label,
+      settings.outreach_event_types.map((t) => ({ key: t.value, label: t.label }))
+    );
+    if (value === null) {
       toast.error('An outreach type with that name already exists.');
       return;
     }
@@ -422,12 +456,23 @@ const EventsSettingsTab: React.FC<EventsSettingsTabProps> = ({ onMetricsSaved })
     return result !== null;
   };
 
-  const removeOutreachType = (typeValue: string) => {
+  const removeOutreachType = async (typeValue: string) => {
     if (!settings) return;
     if (typeValue === 'other') {
       toast.error('"Other" cannot be removed.');
       return;
     }
+    if (
+      !(await confirm({
+        title: `Remove "${settings.outreach_event_types.find((t) => t.value === typeValue)?.label ?? typeValue}"?`,
+        message:
+          'Requesters can no longer pick it, and the roles set for it are removed. Requests already made are kept.',
+        confirmLabel: 'Remove',
+        cancelLabel: 'Keep it',
+        variant: 'warning',
+      }))
+    )
+      return;
     void saveSettings(
       { outreach_event_types: settings.outreach_event_types.filter((t) => t.value !== typeValue) },
       'Failed to remove outreach type.'
@@ -444,8 +489,11 @@ const EventsSettingsTab: React.FC<EventsSettingsTabProps> = ({ onMetricsSaved })
       return;
     }
 
-    const value = toSlug(label);
-    if (settings.outreach_roles.some((r) => r.value === value)) {
+    const value = newKey(
+      label,
+      settings.outreach_roles.map((r) => ({ key: r.value, label: r.label }))
+    );
+    if (value === null) {
       toast.error('An outreach role with that name already exists.');
       return;
     }
@@ -457,8 +505,18 @@ const EventsSettingsTab: React.FC<EventsSettingsTabProps> = ({ onMetricsSaved })
     if (result) setNewRoleLabel('');
   };
 
-  const removeOutreachRole = (roleValue: string) => {
+  const removeOutreachRole = async (roleValue: string) => {
     if (!settings) return;
+    if (
+      !(await confirm({
+        title: `Remove "${settings.outreach_roles.find((r) => r.value === roleValue)?.label ?? roleValue}"?`,
+        message: 'It is no longer offered on new signup sheets. Sheets that already use it are kept.',
+        confirmLabel: 'Remove',
+        cancelLabel: 'Keep it',
+        variant: 'warning',
+      }))
+    )
+      return;
     void saveSettings(
       { outreach_roles: settings.outreach_roles.filter((r) => r.value !== roleValue) },
       'Failed to remove outreach role.'
@@ -500,9 +558,12 @@ const EventsSettingsTab: React.FC<EventsSettingsTabProps> = ({ onMetricsSaved })
       return;
     }
 
-    const id = toSlug(label);
-    if (settings.request_pipeline.tasks.some((t) => t.id === id)) {
-      toast.error('A task with that ID already exists.');
+    const id = newKey(
+      label,
+      settings.request_pipeline.tasks.map((t) => ({ key: t.id, label: t.label }))
+    );
+    if (id === null) {
+      toast.error('A checklist step with that name already exists.');
       return;
     }
 
@@ -514,8 +575,18 @@ const EventsSettingsTab: React.FC<EventsSettingsTabProps> = ({ onMetricsSaved })
     }
   };
 
-  const removePipelineTask = (taskId: string) => {
+  const removePipelineTask = async (taskId: string) => {
     if (!settings) return;
+    if (
+      !(await confirm({
+        title: `Remove "${settings.request_pipeline.tasks.find((t) => t.id === taskId)?.label ?? taskId}"?`,
+        message: 'The step leaves the checklist of every request, including the ones in progress.',
+        confirmLabel: 'Remove',
+        cancelLabel: 'Keep it',
+        variant: 'warning',
+      }))
+    )
+      return;
     void savePipeline(
       { tasks: settings.request_pipeline.tasks.filter((t) => t.id !== taskId) },
       'Failed to remove task.'
@@ -587,8 +658,8 @@ const EventsSettingsTab: React.FC<EventsSettingsTabProps> = ({ onMetricsSaved })
       setNewTemplateDaysBefore('');
       setShowTemplateForm(false);
       toast.success('Email template created.');
-    } catch {
-      toast.error('Failed to create template.');
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Failed to create template.'));
     } finally {
       setSaving(false);
     }
@@ -609,8 +680,8 @@ const EventsSettingsTab: React.FC<EventsSettingsTabProps> = ({ onMetricsSaved })
       await eventRequestService.deleteEmailTemplate(templateId);
       setEmailTemplates((prev) => prev.filter((t) => t.id !== templateId));
       toast.success('Template deleted.');
-    } catch {
-      toast.error('Failed to delete template.');
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Failed to delete template.'));
     }
   };
 
@@ -623,8 +694,8 @@ const EventsSettingsTab: React.FC<EventsSettingsTabProps> = ({ onMetricsSaved })
       toast.success('Event request form created.');
       toast(`Public URL: ${window.location.origin}${result.public_url}`, { duration: 8000 });
       void fetchEventRequestForms();
-    } catch {
-      toast.error('Failed to generate form. It may already exist.');
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Failed to generate the form.'));
     } finally {
       setGeneratingForm(false);
     }

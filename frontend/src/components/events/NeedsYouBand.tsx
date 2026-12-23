@@ -18,7 +18,12 @@ import { Link } from 'react-router';
 import { AlertCircle, CalendarX, Check, QrCode, X } from 'lucide-react';
 import type { EventListItem } from '../../types/event';
 import type { EventUrgency } from '../../utils/eventHelpers';
-import { formatEventTimeRange, getEventUrgency, isUrgentEventState } from '../../utils/eventHelpers';
+import {
+  acceptedRsvpStatuses,
+  formatEventTimeRange,
+  getEventUrgency,
+  isUrgentEventState,
+} from '../../utils/eventHelpers';
 import { formatDateCustom, formatTime } from '../../utils/dateFormatting';
 import { formatHoursExact } from '../../utils/hoursFormatting';
 import { NEEDS_YOU_MAX_ROWS } from '../../constants/config';
@@ -202,24 +207,36 @@ export const NeedsYouBand: React.FC<NeedsYouBandProps> = ({
               )}
               {urgency === 'action' && (
                 <>
-                  <button
-                    type="button"
-                    onClick={() => onQuickRSVP(event.id, 'going')}
-                    disabled={!!rsvpLoading[event.id]}
-                    className={`btn-primary ${ROW_BUTTON_CLASS}`}
-                  >
-                    <Check className="h-4 w-4" aria-hidden="true" />
-                    Going
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onQuickRSVP(event.id, 'not_going')}
-                    disabled={!!rsvpLoading[event.id]}
-                    className={`btn-secondary ${ROW_BUTTON_CLASS}`}
-                  >
-                    <X className="h-4 w-4" aria-hidden="true" />
-                    Not Going
-                  </button>
+                  {/* Only the answers the event accepts: the server refuses
+                      any other. One that takes neither (Maybe alone) is
+                      answered on its own page. */}
+                  {acceptedRsvpStatuses(event).includes('going') && (
+                    <button
+                      type="button"
+                      onClick={() => onQuickRSVP(event.id, 'going')}
+                      disabled={!!rsvpLoading[event.id]}
+                      className={`btn-primary ${ROW_BUTTON_CLASS}`}
+                    >
+                      <Check className="h-4 w-4" aria-hidden="true" />
+                      Going
+                    </button>
+                  )}
+                  {acceptedRsvpStatuses(event).includes('not_going') && (
+                    <button
+                      type="button"
+                      onClick={() => onQuickRSVP(event.id, 'not_going')}
+                      disabled={!!rsvpLoading[event.id]}
+                      className={`btn-secondary ${ROW_BUTTON_CLASS}`}
+                    >
+                      <X className="h-4 w-4" aria-hidden="true" />
+                      Not Going
+                    </button>
+                  )}
+                  {!acceptedRsvpStatuses(event).some((s) => s === 'going' || s === 'not_going') && (
+                    <Link to={`/events/${event.id}`} className={`btn-primary ${ROW_BUTTON_CLASS}`}>
+                      Respond
+                    </Link>
+                  )}
                 </>
               )}
               {urgency === 'missed' && (

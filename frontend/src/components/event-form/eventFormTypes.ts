@@ -31,7 +31,7 @@ export interface EventFormModelOptions {
   onSubmitRecurring?: ((data: RecurringEventCreate) => Promise<void>) | undefined;
   /** Pre-populate recurrence state when editing a recurring event */
   initialRecurrence?: InitialRecurrence | undefined;
-  /** Events the user has RSVP'd to, used for conflict detection */
+  /** Every upcoming event the user can see, used for conflict detection */
   userEvents?: ConflictEvent[] | undefined;
   /** When editing, the ID of the current event (excluded from conflict checks) */
   editingEventId?: string | undefined;

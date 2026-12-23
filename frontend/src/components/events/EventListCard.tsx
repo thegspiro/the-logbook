@@ -32,8 +32,9 @@ import type { EventUrgency } from '../../utils/eventHelpers';
 import {
   downloadICSFile,
   formatEventTimeRange,
+  acceptedRsvpStatuses,
+  getEventKindLabel,
   getEventTypeBadgeColor,
-  getEventTypeLabel,
   getRSVPStatusColor,
   getRSVPStatusLabel,
   isRosterFull,
@@ -65,6 +66,8 @@ export interface EventListCardProps {
   onQuickRSVP: (eventId: string, status: 'going' | 'not_going') => void;
   onStartChangeRsvp: (eventId: string) => void;
   onCancelChangeRsvp: (eventId: string) => void;
+  /** The department's own event categories, value to name. */
+  categoryLabels: Record<string, string>;
 }
 
 const DETAIL_ROW_CLASS = 'text-theme-text-secondary flex items-center gap-2 text-sm';
@@ -96,6 +99,7 @@ const EventListCardBase: React.FC<EventListCardProps> = ({
   onQuickRSVP,
   onStartChangeRsvp,
   onCancelChangeRsvp,
+  categoryLabels,
 }) => {
   const presentation = getUrgencyPresentation(urgency);
   const checkInOpen = urgency === 'live' || urgency === 'check_in_open';
@@ -115,7 +119,7 @@ const EventListCardBase: React.FC<EventListCardProps> = ({
   // passed the API refuses every answer, including leaving the waitlist, and
   // an attendance record after the fact is a manager's job on the detail page.
   const rsvpClosed = isRsvpClosed(event, now);
-  const allowedStatuses = event.allowed_rsvp_statuses ?? [RSVPStatusEnum.GOING, RSVPStatusEnum.NOT_GOING];
+  const allowedStatuses = acceptedRsvpStatuses(event);
   const canAnswerGoing = allowedStatuses.includes(RSVPStatusEnum.GOING);
   const canAnswerNotGoing = allowedStatuses.includes(RSVPStatusEnum.NOT_GOING);
   // Open seats on the event's volunteer signup sheet, as the server counted
@@ -272,7 +276,7 @@ const EventListCardBase: React.FC<EventListCardProps> = ({
                 <span
                   className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${getEventTypeBadgeColor(event.event_type)}`}
                 >
-                  {getEventTypeLabel(event.event_type)}
+                  {getEventKindLabel(event, categoryLabels)}
                 </span>
                 {event.is_draft && (
                   <span className="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-700 dark:bg-gray-500/20 dark:text-gray-300">
@@ -388,7 +392,7 @@ const EventListCardBase: React.FC<EventListCardProps> = ({
           <Link to={`/events/${event.id}`} className={`btn-secondary ${FOOTER_BUTTON_CLASS}`}>
             View attendance
           </Link>
-        ) : urgency === 'waitlisted' && !rsvpClosed ? (
+        ) : urgency === 'waitlisted' && !rsvpClosed && canAnswerNotGoing ? (
           <button
             type="button"
             onClick={() => onQuickRSVP(event.id, 'not_going')}

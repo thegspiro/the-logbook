@@ -26,7 +26,7 @@ const EventCancelSeriesModal: React.FC<EventCancelSeriesModalProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onSubmit({ cancellationReason: cancelReason, sendNotifications: sendCancelNotifications, futureOnly });
+    onSubmit({ cancellationReason: cancelReason.trim(), sendNotifications: sendCancelNotifications, futureOnly });
   };
 
   return (
@@ -40,7 +40,7 @@ const EventCancelSeriesModal: React.FC<EventCancelSeriesModalProps> = ({
         <>
           <button
             type="submit"
-            disabled={submitting || cancelReason.length < 10}
+            disabled={submitting || cancelReason.trim().length < 10}
             className="btn-primary inline-flex w-full justify-center rounded-md text-base font-medium sm:ml-3 sm:w-auto sm:text-sm"
           >
             {submitting ? 'Cancelling...' : 'Cancel Series'}
@@ -95,7 +95,7 @@ const EventCancelSeriesModal: React.FC<EventCancelSeriesModalProps> = ({
           className="form-input mt-1 shadow-xs sm:text-sm"
           placeholder="Why is this series being cancelled?"
         />
-        <p className="text-theme-text-muted mt-1 text-xs">{cancelReason.length}/500 characters (minimum 10)</p>
+        <p className="text-theme-text-muted mt-1 text-xs">{cancelReason.trim().length}/500 characters (minimum 10)</p>
       </div>
 
       <div className="mt-4">
@@ -106,7 +106,7 @@ const EventCancelSeriesModal: React.FC<EventCancelSeriesModalProps> = ({
             onChange={(e) => setSendCancelNotifications(e.target.checked)}
             className="form-checkbox border-theme-surface-border"
           />
-          <span className="text-theme-text-secondary ml-2 text-sm">Send cancellation notifications to all RSVPs</span>
+          <span className="text-theme-text-secondary ml-2 text-sm">Notify members who RSVP&apos;d Going or Maybe</span>
         </label>
       </div>
     </Modal>

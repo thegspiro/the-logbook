@@ -121,3 +121,29 @@ describe('the event form, when its start moves', () => {
     expect(result.current.formData.rsvp_deadline).toBeUndefined();
   });
 });
+
+describe('useEventFormModel messages and answers', () => {
+  beforeEach(() => {
+    mockGetVisibleTypes.mockReset();
+    mockGetVisibleTypes.mockResolvedValue({
+      visible_event_types: ['social'],
+      custom_event_categories: [],
+      visible_custom_categories: [],
+    });
+    mockGetLocations.mockReset();
+    mockGetLocations.mockResolvedValue([]);
+    mockGetStaffingVocabulary.mockReset();
+    mockGetStaffingVocabulary.mockResolvedValue({ roles: [], event_types: [] });
+  });
+
+  it('keeps the last answer members can give', async () => {
+    const { result } = openForm({ ...dinner, allowed_rsvp_statuses: ['going', 'not_going'] });
+    await act(() => Promise.resolve());
+
+    act(() => result.current.toggleRsvpStatus('not_going', false));
+    expect(result.current.formData.allowed_rsvp_statuses).toEqual(['going']);
+
+    act(() => result.current.toggleRsvpStatus('going', false));
+    expect(result.current.formData.allowed_rsvp_statuses).toEqual(['going']);
+  });
+});

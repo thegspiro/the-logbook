@@ -669,9 +669,16 @@ export const eventService = {
 
   // Event Templates
   async getTemplates(includeInactive?: boolean): Promise<import('../types/event').EventTemplate[]> {
-    const params = includeInactive ? { include_inactive: true } : undefined;
-    const response = await api.get<import('../types/event').EventTemplate[]>('/events/templates', { params });
-    return response.data;
+    // The endpoint answers with 100 unless asked for more, and never over 200.
+    const limit = 200;
+    const all: import('../types/event').EventTemplate[] = [];
+    for (;;) {
+      const response = await api.get<import('../types/event').EventTemplate[]>('/events/templates', {
+        params: { ...(includeInactive && { include_inactive: true }), skip: all.length, limit },
+      });
+      all.push(...response.data);
+      if (response.data.length < limit) return all;
+    }
   },
 
   /** The ready-made outreach templates this department can add (events.manage). */
@@ -725,8 +732,8 @@ export const eventService = {
     parentEventId: string,
     rsvpData: RSVPCreate,
     override = false
-  ): Promise<{ message: string; rsvp_count: number }> {
-    const response = await api.post<{ message: string; rsvp_count: number }>(
+  ): Promise<{ message: string; rsvp_count: number; skipped_count?: number }> {
+    const response = await api.post<{ message: string; rsvp_count: number; skipped_count?: number }>(
       `/events/${parentEventId}/rsvp-series`,
       rsvpData,
       override ? { params: { override: true } } : undefined

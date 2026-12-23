@@ -314,3 +314,33 @@ describe('EventTemplatesPage starter templates', () => {
     expect(screen.queryByRole('region', { name: 'Starter templates' })).not.toBeInTheDocument();
   });
 });
+
+describe('EventTemplatesPage keeps what is typed', () => {
+  beforeEach(() => {
+    mockGetTemplates.mockReset();
+    mockGetTemplates.mockResolvedValue([active, inactive]);
+  });
+
+  it('asks before closing a form that has been typed in', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<EventTemplatesPage />);
+    await screen.findByText('Monthly Drill');
+    await user.click(screen.getByRole('button', { name: /New Template/ }));
+    await user.type(await screen.findByLabelText(/template name/i), 'Awards dinner');
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    expect(await screen.findByText('Discard your changes?')).toBeInTheDocument();
+    expect(screen.getByLabelText(/template name/i)).toHaveValue('Awards dinner');
+  });
+
+  it("gives the server's reason when a template cannot be switched", async () => {
+    mockUpdateTemplate.mockRejectedValue({ response: { status: 400, data: { detail: 'Pick a room first' } } });
+    const user = userEvent.setup();
+    renderWithRouter(<EventTemplatesPage />);
+
+    await user.click(await screen.findByRole('button', { name: /^(Activate|Reactivate) Old Format/ }));
+
+    await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith('Pick a room first'));
+  });
+});

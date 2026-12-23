@@ -11,7 +11,7 @@
  * toggle is only offered where it would answer.
  */
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { Hand } from 'lucide-react';
 import { eventService } from '../services/api';
@@ -46,15 +46,20 @@ export const AttendanceRequestsPage: React.FC = () => {
   const [approving, setApproving] = useState<PendingAttendancePetition | null>(null);
   const [declining, setDeclining] = useState<PendingAttendancePetition | null>(null);
 
+  // Only the newest list is shown: switching between the two quickly could
+  // leave the older one's answer under the other button.
+  const latestLoad = useRef(0);
   const load = useCallback(async (which: Scope) => {
+    const request = ++latestLoad.current;
     setLoading(true);
     setError(null);
     try {
-      setRequests(await eventService.getPendingAttendancePetitions(which));
+      const pending = await eventService.getPendingAttendancePetitions(which);
+      if (request === latestLoad.current) setRequests(pending);
     } catch (err) {
-      setError(getErrorDetail(err) || 'Failed to load attendance requests');
+      if (request === latestLoad.current) setError(getErrorDetail(err) || 'Failed to load attendance requests');
     } finally {
-      setLoading(false);
+      if (request === latestLoad.current) setLoading(false);
     }
   }, []);
 

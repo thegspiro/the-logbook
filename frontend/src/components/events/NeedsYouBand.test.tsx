@@ -184,3 +184,23 @@ describe('NeedsYouBand', () => {
     expect(onShowAll).toHaveBeenCalled();
   });
 });
+
+describe('NeedsYouBand answer buttons', () => {
+  beforeEach(() => {
+    onQuickRSVP.mockReset();
+  });
+
+  it('offers only the answers the event accepts', () => {
+    renderBand({ events: [{ ...actionEvent, allowed_rsvp_statuses: ['going', 'maybe'] }] });
+
+    expect(screen.getByRole('button', { name: 'Going' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Not Going' })).not.toBeInTheDocument();
+  });
+
+  it('links to the event when it accepts neither quick answer', () => {
+    renderBand({ events: [{ ...actionEvent, allowed_rsvp_statuses: ['maybe'] }] });
+
+    expect(screen.queryByRole('button', { name: 'Going' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Respond' })).toHaveAttribute('href', '/events/action-1');
+  });
+});

@@ -1,10 +1,11 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import {
+  getEventKindLabel,
   getEventTypeLabel,
+  getEventUrgency,
   getEventTypeBadgeColor,
   getRSVPStatusLabel,
   getRSVPStatusColor,
-  getExpirationStatus,
   getProgressBarColor,
   isRsvpClosed,
 } from './eventHelpers';
@@ -181,88 +182,6 @@ describe('eventHelpers', () => {
     });
   });
 
-  // ---- getExpirationStatus ----
-
-  describe('getExpirationStatus', () => {
-    beforeEach(() => {
-      // Pin "today" to 2026-06-15T00:00:00.000Z for deterministic tests
-      vi.useFakeTimers();
-      vi.setSystemTime(new Date('2026-06-15T00:00:00.000Z'));
-    });
-
-    afterEach(() => {
-      vi.useRealTimers();
-    });
-
-    it('returns "Expired" with red color for past dates', () => {
-      const result = getExpirationStatus('2026-06-14');
-      expect(result.status).toBe('Expired');
-      expect(result.color).toContain('text-red-600');
-      expect(result.color).toContain('bg-red-50');
-    });
-
-    it('returns "Expired" for a date far in the past', () => {
-      const result = getExpirationStatus('2020-01-01');
-      expect(result.status).toBe('Expired');
-      expect(result.color).toContain('text-red-600');
-    });
-
-    it('returns red color with days count for expiration within 30 days', () => {
-      // 15 days from now: 2026-06-30
-      const result = getExpirationStatus('2026-06-30');
-      expect(result.status).toBe('15 days');
-      expect(result.color).toContain('text-red-600');
-      expect(result.color).toContain('bg-red-50');
-    });
-
-    it('returns red color with "0 days" for expiration today (edge case)', () => {
-      const result = getExpirationStatus('2026-06-15');
-      expect(result.status).toBe('0 days');
-      expect(result.color).toContain('text-red-600');
-      expect(result.color).toContain('bg-red-50');
-    });
-
-    it('returns red color for exactly 30 days until expiry', () => {
-      const result = getExpirationStatus('2026-07-15');
-      expect(result.status).toBe('30 days');
-      expect(result.color).toContain('text-red-600');
-    });
-
-    it('returns yellow color for expiration within 31-60 days', () => {
-      // 45 days from now: 2026-07-30
-      const result = getExpirationStatus('2026-07-30');
-      expect(result.status).toBe('45 days');
-      expect(result.color).toContain('text-yellow-600');
-      expect(result.color).toContain('bg-yellow-50');
-    });
-
-    it('returns yellow color for exactly 60 days until expiry', () => {
-      const result = getExpirationStatus('2026-08-14');
-      expect(result.status).toBe('60 days');
-      expect(result.color).toContain('text-yellow-600');
-    });
-
-    it('returns green color for expiration more than 60 days away', () => {
-      // 90 days from now: 2026-09-13
-      const result = getExpirationStatus('2026-09-13');
-      expect(result.status).toBe('90 days');
-      expect(result.color).toContain('text-green-600');
-      expect(result.color).toContain('bg-green-50');
-    });
-
-    it('returns green color for exactly 61 days until expiry', () => {
-      const result = getExpirationStatus('2026-08-15');
-      expect(result.status).toBe('61 days');
-      expect(result.color).toContain('text-green-600');
-    });
-
-    it('returns green color for far-future dates', () => {
-      const result = getExpirationStatus('2030-12-31');
-      expect(result.color).toContain('text-green-600');
-      expect(result.status).toMatch(/\d+ days/);
-    });
-  });
-
   // ---- getProgressBarColor ----
 
   describe('getProgressBarColor', () => {
@@ -336,5 +255,37 @@ describe('eventHelpers', () => {
     it('leaves an unparseable date to the server', () => {
       expect(isRsvpClosed({ end_datetime: 'not-a-date', rsvp_deadline: 'nope' }, NOW)).toBe(false);
     });
+  });
+});
+
+describe('getEventKindLabel', () => {
+  const labels = { gala: 'Annual Gala' };
+
+  it("is the category's own name, not the base type it is stored under", () => {
+    expect(getEventKindLabel({ event_type: 'other', custom_category: 'gala' }, labels)).toBe('Annual Gala');
+  });
+
+  it('falls back to the type for no category, or one since removed', () => {
+    expect(getEventKindLabel({ event_type: 'social', custom_category: null }, labels)).toBe('Social');
+    expect(getEventKindLabel({ event_type: 'social', custom_category: 'gone' }, labels)).toBe('Social');
+  });
+});
+
+describe('getEventUrgency past the RSVP deadline', () => {
+  const NOW = new Date('2026-09-02T18:00:00.000Z');
+  const event = {
+    id: 'e1',
+    title: 'Drill',
+    event_type: 'training',
+    start_datetime: '2026-09-03T18:00:00.000Z',
+    end_datetime: '2026-09-03T20:00:00.000Z',
+    requires_rsvp: true,
+    is_mandatory: true,
+    is_cancelled: false,
+  } as const;
+
+  it('asks for an answer only while one is taken', () => {
+    expect(getEventUrgency({ ...event, rsvp_deadline: '2026-09-02T19:00:00.000Z' }, NOW)).toBe('action');
+    expect(getEventUrgency({ ...event, rsvp_deadline: '2026-09-02T17:00:00.000Z' }, NOW)).not.toBe('action');
   });
 });

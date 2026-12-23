@@ -8,7 +8,12 @@
 import React from 'react';
 import { Send } from 'lucide-react';
 import { formatDateTime } from '../../utils/dateFormatting';
-import { notificationTypeToSend, typesOffered, type NotificationType } from './eventNotificationTypes';
+import {
+  notificationTypeLabel,
+  notificationTypeToSend,
+  typesOffered,
+  type NotificationType,
+} from './eventNotificationTypes';
 
 export type { NotificationType };
 
@@ -45,6 +50,8 @@ const TARGET_OPTIONS = [
   { value: 'checked_in', label: 'Checked in' },
   { value: 'not_checked_in', label: "Not checked in (RSVP'd but absent)" },
 ] as const;
+
+const targetLabel = (target: string): string => TARGET_OPTIONS.find((o) => o.value === target)?.label ?? target;
 
 export const EventNotificationPanel: React.FC<EventNotificationPanelProps> = ({
   notificationType,
@@ -139,8 +146,8 @@ export const EventNotificationPanel: React.FC<EventNotificationPanelProps> = ({
         ) : (
           <div className="rounded-md border border-amber-200 bg-amber-50 p-3 dark:border-amber-700 dark:bg-amber-900/20">
             <p className="mb-3 text-sm text-amber-800 dark:text-amber-300">
-              Send a <strong>{sentAs.replace(/_/g, ' ')}</strong> notification to{' '}
-              <strong>{notificationTarget.replace(/_/g, ' ')}</strong>?
+              Send <strong>{notificationTypeLabel(sentAs)}</strong> to{' '}
+              <strong>{targetLabel(notificationTarget)}</strong>?
             </p>
             <div className="flex items-center gap-2">
               <button
@@ -165,7 +172,7 @@ export const EventNotificationPanel: React.FC<EventNotificationPanelProps> = ({
           <div className="rounded-md border border-green-200 bg-green-50 p-3 dark:border-green-700 dark:bg-green-900/20">
             <p className="text-xs font-medium text-green-800 dark:text-green-300">Last notification sent</p>
             <p className="mt-1 text-xs text-green-700 dark:text-green-400">
-              {lastNotification.type.replace(/_/g, ' ')} to {lastNotification.target.replace(/_/g, ' ')} (
+              {notificationTypeLabel(lastNotification.type)} to {targetLabel(lastNotification.target)} (
               {lastNotification.recipients} recipient{lastNotification.recipients !== 1 ? 's' : ''})
             </p>
             <p className="mt-0.5 text-xs text-green-700 dark:text-green-500">

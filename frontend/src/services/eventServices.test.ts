@@ -476,7 +476,7 @@ describe('eventService', () => {
 
       const result = await eventService.getTemplates();
 
-      expect(mockGet).toHaveBeenCalledWith('/events/templates', { params: undefined });
+      expect(mockGet).toHaveBeenCalledWith('/events/templates', { params: { skip: 0, limit: 200 } });
       expect(result).toEqual(templates);
     });
 
@@ -485,7 +485,17 @@ describe('eventService', () => {
 
       await eventService.getTemplates(true);
 
-      expect(mockGet).toHaveBeenCalledWith('/events/templates', { params: { include_inactive: true } });
+      expect(mockGet).toHaveBeenCalledWith('/events/templates', {
+        params: { include_inactive: true, skip: 0, limit: 200 },
+      });
+    });
+
+    it('reads on while a page comes back full', async () => {
+      const page = Array.from({ length: 200 }, (_, i) => ({ id: `t${i}` }));
+      mockGet.mockResolvedValueOnce({ data: page }).mockResolvedValueOnce({ data: [{ id: 'last' }] });
+
+      await expect(eventService.getTemplates()).resolves.toHaveLength(201);
+      expect(mockGet).toHaveBeenLastCalledWith('/events/templates', { params: { skip: 200, limit: 200 } });
     });
   });
 

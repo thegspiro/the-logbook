@@ -35,6 +35,8 @@ export interface Event {
   location_id?: string;
   location?: string;
   location_name?: string;
+  /** The picked location's street address, for directions; absent when none is recorded. */
+  location_address?: string | null | undefined;
   location_details?: string;
   start_datetime: string;
   end_datetime: string;

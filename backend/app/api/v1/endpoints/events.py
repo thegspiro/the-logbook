@@ -57,6 +57,7 @@ from app.models.event import (
 from app.models.forms import Form as FeedbackFormModel
 from app.models.forms import FormStatus
 from app.models.historical_import import ImportedRecordKind
+from app.models.location import Location
 from app.models.notification import NotificationChannel
 from app.models.user import Organization, Position, User
 from app.schemas.base import as_utc
@@ -556,6 +557,15 @@ def _attachments_for(event: Event, user: User) -> Optional[List[Dict[str, Any]]]
     ]
 
 
+def _street_address(location: Location | None) -> str | None:
+    """The location's address on one line, or None when it has no street."""
+    if location is None or not (location.address or "").strip():
+        return None
+    state_zip = " ".join(p.strip() for p in (location.state, location.zip) if p)
+    parts = (location.address, location.city, state_zip)
+    return ", ".join(p.strip() for p in parts if p and p.strip())
+
+
 def _build_event_response(event: Event, **extra_fields) -> EventResponse:
     """Build an EventResponse from an Event model, including location and allowed_rsvp_statuses."""
     location_name = None
@@ -591,6 +601,7 @@ def _build_event_response(event: Event, **extra_fields) -> EventResponse:
         location_id=event.location_id,
         location=event.location,
         location_name=location_name,
+        location_address=_street_address(event.location_obj),
         location_details=event.location_details,
         start_datetime=event.start_datetime,
         end_datetime=event.end_datetime,
@@ -2963,6 +2974,7 @@ async def rsvp_to_series(
     return RSVPToSeriesResponse(
         message=f"RSVP applied to {rsvp_count} events in the series",
         rsvp_count=rsvp_count,
+        skipped_count=service.last_series_skipped,
     )
 
 
@@ -3291,6 +3303,7 @@ async def check_in_attendee(
         event_id=event_id,
         user_id=check_in_data.user_id,
         organization_id=current_user.organization_id,
+        manager_id=current_user.id,
     )
 
     if error or rsvp is None:

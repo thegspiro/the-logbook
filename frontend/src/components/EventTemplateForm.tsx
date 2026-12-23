@@ -59,6 +59,8 @@ interface EventTemplateFormProps {
    */
   onSubmit: (data: Partial<EventTemplateCreate>, options?: { keepOpen?: boolean }) => void | Promise<void>;
   onCancel: () => void;
+  /** Told once something has been typed or picked, so closing can ask first. */
+  onDirty?: (() => void) | undefined;
   isSubmitting?: boolean;
   submitLabel?: string;
 }
@@ -324,6 +326,7 @@ export const EventTemplateForm: React.FC<EventTemplateFormProps> = ({
   initialData,
   onSubmit,
   onCancel,
+  onDirty,
   isSubmitting = false,
   submitLabel = 'Save Template',
 }) => {
@@ -623,7 +626,7 @@ export const EventTemplateForm: React.FC<EventTemplateFormProps> = ({
   };
 
   return (
-    <form onSubmit={(e) => void handleSubmit(e)} className="space-y-6">
+    <form onSubmit={(e) => void handleSubmit(e)} onChange={onDirty} className="space-y-6">
       {fieldErrors.formError && (
         <p role="alert" className={`text-sm ${FIELD_ERROR_CLASS}`}>
           {fieldErrors.formError}
@@ -717,7 +720,14 @@ export const EventTemplateForm: React.FC<EventTemplateFormProps> = ({
             Roles an event made from this template asks members to fill. Its signup sheet opens with the event; leave
             this empty for no sheet.
           </p>
-          <StaffingRolesEditor roles={outreachRoles} needs={plannedRoles} onChange={setStaffingNeeds} />
+          <StaffingRolesEditor
+            roles={outreachRoles}
+            needs={plannedRoles}
+            onChange={(next) => {
+              setStaffingNeeds(next);
+              onDirty?.();
+            }}
+          />
           <div>
             <label htmlFor="template-volunteer-setup" className={labelClass}>
               Volunteer Setup
@@ -906,7 +916,12 @@ export const EventTemplateForm: React.FC<EventTemplateFormProps> = ({
                   setIsMandatory(mandatory);
                   if (!reminderAudienceEdited.current) {
                     setReminderTarget(mandatory ? 'all' : 'going');
-                    setSendReminders(true);
+                    // Opened as it is switched on: a folded section would
+                    // leave the change unseen. Unticking starts nothing.
+                    if (mandatory && !sendReminders) {
+                      setSendReminders(true);
+                      setShowReminderSection(true);
+                    }
                   }
                 }}
                 className={checkboxClass}
@@ -1078,7 +1093,7 @@ export const EventTemplateForm: React.FC<EventTemplateFormProps> = ({
               </select>
             </div>
 
-            {checkInWindowType === 'window' && (
+            {(checkInWindowType === 'window' || checkInWindowType === 'flexible') && (
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                   <label htmlFor="template-checkin-before" className={labelClass}>
@@ -1088,26 +1103,30 @@ export const EventTemplateForm: React.FC<EventTemplateFormProps> = ({
                     id="template-checkin-before"
                     type="number"
                     min={0}
+                    max={1440}
                     value={checkInMinutesBefore}
                     onChange={(e) => setCheckInMinutesBefore(e.target.value)}
                     className={inputClass}
                     placeholder="15"
                   />
                 </div>
-                <div>
-                  <label htmlFor="template-checkin-after" className={labelClass}>
-                    Minutes After End
-                  </label>
-                  <input
-                    id="template-checkin-after"
-                    type="number"
-                    min={0}
-                    value={checkInMinutesAfter}
-                    onChange={(e) => setCheckInMinutesAfter(e.target.value)}
-                    className={inputClass}
-                    placeholder="30"
-                  />
-                </div>
+                {checkInWindowType === 'window' && (
+                  <div>
+                    <label htmlFor="template-checkin-after" className={labelClass}>
+                      Minutes After End
+                    </label>
+                    <input
+                      id="template-checkin-after"
+                      type="number"
+                      min={0}
+                      max={1440}
+                      value={checkInMinutesAfter}
+                      onChange={(e) => setCheckInMinutesAfter(e.target.value)}
+                      className={inputClass}
+                      placeholder="30"
+                    />
+                  </div>
+                )}
               </div>
             )}
 

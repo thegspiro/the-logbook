@@ -74,3 +74,18 @@ describe('EventOverrideAttendanceModal check-out', () => {
     expect(screen.queryByRole('button', { name: 'Use the scheduled end' })).not.toBeInTheDocument();
   });
 });
+
+describe('EventOverrideAttendanceModal duration', () => {
+  it('shows no negative duration when the times are the wrong way round', () => {
+    renderModal('2030-04-15T17:30', null);
+
+    expect(screen.queryByText(/Duration:/)).not.toBeInTheDocument();
+    expect(screen.getByText('The check-out time is not after the check-in time.')).toBeInTheDocument();
+  });
+
+  it('shows the minutes between them', () => {
+    renderModal('2030-04-15T20:30', null);
+
+    expect(screen.getByText('90 minutes')).toBeInTheDocument();
+  });
+});

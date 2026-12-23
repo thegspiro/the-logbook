@@ -59,6 +59,9 @@ const EXCUSE_REQUEST_ROSTER_LABELS: Record<string, string> = {
   expired: 'Excuse expired',
 };
 
+/** How many activity entries the page asks for, newest first. */
+export const RSVP_HISTORY_LIMIT = 50;
+
 const PAGE_SIZE = 25;
 /** Below this a roster is read at a glance and a search box is only clutter. */
 const SEARCH_THRESHOLD = 8;
@@ -538,7 +541,8 @@ export const EventRSVPSection: React.FC<EventRSVPSectionProps> = ({
           title={
             <span className="flex items-center gap-2">
               <HistoryIcon className="h-4 w-4" />
-              RSVP Activity ({rsvpHistory.length})
+              RSVP Activity (
+              {rsvpHistory.length >= RSVP_HISTORY_LIMIT ? `latest ${RSVP_HISTORY_LIMIT}` : rsvpHistory.length})
             </span>
           }
           className="bg-theme-surface shadow-sm backdrop-blur-xs"

@@ -5,12 +5,13 @@
  * Accessible to users with events.manage permission.
  */
 
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { DialogPanel } from '../components/ux/DialogPanel';
 import toast from 'react-hot-toast';
 import { FileText, Plus, Pencil, Archive, ToggleLeft, ToggleRight, Clock, Sparkles, Users } from 'lucide-react';
 import { eventService } from '../services/api';
 import type { EventTemplate, EventTemplateCreate, EventTemplateStarter } from '../types/event';
+import { useDiscardGuard } from '../hooks/useDiscardGuard';
 import { asArray } from '../utils/asArray';
 import { getErrorMessage } from '../utils/errorHandling';
 import { getEventTypeLabel } from '../utils/eventHelpers';
@@ -25,6 +26,7 @@ export const EventTemplatesPage: React.FC = () => {
 
   // Form modal state
   const [showForm, setShowForm] = useState(false);
+  const [formIsDirty, setFormIsDirty] = useState(false);
   const [editingTemplate, setEditingTemplate] = useState<EventTemplate | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -64,14 +66,20 @@ export const EventTemplatesPage: React.FC = () => {
     }
   };
 
+  // The loading and error screens stand in for a list that has never loaded.
+  // After that a reload happens in place: either would take the page down, an
+  // open dialog and everything typed into it included.
+  const hasLoaded = useRef(false);
   const fetchTemplates = useCallback(async () => {
     try {
-      setLoading(true);
+      if (!hasLoaded.current) setLoading(true);
       setError(null);
       const data = await eventService.getTemplates(true);
+      hasLoaded.current = true;
       setTemplates(data);
-    } catch {
-      setError('Failed to load templates.');
+    } catch (err: unknown) {
+      if (hasLoaded.current) toast.error(getErrorMessage(err, 'The template list could not be refreshed.'));
+      else setError('Failed to load templates.');
     } finally {
       setLoading(false);
     }
@@ -84,11 +92,13 @@ export const EventTemplatesPage: React.FC = () => {
 
   const handleCreate = () => {
     setEditingTemplate(null);
+    setFormIsDirty(false);
     setShowForm(true);
   };
 
   const handleEdit = (template: EventTemplate) => {
     setEditingTemplate(template);
+    setFormIsDirty(false);
     setShowForm(true);
   };
 
@@ -125,10 +135,11 @@ export const EventTemplatesPage: React.FC = () => {
     // would have swallowed it behind the dialog.
   };
 
-  const handleFormCancel = () => {
+  const closeForm = () => {
     setShowForm(false);
     setEditingTemplate(null);
   };
+  const handleFormCancel = useDiscardGuard({ isDirty: formIsDirty, onClose: closeForm });
 
   const handleToggleActive = async (template: EventTemplate) => {
     try {
@@ -139,8 +150,8 @@ export const EventTemplatesPage: React.FC = () => {
       setTemplates((prev) => prev.map((t) => (t.id === template.id ? { ...t, is_active: !t.is_active } : t)));
       toast.success(template.is_active ? 'Template deactivated' : 'Template activated');
       void fetchStarters();
-    } catch {
-      toast.error('Failed to update template status');
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Failed to update template status'));
     }
   };
 
@@ -153,8 +164,8 @@ export const EventTemplatesPage: React.FC = () => {
       setDeleteTarget(null);
       void fetchTemplates();
       void fetchStarters();
-    } catch {
-      toast.error('Failed to deactivate template');
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Failed to deactivate template'));
     } finally {
       setIsDeleting(false);
     }
@@ -417,6 +428,7 @@ export const EventTemplatesPage: React.FC = () => {
                 initialData={editingTemplate ?? undefined}
                 onSubmit={handleFormSubmit}
                 onCancel={handleFormCancel}
+                onDirty={() => setFormIsDirty(true)}
                 isSubmitting={isSubmitting}
                 submitLabel={editingTemplate ? 'Update Template' : 'Create Template'}
               />

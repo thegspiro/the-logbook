@@ -843,6 +843,8 @@ class EventService:
         # caller that reached it through end_event or record_actual_times,
         # whose return shapes predate the training report.
         self.last_finalize_outcome: Optional[FinalizeOutcome] = None
+        # Occurrences the last rsvp_to_series could not answer.
+        self.last_series_skipped = 0
         # Whether this caller may reschedule the public request an event came
         # from. The endpoints clear it for an editor admitted without
         # events.manage; see RequestMoveNotAllowedError.
@@ -4501,7 +4503,7 @@ class EventService:
         on a roster without the member doing anything, and copying the profile
         there would show that host what the member never chose to send them.
         The member's own answer is the history row with no ``changed_by`` that
-        is not automatic; a host's addition writes none.
+        is not automatic; a host's addition names the host in it.
 
         Returns the number of RSVPs matched. Flushes; the caller commits.
         """
@@ -5120,7 +5122,7 @@ class EventService:
         result = await self.db.execute(
             select(RSVPHistory)
             .where(RSVPHistory.event_id == str(event_id))
-            .order_by(RSVPHistory.changed_at.desc())
+            .order_by(RSVPHistory.changed_at.desc(), RSVPHistory.id.desc())
             .limit(limit)
         )
         history_entries = result.scalars().all()
@@ -5789,7 +5791,8 @@ class EventService:
         locking logic in a second place is how these two drifted far enough
         apart for the gap to go unnoticed.
 
-        Returns the count of occurrences the response was actually applied to.
+        Returns the count of occurrences the response was actually applied to;
+        ``last_series_skipped`` holds how many refused it.
         """
         now = datetime.now(dt_timezone.utc)
 
@@ -5834,6 +5837,7 @@ class EventService:
                 raise SeriesPhaseGateWarning(ahead)
 
         rsvp_count = 0
+        self.last_series_skipped = 0
         for event_id in event_ids:
             # An occurrence that refuses the response — finalized, full past
             # what this party needs, guests not allowed, deadline gone — is
@@ -5866,6 +5870,7 @@ class EventService:
                     event_id,
                     error or "no RSVP returned",
                 )
+                self.last_series_skipped += 1
                 continue
 
             rsvp_count += 1
@@ -5961,6 +5966,36 @@ class EventService:
 
         result = await self.db.execute(query)
         return event, list(result.scalars().all())
+
+    def _record_managers_answer(
+        self,
+        rsvp: EventRSVP,
+        event_id: UUID | str,
+        user_id: UUID | str,
+        old_status: Any,
+        manager_id: UUID | str,
+    ) -> None:
+        """Put an answer an officer set for a member in RSVP Activity.
+
+        ``changed_by`` is what tells it from the member's own answer, which
+        ``apply_saved_needs_to_upcoming_rsvps`` relies on. The row must have
+        been flushed, so that it has its id.
+        """
+        old = getattr(old_status, "value", old_status)
+        new: Any = getattr(rsvp.status, "value", rsvp.status)
+        if old == new:
+            return
+        self.db.add(
+            RSVPHistory(
+                rsvp_id=rsvp.id,
+                event_id=str(event_id),
+                user_id=str(user_id),
+                old_status=old,
+                new_status=new,
+                changed_at=datetime.now(dt_timezone.utc),
+                changed_by=str(manager_id),
+            )
+        )
 
     async def _may_be_added(
         self, event: Event, user_id: UUID | str, organization_id: UUID | str
@@ -6102,6 +6137,8 @@ class EventService:
                 event, rsvp, user_id, organization_id
             )
 
+        await self.db.flush()
+        self._record_managers_answer(rsvp, event_id, user_id, earlier, manager_id)
         await self.db.commit()
         await self.db.refresh(rsvp)
 
@@ -6328,6 +6365,8 @@ class EventService:
         rsvp.overridden_at = now
         rsvp.updated_at = now
 
+        await self.db.flush()
+        self._record_managers_answer(rsvp, event_id, user_id, earlier, manager_id)
         await self.db.commit()
         await self.db.refresh(rsvp)
         # Transient, for the audit entry; see manager_add_attendee.
@@ -6579,7 +6618,11 @@ class EventService:
         return None
 
     async def check_in_attendee(
-        self, event_id: UUID, user_id: UUID, organization_id: UUID | str
+        self,
+        event_id: UUID,
+        user_id: UUID,
+        organization_id: UUID | str,
+        manager_id: UUID | str | None = None,
     ) -> Tuple[Optional[EventRSVP], Optional[str]]:
         """
         Check in an attendee (manager action)
@@ -6694,6 +6737,9 @@ class EventService:
         await self.db.flush()
         await self._auto_create_training_record(event, rsvp, user_id, organization_id)
 
+        # Unnamed, the change would read as the member's own.
+        if manager_id is not None:
+            self._record_managers_answer(rsvp, event_id, user_id, earlier, manager_id)
         await self.db.commit()
         await self.db.refresh(rsvp)
 
@@ -9028,7 +9074,11 @@ class EventService:
         )
         if not include_inactive:
             query = query.where(EventTemplate.is_active.is_(True))
-        query = query.order_by(EventTemplate.name).offset(skip).limit(limit)
+        query = (
+            query.order_by(EventTemplate.name, EventTemplate.id)
+            .offset(skip)
+            .limit(limit)
+        )
         result = await self.db.execute(query)
         templates = list(result.scalars().all())
         await self._drop_removed_template_positions(templates, organization_id)
