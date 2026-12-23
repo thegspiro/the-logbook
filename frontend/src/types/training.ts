@@ -513,7 +513,8 @@ export interface TrainingRecord {
   source?: TrainingRecordSource | null;
   source_label?: string | null;
   notes?: string;
-  attachments?: string[];
+  /** A bare address on the oldest records; an upload's details since. */
+  attachments?: (string | Record<string, unknown>)[];
   rank_at_completion?: string;
   station_at_completion?: string;
   created_at: string;

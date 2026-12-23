@@ -19,7 +19,12 @@ from pydantic import (
 
 from app.models.training import TrainingType as ModelTrainingType
 from app.schemas.base import UTCResponseBase, as_utc
-from app.schemas.column_bounds import FLOAT32_MAX, INT32_MAX, INT32_MIN
+from app.schemas.column_bounds import (
+    FLOAT32_MAX,
+    INT32_MAX,
+    INT32_MIN,
+    MAX_VALIDITY_MONTHS,
+)
 from app.schemas.enum_validation import validate_enum_value
 from app.schemas.recurrence_fields import SkippedDate, WeekOrdinal
 
@@ -39,7 +44,7 @@ InstructorName = Annotated[str, Field(max_length=255)]
 CertificationNumberPrefix = Annotated[str, Field(max_length=50)]
 IssuingAgency = Annotated[str, Field(max_length=255)]
 CreditHours = Annotated[float, Field(ge=0, le=FLOAT32_MAX)]
-ExpirationMonths = Annotated[int, Field(ge=1, le=INT32_MAX)]
+ExpirationMonths = Annotated[int, Field(ge=1, le=MAX_VALIDITY_MONTHS)]
 TrainingTypeName = Annotated[str, AfterValidator(_training_type_value)]
 
 
@@ -139,7 +144,7 @@ class TrainingSessionCreate(BaseModel):
     issues_certification: bool = Field(default=False)
     certification_number_prefix: Optional[str] = Field(None, max_length=50)
     issuing_agency: Optional[str] = Field(None, max_length=255)
-    expiration_months: Optional[int] = Field(None, ge=1, le=INT32_MAX)
+    expiration_months: Optional[int] = Field(None, ge=1, le=MAX_VALIDITY_MONTHS)
 
     # When False, attendance still credits the member but the session does not
     # advance the linked pipeline/certificate requirements (hours a certifying

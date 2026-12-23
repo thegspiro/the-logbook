@@ -486,6 +486,14 @@ Settings → EVOC Levels**.
 A member's level is not on their profile. It is on their **operator record for
 each vehicle**, on that vehicle's Operators tab.
 
+**Finishing EVOC training** _(2026-12-23)_. When a member completes the
+training program a level is linked to, they are added as an operator of every
+vehicle that level covers. If they are already listed on one of those vehicles
+at a lower level, or with no level, that vehicle's record is raised to the new
+level. Their restrictions stay, a higher level is never lowered, and an
+operator an officer made inactive is left alone. If the training is voided
+later, lower a raised record by hand.
+
 **Deleting a level** _(2026-12-09)_. A level that any member holds on an
 operator record cannot be deleted: the refusal reads "Cannot delete an EVOC
 level that members hold. Deactivate it instead, so their records keep it."

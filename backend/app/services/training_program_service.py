@@ -2773,6 +2773,19 @@ class TrainingProgramService:
             )
             if not target_phase:
                 return None, "Target phase not found in this program"
+            twin = await self.db.scalar(
+                select(ProgramRequirement.id)
+                .where(
+                    ProgramRequirement.program_id == program_requirement.program_id,
+                    ProgramRequirement.requirement_id
+                    == program_requirement.requirement_id,
+                    ProgramRequirement.phase_id == str(data["phase_id"]),
+                    ProgramRequirement.id != program_requirement.id,
+                )
+                .limit(1)
+            )
+            if twin:
+                return None, "This requirement is already in that phase"
 
         for field, value in data.items():
             setattr(program_requirement, field, value)
@@ -5766,6 +5779,8 @@ class TrainingProgramService:
         now = datetime.now(timezone.utc).replace(microsecond=0)
         enrollment.status = EnrollmentStatus.ACTIVE
         enrollment.progress_percentage = 0.0
+        enrollment.withdrawn_at = None
+        enrollment.withdrawal_reason = None
         enrollment.completed_at = None
         enrollment.completion_reason = None
         enrollment.current_phase_id = first_phase_id

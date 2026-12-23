@@ -503,6 +503,11 @@ class EvocLevelService:
         add them as a potential operator on all apparatus that require
         that EVOC level (or lower, if cumulative).
 
+        A member already listed on such a vehicle has their level raised to the
+        one completed (owner decision 2026-12-23). A higher level is never
+        lowered, their restrictions stay, and an operator an officer made
+        inactive is left alone.
+
         Returns the list of newly created operator records.
         """
         level = await self.get_level(evoc_level_id, organization_id)
@@ -527,15 +532,33 @@ class EvocLevelService:
         target_apparatus = list(apparatus_result.scalars().all())
 
         new_operators = []
+        raised = 0
         for app in target_apparatus:
             existing = await self.db.execute(
-                select(ApparatusOperator).where(
+                select(ApparatusOperator)
+                .options(selectinload(ApparatusOperator.evoc_level))
+                .where(
                     ApparatusOperator.apparatus_id == app.id,
                     ApparatusOperator.user_id == user_id,
                     ApparatusOperator.organization_id == organization_id,
                 )
             )
-            if existing.scalar_one_or_none():
+            operator = existing.scalar_one_or_none()
+            if operator is not None:
+                held = operator.evoc_level
+                if operator.is_active and (
+                    held is None or held.level_number < level.level_number
+                ):
+                    operator.evoc_level_id = level.id
+                    operator.is_certified = True
+                    operator.certification_date = await resolve_org_today(
+                        self.db, organization_id
+                    )
+                    # The old expiry belonged to the old certificate, and the
+                    # row no longer stands on the training that created it.
+                    operator.certification_expiration = None
+                    operator.completion_credit_id = None
+                    raised += 1
                 continue
 
             operator = ApparatusOperator(
@@ -551,7 +574,14 @@ class EvocLevelService:
             self.db.add(operator)
             new_operators.append(operator)
 
-        if new_operators:
+        if raised:
+            logger.info(
+                "Raised user {} to EVOC level {} on {} vehicle(s) after training",
+                user_id,
+                level.level_number,
+                raised,
+            )
+        if new_operators or raised:
             await self.db.commit()
             for op in new_operators:
                 await self.db.refresh(op)

@@ -49,6 +49,7 @@ from app.models.training import (
     XAPIStatement,
 )
 from app.models.user import ACTIVE_ACCOUNT_STATUSES, Position, User
+from app.schemas.training_enhancements import refuse_expiry_before_issue
 from app.services.training_compliance import (
     CATCH_UP_STATUS,
     NOT_YET_HELD_STATUS,
@@ -732,6 +733,20 @@ class InstructorQualificationService:
             qualifications.append(qual)
         return qualifications
 
+    async def _name(self, qual: InstructorQualification) -> None:
+        """Stamp the member's and course's names, as the list carries them."""
+        user = await self.db.scalar(
+            select(User)
+            .where(User.id == qual.user_id)
+            .where(User.organization_id == qual.organization_id)
+        )
+        qual.user_name = user.full_name if user else None
+        qual.course_name = await self.db.scalar(
+            select(TrainingCourse.name)
+            .where(TrainingCourse.id == qual.course_id)
+            .where(TrainingCourse.organization_id == qual.organization_id)
+        )
+
     async def create_qualification(
         self, organization_id: str, data: dict, created_by: str
     ) -> InstructorQualification:
@@ -752,6 +767,7 @@ class InstructorQualificationService:
         # See create_pathway: server-side timestamps stay expired after a flush
         # and cannot be lazy-loaded during response serialisation.
         await self.db.refresh(qual)
+        await self._name(qual)
         return qual
 
     async def update_qualification(
@@ -769,10 +785,12 @@ class InstructorQualificationService:
         data = _stringify_uuids(data)
         await self._validate_references(organization_id, data)
         apply_updates(qual, data)
+        refuse_expiry_before_issue(qual.issued_date, qual.expiration_date)
         await self.db.flush()
         # See update_pathway: server-side `updated_at` stays expired after a
         # flush and cannot be lazy-loaded during response serialisation.
         await self.db.refresh(qual)
+        await self._name(qual)
         return qual
 
     async def validate_instructor_for_session(

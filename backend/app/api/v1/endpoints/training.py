@@ -1766,6 +1766,18 @@ async def update_record(
         if not cat_ok.scalar_one_or_none():
             raise HTTPException(status_code=404, detail="Training category not found")
 
+    # With no date it would count toward nothing while still reading Completed.
+    status_after = update_fields.get("status", record.status)
+    date_after = update_fields.get("completion_date", record.completion_date)
+    if (
+        {"status", "completion_date"} & update_fields.keys()
+        and status_after == TrainingStatus.COMPLETED
+        and date_after is None
+    ):
+        raise HTTPException(
+            status_code=400, detail="A completed record needs a completion date"
+        )
+
     before = snapshot(record)
     expiry_before = record.expiration_date
     for field, value in update_fields.items():

@@ -57,6 +57,18 @@ describe('QualificationImport', () => {
     );
   });
 
+  it('lets the same file be chosen again once it is corrected', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<QualificationImport />);
+    const input = screen.getByLabelText<HTMLInputElement>('Qualifications CSV file');
+
+    await user.upload(input, csv());
+    await waitFor(() => expect(mockImportCsv).toHaveBeenCalledTimes(1));
+
+    // A browser reports no change for the file an input already holds.
+    expect(input.files).toHaveLength(0);
+  });
+
   it('checks the file first and lists every rejected row by line', async () => {
     const user = userEvent.setup();
     renderWithRouter(<QualificationImport />);

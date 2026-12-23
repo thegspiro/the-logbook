@@ -48,7 +48,7 @@ from app.models.training import (
     TrainingStatus,
     TrainingType,
 )
-from app.models.user import Organization, Role, User
+from app.models.user import ACTIVE_ACCOUNT_STATUSES, Organization, Role, User
 from app.schemas.organization import mandatory_for_tiers
 from app.schemas.training_session import (
     AttendeeApprovalData,
@@ -1314,6 +1314,10 @@ class TrainingSessionService:
             course_code = session_data.course_code
             course_id = None
         credit_hours, training_type = _course_fills_blanks(session_data, course)
+        instructor = session_data.instructor or (course.instructor if course else None)
+        expiration_months = session_data.expiration_months
+        if expiration_months is None and course is not None:
+            expiration_months = course.expiration_months or None
 
         # Check for location double-booking
         if session_data.location_id:
@@ -1359,10 +1363,10 @@ class TrainingSessionService:
                 "course_code": course_code,
                 "training_type": training_type,
                 "credit_hours": credit_hours,
-                "instructor": session_data.instructor,
+                "instructor": instructor,
                 "issues_certification": session_data.issues_certification,
                 "issuing_agency": session_data.issuing_agency,
-                "expiration_months": session_data.expiration_months,
+                "expiration_months": expiration_months,
                 "auto_create_records": session_data.auto_create_records,
             },
             created_by=created_by,
@@ -1392,14 +1396,14 @@ class TrainingSessionService:
             course_code=course_code,
             training_type=TrainingType(training_type),
             credit_hours=credit_hours,
-            instructor=session_data.instructor,
+            instructor=instructor,
             instructor_id=(
                 str(session_data.instructor_id) if session_data.instructor_id else None
             ),
             issues_certification=session_data.issues_certification,
             certification_number_prefix=session_data.certification_number_prefix,
             issuing_agency=session_data.issuing_agency,
-            expiration_months=session_data.expiration_months,
+            expiration_months=expiration_months,
             counts_toward_certification=session_data.counts_toward_certification,
             auto_create_records=session_data.auto_create_records,
             require_completion_confirmation=session_data.require_completion_confirmation,
@@ -1473,6 +1477,10 @@ class TrainingSessionService:
             course_code = session_data.course_code
             course_id = None
         credit_hours, training_type = _course_fills_blanks(session_data, course)
+        instructor = session_data.instructor or (course.instructor if course else None)
+        expiration_months = session_data.expiration_months
+        if expiration_months is None and course is not None:
+            expiration_months = course.expiration_months or None
 
         # Build event data dict for EventService.create_recurring_event
         event_data = {
@@ -1505,10 +1513,10 @@ class TrainingSessionService:
                 "course_code": course_code,
                 "training_type": training_type,
                 "credit_hours": credit_hours,
-                "instructor": session_data.instructor,
+                "instructor": instructor,
                 "issues_certification": session_data.issues_certification,
                 "issuing_agency": session_data.issuing_agency,
-                "expiration_months": session_data.expiration_months,
+                "expiration_months": expiration_months,
                 "auto_create_records": session_data.auto_create_records,
             },
             # Recurrence fields (popped by EventService.create_recurring_event)
@@ -1556,7 +1564,7 @@ class TrainingSessionService:
                 course_code=course_code,
                 training_type=TrainingType(training_type),
                 credit_hours=credit_hours,
-                instructor=session_data.instructor,
+                instructor=instructor,
                 instructor_id=(
                     str(session_data.instructor_id)
                     if session_data.instructor_id
@@ -1565,7 +1573,7 @@ class TrainingSessionService:
                 issues_certification=session_data.issues_certification,
                 certification_number_prefix=session_data.certification_number_prefix,
                 issuing_agency=session_data.issuing_agency,
-                expiration_months=session_data.expiration_months,
+                expiration_months=expiration_months,
                 counts_toward_certification=session_data.counts_toward_certification,
                 auto_create_records=session_data.auto_create_records,
                 require_completion_confirmation=session_data.require_completion_confirmation,
@@ -2843,6 +2851,9 @@ class TrainingSessionService:
                 .join(user_roles, User.id == user_roles.c.user_id)
                 .where(user_roles.c.position_id == training_officer_role.id)
                 .where(User.organization_id == str(organization_id))
+                # A former or suspended member keeps the position row.
+                .where(User.status.in_(ACTIVE_ACCOUNT_STATUSES))
+                .where(User.deleted_at.is_(None))
             )
             training_officers = list(users_result.scalars().all())
             if event is not None and event.is_restricted:

@@ -172,7 +172,7 @@ export const CohortWizard: React.FC<CohortWizardProps> = ({ onComplete, onCancel
   // Default the cohort name off the course, e.g. "Recruit School — Fall 2026".
   useEffect(() => {
     if (selectedCourse && !name) {
-      setName(`${selectedCourse.name} — ${new Date().getFullYear()}`);
+      setName(`${selectedCourse.name} — ${getTodayLocalDate(tz).slice(0, 4)}`);
     }
     // Only seed the name when the course changes; never fight the officer's typing.
     // eslint-disable-next-line react-hooks/exhaustive-deps
