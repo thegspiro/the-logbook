@@ -8,7 +8,7 @@
  */
 
 import React, { useState, useEffect, useCallback, useId, useMemo, useRef } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import {
   FileText,
   Plus,
@@ -35,6 +35,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import StarRating from '../../modules/scheduling/components/StarRating';
+import { RatingInput } from '../../modules/scheduling/components/RatingInput';
 import { shiftCompletionService, shiftEvaluationService, trainingModuleConfigService } from '../../services/api';
 import { ShiftEvaluationStatusLine } from '../../components/training/ShiftEvaluationStatusLine';
 import { organizationService } from '../../services/api';
@@ -305,7 +306,10 @@ export const ShiftReportsTab: React.FC = () => {
   // officer could act from. Asked only when review is off: with it on the
   // view is always offered, and a department that never flags sees nothing
   // new because the answer is empty.
+  // A pending report is stranded the same way: one submitted before the switch,
+  // or a flagged one its officer has since revised, which goes back to review.
   const [hasFlaggedWithReviewOff, setHasFlaggedWithReviewOff] = useState(false);
+  const [hasPendingWithReviewOff, setHasPendingWithReviewOff] = useState(false);
   useEffect(() => {
     if (!canManage || !config || config.report_review_required) return;
     let cancelled = false;
@@ -317,12 +321,22 @@ export const ShiftReportsTab: React.FC = () => {
       .catch(() => {
         /* the view stays hidden, exactly as before this probe existed */
       });
+    shiftCompletionService
+      .getPendingReviewReports()
+      .then((pending) => {
+        if (!cancelled) setHasPendingWithReviewOff(pending.length > 0);
+      })
+      .catch(() => {
+        /* as above */
+      });
     return () => {
       cancelled = true;
     };
   }, [canManage, config]);
   // Kept while the view is open so clearing the last flag does not pull the
   // tab out from under the officer who just did it.
+  const showReviewQueue =
+    Boolean(config?.report_review_required) || hasPendingWithReviewOff || viewMode === 'pending-review';
   const showFlaggedView = Boolean(config?.report_review_required) || hasFlaggedWithReviewOff || viewMode === 'flagged';
 
   // Rating display helpers using config
@@ -481,6 +495,30 @@ export const ShiftReportsTab: React.FC = () => {
       if (seq === reportsSeq.current) setLoading(false);
     }
   }, [viewMode]);
+
+  // The report a notice links to. The lists each hold one kind of report, so a
+  // training officer sent to a colleague's report, or an acting officer sent to
+  // the one flagged back to them, opened a list it was not in.
+  const [linkedReportView] = useState(viewMode);
+  const [linkedReport, setLinkedReport] = useState<ShiftCompletionReport | null>(null);
+  const [linkedReportFailed, setLinkedReportFailed] = useState(false);
+  const loadLinkedReport = useCallback(async () => {
+    if (!linkedReportId) return;
+    try {
+      setLinkedReport(await shiftCompletionService.getReport(linkedReportId));
+      setLinkedReportFailed(false);
+    } catch {
+      setLinkedReport(null);
+      setLinkedReportFailed(true);
+    }
+  }, [linkedReportId]);
+  useEffect(() => {
+    void loadLinkedReport();
+  }, [loadLinkedReport]);
+  const refreshReports = () => {
+    void loadReports();
+    void loadLinkedReport();
+  };
 
   useEffect(() => {
     if (viewMode !== 'create') void loadReports();
@@ -808,7 +846,18 @@ export const ShiftReportsTab: React.FC = () => {
         const msg = asDraft
           ? `Saved ${result.created} draft${result.created !== 1 ? 's' : ''}`
           : `Submitted ${result.created} report${result.created !== 1 ? 's' : ''}`;
-        toast.success(result.skipped > 0 ? `${msg} (${result.skipped} skipped — already reported)` : msg);
+        if (result.skipped > 0) {
+          const why = result.skip_reasons?.length ? `: ${result.skip_reasons.join('; ')}` : '';
+          const skippedMsg = `${msg}. ${result.skipped} not ${asDraft ? 'saved' : 'submitted'}${why}`;
+          if (result.created === 0) {
+            // Nothing was filed, so the form and its draft stay as they are.
+            toast.error(skippedMsg);
+            return;
+          }
+          toast(skippedMsg, { icon: '⚠️', duration: 8000 });
+        } else {
+          toast.success(msg);
+        }
         if (form.shift_id) deleteDraft(form.shift_id);
       }
       resetNewForm();
@@ -838,7 +887,7 @@ export const ShiftReportsTab: React.FC = () => {
       toast.success('Report acknowledged');
       setAckReportId(null);
       setAckComments('');
-      void loadReports();
+      refreshReports();
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Failed to acknowledge report'));
     } finally {
@@ -857,13 +906,15 @@ export const ShiftReportsTab: React.FC = () => {
       await shiftCompletionService.reviewReport(reviewReportId, {
         review_status: action,
         reviewer_notes: reviewNotes || undefined,
-        redact_fields: redactFields.length > 0 ? redactFields : undefined,
+        // Redacting is part of releasing a report. A flagged one goes back to its
+        // officer to revise, who needs the words the comment is about.
+        redact_fields: action === SubmissionStatus.APPROVED && redactFields.length > 0 ? redactFields : undefined,
       });
       toast.success(action === SubmissionStatus.APPROVED ? 'Report approved' : 'Report flagged');
       setReviewReportId(null);
       setReviewNotes('');
       setRedactFields([]);
-      void loadReports();
+      refreshReports();
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Failed to review report'));
     } finally {
@@ -885,12 +936,17 @@ export const ShiftReportsTab: React.FC = () => {
       };
       if (batchReviewNotes.trim()) batchPayload.reviewer_notes = batchReviewNotes.trim();
       const result = await shiftCompletionService.batchReviewReports(batchPayload);
-      toast.success(
-        `${result.reviewed} report${result.reviewed !== 1 ? 's' : ''} ${action === SubmissionStatus.APPROVED ? 'approved' : 'flagged'}`
-      );
+      const done = `${result.reviewed} report${result.reviewed !== 1 ? 's' : ''} ${action === SubmissionStatus.APPROVED ? 'approved' : 'flagged'}`;
+      if (result.failed > 0) {
+        toast.error(
+          `${done}. ${result.failed} could not be ${action === SubmissionStatus.APPROVED ? 'approved' : 'flagged'}`
+        );
+      } else {
+        toast.success(done);
+      }
       setSelectedReportIds(new Set());
       setBatchReviewNotes('');
-      void loadReports();
+      refreshReports();
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Failed to batch review reports'));
     } finally {
@@ -932,7 +988,7 @@ export const ShiftReportsTab: React.FC = () => {
     setExpandedId(report.id);
   };
 
-  const handleSaveDraft = async (submit: boolean) => {
+  const handleSaveDraft = async (submit: boolean, revising = false) => {
     if (!editingDraftId) return;
     setSavingDraft(true);
     try {
@@ -954,14 +1010,45 @@ export const ShiftReportsTab: React.FC = () => {
       if (submit) {
         payload.review_status = config?.report_review_required ? 'pending_review' : 'approved';
       }
-      await shiftCompletionService.updateReport(editingDraftId, payload);
-      toast.success(submit ? 'Report submitted' : 'Draft saved');
+      const saved = await shiftCompletionService.updateReport(editingDraftId, payload);
+      if (revising) {
+        if (saved.review_status === 'flagged') {
+          toast.error('Nothing was changed, so the report is still flagged');
+          return;
+        }
+        toast.success('Report revised and sent back for review');
+      } else {
+        toast.success(submit ? 'Report submitted' : 'Draft saved');
+      }
       setEditingDraftId(null);
-      void loadReports();
+      refreshReports();
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Failed to save report'));
     } finally {
       setSavingDraft(false);
+    }
+  };
+
+  // The server submits only the caller's own drafts, so a training manager
+  // looking at the department's is told how many of them the button covers.
+  const ownDraftCount = reports.filter((r) => Boolean(userId) && r.officer_id === userId).length;
+  const [submittingAll, setSubmittingAll] = useState(false);
+  const handleSubmitAllDrafts = async () => {
+    setSubmittingAll(true);
+    try {
+      const { submitted, total } = await shiftCompletionService.submitAllDrafts();
+      if (submitted < total) {
+        toast.error(
+          `Submitted ${submitted} of ${total} drafts. The rest are still here: open one to see what it needs`
+        );
+      } else {
+        toast.success(`Submitted ${submitted} draft${submitted !== 1 ? 's' : ''}`);
+      }
+      refreshReports();
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Failed to submit drafts'));
+    } finally {
+      setSubmittingAll(false);
     }
   };
 
@@ -989,11 +1076,6 @@ export const ShiftReportsTab: React.FC = () => {
       </span>
     );
   };
-
-  // Rating input that adapts to scale type
-  const ratingLevelCount = useMemo(() => {
-    return Object.keys(ratingScaleLabels).length || 5;
-  }, [ratingScaleLabels]);
 
   /**
    * The scale being used, in words.
@@ -1238,10 +1320,33 @@ export const ShiftReportsTab: React.FC = () => {
     );
   };
 
+  /**
+   * Whether the draft editor offers a field the department can switch off the
+   * report form. One that already holds something stays, so it can be read and
+   * cleared before the report goes out.
+   */
+  const offersField = (
+    field:
+      | 'form_show_call_types'
+      | 'form_show_performance_rating'
+      | 'form_show_officer_narrative'
+      | 'form_show_areas_of_strength'
+      | 'form_show_areas_for_improvement',
+    stored: string | number | null | undefined
+  ): boolean => (config?.[field] ?? true) || Boolean(stored);
+
   const renderReportCard = (report: ShiftCompletionReport) => {
     const isExpanded = expandedId === report.id;
     const isMyReport = report.trainee_id === user?.id;
     const isReviewMode = viewMode === 'pending-review';
+    const isLinkedCard = linkedReport?.id === report.id;
+    const isMine = Boolean(userId) && report.officer_id === userId;
+    // Mirrors the server: a role reviewer reviews neither a report about
+    // themselves nor one they filed.
+    const canReview = canManage || (reviewsByRole && !isMyReport && !isMine);
+    // The review window promises the filing officer sees the comment.
+    const seesReviewerNotes = canReview || (isMine && !isMyReport);
+    const canRevise = isMine && report.review_status === 'flagged';
     const dateStr = formatCalendarDate(report.shift_date, {
       weekday: 'short',
       month: 'short',
@@ -1396,24 +1501,28 @@ export const ShiftReportsTab: React.FC = () => {
         {isExpanded && (
           <div className="border-theme-surface-border space-y-4 border-t px-4 pb-4 sm:px-5 sm:pb-5">
             <div className="pt-3">
-              <ReportContentDisplay report={report} scoreLabels={ratingScaleLabels} />
+              <ReportContentDisplay
+                report={report}
+                scoreLabels={ratingScaleLabels}
+                ratingLabel={ratingLabel}
+                ratingScaleType={ratingScaleType}
+              />
             </div>
 
             {/* Print button */}
             <div className="flex justify-end print:hidden">
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  window.print();
-                }}
+              <Link
+                to={`/scheduling/shift-reports/print?id=${encodeURIComponent(report.id)}`}
+                target="_blank"
+                rel="noopener"
                 className="text-theme-text-muted hover:text-theme-text-primary inline-flex items-center gap-1 text-xs transition-colors"
               >
-                <Printer className="h-3.5 w-3.5" /> Print Report
-              </button>
+                <Printer className="h-3.5 w-3.5" aria-hidden="true" /> Print Report
+              </Link>
             </div>
 
             {/* Reviewer comment (visible to officers, not trainees) */}
-            {canManage && report.reviewer_notes && (
+            {seesReviewerNotes && report.reviewer_notes && (
               <div
                 className={`rounded-lg p-3 ${
                   report.review_status === 'flagged'
@@ -1439,7 +1548,7 @@ export const ShiftReportsTab: React.FC = () => {
             )}
 
             {/* Review history timeline */}
-            {canManage && report.review_history && report.review_history.length > 1 && (
+            {seesReviewerNotes && report.review_history && report.review_history.length > 1 && (
               <div className="space-y-1">
                 <p className="text-theme-text-secondary flex items-center gap-1 text-xs font-semibold tracking-wider uppercase">
                   <Clock className="h-3 w-3" /> Review History
@@ -1478,20 +1587,22 @@ export const ShiftReportsTab: React.FC = () => {
             )}
 
             {/* Review actions for pending-review and flagged modes */}
-            {isReviewMode && report.review_status === SubmissionStatus.PENDING_REVIEW && (
-              <div className="flex items-center gap-2 pt-2">
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setReviewReportId(report.id);
-                  }}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-violet-700 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-violet-800"
-                >
-                  <ClipboardCheck className="h-4 w-4" /> Review Report
-                </button>
-              </div>
-            )}
-            {canManage && report.review_status === 'flagged' && !isReviewMode && (
+            {(isReviewMode || isLinkedCard) &&
+              canReview &&
+              report.review_status === SubmissionStatus.PENDING_REVIEW && (
+                <div className="flex items-center gap-2 pt-2">
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setReviewReportId(report.id);
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-violet-700 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-violet-800"
+                  >
+                    <ClipboardCheck className="h-4 w-4" /> Review Report
+                  </button>
+                </div>
+              )}
+            {canReview && report.review_status === 'flagged' && !isReviewMode && (
               <div className="space-y-3 pt-2">
                 {/* The reviewer's own comment above already says why it was
                     flagged, in red; a second red box saying only that it was
@@ -1553,10 +1664,23 @@ export const ShiftReportsTab: React.FC = () => {
                 </div>
               )}
 
+            {canRevise && editingDraftId !== report.id && (
+              <div className="pt-2">
+                <button
+                  onClick={() => handleEditDraft(report)}
+                  className="btn-secondary inline-flex items-center gap-1.5 text-sm font-medium"
+                >
+                  <Pencil className="h-4 w-4" aria-hidden="true" /> Revise Report
+                </button>
+              </div>
+            )}
+
             {/* Inline draft edit form */}
             {editingDraftId === report.id && (
               <div className="border-theme-surface-border space-y-4 border-t pt-3" onClick={(e) => e.stopPropagation()}>
-                <h4 className="text-theme-text-primary text-sm font-semibold">Complete Draft Report</h4>
+                <h4 className="text-theme-text-primary text-sm font-semibold">
+                  {canRevise ? 'Revise Report' : 'Complete Draft Report'}
+                </h4>
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
@@ -1582,35 +1706,29 @@ export const ShiftReportsTab: React.FC = () => {
                   </div>
                 </div>
 
-                <div>
-                  <label className="text-theme-text-secondary mb-1 block text-xs font-medium">Call Types</label>
-                  <CallTypeChips
-                    choices={draftCallTypeChoices(report)}
-                    selected={draftForm.call_types || []}
-                    onToggle={(value) => toggleCallType(setDraftForm, value)}
-                  />
-                </div>
+                {offersField('form_show_call_types', report.call_types?.length) && (
+                  <div>
+                    <label className="text-theme-text-secondary mb-1 block text-xs font-medium">Call Types</label>
+                    <CallTypeChips
+                      choices={draftCallTypeChoices(report)}
+                      selected={draftForm.call_types || []}
+                      onToggle={(value) => toggleCallType(setDraftForm, value)}
+                    />
+                  </div>
+                )}
 
-                <div>
-                  <label className="text-theme-text-secondary mb-1 block text-xs font-medium">{ratingLabel}</label>
-                  <div className="flex items-center gap-1">
-                    <StarRating
-                      value={draftForm.performance_rating ?? 0}
-                      onChange={(val) =>
-                        setDraftForm((p) => ({
-                          ...p,
-                          performance_rating: p.performance_rating === val ? undefined : val,
-                        }))
-                      }
+                {offersField('form_show_performance_rating', report.performance_rating) && (
+                  <div>
+                    <p className="text-theme-text-secondary mb-1 block text-xs font-medium">{ratingLabel}</p>
+                    <RatingInput
+                      value={draftForm.performance_rating}
+                      onChange={(val) => setDraftForm((p) => ({ ...p, performance_rating: val }))}
+                      scaleType={ratingScaleType}
+                      levels={ratingScaleLabels}
                       label={ratingLabel}
                     />
-                    {draftForm.performance_rating && ratingScaleType === 'competency' && (
-                      <span className="text-theme-text-muted ml-2 text-xs">
-                        {ratingScaleLabels[String(draftForm.performance_rating)] ?? ''}
-                      </span>
-                    )}
                   </div>
-                </div>
+                )}
 
                 {showSkillsObserved && (
                   <div>
@@ -1637,48 +1755,60 @@ export const ShiftReportsTab: React.FC = () => {
                   </div>
                 )}
 
-                <div>
-                  <label className="text-theme-text-secondary mb-1 block text-xs font-medium">Officer Narrative</label>
-                  <textarea
-                    rows={3}
-                    value={draftForm.officer_narrative || ''}
-                    onChange={(e) => setDraftForm((p) => ({ ...p, officer_narrative: e.target.value }))}
-                    placeholder="Summary of trainee performance during this shift..."
-                    className="form-input resize-none text-sm focus:ring-violet-500"
-                  />
-                </div>
+                {offersField('form_show_officer_narrative', report.officer_narrative) && (
+                  <div>
+                    <label
+                      htmlFor={`draft-narrative-${report.id}`}
+                      className="text-theme-text-secondary mb-1 block text-xs font-medium"
+                    >
+                      Officer Narrative
+                    </label>
+                    <textarea
+                      id={`draft-narrative-${report.id}`}
+                      rows={3}
+                      value={draftForm.officer_narrative || ''}
+                      onChange={(e) => setDraftForm((p) => ({ ...p, officer_narrative: e.target.value }))}
+                      placeholder="Summary of trainee performance during this shift..."
+                      className="form-input resize-none text-sm focus:ring-violet-500"
+                    />
+                  </div>
+                )}
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <div>
-                    <label
-                      htmlFor={`draft-strength-${report.id}`}
-                      className="text-theme-text-secondary mb-1 block text-xs font-medium"
-                    >
-                      Areas of Strength
-                    </label>
-                    <textarea
-                      id={`draft-strength-${report.id}`}
-                      rows={2}
-                      value={draftForm.areas_of_strength || ''}
-                      onChange={(e) => setDraftForm((p) => ({ ...p, areas_of_strength: e.target.value }))}
-                      className="form-input resize-none text-sm focus:ring-violet-500"
-                    />
-                  </div>
-                  <div>
-                    <label
-                      htmlFor={`draft-improvement-${report.id}`}
-                      className="text-theme-text-secondary mb-1 block text-xs font-medium"
-                    >
-                      Areas for Improvement
-                    </label>
-                    <textarea
-                      id={`draft-improvement-${report.id}`}
-                      rows={2}
-                      value={draftForm.areas_for_improvement || ''}
-                      onChange={(e) => setDraftForm((p) => ({ ...p, areas_for_improvement: e.target.value }))}
-                      className="form-input resize-none text-sm focus:ring-violet-500"
-                    />
-                  </div>
+                  {offersField('form_show_areas_of_strength', report.areas_of_strength) && (
+                    <div>
+                      <label
+                        htmlFor={`draft-strength-${report.id}`}
+                        className="text-theme-text-secondary mb-1 block text-xs font-medium"
+                      >
+                        Areas of Strength
+                      </label>
+                      <textarea
+                        id={`draft-strength-${report.id}`}
+                        rows={2}
+                        value={draftForm.areas_of_strength || ''}
+                        onChange={(e) => setDraftForm((p) => ({ ...p, areas_of_strength: e.target.value }))}
+                        className="form-input resize-none text-sm focus:ring-violet-500"
+                      />
+                    </div>
+                  )}
+                  {offersField('form_show_areas_for_improvement', report.areas_for_improvement) && (
+                    <div>
+                      <label
+                        htmlFor={`draft-improvement-${report.id}`}
+                        className="text-theme-text-secondary mb-1 block text-xs font-medium"
+                      >
+                        Areas for Improvement
+                      </label>
+                      <textarea
+                        id={`draft-improvement-${report.id}`}
+                        rows={2}
+                        value={draftForm.areas_for_improvement || ''}
+                        onChange={(e) => setDraftForm((p) => ({ ...p, areas_for_improvement: e.target.value }))}
+                        className="form-input resize-none text-sm focus:ring-violet-500"
+                      />
+                    </div>
+                  )}
                 </div>
 
                 <div className="flex items-center justify-end gap-2 pt-1">
@@ -1688,24 +1818,26 @@ export const ShiftReportsTab: React.FC = () => {
                   >
                     Cancel
                   </button>
+                  {!canRevise && (
+                    <button
+                      onClick={() => {
+                        void handleSaveDraft(false);
+                      }}
+                      disabled={savingDraft}
+                      className="border-theme-surface-border hover:bg-theme-surface-hover rounded-lg border px-3 py-1.5 text-sm transition-colors"
+                    >
+                      Save Draft
+                    </button>
+                  )}
                   <button
                     onClick={() => {
-                      void handleSaveDraft(false);
-                    }}
-                    disabled={savingDraft}
-                    className="border-theme-surface-border hover:bg-theme-surface-hover rounded-lg border px-3 py-1.5 text-sm transition-colors"
-                  >
-                    Save Draft
-                  </button>
-                  <button
-                    onClick={() => {
-                      void handleSaveDraft(true);
+                      void handleSaveDraft(!canRevise, canRevise);
                     }}
                     disabled={savingDraft}
                     className="inline-flex items-center gap-1.5 rounded-lg bg-green-700 px-4 py-1.5 text-sm font-medium text-white transition-colors hover:bg-green-800 disabled:opacity-50"
                   >
                     {savingDraft ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
-                    Submit Report
+                    {canRevise ? 'Save and Send for Review' : 'Submit Report'}
                   </button>
                 </div>
               </div>
@@ -1733,12 +1865,20 @@ export const ShiftReportsTab: React.FC = () => {
                 ? 'File this shift’s reports'
                 : viewMode === 'drafts'
                   ? 'Reports to finish'
-                  : 'Shift reports about you'}
+                  : viewMode === 'pending-review'
+                    ? 'Reports waiting for your review'
+                    : viewMode === 'flagged'
+                      ? 'Flagged reports'
+                      : 'Shift reports about you'}
             </h2>
             <p className="text-theme-text-muted text-sm">
               {viewMode === 'create' || viewMode === 'drafts'
                 ? 'You were the Shift Officer, so the crew’s reports are yours to file.'
-                : 'Feedback your officers write after shifts you worked. Open a report to read it and acknowledge it.'}
+                : viewMode === 'pending-review'
+                  ? 'A member sees their report once you approve it.'
+                  : viewMode === 'flagged'
+                    ? 'Sent back to the officer who filed them. Review one again to approve it.'
+                    : 'Feedback your officers write after shifts you worked. Open a report to read it and acknowledge it.'}
             </p>
           </div>
         </div>
@@ -1817,7 +1957,7 @@ export const ShiftReportsTab: React.FC = () => {
                 <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" /> Department
               </button>
             )}
-            {config?.report_review_required && (
+            {showReviewQueue && (
               <button
                 onClick={() => setViewMode('pending-review')}
                 className={`inline-flex shrink-0 items-center justify-center gap-1 rounded-md px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors ${
@@ -2243,46 +2383,13 @@ export const ShiftReportsTab: React.FC = () => {
                                   <label className="text-theme-text-secondary mb-1 block text-xs font-medium">
                                     {ratingLabel}
                                   </label>
-                                  <div className="flex items-center gap-1">
-                                    {ratingScaleType === 'stars' ? (
-                                      <StarRating
-                                        value={eval_?.performance_rating ?? 0}
-                                        onChange={(val) => updateTraineeEval(member.user_id, 'performance_rating', val)}
-                                        max={ratingLevelCount}
-                                        label={ratingLabel}
-                                      />
-                                    ) : (
-                                      Array.from({ length: ratingLevelCount }, (_, i) => i + 1).map((val) => {
-                                        const label = ratingScaleLabels[String(val)] || `Level ${val}`;
-                                        return (
-                                          <button
-                                            key={val}
-                                            type="button"
-                                            onClick={() =>
-                                              updateTraineeEval(
-                                                member.user_id,
-                                                'performance_rating',
-                                                eval_?.performance_rating === val ? undefined : val
-                                              )
-                                            }
-                                            className={`rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
-                                              eval_?.performance_rating === val
-                                                ? 'border-violet-500/30 bg-violet-500/10 text-violet-700 dark:text-violet-400'
-                                                : 'bg-theme-surface-hover text-theme-text-muted border-theme-surface-border hover:border-violet-500/30'
-                                            }`}
-                                          >
-                                            {label}
-                                          </button>
-                                        );
-                                      })
-                                    )}
-                                    {eval_?.performance_rating && ratingScaleType === 'stars' && (
-                                      <span className="text-theme-text-muted ml-1 text-xs">
-                                        {ratingScaleLabels[String(eval_.performance_rating)] ||
-                                          `Level ${eval_.performance_rating}`}
-                                      </span>
-                                    )}
-                                  </div>
+                                  <RatingInput
+                                    value={eval_?.performance_rating}
+                                    onChange={(val) => updateTraineeEval(member.user_id, 'performance_rating', val)}
+                                    scaleType={ratingScaleType}
+                                    levels={ratingScaleLabels}
+                                    label={ratingLabel}
+                                  />
                                 </div>
                               )}
 
@@ -2528,25 +2635,32 @@ export const ShiftReportsTab: React.FC = () => {
               <p className="text-theme-text-muted text-sm">
                 {reports.length} draft{reports.length !== 1 ? 's' : ''} pending
               </p>
-              <button
-                onClick={() => {
-                  void (async () => {
-                    try {
-                      const result = await shiftCompletionService.submitAllDrafts();
-                      toast.success(`Submitted ${result.submitted} of ${result.total} drafts`);
-                      void loadReports();
-                      setDraftBadgeCount(0);
-                    } catch (err: unknown) {
-                      toast.error(getErrorMessage(err, 'Failed to submit drafts'));
-                    }
-                  })();
-                }}
-                className="inline-flex items-center gap-2 rounded-lg bg-violet-700 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-violet-800"
-              >
-                <Check className="h-4 w-4" />
-                Submit All Drafts
-              </button>
+              {ownDraftCount > 0 && (
+                <button
+                  onClick={() => void handleSubmitAllDrafts()}
+                  disabled={submittingAll}
+                  className="inline-flex items-center gap-2 rounded-lg bg-violet-700 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-violet-800 disabled:opacity-50"
+                >
+                  <Check className="h-4 w-4" aria-hidden="true" />
+                  {ownDraftCount === reports.length ? 'Submit All Drafts' : `Submit My Drafts (${ownDraftCount})`}
+                </button>
+              )}
             </div>
+          )}
+          {linkedReportId && viewMode === linkedReportView && !loading && (
+            <>
+              {linkedReportFailed && (
+                <p className="alert-warning" role="status">
+                  The report you were sent to could not be opened. It may have been removed or sent back to its officer.
+                </p>
+              )}
+              {linkedReport && !reports.some((r) => r.id === linkedReport.id) && (
+                <section aria-label="The report you were sent to" className="space-y-2">
+                  <h2 className="text-theme-text-primary text-base font-semibold">The report you were sent to</h2>
+                  {renderReportCard(linkedReport)}
+                </section>
+              )}
+            </>
           )}
           {loading ? (
             <div className="flex items-center justify-center py-20" role="status" aria-live="polite">
@@ -2572,8 +2686,7 @@ export const ShiftReportsTab: React.FC = () => {
                 )}
                 <p className="text-theme-text-muted text-sm">
                   When an officer files a report for a shift you worked, it will show up here.
-                  {config?.report_review_required &&
-                    ' A training officer reviews each report before it is shared with you.'}
+                  {config?.report_review_required && ' Each report is reviewed before it is shared with you.'}
                 </p>
               </div>
               <ul className="text-theme-text-secondary mx-auto mt-6 grid max-w-2xl gap-3 text-left text-sm sm:grid-cols-3">
@@ -2830,7 +2943,9 @@ export const ShiftReportsTab: React.FC = () => {
       {/* Review Modal */}
       {reviewReportId &&
         (() => {
-          const reviewReport = reports.find((r) => r.id === reviewReportId);
+          const reviewReport = [...reports, ...(linkedReport ? [linkedReport] : [])].find(
+            (r) => r.id === reviewReportId
+          );
           return (
             <div
               className="modal-overlay z-50 flex items-center justify-center p-4"
@@ -2880,7 +2995,12 @@ export const ShiftReportsTab: React.FC = () => {
                       </span>
                       {reviewReport.performance_rating && renderRating(reviewReport.performance_rating)}
                     </div>
-                    <ReportContentDisplay report={reviewReport} scoreLabels={ratingScaleLabels} />
+                    <ReportContentDisplay
+                      report={reviewReport}
+                      scoreLabels={ratingScaleLabels}
+                      ratingLabel={ratingLabel}
+                      ratingScaleType={ratingScaleType}
+                    />
                   </div>
                 )}
 

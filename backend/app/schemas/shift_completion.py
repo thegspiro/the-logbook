@@ -176,6 +176,8 @@ class BatchShiftReportCreate(BaseModel):
 class BatchShiftReportResponse(BaseModel):
     created: int
     skipped: int
+    # Why members were skipped, each reason once, for the message that says so.
+    skip_reasons: List[str] = Field(default_factory=list)
     report_ids: List[str]
 
 

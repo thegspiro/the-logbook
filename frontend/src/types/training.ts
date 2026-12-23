@@ -2156,6 +2156,8 @@ export interface BatchShiftReportCreate {
 export interface BatchShiftReportResponse {
   created: number;
   skipped: number;
+  /** Why members were skipped, each reason once. */
+  skip_reasons?: string[];
   report_ids: string[];
 }
 

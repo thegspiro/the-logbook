@@ -2594,7 +2594,7 @@ Officers who can manage training records get a strip of views:
 | **About me**      | Reports other people wrote about your shifts                                                      |
 | **Written by me** | Reports you wrote about your crew, under **Your reporting summary**. This is the starting view    |
 | **Department**    | Totals for every officer's reports. Needs the **View department-wide shift report analytics** permission as well |
-| **Review Queue**  | Reports waiting for review. Only shown where the department requires review                       |
+| **Review Queue**  | Reports waiting for review. Shown where the department requires review, or while any still wait  |
 | **Flagged**       | Reports flagged for follow-up (see [Flagged Reports View](#flagged-reports-view))                 |
 | **Drafts**        | Drafts, including those made when a shift is closed out, with a count badge                      |
 
@@ -2741,7 +2741,9 @@ Skill Evaluations**. A skill with no match stays on the report only. See
 - You can come back and finish them at any time.
 - Credit is applied when the report is submitted (or approved, if your
   department requires review).
-- In the Drafts view, **Submit All Drafts** files every draft at once. A
+- In the Drafts view, **Submit All Drafts** files every draft of yours at once.
+  When the list also holds other officers' drafts, the button reads **Submit My
+  Drafts (N)**. A
   message says how many were submitted.
 
 Drafts are also made automatically when a shift is closed out. See
@@ -2848,7 +2850,8 @@ Below the report are:
 
 - **Redact Fields (clear before approving).** Tick any of these to remove
   them: the rating, Areas of Strength, Areas for Improvement, Officer
-  Narrative and Skills Observed.
+  Narrative and Skills Observed. They are removed only when you approve;
+  flagging leaves the report as it was written.
 - **Reviewer Comment.** "Visible to the officer who filed the report. Not shown
   to the trainee." The box is labelled for screen readers too _(2026-12-01)_.
 - Three buttons: **Cancel**, **Flag for Revision** and **Approve**.
@@ -2867,7 +2870,9 @@ the report was flagged, with your comment. The member is not shown the
 comment.
 
 **Approving** sends the member a notification that the report is ready to read
-and acknowledge.
+and acknowledge. If the rating is low or the report names areas for
+improvement, the training officers are told too, however the report was
+released: filed directly, finished from a draft, or approved in review.
 
 #### Batch Review
 
@@ -2905,6 +2910,11 @@ The **Flagged** view lists every flagged report. Each card has a red
   window. Approve it, or flag it again with a new note.
 - Approving a flagged report gives the training credit, if it is linked to a
   program.
+
+**When a report of yours is flagged**, you get a notice with the reviewer's
+comment. Select it to open the report, then **Revise Report**. Change what the
+comment asks for and select **Save and Send for Review**; the report goes back
+to **Pending Review**.
 
 The reason and the **Re-Review Report** button are inside the opened card in
 every view, not only in Flagged.
@@ -3135,7 +3145,7 @@ Reports, but not reports about themselves, which someone else reviews.
 | ----------------- | ---------------------- | --------------------------------------------------------------- |
 | **Field label**   | "Performance Rating"   | The name shown above the rating                                 |
 | **Display style** | **Stars (1-5)**        | Choose **Stars (1-5)** or **Labeled Bubbles**                   |
-| **Rating levels** | Five levels            | A name for each level. Add, remove, rename and reorder. Numbered from 1 |
+| **Rating levels** | Five levels            | A name for each level. Add, remove and rename, from two to five levels. Numbered from 1 |
 
 The level names only appear when you choose **Labeled Bubbles**. Select
 **Save Rating Scale** to save this section.
@@ -3144,8 +3154,7 @@ The level names only appear when you choose **Labeled Bubbles**. Select
 
 > **What if we never save a rating scale?** The report form uses its built-in
 > labels: Unsatisfactory, Developing, Competent, Proficient, Exemplary. The
-> settings editor suggests different names (Needs Improvement through
-> Outstanding). Those only take effect once you select **Save Rating Scale**.
+> settings editor starts from the same names.
 
 #### Settings: what if …?
 
@@ -3201,7 +3210,7 @@ requirements:
 | ------------------- | -------------------------------------------------------------------------------- |
 | **Shifts**          | 1 shift                                                                          |
 | **Hours**           | The report's hours on shift                                                      |
-| **Calls**           | The report's calls. If the requirement names call types, only matching calls count |
+| **Calls**           | The report's calls. If the requirement names call types, only matching calls count; calls saved without a type do not |
 | **Skills**          | Skills on the report that match the program's skill evaluations                  |
 
 Drafts and reports still waiting for review add nothing until approved.
