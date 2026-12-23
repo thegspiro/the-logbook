@@ -60,6 +60,17 @@ export interface Department {
   done: () => void;
 }
 
+/** What a recorded private link is called in the repository. */
+const PRIVATE_LINK = "demo-applicant-link";
+
+/** The private link to open: the real one while recording, its stand-in after. */
+export const privateLink = (): string => {
+  const link = process.env.VIDEO_PRIVATE_LINK;
+  if (RECORDING && !link)
+    throw new Error("set VIDEO_PRIVATE_LINK to the link being recorded");
+  return RECORDING && link ? link : PRIVATE_LINK;
+};
+
 /**
  * Where the department's own website appears to live. The backend writes its
  * pages; the web server in front of it gives them their own address, which a
@@ -69,26 +80,31 @@ export const WEBSITE = "https://www.oakville-fire.invalid";
 const BACKEND = process.env.VITE_BACKEND_URL || "http://localhost:3001";
 
 /**
- * A privileged member without two-step sign-in gets a banner counting down the
- * days to set it up, on every page. The demo's officers have none, because a
- * recording signs in with a password alone, and the banner is not the subject.
- */
-function withoutGraceBanner(json: string): string {
-  return json.replaceAll(/mfa_grace_ends_at\\":\\"[^"\\]*\\"/g, "mfa_grace_ends_at\\\":null");
-}
-
-/**
  * Give each status-link token, guest sign-in token and suggestion follow-up key
  * a readable name, in the answers and in the URLs that carry it. A random one reads as a leaked
  * secret to the repository's scan, and a filmed follow-up key opens its thread.
  */
 function plainTokens(json: string): string {
+  // A signed link nobody but its owner should have, named by whoever records.
+  const link = process.env.VIDEO_PRIVATE_LINK;
+  if (link) json = json.replaceAll(link, PRIVATE_LINK);
   const rename = (text: string, field: RegExp, name: string) => {
     const tokens = [...new Set([...text.matchAll(field)].map((found) => found[1] ?? ""))];
     return tokens.reduce((renamed, token, n) => renamed.replaceAll(token, `${name}-${n + 1}`), text);
   };
   const links = rename(json, /(?:(?:status|confirm)_)?token\\*":\\*"([\w.-]{20,})/g, "demo-status-link");
   return rename(links, /follow_?up_?key\\*":\\*"([\w-]{20,})/gi, "demo-follow-up-key");
+}
+
+/**
+ * A demo account that manages people or health records has not set up two-step
+ * sign-in, since a recording cannot answer for a code. Its real counterpart
+ * has, so the reminder to set it up is left out of every screen.
+ */
+function signedInWithTwoSteps(path: string, body: Buffer): Buffer {
+  if (!path.endsWith("/auth/me")) return body;
+  const me = JSON.parse(body.toString("utf8")) as Record<string, unknown>;
+  return Buffer.from(JSON.stringify({ ...me, mfa_grace_ends_at: null }));
 }
 
 /** Answer the page's API calls for guide `id`. Call before the first navigation. */
@@ -213,13 +229,14 @@ export async function department(
             }
           : {},
       );
+      const body = signedInWithTwoSteps(url.pathname, await answer.body());
       await keep(key, after, {
         status: () => answer.status(),
         headers: () => answer.headers(),
-        body: () => answer.body(),
+        body: () => Promise.resolve(body),
       });
       if (WRITES.has(method)) writes += 1;
-      await route.fulfill({ response: answer });
+      await route.fulfill({ response: answer, body });
       return;
     }
     const list = recording.answers[key];
@@ -262,7 +279,7 @@ export async function department(
         mkdirSync(dirname(file), { recursive: true });
         writeFileSync(
           file,
-          `${withoutGraceBanner(plainTokens(JSON.stringify(recording)))}\n`,
+          `${plainTokens(JSON.stringify(recording))}\n`,
         );
       } else if (missing.size > 0) {
         throw new Error(

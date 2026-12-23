@@ -81,7 +81,7 @@ outreachGuide(
         await centre(page, warning);
         await ring(warning);
         await beat(2.5);
-        await ring(null);
+        await ring();
         await tap(page, page.getByRole('button', { name: 'Remove night 3' }));
         await beat(0.5);
         const create = page.getByRole('button', { name: 'Create 4 nights' });

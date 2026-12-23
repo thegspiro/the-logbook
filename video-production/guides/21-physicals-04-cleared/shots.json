@@ -1,0 +1,58 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/21-physicals-coordinator-guide.md — EPISODE 4",
+  "series": "The Physicals Coordinator's Guide",
+  "chapter": "Episode 4",
+  "title": "Decide Who's Cleared for Duty",
+  "callout": "It won't take anyone off a shift. It tells you, so you can.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Not everything counts",
+      "say": "A member is a week late on a hearing test. Should that keep them off the engine? Maybe, maybe not. That's not a decision for you to make alone, and it's not one for the software to make either. Get your chief and your physician to answer it first."
+    },
+    {
+      "id": "mark",
+      "section": "Mark the ones that do",
+      "say": "Then write their answer down. Edit the requirement, and tick Required for duty."
+    },
+    {
+      "id": "rule",
+      "say": "Now a member is cleared only when every requirement marked that way, and that applies to them, is met. Someone still in their grace period is cleared."
+    },
+    {
+      "id": "unmarked",
+      "say": "The ones you leave unmarked still get tracked, and still get reminders. They just don't decide who rides."
+    },
+    {
+      "id": "seats",
+      "section": "The schedule",
+      "say": "Marking it doesn't keep anyone out of a seat. That part belongs to whoever runs scheduling. In their settings, they choose which seats need clearance, and whether to warn or to block. Either way, The Logbook checks for the day of the shift, not for today.",
+      "speak": "Marking it doesn't keep anyone out of a seat. That part belongs to whoever runs sked-yooling. In their settings, they choose which seats need clearance, and whether to warn or to block. Either way, The [[lˈɒɡ bˌʊk]] checks for the day of the shift, not for today."
+    },
+    {
+      "id": "refused",
+      "say": "If they choose to block, a member who isn't cleared isn't offered those seats. The screen doesn't say it's medical. They may come and ask you why, so be ready for a quiet conversation."
+    },
+    {
+      "id": "digest",
+      "section": "The morning email",
+      "say": "Clearance can also run out after someone's already on the schedule. The Logbook doesn't take them off. What it does is email you in the morning, with anyone in those seats over the next two weeks who won't be cleared by their shift.",
+      "speak": "Clearance can also run out after someone's already on the sked-yool. The [[lˈɒɡ bˌʊk]] doesn't take them off. What it does is email you in the morning, with anyone in those seats over the next two weeks who won't be cleared by their shift."
+    },
+    {
+      "id": "call",
+      "say": "Call them first. Then talk to scheduling.",
+      "speak": "Call them first. Then talk to sked-yooling."
+    }
+  ]
+}

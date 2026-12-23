@@ -69,7 +69,7 @@ outreachGuide(
       async () => {
         await ring(page.getByRole('region', { name: 'Goals for 2026' }));
         await beat(2);
-        await ring(null);
+        await ring();
         const print = page.getByRole('link', { name: /Print summary/ });
         await centre(page, print);
         await ring(print);

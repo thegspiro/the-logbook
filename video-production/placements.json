@@ -5757,5 +5757,125 @@
       "file": "wiki/Module-History.md",
       "heading": "# History Module"
     }
+  ],
+  "21-physicals-01-job": [
+    {
+      "file": "docs/training/13-medical-screening.md",
+      "heading": "## Medical Screening Overview"
+    },
+    {
+      "file": "wiki/Module-Medical-Screening.md",
+      "heading": "## The page"
+    }
+  ],
+  "21-physicals-02-who-sees": [
+    {
+      "file": "docs/training/13-medical-screening.md",
+      "heading": "### Permissions"
+    },
+    {
+      "file": "wiki/Module-Medical-Screening.md",
+      "heading": "## Who can see what"
+    }
+  ],
+  "21-physicals-03-require": [
+    {
+      "file": "docs/training/13-medical-screening.md",
+      "heading": "## Creating Requirements"
+    },
+    {
+      "file": "wiki/Module-Medical-Screening.md",
+      "heading": "### 1. Set up requirements"
+    }
+  ],
+  "21-physicals-04-cleared": [
+    {
+      "file": "docs/training/13-medical-screening.md",
+      "heading": "### Required for Duty _(2026-12-14)_"
+    },
+    {
+      "file": "wiki/Module-Medical-Screening.md",
+      "heading": "### 1a. Duty clearance and standards _(2026-12-14)_"
+    },
+    {
+      "file": "docs/training/03-scheduling.md",
+      "heading": "### Seats that need medical clearance _(2026-12-14)_"
+    }
+  ],
+  "21-physicals-05-page": [
+    {
+      "file": "docs/training/13-medical-screening.md",
+      "heading": "### Editing the page"
+    },
+    {
+      "file": "wiki/Module-Medical-Screening.md",
+      "heading": "### 4. The Physicals page _(2026-12-02)_"
+    }
+  ],
+  "21-physicals-06-members-book": [
+    {
+      "file": "docs/training/13-medical-screening.md",
+      "heading": "### Self-Recorded Screenings"
+    },
+    {
+      "file": "wiki/Module-Medical-Screening.md",
+      "heading": "### 4a. Booking and marking done your own _(2026-12-07)_"
+    }
+  ],
+  "21-physicals-07-book": [
+    {
+      "file": "docs/training/13-medical-screening.md",
+      "heading": "### The Email a Member Gets When You Schedule a Screening"
+    },
+    {
+      "file": "wiki/Module-Medical-Screening.md",
+      "heading": "### 5. The scheduled-screening email _(2026-12-02)_"
+    }
+  ],
+  "21-physicals-08-result": [
+    {
+      "file": "docs/training/13-medical-screening.md",
+      "heading": "## Recording a Screening"
+    },
+    {
+      "file": "wiki/Module-Medical-Screening.md",
+      "heading": "### 2. Record a screening"
+    }
+  ],
+  "21-physicals-09-behind": [
+    {
+      "file": "docs/training/13-medical-screening.md",
+      "heading": "## Compliance Dashboard"
+    },
+    {
+      "file": "wiki/Module-Medical-Screening.md",
+      "heading": "### 3. Check compliance"
+    }
+  ],
+  "21-physicals-10-applicants": [
+    {
+      "file": "docs/training/13-medical-screening.md",
+      "heading": "## Prospect Screening"
+    },
+    {
+      "file": "wiki/Module-Medical-Screening.md",
+      "heading": "### 6. The applicant's private link _(2026-12-05)_"
+    }
+  ],
+  "21-physicals-11-cost": [
+    {
+      "file": "docs/training/13-medical-screening.md",
+      "heading": "### Prices and Billing"
+    },
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Screening Costs"
+    }
+  ],
+  "21-physicals-12-routine": [
+    {
+      "file": "docs/training/13-medical-screening.md",
+      "heading": "## Lesson at a Glance"
+    }
   ]
 }

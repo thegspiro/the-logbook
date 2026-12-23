@@ -1,0 +1,56 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/21-physicals-coordinator-guide.md — EPISODE 7",
+  "series": "The Physicals Coordinator's Guide",
+  "chapter": "Episode 7",
+  "title": "Book a Physical and Let the Reminders Work",
+  "callout": "No linked requirement? It counts for nothing.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Add the appointment",
+      "say": "The clinic gave you a block of appointments, and you're filling them. On the Records tab, choose Add Record. Pick the member."
+    },
+    {
+      "id": "link",
+      "say": "Now the step that matters most. Under Linked Requirement, choose Annual Physical. If you skip this, the visit counts toward nothing, and that member will look overdue all year."
+    },
+    {
+      "id": "date",
+      "say": "Leave the status on Scheduled. Enter the date, and the appointment time.",
+      "speak": "Leave the status on Sked-yooled. Enter the date, and the appointment time."
+    },
+    {
+      "id": "email",
+      "section": "The email they get",
+      "say": "Leave the email box ticked, and save."
+    },
+    {
+      "id": "invite",
+      "say": "The member gets a confirmation with the date, the time, the office, and an invite for their calendar. The invite just says Medical appointment, because families share calendars. If they booked it themselves and already know, clear the box."
+    },
+    {
+      "id": "tomorrow",
+      "section": "The reminders",
+      "say": "They get a reminder the day before, too. And if they have to move it, change the date on the same record. A new confirmation goes out by itself."
+    },
+    {
+      "id": "due",
+      "say": "Long before any of that, The Logbook emails members when something's coming due: ninety days out, then sixty, thirty and seven. So by the time you call, it isn't news.",
+      "speak": "Long before any of that, The [[lˈɒɡ bˌʊk]] emails members when something's coming due: ninety days out, then sixty, thirty and seven. So by the time you call, it isn't news."
+    },
+    {
+      "id": "phone",
+      "say": "None of it is guaranteed. An address can be wrong, and members can turn these emails off. If someone's quiet, pick up the phone."
+    }
+  ]
+}

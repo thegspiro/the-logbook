@@ -35,7 +35,7 @@ services.
 | 16  | Training Officer, Part 2 — Evaluating, Reporting & Running the Calendar | Training officers, compliance officers | 15–18 min   |
 | 6   | The Member Experience — Your Day-to-Day Guide                           | All members, firefighters, engineers   | 22–26 min   |
 | 7   | Secretary & Administrative Officer Guide                                | Secretaries, treasurers, admin staff   | 20–25 min   |
-| 21  | The Physicals Coordinator's Guide — Booking, Recording, Privacy         | Medical officers, physicals leads      | 17–20 min   |
+| 21  | The Physicals Coordinator's Guide — Booking, Recording, Privacy         | Medical officers, physicals leads      | 15–18 min   |
 | 17  | The Treasurer's Guide — The Department's Money, Start to Finish         | Treasurers, spending approvers         | 23 min      |
 | 18  | The Historian's Guide — Keeping the Department's Story                  | Historians, clearance reviewers        | 24–29 min   |
 | 19  | The Event Manager's Guide — Set It Up, Run the Door, Close It Out       | Event managers, secretaries, officers  | 22–26 min   |

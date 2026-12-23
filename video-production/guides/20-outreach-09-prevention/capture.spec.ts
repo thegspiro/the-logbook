@@ -38,7 +38,7 @@ outreachGuide(
       await centre(page, older);
       await ring(dialog.getByRole('checkbox', { name: 'Fire' }));
       await beat(1.5);
-      await ring(null);
+      await ring();
       await tap(page, older);
     });
     await shot('zip', async () => {
