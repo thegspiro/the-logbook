@@ -1435,7 +1435,7 @@ export const VendorsPage: React.FC = () => {
                     {vendor.total_purchase_value != null && Number(vendor.total_purchase_value) > 0 && (
                       <span
                         className="text-theme-text-muted"
-                        title="Purchase price of every item bought from this vendor, retired ones included"
+                        title="Purchase price of every unit on file from this vendor, issued and retired ones included"
                       >
                         {formatCurrency(Number(vendor.total_purchase_value))} purchased
                       </span>

@@ -296,6 +296,9 @@ class InventoryNfcRegisterService:
                     }
                 )
                 continue
+            # Already so: nothing to write, and nothing to put in the audit log.
+            if current["status"] == status.value:
+                continue
             try:
                 tag = await self._tags.update_tag(
                     tag_id, str(organization_id), {"status": status}

@@ -45,7 +45,7 @@ vi.mock('../../../stores/authStore', () => ({
 }));
 vi.mock('../../../components/ux', () => ({ Breadcrumbs: () => null }));
 vi.mock('../../../hooks/useTimezone', () => ({ useTimezone: () => 'America/New_York' }));
-vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
+vi.mock('react-hot-toast', () => ({ default: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }) }));
 
 const tag = (overrides: Partial<InventoryNfcRegisterTag>): InventoryNfcRegisterTag => ({
   id: 'tag-1',
@@ -159,6 +159,20 @@ describe('InventoryNfcRegisterPage', () => {
     const bar = screen.getByRole('region', { name: 'Actions for selected tags' });
     await user.click(within(bar).getByRole('button', { name: 'Mark found' }));
     await waitFor(() => expect(service.bulkUpdateNfcTagStatus).toHaveBeenLastCalledWith(['tag-1', 'tag-2'], 'active'));
+  });
+
+  it('says so when every selected tag is already in that state', async () => {
+    const user = userEvent.setup();
+    service.bulkUpdateNfcTagStatus.mockResolvedValue({ updated: [], failed: [] });
+    renderWithRouter(<InventoryNfcRegisterPage />);
+    await screen.findByText('Helmet 12');
+
+    await user.click(screen.getByLabelText('Select every tag shown'));
+    const bar = screen.getByRole('region', { name: 'Actions for selected tags' });
+    await user.click(within(bar).getByRole('button', { name: 'Mark found' }));
+
+    await waitFor(() => expect(toast).toHaveBeenCalledWith('Already in service.'));
+    expect(toast.success).not.toHaveBeenCalled();
   });
 
   // A selection carries across pages, so five full pages pass the server's
