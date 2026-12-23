@@ -76,7 +76,9 @@ async def enrolling_member():
     # organization in its columns, and a row left behind breaks the audit-chain
     # tests that run later.
     await discard_committed_audit_rows(
-        "event_type = 'mfa_enabled' AND event_data->>'$.user_id' = :u", {"u": user_id}
+        "event_type = 'mfa_enabled' AND "
+        "JSON_UNQUOTE(JSON_EXTRACT(event_data, '$.user_id')) = :u",
+        {"u": user_id},
     )
     async with database_manager.engine.begin() as conn:
         for table in ("message_history", "notification_logs", "users"):
