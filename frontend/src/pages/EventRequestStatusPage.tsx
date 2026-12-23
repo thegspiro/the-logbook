@@ -16,7 +16,8 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'react-router';
 import { ClipboardList, Clock, CheckCircle, XCircle, Calendar, Loader2, Pause } from 'lucide-react';
 import { eventRequestService } from '../services/api';
-import { formatCalendarDate, formatDate } from '../utils/dateFormatting';
+import { formatCalendarDate, formatDate, formatDateTime } from '../utils/dateFormatting';
+import { toAppError } from '../utils/errorHandling';
 import { useTimezone } from '../hooks/useTimezone';
 import type { EventRequestPublicStatus, EventRequestStatus } from '../types/event';
 import RequestFeedbackForm from './event-request-status/RequestFeedbackForm';
@@ -41,13 +42,17 @@ const DATE_FLEXIBILITY_LABELS: Record<string, string> = {
   flexible: 'Flexible',
 };
 
+const NOT_FOUND = {
+  title: 'Request Not Found',
+  message: 'Check that you opened the full status link, then try again.',
+};
+
 const EventRequestStatusPage: React.FC = () => {
   const { token } = useParams<{ token: string }>();
   const tz = useTimezone();
   const [data, setData] = useState<EventRequestPublicStatus | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [outreachLabels, setOutreachLabels] = useState<Record<string, string>>({});
+  const [error, setError] = useState<{ title: string; message: string } | null>(null);
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
   const [cancelReason, setCancelReason] = useState('');
   const [cancelling, setCancelling] = useState(false);
@@ -71,8 +76,15 @@ const EventRequestStatusPage: React.FC = () => {
         setError(null);
         const result = await eventRequestService.checkPublicStatus(token);
         setData(result);
-      } catch {
-        setError('Check that you opened the full status link, then try again.');
+      } catch (err: unknown) {
+        setError(
+          toAppError(err).status === 404
+            ? NOT_FOUND
+            : {
+                title: 'Could Not Load Your Request',
+                message: 'Your request is still on file. Wait a minute, then reload this page.',
+              }
+        );
       } finally {
         setLoading(false);
       }
@@ -80,23 +92,6 @@ const EventRequestStatusPage: React.FC = () => {
 
     void fetchStatus();
   }, [token]);
-
-  // Fetch outreach type labels
-  useEffect(() => {
-    const fetchLabels = async () => {
-      try {
-        const labels = await eventRequestService.getOutreachTypeLabels();
-        setOutreachLabels(labels);
-      } catch {
-        // Silently fail — we'll fall back to the raw value
-      }
-    };
-    void fetchLabels();
-  }, []);
-
-  const getOutreachLabel = (value: string): string => {
-    return outreachLabels[value] || value.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
-  };
 
   // Stable, so the feedback form's load effect does not re-run on each render.
   const markFeedbackSent = useCallback(() => {
@@ -155,8 +150,8 @@ const EventRequestStatusPage: React.FC = () => {
       >
         <div className="bg-theme-surface w-full max-w-md rounded-xl p-8 text-center shadow-lg">
           <XCircle className="text-theme-accent-red mx-auto mb-4 h-12 w-12" />
-          <h1 className="text-theme-text-primary mb-2 text-xl font-bold">Request Not Found</h1>
-          <p className="text-theme-text-secondary">{error || 'Unable to find this event request.'}</p>
+          <h1 className="text-theme-text-primary mb-2 text-xl font-bold">{(error ?? NOT_FOUND).title}</h1>
+          <p className="text-theme-text-secondary">{(error ?? NOT_FOUND).message}</p>
         </div>
       </main>
     );
@@ -180,7 +175,7 @@ const EventRequestStatusPage: React.FC = () => {
           </div>
           <h1 className="text-theme-text-primary text-2xl font-bold">Event Request Status</h1>
           <p className="text-theme-text-secondary mt-1">
-            {getOutreachLabel(data.outreach_type)} — requested by {data.contact_name}
+            {data.outreach_type_label} — requested by {data.contact_name}
           </p>
         </div>
 
@@ -212,8 +207,8 @@ const EventRequestStatusPage: React.FC = () => {
               <p className="text-theme-text-secondary text-sm">
                 This event has been postponed.{' '}
                 {data.event_date
-                  ? `A tentative new date has been set for ${formatDate(data.event_date, departmentTz)}.`
-                  : 'A new date has not been set yet. We will notify you when it is rescheduled.'}
+                  ? `A tentative new date has been set for ${formatDateTime(data.event_date, departmentTz)}.`
+                  : 'A new date has not been set yet. It will show here once it is.'}
               </p>
             </div>
           ) : (
@@ -324,6 +319,14 @@ const EventRequestStatusPage: React.FC = () => {
                   </span>
                 </div>
               )}
+              {!data.preferred_date_start && data.preferred_date_end && (
+                <div>
+                  <span className="text-theme-text-muted mb-0.5 block">Preferred Date</span>
+                  <span className="text-theme-text-primary font-medium">
+                    By {formatCalendarDate(data.preferred_date_end)}
+                  </span>
+                </div>
+              )}
               {data.preferred_timeframe && (
                 <div>
                   <span className="text-theme-text-muted mb-0.5 block">Timeframe</span>
@@ -334,7 +337,7 @@ const EventRequestStatusPage: React.FC = () => {
                 <div>
                   <span className="text-theme-text-muted mb-0.5 block">Scheduled Date</span>
                   <span className="text-theme-accent-green font-semibold">
-                    {formatDate(data.event_date, departmentTz)}
+                    {formatDateTime(data.event_date, departmentTz)}
                   </span>
                 </div>
               )}
@@ -419,7 +422,9 @@ const EventRequestStatusPage: React.FC = () => {
 
         {/* Footer */}
         <p className="text-theme-text-muted mt-8 text-center text-xs">
-          You will receive email updates when your request status changes.
+          {data.email_updates
+            ? 'We email you when there is news about your request. This page always shows where it stands.'
+            : 'Keep the link to this page: it always shows where your request stands.'}
         </p>
       </main>
     </div>

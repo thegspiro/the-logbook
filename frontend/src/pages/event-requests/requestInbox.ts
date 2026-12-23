@@ -48,13 +48,13 @@ export const isOpenStatus = (status: EventRequestStatus): boolean =>
 
 /**
  * The date this request is for: the confirmed date (an instant) once it is
- * scheduled, otherwise the earliest date the requester named (a calendar date,
- * "YYYY-MM-DD"). A "general timeframe" or "flexible" request names none, so it
+ * scheduled, otherwise the earliest date the requester named, or the latest
+ * when that is all they named (a calendar date, "YYYY-MM-DD"). A "general timeframe" or "flexible" request names none, so it
  * has no date to count down to.
  */
 export const requestDate = (req: EventRequestListItem): string | null => {
   if (req.event_date) return req.event_date;
-  if (req.date_flexibility === 'specific_dates' && req.preferred_date_start) return req.preferred_date_start;
+  if (req.date_flexibility === 'specific_dates') return req.preferred_date_start || req.preferred_date_end || null;
   return null;
 };
 
@@ -124,6 +124,10 @@ export const taskProgress = (req: EventRequestListItem, tasks: PipelineTaskConfi
   total: tasks.length,
 });
 
+/** Whether a scheduled request's event has started; from then on it can be marked completed. */
+export const eventHasPassed = (req: { event_date?: string | null | undefined }): boolean =>
+  !!req.event_date && Date.parse(req.event_date) <= Date.now();
+
 /**
  * The one thing that moves this request forward, in the coordinator's words.
  * Null when nothing is left to do.
@@ -137,6 +141,7 @@ export const nextStep = (req: EventRequestListItem, tasks: PipelineTaskConfig[])
       return open ? open.label : 'Schedule the event';
     }
     case 'scheduled': {
+      if (eventHasPassed(req)) return 'Mark it completed';
       const filled = req.staffing_slots_filled;
       const total = req.staffing_slots_total;
       if (filled == null || total == null) return 'Open volunteer signups';

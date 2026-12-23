@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { AxiosError, type AxiosResponse } from 'axios';
 import { Link, MemoryRouter, Route, Routes } from 'react-router';
 
 const checkPublicStatus = vi.fn();
@@ -10,7 +11,6 @@ vi.mock('../services/api', () => ({
   eventRequestService: {
     checkPublicStatus: (...args: unknown[]) => checkPublicStatus(...args) as unknown,
     publicCancelRequest: (...args: unknown[]) => publicCancelRequest(...args) as unknown,
-    getOutreachTypeLabels: () => Promise.resolve({ fire_safety_demo: 'Fire Safety Demo' }),
   },
 }));
 
@@ -29,6 +29,7 @@ import EventRequestStatusPage from './EventRequestStatusPage';
 const STATUS = {
   contact_name: 'Pat Rivera',
   outreach_type: 'fire_safety_demo',
+  outreach_type_label: 'Smokey Visits',
   status: 'scheduled',
   date_flexibility: 'specific_dates',
   preferred_date_start: '2027-01-15',
@@ -65,8 +66,8 @@ describe('EventRequestStatusPage dates', () => {
   it('shows the scheduled date on the department’s calendar, not the visitor’s', async () => {
     renderPage();
 
-    expect(await screen.findByText('1/21/2027')).toBeInTheDocument();
-    expect(screen.queryByText('1/22/2027')).not.toBeInTheDocument();
+    expect(await screen.findByText('Thursday, January 21, 2027 at 6:00 PM')).toBeInTheDocument();
+    expect(screen.queryByText(/January 22/)).not.toBeInTheDocument();
   });
 });
 
@@ -150,5 +151,43 @@ describe('EventRequestStatusPage cancelling', () => {
     await waitFor(() => expect(checkPublicStatus).toHaveBeenLastCalledWith('other'));
     expect(await screen.findByRole('button', { name: 'Need to cancel this request?' })).toBeInTheDocument();
     expect(screen.queryByText(/request was cancelled/i)).not.toBeInTheDocument();
+  });
+});
+
+describe('EventRequestStatusPage says only what is true', () => {
+  beforeEach(() => {
+    checkPublicStatus.mockReset();
+  });
+
+  it('names the type as the department does, and promises email only when it is sent', async () => {
+    checkPublicStatus.mockResolvedValue({ ...STATUS, email_updates: true });
+    renderPage();
+    expect(await screen.findByText(/Smokey Visits — requested by Pat Rivera/)).toBeInTheDocument();
+    expect(screen.getByText(/We email you when there is news/)).toBeInTheDocument();
+  });
+
+  it('points a requester with no email back to this page', async () => {
+    checkPublicStatus.mockResolvedValue({ ...STATUS, email_updates: false });
+    renderPage();
+    expect(await screen.findByText(/Keep the link to this page/)).toBeInTheDocument();
+    expect(screen.queryByText(/email/i)).not.toBeInTheDocument();
+  });
+
+  it('shows the latest date when it is the only one asked for', async () => {
+    checkPublicStatus.mockResolvedValue({ ...STATUS, preferred_date_start: null });
+    renderPage();
+    expect(await screen.findByText('By Jan 29, 2027')).toBeInTheDocument();
+  });
+
+  it.each([
+    [404, 'Request Not Found'],
+    [429, 'Could Not Load Your Request'],
+    [500, 'Could Not Load Your Request'],
+  ])('answers a %i with %s', async (status, title) => {
+    checkPublicStatus.mockRejectedValue(
+      new AxiosError('x', 'ERR', undefined, undefined, { status, data: {} } as AxiosResponse)
+    );
+    renderPage();
+    expect(await screen.findByRole('heading', { name: title })).toBeInTheDocument();
   });
 });

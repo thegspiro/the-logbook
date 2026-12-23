@@ -605,6 +605,7 @@ class EventRequestListItem(UTCResponseBase):
     status: str
     date_flexibility: str = "flexible"
     preferred_date_start: Optional[date] = None
+    preferred_date_end: Optional[date] = None
     preferred_timeframe: Optional[str] = None
     audience_size: Optional[int] = None
     assigned_to: Optional[str] = None

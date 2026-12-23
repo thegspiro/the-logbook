@@ -1054,6 +1054,7 @@ async def list_event_requests(
                 status=req.status.value,
                 date_flexibility=req.date_flexibility,
                 preferred_date_start=req.preferred_date_start,
+                preferred_date_end=req.preferred_date_end,
                 preferred_timeframe=req.preferred_timeframe,
                 audience_size=req.audience_size,
                 assigned_to=req.assigned_to,
@@ -1598,7 +1599,8 @@ async def update_event_request_status(
         action=f"status_changed_to_{new_status.value}",
         old_status=old_status,
         new_status=new_status.value,
-        notes=update.notes,
+        # The decline dialog sends only the reason, which the history shows.
+        notes=update.notes or update.decline_reason,
         performed_by=current_user.id,
     )
     db.add(activity)
@@ -1904,7 +1906,12 @@ async def schedule_request(
             )
         except ValueError as e:
             raise HTTPException(status_code=400, detail=safe_error_detail(e))
-        event_request.event_location_id = data.location_id
+    # Sent, not merely defaulted, as for the setup time: a reschedule that does
+    # not mention the room keeps the one the request has, and null clears it.
+    location_sent = "location_id" in data.model_fields_set
+    if location_sent:
+        event_request.event_location_id = data.location_id or None
+    location_id = event_request.event_location_id
 
     location_name = None
 
@@ -2008,12 +2015,12 @@ async def schedule_request(
             title = f"{type_label} — {event_request.organization_name}"
 
         # Check for room double-booking if location specified
-        if data.location_id:
+        if location_id:
             from app.services.location_service import LocationService
 
             loc_service = LocationService(db)
             overlapping = await loc_service.check_overlapping_events(
-                location_id=data.location_id,
+                location_id=location_id,
                 organization_id=str(current_user.organization_id),
                 start_datetime=data.event_date,
                 end_datetime=end_datetime,
@@ -2028,7 +2035,7 @@ async def schedule_request(
                     detail="This room/location is already booked during this time. Please choose a different time or location.",
                 )
             location_name = await _get_location_name(
-                db, data.location_id, current_user.organization_id
+                db, location_id, current_user.organization_id
             )
 
         if existing_event is not None:
@@ -2049,8 +2056,8 @@ async def schedule_request(
             # An omitted key means "leave it alone" on an update payload
             # (CLAUDE.md pitfall #1): a reschedule that names no room must not
             # clear the room the event already had.
-            if data.location_id:
-                update_fields["location_id"] = data.location_id
+            if location_sent:
+                update_fields["location_id"] = location_id
             # The calendar entry carries the setup time too, so the event
             # page tells volunteers the same arrival time as the sheet.
             if setup_sent:
@@ -2081,7 +2088,7 @@ async def schedule_request(
                 volunteer_setup_minutes=getattr(
                     event_request, "volunteer_setup_minutes", None
                 ),
-                location_id=data.location_id,
+                location_id=location_id,
                 location=event_request.venue_address,
                 requires_rsvp=False,
                 is_mandatory=False,

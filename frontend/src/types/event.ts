@@ -1354,6 +1354,7 @@ export interface EventRequestListItem {
   status: EventRequestStatus;
   date_flexibility: DateFlexibility;
   preferred_date_start?: string;
+  preferred_date_end?: string;
   preferred_timeframe?: string;
   audience_size?: number;
   assigned_to?: string;
@@ -1538,6 +1539,10 @@ export interface EventRequestPublicStatus {
   feedback_sent?: boolean;
   /** The department's IANA timezone, which the page shows times in. */
   timezone?: string | null;
+  /** The department's own name for the type of event. */
+  outreach_type_label?: string | null;
+  /** Whether a later change to the request is emailed to the requester. */
+  email_updates?: boolean;
 }
 
 /** The department's feedback form, as the requester's status page shows it. */

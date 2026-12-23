@@ -20,6 +20,7 @@ from sqlalchemy import delete, select
 
 from app.api.v1.endpoints import event_requests as api
 from app.core.database import database_manager
+from app.models.event import Event
 from app.models.event_request import (
     EventRequest,
     EventRequestActivity,
@@ -27,11 +28,13 @@ from app.models.event_request import (
     EventRequestStatus,
     generate_status_token,
 )
+from app.models.location import Location
 from app.models.training import Shift, ShiftStatus
 from app.models.user import Organization, User, UserStatus
 from app.schemas.event_request import (
     EventRequestPostpone,
     EventRequestPublicCancel,
+    EventRequestSchedule,
     EventRequestStaffCreate,
     EventRequestStatusUpdate,
     SendTemplateEmail,
@@ -381,6 +384,56 @@ class TestStatusChanges:
                 officer,
             )
         assert "Only current members" in refused.value.detail
+
+    async def test_the_history_keeps_why_a_request_was_declined(self, db_session):
+        org, officer = await _dept(db_session)
+        req, _ = await _request(db_session, org)
+        with patch(EMAIL, return_value=_mailer()):
+            await api.update_event_request_status(
+                req.id,
+                EventRequestStatusUpdate(status="declined", decline_reason="No crew"),
+                db_session,
+                officer,
+            )
+        note = await db_session.scalar(
+            select(EventRequestActivity.notes).where(
+                EventRequestActivity.request_id == req.id
+            )
+        )
+        assert note == "No crew"
+
+
+@pytest.mark.integration
+class TestReschedulingKeepsTheRoom:
+    """A postponement to a date TBD stands the calendar entry down; the request
+    kept saying "@ Bay 2" while its new entry had no room and booked nothing."""
+
+    @pytest.mark.parametrize(
+        ("sent", "kept"), [({}, True), ({"location_id": None}, False)]
+    )
+    async def test_the_request_and_its_new_event_agree(self, db_session, sent, kept):
+        org, officer = await _dept(db_session)
+        room = Location(organization_id=org.id, name="Bay 2")
+        db_session.add(room)
+        await db_session.flush()
+        req, _ = await _request(
+            db_session,
+            org,
+            status=EventRequestStatus.POSTPONED,
+            event_location_id=room.id,
+        )
+        with patch(EMAIL, return_value=_mailer()):
+            await api.schedule_request(
+                req.id,
+                EventRequestSchedule(
+                    event_date=datetime(2099, 1, 16, 15, tzinfo=timezone.utc), **sent
+                ),
+                db_session,
+                officer,
+            )
+        event = await db_session.scalar(select(Event).where(Event.id == req.event_id))
+        expected = room.id if kept else None
+        assert (req.event_location_id, event.location_id) == (expected, expected)
 
 
 @pytest.mark.unit
