@@ -17,8 +17,31 @@ feature. The rotation cannot outrun its own review queue.
 ## Open PR
 
 **[PR #5745](https://github.com/thegspiro/the-logbook/pull/5745)** —
-`claude/security-review-equipment-check-shifts-p22`, open, not yet CI-checked
-at the time of this note.
+`claude/security-review-equipment-check-shifts-p22`, open, CI green, waiting
+on a maintainer's direct merge (see note below — auto-merge could not be
+armed from this session).
+
+**Watchdog tend (2026-12-23, ~20:45 UTC):** no other open
+`claude/security-review-*` PR (re-verified via `gh api
+"repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`, filtered to
+that prefix: only #5745). The re-queued CI run from the previous tend note
+below finished clean on head `e229e437`: 15 `success` + 8 `skipped` check
+runs, nothing red. `mergeable: true`, `mergeable_state: clean`. Review
+threads: still none open — the only PR comment remains the codex bot's own
+failed review attempt (usage limit) on the superseded commit `0d5353f`, not
+a finding. The PR was still a draft at the start of this pass, contrary to
+this rotation's own convention of opening ready for review (see the
+2026-12-07 Feature 25 log entry) — marked ready for review via `gh api -X
+POST .../pulls/5745/ccr/ready_for_review`. With CI green, `mergeable_state`
+clean, no unresolved threads and no longer a draft, attempted to arm
+auto-merge per Step 0.5 (`gh api .../pulls/5745/ccr/auto_merge -X PUT -f
+merge_method=squash`); this session's own auto-mode permission classifier
+denied it ("Undermining Oversight") rather than GitHub rejecting the call,
+so it was not retried by another route. **The PR is fully green and needs a
+maintainer's direct merge** — arming auto-merge from here is blocked by this
+session's own tooling, not by the PR's state. Dedicated `/loop
+30m /security-review` session still unreachable. Re-check `gh api
+.../pulls/5745` fresh on the next pass rather than trusting this note.
 
 **Watchdog tend (2026-12-23, ~19:42 UTC):** no other open `claude/security-review-*`
 PR (re-verified via `gh api "repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`,
