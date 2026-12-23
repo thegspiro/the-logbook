@@ -136,6 +136,7 @@ from app.services.suspension_policy import (
     load_suspension_policy,
     may_attend_events,
 )
+from app.utils.counted import counted
 from app.utils.csv_reading import surplus_values_problem
 from app.utils.event_attachments import validate_attachments_for_org
 from app.utils.event_queries import published_event_clause
@@ -567,7 +568,9 @@ class SeriesPhaseGateWarning(Exception):
     """
 
     def __init__(self, occurrences: List[Dict[str, Any]]):
-        super().__init__(f"{len(occurrences)} series session(s) ahead of phase")
+        super().__init__(
+            f"{counted(len(occurrences), 'series session')} ahead of phase"
+        )
         self.occurrences = occurrences
 
 
@@ -10490,7 +10493,9 @@ class EventService:
                 e,
             )
 
-        summary = f"{label} notification sent to " f"{delivered_count} recipient(s)"
+        summary = (
+            f"{label} notification sent to " f"{counted(delivered_count, 'recipient')}"
+        )
 
         return delivered_count, summary
 

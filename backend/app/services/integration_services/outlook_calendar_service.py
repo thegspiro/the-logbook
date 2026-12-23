@@ -39,6 +39,7 @@ from app.services.integration_services.calendar_common import (
     with_refresh_on_401,
 )
 from app.services.integration_services.calendar_interface import CalendarSyncInterface
+from app.utils.counted import counted
 
 GRAPH_API_BASE = "https://graph.microsoft.com/v1.0"
 GRAPH_SCOPE = "offline_access https://graph.microsoft.com/Calendars.ReadWrite"
@@ -248,7 +249,7 @@ class OutlookCalendarService(CalendarSyncInterface):
                 return f"Connected to Outlook (publishing to {name})"
             response = await self._send("GET", "/me/calendars")
             calendars = response.json().get("value", [])
-            return f"Connected to Outlook ({len(calendars)} calendar(s))"
+            return f"Connected to Outlook ({counted(len(calendars), 'calendar')})"
         except Exception as e:
             # Don't interpolate the raw exception into the re-raised
             # message — httpx/Graph API failures can surface transport-

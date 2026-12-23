@@ -70,6 +70,7 @@ from app.services.onboarding import (
 )
 from app.services.upload_scanning import scan_and_validate_logo
 from app.utils.constant_time import text_equals
+from app.utils.counted import counted
 from app.utils.email_providers import (
     MICROSOFT_AUTH_METHODS,
     invalid_for_enabled,
@@ -2474,7 +2475,7 @@ async def save_session_stations(
     record_ids = _saved_record_ids(plan.replayed, created_ids, len(inserting))
     return SessionDataResponse(
         success=True,
-        message=f"Saved {len(rows)} station(s)",
+        message=f"Saved {counted(len(rows), 'station')}",
         step="stations",
         record_ids=record_ids,
     )

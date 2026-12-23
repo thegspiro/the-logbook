@@ -93,6 +93,7 @@ from app.services.shift_history_import_service import (
     ShiftHistoryImportService,
     member_mapping_entries,
 )
+from app.utils.counted import counted
 from app.utils.csv_reading import readable_csv, surplus_values_problem
 from app.utils.org_timezone import (
     resolve_scheduling_timezone,
@@ -1079,7 +1080,7 @@ class HistoricalImportService:
         if plan.long_rows and confirm_long_rows != plan.long_rows_key:
             changed = " They are not the rows you checked." if confirm_long_rows else ""
             raise HistoricalImportNotReady(
-                f"{len(plan.long_rows)} administrative row(s) hold more than "
+                f"{counted(len(plan.long_rows), 'administrative row holds', 'administrative rows hold')} more than "
                 f"{engine.ADMIN_ROW_CONFIRM_HOURS:,} hours.{changed} Confirm that "
                 "they are correct before importing."
             )

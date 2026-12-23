@@ -219,6 +219,7 @@ from app.services.scheduling_module_config_service import department_seat_labels
 from app.services.shift_eligibility_service import ShiftEligibilityService
 from app.services.shift_wording import shift_wording
 from app.services.suspension_policy import SuspensionPolicy
+from app.utils.counted import counted
 from app.utils.email_providers import stored_email_section
 from app.utils.hours import hours_from_minutes
 from app.utils.org_timezone import (
@@ -1856,15 +1857,15 @@ async def run_membership_auto_purge(db: AsyncSession) -> Dict[str, Any]:
             # rollback above expired before the next org's callback.
             raise RuntimeError(
                 f"auto-purge warning failed ({warning_error}); purged "
-                f"{result['purged']} application(s)"
+                f"{counted(result['purged'], 'application')}"
             )
         if result["errors"]:
             # Surface it through _for_each_org's error path (task error log,
             # per-org entry in the result) — the purged pipelines are already
             # committed, so the rollback there undoes nothing of theirs.
             raise RuntimeError(
-                f"auto-purge failed for {len(result['errors'])} pipeline(s) "
-                f"after purging {result['purged']} application(s): "
+                f"auto-purge failed for {counted(len(result['errors']), 'pipeline')} "
+                f"after purging {counted(result['purged'], 'application')}: "
                 + "; ".join(
                     f"{e['pipeline_id']}: {e['error']}" for e in result["errors"]
                 )
@@ -6910,9 +6911,9 @@ async def run_inventory_low_stock_alerts(db: AsyncSession) -> Dict[str, Any]:
                 organization_id=str(org.id),
                 recipient_ids=[str(u.id) for u in users],
                 category="inventory_low_stock",
-                subject=f"Low stock — {count} item(s) at or below reorder point",
+                subject=f"Low stock — {counted(count, 'item')} at or below reorder point",
                 message=(
-                    f"{count} item(s) are at or below their reorder point. "
+                    f"{counted(count, 'item is', 'items are')} at or below the reorder point. "
                     "Review and reorder as needed."
                 ),
                 action_url=(
@@ -6939,10 +6940,10 @@ async def run_inventory_low_stock_alerts(db: AsyncSession) -> Dict[str, Any]:
             # New rows first; the sort keeps each group's own order.
             rows.sort(key=lambda row: str(row[0].id) not in new_ids)
             subject = (
-                f"Low Stock Alert — {len(new_ids)} new, {len(rows)} item(s) at or "
+                f"Low Stock Alert — {len(new_ids)} new, {counted(len(rows), 'item')} at or "
                 "below reorder point"
                 if new_ids
-                else f"Low Stock Alert — {len(rows)} item(s) at or below reorder point"
+                else f"Low Stock Alert — {counted(len(rows), 'item')} at or below reorder point"
             )
             record = low_stock_record(
                 str(org.id),
@@ -7118,8 +7119,8 @@ async def run_inventory_audit_digest(db: AsyncSession) -> Dict[str, Any]:
             organization_id=org_id,
             recipient_ids=[str(u.id) for u in recipients],
             category="inventory_shelf_audit",
-            subject=f"Shelf audits overdue — {len(due)} storage area(s)",
-            message=f"{len(due)} storage area(s) are due an NFC shelf audit.",
+            subject=f"Shelf audits overdue — {counted(len(due), 'storage area')}",
+            message=f"{counted(len(due), 'storage area is', 'storage areas are')} due an NFC shelf audit.",
             action_url="/inventory/shelf-audit",
             replace_unread=True,
         )
@@ -7157,7 +7158,7 @@ async def run_inventory_audit_digest(db: AsyncSession) -> Dict[str, Any]:
         html_body = wrap_email_body(
             org,
             "Shelf Audits Overdue",
-            f"<p>{len(due)} storage area(s) are due an NFC shelf audit:</p>"
+            f"<p>{counted(len(due), 'storage area is', 'storage areas are')} due an NFC shelf audit:</p>"
             '<table style="width:100%;border-collapse:collapse;margin:16px 0;">'
             '<thead><tr style="background:#f3f4f6;">'
             '<th style="padding:8px 12px;text-align:left;">Storage area</th>'
@@ -7173,10 +7174,10 @@ async def run_inventory_audit_digest(db: AsyncSession) -> Dict[str, Any]:
         )
         success_count, _ = await EmailService(organization=org).send_email(
             to_emails=emails,
-            subject=f"Shelf audits overdue — {len(due)} storage area(s)",
+            subject=f"Shelf audits overdue — {counted(len(due), 'storage area')}",
             html_body=html_body,
             text_body=(
-                f"{len(due)} storage area(s) are due an NFC shelf audit. "
+                f"{counted(len(due), 'storage area is', 'storage areas are')} due an NFC shelf audit. "
                 f"Open Shelf Audit: {audit_url}"
             ),
             db=db_session,
@@ -7370,12 +7371,14 @@ async def run_inventory_overdue_alerts(db: AsyncSession) -> Dict[str, Any]:
             success_count, _ = await email_svc.send_email(
                 to_emails=[user_obj.email],
                 subject=(
-                    f"Overdue Equipment Reminder" f" — {len(user_checkouts)} item(s)"
+                    f"Overdue Equipment Reminder"
+                    f" — {counted(len(user_checkouts), 'item')}"
                 ),
                 html_body=html_body,
                 text_body=(
-                    f"You have {len(user_checkouts)} overdue equipment"
-                    f" item(s). Please return them as soon as possible."
+                    "You have "
+                    f"{counted(len(user_checkouts), 'overdue equipment item')}. "
+                    "Please return everything overdue as soon as possible."
                 ),
                 db=db_session,
                 template_type="inventory_overdue_checkout",
@@ -7392,7 +7395,7 @@ async def run_inventory_overdue_alerts(db: AsyncSession) -> Dict[str, Any]:
                         recipient_email=user_obj.email,
                         channel=NotificationChannel.EMAIL,
                         category=OVERDUE_CHECKOUT_LOG_CATEGORY,
-                        subject=f"Overdue Equipment Reminder — {len(user_checkouts)} item(s)",
+                        subject=f"Overdue Equipment Reminder — {counted(len(user_checkouts), 'item')}",
                         delivered=True,
                         notification_metadata=overdue_metadata(loans, reminder),
                     )
@@ -7472,7 +7475,7 @@ async def run_nfpa_retirement_alerts(db: AsyncSession) -> Dict[str, Any]:
         html_body = wrap_email_body(
             org,
             "NFPA 1851 Retirement Alert",
-            f"<p>{len(items_due)} PPE item(s) are approaching or past their retirement date:</p>"
+            f"<p>{counted(len(items_due), 'PPE item is', 'PPE items are')} approaching or past the NFPA retirement date:</p>"
             f'{_build_section("Past Due — Retire Immediately", past_due, "#dc2626")}'
             f'{_build_section("Within 30 Days", within_30, "#ea580c")}'
             f'{_build_section("Within 90 Days", within_90, "#ca8a04")}'
@@ -7494,9 +7497,9 @@ async def run_nfpa_retirement_alerts(db: AsyncSession) -> Dict[str, Any]:
             organization_id=str(org.id),
             recipient_ids=[str(a.id) for a in admins],
             category="inventory_ppe_retirement",
-            subject=f"NFPA retirement — {len(items_due)} PPE item(s)",
+            subject=f"NFPA retirement — {counted(len(items_due), 'PPE item')}",
             message=(
-                f"{len(items_due)} PPE item(s) are approaching or past their NFPA "
+                f"{counted(len(items_due), 'PPE item is', 'PPE items are')} approaching or past the NFPA "
                 "retirement date"
                 + (f", {len(past_due)} of them past due" if past_due else "")
                 + "."
@@ -7511,11 +7514,13 @@ async def run_nfpa_retirement_alerts(db: AsyncSession) -> Dict[str, Any]:
             email_svc = EmailService(organization=org)
             success_count, _ = await email_svc.send_email(
                 to_emails=admin_emails,
-                subject=(f"NFPA Retirement Alert" f" — {len(items_due)} PPE item(s)"),
+                subject=(
+                    f"NFPA Retirement Alert" f" — {counted(len(items_due), 'PPE item')}"
+                ),
                 html_body=html_body,
                 text_body=(
-                    f"{len(items_due)} PPE item(s) are approaching or past NFPA"
-                    f" retirement"
+                    f"{counted(len(items_due), 'PPE item is', 'PPE items are')} approaching or past the NFPA"
+                    " retirement date"
                     + (
                         f", {len(past_due)} of them past due and to be retired"
                         " immediately"

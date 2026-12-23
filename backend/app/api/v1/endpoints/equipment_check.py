@@ -87,6 +87,7 @@ from app.services.equipment_readiness_service import EquipmentReadinessService
 from app.services.truck_stock_service import TruckStockService
 from app.services.upload_scanning import reject_if_malicious
 from app.utils.check_types import check_type_label, status_label
+from app.utils.counted import counted
 from app.utils.image_processing import optimize_image
 from app.utils.org_timezone import resolve_scheduling_timezone
 
@@ -1598,7 +1599,7 @@ async def upload_check_item_photos(
         raise HTTPException(
             status_code=400,
             detail=(
-                f"Item already has {len(existing_urls)} photo(s); "
+                f"Item already has {counted(len(existing_urls), 'photo')}; "
                 f"maximum is {MAX_PHOTOS_PER_ITEM}"
             ),
         )

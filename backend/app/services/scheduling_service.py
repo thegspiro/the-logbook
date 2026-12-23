@@ -129,6 +129,7 @@ from app.utils.apparatus_ref import (
     resolve_apparatus_display_map,
     resolve_apparatus_ref,
 )
+from app.utils.counted import counted
 from app.utils.db_retry import is_deadlock_error
 from app.utils.duty_shifts import duty_shifts_only, shift_noun
 from app.utils.hours import hours_from_minutes, sum_hours_to_quarter
@@ -3776,7 +3777,7 @@ class SchedulingService:
             if report_count > 0:
                 return False, (
                     f"Cannot delete shift with "
-                    f"{report_count} completion report(s). "
+                    f"{counted(report_count, 'completion report')}. "
                     f"Remove the reports first."
                 )
 
@@ -7335,7 +7336,7 @@ class SchedulingService:
             if total_hours > max_hours:
                 return [
                     f"This brings the member's scheduled hours to "
-                    f"{round(total_hours, 1)}h within {window_days} day(s), "
+                    f"{round(total_hours, 1)}h within {counted(window_days, 'day')}, "
                     f"over the {round(max_hours, 1)}h limit."
                 ]
             return []
@@ -15015,8 +15016,8 @@ class SchedulingService:
                 if outstanding > 0:
                     if not override_incomplete_checks:
                         return None, (
-                            f"{outstanding} end-of-shift equipment check(s) "
-                            "are incomplete. Complete them, or finalize with "
+                            f"{counted(outstanding, 'end-of-shift equipment check is', 'end-of-shift equipment checks are')} "
+                            "incomplete. Complete the checks, or finalize with "
                             "an override."
                         )
                     self.last_finalize_waived_checks = True

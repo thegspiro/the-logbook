@@ -42,6 +42,7 @@ from app.services.pending_file_deletions import (
 )
 from app.services.qualification_service import QualificationService
 from app.services.separation_of_duties import assert_different_person
+from app.utils.counted import counted
 from app.utils.member_names import format_display_name
 from app.utils.model_updates import apply_updates
 from app.utils.org_locks import FIRST_USE_DEFAULTS, lock_organization_scope
@@ -814,7 +815,7 @@ class TrainingSubmissionService:
         missing = [m for m in wanted if m not in found]
         if missing:
             raise ValueError(
-                f"{len(missing)} selected member(s) are not active members of "
+                f"{counted(len(missing), 'selected member is', 'selected members are')} not active members of "
                 "this department"
             )
 

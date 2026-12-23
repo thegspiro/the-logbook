@@ -97,6 +97,7 @@ from app.services.inventory_service import (
     is_pool_without_stock,
 )
 from app.services.upload_scanning import reject_if_malicious
+from app.utils.counted import counted
 from app.utils.csv_export import SafeCsvWriter
 from app.utils.name_matching import normalize_name
 from app.utils.org_timezone import resolve_org_today
@@ -1603,8 +1604,8 @@ async def import_medical_items_csv(
         if len(shown) > 10:
             listed += f", and {len(shown) - 10} more"
         warnings.append(
-            f"{len(shown)} vendor name(s) did not match a vendor on file and "
-            f"were left as free text: {listed}."
+            f"{counted(len(shown), 'vendor name')} did not match a vendor on file and "
+            f"{'was' if len(shown) == 1 else 'were'} left as free text: {listed}."
         )
 
     if imported > 0 or lots_added > 0 or created_categories:

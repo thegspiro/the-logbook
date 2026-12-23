@@ -72,6 +72,7 @@ from app.services.external_training_service import (
     ExternalTrainingSyncService,
 )
 from app.services.upload_scanning import reject_if_malicious
+from app.utils.counted import counted
 from app.utils.email_providers import REDACTED_SECRET
 from app.utils.member_names import format_legal_name
 from app.utils.model_updates import apply_updates
@@ -1085,17 +1086,17 @@ async def upload_report(
         username=current_user.username,
     )
 
-    parts = [f"{created} training record(s) added"]
+    parts = [f"{counted(created, 'training record')} added"]
     if sync_log.records_updated:
         parts.append(f"{sync_log.records_updated} already on file")
     if sync_log.records_skipped:
         parts.append(
-            f"{sync_log.records_skipped} same-day repeat acknowledgment(s) set aside"
+            f"{counted(sync_log.records_skipped, 'same-day repeat acknowledgment')} set aside"
         )
     if awaiting:
         parts.append(f"{awaiting} waiting for a member match under Imports")
     if sync_log.records_failed:
-        parts.append(f"{sync_log.records_failed} row(s) could not be read")
+        parts.append(f"{counted(sync_log.records_failed, 'row')} could not be read")
     return ReportUploadResponse(
         sync_log_id=sync_log.id,
         status=sync_log.status,

@@ -38,6 +38,7 @@ from app.models.user import User, UserStatus
 from app.services.email_theme import callout
 from app.services.passkey_service import has_second_factor
 from app.services.suspension_policy import may_sign_in
+from app.utils.counted import counted
 from app.utils.password_expiry import is_password_expired
 from app.utils.sql_results import rows_affected
 
@@ -400,7 +401,7 @@ class AuthService:
                 )
                 return None, (
                     "Account temporarily locked due to repeated failed sign-in "
-                    f"attempts. Try again in about {remaining_min} minute(s), or "
+                    f"attempts. Try again in about {counted(remaining_min, 'minute')}, or "
                     "reset your password."
                 )
             # Strict anti-enumeration path: the locked branch returns before the
@@ -955,7 +956,7 @@ class AuthService:
                 self.last_password_change_failure = PASSWORD_CHANGE_FAILURE_MINIMUM_AGE
                 return False, (
                     f"Password was changed recently. You must wait at least "
-                    f"{min_age_days} day(s) before changing your password again."
+                    f"{counted(min_age_days, 'day')} before changing your password again."
                 )
 
         # Validate new password strength

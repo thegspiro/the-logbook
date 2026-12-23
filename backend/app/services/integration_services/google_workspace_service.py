@@ -27,6 +27,7 @@ from app.services.integration_services.directory_common import (
     DirectoryProviderInfo,
 )
 from app.services.integration_services.google_calendar_service import _BoundedHttp
+from app.utils.counted import counted
 
 if TYPE_CHECKING:
     from app.models.integration import Integration
@@ -370,7 +371,7 @@ class GoogleWorkspaceDirectory:
                     f"Connected to {domain}, but the group {group} could not be "
                     "read. Check the address and the admin's group privileges."
                 )
-        groups = f" and {len(group_emails)} group(s)" if group_emails else ""
+        groups = f" and {counted(len(group_emails), 'group')}" if group_emails else ""
         unit = org_unit_path if org_unit_path not in ("", "/") else "the top level"
         message = f"Connected to Google Workspace for {domain}: org unit {unit}{groups}"
         return f"{message}. {unchecked}" if unchecked else message

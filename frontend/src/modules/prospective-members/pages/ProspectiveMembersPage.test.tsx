@@ -274,7 +274,7 @@ describe('ProspectiveMembersPage — purging inactive applications', () => {
 
     await purgeBoth(user);
 
-    await waitFor(() => expect(mockToastSuccess).toHaveBeenCalledWith('Purged 2 application(s)'));
+    await waitFor(() => expect(mockToastSuccess).toHaveBeenCalledWith('Purged 2 applications'));
     expect(mockPurge).toHaveBeenCalledWith(['i1', 'i2']);
   });
 
@@ -287,7 +287,7 @@ describe('ProspectiveMembersPage — purging inactive applications', () => {
 
     await waitFor(() =>
       expect(mockToastError).toHaveBeenCalledWith(
-        'Purged 1 of 2 application(s). The rest are no longer inactive and were kept.'
+        'Purged 1 of 2 applications. The rest are no longer inactive and were kept.'
       )
     );
     expect(mockToastSuccess).not.toHaveBeenCalled();

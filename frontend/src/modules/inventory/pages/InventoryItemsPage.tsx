@@ -84,6 +84,7 @@ import { useConfirm } from '../../../contexts/ConfirmContext';
 import { OperationsPageHeader } from '../../../components/operations/OperationsPageHeader';
 import { useInventoryAdminShell } from '../components/inventoryAdminShell';
 import { LabelPrintMenu } from '../components/LabelPrintMenu';
+import { countOf } from '@/utils/countOf';
 
 const PAGE_SIZE = 50;
 /** The most rows the list endpoint returns at once (its `limit` cap). */
@@ -1625,16 +1626,16 @@ const InventoryItemsPage: React.FC = () => {
     if (
       !(await confirm({
         title: 'Retire items',
-        message: `Retire ${selIds.size} item(s)? ${selectionOffList}This cannot be undone.`,
+        message: `Retire ${countOf(selIds.size, 'item')}? ${selectionOffList}This cannot be undone.`,
         confirmLabel: 'Retire',
         cancelLabel: 'Keep them',
       }))
     )
       return;
     const { done, failed, firstError } = await runForEach(Array.from(selIds), (id) => inventoryService.retireItem(id));
-    if (done) toast.success(`${done} item(s) retired`);
+    if (done) toast.success(`${countOf(done, 'item')} retired`);
     if (failed) {
-      toast.error(`${failed} item(s) could not be retired: ${getErrorMessage(firstError, 'unknown error')}`);
+      toast.error(`${countOf(failed, 'item')} could not be retired: ${getErrorMessage(firstError, 'unknown error')}`);
     }
     setSelIds(new Set());
     void loadItems(true);
@@ -1648,12 +1649,12 @@ const InventoryItemsPage: React.FC = () => {
       const { done, failed, firstError } = await runForEach(Array.from(selIds), (id) =>
         inventoryService.updateItem(id, { status: bulkNewStatus })
       );
-      if (done) toast.success(`Updated ${done} item(s)`);
+      if (done) toast.success(`Updated ${countOf(done, 'item')}`);
       if (failed) {
         // Named rather than swallowed: with the AVAILABLE-state rule, an item
         // whose condition forbids the new status is refused individually, and
         // "Failed to update" alone leaves the operator unable to tell which.
-        toast.error(`${failed} item(s) could not be updated: ${getErrorMessage(firstError, 'unknown error')}`);
+        toast.error(`${countOf(failed, 'item')} could not be updated: ${getErrorMessage(firstError, 'unknown error')}`);
       }
       setSelIds(new Set());
       setBulkStatusOpen(false);
@@ -2436,7 +2437,7 @@ const InventoryItemsPage: React.FC = () => {
         }
       >
         <p className="text-theme-text-secondary mb-3 text-sm">
-          Set status for {selIds.size} item(s). {selectionOffList}
+          Set status for {countOf(selIds.size, 'item')}. {selectionOffList}
         </p>
         <select
           className="form-input"

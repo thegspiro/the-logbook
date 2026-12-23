@@ -127,6 +127,7 @@ from app.schemas.user import resolve_profile_visibility
 from app.services.inventory_sightings import add_sighting, record_creation_sightings
 from app.services.separation_of_duties import assert_different_person
 from app.utils.color_names import canonical_color, normalize_color
+from app.utils.counted import counted
 from app.utils.election_pdf_style import department_identity
 from app.utils.garment_styles import (
     FIT_NEUTRAL,
@@ -4960,7 +4961,9 @@ class InventoryService:
         itself, because each pass repays at most what it returns.
         """
         if _enum_member(return_condition) in _UNISSUABLE_CONDITIONS:
-            write_off = f"{quantity} unit(s) written off on return: not serviceable"
+            write_off = (
+                f"{counted(quantity, 'unit')} written off on return: not serviceable"
+            )
             issuance.return_notes = (
                 (issuance.return_notes or "") + "\n" + write_off
             ).strip()
@@ -5526,7 +5529,7 @@ class InventoryService:
             if qty < issuance.quantity_issued:
                 issuance.quantity_issued -= qty
                 # Record partial return details so they aren't lost
-                partial_note = f"Partial return: {qty} unit(s) returned"
+                partial_note = f"Partial return: {counted(qty, 'unit')} returned"
                 if return_condition:
                     partial_note += f" in {return_condition.value} condition"
                 if return_notes:
@@ -11376,8 +11379,8 @@ class InventoryService:
         missing = item_ids - known
         if missing:
             raise ValueError(
-                f"{len(missing)} item(s) in this delivery are not in your "
-                f"inventory and were not received"
+                f"{counted(len(missing), 'item in this delivery is', 'items in this delivery are')} not in your "
+                "inventory and not received"
             )
         if required_item_types is not None and not await self._items_in_domain_locked(
             known, organization_id, required_item_types
