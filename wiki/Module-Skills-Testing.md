@@ -347,10 +347,8 @@ Both open in a new tab, so a pop-up blocker can stop them silently.
   tab "No templates found". _(2026-12-08)_ Start Skill Test's template list,
   the member's own result and opening a test do the same; before, they read
   "No published templates found" or that the result "isn't one of yours".
-- **A test for a member who has left** — the picker lists current members
-  only, but the API accepts any candidate in the department, and validating
-  the test credits their pipeline (CS7-11, open). Check the candidate before
-  validating.
+- **A test for a member who has left** — refused, practice included, for anyone
+  whose account is not active or probationary (CS7-11, 2026-12-22).
 
 More: [Troubleshooting](Troubleshooting#skills-testing-module-issues).
 

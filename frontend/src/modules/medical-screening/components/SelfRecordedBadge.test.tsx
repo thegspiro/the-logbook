@@ -55,7 +55,7 @@ describe('Self-recorded marking (MS-7)', () => {
   it('explains the mark to screen readers, not only on hover', () => {
     expiringScreenings = [row({ self_recorded: true })];
     render(<ComplianceDashboard />);
-    expect(screen.getByText(/still counts toward compliance/i)).toBeInTheDocument();
+    expect(screen.getByText(/nobody else has saved its result yet/i)).toBeInTheDocument();
   });
 
   it('the records list renders the mark from the record flag', () => {

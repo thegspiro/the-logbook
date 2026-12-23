@@ -74,25 +74,36 @@ frontend/src/modules/medical-screening/
 
 ### `screening_requirements` Table
 
-| Column                   | Type            | Description                                                                                                                                   |
-| ------------------------ | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`                     | `String(36)`    | UUID primary key                                                                                                                              |
-| `organization_id`        | `String(36)`    | FK to organizations                                                                                                                           |
-| `name`                   | `String(200)`   | Requirement name (e.g., "Annual Physical Exam")                                                                                               |
-| `screening_type`         | `ScreeningType` | Type of screening                                                                                                                             |
-| `description`            | `Text`          | Detailed description                                                                                                                          |
-| `frequency_months`       | `Integer`       | Months between required screenings (NULL = one-time)                                                                                          |
-| `applies_to_roles`       | `JSON`          | Array of position names or slugs. A member is graded on the requirement only if they hold one; blank = everyone; prospects are always graded  |
-| `is_active`              | `Boolean`       | Whether requirement is currently enforced                                                                                                     |
-| `grace_period_days`      | `Integer`       | Days after expiration before marking non-compliant (default: 30)                                                                              |
-| `required_for_duty`      | `Boolean`       | _(2026-12-14)_ Decides duty clearance. NOT NULL, server default false, so existing rows are unmarked                                          |
-| `standard_reference`     | `String(120)`   | _(2026-12-14)_ Where the requirement comes from ("NFPA 1582", a state code section). Nullable                                                 |
-| `standard_component_key` | `String(64)`    | _(2026-12-14)_ The library component it was adopted from. Unique per organization (`uq_screening_req_org_component`); NULL for hand-made rows |
-| `standard_cost`          | `Numeric(10,2)` | _(2026-12-17)_ Price of one visit for a member no position price applies to; 0 to 99,999,999.99. Nullable (unpriced)                          |
-| `position_costs`         | `JSON`          | _(2026-12-17)_ `[{"position_id", "position", "cost": "125.00"}]`, at most 50; written by `app/services/screening_costs.py`, read defensively  |
-| `billing_cadence`        | enum            | _(2026-12-17)_ `per_visit`, `monthly` or `quarterly`. NOT NULL, server default `per_visit`                                                    |
-| `created_at`             | `DateTime`      | Creation timestamp                                                                                                                            |
-| `updated_at`             | `DateTime`      | Last update timestamp                                                                                                                         |
+| Column                   | Type            | Description                                                                                                                                     |
+| ------------------------ | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                     | `String(36)`    | UUID primary key                                                                                                                                |
+| `organization_id`        | `String(36)`    | FK to organizations                                                                                                                             |
+| `name`                   | `String(200)`   | Requirement name (e.g., "Annual Physical Exam")                                                                                                 |
+| `screening_type`         | `ScreeningType` | Type of screening                                                                                                                               |
+| `description`            | `Text`          | Detailed description                                                                                                                            |
+| `frequency_months`       | `Integer`       | Months between required screenings (NULL = one-time)                                                                                            |
+| `due_basis`              | enum            | _(2026-12-22)_ `after_visit` (default), `calendar` or `birth_month`                                                                             |
+| `due_month`, `due_day`   | `Integer`       | _(2026-12-22)_ The `calendar` date; a NULL day is the last day of the month                                                                     |
+| `applies_to_roles`       | `JSON`          | Array of position slugs (see below). A member is graded on the requirement only if they hold one; blank = everyone; prospects are always graded |
+| `is_active`              | `Boolean`       | Whether requirement is currently enforced                                                                                                       |
+| `grace_period_days`      | `Integer`       | Days after expiration before marking non-compliant (default: 30)                                                                                |
+| `required_for_duty`      | `Boolean`       | _(2026-12-14)_ Decides duty clearance. NOT NULL, server default false, so existing rows are unmarked                                            |
+| `standard_reference`     | `String(120)`   | _(2026-12-14)_ Where the requirement comes from ("NFPA 1582", a state code section). Nullable                                                   |
+| `standard_component_key` | `String(64)`    | _(2026-12-14)_ The library component it was adopted from. Unique per organization (`uq_screening_req_org_component`); NULL for hand-made rows   |
+| `standard_cost`          | `Numeric(10,2)` | _(2026-12-17)_ Price of one visit for a member no position price applies to; 0 to 99,999,999.99. Nullable (unpriced)                            |
+| `position_costs`         | `JSON`          | _(2026-12-17)_ `[{"position_id", "position", "cost": "125.00"}]`, at most 50; written by `app/services/screening_costs.py`, read defensively    |
+| `billing_cadence`        | enum            | _(2026-12-17)_ `per_visit`, `monthly` or `quarterly`. NOT NULL, server default `per_visit`                                                      |
+| `created_at`             | `DateTime`      | Creation timestamp                                                                                                                              |
+| `updated_at`             | `DateTime`      | Last update timestamp                                                                                                                           |
+
+**`applies_to_roles`** _(2026-12-22)_ is written by
+`MedicalScreeningService._settle_applies_to`. A create or update may name a
+position by slug or by name; the slug is what is stored, because it never
+changes, so renaming a position does not drop its members from the requirement.
+An entry no position of the caller's organization answers to, or that two
+answer to, is a 422 on `applies_to_roles`. Grading also still matches a stored
+name. Responses add `applies_to_positions`, `[{"slug", "name", "removed"}]`:
+the current names, with `removed` true for an entry no position answers to.
 
 ### Screening costs _(2026-12-17)_
 
@@ -199,25 +210,26 @@ requirement is ciphertext (MS-18), and a plaintext copy here would undo it.
 
 ### `screening_records` Table
 
-| Column            | Type                    | Description                                                |
-| ----------------- | ----------------------- | ---------------------------------------------------------- |
-| `id`              | `String(36)`            | UUID primary key                                           |
-| `organization_id` | `String(36)`            | FK to organizations                                        |
-| `requirement_id`  | `EncryptedReference` 🔒 | Link to screening_requirements; no foreign key (see below) |
-| `user_id`         | `String(36)`            | FK to users (nullable — NULL if prospect)                  |
-| `prospect_id`     | `String(36)`            | FK to prospective_members (nullable — NULL if user)        |
-| `screening_type`  | `EncryptedEnum` 🔒      | Type of screening (`ScreeningType`)                        |
-| `status`          | `EncryptedEnum` 🔒      | Current status (`ScreeningStatus`)                         |
-| `scheduled_date`  | `DateTime`              | When screening is scheduled                                |
-| `completed_date`  | `DateTime`              | When screening was completed                               |
-| `expiration_date` | `DateTime`              | When this screening expires                                |
-| `provider_name`   | `EncryptedText` 🔒      | Name of medical provider                                   |
-| `result_summary`  | `EncryptedText` 🔒      | Brief result description                                   |
-| `result_data`     | `EncryptedJSON` 🔒      | Structured result data (scores, measurements)              |
-| `reviewed_by`     | `String(36)`            | FK to users (reviewer)                                     |
-| `reviewed_at`     | `DateTime`              | When review occurred                                       |
-| `self_recorded`   | `Boolean`               | Status last set by the record's own subject (MS-7)         |
-| `notes`           | `EncryptedText` 🔒      | Additional notes                                           |
+| Column                                         | Type                     | Description                                                                             |
+| ---------------------------------------------- | ------------------------ | --------------------------------------------------------------------------------------- |
+| `id`                                           | `String(36)`             | UUID primary key                                                                        |
+| `organization_id`                              | `String(36)`             | FK to organizations                                                                     |
+| `requirement_id`                               | `EncryptedReference` 🔒  | Link to screening_requirements; no foreign key (see below)                              |
+| `user_id`                                      | `String(36)`             | FK to users (nullable — NULL if prospect)                                               |
+| `prospect_id`                                  | `String(36)`             | FK to prospective_members (nullable — NULL if user)                                     |
+| `screening_type`                               | `EncryptedEnum` 🔒       | Type of screening (`ScreeningType`)                                                     |
+| `status`                                       | `EncryptedEnum` 🔒       | Current status (`ScreeningStatus`)                                                      |
+| `scheduled_date`                               | `DateTime`               | When screening is scheduled                                                             |
+| `completed_date`                               | `DateTime`               | When screening was completed                                                            |
+| `expiration_date`                              | `DateTime`               | When this screening expires                                                             |
+| `provider_name`                                | `EncryptedText` 🔒       | Name of medical provider                                                                |
+| `result_summary`                               | `EncryptedText` 🔒       | Brief result description                                                                |
+| `result_data`                                  | `EncryptedJSON` 🔒       | Structured result data (scores, measurements)                                           |
+| `reviewed_by`                                  | `String(36)`             | FK to users (reviewer)                                                                  |
+| `reviewed_at`                                  | `DateTime`               | When review occurred                                                                    |
+| `self_recorded`                                | `Boolean`                | Status last set by the record's own subject (MS-7)                                      |
+| `long_gap_approved_at`, `long_gap_approved_by` | `DateTime`, `String(36)` | _(2026-12-22)_ On an entry screening: the Chief allowed the first annual past 13 months |
+| `notes`                                        | `EncryptedText` 🔒       | Additional notes                                                                        |
 
 > **Deleting a requirement keeps its records** _(2026-09-29)_. `requirement_id`
 > is `ondelete="SET NULL"`, but `ScreeningRequirement.records` was declared
@@ -256,7 +268,7 @@ requirement is ciphertext (MS-18), and a plaintext copy here would undo it.
 > every write and a forgotten `.where(status == …)` would otherwise match
 > nothing in silence. Every reader that filtered on it in SQL now loads the
 > rows and compares in Python: `list_records` (filters, then pages), the
-> expiring list (`deciding_records` picks the latest result per subject and
+> expiring list (`current_result` picks the latest result per subject and
 > requirement, replacing the old `superseded_record_clause`), the Members
 > hub's missed-appointment item, and the pipeline's screening stage gate.
 > Migration `80fa2c83bf9d`.
@@ -298,17 +310,18 @@ requirement is ciphertext (MS-18), and a plaintext copy here would undo it.
 
 ### Records
 
-| Method   | Path                                            | Permission                 | Description                                                                                                                        |
-| -------- | ----------------------------------------------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`    | `/api/v1/medical-screening/records`             | `medical_screening.view`   | List records (filter: `user_id`, `prospect_id`, `screening_type`, `status`); `skip`/`limit`, with the total in `X-Total-Count`                                                        |
-| `GET`    | `/api/v1/medical-screening/records/{id}`        | `medical_screening.view`   | Get single record                                                                                                                  |
-| `POST`   | `/api/v1/medical-screening/records`             | `medical_screening.manage` | Create record — exactly one of `user_id` / `prospect_id` (422 otherwise)                                                           |
-| `GET`    | `/api/v1/medical-screening/subjects`            | `medical_screening.manage` | Members and open prospects a record can be filed against (Add Record picker)                                                       |
-| `PUT`    | `/api/v1/medical-screening/records/{id}`        | `medical_screening.manage` | Update record (sets `reviewed_by`, `reviewed_at`)                                                                                  |
-| `DELETE` | `/api/v1/medical-screening/records/{id}`        | `medical_screening.manage` | Delete record                                                                                                                      |
-| `POST` | `/api/v1/medical-screening/records/{id}/resend-notice` | `medical_screening.manage` | _(2026-12-22)_ Send the appointment confirmation again. 204; 409 when nobody can be emailed, 502 when the send fails. Audited (`medical_screening.schedule_notice_resent`) |
-| `GET`    | `/api/v1/medical-screening/records/{id}/charge` | `medical_screening.manage` | _(2026-12-18)_ The visit's charge, or null. Audited (`medical_screening.charge_viewed`)                                            |
-| `PUT`    | `/api/v1/medical-screening/records/{id}/charge` | `medical_screening.manage` | _(2026-12-18)_ Set `cost_override` / `paid_by`. 400 until the record records a visit. Audited (`medical_screening.charge_updated`) |
+| Method   | Path                                                   | Permission                 | Description                                                                                                                                                                |
+| -------- | ------------------------------------------------------ | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`    | `/api/v1/medical-screening/records`                    | `medical_screening.view`   | List records (filter: `user_id`, `prospect_id`, `screening_type`, `status`); `skip`/`limit`, with the total in `X-Total-Count`                                             |
+| `GET`    | `/api/v1/medical-screening/records/{id}`               | `medical_screening.view`   | Get single record                                                                                                                                                          |
+| `POST`   | `/api/v1/medical-screening/records`                    | `medical_screening.manage` | Create record — exactly one of `user_id` / `prospect_id` (422 otherwise)                                                                                                   |
+| `GET`    | `/api/v1/medical-screening/subjects`                   | `medical_screening.manage` | Members and open prospects a record can be filed against (Add Record picker)                                                                                               |
+| `GET`    | `/api/v1/medical-screening/positions`                  | `medical_screening.manage` | The department's positions (id, name, slug) for the requirement form                                                                                                       |
+| `PUT`    | `/api/v1/medical-screening/records/{id}`               | `medical_screening.manage` | Update record (sets `reviewed_by`, `reviewed_at`)                                                                                                                          |
+| `DELETE` | `/api/v1/medical-screening/records/{id}`               | `medical_screening.manage` | Delete record                                                                                                                                                              |
+| `POST`   | `/api/v1/medical-screening/records/{id}/resend-notice` | `medical_screening.manage` | _(2026-12-22)_ Send the appointment confirmation again. 204; 409 when nobody can be emailed, 502 when the send fails. Audited (`medical_screening.schedule_notice_resent`) |
+| `GET`    | `/api/v1/medical-screening/records/{id}/charge`        | `medical_screening.manage` | _(2026-12-18)_ The visit's charge, or null. Audited (`medical_screening.charge_viewed`)                                                                                    |
+| `PUT`    | `/api/v1/medical-screening/records/{id}/charge`        | `medical_screening.manage` | _(2026-12-18)_ Set `cost_override` / `paid_by`. 400 until the record records a visit. Audited (`medical_screening.charge_updated`)                                         |
 
 ### Compliance
 
@@ -341,14 +354,17 @@ The router's module gate applies to all three.
 
 ### Duty clearance, standards and member view _(2026-12-14)_
 
-| Method | Path                                                    | Permission                 | Description                                                                                                                                                                                     |
-| ------ | ------------------------------------------------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`  | `/api/v1/medical-screening/settings`                    | `medical_screening.view`   | `{member_view}`: `determination`, `standing` (default) or `full`                                                                                                                                |
-| `PUT`  | `/api/v1/medical-screening/settings`                    | `medical_screening.manage` | Set `member_view`. Locks the organization row, deep-copies the settings JSON. Audited                                                                                                           |
-| `GET`  | `/api/v1/medical-screening/standards`                   | `medical_screening.view`   | The standards and their components, each with `adopted_requirement_id` when already adopted                                                                                                     |
-| `POST` | `/api/v1/medical-screening/standards/{key}/adopt`       | `medical_screening.manage` | `{components: [{key, required_for_duty}]}`. Creates a requirement per component not yet adopted; returns `created` and `skipped`. 400 unknown component, 409 concurrent adoption. Audited       |
-| `GET`  | `/api/v1/medical-screening/my/records`                  | Authenticated              | The caller's own records with their clinical narrative. 403 unless `member_view` is `full`. Audited (`medical_screening.my_records_viewed`)                                                     |
-| `GET`  | `/api/v1/medical-screening/shifts/{shift_id}/clearance` | `medical_screening.view`   | Clearance of each member in a seat that needs it, on the shift's date. Empty while enforcement is off; 404 for another department's shift. Audited (`medical_screening.shift_clearance_viewed`) |
+| Method | Path                                                    | Permission                      | Description                                                                                                                                                                                     |
+| ------ | ------------------------------------------------------- | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`  | `/api/v1/medical-screening/settings`                    | `medical_screening.view`        | `{member_view}`: `determination`, `standing` (default) or `full`                                                                                                                                |
+| `PUT`  | `/api/v1/medical-screening/settings`                    | `medical_screening.manage`      | Set `member_view`. Locks the organization row, deep-copies the settings JSON. Audited                                                                                                           |
+| `PUT`  | `/api/v1/medical-screening/birthdays`                   | `medical_screening.manage`      | _(2026-12-22)_ Add a birthday to a member or applicant who has none; a stored one is never replaced                                                                                             |
+| `GET`  | `/api/v1/medical-screening/long-gaps`                   | `medical_screening.approve_gap` | _(2026-12-22)_ Entry screenings whose first annual would fall past 13 months                                                                                                                    |
+| `PUT`  | `/api/v1/medical-screening/long-gaps/{record_id}`       | `medical_screening.approve_gap` | _(2026-12-22)_ Allow or withdraw the later date                                                                                                                                                 |
+| `GET`  | `/api/v1/medical-screening/standards`                   | `medical_screening.view`        | The standards and their components, each with `adopted_requirement_id` when already adopted                                                                                                     |
+| `POST` | `/api/v1/medical-screening/standards/{key}/adopt`       | `medical_screening.manage`      | `{components: [{key, required_for_duty}]}`. Creates a requirement per component not yet adopted; returns `created` and `skipped`. 400 unknown component, 409 concurrent adoption. Audited       |
+| `GET`  | `/api/v1/medical-screening/my/records`                  | Authenticated                   | The caller's own records with their clinical narrative. 403 unless `member_view` is `full`. Audited (`medical_screening.my_records_viewed`)                                                     |
+| `GET`  | `/api/v1/medical-screening/shifts/{shift_id}/clearance` | `medical_screening.view`        | Clearance of each member in a seat that needs it, on the shift's date. Empty while enforcement is off; 404 for another department's shift. Audited (`medical_screening.shift_clearance_viewed`) |
 
 `/my/compliance` and `/my/screenings` also carry `member_view` and
 `duty_clearance`. Under `determination` their counts are null and `items` is
@@ -386,6 +402,7 @@ Rate-limited per IP (60 a minute). Every failure is the same 404, whichever chec
 | `medical_screening.view`         | View requirements, records (without their clinical narrative) and compliance status                                                |
 | `medical_screening.view_details` | Also read a record's clinical narrative: `provider_name`, `result_summary`, `result_data`, `notes` (MS-14). `.manage` reads it too |
 | `medical_screening.manage`       | Full CRUD: create/update/delete requirements and records                                                                           |
+| `medical_screening.approve_gap`  | _(2026-12-22)_ Allow a first annual more than 13 months after the entry screening. Names and dates only. Seeded to the Fire Chief  |
 
 ---
 
@@ -424,7 +441,7 @@ Create/edit form with:
 - Frequency (months) — a new requirement starts recurring every 12 months
   with **One-time requirement (not recurring)** unticked _(2026-11-10,
   W71b-5)_; an existing one opens as saved
-- Role applicability selector
+- **Applies to Positions** and each position price are chosen from the department's positions (`useScreeningPositions`, _2026-12-22_)
 - Grace period configuration
 - **Standard** (`standard_reference`, cleared with `blankToNull` on update) and **Required for duty** _(2026-12-14)_
 - **Cost** _(2026-12-17)_: **Cost per visit**, **Prices for particular positions** (**Add a position price**) and **Billing**. A blank cost is omitted on create and sent as `null` on edit; costs are sent as decimal strings (`utils/screeningCost.ts` `parseCost`). The note reads "Finance uses these prices to forecast screening costs. Nothing is charged from them yet." The list shows `costSummary`, e.g. "Cost: $150.00 per visit, Interior Firefighter $425.50. Billed quarterly."
@@ -457,8 +474,8 @@ Create/edit form with:
 Requirement Defined
   → Record Created (status: SCHEDULED)
   → Screening Completed (status: COMPLETED or PASSED/FAILED)
-  → Review (optional: PENDING_REVIEW → reviewed_by/reviewed_at set)
-  → Expiration (based on frequency_months from completed_date)
+  → Waiting on the doctor (PENDING_REVIEW, until a result is saved)
+  → Next due date (the record's expiration date, else the requirement's due rule)
   → Next Screening Due (new record created)
 ```
 
@@ -527,8 +544,8 @@ screenings from the physicals page (owner decision 2026-12-07).
   (the default) the confirmation and its calendar invite go out exactly as when
   an officer books it; the day-before reminder runs either way.
 - **Marking done.** Completes the open appointment booked for that date or
-  earlier, or creates a `completed` record; a booking for a later date stays
-  booked, with its reminder. It counts toward compliance at once and carries `self_recorded`, so
+  earlier, or creates a record, as `pending_review` since 2026-12-22; a booking for a later date stays
+  booked, with its reminder. It waits on the doctor like any other visit and carries `self_recorded`, so
   officers see the member recorded it. A future date, or a second completion
   on the same date, is refused. The user row is locked and the records read
   with `FOR UPDATE` (pitfall #27), so two taps make one record.
@@ -704,6 +721,31 @@ neither.
   someone without an account. A download is held to exactly the listed set
   (`applicant_document`).
 
+### Due dates and waiting on the doctor _(2026-12-22)_
+
+Owner decisions of 2026-12-22. Two functions hold the rules, and every reader
+(roster, member view, duty clearance, seats, digest, expiring list, expected
+visits, MCP tools) goes through them:
+
+- **`screening_due_rule.next_due`** works out the due date of a completed visit
+  from the requirement's `due_basis`. For a yearly date, a visit up to
+  `EARLY_VISIT_MONTHS` (6) before the date satisfies it. An entry screening's
+  first annual is held to the frequency plus `ENTRY_GAP_EXTRA_MONTHS` (13
+  months for a yearly one) until `long_gap_approved_at` is set.
+- **`current_result`** grades one person on one requirement. A `PENDING_REVIEW`
+  visit on or before the earlier clearance's last covered day (grace period
+  included) keeps it going; a later visit, or one with no clearance behind it,
+  does not clear. `awaiting_result_since` carries the visit date.
+
+A `birth_month` requirement for a person with no birthday sets
+`missing_birthday` and leaves the current clearance in place.
+
+**Reminder** (`screening_awaiting_reminders.py`, daily task
+`screening_awaiting_reminders`): holders of `medical_screening.manage` are
+emailed at 30 days waiting and every 30 after. One row per record, recipient
+and step on `screening_awaiting_reminder_sends` makes a second run a no-op; a
+failed send releases its claim. Migration `8b2f6d1e94a7`.
+
 ### Expiry reminders _(2026-11-10, W71b-4)_
 
 `screening_reminder_service.py`, run daily by the scheduled task
@@ -787,23 +829,23 @@ Module availability is controlled per organization at runtime via the organizati
 
 ## Edge Cases
 
-| Scenario                                                | Behavior                                                                                                                                                                                                                                                                                                                                                                                                        |
-| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Record linked to both user_id and prospect_id           | Rejected with a 422 on create — a record names exactly one member or one prospect                                                                                                                                                                                                                                                                                                                               |
-| Prospect transferred to membership                      | The transfer sets the new member's `user_id` on the prospect's records and keeps `prospect_id`, so they count for the member (`_relink_screenings_to_member`). Migration `beedcad5b36a` does the same for prospects transferred earlier; both ids on one record mark exactly the records carried across (W71b-2, owner decision 2026-11-02)                                                                     |
-| Record linked to neither                                | Rejected with a 422 on create; rows created before 2026-10-05 may still carry neither                                                                                                                                                                                                                                                                                                                           |
-| `frequency_months = NULL`                               | One-time screening that does not recur and has no automatic expiration                                                                                                                                                                                                                                                                                                                                          |
-| Record saved with no `expiration_date`                  | Falls due `frequency_months` after `completed_date` — the frequency of the requirement it is linked to (`_effective_expiration`). Its own date always wins; with no positive frequency or no completed date it stays compliant indefinitely. Responses mark such a date `expiration_from_frequency: true`                                                                                                       |
-| Grace period after expiration                           | Applied (MS-16): compliant until the due date plus `grace_period_days`; meanwhile `in_grace_period: true`, `grace_period_ends`, a negative `days_until_expiration`, and counted as expiring soon (`screening_deadline`)                                                                                                                                                                                         |
-| Record linked to no requirement                         | Counts toward no requirement and is not on the expiring list; a record satisfies only the requirement it is linked to. Link it from the Edit dialog (`requirement_id` on `PUT /records/{id}`)                                                                                                                                                                                                                   |
-| Due date or grace period past the calendar              | A `9999-12-31` expiration date, or a frequency or grace period whose arithmetic overflows, reads as never falling due (`screening_deadline` catches the `OverflowError`/`ValueError`; MS2-16, 2026-11-30). Before, one such row returned 500 for the whole roster and failed the daily reminder run. Since 2026-12-22 the inputs are bounded: 1,200 months, 3,650 days, dates before 2200 (MS2-20)                                                                     |
-| Position-scoped requirement the member no longer holds  | Left off `/expiring` (and the reminders and MCP tool built on it): `_due_in_window` applies the roster's `_applicable_requirements` scope (MS2-17, 2026-11-30). Departed members and closed prospects are still listed (MS2-18)                                                                                                                                                                                 |
-| Expiring query with days=0 or >365                      | Rejected with a 422 — `days` must be between 1 and 365 (default 30); it is not clamped                                                                                                                                                                                                                                                                                                                          |
-| Member, prospect or requirement from another department | Rejected with a 400 on create: "Invalid member", "Invalid prospect" or "Invalid screening requirement"                                                                                                                                                                                                                                                                                                          |
-| Requirement deactivated                                 | Existing records preserved; requirement excluded from future compliance calculations                                                                                                                                                                                                                                                                                                                            |
-| A newer `FAILED` record for the requirement             | The latest result decides (`_DECIDING_STATUSES`: passed, completed, waived, failed): a failure leaves the requirement unmet, with no expiration, until a later satisfying record supersedes it, and the older pass leaves `/expiring`. Scheduled, pending-review and expired records decide nothing. Ties: latest `completed_date`, undated lowest, then later `created_at` (owner decision 2026-11-02, W71b-1) |
-| Screening waived                                        | Status set to `WAIVED`; satisfies a requirement like `PASSED`/`COMPLETED` (`_SATISFYING_STATUSES`), and a lapsing waiver is listed by `/expiring`                                                                                                                                                                                                                                                               |
-| Provider name not provided                              | Optional field; no provider info displayed in compliance dashboard                                                                                                                                                                                                                                                                                                                                              |
+| Scenario                                                | Behavior                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Record linked to both user_id and prospect_id           | Rejected with a 422 on create — a record names exactly one member or one prospect                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Prospect transferred to membership                      | The transfer sets the new member's `user_id` on the prospect's records and keeps `prospect_id`, so they count for the member (`_relink_screenings_to_member`). Migration `beedcad5b36a` does the same for prospects transferred earlier; both ids on one record mark exactly the records carried across (W71b-2, owner decision 2026-11-02)                                                                                                                                                                                                         |
+| Record linked to neither                                | Rejected with a 422 on create; rows created before 2026-10-05 may still carry neither                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `frequency_months = NULL`                               | One-time screening that does not recur and has no automatic expiration                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Record saved with no `expiration_date`                  | Falls due `frequency_months` after `completed_date` — the frequency of the requirement it is linked to (`screening_deadline`), or on the yearly date its `due_basis` names. Its own date always wins; with no positive frequency or no completed date it stays compliant indefinitely. Responses mark such a date `expiration_from_frequency: true`                                                                                                                                                                                                 |
+| Grace period after expiration                           | Applied (MS-16): compliant until the due date plus `grace_period_days`; meanwhile `in_grace_period: true`, `grace_period_ends`, a negative `days_until_expiration`, and counted as expiring soon (`screening_deadline`)                                                                                                                                                                                                                                                                                                                             |
+| Record linked to no requirement                         | Counts toward no requirement and is not on the expiring list; a record satisfies only the requirement it is linked to. Link it from the Edit dialog (`requirement_id` on `PUT /records/{id}`)                                                                                                                                                                                                                                                                                                                                                       |
+| Due date or grace period past the calendar              | A `9999-12-31` expiration date, or a frequency or grace period whose arithmetic overflows, reads as never falling due (`screening_deadline` catches the `OverflowError`/`ValueError`; MS2-16, 2026-11-30). Before, one such row returned 500 for the whole roster and failed the daily reminder run. Since 2026-12-22 the inputs are bounded: 1,200 months, 3,650 days, dates before 2200 (MS2-20)                                                                                                                                                  |
+| Position-scoped requirement the member no longer holds  | Left off `/expiring` (and the reminders and MCP tool built on it): `_due_in_window` applies the roster's `_applicable_requirements` scope (MS2-17, 2026-11-30). Departed members and closed prospects are still listed (MS2-18)                                                                                                                                                                                                                                                                                                                     |
+| Expiring query with days=0 or >365                      | Rejected with a 422 — `days` must be between 1 and 365 (default 30); it is not clamped                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Member, prospect or requirement from another department | Rejected with a 400 on create: "Invalid member", "Invalid prospect" or "Invalid screening requirement"                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Requirement deactivated                                 | Existing records preserved; requirement excluded from future compliance calculations                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| A newer `FAILED` record for the requirement             | The latest result decides (`_DECIDING_STATUSES`: passed, completed, waived, failed): a failure leaves the requirement unmet, with no expiration, until a later satisfying record supersedes it, and the older pass leaves `/expiring`. Scheduled and expired records decide nothing; a pending-review visit is handled by `current_result` (see [Due dates and waiting on the doctor](#due-dates-and-waiting-on-the-doctor-2026-12-22)). Ties: latest `completed_date`, undated lowest, then later `created_at` (owner decision 2026-11-02, W71b-1) |
+| Screening waived                                        | Status set to `WAIVED`; satisfies a requirement like `PASSED`/`COMPLETED` (`_SATISFYING_STATUSES`), and a lapsing waiver is listed by `/expiring`                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Provider name not provided                              | Optional field; no provider info displayed in compliance dashboard                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 
 ---
 

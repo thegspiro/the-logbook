@@ -37,7 +37,7 @@ export const SCREENING_STATUS_LABELS: Record<ScreeningStatus, string> = {
   completed: 'Completed',
   passed: 'Passed',
   failed: 'Failed',
-  pending_review: 'Pending Review',
+  pending_review: 'Waiting on the Doctor',
   waived: 'Waived',
   expired: 'Expired',
 };
@@ -68,11 +68,19 @@ export const BILLING_CADENCE_LABELS: Record<ScreeningBillingCadence, string> = {
   quarterly: 'Quarterly',
 };
 
+/** How a requirement's next due date is worked out (owner, 2026-12-22). */
+export const ScreeningDueBasis = {
+  AFTER_VISIT: 'after_visit',
+  CALENDAR: 'calendar',
+  BIRTH_MONTH: 'birth_month',
+} as const;
+export type ScreeningDueBasis = (typeof ScreeningDueBasis)[keyof typeof ScreeningDueBasis];
+
 /** What one visit costs for a member holding `position` (a name or slug). */
 export interface ScreeningPositionCost {
   /**
    * The position the price belongs to. Sent back on an edit so the price
-   * keeps its position after a rename; left out when the officer retypes it.
+   * keeps its position after a rename.
    */
   position_id?: string | null | undefined;
   position: string;
@@ -85,6 +93,21 @@ export interface ScreeningPositionCost {
   position_removed?: boolean | undefined;
 }
 
+/** A position a requirement can be limited to, or priced for. */
+export interface ScreeningPosition {
+  id: string;
+  name: string;
+  slug: string;
+}
+
+/** A position a requirement is limited to, named as it is named now. */
+export interface ScreeningAppliesTo {
+  slug: string;
+  name: string;
+  /** No position answers to it any more; saving with it listed is refused. */
+  removed: boolean;
+}
+
 export interface ScreeningRequirement {
   id: string;
   organization_id: string;
@@ -92,7 +115,13 @@ export interface ScreeningRequirement {
   screening_type: ScreeningType;
   description?: string | undefined;
   frequency_months?: number | undefined;
-  applies_to_roles?: string[] | undefined;
+  due_basis: ScreeningDueBasis;
+  /** 1-12, under `calendar` only. */
+  due_month?: number | null | undefined;
+  /** The day of `due_month`; null for its last day. */
+  due_day?: number | null | undefined;
+  /** The positions it is limited to; empty or absent means everyone. */
+  applies_to_positions?: ScreeningAppliesTo[] | undefined;
   is_active: boolean;
   grace_period_days: number;
   /** Decides whether a member is cleared for duty (owner, 2026-12-14). */
@@ -115,6 +144,10 @@ export interface ScreeningRequirementCreate {
   screening_type: ScreeningType;
   description?: string | undefined;
   frequency_months?: number | undefined;
+  due_basis?: ScreeningDueBasis | undefined;
+  due_month?: number | undefined;
+  due_day?: number | undefined;
+  /** Position slugs; omitted means everyone. */
   applies_to_roles?: string[] | undefined;
   is_active?: boolean | undefined;
   grace_period_days?: number | undefined;
@@ -133,6 +166,9 @@ export interface ScreeningRequirementUpdate {
   // value in place), so the type has to accept null as well as undefined.
   description?: string | null | undefined;
   frequency_months?: number | null | undefined;
+  due_basis?: ScreeningDueBasis | undefined;
+  due_month?: number | null | undefined;
+  due_day?: number | null | undefined;
   applies_to_roles?: string[] | null | undefined;
   is_active?: boolean | undefined;
   grace_period_days?: number | undefined;
@@ -289,6 +325,13 @@ export interface ComplianceItem {
   in_grace_period?: boolean | undefined;
   /** The last day it still counts, when in grace. */
   grace_period_ends?: string | null | undefined;
+  due_basis?: ScreeningDueBasis | undefined;
+  /** The day of a visit the doctor has not answered; it counts meanwhile only if `is_compliant`. */
+  awaiting_result_since?: string | null | undefined;
+  /** Due by birth month with no birthday on file, so there is no due date. */
+  missing_birthday?: boolean | undefined;
+  /** Where the due date would be if the Chief allowed more than 13 months after the entry screening. */
+  due_without_chief_approval?: string | null | undefined;
 }
 
 export interface ComplianceSummary {
@@ -308,6 +351,9 @@ export interface ComplianceSummary {
 /** `standing` on a roster row: any requirement unmet, all met but one lapsing within 30 days, or all met. */
 export type ComplianceStanding = 'not_compliant' | 'expiring_soon' | 'compliant';
 
+/** What the roster can be narrowed to: a standing, or a state that cuts across them. */
+export type ComplianceRosterFilter = ComplianceStanding | 'awaiting_result' | 'missing_birthday';
+
 /** A row's standing; `not_applicable` when no requirement is active, so nobody is graded. */
 export type ComplianceRowStanding = ComplianceStanding | 'not_applicable';
 
@@ -318,6 +364,8 @@ export interface ComplianceRosterRow {
   compliant_count: number;
   non_compliant_count: number;
   expiring_soon_count: number;
+  awaiting_result_count: number;
+  missing_birthday: boolean;
   standing: ComplianceRowStanding;
 }
 
@@ -328,7 +376,34 @@ export interface ComplianceRoster {
   not_compliant: number;
   expiring_soon: number;
   compliant: number;
+  awaiting_result: number;
+  missing_birthday: number;
   rows: ComplianceRosterRow[];
+}
+
+/** A birthday added where none was on file: one member or one applicant. */
+export interface ScreeningBirthdaySet {
+  user_id?: string | undefined;
+  prospect_id?: string | undefined;
+  date_of_birth: string;
+}
+
+/**
+ * A new member whose first annual would fall more than 13 months after their
+ * entry screening. Names and dates only: the Chief reads no screening record.
+ */
+export interface ScreeningLongGap {
+  record_id: string;
+  member_name: string;
+  requirement_name: string;
+  entry_date: string;
+  /** 13 months after the entry screening; applies until allowed. */
+  standard_due_date: string;
+  /** The requirement's own date; applies once allowed. */
+  extended_due_date: string;
+  approved: boolean;
+  approved_by_name: string | null;
+  approved_at: string | null;
 }
 
 export interface ExpiringScreening {
@@ -344,8 +419,9 @@ export interface ExpiringScreening {
   days_until_expiration: number;
   self_recorded: boolean;
   status?: ScreeningStatus | undefined;
-  /** No expiration on the record: due by its requirement's frequency (W71-1). */
+  /** No expiration on the record: due as its requirement says (W71-1). */
   expiration_from_frequency?: boolean | undefined;
+  due_basis?: ScreeningDueBasis | undefined;
   /** Past due, still counting until `grace_period_ends`; `days_until_expiration` is negative (MS-16). */
   in_grace_period?: boolean | undefined;
   grace_period_ends?: string | null | undefined;
@@ -464,6 +540,8 @@ export interface MyScreeningItem {
   due_date: string | null;
   in_grace_period: boolean;
   last_done: string | null;
+  /** The day of a visit the doctor has not answered yet. */
+  awaiting_result_since?: string | null | undefined;
   self_recorded: boolean;
   appointment: MyScreeningAppointment | null;
 }

@@ -748,13 +748,21 @@ export const emailTemplatesService = {
     await api.delete(`/email-templates/${templateId}/attachments/${attachmentId}`);
   },
 
-  async getFooters(): Promise<EmailFooterLibrary> {
-    const response = await api.get<EmailFooterLibrary>('/email-templates/footers');
+  /** `fresh` skips the response cache, for re-reading after a refused save. */
+  async getFooters(options?: { fresh?: boolean }): Promise<EmailFooterLibrary> {
+    const response = await api.get<EmailFooterLibrary>(
+      '/email-templates/footers',
+      options?.fresh ? { _skipCache: true } : undefined
+    );
     return response.data;
   },
 
   /** Saved whole: the default and the list have to stay consistent. */
-  async updateFooters(data: { default_key: string; footers: EmailFooter[] }): Promise<EmailFooterLibrary> {
+  async updateFooters(data: {
+    version: string;
+    default_key: string;
+    footers: EmailFooter[];
+  }): Promise<EmailFooterLibrary> {
     const response = await api.put<EmailFooterLibrary>('/email-templates/footers', data);
     return response.data;
   },
@@ -849,7 +857,7 @@ export interface ScheduledEmail {
   bcc_emails?: string[];
   context: Record<string, unknown>;
   scheduled_at: string;
-  status: 'pending' | 'sent' | 'failed' | 'cancelled';
+  status: 'pending' | 'sending' | 'sent' | 'failed' | 'cancelled';
   sent_at?: string;
   error_message?: string;
   created_by?: string;
@@ -945,6 +953,8 @@ export interface RecipientReportMessage {
   sensitive: boolean;
   /** In-app only: recipients are listed, but the subject lines may name a member or quote a record. */
   subjects_hidden: boolean;
+  /** Subject lines left out because their event is restricted or their message was not sent to everyone. */
+  withheld_subject_count: number;
   total: number;
   member_count: number;
   non_member_count: number;
@@ -1122,6 +1132,10 @@ export const messagesService = {
   },
   async markAsRead(messageId: string): Promise<void> {
     await api.post(`/messages/${messageId}/read`);
+  },
+  /** Take a standing message off the caller's own dashboard. */
+  async clearMessage(messageId: string): Promise<void> {
+    await api.post(`/messages/${messageId}/clear`);
   },
   async acknowledge(messageId: string): Promise<void> {
     await api.post(`/messages/${messageId}/acknowledge`);

@@ -95,6 +95,7 @@ from app.schemas.membership_pipeline import (
     ProspectEventLinkCreate,
     ProspectEventLinkResponse,
     ProspectListResponse,
+    ProspectReferencesResponse,
     ProspectResponse,
     ProspectSourceEventResponse,
     ProspectStatusChangeRequest,
@@ -103,6 +104,10 @@ from app.schemas.membership_pipeline import (
     PurgeInactiveResponse,
     RecruitmentPauseRequest,
     RecruitmentStatusResponse,
+    ReferenceCheckProgress,
+    ReferenceCreate,
+    ReferenceResponse,
+    ReferenceUpdate,
     ReportStageGroupsUpdate,
     StepApprovalRequest,
     StepApprovalResponse,
@@ -128,18 +133,21 @@ from app.services.membership_pipeline_service import (
     effective_step_type,
     interviewer_title,
 )
+from app.services.module_documents import serve_document
 from app.services.prospect_access import (
     ProspectAccess,
     assigned_prospect_ids,
     visible_prospect_ids,
 )
 from app.services.prospect_assignment_service import ProspectAssignmentService
+from app.services.prospect_reference_service import ProspectReferenceService
 from app.services.recruitment_pause_service import (
     PauseStateChangedError,
     RecruitmentPauseService,
     release_held_in_background,
 )
 from app.utils import download_names
+from app.utils.download_names import original_stem
 from app.utils.org_timezone import resolve_scheduling_timezone
 
 # Applied router-wide, not per route: every endpoint that takes a
@@ -2983,6 +2991,17 @@ async def review_follow_up_contact_change(
     raise HTTPException(status_code=404, detail="Follow-up form not found")
 
 
+def _sensitive_answer_grant(
+    current_user: User, access: ProspectAccess, *, for_interview: bool
+) -> str | None:
+    """What lets this viewer read a sensitive answer here, or None."""
+    if user_has_permission(current_user, SENSITIVE_ANSWERS_VIEW.name):
+        return "permission"
+    if for_interview and access.is_interviewer:
+        return "interviewer_assignment"
+    return None
+
+
 async def _follow_up_answers(
     db: AsyncSession,
     current_user: User,
@@ -3009,12 +3028,7 @@ async def _follow_up_answers(
     # the Interview page, which reads through the interview route: the
     # interviewer reads the answers they are interviewing about, and nothing
     # else the permission would open. The audit row records which applied.
-    if user_has_permission(current_user, SENSITIVE_ANSWERS_VIEW.name):
-        via: str | None = "permission"
-    elif for_interview and access.is_interviewer:
-        via = "interviewer_assignment"
-    else:
-        via = None
+    via = _sensitive_answer_grant(current_user, access, for_interview=for_interview)
     reveal = via is not None
     revealed = False
     for answer in result["answers"]:
@@ -3023,6 +3037,7 @@ async def _follow_up_answers(
                 revealed = True
             else:
                 answer["answer"] = None
+                answer["has_file"] = False
                 answer["withheld"] = True
     if revealed:
         # Same event the Forms module records for a reveal, so one audit
@@ -3091,6 +3106,70 @@ async def get_interview_follow_up_form_answers(
     """
     return await _follow_up_answers(
         db, current_user, access, prospect_id, request_id, for_interview=True
+    )
+
+
+@router.get(
+    "/prospects/{prospect_id}/interview/follow-up-forms/{request_id}"
+    "/answers/{field_id}/file"
+)
+async def download_interview_follow_up_file(
+    prospect_id: UUID,
+    request_id: UUID,
+    field_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+    access: ProspectAccess = Depends(require_prospect_access(Level.SEE)),
+):
+    """
+    Download a file or signature the applicant gave on a follow-up form. A
+    file given for a sensitive question follows the answers' own rule: a
+    ``sensitive_answers.view`` holder or the applicant's assigned interviewer,
+    audit-logged.
+
+    **Requires permission: prospective_members.view_all, or an assignment to this applicant as case manager or interviewer**
+    """
+    found = await FollowUpFormService(db).answer_file(
+        str(prospect_id),
+        str(request_id),
+        str(field_id),
+        str(current_user.organization_id),
+    )
+    if found is None:
+        raise HTTPException(status_code=404, detail="File not found")
+    answer, is_sensitive, submission = found
+    if is_sensitive:
+        via = _sensitive_answer_grant(current_user, access, for_interview=True)
+        if via is None:
+            raise HTTPException(
+                status_code=403,
+                detail="You do not have permission to view sensitive answers",
+            )
+        await log_audit_event(
+            db=db,
+            event_type="form_sensitive_answers_viewed",
+            event_category="forms",
+            severity="info",
+            event_data={
+                "form_id": str(submission.form_id),
+                "follow_up_request_id": str(request_id),
+                "prospect_id": str(prospect_id),
+                "field_id": str(field_id),
+                "via": via,
+                "screen": "interview",
+            },
+            user_id=str(current_user.id),
+            username=current_user.username,
+        )
+    # The applicant's record is the authority here, not the Form Uploads
+    # folder: an interviewer reads this application without forms.manage.
+    return await serve_document(
+        db,
+        answer["document_id"],
+        current_user,
+        name_parts=[original_stem(answer.get("file_name"))],
+        fallback="form-answer",
+        folder_rights=False,
     )
 
 
@@ -3451,6 +3530,161 @@ async def delete_interview(
     )
     if not deleted:
         raise HTTPException(status_code=404, detail="Interview not found")
+
+
+# ============================================
+# Reference Endpoints
+# ============================================
+
+
+def _reference_to_response(reference) -> ReferenceResponse:
+    return ReferenceResponse(
+        id=reference.id,
+        prospect_id=reference.prospect_id,
+        step_id=reference.step_id,
+        name=reference.name,
+        reference_type=reference.reference_type,
+        contact_info=reference.contact_info,
+        contacted_on=reference.contacted_on,
+        outcome=reference.outcome,
+        notes=reference.notes,
+        recorded_by_name=(
+            (reference.recorder.display_name or None) if reference.recorder else None
+        ),
+        created_at=reference.created_at,
+        updated_at=reference.updated_at,
+    )
+
+
+@router.get(
+    "/prospects/{prospect_id}/references",
+    response_model=ProspectReferencesResponse,
+)
+async def list_prospect_references(
+    prospect_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+    access: ProspectAccess = Depends(require_prospect_access(Level.FULL)),
+):
+    """
+    The references recorded for an applicant, and how far their current stage
+    has got when it is a Reference Check.
+
+    **Requires permission: prospective_members.view_all, or assignment to this applicant as case manager**
+    """
+    service = ProspectReferenceService(db)
+    org_id = str(current_user.organization_id)
+    try:
+        references = await service.list_references(str(prospect_id), org_id)
+        stage = await service.stage_progress(str(prospect_id), org_id)
+    except LookupError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    return ProspectReferencesResponse(
+        references=[_reference_to_response(r) for r in references],
+        stage=ReferenceCheckProgress(**stage) if stage else None,
+    )
+
+
+@router.post(
+    "/prospects/{prospect_id}/references",
+    response_model=ReferenceResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+async def create_prospect_reference(
+    prospect_id: UUID,
+    data: ReferenceCreate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+    access: ProspectAccess = Depends(
+        require_prospect_access(
+            Level.WORK, manage_permissions=("prospective_members.manage",)
+        )
+    ),
+):
+    """
+    Record a reference against the applicant's current stage.
+
+    **Requires permission: prospective_members.manage, or assignment to this applicant as case manager**
+    """
+    try:
+        reference = await ProspectReferenceService(db).create_reference(
+            str(prospect_id),
+            str(current_user.organization_id),
+            str(current_user.id),
+            data.model_dump(),
+        )
+    except LookupError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=safe_error_detail(e))
+    return _reference_to_response(reference)
+
+
+@router.put(
+    "/prospects/{prospect_id}/references/{reference_id}",
+    response_model=ReferenceResponse,
+)
+async def update_prospect_reference(
+    prospect_id: UUID,
+    reference_id: UUID,
+    data: ReferenceUpdate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+    access: ProspectAccess = Depends(
+        require_prospect_access(
+            Level.WORK, manage_permissions=("prospective_members.manage",)
+        )
+    ),
+):
+    """
+    Update a reference, for example with the outcome once they are contacted.
+
+    **Requires permission: prospective_members.manage, or assignment to this applicant as case manager**
+    """
+    try:
+        reference = await ProspectReferenceService(db).update_reference(
+            str(prospect_id),
+            str(reference_id),
+            str(current_user.organization_id),
+            str(current_user.id),
+            data.model_dump(exclude_unset=True),
+        )
+    except LookupError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=safe_error_detail(e))
+    return _reference_to_response(reference)
+
+
+@router.delete(
+    "/prospects/{prospect_id}/references/{reference_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+async def delete_prospect_reference(
+    prospect_id: UUID,
+    reference_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+    access: ProspectAccess = Depends(
+        require_prospect_access(
+            Level.WORK, manage_permissions=("prospective_members.manage",)
+        )
+    ),
+):
+    """
+    Delete a reference. A stage already completed stays completed.
+
+    **Requires permission: prospective_members.manage, or assignment to this applicant as case manager**
+    """
+    try:
+        await ProspectReferenceService(db).delete_reference(
+            str(prospect_id),
+            str(reference_id),
+            str(current_user.organization_id),
+            str(current_user.id),
+        )
+    except LookupError as e:
+        raise HTTPException(status_code=404, detail=str(e))
 
 
 # ============================================

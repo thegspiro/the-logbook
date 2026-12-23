@@ -10,6 +10,7 @@ import type {
   ScreeningRequirement,
   ScreeningRequirementCreate,
   ScreeningRequirementUpdate,
+  ScreeningPosition,
   ScreeningRecord,
   ScreeningRecordCreate,
   ScreeningRecordPage,
@@ -17,9 +18,11 @@ import type {
   ScreeningCharge,
   ScreeningChargeUpdate,
   ComplianceRoster,
-  ComplianceStanding,
+  ComplianceRosterFilter,
   ComplianceSummary,
   ExpiringScreening,
+  ScreeningBirthdaySet,
+  ScreeningLongGap,
   ScreeningSubjects,
   ScreeningInfoPage,
   ScreeningInfoPageUpdate,
@@ -58,6 +61,13 @@ export const medicalScreeningService = {
 
   async deleteRequirement(id: string): Promise<void> {
     await api.delete(`${BASE}/requirements/${id}`);
+  },
+
+  async listPositions(): Promise<ScreeningPosition[]> {
+    const { data } = await api.get<ScreeningPosition[]>(`${BASE}/positions`);
+    // expectArray, as for the subjects: an empty picker would read as "this
+    // department has no positions".
+    return expectArray(data, 'positions');
   },
 
   // --- Records ---
@@ -125,7 +135,22 @@ export const medicalScreeningService = {
 
   // --- Compliance ---
 
-  async getComplianceRoster(standing?: ComplianceStanding): Promise<ComplianceRoster> {
+  /** Fills a blank birthday only; refused when one is on file. */
+  async addBirthday(payload: ScreeningBirthdaySet): Promise<void> {
+    await api.put(`${BASE}/birthdays`, payload);
+  },
+
+  async listLongGaps(): Promise<ScreeningLongGap[]> {
+    const { data } = await api.get<ScreeningLongGap[]>(`${BASE}/long-gaps`);
+    return expectArray(data, 'first annuals');
+  },
+
+  async decideLongGap(recordId: string, approved: boolean): Promise<ScreeningLongGap[]> {
+    const { data } = await api.put<ScreeningLongGap[]>(`${BASE}/long-gaps/${recordId}`, { approved });
+    return expectArray(data, 'first annuals');
+  },
+
+  async getComplianceRoster(standing?: ComplianceRosterFilter): Promise<ComplianceRoster> {
     const { data } = await api.get<ComplianceRoster>(`${BASE}/compliance`, {
       params: standing ? { standing } : undefined,
     });

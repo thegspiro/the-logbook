@@ -761,11 +761,7 @@ export const getInventoryRoutes = () => {
       <Route
         path="/inventory/checklists"
         element={
-          <ProtectedRoute
-            requiredModule="inventory"
-            moduleLabel="Inventory"
-            requiredAnyPermission={['inventory.check_view', 'scheduling.manage']}
-          >
+          <ProtectedRoute requiredModule="inventory" moduleLabel="Inventory" requiredPermission="inventory.check_view">
             <Suspense fallback={null}>
               <FleetBoardPage />
             </Suspense>
@@ -822,11 +818,7 @@ export const getInventoryRoutes = () => {
       <Route
         path="/inventory/checklists/apparatus/:apparatusId"
         element={
-          <ProtectedRoute
-            requiredModule="inventory"
-            moduleLabel="Inventory"
-            requiredAnyPermission={['inventory.check_view', 'scheduling.manage']}
-          >
+          <ProtectedRoute requiredModule="inventory" moduleLabel="Inventory" requiredPermission="inventory.check_view">
             <Suspense fallback={null}>
               <ApparatusDetailPage />
             </Suspense>

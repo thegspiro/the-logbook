@@ -229,6 +229,15 @@ describe('EventRSVPSection attendee rows', () => {
     expect(screen.queryByText('Checked In')).not.toBeInTheDocument();
   });
 
+  it('marks a member who checked in once the event was full', () => {
+    setupRoster([
+      attendee(1, { checked_in: true, checked_in_at: '2026-03-15T17:55:00Z', present_without_seat: true }),
+      attendee(2, { checked_in: true, checked_in_at: '2026-03-15T17:56:00Z' }),
+    ]);
+
+    expect(screen.getAllByText('No seat')).toHaveLength(1);
+  });
+
   // A correction to one time stores no minutes; the backend reports what
   // finalize will credit, and the row shows that rather than the tapped 90.
   it('shows the credited duration the backend reports', () => {

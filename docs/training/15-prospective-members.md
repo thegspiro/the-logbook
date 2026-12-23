@@ -235,7 +235,7 @@ Each stage has a type that decides how it behaves:
 | Type                              | What happens                                                                                                                  | Moves on by itself?                                        |
 | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
 | **Form Submission**               | The applicant fills out a form from the Forms module                                                                          | Optional — when the form is submitted                      |
-| **Document Upload**               | The applicant provides required documents                                                                                     | Optional — when every required document is on file         |
+| **Document Upload**               | The required documents are on file                                                                                            | Optional — when every required document is on file         |
 | **Manual Approval**               | A coordinator reviews and advances by hand                                                                                    | No                                                         |
 | **Multi-Signer Approval**         | Named officers (the Chief, the President…) must each sign. See [Sign-offs](#sign-offs-multi-signer-approval)                  | Yes — when the last named officer signs                    |
 | **Election Vote**                 | Members vote on the applicant. An election package is created the moment the applicant arrives, however they got there        | No — it depends on the vote. No package, no advance        |
@@ -246,11 +246,6 @@ Each stage has a type that decides how it behaves:
 The builder offers thirteen types in all. The other five — Enable Status Page,
 Reference Check, Checklist, Interview Requirement and Medical Screening — are
 described in [Membership → Pipeline Stage Types](./01-membership.md#pipeline-stage-types).
-
-> **Reference Check does not work as its screen suggests** _(found
-> 2026-11-28)_. The stage cannot be completed, because nothing records a
-> reference; the way round it is in
-> [Membership → Pipeline Stage Types](./01-membership.md#pipeline-stage-types).
 
 > **On a Medical Screening stage** the drawer's **Medical Screenings** panel
 > lists each screening the stage asks for as **Passed** or **Not passed yet**
@@ -266,7 +261,8 @@ described in [Membership → Pipeline Stage Types](./01-membership.md#pipeline-s
 > A submission only ever affects the stage the applicant is **on right now**. A
 > second submission of the same form — a duplicate application, or an applicant
 > re-sending the interest form months later — records the new answers and moves
-> nobody.
+> nobody. Every set is kept _(2026-12-22)_: the stage shows the newest, with the
+> ones before it below as **Earlier answers** and the date each was sent.
 
 > **What counts as attendance on a Meeting stage.** A meeting stage that **names
 > its event** — it has an **Auto-Link Event Type**, or was pinned to one
@@ -353,6 +349,7 @@ Each stage can be set up with:
 | **Event Type** (meeting stage)                                                                               | Interview, orientation, or ride-along                                                                                                                                                                                                                                                                         |
 | **Auto-Link Event Type** (meeting stage)                                                                     | Which event type the stage waits on. Naming one makes attendance required                                                                                                                                                                                                                                     |
 | **Scheduling** (meeting stage)                                                                               | _Manual_ or _Cal.com self-scheduling_ — shown only when Cal.com is connected                                                                                                                                                                                                                                  |
+| **Applicant can upload** (document stage) _(2026-12-22)_                                                     | Beside each required document. Ticked, the applicant is asked for it on their status page. See [Letting the Applicant Upload](#letting-the-applicant-upload-2026-12-22)                                                                                                                                       |
 | **Collection Method** (document stage)                                                                       | _Upload_ or _Documenso e-signature_ — shown only when Documenso is connected                                                                                                                                                                                                                                  |
 
 ![Editing the Attend a Business Meeting stage: Auto-Link Event Type set to Next Business Meeting, its help text saying that naming an event makes attendance required, the next upcoming meeting it will link, and the checkbox reading Auto-advance when the event's attendance is finalized, with its explanation that a sign-in at the door is not enough on its own](./images/15-15-meeting-stage-config.png)
@@ -783,8 +780,40 @@ list but does not count here, so upload it again with the stage's button.
 Before, the tick showed green for it and **Advance** then refused with
 "Missing required documents".
 
-To remove a document, select its delete button and confirm with **Remove
-document**.
+### Letting the Applicant Upload _(2026-12-22)_
+
+The department can always upload a document. A stage can also ask the applicant
+for one, so they send it themselves:
+
+1. Go to **Pipeline Settings** and edit the **Document Upload** stage.
+2. Tick **Applicant can upload** beside each document the applicant should
+   send. Leave it off for one that has to come from somebody else, such as a
+   background check result.
+3. Keep **Show this stage on the public status page** ticked, and save.
+
+While the applicant is on that stage, their status page shows **Upload Your
+Documents** with an **Upload** button for each ticked document. No sign-in is
+needed: the page is opened from their own link. It takes PDF, JPEG, PNG and
+HEIC files up to 20 MB, and each is checked for malware like any other upload.
+
+- The document appears in the applicant's **Documents** section marked **From
+  the applicant**, under the name the stage uses, and it counts toward the
+  stage like one you uploaded.
+- The Membership Coordinators and the applicant's case managers are emailed.
+- The applicant sees **Received**. They cannot open, replace or remove a
+  document from their page. To ask for a better copy, remove the one on file;
+  their **Upload** button comes back.
+- With **Auto-advance when documents are uploaded** ticked, the last document
+  moves the applicant on whoever uploaded it. Leave it off to look at what they
+  sent first.
+
+Nothing is asked for while the application is on hold, when the stage is hidden
+from the status page, when the pipeline hides the stages still ahead, or when
+the stage uses Documenso.
+
+### Removing a Document
+
+Select its delete button and confirm with **Remove document**.
 
 _(2026-12-15)_ The document leaves the list as soon as the removal is saved.
 The stored file is removed straight after; if the file store cannot be

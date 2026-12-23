@@ -18,7 +18,7 @@ of plain ``BaseModel``.
 request-side counterpart, for datetimes a request writes.
 """
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Annotated, Any, ClassVar, NoReturn, Optional, overload
 
 from pydantic import (
@@ -138,3 +138,24 @@ def refuse_attachment_writes(upload_route: str) -> NoReturn:
 # enough that guessing another submitter's key is hopeless, short enough to
 # fit the String(64) columns that hold it.
 SUBMISSION_KEY_PATTERN = r"^[A-Za-z0-9_-]{16,64}$"
+
+
+# An event's default length, bounded at 30 days. The upper bound is not
+# cosmetic: `event_duration_minutes` feeds this straight into
+# `timedelta(minutes=...)` in `resolve_confirmed_end`, and a large enough value
+# raises OverflowError there — a 500 on every attempt to schedule or postpone a
+# request without an explicit end time. 30 days clears any real event (a
+# multi-day fair included) by a wide margin, so nothing legitimate is refused.
+MAX_EVENT_DURATION_MINUTES = 30 * 24 * 60
+
+EVENT_TOO_LONG = "An event cannot be longer than 30 days. Check the end date."
+
+
+def check_event_length(start: datetime, end: datetime) -> None:
+    """Refuse an event longer than 30 days (EV2-96).
+
+    An end typed with the wrong year kept check-in open for the whole span,
+    and attendance did not finalize itself until it passed.
+    """
+    if end - start > timedelta(minutes=MAX_EVENT_DURATION_MINUTES):
+        raise ValueError(EVENT_TOO_LONG)

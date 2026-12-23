@@ -588,6 +588,20 @@ class ComplianceConfigService:
         ]
 
 
+def quarter_end_month(month: int) -> int:
+    """The last month of the calendar quarter ``month`` falls in."""
+    return ((month - 1) // 3 + 1) * 3
+
+
+def report_period_label(report_type: str, year: int, month: Optional[int]) -> str:
+    """How a report's period reads: "March 2026", "Q1 2026" or "2026"."""
+    if report_type == "monthly" and month:
+        return datetime(year, month, 1).strftime("%B %Y")
+    if report_type == "quarterly" and month:
+        return f"Q{quarter_end_month(month) // 3} {year}"
+    return str(year)
+
+
 class ComplianceReportService:
     """Service for generating, storing, and emailing compliance reports."""
 
@@ -619,16 +633,16 @@ class ComplianceReportService:
         # Constrain report_type to the known set rather than accepting a
         # free-form string (it is persisted and interpolated into the report
         # email) (CS-9).
-        if report_type not in ("monthly", "annual", "yearly"):
-            raise ValueError("report_type must be 'monthly', 'annual', or 'yearly'")
-        if report_type == "monthly" and not month:
-            raise ValueError("A monthly report needs a month")
+        if report_type not in ("monthly", "quarterly", "annual", "yearly"):
+            raise ValueError(
+                "report_type must be 'monthly', 'quarterly', 'annual', or 'yearly'"
+            )
+        if report_type in ("monthly", "quarterly") and not month:
+            raise ValueError(f"A {report_type} report needs a month")
+        if report_type == "quarterly" and month:
+            month = quarter_end_month(month)
 
-        # Build period label
-        if report_type == "monthly" and month:
-            period_label = datetime(year, month, 1).strftime("%B %Y")
-        else:
-            period_label = str(year)
+        period_label = report_period_label(report_type, year, month)
 
         # Create the report record
         report = ComplianceReport(
@@ -636,7 +650,7 @@ class ComplianceReportService:
             report_type=report_type,
             period_label=period_label,
             period_year=year,
-            period_month=month if report_type == "monthly" else None,
+            period_month=(month if report_type in ("monthly", "quarterly") else None),
             status=ReportStatus.GENERATING.value,
             generated_by=generated_by,
         )
@@ -652,14 +666,18 @@ class ComplianceReportService:
                 report_data = await annual_service.generate_monthly_report(
                     organization_id, year=year, month=month
                 )
+            elif report_type == "quarterly" and month:
+                report_data = await annual_service.generate_quarterly_report(
+                    organization_id, year=year, quarter=month // 3
+                )
             else:
                 report_data = await annual_service.generate_annual_report(
                     organization_id, year=year
                 )
 
-            if report_type == "monthly" and month:
+            if report_type in ("monthly", "quarterly") and month:
                 report_data["report_period"] = {
-                    "type": "monthly",
+                    "type": report_type,
                     "year": year,
                     "month": month,
                     "label": period_label,
@@ -849,18 +867,37 @@ class ComplianceReportService:
         only trace of a missed month is the error log; with it the failure is
         on the compliance reports screen where staff look for the report.
         ``auto_report_exists`` ignores FAILED rows, so the next run retries.
+        A period that keeps failing keeps one row: the retry is daily for the
+        rest of the month.
         """
-        if report_type == "monthly" and month:
-            label = datetime(year, month, 1).strftime("%B %Y")
-        else:
-            label = str(year)
+        earlier = await self.db.scalar(
+            select(ComplianceReport)
+            .where(
+                ComplianceReport.organization_id == organization_id,
+                ComplianceReport.report_type == report_type,
+                ComplianceReport.period_year == year,
+                (
+                    ComplianceReport.period_month.is_(None)
+                    if month is None
+                    else ComplianceReport.period_month == month
+                ),
+                ComplianceReport.generated_by.is_(None),
+                ComplianceReport.status == ReportStatus.FAILED.value,
+            )
+            .limit(1)
+        )
+        if earlier is not None:
+            earlier.error_message = safe_error_detail(error)
+            earlier.generated_at = datetime.now(timezone.utc)
+            await self.db.flush()
+            return
         self.db.add(
             ComplianceReport(
                 organization_id=organization_id,
                 report_type=report_type,
-                period_label=label,
+                period_label=report_period_label(report_type, year, month),
                 period_year=year,
-                period_month=month if report_type == "monthly" else None,
+                period_month=month,
                 status=ReportStatus.FAILED.value,
                 error_message=safe_error_detail(error),
             )

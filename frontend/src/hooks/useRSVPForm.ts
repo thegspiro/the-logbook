@@ -130,8 +130,11 @@ export const useRSVPForm = ({ eventId, event, onSuccess, excuse, declineNoteDefa
   // request, so the decline is not written twice.
   const [rsvpSavedAwaitingRequest, setRsvpSavedAwaitingRequest] = useState(false);
   const [rsvpChangedSinceSave, setRsvpChangedSinceSave] = useState(false);
+  // Going withdraws it, and so does the waitlist, which is what the server
+  // makes of Going on a full event. A Maybe leaves it waiting.
   const withdrawsPendingRequest =
-    rsvpStatus !== RSVPStatusEnum.NOT_GOING && excuseEligibility?.existing_request_status === 'pending';
+    (rsvpStatus === RSVPStatusEnum.GOING || rsvpStatus === RSVPStatusEnum.WAITLISTED) &&
+    excuseEligibility?.existing_request_status === 'pending';
 
   // A decline applied to the series asks about each of its occurrences.
   const isSeries = Boolean(event && (event.is_recurring || event.recurrence_parent_id));
@@ -277,7 +280,9 @@ export const useRSVPForm = ({ eventId, event, onSuccess, excuse, declineNoteDefa
       // submitting would be rejected as a disallowed status. A waitlisted
       // member is queued *for* going, so that is what their form opens on.
       setRsvpStatus(existing.status === RSVPStatusEnum.WAITLISTED ? RSVPStatusEnum.GOING : existing.status);
-      setGuestCount(existing.guest_count ?? 0);
+      // An event that stopped taking guests refuses Going with any, so the
+      // response reopens without them; the form says so.
+      setGuestCount(event?.allow_guests ? (existing.guest_count ?? 0) : 0);
       setRsvpNotes(existing.notes ?? '');
       // Accommodation fields are not echoed back by the API — they are PHI and
       // event detail is cacheable — so they start empty, as they always did.

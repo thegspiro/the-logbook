@@ -131,11 +131,17 @@ describe('MedicalItemLotsModal', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() =>
-      expect(mockUpdateLot).toHaveBeenCalledWith('lot-1', { lot_number: 'GZ-11', expiration_date: null, quantity: 5 })
+      expect(mockUpdateLot).toHaveBeenCalledWith('lot-1', {
+        lot_number: 'GZ-11',
+        expiration_date: null,
+        quantity: 5,
+        expected_quantity: 6,
+      })
     );
   });
 
   it('deletes a lot only after confirmation, then refreshes the page on close', async () => {
+    mockGetItemLots.mockResolvedValue([lot({ quantity: 0 })]);
     const user = userEvent.setup();
     renderModal();
     await screen.findByText('GZ-11');
@@ -153,6 +159,7 @@ describe('MedicalItemLotsModal', () => {
   it("shows the server's reason when a lot received against a reorder is refused", async () => {
     const refusal =
       'This lot was received against reorder "Gauze Pads 4x4", so it cannot be deleted. Adjust its quantity to 0 instead.';
+    mockGetItemLots.mockResolvedValue([lot({ quantity: 0 })]);
     mockDeleteLot.mockRejectedValue({ response: { status: 409, data: { detail: refusal } } });
     const user = userEvent.setup();
     renderModal();
@@ -164,6 +171,68 @@ describe('MedicalItemLotsModal', () => {
 
     await waitFor(() => expect(mockToastError).toHaveBeenCalledWith(refusal));
     expect(screen.getByText('GZ-11')).toBeInTheDocument();
+  });
+
+  it('asks for the count to be set to 0 before deleting a lot that holds units', async () => {
+    const user = userEvent.setup();
+    renderModal();
+    await screen.findByText('GZ-11');
+
+    await user.click(screen.getByRole('button', { name: 'Delete lot GZ-11' }));
+
+    expect(mockToastError).toHaveBeenCalledWith(
+      'This lot still holds units. Set its quantity to 0 before deleting it.'
+    );
+    expect(mockDeleteLot).not.toHaveBeenCalled();
+  });
+
+  // INV2-11: a crew drew two units while the row was open.
+  it('leaves the count out of an edit that did not change it', async () => {
+    const user = userEvent.setup();
+    renderModal();
+    await screen.findByText('GZ-11');
+
+    await user.click(screen.getByRole('button', { name: 'Edit lot GZ-11' }));
+    await user.type(screen.getByLabelText('Lot number for lot GZ-11'), 'B');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() =>
+      expect(mockUpdateLot).toHaveBeenCalledWith('lot-1', { lot_number: 'GZ-11B', expiration_date: '2099-01-31' })
+    );
+  });
+
+  it('shows the current count after a stale edit and keeps what else was typed', async () => {
+    const stale = "This lot's quantity changed to 4 while you were editing. Nothing was saved.";
+    const user = userEvent.setup();
+    renderModal();
+    await screen.findByText('GZ-11');
+    await user.click(screen.getByRole('button', { name: 'Edit lot GZ-11' }));
+    await user.type(screen.getByLabelText('Lot number for lot GZ-11'), 'B');
+    await user.clear(screen.getByLabelText('Quantity for lot GZ-11'));
+    await user.type(screen.getByLabelText('Quantity for lot GZ-11'), '16');
+    mockUpdateLot.mockRejectedValue({ response: { status: 409, data: { detail: stale } } });
+    mockGetItemLots.mockResolvedValue([lot({ quantity: 4 })]);
+
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(stale);
+    await waitFor(() => expect(screen.getByLabelText('Quantity for lot GZ-11')).toHaveValue(4));
+    expect(screen.getByLabelText('Lot number for lot GZ-11')).toHaveValue('GZ-11B');
+    expect(mockGetItemLots).toHaveBeenLastCalledWith(expect.any(String), { fresh: true });
+
+    // The next save replaces the count now on screen.
+    mockUpdateLot.mockResolvedValue(lot());
+    await user.clear(screen.getByLabelText('Quantity for lot GZ-11'));
+    await user.type(screen.getByLabelText('Quantity for lot GZ-11'), '14');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(mockUpdateLot).toHaveBeenLastCalledWith('lot-1', {
+        lot_number: 'GZ-11B',
+        expiration_date: '2099-01-31',
+        quantity: 14,
+        expected_quantity: 4,
+      })
+    );
   });
 
   it('closes without a refresh when nothing changed', async () => {

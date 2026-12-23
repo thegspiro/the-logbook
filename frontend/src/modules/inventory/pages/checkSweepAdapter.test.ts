@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { toLapStops } from './checkSweepAdapter';
-import { contentsAreSealed, sealBlockers, shownQuantity, stopItems } from './checkLapModel';
+import { contentsAreSealed, sealBlockers, shownQuantity, stillAsked, stopItems } from './checkLapModel';
 
 import type { CheckTemplateCompartment, CheckTemplateItem } from '@/modules/inventory/types/equipmentCheck';
 
@@ -144,9 +144,26 @@ describe('toLapStops — items', () => {
     expect(stops[0]?.items[0]?.passFloor).toBe(2);
   });
 
-  it('carries no floor for a par-only count, and the unit it is counted in', () => {
+  // EC2-23: a required item that is missing is a failure, and a crew says so
+  // with a count of zero. A line set up to hold none has nothing to miss.
+  it.each([
+    [{ expectedQuantity: 4 }, 1],
+    [{}, 1],
+    [{ expectedQuantity: 0 }, undefined],
+    [{ requiredQuantity: 0 }, 0],
+  ])('fails a required count of zero when no minimum is set: %o', (over, floor) => {
+    const stops = toLapStops({ compartments: [comp({ id: 'c', items: [item({ id: 'gauze', ...over })] })] });
+    expect(stops[0]?.items[0]?.passFloor).toBe(floor);
+  });
+
+  it('carries no floor for an optional par-only count, and the unit it is counted in', () => {
     const stops = toLapStops({
-      compartments: [comp({ id: 'c', items: [item({ id: 'tape', expectedQuantity: 4, unitOfMeasure: 'rolls' })] })],
+      compartments: [
+        comp({
+          id: 'c',
+          items: [item({ id: 'tape', isRequired: false, expectedQuantity: 4, unitOfMeasure: 'rolls' })],
+        }),
+      ],
     });
     expect(stops[0]?.items[0]?.passFloor).toBeUndefined();
     expect(stops[0]?.items[0]?.countUnit).toBe('rolls');
@@ -261,6 +278,25 @@ describe('toLapStops — seals', () => {
     expect(stops[0]?.seal?.status).toBe('intact');
     expect(stops[0]?.seal?.cleared).toBe(false);
     expect(contentsAreSealed(stops[0] as never)).toBe(false);
+  });
+
+  it('still asks for a line the tag had no count to stand behind, in a pocket too', () => {
+    const [stop] = toLapStops({
+      compartments: [
+        bag({ items: [item({ id: 'morphine' }), item({ id: 'light' })] }),
+        comp({ id: 'pocket', parentCompartmentId: 'bag', items: [item({ id: 'gauze' }), item({ id: 'tape' })] }),
+      ],
+      seals: {
+        bag: {
+          sealNumber: 'M2-40871',
+          intact: true,
+          confirmed: true,
+          cleared: true,
+          clearedItemIds: ['morphine', 'gauze'],
+        },
+      },
+    });
+    expect(stillAsked(stop as never).map((i) => i.id)).toEqual(['light', 'tape']);
   });
 
   it('records a broken seal', () => {

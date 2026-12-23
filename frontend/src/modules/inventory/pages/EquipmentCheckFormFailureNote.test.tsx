@@ -9,7 +9,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../../test/utils';
 
@@ -184,5 +184,43 @@ describe('EquipmentCheckForm — a failed item needs a note', () => {
 
     expect(screen.queryByRole('textbox', { name: /required/ })).not.toBeInTheDocument();
     expect(submitButton()).toBeEnabled();
+  });
+});
+
+// EC2-23: a required item has to be passed or failed. "Not on truck" counted as
+// an answer, so a required item could be waved through without either.
+describe('EquipmentCheckForm — a required item', () => {
+  beforeEach(() => {
+    mockGetLastCheckResults.mockReset().mockResolvedValue({});
+    mockListPendingChecks.mockReset().mockResolvedValue([]);
+    mockSubmitCheck.mockReset().mockResolvedValue({ id: 'check-1', items: [] });
+  });
+
+  it('is not offered Not on truck, where an optional one is', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(
+      <EquipmentCheckForm
+        shiftId="shift-1"
+        template={
+          template([
+            item('ti-1', 'Thermal camera'),
+            item('ti-2', 'Hand light', { isRequired: false }),
+            item('ti-3', 'Gloves', { checkType: 'count', requiredQuantity: 2 }),
+          ]) as never
+        }
+      />
+    );
+    const camera = await screen.findByRole('group', { name: 'Thermal camera' });
+    const light = screen.getByRole('group', { name: 'Hand light' });
+
+    await user.click(within(camera).getByRole('button', { name: 'Fail' }));
+    await user.click(within(light).getByRole('button', { name: 'Fail' }));
+
+    expect(within(camera).getByRole('button', { name: 'Out of service' })).toBeInTheDocument();
+    expect(within(camera).queryByRole('button', { name: 'Not on truck' })).not.toBeInTheDocument();
+    expect(within(light).getByRole('button', { name: 'Not on truck' })).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('group', { name: 'Gloves' })).queryByRole('button', { name: 'Not on truck' })
+    ).not.toBeInTheDocument();
   });
 });

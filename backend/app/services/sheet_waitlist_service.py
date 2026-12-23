@@ -13,6 +13,7 @@ from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
+from loguru import logger
 from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -32,6 +33,7 @@ from app.services.event_request_service import (
     resolve_outreach_signup_role,
     resolve_outreach_waitlist_role,
 )
+from app.utils.db_retry import DEADLOCK_ATTEMPTS
 from app.utils.outreach_roles import role_label
 
 if TYPE_CHECKING:
@@ -259,7 +261,9 @@ async def promote_waitlist(
     in line is never a way round a rule. A member who cannot be seated keeps
     their place and the next one is tried; a seat nobody in line can take
     stays open until one of them can, a member who can joins the line, or an
-    officer assigns somebody.
+    officer assigns somebody. Losing a deadlock says nothing about the member,
+    so the same member is tried again; if that keeps happening the seat waits
+    for the next change on the sheet rather than going to somebody behind them.
 
     The member's row leaves the line in the transaction that seats them. A
     member who left a moment earlier is therefore not seated (their row is
@@ -286,6 +290,7 @@ async def promote_waitlist(
 
     promoted = 0
     tried: set[str] = set()
+    deadlocks = 0
     while promoted < MAX_SHEET_WAITLIST:
         candidate = next(
             (
@@ -368,6 +373,18 @@ async def promote_waitlist(
                     )
                 )
             await db.commit()
+            if service.last_assignment_deadlocked is True:
+                deadlocks += 1
+                if deadlocks >= DEADLOCK_ATTEMPTS:
+                    logger.warning(
+                        "Gave up seating the waiting list on shift {} after {} "
+                        "deadlocks; the seat stays open",
+                        shift_id,
+                        deadlocks,
+                    )
+                    break
+                tried.discard(entry_id)
             continue
         promoted += 1
+        deadlocks = 0
     return promoted

@@ -8,8 +8,15 @@ import React, { useState } from 'react';
 import { useDialog } from '../../../hooks/useDialog';
 import { useDiscardGuard } from '../../../hooks/useDiscardGuard';
 import { Plus, X } from 'lucide-react';
-import { BILLING_CADENCE_LABELS, ScreeningBillingCadence, ScreeningType, SCREENING_TYPE_LABELS } from '../types';
+import {
+  BILLING_CADENCE_LABELS,
+  ScreeningBillingCadence,
+  ScreeningDueBasis,
+  ScreeningType,
+  SCREENING_TYPE_LABELS,
+} from '../types';
 import type {
+  ScreeningAppliesTo,
   ScreeningPositionCost,
   ScreeningRequirement,
   ScreeningRequirementCreate,
@@ -20,6 +27,9 @@ import { blankToNull } from '../../../utils/formValues';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { FormField } from '../../../components/ux/FormField';
 import { mapServerFieldErrors, type ServerFieldSpec } from '../../../utils/serverFieldErrors';
+import { useScreeningPositions } from '../hooks/useScreeningPositions';
+import { MONTH_NAMES } from '../../../utils/eventCountRequirements';
+import { daysInMonth } from '../utils/dueRule';
 import { MAX_POSITION_COSTS, parseCost } from '../utils/screeningCost';
 
 interface ScreeningRequirementFormProps {
@@ -39,6 +49,7 @@ type RequirementField =
   | 'screening_type'
   | 'description'
   | 'frequency_months'
+  | 'due_basis'
   | 'applies_to_roles'
   | 'grace_period_days'
   | 'required_for_duty'
@@ -48,14 +59,13 @@ type RequirementField =
   | 'position_costs'
   | 'is_active';
 
-/** A position-price row as typed; the cost is parsed on save. */
+/** A position-price row; the cost is as typed and parsed on save. */
 interface PositionCostRow {
   key: number;
+  /** The chosen position's id; '' until one is chosen. */
+  positionId: string;
   position: string;
   cost: string;
-  /** The saved position's id and name, for a row loaded from the requirement. */
-  positionId?: string | undefined;
-  savedPosition?: string | undefined;
   /** The saved position no longer exists; see `position_removed`. */
   removed?: boolean | undefined;
 }
@@ -66,6 +76,8 @@ const REQUIREMENT_FIELDS: Record<RequirementField, ServerFieldSpec> = {
   screening_type: { label: 'Screening type' },
   description: { label: 'Description' },
   frequency_months: { label: 'Frequency' },
+  // One rule in three columns: refused, or left out of a partial save, together.
+  due_basis: { label: 'Due date', api: ['due_basis', 'due_month', 'due_day'] },
   applies_to_roles: { label: 'Applies to positions' },
   grace_period_days: { label: 'Grace period' },
   required_for_duty: { label: 'Required for duty' },
@@ -92,6 +104,7 @@ const REQUIREMENT_FIELD_IDS: Record<RequirementField, string> = {
   screening_type: 'req-type',
   description: 'req-desc',
   frequency_months: 'req-frequency',
+  due_basis: 'req-due-basis',
   applies_to_roles: 'req-roles',
   grace_period_days: 'req-grace',
   required_for_duty: 'req-duty',
@@ -111,10 +124,9 @@ let nextRowKey = 0;
 const toRows = (costs: ScreeningPositionCost[] | undefined): PositionCostRow[] =>
   (costs ?? []).map((c) => ({
     key: nextRowKey++,
+    positionId: c.position_id || '',
     position: c.position,
     cost: c.cost,
-    positionId: c.position_id || undefined,
-    savedPosition: c.position,
     removed: c.position_removed === true,
   }));
 
@@ -130,7 +142,12 @@ export const ScreeningRequirementForm: React.FC<ScreeningRequirementFormProps> =
   // an annual physical added in a hurry never fall due. An existing
   // requirement opens as it was saved.
   const [isOneTime, setIsOneTime] = useState(requirement ? !requirement.frequency_months : false);
-  const [appliesTo, setAppliesTo] = useState(requirement?.applies_to_roles?.join(', ') ?? '');
+  const [dueBasis, setDueBasis] = useState<ScreeningDueBasis>(requirement?.due_basis ?? ScreeningDueBasis.AFTER_VISIT);
+  const [dueMonth, setDueMonth] = useState(requirement?.due_month?.toString() ?? '');
+  // '' is the last day of the month.
+  const [dueDay, setDueDay] = useState(requirement?.due_day?.toString() ?? '');
+  const [appliesTo, setAppliesTo] = useState<ScreeningAppliesTo[]>(requirement?.applies_to_positions ?? []);
+  const { positions, loading: positionsLoading, error: positionsError } = useScreeningPositions();
   const [isActive, setIsActive] = useState(requirement?.is_active ?? true);
   const [requiredForDuty, setRequiredForDuty] = useState(requirement?.required_for_duty ?? false);
   const [standardReference, setStandardReference] = useState(requirement?.standard_reference ?? '');
@@ -154,14 +171,17 @@ export const ScreeningRequirementForm: React.FC<ScreeningRequirementFormProps> =
     description,
     frequencyMonths,
     isOneTime,
-    appliesTo,
+    dueBasis,
+    dueMonth,
+    dueDay,
+    appliesTo.map((p) => p.slug),
     isActive,
     gracePeriodDays,
     requiredForDuty,
     standardReference,
     standardCost,
     billingCadence,
-    positionCosts.map((row) => [row.position, row.cost]),
+    positionCosts.map((row) => [row.positionId, row.cost]),
   ]);
   const [initialSnapshot] = useState(snapshot);
   const requestClose = useDiscardGuard({ isDirty: snapshot !== initialSnapshot, onClose });
@@ -173,6 +193,17 @@ export const ScreeningRequirementForm: React.FC<ScreeningRequirementFormProps> =
     if (first) window.setTimeout(() => document.getElementById(REQUIREMENT_FIELD_IDS[first])?.focus(), 0);
   };
 
+  /** A one-time requirement never falls due again, so no yearly date applies. */
+  const hasYearlyDate = !isOneTime && dueBasis !== ScreeningDueBasis.AFTER_VISIT;
+  const dueRule = () => {
+    const calendar = hasYearlyDate && dueBasis === ScreeningDueBasis.CALENDAR;
+    return {
+      due_basis: hasYearlyDate ? dueBasis : ScreeningDueBasis.AFTER_VISIT,
+      due_month: calendar ? Number(dueMonth) : null,
+      due_day: calendar && dueDay ? Number(dueDay) : null,
+    };
+  };
+
   const validate = (): Partial<Record<RequirementField, string>> => {
     const newErrors: Partial<Record<RequirementField, string>> = {};
     if (!name.trim()) newErrors.name = 'Name is required';
@@ -180,6 +211,11 @@ export const ScreeningRequirementForm: React.FC<ScreeningRequirementFormProps> =
       newErrors.frequency_months = 'Frequency must be at least 1 month';
     } else if (!isOneTime && Number(frequencyMonths) > MAX_FREQUENCY_MONTHS) {
       newErrors.frequency_months = 'Frequency can be at most 1,200 months (100 years)';
+    } else if (hasYearlyDate && Number(frequencyMonths) % 12 !== 0) {
+      newErrors.frequency_months = 'A yearly due date needs a frequency in whole years, such as 12 or 24 months';
+    }
+    if (hasYearlyDate && dueBasis === ScreeningDueBasis.CALENDAR && !dueMonth) {
+      newErrors.due_basis = 'Choose the month it is due';
     }
     // The column is NOT NULL, so a blank cannot be saved as "no grace period";
     // it used to be replaced with 30 behind the user's back. Ask instead.
@@ -192,20 +228,21 @@ export const ScreeningRequirementForm: React.FC<ScreeningRequirementFormProps> =
     }
     const cost = parseCost(standardCost, 'Cost per visit');
     if ('error' in cost) newErrors.standard_cost = cost.error;
-    const priced = new Set<string>();
+    const gone = appliesTo.filter((p) => p.removed).map((p) => p.name);
+    if (gone.length > 0) {
+      newErrors.applies_to_roles = `No longer a position: ${gone.join(', ')}. Remove it, or choose the position that replaced it.`;
+    }
     for (const row of positionCosts) {
-      const position = row.position.trim();
-      const rowCost = parseCost(row.cost, position ? `The price for ${position}` : 'A position price');
-      if (!position) {
-        newErrors.position_costs = 'Name the position each price is for, or remove the row.';
+      const rowCost = parseCost(row.cost, row.position ? `The price for ${row.position}` : 'A position price');
+      if (!row.position) {
+        newErrors.position_costs = 'Choose the position each price is for, or remove the row.';
+      } else if (row.removed) {
+        newErrors.position_costs = `${row.position} is no longer a position. Remove its price, or choose the position it is for.`;
       } else if ('error' in rowCost) {
         newErrors.position_costs = rowCost.error;
       } else if (rowCost.value === null) {
-        newErrors.position_costs = `Enter the price for ${position}, or remove the row.`;
-      } else if (priced.has(position.toLowerCase())) {
-        newErrors.position_costs = `${position} is priced more than once.`;
+        newErrors.position_costs = `Enter the price for ${row.position}, or remove the row.`;
       }
-      priced.add(position.toLowerCase());
       if (newErrors.position_costs) break;
     }
     return newErrors;
@@ -215,13 +252,8 @@ export const ScreeningRequirementForm: React.FC<ScreeningRequirementFormProps> =
   const positionCostPayload = (): ScreeningPositionCost[] =>
     positionCosts.map((row) => {
       const parsed = parseCost(row.cost);
-      const position = row.position.trim();
       const cost = 'value' in parsed ? (parsed.value ?? '') : '';
-      // The id holds the price to its position across a rename; a retyped
-      // name is a different position, found by name.
-      return row.positionId && position === row.savedPosition
-        ? { position_id: row.positionId, position, cost }
-        : { position, cost };
+      return { position_id: row.positionId, position: row.position, cost };
     });
 
   const standardCostValue = (): string | null => {
@@ -246,6 +278,10 @@ export const ScreeningRequirementForm: React.FC<ScreeningRequirementFormProps> =
     const omitRefused = () => {
       payload = { ...payload };
       for (const field of Object.keys(refused)) delete payload[field];
+      if (refused.due_basis) {
+        delete payload.due_month;
+        delete payload.due_day;
+      }
     };
     omitRefused();
     try {
@@ -286,10 +322,7 @@ export const ScreeningRequirementForm: React.FC<ScreeningRequirementFormProps> =
     }
     setErrors({});
     setIsSaving(true);
-    const roles = appliesTo
-      .split(',')
-      .map((r) => r.trim())
-      .filter(Boolean);
+    const roles = appliesTo.map((p) => p.slug);
 
     if (requirement) {
       // Edit path sends an explicit null for a blanked/cleared field. The
@@ -302,6 +335,7 @@ export const ScreeningRequirementForm: React.FC<ScreeningRequirementFormProps> =
         screening_type: screeningType as ScreeningRequirementUpdate['screening_type'],
         description: blankToNull(description),
         frequency_months: isOneTime ? null : Number(frequencyMonths),
+        ...dueRule(),
         applies_to_roles: roles.length > 0 ? roles : null,
         is_active: isActive,
         grace_period_days: Number(gracePeriodDays),
@@ -313,11 +347,15 @@ export const ScreeningRequirementForm: React.FC<ScreeningRequirementFormProps> =
       };
       await save(data, refused);
     } else {
+      const rule = dueRule();
       const data: ScreeningRequirementCreate = {
         name: name.trim(),
         screening_type: screeningType as ScreeningRequirementCreate['screening_type'],
         description: description.trim() || undefined,
         frequency_months: isOneTime ? undefined : Number(frequencyMonths),
+        due_basis: rule.due_basis,
+        due_month: rule.due_month ?? undefined,
+        due_day: rule.due_day ?? undefined,
         applies_to_roles: roles.length > 0 ? roles : undefined,
         is_active: isActive,
         grace_period_days: Number(gracePeriodDays),
@@ -439,13 +477,17 @@ export const ScreeningRequirementForm: React.FC<ScreeningRequirementFormProps> =
             </label>
             {!isOneTime && (
               // W71-1: grading falls back to this when a record has no expiration
-              // date of its own (medical_screening_service._effective_expiration).
+              // date of its own (backend screening_due_rule.next_due).
               <FormField
                 label="Frequency (months)"
                 error={errors.frequency_months}
                 id="req-frequency"
                 className="mt-2"
-                hint="Fills in the expiration date when a record for this requirement is added. A record saved without an expiration date falls due this many months after it was completed."
+                hint={
+                  hasYearlyDate
+                    ? 'Use 12 for every year, or 24 for every other year.'
+                    : 'Fills in the expiration date when a record for this requirement is added. A record saved without an expiration date falls due this many months after it was completed.'
+                }
               >
                 {(field) => (
                   <input
@@ -465,32 +507,153 @@ export const ScreeningRequirementForm: React.FC<ScreeningRequirementFormProps> =
             )}
           </div>
 
-          {/* Positions, by name or slug: the backend grades a member on this
-              requirement only if they hold one (medical_screening_service,
-              _applicable_requirements). The field is still stored as
-              `applies_to_roles`; renaming the column would be a breaking API
+          {!isOneTime && (
+            <div className="space-y-3">
+              <FormField
+                label="When it is due"
+                error={errors.due_basis}
+                id="req-due-basis"
+                hint={
+                  dueBasis === ScreeningDueBasis.AFTER_VISIT
+                    ? 'Each person has their own due date, counted from their last visit.'
+                    : 'A visit up to 6 months early still counts, and the next due date stays the same.'
+                }
+              >
+                {(field) => (
+                  <select
+                    {...field}
+                    value={dueBasis}
+                    onChange={(e) => {
+                      setDueBasis(e.target.value as ScreeningDueBasis);
+                      clearError('due_basis');
+                      clearError('frequency_months');
+                    }}
+                    className={inputClass}
+                  >
+                    <option value={ScreeningDueBasis.AFTER_VISIT}>Counted from the last visit</option>
+                    <option value={ScreeningDueBasis.CALENDAR}>Same date or month for all</option>
+                    <option value={ScreeningDueBasis.BIRTH_MONTH}>End of their birth month</option>
+                  </select>
+                )}
+              </FormField>
+              {dueBasis === ScreeningDueBasis.CALENDAR && (
+                <div className="flex flex-wrap gap-3">
+                  <label className="form-label min-w-0 flex-1">
+                    Month
+                    <select
+                      value={dueMonth}
+                      onChange={(e) => {
+                        setDueMonth(e.target.value);
+                        if (Number(dueDay) > daysInMonth(Number(e.target.value))) setDueDay('');
+                        clearError('due_basis');
+                      }}
+                      className={inputClass + ' mt-1'}
+                    >
+                      <option value="">Choose a month…</option>
+                      {MONTH_NAMES.map((month, index) => (
+                        <option key={month} value={index + 1}>
+                          {month}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="form-label min-w-0 flex-1">
+                    Day
+                    <select
+                      value={dueDay}
+                      onChange={(e) => {
+                        setDueDay(e.target.value);
+                        clearError('due_basis');
+                      }}
+                      className={inputClass + ' mt-1'}
+                    >
+                      <option value="">Last day</option>
+                      {Array.from({ length: dueMonth ? daysInMonth(Number(dueMonth)) : 31 }, (_, i) => (
+                        <option key={i + 1} value={i + 1}>
+                          {i + 1}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+              )}
+              {dueBasis === ScreeningDueBasis.BIRTH_MONTH && (
+                <p className="text-theme-text-muted text-xs">
+                  Anyone without a birthday on file is listed under Compliance, where you can add it.
+                </p>
+              )}
+            </div>
+          )}
+
+          {/* Chosen from the department's positions, never typed: a misspelled
+              one matched nobody, and the members who owed the screening were
+              never asked for it (owner request, 2026-12-22). Saved as slugs in
+              `applies_to_roles`; renaming that column would be a breaking API
               and schema change for no gain. */}
           <FormField
-            label="Applies to Positions (comma-separated)"
+            label="Applies to Positions"
             error={errors.applies_to_roles}
             id="req-roles"
-            hint="Leave blank to apply to every member. Otherwise only members who hold one of these positions are screened for it. Applicants in the pipeline hold no positions and are always screened."
+            hint="Leave empty to apply to every member. Otherwise only members who hold one of these positions are screened for it. Applicants in the pipeline hold no positions and are always screened."
           >
             {(field) => (
-              <input
+              <select
                 {...field}
-                type="text"
-                autoComplete="off"
-                value={appliesTo}
+                value=""
+                disabled={positionsLoading || positionsError !== null}
                 onChange={(e) => {
-                  setAppliesTo(e.target.value);
+                  const chosen = positions.find((p) => p.slug === e.target.value);
+                  if (!chosen) return;
+                  setAppliesTo((prev) => [...prev, { slug: chosen.slug, name: chosen.name, removed: false }]);
                   clearError('applies_to_roles');
                 }}
-                placeholder="e.g., Firefighter, Apparatus Manager"
                 className={inputClass}
-              />
+              >
+                <option value="">
+                  {positionsLoading
+                    ? 'Loading positions…'
+                    : appliesTo.length > 0
+                      ? 'Add another position…'
+                      : 'Everyone. Choose a position to limit it…'}
+                </option>
+                {positions
+                  .filter((p) => !appliesTo.some((chosen) => chosen.slug === p.slug))
+                  .map((p) => (
+                    <option key={p.id} value={p.slug}>
+                      {p.name}
+                    </option>
+                  ))}
+              </select>
             )}
           </FormField>
+          {positionsError && (
+            <p role="alert" className="text-xs text-red-700 dark:text-red-400">
+              {positionsError} Positions can&apos;t be added until this form is reopened.
+            </p>
+          )}
+          {appliesTo.length > 0 && (
+            <ul className="flex flex-wrap gap-2" aria-label="Applies to Positions">
+              {appliesTo.map((p) => (
+                <li
+                  key={p.slug}
+                  className="bg-theme-surface-secondary text-theme-text-primary inline-flex items-center gap-1 rounded-full py-1 pr-1 pl-3 text-sm"
+                >
+                  <span className="min-w-0 break-words">{p.removed ? `${p.name} (no longer a position)` : p.name}</span>
+                  <button
+                    type="button"
+                    className="btn-icon"
+                    aria-label={`Remove ${p.name}`}
+                    onClick={() => {
+                      setAppliesTo((prev) => prev.filter((chosen) => chosen.slug !== p.slug));
+                      clearError('applies_to_roles');
+                    }}
+                  >
+                    <X className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
 
           {/* Grace Period: read by grading since 2026-11-04 (MS-16, owner
               decision 2026-11-01) — a member stays compliant this many days
@@ -595,32 +758,46 @@ export const ScreeningRequirementForm: React.FC<ScreeningRequirementFormProps> =
               >
                 {positionCosts.map((row, index) => (
                   <div key={row.key} className="flex flex-wrap items-center gap-2">
-                    {row.removed && row.position.trim() === row.savedPosition && (
+                    {row.removed && (
                       <p
                         id={`req-position-removed-${row.key}`}
                         className="w-full text-xs text-amber-800 dark:text-amber-300"
                       >
-                        {row.savedPosition} is no longer a position. Remove this price, or type the position it is for.
+                        {row.position} is no longer a position. Remove this price, or choose the position it is for.
                       </p>
                     )}
-                    <input
-                      type="text"
-                      autoComplete="off"
+                    <select
                       aria-label={`Position ${index + 1}`}
-                      aria-describedby={
-                        row.removed && row.position.trim() === row.savedPosition
-                          ? `req-position-removed-${row.key}`
-                          : undefined
-                      }
-                      value={row.position}
+                      aria-describedby={row.removed ? `req-position-removed-${row.key}` : undefined}
+                      value={row.removed ? '' : row.positionId}
+                      disabled={positionsLoading || positionsError !== null}
                       onChange={(e) => {
-                        const position = e.target.value;
-                        setPositionCosts((rows) => rows.map((r) => (r.key === row.key ? { ...r, position } : r)));
+                        const chosen = positions.find((p) => p.id === e.target.value);
+                        if (!chosen) return;
+                        setPositionCosts((rows) =>
+                          rows.map((r) =>
+                            r.key === row.key
+                              ? { ...r, positionId: chosen.id, position: chosen.name, removed: false }
+                              : r
+                          )
+                        );
                         clearError('position_costs');
                       }}
-                      placeholder="Position"
-                      className={inputClass + ' min-w-0 flex-1'}
-                    />
+                      className={inputClass + ' min-w-0 basis-full sm:flex-1 sm:basis-0'}
+                    >
+                      <option value="">{row.removed ? `${row.position} (removed)` : 'Choose a position…'}</option>
+                      {/* The saved one, until the list has loaded. */}
+                      {!row.removed && row.positionId && !positions.some((p) => p.id === row.positionId) && (
+                        <option value={row.positionId}>{row.position}</option>
+                      )}
+                      {positions
+                        .filter((p) => !positionCosts.some((r) => r.key !== row.key && r.positionId === p.id))
+                        .map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {p.name}
+                          </option>
+                        ))}
+                    </select>
                     <input
                       type="text"
                       inputMode="decimal"
@@ -657,7 +834,9 @@ export const ScreeningRequirementForm: React.FC<ScreeningRequirementFormProps> =
               {positionCosts.length < MAX_POSITION_COSTS && (
                 <button
                   type="button"
-                  onClick={() => setPositionCosts((rows) => [...rows, { key: nextRowKey++, position: '', cost: '' }])}
+                  onClick={() =>
+                    setPositionCosts((rows) => [...rows, { key: nextRowKey++, positionId: '', position: '', cost: '' }])
+                  }
                   className="text-theme-text-secondary hover:text-theme-text-primary touch:min-h-11 mt-2 inline-flex items-center gap-1 text-sm"
                 >
                   <Plus className="h-4 w-4" aria-hidden="true" />

@@ -375,11 +375,8 @@ Then, on **Start Skill Test**:
    first, and the rest wait in the records list. **You cannot pick yourself
    for an official test** — see [Separation of Duties](#separation-of-duties).
 
-   > **Check it yourself (CS7-11, open).** The picker lists only current
-   > members, but the server does not refuse a test for a member who has
-   > left. A test opened for one some other way (an old link, an integration)
-   > is accepted, and validating it credits their pipeline. Check the
-   > candidate is still on the roster before you validate.
+   Only current members can be tested _(2026-12-22)_. A test for a member who
+   has left, is on leave or is suspended is refused, practice included.
 4. **Counts Toward Requirement (optional)** — officers only, official tests
    only. If the template is linked to a requirement, it is used by default.
    You can point this test at a **different requirement** instead, for
@@ -424,7 +421,7 @@ officer cannot score or complete an official test in which they are the
 candidate.
 
 **Practice mode is exempt.** Practice runs are never recorded against you, so
-you can practise on yourself freely.
+you can practice on yourself freely.
 
 The rule holds after the test too. An officer cannot validate, **Void result**
 or **Send back to examiner** on a test in which they are the candidate. The
@@ -465,12 +462,9 @@ allowed.
 While a test is in progress, the scoring screen **saves on its own**, every
 30 seconds. The **Save** button still works if you want to save by hand.
 
-> **Check it yourself (CS6-F4).** The screen does not save on the way out.
-> Marks made in the last 30 seconds before you leave the page, refresh it,
-> lock the phone long enough for the browser to drop it, or close the tab are
-> lost. Select **Save** before you step away. The project owner decided on
-> 2026-12-15 that the screen will save unsaved marks on the way out; that is
-> not built yet.
+Marks you have not saved are also saved when you leave the screen, close the tab
+or lock the phone _(2026-12-22)_. The screen saves only what you changed, so an
+officer who opens a live test to look at it changes nothing.
 
 > **What if two people edit one test?** Neither one's work is silently thrown
 > away. If someone else saved the test after you opened it, your save is
@@ -557,7 +551,9 @@ closed, and opening it shows its scorecard.
 A resumed test shows **Resumed evaluation** above the scoring. The clock
 carried on from the last save, so the recorded time is not an exact stopwatch
 reading. Its printed scorecard says **Timing not verified**. The Logbook counts
-every pickup itself, so resuming on another device does not hide it.
+every pickup itself, so resuming on another device does not hide it. Only the
+examiner's own return counts; an officer opening the test does not mark it
+resumed _(2026-12-22)_.
 
 ![Test records showing unfinished, completed and cancelled rows side by side](./images/09-14-test-records-statuses.png)
 
@@ -1595,12 +1591,9 @@ says the opposite: the member is told the test was voided, but is not shown
 the reason _(2026-12-22)_. Their screen reads **Voided** with the date, and they get
 an in-app notice.
 
-> **Check it yourself (CS6-9).** Voiding a pass gives back the requirement it
-> completed even when the member has another validated pass that also
-> credits it. If you void one of two passes, check the member's requirement
-> and mark it complete again from the other pass. The project owner decided
-> on 2026-12-15 that the requirement will stay met while another validated,
-> non-voided pass still credits it; that is not built yet.
+Voiding a pass gives back the requirement it completed, unless the member has
+another validated pass that also credits it. Then the requirement stays met
+_(2026-12-22)_.
 
 ![The Void test result dialog, saying the record stays in the member's history marked as voided, with an example reason typed in and the amber Void result button enabled](./images/09-28-void-result-dialog.png)
 
@@ -1805,6 +1798,14 @@ Under shift report sign-offs:
   a skill under **Training Administration > Evaluations > Skill Evaluations** is
   recorded as a sign-off for the member, with its score. The member's
   competency history and the competency view update.
+- If the skill names its **evaluators** and the officer filing the report is not
+  one of them, the sign-off waits _(2026-12-22)_. It counts for nothing until a
+  named evaluator selects **Sign off** or **Not met** under **Skill sign-offs
+  waiting for an evaluator**, at the top of **Shift Reports** and on
+  **Training Administration > Evaluations > Skill Evaluations**. A training
+  officer can see every one that is waiting, but only a named evaluator can
+  answer it, and never for themselves. A skill that names nobody is signed off
+  by whoever files the report.
 - A skill with no matching name stays on the report but goes no further.
 
 ```
