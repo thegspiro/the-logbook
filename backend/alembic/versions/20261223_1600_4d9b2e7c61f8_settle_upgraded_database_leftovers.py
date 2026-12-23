@@ -22,7 +22,7 @@ The downgrade restores the indexes and the default. It does not write "null"
 back into the reasons: the previous release reads NULL as no reason given.
 
 Revision ID: 4d9b2e7c61f8
-Revises: c6e80b4f1a97
+Revises: 97f368b567cb
 Create Date: 2026-12-23 16:00:00.000000
 """
 
@@ -32,7 +32,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "4d9b2e7c61f8"
-down_revision: Union[str, None] = "c6e80b4f1a97"
+down_revision: Union[str, None] = "97f368b567cb"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
