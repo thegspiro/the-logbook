@@ -79,9 +79,9 @@
 
 > "Now look at Waiting for action. That's your to-do list: gear requests to review, returns to receive, loans to check in. Each row has a button that takes you to the job."
 
-> "Here's something to know on day one. When a member asks for gear, The Logbook does not email you. It goes on this list and waits. So come and look, every shift you work, or at least twice a week."
+> "Here's something to know on day one. When a member asks for gear, The Logbook emails you. But that email is just the knock on the door. The request waits on this list until somebody answers it. So come and look, at least twice a week."
 
-**[CALLOUT: "New requests don't email you. Check the list."]**
+**[CALLOUT: "The email is a nudge. The list is the job."]**
 
 ### WHERE THE JOB STOPS (1:10 – 1:25)
 
@@ -95,6 +95,11 @@ checks. The application has no built-in Inventory Manager position; a department
 splits the work creates one. Which cards and counts appear depends on the viewer's
 permissions. Film once with items waiting and once with the empty message, "Nothing is
 waiting for action. All inventory work is up to date."]**
+
+**[PRODUCTION NOTE — 2026-12-23. The quartermaster gets an email and a bell notice when a
+member submits a gear request or says something is coming back. It is on until the
+department adds an "Inventory Request Submitted" notification rule and switches it off,
+and a quartermaster can turn off just the email under My Account → Notifications.]**
 
 ---
 
@@ -686,7 +691,7 @@ orders.]**
 
 **[SCREEN: Overview → Waiting for action. Work a row. Then Gear Requests filtered to Approved. Then Temporary Loans → Overdue.]**
 
-> "Once or twice a week, open the Overview and clear Waiting for action. Nobody emails you when a request comes in, so this is how you find out."
+> "Once or twice a week, open the Overview and clear Waiting for action. You get an email when a request comes in, but emails get buried. This list doesn't."
 
 > "Then two quick looks. Gear Requests, set to Approved: that's gear you promised. And Temporary Loans, set to Overdue: that's gear promised to you."
 
@@ -743,7 +748,7 @@ themselves.]**
 
 | #   | Short Title                               | Source     |
 | --- | ----------------------------------------- | ---------- |
-| 22a | New Requests Don't Email You              | Episode 1  |
+| 22a | The Email Is a Nudge, the List Is the Job | Episode 1  |
 | 22b | Assignment, Loan or Issuance?             | Episode 2  |
 | 22c | Three Items, One Scan Each, Done          | Episode 3  |
 | 22d | Get Sizes at Drill Night                  | Episode 4  |

@@ -49,7 +49,7 @@ quartermasterGuide(
       await beat(5);
       await ring(page.getByRole('listitem').filter({ hasText: 'Overdue temporary loan' }).first());
     });
-    await shot('noemail', async () => {
+    await shot('nudge', async () => {
       const asked = page.getByRole('listitem').filter({ hasText: 'Pending gear request' }).first();
       await top(asked, 300);
       await ring(asked);
