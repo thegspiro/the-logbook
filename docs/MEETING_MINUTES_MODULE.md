@@ -42,11 +42,11 @@ The Meeting Minutes module enables organizations to create, manage, and publish 
 
 ### Enums
 
-| Enum            | Values                                                                                                      |
-| --------------- | ----------------------------------------------------------------------------------------------------------- |
-| `MeetingType`   | `business`, `special`, `committee`, `board`, `trustee`, `executive`, `annual`, `other`                      |
-| `MinutesStatus` | `draft`, `submitted`, `approved`, `rejected` (UI: Draft, Awaiting approval, Approved, Returned for changes) |
-| `DocumentType`  | `uploaded`, `generated`                                                                                     |
+| Enum            | Values                                                                                                         |
+| --------------- | -------------------------------------------------------------------------------------------------------------- |
+| `MeetingType`   | `business`, `special`, `committee`, `board`, `trustee`, `executive`, `annual`, `other`                         |
+| `MinutesStatus` | `draft`, `submitted`, `approved`, `rejected` (UI: Draft, Circulated for review, Adopted, Returned for changes) |
+| `DocumentType`  | `uploaded`, `generated`                                                                                        |
 
 ### Key Files
 

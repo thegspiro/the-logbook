@@ -75,52 +75,51 @@ Entries describe the app as it is now. An entry that only recorded a bug fixed i
 61. [Barcode Label Printing Issues](#barcode-label-printing-issues)
 62. [Training Recertification & Competency Issues](#training-recertification--competency-issues)
 63. [Compliance Officer Dashboard Issues](#compliance-officer-dashboard-issues)
-64. [Facilities MissingGreenlet Error](#facilities-missinggreenlet-error)
-65. [Events Attendance Finalization Issues](#events-attendance-finalization-issues)
-66. [Recurring Event Pattern Issues](#recurring-event-pattern-issues)
-67. [Auth Cookie LAN HTTP Issues](#auth-cookie-lan-http-issues)
-68. [Prospective Members Event Linking](#prospective-members-event-linking)
-69. [Dues Payment & Waiver Issues](#dues-payment--waiver-issues)
-70. [Complete Fresh Rebuild (Nuclear Option)](#complete-fresh-rebuild-nuclear-option)
-71. [Expected Successful State](#expected-successful-state)
-72. [Quick Diagnostic Checklist](#quick-diagnostic-checklist)
-73. [Quick Commands Cheatsheet](#quick-commands-cheatsheet)
-74. [Salesforce Sync](#salesforce-sync)
-75. [Cloudflare Email Platform](#cloudflare-email-platform)
-76. [Offline Queue & Pending Sync](#offline-queue--pending-sync)
-77. [Training Attachments & Exports](#training-attachments--exports)
-78. [Prospect Documents & the Coordinator Role Rename](#prospect-documents--the-coordinator-role-rename-2026-05-28)
-79. [OAuth Sign-In Failures](#oauth-sign-in-failures-2026-05-29)
-80. [Compliance Evaluation Period](#compliance-evaluation-period-2026-05-29)
-81. [Login Blocked Until Configured](#login-blocked-until-configured-2026-06-25)
-82. [Inventory Impact Planner](#inventory-impact-planner)
-83. [Training Pipelines: Self-Service Limits & Alerts](#training-pipelines-self-service-limits--alerts-2026-07-14--2026-07-16)
-84. [Shift Finalize Gates](#shift-finalize-gates-2026-07-16)
-85. [Messaging Escalation & Acknowledgment](#messaging-escalation--acknowledgment-2026-07-17)
-86. [Field Encryption Upgrade](#field-encryption-upgrade-2026-07-21--2026-08-01)
-87. [Production Posture & Compose Overrides](#production-posture--compose-overrides-2026-07-27)
-88. [Host Header & Reverse-Proxy Trust](#host-header--reverse-proxy-trust-2026-07-27)
-89. [DB / Redis TLS Verification](#db--redis-tls-verification-2026-07-27--2026-08-01)
-90. [MODULE\_\*\_ENABLED Flags Do Nothing](#module__enabled-flags-do-nothing-2026-07-27)
-91. [Elections: Eligibility, Test Ballots & Runoffs](#elections-eligibility-test-ballots--runoffs-2026-07-28--2026-07-29)
-92. [Audit Log Retention, Archival & Shipping](#audit-log-retention-archival--shipping-2026-07-30--2026-07-31)
-93. [Privacy Rights: Export, Consent & Anonymization](#privacy-rights-export-consent--anonymization-2026-07-31)
-94. [Approvals Require a Second Person](#approvals-require-a-second-person-2026-08-01)
-95. [Last Administrator Lockout](#last-administrator-lockout-2026-08-01)
-96. [Frontend Env Vars That Do Nothing](#frontend-env-vars-that-do-nothing-2026-08-01)
-97. [Member PII Visibility](#member-pii-visibility-2026-08-04)
-98. [Member Delete & Role Save Failures](#member-delete--role-save-failures-2026-08-07)
-99. [Web Push Notifications](#web-push-notifications-2026-08-07)
-100. [Pages Crashing to the Error Boundary](#pages-crashing-to-the-error-boundary-2026-08-07)
-101. [Skills Testing: Attempts, Conflicts & Result Visibility](#skills-testing-attempts-conflicts--result-visibility-2026-08-08)
-102. [Development Environment: Tests, Hooks & Node Version](#development-environment-tests-hooks--node-version-2026-08-08)
-103. [Container & Docker Diagnostics](#container--docker-diagnostics)
-104. [Backend Service Diagnostics](#backend-service-diagnostics)
-105. [Frontend & Browser Diagnostics](#frontend--browser-diagnostics)
-106. [Database Diagnostics](#database-diagnostics)
-107. [SMTP Provider Compatibility](#smtp-provider-compatibility)
-108. [Late September 2026 Fixes](#late-september-2026-fixes-2026-09-24--10-04)
-109. [Still Stuck?](#still-stuck)
+64. [Events Attendance Finalization Issues](#events-attendance-finalization-issues)
+65. [Recurring Event Pattern Issues](#recurring-event-pattern-issues)
+66. [Auth Cookie LAN HTTP Issues](#auth-cookie-lan-http-issues)
+67. [Prospective Members Event Linking](#prospective-members-event-linking)
+68. [Dues Payment & Waiver Issues](#dues-payment--waiver-issues)
+69. [Complete Fresh Rebuild (Nuclear Option)](#complete-fresh-rebuild-nuclear-option)
+70. [Expected Successful State](#expected-successful-state)
+71. [Quick Diagnostic Checklist](#quick-diagnostic-checklist)
+72. [Quick Commands Cheatsheet](#quick-commands-cheatsheet)
+73. [Salesforce Sync](#salesforce-sync)
+74. [Cloudflare Email Platform](#cloudflare-email-platform)
+75. [Offline Queue & Pending Sync](#offline-queue--pending-sync)
+76. [Training Attachments & Exports](#training-attachments--exports)
+77. [Prospect Documents & the Coordinator Role Rename](#prospect-documents--the-coordinator-role-rename-2026-05-28)
+78. [OAuth Sign-In Failures](#oauth-sign-in-failures-2026-05-29)
+79. [Compliance Evaluation Period](#compliance-evaluation-period-2026-05-29)
+80. [Login Blocked Until Configured](#login-blocked-until-configured-2026-06-25)
+81. [Inventory Impact Planner](#inventory-impact-planner)
+82. [Training Pipelines: Self-Service Limits & Alerts](#training-pipelines-self-service-limits--alerts-2026-07-14--2026-07-16)
+83. [Shift Finalize Gates](#shift-finalize-gates-2026-07-16)
+84. [Messaging Escalation & Acknowledgment](#messaging-escalation--acknowledgment-2026-07-17)
+85. [Field Encryption Upgrade](#field-encryption-upgrade-2026-07-21--2026-08-01)
+86. [Production Posture & Compose Overrides](#production-posture--compose-overrides-2026-07-27)
+87. [Host Header & Reverse-Proxy Trust](#host-header--reverse-proxy-trust-2026-07-27)
+88. [DB / Redis TLS Verification](#db--redis-tls-verification-2026-07-27--2026-08-01)
+89. [MODULE\_\*\_ENABLED Flags Do Nothing](#module__enabled-flags-do-nothing-2026-07-27)
+90. [Elections: Eligibility, Test Ballots & Runoffs](#elections-eligibility-test-ballots--runoffs-2026-07-28--2026-07-29)
+91. [Audit Log Retention, Archival & Shipping](#audit-log-retention-archival--shipping-2026-07-30--2026-07-31)
+92. [Privacy Rights: Export, Consent & Anonymization](#privacy-rights-export-consent--anonymization-2026-07-31)
+93. [Approvals Require a Second Person](#approvals-require-a-second-person-2026-08-01)
+94. [Last Administrator Lockout](#last-administrator-lockout-2026-08-01)
+95. [Frontend Env Vars That Do Nothing](#frontend-env-vars-that-do-nothing-2026-08-01)
+96. [Member PII Visibility](#member-pii-visibility-2026-08-04)
+97. [Member Delete & Role Save Failures](#member-delete--role-save-failures-2026-08-07)
+98. [Web Push Notifications](#web-push-notifications-2026-08-07)
+99. [Pages Crashing to the Error Boundary](#pages-crashing-to-the-error-boundary-2026-08-07)
+100. [Skills Testing: Attempts, Conflicts & Result Visibility](#skills-testing-attempts-conflicts--result-visibility-2026-08-08)
+101. [Development Environment: Tests, Hooks & Node Version](#development-environment-tests-hooks--node-version-2026-08-08)
+102. [Container & Docker Diagnostics](#container--docker-diagnostics)
+103. [Backend Service Diagnostics](#backend-service-diagnostics)
+104. [Frontend & Browser Diagnostics](#frontend--browser-diagnostics)
+105. [Database Diagnostics](#database-diagnostics)
+106. [SMTP Provider Compatibility](#smtp-provider-compatibility)
+107. [Late September 2026 Fixes](#late-september-2026-fixes-2026-09-24--10-04)
+108. [Still Stuck?](#still-stuck)
 
 ---
 
@@ -2093,53 +2092,28 @@ How much a partly covered month excuses is the department's **Months on leave** 
 
 **Call type totals**: View `progress_notes.call_type_totals` on the requirement progress record for a breakdown by type.
 
-#### Scheduled Tasks: Setting Up the Cron
+#### Scheduled Tasks: When They Run, and Running One by Hand
 
-**Scenario**: The system needs daily cert alerts, weekly struggling member checks, and monthly tier advancement.
+**No crontab is needed.** The backend runs every scheduled task itself: the
+certification alerts, the weekly checks, the monthly membership tier advance,
+the scheduled department messages and all the others.
 
-**Recommended crontab**:
+**When each task runs** _(2026-12-09)_: a daily, weekly or monthly task runs at
+the time in its `SCHEDULE` entry (`backend/app/services/scheduled_tasks.py`),
+on the department's timezone from organization settings, not the server's. At
+startup, a daily task whose time has already passed that day, and which has not
+run that day, runs once. One whose time is still to come waits for it, and a
+weekly or monthly task waits for its day. Before 2026-12-09 every task ran at
+startup and then every 24 hours (7 or 30 days) from then, so its hour followed
+the last restart.
 
-```
-# Daily at 6:00 AM — cert expiration alerts
-0 6 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=cert_expiration_alerts
+**See every task and its schedule**: `GET /api/v1/scheduled/tasks`, with
+`admin.access` or `settings.manage`.
 
-# Weekly Monday 7:00 AM — struggling member detection
-0 7 * * 1 curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=struggling_member_check
-
-# Weekly Monday 7:30 AM — enrollment deadline warnings
-30 7 * * 1 curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=enrollment_deadline_warnings
-
-# Monthly 1st at 8:00 AM — membership tier auto-advance
-0 8 1 * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=membership_tier_advance
-
-# Daily 7:45 AM — 30/90-day property return reminders to dropped members
-45 7 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=property_return_reminders
-
-# Every 15 minutes — publish & escalate scheduled department messages
-*/15 * * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=publish_scheduled_messages
-
-# Hourly at :55 — scheduled reports to anyone the first send did not reach
-55 * * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=saved_report_retries
-```
-
-> **Note:** Department messages scheduled for a future time are published by the
-> `publish_scheduled_messages` task, so it must run on a short interval (~15 min)
-> for scheduled sends to go out near their chosen time. The built-in in-process
-> scheduler already runs it every 15 minutes; the crontab entry is only needed if
-> you drive scheduled tasks externally.
-
-> **Without a crontab** _(2026-12-09)_: the built-in scheduler runs each daily,
-> weekly and monthly task at the time in its `SCHEDULE` entry (the times
-> above), on the department's timezone from organization settings, not the
-> server's. At startup a task whose time has already passed that day, and which
-> has not run that day, runs once (#5573);
-> one whose time is still to come waits for it, and a weekly or monthly task
-> waits for its day. Before 2026-12-09 every task ran at startup and then every
-> 24 hours (7 or 30 days) from then, so its hour followed the last restart.
-
-**Manual trigger**: Any task can be run on-demand via the same endpoint.
-
-**View tasks**: `GET /api/v1/scheduled/tasks` lists all tasks with their schedules.
+**Run one now**: `POST /api/v1/scheduled/run-task?task=<task id>`, signed in as
+the System Owner (`system.run_tasks`). A task runs for the whole installation,
+so no other position can start one. The request needs a signed-in session, so a
+plain `curl` line in a crontab is refused.
 
 #### Equipment Request: The Member Was Not Told It Was Decided
 
@@ -2303,7 +2277,8 @@ Only explicitly named users can evaluate.
 
 **Triggering Alerts**:
 
-- `POST /api/v1/training/certifications/process-alerts` — designed to be called by a daily cron job
+- The backend sends these every day by itself (`cert_expiration_alerts`)
+- `POST /api/v1/training/certifications/process-alerts` sends the department's due alerts at once, with `training.manage`
 - Each tier is tracked per-record (`alert_90_sent_at`, etc.) — idempotent, won't re-send
 
 **Common Issue**: No alerts being sent — verify that training records have an `expiration_date` set and that the email service is configured.
@@ -3777,12 +3752,6 @@ The database connection pool includes:
 
 **Action required:** None. The backend builds its database URL from the `DB_*` variables and always checks a connection before using it.
 
-### Problem: "mysql_native_password" deprecation warning
-
-**Status (Fixed 2026-03-01):** The deprecated `mysql_native_password` auth plugin flag has been removed from Docker Compose. MySQL 8's default `caching_sha2_password` is now used. No action required unless you have custom MySQL user configurations.
-
----
-
 ## Getting Help
 
 ### Self-Service Resources
@@ -4044,7 +4013,7 @@ failing — legacy data must not block a member being elected.
 1. Inactivity timeout not configured for the pipeline
 2. Timeout preset set to "never"
 3. Per-stage override extending the timeout beyond expected
-4. Backend cron/scheduled job not running
+4. The backend's scheduled tasks are not running
 
 **Solutions**:
 
@@ -5196,13 +5165,9 @@ frontend:
 
 ### Problem: Cannot delete a form that is linked to a pipeline
 
-**Cause (2026-03-04):** Forms linked to active pipelines are now protected from deletion. This prevents orphaned pipeline stages that reference a deleted form.
+**Cause:** A form that a pipeline stage uses cannot be deleted, because the stage would stop working.
 
 **Fix:** Remove the pipeline integration first (Pipeline Settings → edit the stage → remove the form link), then delete the form. Since 2026-12-01 this covers a **Follow-up Form** stage's form as well as a **Form Submission** stage's. Archiving the form is refused in the same way (#5568), because an archived form takes no submissions.
-
-### Problem: Duplicate prospect detected but no notification sent
-
-**Status (Fixed 2026-03-04):** Added email notification when a prospect with the same email already exists. The notification is sent to the pipeline coordinator and includes a link to the existing prospect.
 
 ---
 
@@ -5223,18 +5188,17 @@ Creating a category does not put it on the Events page. Turn it on under
 
 ## Inventory Charges & Return Request Issues
 
-### Problem: Charges not appearing on returned items
+### Problem: A returned item is not on the Charges page
 
-Charges are for damage fees and replacement costs. If one does not appear:
+The **Charges** page lists pool items returned with **Charge review** chosen as the safety follow-up. If an item is missing:
 
-**Checklist:**
+1. Check the return: only **Charge review** creates a row. Any other follow-up does not.
+2. Check the item: a tracked item (one with its own serial or asset number) cannot be charged, and neither can a loss with nothing returned.
+3. Check your own access: the page needs **Manage gear, uniforms and equipment**.
 
-1. Verify the `inventory.manage` permission is assigned to the user creating charges
-2. Charges are tied to specific return or write-off events — check the return record ID
-3. Member return requests must be approved before charges are finalized
-4. Quarantine items (pending inspection) cannot have charges until inspection is complete
+### Problem: A charge amount looks wrong
 
-**Edge Case — Pool items with cost recovery:** Pool items track replacement cost per unit. If a member returns fewer units than issued, the cost recovery charge is automatically calculated. If the cost recovery amount seems wrong, check the item's **Replacement Cost** (`replacement_cost`).
+The amount offered is the unit cost recorded when the item was issued, times the quantity issued. A later price change does not alter it. Type the amount you want before choosing **Apply Charge**. See [Charges](./training/05-inventory.md#charges).
 
 ### Problem: The Inventory admin hub says "Some inventory services did not respond (returns)"
 
@@ -5258,16 +5222,13 @@ browser's print dialog.
 
 ## Training Recertification & Competency Issues
 
-### Problem: Recertification reminders not sending
+### Problem: Certification expiry reminders are not sent
 
-**Status (2026-03-05):** Recertification reminders are new and require configuration.
+The backend sends these itself, in the daily `cert_expiration_alerts` task, 90, 60, 30 and 7 days before a certification expires. No crontab or Celery worker is needed.
 
-**Checklist:**
-
-1. Verify the certification has an expiration date set
-2. Recertification lead time must be configured (e.g., 90 days before expiry)
-3. Email notifications must be enabled (`EMAIL_ENABLED=true`)
-4. The backend must be running: it sends certification reminders itself, in the daily `cert_expiration_alerts` task. No Celery worker is needed
+1. Check that the training record has an expiration date.
+2. Check that email works (`EMAIL_ENABLED=true`, or the email settings under **Organization Settings**).
+3. Check that the backend has been running: the task runs once a day.
 
 **Edge Case — Multi-agency training records:** Joint training sessions with other agencies create records in both departments. If xAPI (Tin Can) integration is enabled, ensure the LRS (Learning Record Store) endpoint is reachable from your backend and the API key is valid. Statements that fail are kept, and `POST /api/v1/training/xapi/process` tries them again.
 
@@ -5300,26 +5261,6 @@ completed record this year falls into one of those categories.
 1. Check that the records are **Completed** and dated this year.
 2. Give the course, or the record, a training category whose name says what it covers (for example "Driver/Operator" or "Officer").
 3. The points shown are an estimate for the training section only, not the department's whole ISO rating.
-
----
-
-## Facilities MissingGreenlet Error
-
-### Problem: Creating or updating maintenance records returns 500
-
-**Status (Fixed 2026-03-05):** The maintenance create/update endpoints accessed SQLAlchemy relationships synchronously within an async context.
-
-**Symptoms:**
-
-- 500 Internal Server Error on `POST /api/v1/facilities/maintenance`
-- Backend logs show `MissingGreenlet: greenlet_spawn has not been called`
-- Creating inspections works fine but maintenance records fail
-
-**Root Cause:** The maintenance service accessed `facility.maintenance_records` (a lazy-loaded relationship) without `await`ing or using `selectinload`. In SQLAlchemy 2.0 async mode, lazy loading raises `MissingGreenlet` because it requires a synchronous DB call.
-
-**Fix:** Pull latest backend code. The maintenance endpoints now use `selectinload(Facility.maintenance_records)` in the query to eagerly load the relationship.
-
-**Edge Case:** This same issue can occur with any lazy-loaded relationship in async SQLAlchemy. If you see `MissingGreenlet` errors after adding new relationships, add `selectinload()` or `joinedload()` to the query options.
 
 ---
 

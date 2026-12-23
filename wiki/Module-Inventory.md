@@ -927,7 +927,7 @@ All four run in the in-process scheduler per organization through
 `_for_each_org`. Since 2026-12-09 (#5092) the built-in scheduler runs each at
 its cron time on the department's clock (low stock 07:00, overdue loans 07:30,
 property returns 07:45, audit digest 08:00), not 24 hours after the last
-restart; an external crontab can drive the same lines instead. Property
+restart. No external crontab is needed. Property
 return reminders can also be run on demand with
 `POST /users/property-return-reminders/process`.
 
@@ -970,8 +970,6 @@ Open items, each tracked in
 
 - A reorder request made in the app cannot be received until an inventory
   item is linked to it.
-- The check log and fleet board count a checklist as missed on days before it
-  existed.
 - A department on basic apparatus cannot pin a checklist to one unit.
 - A required kit line with no item is skipped and the kit reports success
   (INV2-61; decided 2026-12-16, not yet built).
