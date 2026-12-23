@@ -651,7 +651,8 @@ evaluation and its PDF do. _(2026-12-18)_ On the form such an item is drawn in
 a dashed, shaded box with a "Not asked on this review" badge, so it does not
 read as an item left unanswered, and the preview PDF prints the same badge and
 sentence under the item ("Not asked on this review": "… so there is nothing to
-rate here."). Sample figures show one example goal. A form never
+rate here."). _(2026-12-22)_ An evaluation's own PDF prints them too, as the
+item's answer. Sample figures show one example goal. A form never
 saved has no `template_id` reviews to find, so every member shows the empty
 state.
 

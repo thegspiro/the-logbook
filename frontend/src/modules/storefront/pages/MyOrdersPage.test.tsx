@@ -337,6 +337,27 @@ describe('MyOrdersPage', () => {
     });
   });
 
+  it.each([
+    ['part paid', { paymentStatus: 'partial', amountPaid: '10.00', balanceDue: '35.00' }],
+    ['reported as paid', { paymentStatus: 'pending_verification' }],
+  ])('sends a member to the quartermaster to cancel an order that is %s', async (_name, money) => {
+    mockGetMyOrders.mockResolvedValue([{ ...unpaidOrder, ...money }]);
+    renderPage();
+    await screen.findByRole('heading', { name: 'ORD-2026-0001' });
+
+    expect(screen.queryByRole('button', { name: /cancel order/i })).not.toBeInTheDocument();
+    expect(screen.getByText(/To cancel it, contact the quartermaster/)).toBeInTheDocument();
+  });
+
+  it('keeps a cancelled order in view while the department owes money back', async () => {
+    mockGetMyOrders.mockResolvedValue([
+      { ...unpaidOrder, status: 'cancelled', paymentStatus: 'partial', amountPaid: '10.00', balanceDue: '35.00' },
+    ]);
+    renderPage();
+
+    expect(await screen.findByText(/cancelled with \$10\.00 recorded as paid/)).toBeInTheDocument();
+  });
+
   it('hides cancel once the order is being fulfilled', async () => {
     mockGetMyOrders.mockResolvedValue([{ ...unpaidOrder, status: 'ready_for_pickup' }]);
     renderPage();

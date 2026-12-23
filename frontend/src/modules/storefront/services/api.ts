@@ -265,6 +265,8 @@ export const storefrontService = {
     submittedWithinHours?: number | undefined;
     openOnly?: boolean | undefined;
     excludeCancelled?: boolean | undefined;
+    /** Only cancelled orders that still hold a recorded payment. */
+    cancelledWithMoney?: boolean | undefined;
     page?: number;
     pageSize?: number;
   }): Promise<StoreOrderListResponse> {
@@ -278,6 +280,7 @@ export const storefrontService = {
         submitted_within_hours: params?.submittedWithinHours,
         open_only: params?.openOnly,
         exclude_cancelled: params?.excludeCancelled,
+        cancelled_with_money: params?.cancelledWithMoney,
         page: params?.page ?? 1,
         page_size: params?.pageSize ?? 25,
       },

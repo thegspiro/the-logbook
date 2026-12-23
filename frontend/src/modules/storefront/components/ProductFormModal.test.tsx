@@ -164,6 +164,41 @@ describe('ProductFormModal errors and discarding', () => {
     expect(screen.getByLabelText(/^Price/)).toHaveAccessibleDescription('Enter a price (type 0 for a free item).');
   });
 
+  // Orders lower the stock while this form is open, so writing back the figure
+  // it opened with would put sold units on the shelf again.
+  it('sends a stock count only when it was changed', async () => {
+    const variant = { productId: 'p-2', sku: null, priceDelta: '0', isActive: true };
+    const product = {
+      id: 'p-2',
+      name: 'Hoodie',
+      price: '40',
+      status: 'active',
+      isTaxable: false,
+      trackStock: true,
+      stockQuantity: 9,
+      requiresVariant: true,
+      personalizationEnabled: false,
+      personalizationRequired: false,
+      sortOrder: 0,
+      variants: [
+        { ...variant, id: 'v-m', label: 'M', stockQuantity: 4, sortOrder: 0 },
+        { ...variant, id: 'v-l', label: 'L', stockQuantity: 5, sortOrder: 1 },
+      ],
+    } as unknown as StoreProduct;
+    const user = userEvent.setup();
+    render(<ProductFormModal isOpen product={product} onClose={vi.fn()} onSaved={vi.fn()} />);
+    const large = screen.getByDisplayValue('5');
+    await user.clear(large);
+    await user.type(large, '12');
+    await user.click(screen.getByRole('button', { name: 'Save item' }));
+
+    await waitFor(() => expect(mockUpdateProduct).toHaveBeenCalledTimes(1));
+    const payload = mockUpdateProduct.mock.calls[0]?.[1] as { variants: Record<string, unknown>[] };
+    expect(payload).not.toHaveProperty('stockQuantity');
+    expect(payload.variants[0]).not.toHaveProperty('stockQuantity');
+    expect(payload.variants[1]).toMatchObject({ id: 'v-l', stockQuantity: 12 });
+  });
+
   it('asks before Escape or Cancel discards what was typed', async () => {
     const onClose = vi.fn();
     const user = userEvent.setup();

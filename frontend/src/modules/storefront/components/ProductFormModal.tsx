@@ -95,6 +95,14 @@ interface VariantRow {
   isActive: boolean;
 }
 
+/**
+ * Whether a stock box still shows the count the form opened with. Orders lower
+ * that count while the form is open, so an untouched box is left out of the
+ * save rather than writing the older figure back over them.
+ */
+const stockUntouched = (typed: string, record: { stockQuantity?: number | null } | null | undefined): boolean =>
+  record != null && numberOrNull(typed) === (record.stockQuantity ?? null);
+
 type ProductField =
   | 'name'
   | 'sku'
@@ -338,9 +346,14 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({ isOpen, prod
       label: row.label.trim(),
       sku: row.sku.trim() || undefined,
       priceDelta: Number(row.priceDelta || 0),
-      stockQuantity: row.stockQuantity ? Number(row.stockQuantity) : undefined,
       isActive: row.isActive,
       sortOrder: index,
+      ...(stockUntouched(
+        row.stockQuantity,
+        product?.variants.find((v) => v.id === row.id)
+      )
+        ? {}
+        : { stockQuantity: numberOrNull(row.stockQuantity) }),
     }));
 
     // Blank optional fields go as an explicit null, not omitted: on update
@@ -358,7 +371,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({ isOpen, prod
       status: form.status,
       maxPerMember: numberOrNull(form.maxPerMember),
       trackStock: form.trackStock,
-      stockQuantity: numberOrNull(form.stockQuantity),
+      ...(stockUntouched(form.stockQuantity, product) ? {} : { stockQuantity: numberOrNull(form.stockQuantity) }),
       requiresVariant: form.requiresVariant,
       personalizationEnabled: form.personalizationEnabled,
       personalizationRequired: form.personalizationEnabled && form.personalizationRequired,

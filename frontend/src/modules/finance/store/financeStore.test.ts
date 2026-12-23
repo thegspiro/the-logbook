@@ -16,6 +16,7 @@ const mockApprovalChainUpdate = vi.fn();
 const mockApprovalChainAddStep = vi.fn();
 const mockApprovalChainUpdateStep = vi.fn();
 const mockApprovalChainDeleteStep = vi.fn();
+const mockApprovalChainReorderSteps = vi.fn();
 const mockApprovalGetPending = vi.fn();
 const mockApprovalApprove = vi.fn();
 const mockApprovalDeny = vi.fn();
@@ -58,6 +59,7 @@ vi.mock('../services/api', () => ({
     addStep: (...args: unknown[]) => mockApprovalChainAddStep(...args) as unknown,
     updateStep: (...args: unknown[]) => mockApprovalChainUpdateStep(...args) as unknown,
     deleteStep: (...args: unknown[]) => mockApprovalChainDeleteStep(...args) as unknown,
+    reorderSteps: (...args: unknown[]) => mockApprovalChainReorderSteps(...args) as unknown,
   },
   approvalService: {
     getPending: (...args: unknown[]) => mockApprovalGetPending(...args) as unknown,
@@ -481,6 +483,7 @@ describe('financeStore', () => {
         mockApprovalChainAddStep,
         mockApprovalChainUpdateStep,
         mockApprovalChainDeleteStep,
+        mockApprovalChainReorderSteps,
       ]) {
         mock.mockReset();
       }
@@ -489,20 +492,19 @@ describe('financeStore', () => {
       mockApprovalChainAddStep.mockResolvedValue({});
       mockApprovalChainUpdateStep.mockResolvedValue({});
       mockApprovalChainDeleteStep.mockResolvedValue(undefined);
+      mockApprovalChainReorderSteps.mockResolvedValue({});
     });
 
-    it('moveChainStep renumbers a gapped chain to 1..n with the swap applied', async () => {
+    it('moveChainStep sends the whole new order in one request', async () => {
       useFinanceStore.setState({
         approvalChains: [{ id: 'ac1', steps: [step('a', 1), step('b', 3), step('c', 7)] }] as never[],
       });
 
       await getState().moveChainStep('ac1', 'a', 'down');
 
-      // New order b, a, c written as 1, 2, 3 — every order changes here.
-      expect(mockApprovalChainUpdateStep).toHaveBeenCalledTimes(3);
-      expect(mockApprovalChainUpdateStep).toHaveBeenCalledWith('ac1', 'b', { step_order: 1 });
-      expect(mockApprovalChainUpdateStep).toHaveBeenCalledWith('ac1', 'a', { step_order: 2 });
-      expect(mockApprovalChainUpdateStep).toHaveBeenCalledWith('ac1', 'c', { step_order: 3 });
+      expect(mockApprovalChainReorderSteps).toHaveBeenCalledTimes(1);
+      expect(mockApprovalChainReorderSteps).toHaveBeenCalledWith('ac1', ['b', 'a', 'c']);
+      expect(mockApprovalChainUpdateStep).not.toHaveBeenCalled();
       expect(mockApprovalChainList).toHaveBeenCalledTimes(1);
     });
 
@@ -514,7 +516,7 @@ describe('financeStore', () => {
       await getState().moveChainStep('ac1', 'a', 'up');
       await getState().moveChainStep('ac1', 'b', 'down');
 
-      expect(mockApprovalChainUpdateStep).not.toHaveBeenCalled();
+      expect(mockApprovalChainReorderSteps).not.toHaveBeenCalled();
     });
 
     it('re-fetches the chains even when a step mutation fails, and rethrows', async () => {

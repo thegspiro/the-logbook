@@ -227,6 +227,20 @@ describe('StoreOrdersTab payment handling', () => {
     });
   });
 
+  it('opens and can clear the cancelled-with-money queue', async () => {
+    const user = userEvent.setup();
+    renderTab({ initialCancelledWithMoney: true });
+
+    await waitFor(() => {
+      expect(mockGetOrders).toHaveBeenCalledWith(expect.objectContaining({ cancelledWithMoney: true }));
+    });
+    expect(screen.getByText(/cancelled orders with money to refund/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Clear' }));
+    await waitFor(() => {
+      expect(mockGetOrders).toHaveBeenLastCalledWith(expect.objectContaining({ cancelledWithMoney: undefined }));
+    });
+  });
+
   it('ignores a slower earlier fetch that lands after a filtered one', async () => {
     // Changing a filter starts a new request without cancelling the running
     // one, and they are not guaranteed to return in order. When the unfiltered

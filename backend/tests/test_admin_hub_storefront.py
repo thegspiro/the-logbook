@@ -162,6 +162,33 @@ class TestOpenOrders:
         assert value == "0"
 
 
+class TestCancelledOrdersHoldingMoney:
+    async def test_lists_only_the_cancelled_orders_with_a_payment_on_them(
+        self, db_session
+    ):
+        org = await _org(db_session)
+        admin = await _admin(db_session, org)
+        for status, paid in (
+            (StoreOrderStatus.CANCELLED, "40.00"),
+            (StoreOrderStatus.CANCELLED, "0.00"),
+            (StoreOrderStatus.PAID, "100.00"),
+        ):
+            await _order(db_session, org, admin, status=status, amount_paid=paid)
+
+        item = (await _queue(db_session, admin))["store_cancelled_with_money"]
+
+        assert item.count == 1
+        assert item.title == "1 cancelled order still holding money"
+        assert "cancelled=with_money" in item.href
+
+    async def test_nothing_is_said_when_none_holds_money(self, db_session):
+        org = await _org(db_session)
+        admin = await _admin(db_session, org)
+        await _order(db_session, org, admin, status=StoreOrderStatus.CANCELLED)
+
+        assert "store_cancelled_with_money" not in await _queue(db_session, admin)
+
+
 class TestOutstandingBalance:
     async def test_sums_what_is_still_owed_rather_than_order_totals(self, db_session):
         org = await _org(db_session)

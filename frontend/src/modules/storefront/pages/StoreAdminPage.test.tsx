@@ -34,17 +34,19 @@ vi.mock('../components/StoreOrdersTab', () => ({
     initialOrderId,
     initialSubmittedWithinHours,
     initialOpenOnly,
+    initialCancelledWithMoney,
   }: {
     initialStatusFilter?: string;
     initialPaymentFilter?: string;
     initialOrderId?: string;
     initialSubmittedWithinHours?: number;
     initialOpenOnly?: boolean;
+    initialCancelledWithMoney?: boolean;
   }) => (
     <div>
       Orders filter: {initialStatusFilter || 'all'}; payment: {initialPaymentFilter || 'all'}; detail:{' '}
       {initialOrderId || 'none'}; recent: {initialSubmittedWithinHours ?? 'none'}; open:{' '}
-      {initialOpenOnly ? 'yes' : 'no'}
+      {initialOpenOnly ? 'yes' : 'no'}; refund owed: {initialCancelledWithMoney ? 'yes' : 'no'}
     </div>
   ),
 }));
@@ -325,6 +327,12 @@ describe('StoreAdminPage — tabs in the URL', () => {
     renderAt('/inventory/admin/store?tab=orders&payment=pending_verification');
 
     expect(await screen.findByText(/payment: pending_verification/)).toBeInTheDocument();
+  });
+
+  it('opens the orders that still owe a refund when the hub links at them', async () => {
+    renderAt('/inventory/admin/store?tab=orders&cancelled=with_money');
+
+    expect(await screen.findByText(/refund owed: yes/)).toBeInTheDocument();
   });
 
   it('ignores a payment filter the Orders tab does not offer', async () => {
