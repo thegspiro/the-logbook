@@ -9,6 +9,7 @@ instead, so each test starts from values read at that moment.
 """
 
 import ast
+from functools import lru_cache
 from pathlib import Path
 
 import pytest
@@ -48,8 +49,13 @@ def _reads_the_clock(node: ast.AST) -> bool:
     return False
 
 
+@lru_cache(maxsize=None)
+def _parsed(path: Path) -> ast.Module:
+    return ast.parse(path.read_text(), filename=str(path))
+
+
 def _import_time_reads(path: Path) -> list[str]:
-    tree = ast.parse(path.read_text(), filename=str(path))
+    tree = _parsed(path)
     found = []
     for stmt in tree.body:
         if isinstance(stmt, (ast.Assign, ast.AnnAssign)) and stmt.value is not None:
@@ -75,8 +81,10 @@ def _clock_names(tree: ast.Module) -> set[str]:
 
 def _frozen_clock_defaults(path: Path) -> list[str]:
     """Defaults that capture a clock name: evaluated once, at definition."""
-    tree = ast.parse(path.read_text(), filename=str(path))
+    tree = _parsed(path)
     names = _clock_names(tree)
+    if not names:
+        return []
     found = []
     for node in ast.walk(tree):
         if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
@@ -85,6 +93,32 @@ def _frozen_clock_defaults(path: Path) -> list[str]:
         for default in defaults:
             if {n.id for n in ast.walk(default) if isinstance(n, ast.Name)} & names:
                 found.append(f"{path.name}:{node.lineno}")
+    return found
+
+
+def _decorator_reads(path: Path) -> list[str]:
+    """Decorator arguments that read the clock, directly or through one of the
+    module's own functions: ``parametrize("at", [_later(-1)])`` is evaluated
+    once, at collection."""
+    tree = _parsed(path)
+    functions = (ast.FunctionDef, ast.AsyncFunctionDef)
+    helpers = {stmt.name: stmt for stmt in tree.body if isinstance(stmt, functions)}
+    classes = [stmt for stmt in tree.body if isinstance(stmt, ast.ClassDef)]
+    decorated = [*helpers.values(), *classes]
+    for cls in classes:
+        decorated += [stmt for stmt in cls.body if isinstance(stmt, functions)]
+    found = []
+    for node in decorated:
+        for decorator in node.decorator_list:
+            called = [
+                helpers[call.func.id]
+                for call in _evaluated_now(decorator)
+                if isinstance(call, ast.Call)
+                and isinstance(call.func, ast.Name)
+                and call.func.id in helpers
+            ]
+            if _reads_the_clock(decorator) or any(map(_reads_the_clock, called)):
+                found.append(f"{path.name}:{decorator.lineno}")
     return found
 
 
@@ -113,6 +147,32 @@ def test_no_default_argument_freezes_a_clock_value():
         "per-test refresh never reaches it. Default to None and read the "
         "name in the body: " + ", ".join(offenders)
     )
+
+
+def test_no_decorator_reads_the_clock():
+    offenders = [
+        hit for path in sorted(TESTS.rglob("*.py")) for hit in _decorator_reads(path)
+    ]
+    assert offenders == [], (
+        "These decorators read the clock when the file is collected, so the "
+        "case runs against a stale time. Pass a lambda and call it in the "
+        "test: " + ", ".join(offenders)
+    )
+
+
+def test_a_decorator_reading_the_clock_is_seen(tmp_path):
+    module = tmp_path / "test_example.py"
+    module.write_text(
+        "def _later():\n"
+        "    return datetime.now()\n"
+        "@pytest.mark.parametrize('at', [_later()])\n"
+        "def test_a(at): ...\n"
+        "@pytest.mark.parametrize('at', [date.today()])\n"
+        "def test_b(at): ...\n"
+        "@pytest.mark.parametrize('at', [lambda: _later()])\n"
+        "def test_c(at): ...\n"
+    )
+    assert _decorator_reads(module) == ["test_example.py:3", "test_example.py:5"]
 
 
 def test_a_default_naming_a_clock_value_is_seen(tmp_path):
