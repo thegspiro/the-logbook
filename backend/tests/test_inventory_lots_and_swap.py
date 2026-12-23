@@ -4,6 +4,9 @@ Pure Pydantic-schema tests (no database) covering the lot CRUD schemas,
 the camelCase supply-overview serialization, and the lot-swap request/response.
 """
 
+import pytest
+from pydantic import ValidationError
+
 from app.schemas.equipment_check import (
     ApparatusInventoryCompartment,
     ApparatusInventoryItem,
@@ -25,28 +28,37 @@ from app.schemas.inventory import (
 
 class TestInventoryLotSchemas:
     def test_create_defaults_quantity_zero(self):
-        lot = InventoryLotCreate()
+        lot = InventoryLotCreate(idempotency_key="k-1")
         assert lot.quantity == 0
 
     def test_create_accepts_lot_fields(self):
         lot = InventoryLotCreate(
-            lot_number="LOT-9", quantity=5, expiration_date="2027-01-01"
+            idempotency_key="k-1",
+            lot_number="LOT-9",
+            quantity=5,
+            expiration_date="2027-01-01",
         )
         assert lot.lot_number == "LOT-9"
         assert lot.quantity == 5
         assert str(lot.expiration_date) == "2027-01-01"
 
     def test_create_rejects_negative_quantity(self):
-        try:
-            InventoryLotCreate(quantity=-1)
-        except Exception:
-            return
-        raise AssertionError("negative quantity should be rejected")
+        with pytest.raises(ValidationError, match="quantity"):
+            InventoryLotCreate(idempotency_key="k-1", quantity=-1)
+
+    def test_create_requires_a_key(self):
+        with pytest.raises(ValidationError, match="idempotency_key"):
+            InventoryLotCreate(quantity=1)
 
     def test_update_is_partial(self):
-        update = InventoryLotUpdate(quantity=3)
+        update = InventoryLotUpdate(lot_number="A1")
         dumped = update.model_dump(exclude_unset=True)
-        assert dumped == {"quantity": 3}
+        assert dumped == {"lot_number": "A1"}
+
+    def test_a_quantity_names_the_count_it_replaces(self):
+        with pytest.raises(ValidationError, match="expected_quantity"):
+            InventoryLotUpdate(quantity=3)
+        assert InventoryLotUpdate(quantity=3, expected_quantity=5).quantity == 3
 
     def test_expiring_lot_carries_item_name(self):
         resp = ExpiringLotResponse.model_validate(
@@ -120,18 +132,16 @@ class TestBulkReceiveSchemas:
         raise AssertionError("a received line of zero should be rejected")
 
     def test_delivery_requires_at_least_one_line(self):
-        try:
-            InventoryLotBulkCreate(entries=[])
-        except Exception:
-            return
-        raise AssertionError("an empty delivery should be rejected")
+        with pytest.raises(ValidationError, match="entries"):
+            InventoryLotBulkCreate(idempotency_key="k-1", entries=[])
 
     def test_delivery_accepts_many_lines(self):
         delivery = InventoryLotBulkCreate(
+            idempotency_key="k-1",
             entries=[
                 InventoryLotBulkEntry(inventory_item_id=f"i-{n}", quantity=1)
                 for n in range(20)
-            ]
+            ],
         )
         assert len(delivery.entries) == 20
 

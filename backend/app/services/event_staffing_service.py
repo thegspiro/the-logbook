@@ -261,7 +261,8 @@ async def open_event_staffing(
     """Open a signup sheet on an outreach event with no request behind it.
 
     Returns an error message, or ``None`` once the sheet is created and linked
-    (the caller commits). The event row is locked first: opening is
+    (the caller commits). On a draft the roles are kept and the sheet opens
+    with the publish. The event row is locked first: opening is
     read-then-write on ``staffing_shift_id``, and two organizers pressing at
     once would otherwise each create a sheet.
     """
@@ -289,6 +290,21 @@ async def open_event_staffing(
         roles = validate_staffing_roles(org, staffing_roles)
     except ValueError as e:
         return str(e)
+
+    if event.is_draft:
+        # A sheet is a shift on the schedule, which members read. The roles
+        # wait on the event instead and Publish opens the sheet
+        # (``open_planned_staffing``), so nothing names an event nobody has
+        # announced (EV2-38).
+        if notes:
+            return (
+                "Signups for a draft open when it is published. Add the note "
+                "to the shift then."
+            )
+        event.staffing_roles = roles
+        # A sheet stood down before would keep Publish from opening this one.
+        event.staffing_shift_id = None
+        return None
 
     # What the shift's note opens with on the schedule: a recruitment night is
     # not community outreach, and its volunteers should not read that it is.

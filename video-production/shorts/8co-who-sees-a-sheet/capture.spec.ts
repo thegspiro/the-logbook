@@ -182,7 +182,7 @@ test('capture 8co-who-sees-a-sheet', async ({ page }) => {
   const card = main.getByRole('button', { name: new RegExp(`^${NAME}`) });
   const search = main.getByRole('textbox', { name: 'Search candidates by name' });
   const warning = main.getByText(
-    'This skill sheet is for assigned members only, so only an officer can test someone else on it. You can still practise it yourself.',
+    'This skill sheet is for assigned members only, so only an officer can test someone else on it. You can still practice it yourself.',
     { exact: true }
   );
 

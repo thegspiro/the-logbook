@@ -110,8 +110,12 @@ export const historicalImportService = {
     return response.data;
   },
 
-  async commitAdmin(importId: string): Promise<AdminPreview> {
-    const response = await api.post<AdminPreview>(`${BASE}/${importId}/admin/commit`, null, { timeout: 0 });
+  async commitAdmin(importId: string, confirmLongRows: string | null = null): Promise<AdminPreview> {
+    const response = await api.post<AdminPreview>(
+      `${BASE}/${importId}/admin/commit`,
+      { confirm_long_rows: confirmLongRows },
+      { timeout: 0 }
+    );
     return response.data;
   },
 

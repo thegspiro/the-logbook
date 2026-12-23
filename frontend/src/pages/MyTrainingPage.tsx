@@ -967,7 +967,7 @@ const MyTrainingPage: React.FC = () => {
                         <td className="px-2.5 py-2" data-label="Status">
                           {r.voided_at ? (
                             <span className="w-fit rounded-sm bg-amber-500/10 px-2 py-1 text-xs text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">
-                              voided
+                              Voided
                             </span>
                           ) : (
                             <div className="flex flex-col gap-1">

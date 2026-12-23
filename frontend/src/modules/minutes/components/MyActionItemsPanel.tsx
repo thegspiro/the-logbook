@@ -1,5 +1,6 @@
 /**
- * The caller's own action items across every approved set of minutes.
+ * The caller's own action items across every approved set of minutes, and those
+ * carried forward from them into minutes still being written.
  *
  * Shown to every member, since anyone can be assigned work at a meeting; it
  * lists only items assigned to the signed-in member, and renders nothing for
@@ -77,9 +78,17 @@ export const MyActionItemsPanel: React.FC = () => {
             <div className="min-w-0">
               <p className="text-theme-text-primary text-sm font-medium">{item.description}</p>
               <p className="text-theme-text-muted text-xs">
-                <Link to={`/minutes/${item.minutes_id}`} className="text-blue-600 hover:text-blue-800">
-                  {item.minutes_title}
-                </Link>
+                {/* An item carried forward is theirs at once, but members
+                    cannot open minutes until they are approved. */}
+                {!item.minutes_title ? (
+                  'From minutes you cannot open'
+                ) : item.minutes_status === 'approved' ? (
+                  <Link to={`/minutes/${item.minutes_id}`} className="text-blue-600 hover:text-blue-800">
+                    {item.minutes_title}
+                  </Link>
+                ) : (
+                  `Carried to ${item.minutes_title}`
+                )}
                 {item.due_date ? ` · due ${formatCalendarDate(item.due_date)}` : ''}
                 {` · ${actionItemStatusLabel(item.status)}`}
               </p>

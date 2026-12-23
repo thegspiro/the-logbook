@@ -93,6 +93,7 @@ describe('RecruitmentPauseSection', () => {
           message: 'Back soon',
           reopens_at: null,
           retention_days: null,
+          expect_paused: false,
         })
       );
       expect(mockToastSuccess).toHaveBeenCalledWith('Recruitment paused');
@@ -114,6 +115,7 @@ describe('RecruitmentPauseSection', () => {
           message: null,
           reopens_at: '2027-03-01T09:30:00.000Z',
           retention_days: null,
+          expect_paused: false,
         })
       );
     });
@@ -137,6 +139,7 @@ describe('RecruitmentPauseSection', () => {
           message: null,
           reopens_at: null,
           retention_days: 90,
+          expect_paused: false,
         })
       );
     });
@@ -232,6 +235,7 @@ describe('RecruitmentPauseSection', () => {
           message: null,
           reopens_at: '2099-03-01T14:00:00.000Z',
           retention_days: null,
+          expect_paused: true,
         })
       );
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -277,6 +281,21 @@ describe('RecruitmentPauseSection', () => {
       await waitFor(() => expect(mockToastError).toHaveBeenCalledWith('Recruitment is not paused'));
       expect(screen.getByRole('button', { name: 'Re-open Recruitment' })).toBeInTheDocument();
     });
+  });
+
+  it('shows the pipeline as it is now when another officer changed it first', async () => {
+    mockGetStatus.mockResolvedValueOnce(paused).mockResolvedValue(open);
+    mockPause.mockRejectedValue({
+      response: { status: 409, data: { detail: 'Someone else re-opened recruitment.' } },
+    });
+    const user = userEvent.setup();
+    renderSection();
+
+    await user.click(await screen.findByRole('button', { name: 'Save Pause Settings' }));
+
+    expect(await screen.findByRole('button', { name: 'Pause Recruitment' })).toBeEnabled();
+    expect(mockToastError).toHaveBeenCalledWith('Someone else re-opened recruitment.');
+    expect(mockToastSuccess).not.toHaveBeenCalled();
   });
 
   it('does not show a pause answer for a pipeline the officer has since left', async () => {

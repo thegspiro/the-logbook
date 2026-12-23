@@ -46,7 +46,7 @@ const statusText = (row: AttendanceWaiverReportRow): string => {
 
 const ReportRow: React.FC<{ row: AttendanceWaiverReportRow; timezone: string }> = ({ row, timezone }) => (
   <li className="flex flex-wrap items-start gap-3 p-4">
-    <div className="min-w-0 flex-1">
+    <div className="min-w-0 flex-1 basis-64">
       <p className="text-theme-text-primary font-medium">{row.member_name ?? 'A former member'}</p>
       <p className="text-theme-text-secondary text-sm">
         {/* The department's calendar date (what the filter matches) and the

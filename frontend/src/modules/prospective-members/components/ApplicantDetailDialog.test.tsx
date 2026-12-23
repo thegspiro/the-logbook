@@ -31,6 +31,7 @@ vi.mock('../store/prospectiveMembersStore', () => ({
 vi.mock('../services/api', () => ({
   applicantService: {
     getDocuments: (...a: unknown[]) => mocks.getDocuments(...a) as unknown,
+    getReferences: () => Promise.resolve({ references: [], stage: null }),
     getActivity: (...a: unknown[]) => mocks.getActivity(...a) as unknown,
     updateApplicant: (...a: unknown[]) => mocks.updateApplicant(...a) as unknown,
     // These tests describe a coordinator, who may do everything; what an
@@ -172,6 +173,49 @@ describe('ApplicantDetailDialog stage progress', () => {
     await screen.findByText('Stage History');
 
     expect(screen.getByText(/1 of 4 stages completed/)).toBeInTheDocument();
+  });
+});
+
+describe('ApplicantDetailDialog stage entry dates', () => {
+  it('dates each stage from when the applicant reached it', async () => {
+    await renderDrawer({
+      stage_entered_at: '2026-08-04T14:00:00Z',
+      stage_history: [
+        stage({
+          id: 'a',
+          stage_name: 'Application Received',
+          entered_at: '2026-08-01T14:00:00Z',
+          completed_at: '2026-08-04T14:00:00Z',
+        }),
+        stage({
+          id: 'c',
+          stage_name: 'Interview',
+          status: StepProgressStatus.IN_PROGRESS,
+          entered_at: '2026-08-04T14:00:00Z',
+        }),
+      ],
+    });
+
+    expect(screen.getByText(/^Entered .*August 1, 2026.* · Completed .*August 4, 2026/)).toBeInTheDocument();
+    // The Current Stage panel and that stage's own history entry agree.
+    expect(screen.getAllByText(/^Entered [^·]*August 4, 2026/)).toHaveLength(2);
+  });
+
+  it('leaves the entry date out when none is known', async () => {
+    await renderDrawer({
+      stage_entered_at: undefined,
+      stage_history: [
+        stage({
+          id: 'a',
+          stage_name: 'Application Received',
+          entered_at: undefined,
+          completed_at: '2026-08-04T14:00:00Z',
+        }),
+      ],
+    });
+
+    expect(screen.getByText(/^Completed .*August 4, 2026/)).toBeInTheDocument();
+    expect(screen.queryByText(/Entered/)).not.toBeInTheDocument();
   });
 });
 

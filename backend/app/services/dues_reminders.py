@@ -41,6 +41,7 @@ import html
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from typing import Optional
+from zoneinfo import ZoneInfo
 
 from loguru import logger
 from sqlalchemy import or_, select
@@ -51,7 +52,8 @@ from app.models.finance import DuesSchedule, MemberDues
 from app.models.user import Organization, User
 from app.services.dues_terms import (
     OWING_STATUSES,
-    late_fee_deadline,
+    last_day_before_late_fee,
+    overdue_cutoff,
     terms_apply,
 )
 from app.services.email_policy import (
@@ -60,7 +62,7 @@ from app.services.email_policy import (
     member_receives_email,
 )
 from app.services.email_theme import ACCENT_AMBER, ACCENT_RED, action, fact, facts
-from app.utils.org_timezone import format_in_org_timezone
+from app.utils.org_timezone import format_in_org_timezone, scheduling_timezone
 
 DUE_SOON_DAYS = 7
 OVERDUE_WINDOW_DAYS = 30
@@ -83,7 +85,7 @@ def _subject_safe(text: str) -> str:
     return " ".join((text or "").split())
 
 
-def reminder_kind(dues: MemberDues, now: datetime) -> Optional[str]:
+def reminder_kind(dues: MemberDues, now: datetime, tz: ZoneInfo) -> Optional[str]:
     """Which reminder ``dues`` is due, if any, at ``now``.
 
     The rule the query below narrows to, stated once in Python so a test can
@@ -92,7 +94,7 @@ def reminder_kind(dues: MemberDues, now: datetime) -> Optional[str]:
     if dues.status not in OWING_STATUSES or dues.amount_paid >= dues.amount_due:
         return None
     due = _aware(dues.due_date)
-    if due >= now:
+    if due >= overdue_cutoff(now, tz):
         if due <= now + timedelta(days=DUE_SOON_DAYS) and not dues.due_reminder_sent_at:
             return DUE_SOON
         return None
@@ -114,11 +116,13 @@ def _late_fee_line(
         return None
     if Decimal(schedule.late_fee_amount) <= 0:
         return None
-    deadline = late_fee_deadline(dues.due_date, schedule.grace_period_days)
+    last_day = last_day_before_late_fee(
+        dues.due_date, schedule.grace_period_days, scheduling_timezone(org)
+    )
     return (
         f"A late fee of {_money(schedule.late_fee_amount)} is added if the "
         f"balance is still unpaid after "
-        f"{format_in_org_timezone(deadline, org, _DATE)}."
+        f"{format_in_org_timezone(last_day, org, _DATE)}."
     )
 
 
@@ -181,6 +185,8 @@ async def send_dues_reminders(
     """Send this department's due dues reminders. Returns how many went out."""
     now = now or datetime.now(timezone.utc)
     org_id = str(org.id)
+    tz = scheduling_timezone(org)
+    cutoff = overdue_cutoff(now, tz)
     result = await db.execute(
         select(MemberDues, DuesSchedule, User)
         .join(DuesSchedule, DuesSchedule.id == MemberDues.dues_schedule_id)
@@ -194,11 +200,11 @@ async def send_dues_reminders(
             MemberDues.amount_paid < MemberDues.amount_due,
             or_(
                 # Coming due within the window, not yet reminded.
-                (MemberDues.due_date >= now)
+                (MemberDues.due_date >= cutoff)
                 & (MemberDues.due_date <= now + timedelta(days=DUE_SOON_DAYS))
                 & MemberDues.due_reminder_sent_at.is_(None),
                 # Overdue within the window, not yet reminded.
-                (MemberDues.due_date < now)
+                (MemberDues.due_date < cutoff)
                 & (MemberDues.due_date >= now - timedelta(days=OVERDUE_WINDOW_DAYS))
                 & MemberDues.overdue_reminder_sent_at.is_(None),
             ),
@@ -213,7 +219,7 @@ async def send_dues_reminders(
     required = department_required_kinds(org)
     sent_count = 0
     for dues, schedule, member in rows:
-        kind = reminder_kind(dues, now)
+        kind = reminder_kind(dues, now, tz)
         if kind is None:
             continue
         receives = bool(member.email) and member_receives_email(

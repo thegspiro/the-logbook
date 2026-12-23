@@ -33,7 +33,9 @@ before it is handed to the template.
 """
 
 import copy
+import hashlib
 import html as _html
+import json
 import re
 from typing import Any, Dict, List, Optional
 
@@ -177,6 +179,19 @@ def read_library(organization: Optional[Any]) -> Dict[str, Any]:
     if not isinstance(default_key, str) or default_key not in keys:
         default_key = footers[0]["key"]
     return {"default_key": default_key, "footers": footers}
+
+
+def library_version(library: Dict[str, Any]) -> str:
+    """A fingerprint of a library as ``read_library`` returns it.
+
+    The library saves whole, so a save has to say which one it started from;
+    otherwise the second of two people editing at once erases the first's
+    change. Derived from the content rather than stored beside it, so a
+    library nobody has saved yet, and one written by any other path, has one
+    too.
+    """
+    canonical = json.dumps(library, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:16]
 
 
 def _is_valid(footer: Any) -> bool:

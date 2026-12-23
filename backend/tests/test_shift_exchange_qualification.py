@@ -142,6 +142,14 @@ async def _exchange(svc, org_id, requester_id, offering, target_id, requested):
     )
 
 
+async def _accept(svc, org_id, swap, target_id):
+    accepted, err = await svc.respond_to_swap_offer(
+        uuid.UUID(swap.id), org_id, target_id, accept=True
+    )
+    assert err is None, err
+    return accepted
+
+
 class TestRefusedWhenSubmitted:
     async def test_a_driver_cannot_exchange_with_a_firefighter_seat(
         self, db_session, department
@@ -246,6 +254,7 @@ class TestRecheckedAtApproval:
         theirs = await _seat(svc, org_id, b, m["engineer2"], m["manager"], "driver")
         swap, err = await _exchange(svc, org_id, m["engineer"], a, m["engineer2"], b)
         assert err is None
+        await _accept(svc, org_id, swap, m["engineer2"])
         engineer = await db_session.get(scheduling_endpoint.User, m["engineer"])
         engineer.rank = "firefighter"
         await db_session.flush()
@@ -324,6 +333,7 @@ class TestRecheckedAtApproval:
         await _seat(svc, org_id, a, m["engineer"], m["manager"], "driver")
         await _seat(svc, org_id, b, m["engineer2"], m["manager"], "driver")
         swap, _ = await _exchange(svc, org_id, m["engineer"], a, m["engineer2"], b)
+        await _accept(svc, org_id, swap, m["engineer2"])
 
         reviewed, err = await svc.review_swap_request(
             uuid.UUID(swap.id),

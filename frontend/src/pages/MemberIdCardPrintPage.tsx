@@ -283,8 +283,8 @@ const MemberIdCardPrintPage: React.FC = () => {
         </div>
       ) : (
         <div className="grid gap-6 md:grid-cols-3">
-          <div className="card space-y-5 p-4 md:col-span-2">
-            <div className="grid gap-5 sm:grid-cols-3">
+          <div className="card @container space-y-5 p-4 md:col-span-2">
+            <div className="grid gap-5 @md:grid-cols-3">
               <ChoiceGroup
                 name="orientation"
                 legend="Orientation"

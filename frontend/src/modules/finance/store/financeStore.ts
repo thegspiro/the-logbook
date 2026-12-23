@@ -48,35 +48,6 @@ function orderedSteps(chains: ApprovalChain[], chainId: string): ApprovalChainSt
   );
 }
 
-/**
- * Write step_order 1..n for `steps` as given, touching only the steps whose
- * order changes — a swap of neighbours in a contiguous chain is two PUTs.
- * Nothing constrains step_order to be unique, so the transient duplicate
- * between the two writes is harmless.
- */
-async function renumberSteps(chainId: string, steps: ApprovalChainStep[]): Promise<void> {
-  for (const [index, step] of steps.entries()) {
-    if (step.stepOrder !== index + 1) {
-      await approvalChainService.updateStep(chainId, step.id, { step_order: index + 1 });
-    }
-  }
-}
-
-/**
- * The step was deleted and only the renumbering after it failed, so the page
- * must not report the delete itself as failed. In a chain whose numbers were
- * distinct the failure leaves only a gap, which routing ignores (it reads the
- * order, not the numbers); in one where two steps already shared a number
- * (FIN2-34/36) a part-way renumbering can reorder them, so the page points
- * the officer at the order rather than vouching for it.
- */
-export class StepRenumberError extends Error {
-  constructor(cause: unknown) {
-    super('The step was deleted, but the steps after it could not be renumbered.', { cause });
-    this.name = 'StepRenumberError';
-  }
-}
-
 interface FinanceState {
   // Data
   fiscalYears: FiscalYear[];
@@ -362,13 +333,8 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
 
   deleteChainStep: async (chainId, stepId) => {
     try {
+      // The server closes the gap in the same transaction as the delete.
       await approvalChainService.deleteStep(chainId, stepId);
-      const remaining = orderedSteps(get().approvalChains, chainId).filter((s) => s.id !== stepId);
-      try {
-        await renumberSteps(chainId, remaining);
-      } catch (err: unknown) {
-        throw new StepRenumberError(err);
-      }
     } finally {
       await get().fetchApprovalChains();
     }
@@ -384,7 +350,10 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
       if (from < 0 || !moving || !other) return;
       steps[from] = other;
       steps[to] = moving;
-      await renumberSteps(chainId, steps);
+      await approvalChainService.reorderSteps(
+        chainId,
+        steps.map((s) => s.id)
+      );
     } finally {
       await get().fetchApprovalChains();
     }
