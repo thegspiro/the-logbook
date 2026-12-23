@@ -460,6 +460,7 @@ class TestRemindersFollowACorrectedExpiry:
         monkeypatch.setattr(endpoints, "log_audit_event", AsyncMock())
         org = await _department(db_session)
         member = await _person(db_session, org)
+        officer = await _person(db_session, org)
         sent = datetime(2026, 1, 5, tzinfo=timezone.utc)
         record = TrainingRecord(
             organization_id=org.id,
@@ -488,7 +489,7 @@ class TestRemindersFollowACorrectedExpiry:
             None,
             db_session,
             SimpleNamespace(
-                id=member.id, organization_id=org.id, username=member.username
+                id=officer.id, organization_id=org.id, username=officer.username
             ),
         )
         await db_session.refresh(record)
