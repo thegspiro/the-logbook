@@ -216,6 +216,9 @@ AUTO_PURGE_MAX_DAYS = 1095
 # every enabled pipeline has a warning window.
 AUTO_PURGE_WARNING_DAYS = 7
 AUTO_PURGE_WARNING_ACTION = "auto_purge_warning_sent"
+# Written by the server into a pipeline's inactivity_config: the earliest moment
+# the current Auto-Purge setting may delete anything.
+AUTO_PURGE_NOT_BEFORE_KEY = "auto_purge_not_before"
 
 
 # The detailed duplicate-match message names the existing member and their
@@ -868,7 +871,7 @@ class MembershipPipelineService:
             is_default=is_default,
             is_active=is_active,
             auto_transfer_on_approval=auto_transfer_on_approval,
-            inactivity_config=inactivity_config or {},
+            inactivity_config=self._with_purge_start(inactivity_config, None),
             conversion_config=conversion_config,
             created_by=created_by,
         )
@@ -952,6 +955,13 @@ class MembershipPipelineService:
         if data.get("is_default") and not pipeline.is_default:
             await self._unset_default_pipeline(organization_id)
 
+        if "inactivity_config" in data:
+            data = {
+                **data,
+                "inactivity_config": self._with_purge_start(
+                    data["inactivity_config"], pipeline.inactivity_config
+                ),
+            }
         apply_updates(pipeline, data, skip=self._PIPELINE_PROTECTED_FIELDS)
 
         await self.db.commit()
@@ -7501,6 +7511,49 @@ class MembershipPipelineService:
             return None
         return max(AUTO_PURGE_MIN_DAYS, min(AUTO_PURGE_MAX_DAYS, days))
 
+    @classmethod
+    def _with_purge_start(
+        cls, new_config: Optional[Dict[str, Any]], old_config: Any
+    ) -> Dict[str, Any]:
+        """The config to store, with the start of its Auto-Purge setting.
+
+        Turning Auto-Purge on, or shortening its period, can put applications
+        that have been inactive for months straight past the limit. Without a
+        start date the next daily run would delete them with no warning at all.
+
+        The key is the server's: whatever the request carries under it is
+        dropped, and a save that does not bring any deletion forward keeps the
+        date already stored.
+        """
+        config = copy.deepcopy(new_config or {})
+        config.pop(AUTO_PURGE_NOT_BEFORE_KEY, None)
+        days = cls.auto_purge_threshold_days(config)
+        if days is None:
+            return config
+        old_days = cls.auto_purge_threshold_days(old_config)
+        if old_days is None or days < old_days:
+            start = datetime.now(timezone.utc).replace(microsecond=0) + timedelta(
+                days=AUTO_PURGE_WARNING_DAYS
+            )
+            config[AUTO_PURGE_NOT_BEFORE_KEY] = start.isoformat()
+        elif old_config.get(AUTO_PURGE_NOT_BEFORE_KEY) is not None:
+            config[AUTO_PURGE_NOT_BEFORE_KEY] = old_config[AUTO_PURGE_NOT_BEFORE_KEY]
+        return config
+
+    @staticmethod
+    def auto_purge_not_before(inactivity_config: Any) -> Optional[datetime]:
+        """The stored start of the Auto-Purge setting, or None if it has none."""
+        if not isinstance(inactivity_config, dict):
+            return None
+        stored = inactivity_config.get(AUTO_PURGE_NOT_BEFORE_KEY)
+        if not isinstance(stored, str):
+            return None
+        try:
+            start = datetime.fromisoformat(stored)
+        except ValueError:
+            return None
+        return start if start.tzinfo else start.replace(tzinfo=timezone.utc)
+
     async def auto_purge_inactive_prospects(
         self, organization_id: str, now: Optional[datetime] = None
     ) -> Dict[str, Any]:
@@ -7535,6 +7588,9 @@ class MembershipPipelineService:
         for pipeline_id, config in pipelines:
             days = self.auto_purge_threshold_days(config)
             if days is None:
+                continue
+            not_before = self.auto_purge_not_before(config)
+            if not_before is not None and now < not_before:
                 continue
             cutoff = now - timedelta(days=days)
             # A savepoint per pipeline rather than a session rollback: a failed
@@ -7637,12 +7693,29 @@ class MembershipPipelineService:
                 continue
             purge_cutoff = now - timedelta(days=days)
             warn_cutoff = now - timedelta(days=days - AUTO_PURGE_WARNING_DAYS)
+            not_before = self.auto_purge_not_before(config)
+            # An application is warned about once per inactive spell, unless the
+            # setting was turned on or shortened since: an older warning named a
+            # date that no longer holds.
+            warned_since = [
+                ProspectActivityLog.created_at >= ProspectiveMember.inactive_since
+            ]
+            if not_before is not None:
+                warned_since.append(
+                    ProspectActivityLog.created_at
+                    >= not_before - timedelta(days=AUTO_PURGE_WARNING_DAYS)
+                )
+            due_window = [ProspectiveMember.inactive_since <= warn_cutoff]
+            if not_before is None or now >= not_before:
+                # Already due: the purge, not a warning, comes next. Until the
+                # setting starts nothing is due, however long it has been.
+                due_window.append(ProspectiveMember.inactive_since > purge_cutoff)
             already_warned = (
                 select(ProspectActivityLog.id)
                 .where(
                     ProspectActivityLog.prospect_id == ProspectiveMember.id,
                     ProspectActivityLog.action == AUTO_PURGE_WARNING_ACTION,
-                    ProspectActivityLog.created_at >= ProspectiveMember.inactive_since,
+                    *warned_since,
                 )
                 .exists()
             )
@@ -7659,9 +7732,7 @@ class MembershipPipelineService:
                         ProspectiveMember.organization_id == organization_id,
                         ProspectiveMember.status == ProspectStatus.INACTIVE,
                         ProspectiveMember.inactive_since.isnot(None),
-                        ProspectiveMember.inactive_since <= warn_cutoff,
-                        # Already due: the purge, not a warning, comes next.
-                        ProspectiveMember.inactive_since > purge_cutoff,
+                        *due_window,
                         ~already_warned,
                     )
                     .order_by(ProspectiveMember.inactive_since, ProspectiveMember.id)
@@ -7673,12 +7744,15 @@ class MembershipPipelineService:
                     continue
                 if inactive_since.tzinfo is None:
                     inactive_since = inactive_since.replace(tzinfo=timezone.utc)
+                purge_at = inactive_since + timedelta(days=days)
+                if not_before is not None:
+                    purge_at = max(purge_at, not_before)
                 due.append(
                     (
                         str(prospect_id),
                         f"{first or ''} {last or ''}".strip(),
                         pipeline_name,
-                        inactive_since + timedelta(days=days),
+                        purge_at,
                     )
                 )
         if not due:

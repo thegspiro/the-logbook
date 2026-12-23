@@ -514,6 +514,14 @@ when the send succeeded. An entry dated on or after the current
 failed warning is reported through the task's error log after the purge has
 run; it never holds the purge up (owner decision 2026-10-08).
 
+Turning Auto-Purge on, or shortening its period, can put applications already
+past the limit at once. `update_pipeline` therefore writes
+`auto_purge_not_before` (the time of the save plus 7 days) into
+`inactivity_config`; the purge skips the pipeline until then and the warning
+lists those applications with that date. The key is the server's: a value in the
+request is ignored, and a save that brings no deletion forward keeps the stored
+one.
+
 `inactive_since` is the purge clock, distinct from the historical
 `deactivated_at` the drawer shows: it is set on every entry into `inactive`
 (`_stamp_lifecycle` for single, bulk and generic-update status changes, and

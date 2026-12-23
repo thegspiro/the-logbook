@@ -954,7 +954,8 @@ export const PipelineSettingsPage: React.FC = () => {
                           Checked once a day. The period counts from when an application last became inactive, and
                           restarts if it is reactivated and goes inactive again. Applications that were already inactive
                           when this setting began to take effect count from that upgrade, not from their original
-                          deactivation date.
+                          deactivation date. Turning this on, or shortening the period, deletes nothing for the first
+                          seven days, so your membership coordinators are told what will be deleted first.
                         </p>
                         <div className="ml-6 flex items-start gap-2 rounded-lg border border-amber-500/20 bg-amber-500/5 p-3">
                           <AlertTriangle

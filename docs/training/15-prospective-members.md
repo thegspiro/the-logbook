@@ -1209,6 +1209,9 @@ activity:
 > - Seven days before an application is deleted, the membership coordinators get
 >   one email listing it with its deletion date. Reactivate it before then to
 >   keep it.
+> - Turning **Auto-Purge** on, or shortening the grace period, deletes nothing
+>   for seven days. Applications already past the period are in that first
+>   email.
 > - Each purge is recorded in the audit log.
 > - You can still purge by hand from the **Inactive Applications** tab. See
 >   [Purging inactive applications](#purging-inactive-applications).
