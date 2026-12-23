@@ -139,8 +139,14 @@ def _required_value(column: Any, organization_id: str) -> Any:
 # Nullable columns a service still requires by rule, so a null is neither
 # always accepted nor always refused. A donor's names are required for an
 # individual and optional for an organization (W69-6); the cases for them live
-# in test_donor_organization_names.py, where the donor type is known.
-_REQUIRED_BY_RULE = {("donor", "first_name"), ("donor", "last_name")}
+# in test_donor_organization_names.py, where the donor type is known. A
+# campaign always has a web address; that a null one is refused is in
+# test_campaign_public_address_change.py.
+_REQUIRED_BY_RULE = {
+    ("donor", "first_name"),
+    ("donor", "last_name"),
+    ("campaign", "public_slug"),
+}
 
 # Values a row needs to be valid beyond its NOT NULL columns: the bench donor
 # is an individual (the default type), which needs both names.

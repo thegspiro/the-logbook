@@ -52,6 +52,7 @@ export type {
   AvailabilityFilters,
   MemberHoursReport,
   CoverageReportEntry,
+  CallVolumeReport,
   CallVolumeReportEntry,
   AvailabilityRecord,
   ShiftSignupResponse,

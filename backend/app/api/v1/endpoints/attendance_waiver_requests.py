@@ -536,17 +536,19 @@ async def declined_training_session_without_asking(
     The caller answered Not going to this training session and chose not to ask to be
     excused, so they are not reminded to (owner decision 2026-12-05).
     Scoped to the caller: it records only their own answer, and only while
-    their RSVP says Not going. Repeating it changes nothing.
+    their RSVP says Not going. Repeating it changes nothing. 400 for an
+    event of any other kind.
 
     **Authentication required**
     """
-    await record_declined_without_asking(
-        db,
-        str(current_user.organization_id),
-        current_user,
-        body.event_id,
-        TRAINING_WORKFLOW,
-    )
+    with _refusals():
+        await record_declined_without_asking(
+            db,
+            str(current_user.organization_id),
+            current_user,
+            body.event_id,
+            TRAINING_WORKFLOW,
+        )
 
 
 @router.get("/attention", response_model=AttendanceWaiverAttention)

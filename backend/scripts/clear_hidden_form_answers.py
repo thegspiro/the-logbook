@@ -71,7 +71,6 @@ Exit codes:
 
 import argparse
 import asyncio
-import html
 import json
 import os
 import sys
@@ -107,16 +106,6 @@ def _is_conditional(field) -> bool:
     return bool(field.condition_field_id and field.condition_operator)
 
 
-def _raw_answers(data: dict) -> dict:
-    """Stored answers are HTML-escaped at the write; visibility was decided
-    in the browser against what the submitter typed, so undo the escaping
-    before comparing ("A&amp;B" must match a rule written as "A&B")."""
-    return {
-        key: html.unescape(value) if isinstance(value, str) else value
-        for key, value in data.items()
-    }
-
-
 def classify_submission(submission, fields_by_id: dict) -> dict:
     """Decide which of one submission's answers are stale.
 
@@ -124,7 +113,6 @@ def classify_submission(submission, fields_by_id: dict) -> dict:
     Answers to questions the rule shows are neither, and are not reported.
     """
     data = submission.data if isinstance(submission.data, dict) else {}
-    answers = _raw_answers(data)
     submitted_at = _utc(submission.submitted_at)
 
     remove, skip = [], []
@@ -140,7 +128,7 @@ def classify_submission(submission, fields_by_id: dict) -> dict:
             skip.append((field, "controlling question has been deleted"))
             continue
 
-        if FormsService._is_field_visible(field, answers):
+        if FormsService._is_field_visible(field, data):
             continue
 
         field_edited, parent_edited = _utc(field.updated_at), _utc(parent.updated_at)

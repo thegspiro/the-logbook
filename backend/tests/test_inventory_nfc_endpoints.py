@@ -461,7 +461,7 @@ class TestAuditRoutes:
             "items": [],
         }
         service = MagicMock()
-        service.create_audit = AsyncMock(return_value=detail)
+        service.create_audit_once = AsyncMock(return_value=(detail, True))
         audit_log = AsyncMock()
         with _switch(on=True), patch(
             f"{MODULE}.InventoryNfcService", return_value=service
@@ -476,7 +476,7 @@ class TestAuditRoutes:
                 },
             )
         assert response.status_code == 201
-        kwargs = service.create_audit.await_args.kwargs
+        kwargs = service.create_audit_once.await_args.kwargs
         assert kwargs["tapped"] == [("i-1", "t-1"), ("i-2", None)]
         assert kwargs["organization_id"] == "org-1"
         assert (

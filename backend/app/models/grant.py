@@ -8,7 +8,7 @@ models map to existing migration tables for campaigns, donors, donations,
 pledges, and fundraising events.
 """
 
-from datetime import date, datetime
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from enum import Enum
 from typing import Any, Optional
@@ -1063,11 +1063,17 @@ class FundraisingCampaign(Base):
     public_page_url: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     # The campaign's address on the department's public website
     # (``/support/<public_slug>``). Cut from the name when the campaign is
-    # made and never changed after, so a link printed on a flyer keeps working
-    # when the campaign is renamed. Every campaign has one, listed or not;
-    # the page answers only while the campaign is listed.
+    # made and not changed by a rename, so a link printed on a flyer keeps
+    # working. It can be changed by hand until the campaign is first listed
+    # (``public_address_fixed``). Every campaign has one, listed or not; the
+    # page answers only while the campaign is listed.
     public_slug: Mapped[Optional[str]] = mapped_column(
         String(CAMPAIGN_SLUG_MAX_LENGTH), nullable=True
+    )
+    # When the campaign was first seen marked, Active and started. Set once and
+    # kept through an unmarking: its address may be in print by then.
+    public_first_listed_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
     )
     hero_image_url: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
     thank_you_message: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
@@ -1149,6 +1155,25 @@ class FundraisingCampaign(Base):
         Index("idx_fundraising_campaigns_type", "organization_id", "campaign_type"),
         Index("idx_fundraising_campaigns_dates", "start_date", "end_date"),
     )
+
+    @property
+    def public_address_fixed(self) -> bool:
+        """Whether the campaign has been listed on the public website.
+
+        Its start date can bring it onto the site with nothing being saved, so
+        the current state counts as well as the stamp. The date is the latest
+        one begun anywhere, which fixes an address up to a day early rather
+        than letting one change while it is public. The website's own switches
+        are not read: a campaign on a site not yet turned on counts as listed.
+        """
+        if self.public_first_listed_at is not None:
+            return True
+        latest_date = (datetime.now(timezone.utc) + timedelta(hours=14)).date()
+        return bool(
+            self.public_page_enabled
+            and self.status == CampaignStatus.ACTIVE
+            and self.start_date <= latest_date
+        )
 
 
 class Donor(Base):

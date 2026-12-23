@@ -21,6 +21,8 @@ const entries = MEMBER_NAMES.map((userName, i) => ({
   durationMinutes: 405,
   description: 'Annual SCBA flow testing and cylinder hydrostatic inspection',
   entryMethod: i === 0 ? 'event_attendance' : 'manual',
+  systemNote: i === 1 ? 'Auto-closed: exceeded 12.0h session limit' : null,
+  timesChangedByMember: i === 1,
   status: STATUSES[i] ?? 'approved',
   approvedBy: 'user-9',
   approvedAt: '2026-10-15T12:00:00Z',

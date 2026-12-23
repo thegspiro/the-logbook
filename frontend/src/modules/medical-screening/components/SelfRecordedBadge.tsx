@@ -11,8 +11,7 @@
 import React from 'react';
 import { UserCheck } from 'lucide-react';
 
-export const SELF_RECORDED_EXPLANATION =
-  'Recorded by the member it is about. It still counts toward compliance; nobody else has saved its result.';
+export const SELF_RECORDED_EXPLANATION = 'Recorded by the member it is about. Nobody else has saved its result yet.';
 
 export const SelfRecordedBadge: React.FC = () => (
   <span

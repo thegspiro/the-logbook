@@ -5,7 +5,8 @@
  * Shown within the Events Admin Hub.
  */
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import toast from 'react-hot-toast';
 import { Link } from 'react-router';
 import { eventService } from '../services/api';
 import type { EventListItem } from '../types/event';
@@ -13,6 +14,17 @@ import { getEventTypeLabel, getEventTypeBadgeColor } from '../utils/eventHelpers
 import { useTimezone } from '../hooks/useTimezone';
 import { formatShortDateTime } from '../utils/dateFormatting';
 import { EventType as EventTypeEnum } from '../constants/enums';
+import { PAST_EVENTS_PAGE_SIZE } from '../constants/config';
+import { getErrorMessage } from '../utils/errorHandling';
+
+const fetchPage = (endBefore: string, skip: number) =>
+  eventService.getEvents({
+    end_before: endBefore,
+    include_cancelled: true,
+    newest_first: true,
+    skip,
+    limit: PAST_EVENTS_PAGE_SIZE,
+  });
 
 const PastEventsTab: React.FC = () => {
   const [events, setEvents] = useState<EventListItem[]>([]);
@@ -20,11 +32,30 @@ const PastEventsTab: React.FC = () => {
   const [typeFilter, setTypeFilter] = useState<string>('all');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // Newest first, a page at a time, from a cutoff fixed at the first load.
+  const cutoff = useRef('');
+  const [hasOlder, setHasOlder] = useState(false);
+  const [loadingOlder, setLoadingOlder] = useState(false);
   const tz = useTimezone();
+
+  const fetchPastEvents = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      cutoff.current = new Date().toISOString();
+      const data = await fetchPage(cutoff.current, 0);
+      setHasOlder(data.length === PAST_EVENTS_PAGE_SIZE);
+      setEvents(data);
+    } catch (_err) {
+      setError('Failed to load past events.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     void fetchPastEvents();
-  }, []);
+  }, [fetchPastEvents]);
 
   useEffect(() => {
     if (typeFilter === 'all') {
@@ -40,21 +71,16 @@ const PastEventsTab: React.FC = () => {
     }
   }, [events, typeFilter]);
 
-  const fetchPastEvents = async () => {
+  const loadOlder = async () => {
+    setLoadingOlder(true);
     try {
-      setLoading(true);
-      setError(null);
-      const data = await eventService.getEvents({
-        end_before: new Date().toISOString(),
-        include_cancelled: true,
-      });
-      // Sort most recent first
-      data.sort((a, b) => new Date(b.start_datetime).getTime() - new Date(a.start_datetime).getTime());
-      setEvents(data);
-    } catch (_err) {
-      setError('Failed to load past events.');
+      const older = await fetchPage(cutoff.current, events.length);
+      setHasOlder(older.length === PAST_EVENTS_PAGE_SIZE);
+      setEvents([...events, ...older]);
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Failed to load older events.'));
     } finally {
-      setLoading(false);
+      setLoadingOlder(false);
     }
   };
 
@@ -261,6 +287,19 @@ const PastEventsTab: React.FC = () => {
               </div>
             </Link>
           ))}
+        </div>
+      )}
+
+      {hasOlder && (
+        <div className="mt-6 flex justify-center">
+          <button
+            type="button"
+            onClick={() => void loadOlder()}
+            disabled={loadingOlder}
+            className="btn-secondary text-sm font-medium"
+          >
+            {loadingOlder ? 'Loading...' : 'Load older events'}
+          </button>
         </div>
       )}
     </div>

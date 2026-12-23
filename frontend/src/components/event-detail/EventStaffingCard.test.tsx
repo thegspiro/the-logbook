@@ -36,6 +36,7 @@ vi.mock('../../services/api', () => ({
 }));
 
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
+import toast from 'react-hot-toast';
 
 import { ConfirmProvider } from '../../contexts/ConfirmContext';
 import EventStaffingCard from './EventStaffingCard';
@@ -134,12 +135,19 @@ describe('EventStaffingCard', () => {
       );
     });
 
-    it('tells the organizer of a draft that publishing opens them', async () => {
+    it('saves the roles of a draft, which opens signups when it is published', async () => {
+      const user = userEvent.setup();
       getStaffing.mockResolvedValue(WAITING);
+      openStaffing.mockResolvedValue(WAITING);
       renderCard({ isDraft: true });
 
       expect(await screen.findByTestId('planned-staffing-note')).toHaveTextContent(
-        'Signups open on their own when you publish it, or you can open them now.'
+        'Members will see signups for these roles when you publish the event.'
+      );
+      expect(screen.queryByRole('button', { name: 'Open signups' })).not.toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Save roles' }));
+      await waitFor(() =>
+        expect(toast.success).toHaveBeenCalledWith('Saved. Members can sign up once the event is published.')
       );
     });
 

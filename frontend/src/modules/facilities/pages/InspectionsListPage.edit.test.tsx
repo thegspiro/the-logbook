@@ -1,6 +1,6 @@
 /**
- * FAC2-8, the inspection half: the cross-facility Inspections list offered a
- * Facility picker on edit that the update schema ignores.
+ * FAC2-8, the inspection half: an inspection filed under the wrong facility
+ * can be moved from the cross-facility Inspections list.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, within } from '@testing-library/react';
@@ -45,20 +45,28 @@ vi.mock('../../../services/api', () => ({
 vi.mock('../../../hooks/useTimezone', () => ({ useTimezone: () => 'UTC' }));
 
 import InspectionsListPage from './InspectionsListPage';
+import { facilitiesService } from '../../../services/api';
 
 describe('InspectionsListPage editing an inspection', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  it('shows the inspection’s facility instead of offering to move it', async () => {
+  it('moves the inspection to another facility', async () => {
     const user = userEvent.setup();
     renderWithRouter(<InspectionsListPage />);
     await user.click(await screen.findByRole('button', { name: 'Edit inspection' }));
 
     const dialog = await screen.findByRole('dialog', { name: 'Edit Inspection' });
-    expect(within(dialog).queryByRole('combobox', { name: /^Facility/ })).not.toBeInTheDocument();
-    expect(within(dialog).getByText('Old Station')).toBeInTheDocument();
+    const picker = within(dialog).getByRole('combobox', { name: /^Facility/ });
+    expect(picker).toHaveDisplayValue('Old Station');
+    await user.selectOptions(picker, 'Station 1');
+    await user.click(within(dialog).getByRole('button', { name: 'Save Changes' }));
+
+    expect(facilitiesService.updateInspection).toHaveBeenCalledWith(
+      'insp-1',
+      expect.objectContaining({ facility_id: 'fac-1' })
+    );
   });
 
   it('still offers the picker when creating', async () => {

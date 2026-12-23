@@ -11,7 +11,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from fastapi import HTTPException
+from fastapi import BackgroundTasks, HTTPException
 
 from app.api.v1.endpoints import inventory as endpoints
 from app.api.v1.endpoints import inventory_nfc as nfc_endpoints
@@ -215,6 +215,7 @@ class TestRequestFollowsTheItemsRestrictions:
                     item_id=uuid.UUID(item.id),
                     requested_duration="ongoing",
                 ),
+                background_tasks=BackgroundTasks(),
                 db=db,
                 current_user=user,
             )
