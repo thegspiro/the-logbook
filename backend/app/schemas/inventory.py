@@ -2295,6 +2295,13 @@ class NFPAExposureRecordCreate(BaseModel):
     user_id: Optional[UUID] = None
 
 
+class NFPAExposureDeconComplete(BaseModel):
+    """Schema for recording that an exposure's decontamination was done"""
+
+    decon_completed_date: date
+    decon_method: Optional[str] = Field(None, max_length=255)
+
+
 class NFPAExposureRecordResponse(UTCResponseBase):
     """Schema for NFPA exposure record response"""
 

@@ -108,6 +108,18 @@ describe('DepartureClearancePage', () => {
     await waitFor(() => expect(mockGetClearance).toHaveBeenCalledTimes(2));
   });
 
+  it('offers a damaged return only the conditions that keep it off the shelf', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(await screen.findByRole('button', { name: 'Resolve Turnout coat' }));
+    const dialog = screen.getByRole('dialog');
+    await user.click(within(dialog).getByRole('radio', { name: 'Returned damaged' }));
+
+    const condition = within(dialog).getByLabelText('Condition');
+    expect(condition).toHaveValue('damaged');
+    expect(within(condition).queryByRole('option', { name: 'Good' })).not.toBeInTheDocument();
+  });
+
   it('sends no condition for a write-off', async () => {
     const user = userEvent.setup();
     renderPage();

@@ -27,7 +27,12 @@ vi.mock('../../../stores/authStore', () => ({
 }));
 
 vi.mock('../../../hooks/useTimezone', () => ({ useTimezone: () => 'UTC' }));
-vi.mock('../../../hooks/useInventoryWebSocket', () => ({ useInventoryWebSocket: () => undefined }));
+vi.mock('../../../hooks/useInventoryWebSocket', () => ({
+  useInventoryWebSocket: (options: { onEvent: () => void }) => {
+    liveUpdate = options.onEvent;
+  },
+}));
+let liveUpdate: () => void = () => undefined;
 
 // Stub heavy modal components (camera scanners pull in html5-qrcode).
 vi.mock('../../../components/InventoryScanModal', () => ({ InventoryScanModal: () => null }));
@@ -100,6 +105,17 @@ describe('InventoryMembersPage', () => {
     renderWithRouter(<InventoryMembersPage />);
     expect(await screen.findByText('Jane Doe')).toBeInTheDocument();
     expect(screen.getByText('#M-100')).toBeInTheDocument();
+  });
+
+  it('keeps the list on screen while a live update refreshes it', async () => {
+    mockGetMembersSummary.mockResolvedValue({ members: [makeMember()], total: 1 });
+    renderWithRouter(<InventoryMembersPage />);
+    await screen.findByText('Jane Doe');
+
+    mockGetMembersSummary.mockReturnValue(new Promise(() => undefined));
+    act(() => liveUpdate());
+    expect(screen.getByText('Jane Doe')).toBeInTheDocument();
+    expect(screen.queryByText('Loading members...')).not.toBeInTheDocument();
   });
 
   it('expands a member to load their inventory detail', async () => {

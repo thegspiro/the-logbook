@@ -22,6 +22,7 @@ import { AdminPageHeader } from '../../../components/admin/AdminPageHeader';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { RETURN_CONDITION_OPTIONS } from '../../../constants/enums';
+import { inventoryWord } from '../utils/inventoryWords';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { formatCurrency, formatDate, formatDateTime } from '../../../utils/dateFormatting';
 import {
@@ -49,6 +50,9 @@ const DISPOSITION_HINTS: Record<ClearanceResolveDisposition, string> = {
   written_off: 'Lost or not coming back. Stays on the record as written off.',
   waived: 'The department does not require it back.',
 };
+
+/** Conditions that keep an item off the shelf; "returned damaged" takes one of these and "returned" the rest. */
+const UNSOUND: ReadonlySet<string> = new Set(['poor', 'damaged']);
 
 const isReturn = (disposition: ClearanceResolveDisposition) =>
   disposition === 'returned' || disposition === 'returned_damaged';
@@ -145,7 +149,9 @@ const ResolveDialog: React.FC<ResolveDialogProps> = ({ line, submitting, onClose
             value={condition}
             onChange={(event) => setCondition(event.target.value)}
           >
-            {RETURN_CONDITION_OPTIONS.map((option) => (
+            {RETURN_CONDITION_OPTIONS.filter(
+              (option) => UNSOUND.has(option.value) === (disposition === 'returned_damaged')
+            ).map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
               </option>
@@ -354,7 +360,7 @@ const DepartureClearancePage: React.FC = () => {
                         {line.resolved_at && (
                           <span className="text-theme-text-muted block text-xs">
                             {formatDateTime(line.resolved_at, tz)}
-                            {line.return_condition ? ` · ${line.return_condition}` : ''}
+                            {line.return_condition ? ` · ${inventoryWord(line.return_condition)}` : ''}
                           </span>
                         )}
                         {line.resolution_notes && (

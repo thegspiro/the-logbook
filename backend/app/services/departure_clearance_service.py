@@ -32,6 +32,7 @@ from app.models.inventory import (
     ItemAssignment,
     ItemCondition,
     ItemIssuance,
+    ItemStatus,
 )
 from app.models.user import User
 from app.utils.org_scoping import assert_in_org
@@ -311,6 +312,8 @@ class DepartureClearanceService:
             ):
                 return None, "Clearance is already closed"
 
+            from app.services.inventory_service import InventoryService
+
             cond_enum = None
             if return_condition:
                 try:
@@ -318,9 +321,21 @@ class DepartureClearanceService:
                 except ValueError:
                     return None, f"Invalid return_condition '{return_condition}'"
 
-            # Keep the line locked through the return and the resolution commit.
-            from app.services.inventory_service import InventoryService
+            # The condition decides whether the item goes back on the shelf, so
+            # "returned damaged" with a sound condition put broken gear up for
+            # the next member.
+            if (
+                disp == ClearanceLineDisposition.RETURNED_DAMAGED
+                and cond_enum is not None
+                and InventoryService._status_from_condition(cond_enum)
+                == ItemStatus.AVAILABLE
+            ):
+                return None, (
+                    "An item returned damaged cannot be recorded in "
+                    f"{cond_enum.value} condition."
+                )
 
+            # Keep the line locked through the return and the resolution commit.
             inv_svc = InventoryService(self.db)
 
             if disp in (

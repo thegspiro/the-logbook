@@ -765,6 +765,7 @@ PATCH  /api/v1/inventory/items/{id}/nfpa-compliance      # Update NFPA complianc
 DELETE /api/v1/inventory/items/{id}/nfpa-compliance      # Remove NFPA compliance record
 GET    /api/v1/inventory/items/{id}/exposures            # List exposure records
 POST   /api/v1/inventory/items/{id}/exposures            # Log exposure event
+POST   /api/v1/inventory/items/{id}/exposures/{exposure_id}/decon  # Record a pending decontamination as done
 GET    /api/v1/inventory/nfpa/summary                    # NFPA compliance dashboard
 GET    /api/v1/inventory/nfpa/retirement-due             # Items nearing 10-year retirement
 ```

@@ -6,6 +6,7 @@
  * reason dateFormatting.ts keeps `daysUntil` out of the expiry control.
  */
 
+import { inventoryWord } from '../utils/inventoryWords';
 import { formatCalendarDate, formatDateTime } from '../../../utils/dateFormatting';
 
 /** Looks like an ISO-8601 instant the backend stores in UTC. */
@@ -43,6 +44,8 @@ export function formatHistoryDetails(details: Record<string, unknown> | null | u
         // moves it. "2026-08-20" rendered as 8/19/2026 in New York before
         // this, because formatDate anchors it at UTC midnight and then shifts.
         else if (ISO_DATE.test(value)) text = formatCalendarDate(value);
+        // Stored codes, not words anyone typed: "out_of_service", "permanent".
+        else if (/(condition|type)$/.test(key)) text = inventoryWord(value);
         else text = value;
       } else text = JSON.stringify(value);
       if (text === '') return null;

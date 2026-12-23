@@ -173,14 +173,21 @@ const EquipmentRequestsPage: React.FC = () => {
     void loadRequests();
   }, [loadRequests]);
 
+  /**
+   * Open the review dialog on a request, clean and with its own availability.
+   * One way in for the list's button and the hub's link: the link used to set
+   * the dialog alone, so it showed the last request's notes and options.
+   */
+  const openReview = (request: EquipmentRequestItem) => {
+    setReviewModal({ open: true, request });
+    setReviewNotes('');
+    setFulfillOptions(null);
+    loadFulfillOptions(request);
+  };
+
   // "Review" on the inventory hub's attention queue names the gear request it
   // was about; without this the officer arrived at the unfiltered list.
-  useDeepLinkedRecord(
-    'request',
-    requests,
-    (request) => request.id,
-    (request) => setReviewModal({ open: true, request })
-  );
+  useDeepLinkedRecord('request', requests, (request) => request.id, openReview);
 
   /**
    * ...but the hub can name a request this page is not showing.
@@ -377,6 +384,8 @@ const EquipmentRequestsPage: React.FC = () => {
       setReviewModal({ open: false, request: null });
       setReviewNotes('');
       openFulfill({ ...request, status: 'approved' });
+      // Approved from here on, even if the second dialog is closed.
+      void loadRequests();
       toast.success('Request approved — complete fulfillment');
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Failed to approve request'));
@@ -530,19 +539,14 @@ const EquipmentRequestsPage: React.FC = () => {
                     )}
                     {req.status === 'fulfilled' && req.fulfillment_type && (
                       <p className="mt-1 text-xs text-green-700 dark:text-green-400">
-                        Fulfilled via {equipmentRequestTypeLabel(req.fulfillment_type).toLowerCase()}
+                        Handed over by {equipmentRequestTypeLabel(req.fulfillment_type).toLowerCase()}
                         {req.fulfilled_at ? ` on ${fmtDate(req.fulfilled_at)}` : ''}
                       </p>
                     )}
                   </div>
                   {req.status === 'pending' && (
                     <button
-                      onClick={() => {
-                        setReviewModal({ open: true, request: req });
-                        setReviewNotes('');
-                        setFulfillOptions(null);
-                        loadFulfillOptions(req);
-                      }}
+                      onClick={() => openReview(req)}
                       className="btn-info shrink-0 px-3 py-1.5 text-xs"
                       aria-label={`Review ${req.item_name} for ${req.requester_name ?? 'unknown member'}`}
                     >
@@ -604,15 +608,25 @@ const EquipmentRequestsPage: React.FC = () => {
                 statusFilter === 'pending'
                   ? 'Show Approved'
                   : statusFilter === 'approved'
-                    ? 'Show Declined'
-                    : statusFilter === 'denied'
-                      ? 'Show All'
-                      : `Show ${EQUIPMENT_REQUEST_STATUS_LABELS.pending}`,
+                    ? 'Show Issued'
+                    : statusFilter === 'fulfilled'
+                      ? 'Show Declined'
+                      : statusFilter === 'denied'
+                        ? 'Show All'
+                        : `Show ${EQUIPMENT_REQUEST_STATUS_LABELS.pending}`,
               icon: <Filter className="h-5 w-5" />,
               onClick: () => {
                 setPage(0);
                 setStatusFilter((prev) =>
-                  prev === 'pending' ? 'approved' : prev === 'approved' ? 'denied' : prev === 'denied' ? '' : 'pending'
+                  prev === 'pending'
+                    ? 'approved'
+                    : prev === 'approved'
+                      ? 'fulfilled'
+                      : prev === 'fulfilled'
+                        ? 'denied'
+                        : prev === 'denied'
+                          ? ''
+                          : 'pending'
                 );
               },
               color: 'bg-purple-600',
@@ -686,20 +700,20 @@ const EquipmentRequestsPage: React.FC = () => {
                   reviewModal.request.requested_item?.restricted_to_positions?.length
                     ? [
                         reviewModal.request.requested_item.min_rank_order != null
-                          ? `minimum rank order ${reviewModal.request.requested_item.min_rank_order}`
+                          ? `${reviewModal.request.requested_item.min_rank_name ?? 'a senior rank'} or above`
                           : '',
                         reviewModal.request.requested_item.restricted_to_positions?.length
-                          ? `positions: ${reviewModal.request.requested_item.restricted_to_positions.join(', ')}`
+                          ? `position: ${(reviewModal.request.requested_item.restricted_position_names ?? reviewModal.request.requested_item.restricted_to_positions).join(', ')}`
                           : '',
                       ]
                         .filter(Boolean)
-                        .join('; ')
+                        .join(', or ')
                     : 'None'}
                 </p>
                 <p>
                   <strong>Expected return:</strong>{' '}
                   {reviewModal.request.requested_duration === 'temporary'
-                    ? 'Required at fulfillment'
+                    ? 'Can be set when the item is issued'
                     : 'Not required (ongoing assignment)'}
                 </p>
               </div>
@@ -727,7 +741,7 @@ const EquipmentRequestsPage: React.FC = () => {
                   className="btn-primary btn-md flex items-center justify-center gap-1.5 disabled:opacity-50"
                 >
                   <XCircle className="h-4 w-4" />
-                  Deny
+                  Decline
                 </button>
                 <button
                   onClick={() => {
@@ -743,7 +757,11 @@ const EquipmentRequestsPage: React.FC = () => {
                   onClick={() => void handleApproveAndFulfill()}
                   disabled={submitting || optionsLoading || !fulfillOptions?.can_fulfill_now}
                   className="btn-success btn-md flex items-center justify-center gap-1.5 disabled:opacity-50"
-                  title="Nothing matching is on hand to issue right now — approve it and fulfil later"
+                  title={
+                    fulfillOptions && !fulfillOptions.can_fulfill_now
+                      ? 'Nothing matching is on hand to issue right now — approve it and fulfil later'
+                      : undefined
+                  }
                 >
                   <PackageCheck className="h-4 w-4" />
                   Approve &amp; fulfill now

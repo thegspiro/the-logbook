@@ -12,6 +12,7 @@ from decimal import Decimal
 from io import BytesIO
 from typing import (
     Any,
+    Callable,
     Dict,
     Iterable,
     List,
@@ -3980,6 +3981,19 @@ class InventoryService:
                 "status" in update_data or "condition" in update_data
             ):
                 return None, "Item is retired; status and condition cannot be changed"
+
+            # A status only a holding can give. Set by hand it leaves an item
+            # reading as lent or assigned with no loan to check in, so nothing
+            # on any screen could bring it back.
+            entering = update_data.get("status")
+            if (
+                entering in (ItemStatus.CHECKED_OUT.value, ItemStatus.ASSIGNED.value)
+                and entering != item.status.value
+            ):
+                return None, (
+                    "An item becomes assigned or checked out by giving it to a "
+                    "member. Use Assign or Temporary Loan instead."
+                )
 
             # Validate resulting state
             new_status = (
@@ -8025,11 +8039,10 @@ class InventoryService:
                     "type": "assignment",
                     "id": a.id,
                     "date": _first_iso(a.assigned_date, a.created_at),
-                    "summary": (
-                        f"Assigned to {user_name}"
-                        if a.is_active
-                        else f"Returned by {user_name}"
-                    ),
+                    # Closed or not, this is the handing-over. The return is
+                    # its own event below; naming it here too showed "Returned
+                    # by" twice and never who the item had been given to.
+                    "summary": f"Assigned to {user_name}",
                     "details": {
                         "user_name": user_name,
                         "assignment_type": self._enum_value(a.assignment_type),
@@ -12719,6 +12732,53 @@ class InventoryService:
         self-service kiosk). One rule, so the kiosk cannot let a member take
         what the request catalog would refuse them."""
         return await self._member_may_request(item, organization_id, user)
+
+    async def restriction_namer(
+        self, organization_id: str, items: Iterable[InventoryItem]
+    ) -> Callable[[InventoryItem], Dict[str, Any]]:
+        """Name the rank and positions a request restriction stores as codes.
+
+        The rank column holds a sort order and a member passes at or above it,
+        so the name is the most junior rank that still does. A code nothing
+        answers to any more is returned as stored rather than dropped.
+        """
+        restricted = [
+            i
+            for i in items
+            if i.min_rank_order is not None or i.restricted_to_positions
+        ]
+        ranks: List[Tuple[int, str]] = []
+        positions: Dict[str, str] = {}
+        if restricted:
+            rank_rows = await self.db.execute(
+                select(OperationalRank.sort_order, OperationalRank.display_name)
+                .where(OperationalRank.organization_id == organization_id)
+                .order_by(OperationalRank.sort_order)
+            )
+            ranks = [(order, name) for order, name in rank_rows]
+            position_rows = await self.db.execute(
+                select(Position.slug, Position.name).where(
+                    Position.organization_id == organization_id
+                )
+            )
+            positions = {slug: name for slug, name in position_rows}
+
+        def names(item: InventoryItem) -> Dict[str, Any]:
+            limit = item.min_rank_order
+            passing = (
+                [name for order, name in ranks if order <= limit]
+                if limit is not None
+                else []
+            )
+            return {
+                "min_rank_name": passing[-1] if passing else None,
+                "restricted_position_names": [
+                    positions.get(slug, slug)
+                    for slug in item.restricted_to_positions or []
+                ],
+            }
+
+        return names
 
     async def _passes_restrictions(
         self,

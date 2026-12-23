@@ -44,6 +44,7 @@ import { getErrorMessage, toAppError } from '../../../utils/errorHandling';
 import { ITEM_CONDITION_OPTIONS } from '../../../constants/enums';
 import { Modal } from '../../../components/Modal';
 import { ItemFormModal } from '../components/ItemFormModal';
+import { LoadErrorAlert } from '../components/LoadErrorAlert';
 import { VendorName } from '../components/VendorName';
 import StockLotsPanel from '../components/StockLotsPanel';
 import { NfcTagsCard } from '../components/NfcTagsCard';
@@ -64,10 +65,12 @@ import {
 import { mapServerFieldErrors } from '../../../utils/serverFieldErrors';
 import { formatDate, formatCurrency as fmtCurrencyUtil, getTodayLocalDate } from '../../../utils/dateFormatting';
 import { formatHistoryDetails } from './itemHistoryDetails';
+import { inventoryWord } from '../utils/inventoryWords';
 import { onHandQuantity } from '../utils/onHand';
 import { labelChangeAfterEdit } from '../utils/labelStaleness';
 import type { LabelChange } from '../utils/labelStaleness';
 import toast from 'react-hot-toast';
+import { useDiscardGuard } from '../../../hooks/useDiscardGuard';
 import { formCoercions } from '../../../utils/formValues';
 import { OperationsPageHeader } from '../../../components/operations/OperationsPageHeader';
 
@@ -204,6 +207,9 @@ const ItemDetailPage: React.FC = () => {
   const [nfpa, setNfpa] = useState<NFPACompliance | null>(null);
   const [exposures, setExposures] = useState<NFPAExposureRecord[]>([]);
   const [tabLoading, setTabLoading] = useState(false);
+  // In place of the tab's body: a toast over "No exposure records found."
+  // left the claim on screen after the warning had gone.
+  const [tabError, setTabError] = useState<string | null>(null);
 
   // Location / storage area name resolution
   const [locationName, setLocationName] = useState<string | null>(null);
@@ -232,6 +238,7 @@ const ItemDetailPage: React.FC = () => {
   // NFPA compliance + exposure modals
   const [showNfpaModal, setShowNfpaModal] = useState(false);
   const [showExposureModal, setShowExposureModal] = useState(false);
+  const [deconTarget, setDeconTarget] = useState<NFPAExposureRecord | null>(null);
 
   const itemType = category?.item_type ?? 'equipment';
   const isNfpa = category?.nfpa_tracking_enabled === true;
@@ -297,6 +304,7 @@ const ItemDetailPage: React.FC = () => {
     async (tab: Tab) => {
       if (!id) return;
       setTabLoading(true);
+      setTabError(null);
       try {
         if (tab === 'history') {
           const res = await inventoryService.getItemHistory(id);
@@ -318,7 +326,7 @@ const ItemDetailPage: React.FC = () => {
           setExposures(data);
         }
       } catch (err: unknown) {
-        toast.error(getErrorMessage(err, `Failed to load ${tab} data`));
+        setTabError(getErrorMessage(err, `Failed to load ${tab} data`));
       } finally {
         setTabLoading(false);
       }
@@ -573,8 +581,8 @@ const ItemDetailPage: React.FC = () => {
           </Card>
         )}
 
-        {/* Stock — uniform pool items */}
-        {itemType === 'uniform' && item.tracking_type === 'pool' && (
+        {/* Stock — every pool item: the count is the point of one, whatever its type */}
+        {item.tracking_type === 'pool' && (
           <Card title="Stock" icon={<Package className="h-4 w-4" />}>
             {/* Lots and `quantity` are separate ledgers -- receiving a lot
                 never touches the column, so an item stocked through lots
@@ -615,7 +623,8 @@ const ItemDetailPage: React.FC = () => {
               ) : (
                 <div>
                   <p className="text-theme-text-muted mb-2 text-sm">Not currently assigned</p>
-                  {canManage && (
+                  {/* The server assigns an available item only. */}
+                  {canManage && item.status === 'available' && (
                     <button onClick={() => setShowAssignModal(true)} className="btn-info btn-sm">
                       Assign Item
                     </button>
@@ -676,6 +685,8 @@ const ItemDetailPage: React.FC = () => {
             <div className="flex items-center justify-center py-12" role="status" aria-live="polite">
               <Loader2 className="text-theme-text-muted h-6 w-6 animate-spin" />
             </div>
+          ) : tabError ? (
+            <LoadErrorAlert message={tabError} onRetry={() => void loadTabData(activeTab)} />
           ) : (
             <>
               {activeTab === 'history' && <HistoryTab events={history} tz={tz} />}
@@ -692,6 +703,7 @@ const ItemDetailPage: React.FC = () => {
                   tz={tz}
                   canManage={canManage}
                   onAdd={() => setShowExposureModal(true)}
+                  onDecon={setDeconTarget}
                 />
               )}
             </>
@@ -752,6 +764,19 @@ const ItemDetailPage: React.FC = () => {
         />
       )}
 
+      {deconTarget && (
+        <DeconModal
+          itemId={id ?? ''}
+          record={deconTarget}
+          tz={tz}
+          onClose={() => setDeconTarget(null)}
+          onSaved={() => {
+            setDeconTarget(null);
+            void loadTabData('exposures');
+          }}
+        />
+      )}
+
       {/* Exposure Log Modal */}
       {showExposureModal && (
         <ExposureModal
@@ -791,12 +816,12 @@ const HistoryTab: React.FC<HistoryTabProps> = ({ events, tz }) => {
           <div className="min-w-0 flex-1">
             <div className="flex items-center justify-between gap-2">
               <span className="text-theme-text-primary text-sm font-medium">
-                {evt.type === 'checkout' ? evt.summary.replace(/^Checked out/i, 'Temporary loaned') : evt.summary}
+                {evt.type === 'checkout' ? evt.summary.replace(/^Checked out (by|to)/i, 'Lent to') : evt.summary}
               </span>
               <span className="text-theme-text-muted text-xs whitespace-nowrap">{formatDate(evt.date, tz)}</span>
             </div>
             {formatHistoryDetails(evt.details, tz) && (
-              <p className="text-theme-text-muted mt-1 truncate text-xs">{formatHistoryDetails(evt.details, tz)}</p>
+              <p className="text-theme-text-muted mt-1 text-xs break-words">{formatHistoryDetails(evt.details, tz)}</p>
             )}
           </div>
         </li>
@@ -846,7 +871,7 @@ const NFPATab: React.FC<NFPATabProps> = ({ data, tz, canManage, onEdit }) => {
         </Card>
         <Card title="Ensemble / SCBA" icon={<Shield className="h-4 w-4" />}>
           <Field label="Ensemble ID" value={data.ensemble_id || '--'} />
-          <Field label="Ensemble Role" value={data.ensemble_role || '--'} />
+          <Field label="Ensemble Role" value={inventoryWord(data.ensemble_role) || '--'} />
           <Field label="Cylinder Mfg Date" value={formatDate(data.cylinder_manufacture_date, tz)} />
           <Field label="Cylinder Exp." value={formatDate(data.cylinder_expiration_date, tz)} />
           <Field label="Hydrostatic Test" value={formatDate(data.hydrostatic_test_date, tz)} />
@@ -856,7 +881,7 @@ const NFPATab: React.FC<NFPATabProps> = ({ data, tz, canManage, onEdit }) => {
         </Card>
         {data.contamination_level && (
           <Card title="Contamination" icon={<AlertTriangle className="h-4 w-4" />}>
-            <Field label="Level" value={data.contamination_level} />
+            <Field label="Level" value={inventoryWord(data.contamination_level)} />
           </Card>
         )}
       </div>
@@ -892,7 +917,7 @@ const InspectionsTab: React.FC<InspectionsTabProps> = ({ records, tz, itemId, ca
           <div key={rec.id} className="card-secondary flex items-start justify-between gap-3 p-3">
             <div className="min-w-0">
               <p className="text-theme-text-primary text-sm font-medium">
-                {rec.maintenance_type.replace('_', ' ')}{' '}
+                {inventoryWord(rec.maintenance_type)}{' '}
                 {rec.passed != null && (
                   <span className={rec.passed ? 'text-green-700 dark:text-green-600' : 'text-red-600'}>
                     ({rec.passed ? 'Passed' : 'Failed'})
@@ -922,8 +947,9 @@ interface ExposuresTabProps {
   tz: string;
   canManage: boolean;
   onAdd: () => void;
+  onDecon: (record: NFPAExposureRecord) => void;
 }
-const ExposuresTab: React.FC<ExposuresTabProps> = ({ records, tz, canManage, onAdd }) => (
+const ExposuresTab: React.FC<ExposuresTabProps> = ({ records, tz, canManage, onAdd, onDecon }) => (
   <div>
     <div className="mb-3 flex items-center justify-between">
       <h3 className="text-theme-text-primary text-sm font-semibold">Exposure Log</h3>
@@ -940,7 +966,7 @@ const ExposuresTab: React.FC<ExposuresTabProps> = ({ records, tz, canManage, onA
         {records.map((rec) => (
           <div key={rec.id} className="card-secondary p-3">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-theme-text-primary text-sm font-medium">{rec.exposure_type.replace('_', ' ')}</span>
+              <span className="text-theme-text-primary text-sm font-medium">{inventoryWord(rec.exposure_type)}</span>
               <span className="text-theme-text-muted text-xs">{formatDate(rec.exposure_date, tz)}</span>
             </div>
             {rec.incident_number && (
@@ -957,6 +983,11 @@ const ExposuresTab: React.FC<ExposuresTabProps> = ({ records, tz, canManage, onA
                 </span>
               )}
             </div>
+            {canManage && rec.decon_required && !rec.decon_completed && (
+              <button type="button" onClick={() => onDecon(rec)} className="btn-secondary btn-sm mt-2">
+                Record decon done
+              </button>
+            )}
           </div>
         ))}
       </div>
@@ -1014,6 +1045,13 @@ const NFPAComplianceModal: React.FC<NFPAComplianceModalProps> = ({ itemId, exist
   const [isRetiredByAge, setIsRetiredByAge] = useState(existing?.is_retired_by_age ?? false);
   const [saving, setSaving] = useState(false);
 
+  const [initial] = useState(form);
+  const requestClose = useDiscardGuard({
+    isDirty:
+      isRetiredByAge !== (existing?.is_retired_by_age ?? false) || JSON.stringify(form) !== JSON.stringify(initial),
+    onClose,
+  });
+
   const set = (key: keyof typeof form, value: string) => setForm((prev) => ({ ...prev, [key]: value }));
 
   const handleSave = async () => {
@@ -1058,12 +1096,15 @@ const NFPAComplianceModal: React.FC<NFPAComplianceModalProps> = ({ itemId, exist
   };
 
   return (
-    <Modal isOpen onClose={onClose} title={existing ? 'Edit NFPA Compliance' : 'Add NFPA Compliance'} size="lg">
+    <Modal isOpen onClose={requestClose} title={existing ? 'Edit NFPA Compliance' : 'Add NFPA Compliance'} size="lg">
       <div className="space-y-4">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
-            <label className={nfpaLabelClass}>Manufacture Date</label>
+            <label htmlFor="nfpa-manufacture-date" className={nfpaLabelClass}>
+              Manufacture Date
+            </label>
             <input
+              id="nfpa-manufacture-date"
               type="date"
               value={form.manufacture_date}
               onChange={(e) => set('manufacture_date', e.target.value)}
@@ -1071,8 +1112,11 @@ const NFPAComplianceModal: React.FC<NFPAComplianceModalProps> = ({ itemId, exist
             />
           </div>
           <div>
-            <label className={nfpaLabelClass}>First In Service</label>
+            <label htmlFor="nfpa-first-in-service" className={nfpaLabelClass}>
+              First In Service
+            </label>
             <input
+              id="nfpa-first-in-service"
               type="date"
               value={form.first_in_service_date}
               onChange={(e) => set('first_in_service_date', e.target.value)}
@@ -1080,8 +1124,11 @@ const NFPAComplianceModal: React.FC<NFPAComplianceModalProps> = ({ itemId, exist
             />
           </div>
           <div>
-            <label className={nfpaLabelClass}>Expected Retirement</label>
+            <label htmlFor="nfpa-expected-retirement" className={nfpaLabelClass}>
+              Expected Retirement
+            </label>
             <input
+              id="nfpa-expected-retirement"
               type="date"
               value={form.expected_retirement_date}
               onChange={(e) => set('expected_retirement_date', e.target.value)}
@@ -1089,8 +1136,11 @@ const NFPAComplianceModal: React.FC<NFPAComplianceModalProps> = ({ itemId, exist
             />
           </div>
           <div>
-            <label className={nfpaLabelClass}>Retirement Reason</label>
+            <label htmlFor="nfpa-retirement-reason" className={nfpaLabelClass}>
+              Retirement Reason
+            </label>
             <input
+              id="nfpa-retirement-reason"
               type="text"
               value={form.retirement_reason}
               onChange={(e) => set('retirement_reason', e.target.value)}
@@ -1099,8 +1149,11 @@ const NFPAComplianceModal: React.FC<NFPAComplianceModalProps> = ({ itemId, exist
             />
           </div>
           <div>
-            <label className={nfpaLabelClass}>Ensemble ID</label>
+            <label htmlFor="nfpa-ensemble-id" className={nfpaLabelClass}>
+              Ensemble ID
+            </label>
             <input
+              id="nfpa-ensemble-id"
               type="text"
               value={form.ensemble_id}
               onChange={(e) => set('ensemble_id', e.target.value)}
@@ -1109,8 +1162,11 @@ const NFPAComplianceModal: React.FC<NFPAComplianceModalProps> = ({ itemId, exist
             />
           </div>
           <div>
-            <label className={nfpaLabelClass}>Ensemble Role</label>
+            <label htmlFor="nfpa-ensemble-role" className={nfpaLabelClass}>
+              Ensemble Role
+            </label>
             <select
+              id="nfpa-ensemble-role"
               value={form.ensemble_role}
               onChange={(e) => set('ensemble_role', e.target.value)}
               className={nfpaInputClass}
@@ -1118,7 +1174,7 @@ const NFPAComplianceModal: React.FC<NFPAComplianceModalProps> = ({ itemId, exist
               <option value="">--</option>
               {ENSEMBLE_ROLE_OPTIONS.map((o) => (
                 <option key={o} value={o}>
-                  {o}
+                  {inventoryWord(o)}
                 </option>
               ))}
             </select>
@@ -1129,8 +1185,11 @@ const NFPAComplianceModal: React.FC<NFPAComplianceModalProps> = ({ itemId, exist
           <h4 className="text-theme-text-muted mb-2 text-xs font-semibold tracking-wide uppercase">SCBA / Cylinder</h4>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className={nfpaLabelClass}>Cylinder Mfg Date</label>
+              <label htmlFor="nfpa-cylinder-mfg-date" className={nfpaLabelClass}>
+                Cylinder Mfg Date
+              </label>
               <input
+                id="nfpa-cylinder-mfg-date"
                 type="date"
                 value={form.cylinder_manufacture_date}
                 onChange={(e) => set('cylinder_manufacture_date', e.target.value)}
@@ -1138,8 +1197,11 @@ const NFPAComplianceModal: React.FC<NFPAComplianceModalProps> = ({ itemId, exist
               />
             </div>
             <div>
-              <label className={nfpaLabelClass}>Cylinder Expiration</label>
+              <label htmlFor="nfpa-cylinder-expiration" className={nfpaLabelClass}>
+                Cylinder Expiration
+              </label>
               <input
+                id="nfpa-cylinder-expiration"
                 type="date"
                 value={form.cylinder_expiration_date}
                 onChange={(e) => set('cylinder_expiration_date', e.target.value)}
@@ -1147,8 +1209,11 @@ const NFPAComplianceModal: React.FC<NFPAComplianceModalProps> = ({ itemId, exist
               />
             </div>
             <div>
-              <label className={nfpaLabelClass}>Hydrostatic Test</label>
+              <label htmlFor="nfpa-hydrostatic-test" className={nfpaLabelClass}>
+                Hydrostatic Test
+              </label>
               <input
+                id="nfpa-hydrostatic-test"
                 type="date"
                 value={form.hydrostatic_test_date}
                 onChange={(e) => set('hydrostatic_test_date', e.target.value)}
@@ -1156,8 +1221,11 @@ const NFPAComplianceModal: React.FC<NFPAComplianceModalProps> = ({ itemId, exist
               />
             </div>
             <div>
-              <label className={nfpaLabelClass}>Hydrostatic Due</label>
+              <label htmlFor="nfpa-hydrostatic-due" className={nfpaLabelClass}>
+                Hydrostatic Due
+              </label>
               <input
+                id="nfpa-hydrostatic-due"
                 type="date"
                 value={form.hydrostatic_test_due}
                 onChange={(e) => set('hydrostatic_test_due', e.target.value)}
@@ -1165,8 +1233,11 @@ const NFPAComplianceModal: React.FC<NFPAComplianceModalProps> = ({ itemId, exist
               />
             </div>
             <div>
-              <label className={nfpaLabelClass}>Flow Test</label>
+              <label htmlFor="nfpa-flow-test" className={nfpaLabelClass}>
+                Flow Test
+              </label>
               <input
+                id="nfpa-flow-test"
                 type="date"
                 value={form.flow_test_date}
                 onChange={(e) => set('flow_test_date', e.target.value)}
@@ -1174,8 +1245,11 @@ const NFPAComplianceModal: React.FC<NFPAComplianceModalProps> = ({ itemId, exist
               />
             </div>
             <div>
-              <label className={nfpaLabelClass}>Flow Test Due</label>
+              <label htmlFor="nfpa-flow-test-due" className={nfpaLabelClass}>
+                Flow Test Due
+              </label>
               <input
+                id="nfpa-flow-test-due"
                 type="date"
                 value={form.flow_test_due}
                 onChange={(e) => set('flow_test_due', e.target.value)}
@@ -1187,8 +1261,11 @@ const NFPAComplianceModal: React.FC<NFPAComplianceModalProps> = ({ itemId, exist
 
         <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2">
           <div>
-            <label className={nfpaLabelClass}>Contamination Level</label>
+            <label htmlFor="nfpa-contamination-level" className={nfpaLabelClass}>
+              Contamination Level
+            </label>
             <select
+              id="nfpa-contamination-level"
               value={form.contamination_level}
               onChange={(e) => set('contamination_level', e.target.value)}
               className={nfpaInputClass}
@@ -1196,7 +1273,7 @@ const NFPAComplianceModal: React.FC<NFPAComplianceModalProps> = ({ itemId, exist
               <option value="">--</option>
               {CONTAMINATION_OPTIONS.map((o) => (
                 <option key={o} value={o}>
-                  {o}
+                  {inventoryWord(o)}
                 </option>
               ))}
             </select>
@@ -1215,7 +1292,7 @@ const NFPAComplianceModal: React.FC<NFPAComplianceModalProps> = ({ itemId, exist
         </div>
 
         <div className="flex flex-col-reverse items-stretch justify-end gap-2 pt-2 sm:flex-row sm:items-center">
-          <button onClick={onClose} className="btn-secondary btn-md">
+          <button onClick={requestClose} className="btn-secondary btn-md">
             Cancel
           </button>
           <button
@@ -1251,6 +1328,13 @@ const ExposureModal: React.FC<ExposureModalProps> = ({ itemId, onClose, onSaved 
   const [deconCompleted, setDeconCompleted] = useState(false);
   const [saving, setSaving] = useState(false);
 
+  const deconDone = deconRequired && deconCompleted;
+  const [initial] = useState(form);
+  const requestClose = useDiscardGuard({
+    isDirty: deconRequired || JSON.stringify(form) !== JSON.stringify(initial),
+    onClose,
+  });
+
   const set = (key: keyof typeof form, value: string) => setForm((prev) => ({ ...prev, [key]: value }));
 
   const handleSave = async () => {
@@ -1266,9 +1350,11 @@ const ExposureModal: React.FC<ExposureModalProps> = ({ itemId, onClose, onSaved 
         incident_number: form.incident_number.trim() || undefined,
         description: form.description.trim() || undefined,
         decon_required: deconRequired,
-        decon_completed: deconCompleted,
-        decon_completed_date: form.decon_completed_date || undefined,
-        decon_method: form.decon_method.trim() || undefined,
+        // The boxes below are hidden once decon is not required or not done;
+        // what was typed in them before must not be filed.
+        decon_completed: deconDone,
+        decon_completed_date: (deconDone && form.decon_completed_date) || undefined,
+        decon_method: (deconDone && form.decon_method.trim()) || undefined,
       });
       toast.success('Exposure logged');
       onSaved();
@@ -1280,26 +1366,32 @@ const ExposureModal: React.FC<ExposureModalProps> = ({ itemId, onClose, onSaved 
   };
 
   return (
-    <Modal isOpen onClose={onClose} title="Log Exposure" size="md">
+    <Modal isOpen onClose={requestClose} title="Log Exposure" size="md">
       <div className="space-y-4">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
-            <label className={nfpaLabelClass}>Exposure Type</label>
+            <label htmlFor="nfpa-exposure-type" className={nfpaLabelClass}>
+              Exposure Type
+            </label>
             <select
+              id="nfpa-exposure-type"
               value={form.exposure_type}
               onChange={(e) => set('exposure_type', e.target.value)}
               className={nfpaInputClass}
             >
               {EXPOSURE_TYPE_OPTIONS.map((o) => (
                 <option key={o} value={o}>
-                  {o.replace(/_/g, ' ')}
+                  {inventoryWord(o)}
                 </option>
               ))}
             </select>
           </div>
           <div>
-            <label className={nfpaLabelClass}>Exposure Date</label>
+            <label htmlFor="nfpa-exposure-date" className={nfpaLabelClass}>
+              Exposure Date
+            </label>
             <input
+              id="nfpa-exposure-date"
               type="date"
               value={form.exposure_date}
               onChange={(e) => set('exposure_date', e.target.value)}
@@ -1309,8 +1401,11 @@ const ExposureModal: React.FC<ExposureModalProps> = ({ itemId, onClose, onSaved 
           </div>
         </div>
         <div>
-          <label className={nfpaLabelClass}>Incident Number</label>
+          <label htmlFor="nfpa-incident-number" className={nfpaLabelClass}>
+            Incident Number
+          </label>
           <input
+            id="nfpa-incident-number"
             type="text"
             value={form.incident_number}
             onChange={(e) => set('incident_number', e.target.value)}
@@ -1319,8 +1414,11 @@ const ExposureModal: React.FC<ExposureModalProps> = ({ itemId, onClose, onSaved 
           />
         </div>
         <div>
-          <label className={nfpaLabelClass}>Description</label>
+          <label htmlFor="nfpa-description" className={nfpaLabelClass}>
+            Description
+          </label>
           <textarea
+            id="nfpa-description"
             value={form.description}
             onChange={(e) => set('description', e.target.value)}
             className={nfpaInputClass}
@@ -1352,8 +1450,11 @@ const ExposureModal: React.FC<ExposureModalProps> = ({ itemId, onClose, onSaved 
         {deconRequired && deconCompleted && (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className={nfpaLabelClass}>Decon Completed Date</label>
+              <label htmlFor="nfpa-decon-completed-date" className={nfpaLabelClass}>
+                Decon Completed Date
+              </label>
               <input
+                id="nfpa-decon-completed-date"
                 type="date"
                 value={form.decon_completed_date}
                 onChange={(e) => set('decon_completed_date', e.target.value)}
@@ -1361,8 +1462,11 @@ const ExposureModal: React.FC<ExposureModalProps> = ({ itemId, onClose, onSaved 
               />
             </div>
             <div>
-              <label className={nfpaLabelClass}>Decon Method</label>
+              <label htmlFor="nfpa-decon-method" className={nfpaLabelClass}>
+                Decon Method
+              </label>
               <input
+                id="nfpa-decon-method"
                 type="text"
                 value={form.decon_method}
                 onChange={(e) => set('decon_method', e.target.value)}
@@ -1373,7 +1477,7 @@ const ExposureModal: React.FC<ExposureModalProps> = ({ itemId, onClose, onSaved 
           </div>
         )}
         <div className="flex flex-col-reverse items-stretch justify-end gap-2 pt-2 sm:flex-row sm:items-center">
-          <button onClick={onClose} className="btn-secondary btn-md">
+          <button onClick={requestClose} className="btn-secondary btn-md">
             Cancel
           </button>
           <button
@@ -1383,6 +1487,90 @@ const ExposureModal: React.FC<ExposureModalProps> = ({ itemId, onClose, onSaved 
           >
             {saving && <Loader2 className="h-4 w-4 animate-spin" />}
             Log Exposure
+          </button>
+        </div>
+      </div>
+    </Modal>
+  );
+};
+
+interface DeconModalProps {
+  itemId: string;
+  record: NFPAExposureRecord;
+  tz: string;
+  onClose: () => void;
+  onSaved: () => void;
+}
+/** Closes an exposure's pending decontamination once the gear has been cleaned. */
+const DeconModal: React.FC<DeconModalProps> = ({ itemId, record, tz, onClose, onSaved }) => {
+  const [date, setDate] = useState(() => getTodayLocalDate(tz));
+  const [method, setMethod] = useState(record.decon_method ?? '');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleSave = async () => {
+    if (!date) {
+      setError('Enter the date the decontamination was done.');
+      return;
+    }
+    setSaving(true);
+    setError(null);
+    try {
+      await inventoryService.completeExposureDecon(itemId, record.id, {
+        decon_completed_date: date,
+        decon_method: method.trim() || undefined,
+      });
+      toast.success('Decontamination recorded');
+      onSaved();
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, 'Failed to record the decontamination'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Modal isOpen onClose={onClose} title="Record Decontamination" size="sm">
+      <div className="space-y-4">
+        {error && (
+          <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+            {error}
+          </p>
+        )}
+        <p className="text-theme-text-secondary text-sm">
+          {inventoryWord(record.exposure_type)}, {formatDate(record.exposure_date, tz)}
+        </p>
+        <div>
+          <label htmlFor="decon-done-date" className={nfpaLabelClass}>
+            Date done
+          </label>
+          <input
+            id="decon-done-date"
+            type="date"
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+            className={nfpaInputClass}
+          />
+        </div>
+        <div>
+          <label htmlFor="decon-done-method" className={nfpaLabelClass}>
+            Method (optional)
+          </label>
+          <input
+            id="decon-done-method"
+            type="text"
+            value={method}
+            onChange={(e) => setMethod(e.target.value)}
+            className={nfpaInputClass}
+            maxLength={255}
+          />
+        </div>
+        <div className="flex flex-col-reverse items-stretch justify-end gap-2 pt-2 sm:flex-row sm:items-center">
+          <button type="button" onClick={onClose} className="btn-secondary btn-md">
+            Cancel
+          </button>
+          <button type="button" onClick={() => void handleSave()} disabled={saving} className="btn-info btn-md">
+            Record
           </button>
         </div>
       </div>

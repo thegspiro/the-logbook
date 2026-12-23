@@ -167,6 +167,7 @@ from app.schemas.inventory import (
     NFPAComplianceCreate,
     NFPAComplianceResponse,
     NFPAComplianceUpdate,
+    NFPAExposureDeconComplete,
     NFPAExposureRecordCreate,
     NFPAExposureRecordResponse,
     NFPASummaryResponse,
@@ -4576,6 +4577,9 @@ async def list_equipment_requests(
         str(current_user.organization_id),
         list({r.item.id: r.item for r in requests if r.item}.values()),
     )
+    restriction_names = await InventoryService(db).restriction_namer(
+        str(current_user.organization_id), [r.item for r in requests if r.item]
+    )
 
     return {
         "requests": [
@@ -4611,6 +4615,7 @@ async def list_equipment_requests(
                         "size": InventoryService._item_stock_size_value(r.item),
                         "min_rank_order": r.item.min_rank_order,
                         "restricted_to_positions": r.item.restricted_to_positions,
+                        **restriction_names(r.item),
                     }
                     if r.item
                     else None
@@ -6093,6 +6098,76 @@ async def create_exposure_record(
             "item_name": item.name,
             "exposure_type": data.exposure_type,
             "exposure_date": str(data.exposure_date),
+        },
+        user_id=str(current_user.id),
+        username=current_user.username,
+    )
+
+    return record
+
+
+@router.post(
+    "/items/{item_id}/exposures/{exposure_id}/decon",
+    response_model=NFPAExposureRecordResponse,
+)
+async def complete_exposure_decon(
+    item_id: UUID,
+    exposure_id: UUID,
+    data: NFPAExposureDeconComplete,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("inventory.manage")),
+):
+    """Record that the decontamination an exposure called for was done.
+
+    An exposure is logged when it happens and the gear is cleaned later, so
+    this is the ordinary way a pending one is closed.
+
+    **Authentication required**
+    **Requires permission: inventory.manage**
+    """
+    org_id = str(current_user.organization_id)
+    record = (
+        await db.execute(
+            select(NFPAExposureRecord)
+            .where(
+                NFPAExposureRecord.id == str(exposure_id),
+                NFPAExposureRecord.item_id == str(item_id),
+                NFPAExposureRecord.organization_id == org_id,
+            )
+            .with_for_update()
+        )
+    ).scalar_one_or_none()
+    if not record:
+        raise HTTPException(status_code=404, detail="Exposure record not found")
+
+    problem = None
+    if not record.decon_required:
+        problem = "This exposure did not require decontamination."
+    elif record.decon_completed:
+        problem = "Decontamination is already recorded for this exposure."
+    elif data.decon_completed_date < record.exposure_date:
+        problem = "The decontamination date cannot be before the exposure."
+    elif data.decon_completed_date > await resolve_org_today(db, org_id):
+        problem = "The decontamination date cannot be in the future."
+    if problem:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=problem)
+
+    record.decon_completed = True
+    record.decon_completed_date = data.decon_completed_date
+    if data.decon_method:
+        record.decon_method = data.decon_method
+    await db.commit()
+    await db.refresh(record)
+
+    await log_audit_event(
+        db=db,
+        event_type="nfpa_exposure_decon_completed",
+        event_category="inventory",
+        severity="info",
+        event_data={
+            "item_id": str(item_id),
+            "exposure_id": str(exposure_id),
+            "decon_completed_date": str(data.decon_completed_date),
         },
         user_id=str(current_user.id),
         username=current_user.username,

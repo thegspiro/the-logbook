@@ -331,6 +331,11 @@ export const inventoryService = {
    * ones that moved: the backend rejects a partial list rather than guessing,
    * because a short list is indistinguishable from a stale tab dropping a pin.
    */
+  async getItemPins(): Promise<ItemPin[]> {
+    const response = await api.get<ItemPin[]>('/inventory/items/pins');
+    return response.data;
+  },
+
   async reorderItemPins(orderedItemIds: string[]): Promise<ItemPin[]> {
     const response = await api.put<ItemPin[]>('/inventory/items/pins/order', {
       ordered_item_ids: orderedItemIds,
@@ -1269,6 +1274,18 @@ export const inventoryService = {
   async getExposureRecords(itemId: string): Promise<NFPAExposureRecord[]> {
     const response = await api.get<NFPAExposureRecord[]>(`/inventory/items/${itemId}/exposures`);
     return asArray(response.data);
+  },
+
+  async completeExposureDecon(
+    itemId: string,
+    exposureId: string,
+    data: { decon_completed_date: string; decon_method?: string | undefined }
+  ): Promise<NFPAExposureRecord> {
+    const response = await api.post<NFPAExposureRecord>(
+      `/inventory/items/${itemId}/exposures/${exposureId}/decon`,
+      data
+    );
+    return response.data;
   },
 
   async createExposureRecord(

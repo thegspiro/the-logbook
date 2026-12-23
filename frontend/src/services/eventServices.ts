@@ -1415,6 +1415,9 @@ export interface EquipmentRequestItem {
     size?: string | null;
     min_rank_order?: number | null;
     restricted_to_positions?: string[] | null;
+    /** The two restrictions above in words: the lowest rank allowed, and position names. */
+    min_rank_name?: string | null;
+    restricted_position_names?: string[];
   };
   quantity: number;
   request_type: RequestTypeLiteral;

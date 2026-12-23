@@ -206,6 +206,28 @@ describe('AllowancesPage', () => {
     expect(await screen.findByText('none may be issued')).toBeInTheDocument();
   });
 
+  it('says the all-members limit takes over when a role limit is deleted', async () => {
+    const base = {
+      organization_id: 'o1',
+      category_id: 'cat-1',
+      max_quantity: 3,
+      period_type: 'annual',
+      is_active: true,
+    };
+    mockGetAllowances.mockResolvedValue([
+      { ...base, id: 'a1', role_id: 'role-1' },
+      { ...base, id: 'a2' },
+    ]);
+    const user = userEvent.setup();
+    renderWithRouter(<AllowancesPage />);
+    await user.click((await screen.findAllByLabelText('Delete allowance'))[0] ?? document.body);
+
+    expect(
+      await screen.findByText(/all-members limit for this category will then apply to Firefighter/)
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/no longer be capped/)).not.toBeInTheDocument();
+  });
+
   it('deletes an allowance after confirmation', async () => {
     const user = userEvent.setup();
     mockDeleteAllowance.mockResolvedValue(undefined);
