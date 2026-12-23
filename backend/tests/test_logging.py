@@ -203,3 +203,26 @@ def test_the_json_sink_escapes_through_json_dumps(capsys):
     lines = capsys.readouterr().out.splitlines()
     assert len(lines) == 1
     assert json.loads(lines[0])["message"] == "Search by " + FORGED
+
+
+def test_the_json_sink_writes_the_traceback(capsys):
+    """``str(record["exception"])`` is the exception's repr with a traceback
+    object's address in it, which says nothing about where it was raised."""
+
+    def explode():
+        raise LookupError("the reason")
+
+    handler_id = logging_config.logger.add(logging_config._json_sink, level="DEBUG")
+    try:
+        try:
+            explode()
+        except LookupError:
+            logging_config.logger.exception("It failed")
+    finally:
+        logging_config.logger.remove(handler_id)
+
+    lines = [ln for ln in capsys.readouterr().out.splitlines() if "It failed" in ln]
+    text = json.loads(lines[0])["exception"]
+    assert "Traceback (most recent call last)" in text
+    assert "in explode" in text
+    assert text.rstrip().endswith("LookupError: the reason")
