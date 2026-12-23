@@ -1545,7 +1545,8 @@ credit hours (`external_training_imports.credit_hours`), and
 took from its mapped course, so a re-map or unmap compares against what the
 import actually gave rather than the course's current settings _(2026-11-18,
 #4423, migration `bbeb4867d393`)_; the provider's
-category catalog can be fetched up front (`sync-categories`). Imports feed
+category catalog can be fetched up front (`sync-categories`, Vector Solutions
+only). Imports feed
 pipeline progress only where a requirement allows external credit (see
 [What updates pipeline progress automatically](#what-updates-pipeline-progress-automatically)).
 

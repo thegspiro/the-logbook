@@ -17,7 +17,7 @@ import { useDiscardGuard } from '../hooks/useDiscardGuard';
 import { firstRefused, saveExceptRefused } from '../utils/saveExceptRefused';
 import { useTimezone } from '../hooks/useTimezone';
 import { useConfirm } from '../contexts/ConfirmContext';
-import { formatDate, formatDateTime } from '../utils/dateFormatting';
+import { formatCalendarDate, formatDateTime } from '../utils/dateFormatting';
 import {
   Link2,
   Plus,
@@ -212,6 +212,9 @@ const CreateProviderModal: React.FC<CreateProviderModalProps> = ({ isOpen, onClo
   const providerErrors = useFieldErrors(CREATE_PROVIDER_FIELDS);
   const { errors } = providerErrors;
   const isTargetSolutions = formData.provider_type === 'target_solutions';
+  // Basic sign-in sends the key and secret together; without both it sends
+  // neither, and every sync is refused.
+  const needsSecret = isTargetSolutions || formData.auth_type === 'basic';
 
   const update = (
     field: CreateProviderField,
@@ -267,7 +270,7 @@ const CreateProviderModal: React.FC<CreateProviderModalProps> = ({ isOpen, onClo
       problems.api_key =
         formData.provider_type === 'vector_solutions' ? 'Enter the AccessToken.' : 'Enter the API key.';
     }
-    if (isTargetSolutions && !formData.api_secret?.trim()) problems.api_secret = 'Enter the API secret.';
+    if (needsSecret && !formData.api_secret?.trim()) problems.api_secret = 'Enter the API secret.';
     providerErrors.setFormError(null);
     providerErrors.setErrors(problems);
     if (Object.keys(problems).length > 0) {
@@ -472,7 +475,7 @@ const CreateProviderModal: React.FC<CreateProviderModalProps> = ({ isOpen, onClo
                 label="Site ID"
                 labelClassName={PROVIDER_LABEL_CLASS}
                 error={errors.site_id}
-                hint="Run a connection test to discover available Site IDs. Required for syncing training records."
+                hint="Records can't sync without it. If you don't know it, create the provider, run Test to list your sites, then add it with Edit."
               >
                 {(field) => (
                   <input
@@ -490,12 +493,12 @@ const CreateProviderModal: React.FC<CreateProviderModalProps> = ({ isOpen, onClo
               </FormField>
             )}
 
-            {(formData.auth_type === 'basic' || isTargetSolutions) && (
+            {needsSecret && (
               <FormField
                 id={CREATE_PROVIDER_FIELDS.api_secret.id}
                 label="API Secret"
                 labelClassName={PROVIDER_LABEL_CLASS}
-                required={isTargetSolutions}
+                required
                 error={errors.api_secret}
               >
                 {(field) => (
@@ -743,18 +746,20 @@ const ProviderCard: React.FC<ProviderCardProps> = ({
           )}
           Test
         </button>
-        <button
-          onClick={() => onSyncCategories(provider.id)}
-          disabled={isSyncingCategories}
-          className="bg-theme-surface hover:bg-theme-surface-hover text-theme-text-primary flex items-center gap-2 rounded-lg px-3 py-2 text-sm"
-        >
-          {isSyncingCategories ? (
-            <RefreshCw className="h-4 w-4 animate-spin" aria-hidden="true" />
-          ) : (
-            <FolderTree className="h-4 w-4" aria-hidden="true" />
-          )}
-          Fetch Categories
-        </button>
+        {provider.provider_type === 'vector_solutions' && (
+          <button
+            onClick={() => onSyncCategories(provider.id)}
+            disabled={isSyncingCategories}
+            className="bg-theme-surface hover:bg-theme-surface-hover text-theme-text-primary flex items-center gap-2 rounded-lg px-3 py-2 text-sm"
+          >
+            {isSyncingCategories ? (
+              <RefreshCw className="h-4 w-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <FolderTree className="h-4 w-4" aria-hidden="true" />
+            )}
+            Fetch Categories
+          </button>
+        )}
         {provider.active && (
           <button
             onClick={() => onSync(provider.id)}
@@ -839,6 +844,8 @@ interface EditProviderForm {
   api_key: string;
   api_secret: string;
   auth_type: 'api_key' | 'basic' | 'oauth2';
+  // null for the providers that have none.
+  site_id: string | null;
   review_time: string | null;
   auto_sync_enabled: boolean;
   sync_interval_hours: number;
@@ -851,21 +858,31 @@ const EMPTY_EDIT_PROVIDER_FORM: EditProviderForm = {
   api_key: '',
   api_secret: '',
   auth_type: 'api_key',
+  site_id: null,
   review_time: null,
   auto_sync_enabled: false,
   sync_interval_hours: 24,
 };
 
 type EditProviderField =
-  'name' | 'api_base_url' | 'api_key' | 'api_secret' | 'description' | 'sync_interval_hours' | 'review_time';
+  | 'name'
+  | 'api_base_url'
+  | 'api_key'
+  | 'api_secret'
+  | 'site_id'
+  | 'description'
+  | 'sync_interval_hours'
+  | 'review_time';
 
-// Ordered as on screen. The review time is sent inside `config`, so a
-// refusal of `config.review_time` lands on it and a resend leaves out config.
+// Ordered as on screen. The Site ID and review time are sent inside `config`,
+// so a refusal of `config.review_time` lands on it and a resend leaves out
+// config.
 const EDIT_PROVIDER_FIELDS: FieldSpecs<EditProviderField> = {
   name: { id: 'edit-provider-name', label: 'Display name' },
   api_base_url: { id: 'edit-provider-api-url', label: 'API base URL' },
   api_key: { id: 'edit-provider-api-key', label: 'API key' },
   api_secret: { id: 'edit-provider-api-secret', label: 'API secret' },
+  site_id: { id: 'edit-provider-site-id', label: 'Site ID' },
   description: { id: 'edit-provider-description', label: 'Description' },
   sync_interval_hours: { id: 'edit-provider-sync-interval', label: 'Sync interval' },
   review_time: { id: 'edit-provider-review-time', label: 'Daily review time' },
@@ -895,6 +912,7 @@ const EditProviderModal: React.FC<EditProviderModalProps> = ({ isOpen, provider,
         api_key: '',
         api_secret: '',
         auth_type: provider.auth_type || 'api_key',
+        site_id: provider.provider_type === 'vector_solutions' ? (provider.config?.site_id ?? '') : null,
         review_time:
           provider.provider_type === 'target_solutions' ? (provider.config?.review_time ?? DEFAULT_REVIEW_TIME) : null,
         auto_sync_enabled: provider.auto_sync_enabled || false,
@@ -943,10 +961,13 @@ const EditProviderModal: React.FC<EditProviderModalProps> = ({ isOpen, provider,
     if (formData.api_secret) {
       updates.api_secret = formData.api_secret;
     }
-    // The update replaces the stored config wholesale, so a schedule change
-    // is sent on top of the existing settings (Site ID, endpoints, …).
+    // The update replaces the stored config wholesale, so a change to one
+    // setting is sent on top of the others (endpoints, page size, …).
     if (formData.review_time !== null && formData.review_time !== (provider.config?.review_time ?? null)) {
       updates.config = { ...(provider.config ?? {}), review_time: formData.review_time };
+    }
+    if (formData.site_id !== null && formData.site_id.trim() !== (provider.config?.site_id ?? '')) {
+      updates.config = { ...(provider.config ?? {}), site_id: blankToNull(formData.site_id) };
     }
 
     setIsSubmitting(true);
@@ -954,7 +975,7 @@ const EditProviderModal: React.FC<EditProviderModalProps> = ({ isOpen, provider,
       const { refused } = await saveExceptRefused<EditProviderField, unknown>({
         payload: updates,
         refused: problems,
-        keysFor: (field) => (field === 'review_time' ? ['config'] : [field]),
+        keysFor: (field) => (field === 'review_time' || field === 'site_id' ? ['config'] : [field]),
         send: (body) => externalTrainingService.updateProvider(provider.id, body),
         place: (err) => placeApiError(EDIT_PROVIDER_FIELDS, err),
       });
@@ -1091,6 +1112,26 @@ const EditProviderModal: React.FC<EditProviderModalProps> = ({ isOpen, provider,
                   onChange={(e) => set({ api_secret: e.target.value })}
                   className="form-input"
                   placeholder="Enter new API secret to update"
+                />
+              )}
+            </FormField>
+          )}
+
+          {formData.site_id !== null && (
+            <FormField
+              id={EDIT_PROVIDER_FIELDS.site_id.id}
+              label="Site ID"
+              labelClassName={PROVIDER_LABEL_CLASS}
+              error={errors.site_id}
+              hint="Records can't sync without it. Run Test on the provider to list your sites."
+            >
+              {(field) => (
+                <input
+                  {...field}
+                  type="text"
+                  value={formData.site_id ?? ''}
+                  onChange={(e) => set({ site_id: e.target.value })}
+                  className="form-input"
                 />
               )}
             </FormField>
@@ -1258,6 +1299,11 @@ const MappingsModal: React.FC<MappingsModalProps> = ({ isOpen, onClose, provider
     }
   }, [isOpen, providerId, loadMappings]);
 
+  // Nothing until the lists are in: "(0 unmapped)" beside a list that is still
+  // loading, or that failed to, says there is nothing left to do.
+  const unmappedCount = (mappings: { is_mapped: boolean }[]) =>
+    loading || loadFailed ? '' : ` (${mappings.filter((m) => !m.is_mapped).length} unmapped)`;
+
   const mapCategory = async (mapping: ExternalCategoryMapping, internalCategoryId: string) => {
     setSavingMappingId(mapping.id);
     try {
@@ -1367,7 +1413,7 @@ const MappingsModal: React.FC<MappingsModalProps> = ({ isOpen, onClose, provider
             }`}
           >
             <FolderTree className="mr-2 inline-block h-4 w-4" aria-hidden="true" />
-            Categories ({categoryMappings.filter((m) => !m.is_mapped).length} unmapped)
+            Categories{unmappedCount(categoryMappings)}
           </button>
           <button
             onClick={() => setActiveTab('users')}
@@ -1380,7 +1426,7 @@ const MappingsModal: React.FC<MappingsModalProps> = ({ isOpen, onClose, provider
             }`}
           >
             <Users className="mr-2 inline-block h-4 w-4" aria-hidden="true" />
-            Users ({userMappings.filter((m) => !m.is_mapped).length} unmapped)
+            Users{unmappedCount(userMappings)}
           </button>
           <button
             onClick={() => setActiveTab('courses')}
@@ -1393,7 +1439,7 @@ const MappingsModal: React.FC<MappingsModalProps> = ({ isOpen, onClose, provider
             }`}
           >
             <GraduationCap className="mr-2 inline-block h-4 w-4" aria-hidden="true" />
-            Courses ({courseMappings.filter((m) => !m.is_mapped).length} unmapped)
+            Courses{unmappedCount(courseMappings)}
           </button>
         </div>
 
@@ -1809,7 +1855,6 @@ interface ImportQueueListProps {
 }
 
 const ImportQueueList: React.FC<ImportQueueListProps> = ({ label, items, showError }) => {
-  const tz = useTimezone();
   const shown = items.slice(0, UNMAPPED_PREVIEW_LIMIT);
   const hidden = items.length - shown.length;
 
@@ -1822,7 +1867,7 @@ const ImportQueueList: React.FC<ImportQueueListProps> = ({ label, items, showErr
           {shown.map((item) => (
             <li key={item.id}>
               <span className="text-theme-text-primary block truncate">{item.course_title}</span>
-              {item.completion_date ? formatDate(item.completion_date, tz) : 'No completion date'}
+              {item.completion_date ? formatCalendarDate(item.completion_date) : 'No completion date'}
               {showError && item.import_error ? ` — ${item.import_error}` : ''}
             </li>
           ))}
@@ -1832,6 +1877,8 @@ const ImportQueueList: React.FC<ImportQueueListProps> = ({ label, items, showErr
     </div>
   );
 };
+
+const recordCount = (count: number) => `${count} ${count === 1 ? 'record' : 'records'}`;
 
 interface ImportQueuePanelProps {
   providers: ExternalTrainingProvider[];
@@ -1852,9 +1899,11 @@ const ImportQueuePanel: React.FC<ImportQueuePanelProps> = ({ providers, refreshK
     try {
       const result = await externalTrainingService.importMatched(providerId);
       if (result.failed > 0) {
-        toast.error(`Imported ${result.imported} records; ${result.failed} failed. See the Failed list for details.`);
+        toast.error(
+          `Imported ${recordCount(result.imported)}; ${result.failed} failed. See the Failed list for details.`
+        );
       } else {
-        toast.success(`Imported ${result.imported} records`);
+        toast.success(`Imported ${recordCount(result.imported)}`);
       }
       setReloadKey((key) => key + 1);
     } catch (err: unknown) {
@@ -1959,7 +2008,9 @@ const ImportQueuePanel: React.FC<ImportQueuePanelProps> = ({ providers, refreshK
               </p>
             )}
             {summary.pending.length === 0 && summary.failed.length === 0 ? (
-              <p className="text-theme-text-muted text-sm">Nothing waiting. Every synced record has been handled.</p>
+              !summary.failedToLoad && (
+                <p className="text-theme-text-muted text-sm">Nothing waiting. Every synced record has been handled.</p>
+              )
             ) : (
               <div className="grid gap-4 sm:grid-cols-2">
                 <ImportQueueList label="Waiting for review" items={summary.pending} showError={false} />

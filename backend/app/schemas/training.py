@@ -1077,7 +1077,6 @@ class ExternalProviderConfig(BaseModel):
 
     # General endpoint overrides
     records_endpoint: Optional[str] = None  # Override default records endpoint path
-    users_endpoint: Optional[str] = None  # Override default users endpoint path
     categories_endpoint: Optional[str] = (
         None  # Override default categories endpoint path
     )
@@ -1094,7 +1093,6 @@ class ExternalProviderConfig(BaseModel):
         None  # JSON path to records array in response (e.g. "data.records")
     )
     additional_headers: Optional[dict] = None
-    date_format: Optional[str] = None  # Date format used by the API
 
     # Daily long-range review time ("HH:MM", org timezone). Frequent pulls
     # run every sync_interval_hours; read by review_time_for.
@@ -1112,9 +1110,7 @@ class ExternalProviderConfig(BaseModel):
             )
         return f"{int(match.group(1)):02d}:{match.group(2)}"
 
-    @field_validator(
-        "records_endpoint", "users_endpoint", "categories_endpoint", "test_endpoint"
-    )
+    @field_validator("records_endpoint", "categories_endpoint", "test_endpoint")
     @classmethod
     def validate_endpoint_path(cls, value: Optional[str]) -> Optional[str]:
         if value is not None:

@@ -572,6 +572,15 @@ class TestCredentialRedaction:
             async def commit(self):
                 pass
 
+            async def execute(self, statement):
+                pass
+
+            async def rollback(self):
+                pass
+
+            async def refresh(self, obj):
+                pass
+
         service = ExternalTrainingSyncService(_Db())
 
         async def _boom(*_a, **_k):
@@ -627,6 +636,9 @@ class TestNoLogLineCarriesTheCredentials:
             pass
 
         async def rollback(self):
+            pass
+
+        async def refresh(self, obj):
             pass
 
         async def execute(self, statement):

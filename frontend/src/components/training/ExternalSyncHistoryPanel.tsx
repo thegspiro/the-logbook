@@ -8,7 +8,7 @@ import { ChevronDown, ChevronRight, History, RefreshCw } from 'lucide-react';
 import { EmptyState } from '../ux';
 import { externalTrainingService } from '../../services/api';
 import { useTimezone } from '../../hooks/useTimezone';
-import { formatDate, formatDateTime } from '../../utils/dateFormatting';
+import { formatCalendarDate, formatDateTime } from '../../utils/dateFormatting';
 import { formatHoursExact } from '../../utils/hoursFormatting';
 import { getErrorMessage } from '../../utils/errorHandling';
 import type {
@@ -198,7 +198,7 @@ const SyncRun: React.FC<SyncRunProps> = ({ run, memberNames }) => {
                           {memberFor(item)}
                         </td>
                         <td data-label="Completed" className="text-theme-text-secondary px-3 py-2 text-sm">
-                          {item.completion_date ? formatDate(item.completion_date, tz) : '—'}
+                          {item.completion_date ? formatCalendarDate(item.completion_date) : '—'}
                         </td>
                         <td data-label="Hours" className="text-theme-text-secondary px-3 py-2 text-sm">
                           {classHours(item)}

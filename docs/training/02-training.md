@@ -5778,7 +5778,9 @@ The page has four tabs:
 
 - **Providers** — one card per provider, with its name and platform, whether
   it is active, when it last synced and how often it syncs on its own. Along
-  the bottom are **Test**, **Fetch Categories**, **Sync Now** and **Mappings**.
+  the bottom are **Test**, **Sync Now** and **Mappings**, and for Vector
+  Solutions **Fetch Categories**: no other provider has a category list to
+  fetch.
   _(2026-12-07)_ An **Inactive** (deactivated) provider's card has no **Sync
   Now** or, for Target Solutions, **Upload Report**; before, both were shown
   and failed when used.
@@ -5792,7 +5794,9 @@ The page has four tabs:
   (**Added to records**, **Waiting for review**, **Failed**, **Skipped** or
   **Already on file**). A class that a later run synced again is listed under
   that later run, so an older run can show fewer classes than its counts.
-  With more than one provider, pick one from **Provider** at the top.
+  With more than one provider, pick one from **Provider** at the top. A sync
+  that is still going reads **Running**, and **Sync Now** is refused until it
+  ends. One cut off by a restart is marked failed when the next sync starts.
 - **All Mappings** — per provider, how many categories, users and courses are
   matched and unmatched, with the names of the unmatched ones.
 
@@ -5851,8 +5855,8 @@ provider's last scheduled pull is older than its interval, open it and select
 and **Edit Provider** name each problem under its field and list them in
 **Check these fields** at the top, instead of the browser's pop-up bubbles.
 **Add Provider** still needs a name, the API address, the key (the AccessToken
-for Vector Solutions) and, for Target Solutions, the API secret, and the
-address must be a full one starting with `https://` in production. A new
+for Vector Solutions) and, for Target Solutions or Basic Auth, the API secret,
+and the address must be a full one starting with `https://` in production. A new
 provider is added only once nothing is flagged. Editing saves everything else
 and says, for example, _"Provider saved, except name. Fix it and save
 again."_; the refused field keeps its stored value. The name (255 characters)
@@ -5871,15 +5875,26 @@ if it was still syncing by itself.
 
 ### Vector Solutions
 
+- **Enter your Site ID.** Records can't sync without it. If you don't know it,
+  add the provider first and select **Test**: the message lists each site your
+  AccessToken can reach. Then select **Edit provider**, enter the **Site ID**
+  and save. Test again to confirm it.
 - **Fetch the category list first.** Before the first sync, select **Fetch
   Categories** on the provider card to load all of Vector Solutions'
-  categories. Then match each one to one of your training categories.
+  categories. The message says how many are new, how many were already listed
+  and how many still need matching. Then match each one to one of your training
+  categories.
 - **Credit hours and clock hours are both kept.** Vector Solutions' **credit
   hours** (for continuing-education credit) are stored alongside the
   **clock hours** used for compliance. A 2-hour course that awards 3 credits
   keeps both numbers.
 - **Course types carry over** to your training types on import, with
   certification details and expiry dates.
+- **Failed and unfinished courses.** A course still assigned or in progress is
+  left for a later sync. One the provider reports as failed is kept on the
+  member's record as **Failed** and counts toward nothing.
+- **Dates are your department's.** A class finished on the evening of March 2
+  is recorded on March 2, even when the provider sends the time in UTC.
 - **Syncs** can be started by hand with **Sync Now**, or run on a schedule.
 
 **Where the matching happens:** select the provider's **Mappings** button. The

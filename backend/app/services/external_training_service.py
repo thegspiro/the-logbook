@@ -8,6 +8,7 @@ like Vector Solutions, Target Solutions, Lexipol, etc.
 import csv
 import html
 import io
+import math
 import re
 import traceback
 from datetime import date, datetime, time, timedelta, timezone
@@ -18,7 +19,7 @@ from zoneinfo import ZoneInfo
 import httpx
 from cryptography.fernet import InvalidToken
 from loguru import logger
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.logging import install_httpx_url_redaction, redact_url_secrets
@@ -97,6 +98,45 @@ def _is_blank(value: Any) -> bool:
 # can be matched on membership_number when the email does not match. Target
 # Solutions reports it as "Employee ID".
 MEMBERSHIP_NUMBER_PROVIDERS = frozenset({ExternalProviderType.TARGET_SOLUTIONS})
+
+
+# A run still "in progress" after this long was cut off (a restart, a crash):
+# no sync takes hours, and one left standing would refuse every later one.
+SYNC_STALE_AFTER = timedelta(hours=6)
+
+# What a provider's status text says about a completion. Anything else
+# ("Active" on a credential, say) is a completion the provider lists.
+_FAILED_STATUSES = frozenset({"failed", "fail", "not passed", "did not pass"})
+_UNFINISHED_STATUSES = frozenset(
+    {
+        "assigned",
+        "enrolled",
+        "in progress",
+        "in_progress",
+        "incomplete",
+        "not started",
+        "not_started",
+    }
+)
+
+
+def _provider_config(provider: ExternalTrainingProvider) -> Dict[str, Any]:
+    """The provider's settings, leaving out those stored as null.
+
+    A setting nobody chose may be stored as null rather than absent, and
+    ``config.get(key, default)`` then answers null instead of the default.
+    """
+    return {k: v for k, v in (provider.config or {}).items() if v is not None}
+
+
+def _as_passed(value: Any) -> Optional[bool]:
+    """A provider's pass mark, which some send as text."""
+    if isinstance(value, str):
+        text = value.strip().lower()
+        if not text:
+            return None
+        return text not in _FAILED_STATUSES | {"false", "no", "n", "0"}
+    return None if value is None else bool(value)
 
 
 def parse_review_time(value: Any) -> Optional[time]:
@@ -256,7 +296,7 @@ class ExternalTrainingSyncService:
             return False, "API base URL and AccessToken are required"
 
         headers = self._get_auth_headers(provider)
-        config = provider.config or {}
+        config = _provider_config(provider)
 
         # GET /sites is the simplest authenticated endpoint to verify the token
         test_url = join_endpoint(provider.api_base_url, "/sites")
@@ -279,18 +319,33 @@ class ExternalTrainingSyncService:
                     if isinstance(sites, list)
                     else []
                 )
-                if site_ids and site_id not in site_ids:
+                if site_ids and str(site_id) not in site_ids:
                     return (
                         False,
-                        f"Connection successful but site_id '{site_id}' not found in accessible sites: {', '.join(site_ids)}",
+                        f"Connected, but Site ID {site_id} is not one this AccessToken "
+                        f"can reach. It can reach: {', '.join(site_ids)}",
                     )
-                return True, f"Connection successful - site '{site_id}' verified"
+                return True, f"Connected. Site ID {site_id} is correct."
             else:
-                # No site_id configured yet - report available sites
-                site_count = len(sites) if isinstance(sites, list) else 0
+                # No Site ID yet: name each site, since nothing else on screen
+                # tells the officer what to enter.
+                listed = [
+                    f"{site_id} ({name})" if name else site_id
+                    for site_id, name in (
+                        (
+                            self._first_present(s, "id", "siteId"),
+                            self._first_present(s, "name", "siteName"),
+                        )
+                        for s in (sites if isinstance(sites, list) else [])
+                    )
+                    if site_id
+                ]
+                if not listed:
+                    return True, "Connected, but this AccessToken can reach no sites."
                 return (
                     True,
-                    f"Connection successful - {site_count} site(s) accessible. Configure site_id in provider settings to enable sync.",
+                    "Connected. Enter one of these Site IDs with Edit to start "
+                    f"syncing: {', '.join(listed)}",
                 )
         elif response.status_code == 401:
             return False, "Authentication failed - check your AccessToken"
@@ -347,7 +402,7 @@ class ExternalTrainingSyncService:
         if not provider.api_base_url:
             return False, "API base URL is required"
 
-        config = provider.config or {}
+        config = _provider_config(provider)
         test_endpoint = config.get("test_endpoint", "/health")
 
         headers = self._get_auth_headers(provider)
@@ -411,9 +466,8 @@ class ExternalTrainingSyncService:
             if api_key:  # Using api_key to store access token
                 headers["Authorization"] = f"Bearer {api_key}"
 
-        # Add any custom headers from config
-        if provider.config and "headers" in provider.config:
-            headers.update(provider.config["headers"])
+        extra = _provider_config(provider).get("additional_headers") or {}
+        headers.update({str(k): str(v) for k, v in extra.items() if v is not None})
 
         return headers
 
@@ -453,8 +507,15 @@ class ExternalTrainingSyncService:
             sync_to_date=to_date,
             initiated_by=user_id,
         )
+        await self._close_stale_runs(provider)
         self.db.add(sync_log)
-        await self.db.flush()
+        # Committed before the fetch: until then no other request can see the
+        # run, so a second sync was never refused and the history never
+        # showed one running.
+        await self.db.commit()
+        # Read now: after a failed statement no attribute can be, until the
+        # rollback below.
+        provider_id = provider.id
 
         try:
             # Determine date range
@@ -518,7 +579,10 @@ class ExternalTrainingSyncService:
             await self.notify_course_matches(provider)
 
         except Exception as e:
-            _log_failure(f"Sync failed for provider {provider.id}")
+            _log_failure(f"Sync failed for provider {provider_id}")
+            await self.db.rollback()
+            await self.db.refresh(sync_log)
+            await self.db.refresh(provider)
             sync_log.status = SyncStatus.FAILED
             # Shown to officers; never let a credential-bearing URL through.
             sync_log.error_message = redact_url_secrets(str(e))
@@ -526,6 +590,28 @@ class ExternalTrainingSyncService:
             await self.db.commit()
 
         return sync_log
+
+    async def _close_stale_runs(self, provider: ExternalTrainingProvider) -> None:
+        """Mark runs that were cut off as failed, so they stop reading as
+        running in the history."""
+        await self.db.execute(
+            update(ExternalTrainingSyncLog)
+            .where(ExternalTrainingSyncLog.provider_id == provider.id)
+            .where(
+                ExternalTrainingSyncLog.status.in_(
+                    [SyncStatus.PENDING, SyncStatus.IN_PROGRESS]
+                )
+            )
+            .where(
+                ExternalTrainingSyncLog.started_at
+                < datetime.now(timezone.utc) - SYNC_STALE_AFTER
+            )
+            .values(
+                status=SyncStatus.FAILED,
+                error_message="The sync stopped before it finished.",
+            )
+            .execution_options(synchronize_session=False)
+        )
 
     async def notify_course_matches(self, provider: ExternalTrainingProvider) -> None:
         """Email officers about this run's new courses that match the library.
@@ -571,15 +657,22 @@ class ExternalTrainingSyncService:
         await self._lock_provider(provider)
         counts = {"imported": 0, "updated": 0, "skipped": 0}
         failed = 0
+        sync_log_id = sync_log.id
         for record_data in records:
+            noted_courses = len(self.new_course_mapping_ids)
             try:
-                result = await self._process_external_record(
-                    provider, sync_log.id, record_data
-                )
+                # Its own savepoint: a record the database refuses (no title,
+                # a title too long) is undone alone instead of taking the
+                # rest of the run with it.
+                async with self.db.begin_nested():
+                    result = await self._process_external_record(
+                        provider, sync_log_id, record_data
+                    )
                 if result in counts:
                     counts[result] += 1
-            except Exception as e:
-                logger.error(f"Error processing record: {e}")
+            except Exception:
+                _log_failure("Error processing an external training record")
+                del self.new_course_mapping_ids[noted_courses:]
                 failed += 1
 
         sync_log.records_fetched = len(records)
@@ -656,15 +749,14 @@ class ExternalTrainingSyncService:
 
     def _get_vector_site_id(self, provider: ExternalTrainingProvider) -> str:
         """Get the Vector Solutions site_id from provider config"""
-        config = provider.config or {}
-        site_id: Optional[str] = config.get("site_id")
+        config = _provider_config(provider)
+        site_id = config.get("site_id")
         if not site_id:
             raise ValueError(
-                "Vector Solutions site_id is required. "
-                "Run a connection test to discover available sites, "
-                "then set site_id in the provider config."
+                "Vector Solutions needs a Site ID. Run Test to list the sites "
+                "your AccessToken can reach, then enter one with Edit."
             )
-        return site_id
+        return str(site_id)
 
     async def _vs_request(
         self,
@@ -717,7 +809,10 @@ class ExternalTrainingSyncService:
         self._validate_provider_url(provider)
         headers = self._get_auth_headers(provider)
         site_id = self._get_vector_site_id(provider)
-        url = join_endpoint(provider.api_base_url, f"/sites/{site_id}/categories")
+        endpoint = _provider_config(provider).get(
+            "categories_endpoint", f"/sites/{site_id}/categories"
+        )
+        url = join_endpoint(provider.api_base_url, endpoint)
 
         response = await self._vs_request(provider, "GET", url, headers=headers)
         response.raise_for_status()
@@ -731,10 +826,12 @@ class ExternalTrainingSyncService:
 
         categories: List[Dict[str, Any]] = []
         for cat in raw_categories:
-            cat_id = str(cat.get("id", cat.get("categoryId", cat.get("catId", ""))))
-            cat_name = cat.get("name", cat.get("categoryName", cat.get("title", "")))
+            cat_id = self._first_present(cat, "id", "categoryId", "catId")
             if not cat_id:
                 continue
+            cat_name = (
+                self._first_present(cat, "name", "categoryName", "title") or cat_id
+            )
             categories.append(
                 {
                     "external_category_id": cat_id,
@@ -756,12 +853,14 @@ class ExternalTrainingSyncService:
         """
         Fetch categories from Vector Solutions and create/update mappings.
 
-        Returns counts of new and existing mappings.
+        Returns how many are new, how many were already listed, and how many
+        of them all still need a Logbook category.
         """
         categories = await self.fetch_vector_solutions_categories(provider)
 
         created = 0
         existing = 0
+        unmapped = 0
         for cat in categories:
             ext_id = cat["external_category_id"]
             result = await self.db.execute(
@@ -775,6 +874,7 @@ class ExternalTrainingSyncService:
                 if mapping.external_category_name != cat["external_category_name"]:
                     mapping.external_category_name = cat["external_category_name"]
                 existing += 1
+                unmapped += not mapping.is_mapped
             else:
                 new_mapping = ExternalCategoryMapping(
                     provider_id=provider.id,
@@ -785,22 +885,32 @@ class ExternalTrainingSyncService:
                 )
                 self.db.add(new_mapping)
 
-                # Try auto-mapping by name match
-                cat_result = await self.db.execute(
-                    select(TrainingCategory)
-                    .where(TrainingCategory.organization_id == provider.organization_id)
-                    .where(TrainingCategory.name == cat["external_category_name"])
+                category_id = await self._match_category(
+                    provider.organization_id, cat["external_category_name"]
                 )
-                internal_cat = cat_result.scalar_one_or_none()
-                if internal_cat:
-                    new_mapping.internal_category_id = internal_cat.id
+                if category_id:
+                    new_mapping.internal_category_id = category_id
                     new_mapping.is_mapped = True
                     new_mapping.auto_mapped = True
 
                 created += 1
+                unmapped += category_id is None
 
         await self.db.flush()
-        return {"created": created, "existing": existing}
+        return {"created": created, "existing": existing, "unmapped": unmapped}
+
+    async def _match_category(self, organization_id: str, name: str) -> Optional[str]:
+        """The one active training category of this name; two match nothing,
+        so the officer decides."""
+        result = await self.db.execute(
+            select(TrainingCategory.id)
+            .where(TrainingCategory.organization_id == organization_id)
+            .where(TrainingCategory.name == name)
+            .where(TrainingCategory.active.is_(True))
+            .limit(2)
+        )
+        ids = list(result.scalars().all())
+        return str(ids[0]) if len(ids) == 1 else None
 
     async def _fetch_vector_solutions_records(
         self,
@@ -819,7 +929,7 @@ class ExternalTrainingSyncService:
         - Response is JSON
         """
         headers = self._get_auth_headers(provider)
-        config = provider.config or {}
+        config = _provider_config(provider)
         site_id = self._get_vector_site_id(provider)
 
         # Use configured endpoint or default to credentials (training completions)
@@ -852,6 +962,7 @@ class ExternalTrainingSyncService:
 
         all_records = []
         startrow = 0
+        fetched = 0
         total_count: Optional[int] = None
 
         while True:
@@ -877,11 +988,16 @@ class ExternalTrainingSyncService:
             if not records:
                 break
 
+            fetched += len(records)
             for record in records:
+                # A course assigned or under way comes back once it is done.
+                state = str(record.get("status") or "").strip().lower()
+                if state in _UNFINISHED_STATUSES:
+                    continue
                 all_records.append(self._normalize_vector_solutions_record(record))
 
             # Stop when we've fetched all records or received a short page
-            if total_count is not None and len(all_records) >= total_count:
+            if total_count is not None and fetched >= total_count:
                 break
             if len(records) < page_size:
                 break
@@ -912,9 +1028,9 @@ class ExternalTrainingSyncService:
         possible field names to handle variations across API versions.
         """
         # Build full name from components if not provided as a single field
-        first = record.get("firstName", record.get("first_name", ""))
-        last = record.get("lastName", record.get("last_name", ""))
-        full_name = record.get("fullName", record.get("displayName", ""))
+        first = self._first_present(record, "firstName", "first_name")
+        last = self._first_present(record, "lastName", "last_name")
+        full_name = self._first_present(record, "fullName", "displayName")
         if not full_name and (first or last):
             full_name = f"{first} {last}".strip()
 
@@ -973,8 +1089,8 @@ class ExternalTrainingSyncService:
                 "passed",
                 record.get(
                     "isPassed",
-                    record.get("status", "").lower()
-                    in ("passed", "completed", "complete"),
+                    str(record.get("status") or "").strip().lower()
+                    not in _FAILED_STATUSES,
                 ),
             ),
             "external_category_name": record.get(
@@ -1218,9 +1334,10 @@ class ExternalTrainingSyncService:
         if not text:
             return None
         try:
-            return float(text)
+            number = float(text)
         except ValueError:
             return None
+        return number if math.isfinite(number) else None
 
     def _normalize_target_solutions_record(
         self, row: Dict[str, str]
@@ -1288,7 +1405,7 @@ class ExternalTrainingSyncService:
     ) -> List[Dict[str, Any]]:
         """Fetch records from Lexipol API"""
         headers = self._get_auth_headers(provider)
-        config = provider.config or {}
+        config = _provider_config(provider)
 
         records_endpoint = config.get("records_endpoint", "/api/v1/training/records")
         url = join_endpoint(provider.api_base_url, records_endpoint)
@@ -1337,7 +1454,7 @@ class ExternalTrainingSyncService:
     ) -> List[Dict[str, Any]]:
         """Fetch records from I Am Responding API"""
         headers = self._get_auth_headers(provider)
-        config = provider.config or {}
+        config = _provider_config(provider)
 
         records_endpoint = config.get("records_endpoint", "/api/v1/training")
         url = join_endpoint(provider.api_base_url, records_endpoint)
@@ -1386,7 +1503,7 @@ class ExternalTrainingSyncService:
     ) -> List[Dict[str, Any]]:
         """Fetch records from custom API using provider config"""
         headers = self._get_auth_headers(provider)
-        config = provider.config or {}
+        config = _provider_config(provider)
 
         records_endpoint = config.get("records_endpoint", "/training/records")
         url = join_endpoint(provider.api_base_url, records_endpoint)
@@ -1464,9 +1581,21 @@ class ExternalTrainingSyncService:
         """
         # Normalizers build ids with str(record.get(...)), so a provider that
         # sends null yields the text "None"; treat it as absent.
-        for key in ("external_record_id", "external_user_id", "external_course_id"):
+        for key in (
+            "external_record_id",
+            "external_user_id",
+            "external_course_id",
+            "external_category_id",
+        ):
             if _is_blank(record_data.get(key)):
                 record_data[key] = ""
+        # Some providers send numbers and the pass mark as text.
+        for key in ("score", "credit_hours", "duration_minutes"):
+            if key in record_data:
+                record_data[key] = self._parse_number(record_data[key])
+        if record_data.get("duration_minutes") is not None:
+            record_data["duration_minutes"] = round(record_data["duration_minutes"])
+        record_data["passed"] = _as_passed(record_data.get("passed", True))
 
         # A record that carries an email but no provider user id still belongs
         # to someone: key the member by that email so it can be mapped (and
@@ -1523,8 +1652,8 @@ class ExternalTrainingSyncService:
                     setattr(existing_import, key, value)
             # The provider sends dates as strings; the column is a DateTime, so
             # the value must go through the same parser the insert path uses.
-            existing_import.completion_date = self._parse_date(
-                record_data.get("completion_date")
+            existing_import.completion_date = await self._completed_at(
+                provider, record_data.get("completion_date")
             )
             existing_import.raw_data = record_data.get("raw_data")
             existing_import.sync_log_id = sync_log_id
@@ -1559,9 +1688,11 @@ class ExternalTrainingSyncService:
             description=record_data.get("description"),
             duration_minutes=record_data.get("duration_minutes"),
             credit_hours=record_data.get("credit_hours"),
-            completion_date=self._parse_date(record_data.get("completion_date")),
+            completion_date=await self._completed_at(
+                provider, record_data.get("completion_date")
+            ),
             score=record_data.get("score"),
-            passed=record_data.get("passed", True),
+            passed=record_data["passed"],
             external_category_name=record_data.get("external_category_name"),
             raw_data=record_data.get("raw_data"),
             import_status="pending",
@@ -1709,6 +1840,25 @@ class ExternalTrainingSyncService:
 
         return TrainingType.CONTINUING_EDUCATION
 
+    async def _completed_at(
+        self, provider: ExternalTrainingProvider, value: Any
+    ) -> Optional[datetime]:
+        """When a completion happened, on the department's own clock.
+
+        The training record keeps only its day. A time the provider marks as
+        UTC is the next day for an evening class west of Greenwich, so it is
+        moved to department time first; one with no zone is local already.
+        """
+        parsed = self._parse_date(value)
+        if parsed is None or not isinstance(value, str):
+            return parsed
+        if value.endswith("Z"):
+            parsed = parsed.replace(tzinfo=timezone.utc)
+        if parsed.tzinfo is None:
+            return parsed
+        tz = await resolve_scheduling_timezone(self.db, provider.organization_id)
+        return parsed.astimezone(tz).replace(tzinfo=None)
+
     def _parse_date(self, date_value: Any) -> Optional[datetime]:
         """Parse various date formats to datetime"""
         if not date_value:
@@ -1734,6 +1884,11 @@ class ExternalTrainingSyncService:
                     return datetime.strptime(date_value, fmt)
                 except ValueError:
                     continue
+            try:
+                # Anything else ISO 8601 allows, such as a "+00:00" offset.
+                return datetime.fromisoformat(date_value)
+            except ValueError:
+                return None
         return None
 
     async def _find_or_create_user_mapping(
@@ -1895,22 +2050,20 @@ class ExternalTrainingSyncService:
             provider_id=provider.id,
             organization_id=provider.organization_id,
             external_category_id=external_category_id,
-            external_category_name=record_data.get("external_category_name", ""),
+            # The column is required; the id stands in for a name not sent.
+            external_category_name=record_data.get("external_category_name")
+            or external_category_id,
             is_mapped=False,
             auto_mapped=False,
         )
 
         # Try to auto-map by name match
         if record_data.get("external_category_name"):
-            category_result = await self.db.execute(
-                select(TrainingCategory)
-                .where(TrainingCategory.organization_id == provider.organization_id)
-                .where(TrainingCategory.name == record_data["external_category_name"])
-                .where(TrainingCategory.active.is_(True))
+            category_id = await self._match_category(
+                provider.organization_id, record_data["external_category_name"]
             )
-            category = category_result.scalar_one_or_none()
-            if category:
-                mapping.internal_category_id = category.id
+            if category_id:
+                mapping.internal_category_id = category_id
                 mapping.is_mapped = True
                 mapping.auto_mapped = True
 
@@ -2091,7 +2244,13 @@ class ExternalTrainingSyncService:
             ),
             score=import_record.score,
             passed=import_record.passed,
-            status=TrainingStatus.COMPLETED,
+            # Kept on file, but a course the provider says was failed earns
+            # nothing.
+            status=(
+                TrainingStatus.FAILED
+                if import_record.passed is False
+                else TrainingStatus.COMPLETED
+            ),
             category_id=target_category_id,
             course_id=target_course_id,
             created_by=created_by,
@@ -2115,7 +2274,7 @@ class ExternalTrainingSyncService:
         import_record.imported_at = datetime.now(timezone.utc)
         import_record.course_hours_credited = course_hours_credited
 
-        if target_course_id:
+        if target_course_id and training_record.status == TrainingStatus.COMPLETED:
             # The mapped course may certify a qualification, and this is a
             # completion on it like any other. Found in review: saving the
             # mapping certified the members whose completions had already
@@ -2220,11 +2379,29 @@ class ExternalTrainingSyncService:
             if not import_record.user_id:
                 awaiting_member += 1
                 continue
-            training_record = await self.import_single_record(import_record)
+            training_record = await self._import_or_mark_failed(import_record)
             if training_record is not None:
                 created.append(training_record)
         await self.feed_imported_records_to_pipelines(created)
         return len(created), awaiting_member
+
+    async def _import_or_mark_failed(
+        self, import_record: ExternalTrainingImport, created_by: Optional[str] = None
+    ) -> Optional[TrainingRecord]:
+        """Import one staged completion; a failure is written on its own row,
+        for the Import Queue, and the rest of the batch goes on."""
+        import_id = import_record.id
+        try:
+            async with self.db.begin_nested():
+                return await self.import_single_record(
+                    import_record, created_by=created_by
+                )
+        except Exception as exc:
+            logger.exception("Import of staged record {} failed", import_id)
+            await self.db.refresh(import_record)
+            import_record.import_status = "failed"
+            import_record.import_error = safe_error_detail(exc)
+            return None
 
     async def import_pending_for_matched_members(
         self,
@@ -2261,19 +2438,9 @@ class ExternalTrainingSyncService:
         imported = 0
         failed = 0
         for import_record in pending:
-            try:
-                async with self.db.begin_nested():
-                    training_record = await self.import_single_record(
-                        import_record, created_by=created_by
-                    )
-            except Exception as exc:
-                logger.exception(
-                    f"Import of pending record {import_record.id} failed: {exc}"
-                )
-                import_record.import_status = "failed"
-                import_record.import_error = safe_error_detail(exc)
-                failed += 1
-                continue
+            training_record = await self._import_or_mark_failed(
+                import_record, created_by=created_by
+            )
             if import_record.import_status == "imported":
                 imported += 1
             else:
@@ -2293,6 +2460,8 @@ class ExternalTrainingSyncService:
         program_service = TrainingProgramService(self.db)
         for record in records:
             if not getattr(record, "category_id", None):
+                continue
+            if record.status == TrainingStatus.FAILED:
                 continue
             try:
                 await program_service.credit_category_progress(

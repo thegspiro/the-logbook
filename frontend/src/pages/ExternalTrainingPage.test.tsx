@@ -440,7 +440,7 @@ describe('ExternalTrainingPage — hourly pulls with a daily review', () => {
         api_base_url: 'https://app.targetsolutions.com/tsapp/api/',
         auto_sync_enabled: true,
         sync_interval_hours: 1,
-        config: { date_format: 'mm-dd-yyyy' },
+        config: { records_endpoint: '/reports' },
       },
     ]);
     renderWithRouter(<ExternalTrainingPage />);
@@ -453,7 +453,7 @@ describe('ExternalTrainingPage — hourly pulls with a daily review', () => {
     await waitFor(() => expect(mockUpdateProvider).toHaveBeenCalledTimes(1));
     expect(mockUpdateProvider).toHaveBeenCalledWith(
       'prov-1',
-      expect.objectContaining({ config: { date_format: 'mm-dd-yyyy', review_time: '03:30' } })
+      expect.objectContaining({ config: { records_endpoint: '/reports', review_time: '03:30' } })
     );
   });
 
