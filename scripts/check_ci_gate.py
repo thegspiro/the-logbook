@@ -43,6 +43,12 @@ naming an output scripts/ci_changed_areas.py writes, and the job must then
 depend on `changes`. Any other condition would produce a skip the gate
 cannot tell from a dependency that died.
 
+A DRAFT MUST BE TESTED IN FULL ONCE IT IS READY
+-----------------------------------------------
+A draft defers the gated suites and fails the gate. Both halves depend on
+ci.yml: `changes` has to pass the `draft` output on, and marking a pull
+request ready has to start a run, which GitHub does not do by default.
+
 Usage:  python3 scripts/check_ci_gate.py [--workflow PATH]
 Exits 0 when the gate is complete, 1 with an explanation otherwise.
 """
@@ -230,6 +236,34 @@ def area_problems(jobs):
     return problems
 
 
+PULL_REQUEST_TYPES = {"opened", "synchronize", "reopened", "ready_for_review"}
+
+
+def draft_problems(workflow):
+    """Return a list of problems with how draft pull requests are held."""
+    problems = []
+
+    # PyYAML follows YAML 1.1, where the bare key `on` is the boolean True.
+    triggers = workflow.get(True) or workflow.get("on") or {}
+    types = set((triggers.get("pull_request") or {}).get("types") or [])
+    missing = sorted(PULL_REQUEST_TYPES - types)
+    if missing:
+        problems.append(
+            f"The `pull_request` trigger's `types:` must list {missing}. "
+            f"Without `ready_for_review`, a draft marked ready never gets its "
+            f"full run; without the others, pushes are not tested."
+        )
+
+    outputs = workflow.get("jobs", {}).get(CHANGES, {}).get("outputs") or {}
+    if "draft" not in outputs:
+        problems.append(
+            f"`{CHANGES}` does not pass on the `draft` output, so `{GATE}` "
+            f"would accept a draft whose heavy suites never ran."
+        )
+
+    return problems
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -247,6 +281,7 @@ def main():
         gate_problems(workflow["jobs"])
         + concurrency_problems(workflow)
         + area_problems(workflow["jobs"])
+        + draft_problems(workflow)
     )
     if not problems:
         print(
