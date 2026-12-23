@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**479 tables · 7261 columns · 1584 foreign keys**
+**478 tables · 7235 columns · 1582 foreign keys**
 
 ---
 
@@ -88,7 +88,6 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`apparatus_nfpa_compliance`](#apparatus_nfpa_compliance) | `ApparatusNFPACompliance` | 15 | NFPA compliance tracking for apparatus |
 | [`apparatus_operators`](#apparatus_operators) | `ApparatusOperator` | 21 | Tracks which personnel are certified/qualified to operate apparatus |
 | [`apparatus_photos`](#apparatus_photos) | `ApparatusPhoto` | 15 | Photos associated with apparatus |
-| [`apparatus_report_configs`](#apparatus_report_configs) | `ApparatusReportConfig` | 26 | Configuration for scheduled and custom apparatus reports |
 | [`apparatus_service_providers`](#apparatus_service_providers) | `ApparatusServiceProvider` | 28 | Service providers (companies or individuals) who perform maintenance, |
 | [`apparatus_status_history`](#apparatus_status_history) | `ApparatusStatusHistory` | 9 | History of status changes for apparatus |
 | [`apparatus_statuses`](#apparatus_statuses) | `ApparatusStatus` | 17 | Apparatus Status model for tracking vehicle availability |
@@ -1707,47 +1706,6 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 - `idx_apparatus_photos_is_primary` (`apparatus_id`, `is_primary`)
 - `ix_apparatus_photos_document_id` (`document_id`)
 - `ix_apparatus_photos_organization_id` (`organization_id`)
-
-### `apparatus_report_configs`
-
-**ApparatusReportConfig** · `app/models/apparatus.py`
-
-> Configuration for scheduled and custom apparatus reports
-
-| Column | Type | Null | Key | Default | References |
-|---|---|---|---|---|---|
-| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
-| `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
-| `name` | VARCHAR(200) | no |  |  |  |
-| `description` | TEXT | yes |  |  |  |
-| `report_type` | VARCHAR(50) | no |  |  |  |
-| `is_scheduled` | BOOL | no | IDX | `0` |  |
-| `schedule_frequency` | VARCHAR(50) | yes |  |  |  |
-| `schedule_day` | INTEGER | yes |  |  |  |
-| `next_run_date` | DATETIME | yes | IDX |  |  |
-| `last_run_date` | DATETIME | yes |  |  |  |
-| `data_range_type` | VARCHAR(50) | yes |  |  |  |
-| `data_range_days` | INTEGER | yes |  |  |  |
-| `include_apparatus_ids` | JSON | yes |  |  |  |
-| `include_type_ids` | JSON | yes |  |  |  |
-| `include_status_ids` | JSON | yes |  |  |  |
-| `include_archived` | BOOL | no |  | `0` |  |
-| `fields_to_include` | JSON | yes |  |  |  |
-| `group_by` | VARCHAR(100) | yes |  |  |  |
-| `sort_by` | VARCHAR(100) | yes |  |  |  |
-| `sort_direction` | VARCHAR(10) | yes |  | `'asc'` |  |
-| `output_format` | VARCHAR(50) | yes |  | `'pdf'` |  |
-| `email_recipients` | TEXT | yes |  |  |  |
-| `is_active` | BOOL | no |  | `1` |  |
-| `created_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
-| `created_at` | DATETIME | yes |  | `now()` |  |
-| `updated_at` | DATETIME | yes |  | `now()` |  |
-
-**Indexes**
-
-- `idx_apparatus_report_configs_next_run` (`next_run_date`)
-- `idx_apparatus_report_configs_org` (`organization_id`)
-- `idx_apparatus_report_configs_scheduled` (`is_scheduled`)
 
 ### `apparatus_service_providers`
 
@@ -16000,7 +15958,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 Every foreign key in the schema, grouped by the table it points at — the map of which id lives where.
 
-### → `users` (555 references)
+### → `users` (554 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -16034,7 +15992,6 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `apparatus_operators` | `created_by` | SET NULL | yes |
 | `apparatus_operators` | `user_id` | CASCADE | no |
 | `apparatus_photos` | `uploaded_by` | SET NULL | yes |
-| `apparatus_report_configs` | `created_by` | SET NULL | yes |
 | `apparatus_service_providers` | `archived_by` | SET NULL | yes |
 | `apparatus_service_providers` | `created_by` | SET NULL | yes |
 | `apparatus_status_history` | `changed_by` | SET NULL | yes |
@@ -16560,7 +16517,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `youth_firesetter_sessions` | `delivered_by` | SET NULL | yes |
 | `zeffy_campaign_links` | `created_by` | SET NULL | yes |
 
-### → `organizations` (386 references)
+### → `organizations` (385 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -16585,7 +16542,6 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `apparatus_nfpa_compliance` | `organization_id` | CASCADE | no |
 | `apparatus_operators` | `organization_id` | CASCADE | no |
 | `apparatus_photos` | `organization_id` | CASCADE | no |
-| `apparatus_report_configs` | `organization_id` | CASCADE | no |
 | `apparatus_service_providers` | `organization_id` | CASCADE | no |
 | `apparatus_status_history` | `organization_id` | CASCADE | no |
 | `apparatus_statuses` | `organization_id` | CASCADE | yes |

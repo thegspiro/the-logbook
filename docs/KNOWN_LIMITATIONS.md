@@ -14088,7 +14088,7 @@ that sets one up never receives a report (pitfall #19).
 **The decision:** build the scheduled sender, or retire the configs and their
 routes.
 
-✅ **Owner decision 2026-12-16: retire the apparatus report configs and their routes.** Built 2026-12-22 (#5583). The unused table is still there; dropping it deletes data, so it waits for the owner.
+✅ **Owner decision 2026-12-16: retire the apparatus report configs and their routes.** Built 2026-12-22 (#5583). **Owner decision 2026-12-23: delete the unused table.** Built 2026-12-23: migration `1c4857b759ad` drops `apparatus_report_configs`.
 
 ### AP2-50 — Maintenance records and component notes are deleted with no trace
 

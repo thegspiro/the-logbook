@@ -210,8 +210,8 @@ DELETE /api/v1/scheduling/apparatus/{id}     # Delete basic apparatus
     -39, -42, -47). An open record with no due date reads "Scheduled _date_"
     or **No due date**, not "Due N/A" (AP2-40). A label link to deleted
     records says they no longer exist (AP2-46).
-  - AP2-49 is built _(2026-12-22)_: the report-config routes are gone. So is
-    AP2-51: the label preview returns each label's record id and the print page
+  - AP2-49 is built _(2026-12-22)_: the report-config routes are gone, and
+    _(2026-12-23)_ so is their table. So is AP2-51: the label preview returns each label's record id and the print page
     pairs by it. AP2-50 (maintenance records and component notes hard-deleted
     with no audit row) is in
     `docs/KNOWN_LIMITATIONS.md` → "Apparatus — Decisions From App Review B2
