@@ -1462,7 +1462,7 @@ class TestSupportingFiles:
 # clients parse the response body as JSON rather than render it.
 NGINX_JSON_ERROR_LOCATIONS = {
     "infrastructure/nginx/nginx.conf": ("/api/", "/api/v1/auth/login", "/health"),
-    "frontend/nginx.conf": ("/api", "/health"),
+    "frontend/nginx.conf": ("^~ /api", "/health"),
 }
 
 NGINX_ERROR_STATUSES = (502, 503, 504)

@@ -434,11 +434,9 @@ COLUMN_BACKED = [
     "app.schemas.training:TrainingCategoryUpdate.sort_order=TrainingCategory.sort_order",
     "app.schemas.training:TrainingCourseBase.credit_hours=TrainingCourse.credit_hours",
     "app.schemas.training:TrainingCourseBase.duration_hours=TrainingCourse.duration_hours",
-    "app.schemas.training:TrainingCourseBase.expiration_months=TrainingCourse.expiration_months",
     "app.schemas.training:TrainingCourseBase.max_participants=TrainingCourse.max_participants",
     "app.schemas.training:TrainingCourseUpdate.credit_hours=TrainingCourse.credit_hours",
     "app.schemas.training:TrainingCourseUpdate.duration_hours=TrainingCourse.duration_hours",
-    "app.schemas.training:TrainingCourseUpdate.expiration_months=TrainingCourse.expiration_months",
     "app.schemas.training:TrainingCourseUpdate.max_participants=TrainingCourse.max_participants",
     "app.schemas.training:TrainingRecordBase.credit_hours=TrainingRecord.credit_hours",
     "app.schemas.training:TrainingRecordBase.hours_completed=TrainingRecord.hours_completed",
@@ -466,10 +464,8 @@ COLUMN_BACKED = [
     "app.schemas.training_enhancements:MultiAgencyTrainingBase.total_participants=MultiAgencyTraining.total_participants",
     "app.schemas.training_enhancements:MultiAgencyTrainingUpdate.total_participants=MultiAgencyTraining.total_participants",
     "app.schemas.training_enhancements:RecertificationPathwayBase.max_lapse_days=RecertificationPathway.max_lapse_days",
-    "app.schemas.training_enhancements:RecertificationPathwayBase.new_expiration_months=RecertificationPathway.new_expiration_months",
     "app.schemas.training_enhancements:RecertificationPathwayBase.required_hours=RecertificationPathway.required_hours",
     "app.schemas.training_enhancements:RecertificationPathwayUpdate.max_lapse_days=RecertificationPathway.max_lapse_days",
-    "app.schemas.training_enhancements:RecertificationPathwayUpdate.new_expiration_months=RecertificationPathway.new_expiration_months",
     "app.schemas.training_enhancements:RecertificationPathwayUpdate.required_hours=RecertificationPathway.required_hours",
     # app.schemas.training_program
     "app.schemas.training_program:ProgramBuildPhaseInput.phase_number=ProgramPhase.phase_number",
@@ -511,7 +507,6 @@ COLUMN_BACKED = [
     "app.schemas.training_session:TrainingSessionCreate.check_in_minutes_after=Event.check_in_minutes_after",
     "app.schemas.training_session:TrainingSessionCreate.check_in_minutes_before=Event.check_in_minutes_before",
     "app.schemas.training_session:TrainingSessionCreate.credit_hours=TrainingSession.credit_hours",
-    "app.schemas.training_session:TrainingSessionCreate.expiration_months=TrainingSession.expiration_months",
     "app.schemas.training_session:TrainingSessionCreate.max_attendees=Event.max_attendees",
     # app.schemas.training_submission
     "app.schemas.training_submission:CrewTrainingCreate.hours_completed=RenewalTask.hours_completed",
@@ -553,6 +548,12 @@ NOT_COLUMN_BACKED = {
 # schemas (a donation or pledge above $0 and at most $1,000,000; everything else
 # at most $100,000,000). See app/schemas/grant.py, MAX_GIFT_AMOUNT / MAX_AMOUNT.
 POLICY_BOUNDED = [
+    # MAX_VALIDITY_MONTHS: beyond it an expiry date runs past what a date holds.
+    "app.schemas.training:TrainingCourseBase.expiration_months=TrainingCourse.expiration_months",
+    "app.schemas.training:TrainingCourseUpdate.expiration_months=TrainingCourse.expiration_months",
+    "app.schemas.training_enhancements:RecertificationPathwayBase.new_expiration_months=RecertificationPathway.new_expiration_months",
+    "app.schemas.training_enhancements:RecertificationPathwayUpdate.new_expiration_months=RecertificationPathway.new_expiration_months",
+    "app.schemas.training_session:TrainingSessionCreate.expiration_months=TrainingSession.expiration_months",
     # Owner decision MS2-20: beyond these a typo reads as never due.
     "app.schemas.medical_screening:ScreeningRequirementCreate.frequency_months=ScreeningRequirement.frequency_months",
     "app.schemas.medical_screening:ScreeningRequirementCreate.grace_period_days=ScreeningRequirement.grace_period_days",
