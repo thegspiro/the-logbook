@@ -567,6 +567,9 @@ class RecipientReportMessage(UTCResponseBase):
     # True for an in-app category whose subject lines may name a member or
     # quote a record: recipients and positions are listed, subjects are not.
     subjects_hidden: bool = False
+    # Subject lines left out of a category that lists them: the event is
+    # restricted, or the department message was not sent to everyone.
+    withheld_subject_count: int = 0
     total: int
     member_count: int
     non_member_count: int

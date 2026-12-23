@@ -3514,7 +3514,10 @@ What it counts:
   it, including messages sent to them as an ordinary member. The report
   shows who received a message, not why.
 - **In-app subject lines** are listed only for notifications whose subject is
-  fixed wording, a count or a date, such as shift and stock reminders. Where a
+  fixed wording, a count or a date, such as shift and stock reminders, and for
+  those that carry an event's or a department message's title. The title of a
+  restricted event, or of a message sent only to chosen members, is left out
+  and counted in a note. Where a
   subject can name a member or quote a record (an archived member, an action
   item, a training submission), the notification still shows its count,
   recipients and positions, and reads "Subject lines are not shown for this

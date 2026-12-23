@@ -90,6 +90,7 @@ sites were enumerated from the AST, not grepped (app-review A9 pass 3,
 | Finance           | `approve_step`, `manual_approve`                                                                  | approver vs. the entity's creator            |
 | Finance           | `approve_cover`, `deny_cover` (the cover line owner's decision on a grant overrun)                | owner vs. the request's requester            |
 | Finance           | `mark_pr_paid`, `mark_expense_paid`, `issue_check`, `waive_dues`, `record_dues_payment`           | actor vs. requester / submitter / member     |
+| Finance           | `exempt_dues` (through the check `waive_dues` makes, `_dues_to_excuse`)                           | officer vs. the member who owes the dues     |
 | Finance           | `confirm_budget_amendment` (a budget amendment or reversal)                                       | confirming officer vs. whoever entered it    |
 | Finance           | `record_advance_return` (cash handed back against a cash advance)                                 | recording officer vs. the member who owes it |
 | Storefront        | `record_payment`, `mark_order_paid`, `waive_order_payment`, `refund_order`, `update_order_status` | actor vs. the order's member                 |

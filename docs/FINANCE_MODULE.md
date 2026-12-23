@@ -2310,8 +2310,12 @@ Pages:
 Enums:
 
 - `DuesStatus`: PENDING, PAID, PARTIAL, OVERDUE, WAIVED, EXEMPT
-  - `EXEMPT` is currently unreachable — nothing in the codebase sets it. It is
-    guarded alongside `WAIVED` on the payment path, but has no reversal route.
+  - `EXEMPT` _(owner decision 2026-12-23)_ is set per member by
+    `POST /finance/dues/{id}/exempt`. Who, when and why are kept in the
+    `waived_by` / `waived_at` / `waive_reason` columns: a record is waived or
+    exempt, never both, and the status says which. The unpaid part of an exempt
+    record is left out of what is expected (`expected_portion`), where a waived
+    one stays expected and is reported as waived.
 
 **Endpoints:**
 
@@ -2324,6 +2328,7 @@ Enums:
 - `GET /finance/dues/{id}/payments` _(2026-08-02)_ — the payment ledger, oldest first. Each row carries `recordedByName` _(2026-11-06)_, the display name of whoever recorded it (null when that account is gone or nobody did, as for a Zeffy payment credited before 2026-11-21; one a treasurer confirmed since then carries the treasurer). `finance.view` or `finance.manage`; a `finance.view` holder sees only their own, because the handler narrows to the caller for anyone without `finance.manage`. The only place earlier payments can be read back, since the dues record itself carries only the derived total and the newest payment's detail
 - `POST /finance/dues/{id}/waive` — locks the row; refuses (400) dues already `WAIVED` ("These dues are already waived.") so a repeat cannot overwrite who waived, when and why. Reverse with `unwaive` to re-record
 - `POST /finance/dues/{id}/unwaive` _(2026-08-02; reason handling reversed 2026-08-13)_ — reverse a waiver. `finance.manage`, reason required. Restores whatever the ledger says (PENDING / PARTIAL / PAID) and writes a `finance.dues_waiver_reversed` audit event. **Free-text reasons are kept out of the immutable audit log**: the original waive reason is erased from the record and _not_ copied into the event (it may carry personal information that must remain eligible for privacy scrubbing) — the event records only the dues id and restored status
+- `POST /finance/dues/{id}/exempt` and `POST /finance/dues/{id}/unexempt` _(2026-12-23)_ — mark a member's dues exempt, and undo it. `finance.manage`, reason required; the caller's own dues are refused. `exempt` takes only dues still owing (400 when already exempt, waived or paid in full). `unexempt` erases the reason and restores what the ledger says. Audited as `finance.dues_exempted` and `finance.dues_exemption_removed`, without the reason
 - `GET /finance/dues/summary` (collection rates, outstanding totals). `total_waived` is `waived_portion` summed: amount due less amount paid for each `WAIVED` record, never below zero _(2026-11-27; it was the whole amount due, which double-counted money paid before the waiver and could take `total_outstanding` negative)_. `total_outstanding = expected − collected − waived`; `collection_rate = collected ÷ expected`, waived dues still in the denominator. Needs only `finance.view` and is department-wide, while `GET /finance/dues` narrows a non-manager to their own rows (KNOWN_LIMITATIONS, FIN2-9). `members_overdue` counts distinct members with an effectively overdue record (`effective_dues_status`), the same count as the delinquency report _(2026-12-17; it counted records, so a member with two overdue bills counted twice)_; `members_paid` and `members_waived` still count records
 - `GET /finance/my-dues` _(2026-11-06)_ — the caller's own dues, any signed-in member, no permission: schedule name, `amountDue` (including any late fee charged), `amountPaid`, `balance`, effective `status`, `dueDate`, `lateFeeApplied`, a late fee still to come (`lateFeeAmount`, `lateFeeAfter`) and the payments. Status and fee come from `effective_dues_status` and `late_fee_deadline`, the rules the Treasurer's list and the late-fee task use (`app/services/my_dues.py`)
 
@@ -2340,7 +2345,8 @@ Enums:
 > generation, payment recording, the payment ledger, waive and unwaive, and
 > **Finance › Dues** (`DuesManagementPage`) offers each to a `finance.manage`
 > holder: **New schedule** / **Edit schedule**, **Generate dues**, **Record
-> payment**, **Waive**, **Reverse waiver** and **Payment history**. The schedule
+> payment**, **Waive**, **Reverse waiver**, **Mark exempt**, **Remove exemption**
+> and **Payment history**. The schedule
 > form also offers the grace period, late fee, fiscal year and membership types
 > _(2026-11-06)_, and warns before a schedule saved earlier has them applied.
 

@@ -71,6 +71,15 @@ describe('My Dues', () => {
     expect(screen.getByText('Overdue')).toBeInTheDocument();
   });
 
+  it.each([
+    ['exempt', 'Exempt: Life member'],
+    ['waived', 'Waived: Life member'],
+  ] as const)('names why %s dues are not owed', async (status, text) => {
+    listMine.mockResolvedValue([row({ status, balance: '0.00', waiveReason: 'Life member' })]);
+    renderPage();
+    expect(await screen.findByText(text)).toBeInTheDocument();
+  });
+
   it('tells a member with no dues so', async () => {
     listMine.mockResolvedValue([]);
     renderPage();

@@ -953,6 +953,8 @@ export interface RecipientReportMessage {
   sensitive: boolean;
   /** In-app only: recipients are listed, but the subject lines may name a member or quote a record. */
   subjects_hidden: boolean;
+  /** Subject lines left out because their event is restricted or their message was not sent to everyone. */
+  withheld_subject_count: number;
   total: number;
   member_count: number;
   non_member_count: number;

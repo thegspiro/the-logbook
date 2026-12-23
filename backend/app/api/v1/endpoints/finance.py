@@ -144,8 +144,10 @@ from app.schemas.finance import (
     GrantChargeOptionResponse,
     LateSubstantiationReportResponse,
     ManualDenyRequest,
+    MemberDuesExempt,
     MemberDuesPayment,
     MemberDuesResponse,
+    MemberDuesUnexempt,
     MemberDuesUnwaive,
     MemberDuesWaive,
     MyBudgetRequestLinesResponse,
@@ -6272,6 +6274,71 @@ async def unwaive_dues(
         return dues
     except BudgetLimitExceededError as e:
         raise HTTPException(status_code=409, detail=str(e))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=safe_error_detail(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=safe_error_detail(e))
+
+
+@router.post("/dues/{dues_id}/exempt", response_model=MemberDuesResponse)
+async def exempt_dues(
+    dues_id: str,
+    data: MemberDuesExempt,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("finance.manage")),
+):
+    """
+    Mark one member's dues exempt, with a reason: they owe nothing more on
+    them and get no reminders or late fee.
+    """
+    service = FinanceService(db)
+    try:
+        dues = await service.exempt_dues(
+            dues_id,
+            str(current_user.organization_id),
+            str(current_user.id),
+            data.reason,
+        )
+        await log_audit_event(
+            db=db,
+            event_type="finance.dues_exempted",
+            event_category="finance",
+            severity="warning",
+            event_data={"dues_id": dues_id},
+            user_id=str(current_user.id),
+            username=current_user.username,
+        )
+        return dues
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=safe_error_detail(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=safe_error_detail(e))
+
+
+@router.post("/dues/{dues_id}/unexempt", response_model=MemberDuesResponse)
+async def unexempt_dues(
+    dues_id: str,
+    data: MemberDuesUnexempt,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("finance.manage")),
+):
+    """Remove an exemption, returning the dues to what the payment ledger says."""
+    service = FinanceService(db)
+    try:
+        dues = await service.unexempt_dues(dues_id, str(current_user.organization_id))
+        await log_audit_event(
+            db=db,
+            event_type="finance.dues_exemption_removed",
+            event_category="finance",
+            severity="warning",
+            event_data={
+                "dues_id": dues_id,
+                "restored_status": dues.status.value,
+            },
+            user_id=str(current_user.id),
+            username=current_user.username,
+        )
+        return dues
     except ValueError as e:
         raise HTTPException(status_code=400, detail=safe_error_detail(e))
     except Exception as e:

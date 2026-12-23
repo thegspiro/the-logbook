@@ -2843,6 +2843,23 @@ class MemberDuesUnwaive(BaseModel):
     reason: str = Field(..., min_length=1)
 
 
+class MemberDuesExempt(BaseModel):
+    """Mark a member's dues exempt"""
+
+    model_config = ConfigDict(**_REQUEST_CONFIG, str_strip_whitespace=True)
+
+    reason: str = Field(..., min_length=1)
+
+
+class MemberDuesUnexempt(BaseModel):
+    """Remove an exemption from a member's dues"""
+
+    model_config = ConfigDict(**_REQUEST_CONFIG, str_strip_whitespace=True)
+
+    # Handled as MemberDuesUnwaive.reason is: asked for, never stored.
+    reason: str = Field(..., min_length=1)
+
+
 class DuesSummaryResponse(BaseModel):
     """Aggregated dues collection summary"""
 
