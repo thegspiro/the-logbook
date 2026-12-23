@@ -10,6 +10,7 @@
  */
 
 import React, { useEffect, useState } from 'react';
+import { LoadFailedNotice } from '../../../components/training/LoadFailedNotice';
 import { Loader2, X } from 'lucide-react';
 import { messagesService, userService } from '../../../services/api';
 import type { RoleOption, DepartmentMessageRecord } from '../../../services/adminServices';
@@ -78,6 +79,12 @@ const STATUS_OPTIONS: { value: string; label: string }[] = [
   { value: UserStatus.RETIRED, label: 'Retired' },
 ];
 
+const UNLISTED_LABEL = {
+  loading: 'Loading name…',
+  loaded: FORMER_MEMBER_LABEL,
+  failed: 'Name not loaded',
+} as const;
+
 const MessageComposeForm: React.FC<MessageComposeFormProps> = ({ message, onSaved, onCancel }) => {
   const tz = useTimezone();
   const isEditing = Boolean(message);
@@ -119,8 +126,13 @@ const MessageComposeForm: React.FC<MessageComposeFormProps> = ({ message, onSave
     if (first) window.setTimeout(() => document.getElementById(MESSAGE_FIELD_IDS[first])?.focus(), 0);
   };
 
+  // While the lists load, or when they fail to, nothing is known about a saved
+  // recipient's name, so none may be called a former member.
+  const [listState, setListState] = useState<'loading' | 'loaded' | 'failed'>('loading');
+  const [listAttempt, setListAttempt] = useState(0);
   useEffect(() => {
     void (async () => {
+      setListState('loading');
       try {
         const [roleList, memberList] = await Promise.all([messagesService.getAvailableRoles(), userService.getUsers()]);
         setRoles(roleList);
@@ -148,11 +160,13 @@ const MessageComposeForm: React.FC<MessageComposeFormProps> = ({ message, onSave
           });
           return [...new Set(kept)];
         });
+        setListState('loaded');
       } catch {
-        // Targeting dropdowns are optional; the form still works for "all".
+        // The form still works for "Everyone", which needs neither list.
+        setListState('failed');
       }
     })();
-  }, []);
+  }, [listAttempt]);
 
   const toggle = (list: string[], value: string): string[] =>
     list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
@@ -470,6 +484,13 @@ const MessageComposeForm: React.FC<MessageComposeFormProps> = ({ message, onSave
         </fieldset>
       )}
 
+      {listState === 'failed' && (targetType === 'roles' || targetType === 'members') && (
+        <LoadFailedNotice
+          message="The lists of roles and members could not be loaded."
+          onRetry={() => setListAttempt((attempt) => attempt + 1)}
+        />
+      )}
+
       {targetType === 'statuses' && (
         <fieldset {...targetFieldsetProps} className="border-theme-surface-border rounded-md border p-3">
           <legend className="text-theme-text-secondary px-1 text-sm font-medium">Statuses</legend>
@@ -538,7 +559,7 @@ const MessageComposeForm: React.FC<MessageComposeFormProps> = ({ message, onSave
                       clearError('target');
                     }}
                   />
-                  {FORMER_MEMBER_LABEL}
+                  {UNLISTED_LABEL[listState]}
                 </label>
               ))}
           </div>

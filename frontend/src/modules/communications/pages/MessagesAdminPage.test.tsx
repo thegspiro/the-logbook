@@ -22,11 +22,12 @@ vi.mock('../../../services/api', () => ({
     deleteMessage: (...args: unknown[]) => mockDeleteMessage(...args) as unknown,
     getAcknowledgmentReport: (...args: unknown[]) => mockGetReport(...args) as unknown,
   },
-  userService: { getUsers: vi.fn() },
+  userService: { getUsers: vi.fn().mockResolvedValue([]) },
 }));
 
 vi.mock('../../../hooks/useTimezone', () => ({ useTimezone: () => 'America/Chicago' }));
 
+import { DEFAULT_PAGE_SIZE } from '../../../constants/config';
 import MessagesAdminPage from './MessagesAdminPage';
 
 const message = (overrides: Partial<DepartmentMessageRecord>): DepartmentMessageRecord =>
@@ -137,5 +138,51 @@ describe('MessagesAdminPage delete and report', () => {
 
     expect(await screen.findByText('4/9')).toBeInTheDocument();
     expect(screen.queryByText('7/9')).not.toBeInTheDocument();
+  });
+});
+
+describe('MessagesAdminPage keeps the list current', () => {
+  beforeEach(() => {
+    mockGetRoles.mockReset();
+    mockGetRoles.mockResolvedValue([]);
+    mockDeleteMessage.mockReset();
+    mockDeleteMessage.mockResolvedValue(undefined);
+    mockGetMessages.mockReset();
+  });
+
+  it('goes back a page when the last message on the last page is deleted', async () => {
+    let total = DEFAULT_PAGE_SIZE + 1;
+    mockGetMessages.mockImplementation((params: { skip: number; limit: number }) =>
+      Promise.resolve({
+        messages:
+          params.skip === 0
+            ? Array.from({ length: DEFAULT_PAGE_SIZE }, (_, i) => message({ id: `m${i}`, title: `Message ${i}` }))
+            : total > DEFAULT_PAGE_SIZE
+              ? [message({ id: 'last', title: 'Oldest message' })]
+              : [],
+        total,
+      })
+    );
+    const user = userEvent.setup();
+    renderWithRouter(<MessagesAdminPage />);
+    await user.click(await screen.findByRole('button', { name: /next/i }));
+    await user.click(await screen.findByRole('button', { name: 'Delete Oldest message' }));
+    total = DEFAULT_PAGE_SIZE;
+    await user.click(screen.getByRole('button', { name: /^Delete$/ }));
+
+    expect(await screen.findByText('Message 0')).toBeInTheDocument();
+    expect(screen.queryByText('No messages yet')).not.toBeInTheDocument();
+  });
+
+  it('reloads after an edit is closed, since part of it may have been saved', async () => {
+    mockGetMessages.mockResolvedValue({ messages: [message({})], total: 1 });
+    const user = userEvent.setup();
+    renderWithRouter(<MessagesAdminPage />);
+    await user.click(await screen.findByRole('button', { name: 'Edit Hose test Saturday' }));
+    mockGetMessages.mockResolvedValue({ messages: [message({ title: 'Hose test Sunday' })], total: 1 });
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    expect(await screen.findByText('Hose test Sunday')).toBeInTheDocument();
   });
 });

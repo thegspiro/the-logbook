@@ -61,6 +61,21 @@ describe('MessagesInboxPage', () => {
     expect(await screen.findByText(/No messages/i)).toBeInTheDocument();
   });
 
+  it('does not list a message twice when a new one moved the pages along', async () => {
+    const firstPage = Array.from({ length: 20 }, (_, index) => msg({ id: `m${index}`, title: `Message ${index}` }));
+    // A message posted since the first page pushes its last row onto the next.
+    mockGetInbox
+      .mockResolvedValueOnce(firstPage)
+      .mockResolvedValueOnce([msg({ id: 'm19', title: 'Message 19' }), msg({ id: 'm20', title: 'Older message' })]);
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(await screen.findByRole('button', { name: /Load more messages/i }));
+
+    expect(await screen.findByText('Older message')).toBeInTheDocument();
+    expect(screen.getAllByText('Message 19')).toHaveLength(1);
+  });
+
   it('loads another page so older communications remain reachable', async () => {
     const firstPage = Array.from({ length: 20 }, (_, index) => msg({ id: `m${index}`, title: `Message ${index}` }));
     mockGetInbox.mockResolvedValueOnce(firstPage).mockResolvedValueOnce([msg({ id: 'm20', title: 'Older message' })]);

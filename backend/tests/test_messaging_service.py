@@ -202,7 +202,7 @@ class TestInboxQuery:
         assert (
             "department_messages.is_pinned DESC, "
             "department_messages.is_persistent DESC, "
-            "department_messages.created_at DESC, "
+            "department_message_recipients.created_at DESC, "
             "department_messages.id DESC"
         ) in str(query)
 
@@ -220,7 +220,7 @@ class TestInboxQuery:
             created_at=None,
             expires_at=None,
         )
-        recipient = SimpleNamespace(read_at=None, acknowledged_at=None)
+        recipient = SimpleNamespace(created_at=None, read_at=None, acknowledged_at=None)
         page = MagicMock(all=MagicMock(return_value=[(message, recipient)]))
         authors = MagicMock(
             all=MagicMock(
@@ -434,7 +434,9 @@ class TestSoftDelete:
     evidence) by soft-deleting instead of issuing a hard DELETE."""
 
     async def test_delete_soft_deletes_and_deactivates(self):
-        message = SimpleNamespace(deleted_at=None, is_active=True)
+        message = SimpleNamespace(
+            id="m1", organization_id="org-1", deleted_at=None, is_active=True
+        )
         db = MagicMock()
         db.execute = AsyncMock(
             return_value=MagicMock(scalar_one_or_none=MagicMock(return_value=message))
@@ -697,6 +699,15 @@ class TestRescheduleGuard:
     which would make the publish task escalate it a second time."""
 
     def _db_with(self, message):
+        for field, value in {
+            "id": "m1",
+            "organization_id": "org-1",
+            "is_active": True,
+            "deleted_at": None,
+            "expires_at": None,
+        }.items():
+            if not hasattr(message, field):
+                setattr(message, field, value)
         db = MagicMock()
         db.execute = AsyncMock(
             return_value=MagicMock(scalar_one_or_none=MagicMock(return_value=message))
@@ -963,6 +974,7 @@ class TestGetInboxMessage:
         acknowledged_at = datetime(2026, 8, 21, 18, 0, tzinfo=timezone.utc)
         read = SimpleNamespace(
             message_id="m1",
+            created_at=None,
             read_at=datetime(2026, 8, 21, 17, 0, tzinfo=timezone.utc),
             acknowledged_at=acknowledged_at,
         )
