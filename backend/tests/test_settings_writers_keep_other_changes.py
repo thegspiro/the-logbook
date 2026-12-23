@@ -38,7 +38,6 @@ from app.services.member_badge_service import MemberBadgeService
 from app.services.member_id_card_service import MemberIdCardService
 from app.services.minutes_reminder_service import MinutesReminderService
 from app.services.nfc_card_admin_service import NfcCardAdminService
-from app.services.onboarding import OnboardingService
 from app.services.organization_service import OrganizationService
 from app.services.outreach_feedback_service import OutreachFeedbackService
 from app.services.screening_cost_forecast import set_chosen_category
@@ -158,7 +157,6 @@ WRITERS: dict[str, Writer] = {
     "card tap retention": lambda db, org: NfcCardAdminService(db).update_settings(
         str(org.id), tap_retention_months=12
     ),
-    "setup modules": lambda db, org: OnboardingService(db).configure_modules([]),
     "budget reminders": lambda db, org: set_reminder_settings(
         db, str(org.id), [7], True
     ),

@@ -315,7 +315,7 @@ class TestMfaPolicySave:
 
         with patch.object(auth_ep, "log_audit_event", AsyncMock()):
             await auth_ep.set_mfa_policy(
-                MFAPolicy(mfa_required=True), user, db_session, user
+                MFAPolicy(mfa_required=True), _request(), user, db_session, user
             )
 
         await db_session.refresh(org)
