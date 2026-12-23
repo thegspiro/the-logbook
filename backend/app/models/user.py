@@ -109,6 +109,7 @@ from sqlalchemy.orm import (
     relationship,
     synonym,
 )
+from sqlalchemy.sql import ColumnElement, and_, func
 
 from app.core.database import Base
 from app.core.encrypted_types import (
