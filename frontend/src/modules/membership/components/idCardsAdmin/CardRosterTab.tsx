@@ -86,6 +86,15 @@ export const CardRosterTab: React.FC<CardRosterTabProps> = ({ onShowTaps, refres
     });
   }, [cards, search, statusFilter, typeFilter]);
 
+  // A bulk change can revoke a card for good, so it only ever reaches cards the
+  // officer can see: one the search or a filter hides leaves the selection.
+  useEffect(() => {
+    setSelected((prev) => {
+      const next = new Set(visible.filter((c) => prev.has(c.id)).map((c) => c.id));
+      return next.size === prev.size ? prev : next;
+    });
+  }, [visible]);
+
   const selectableVisible = visible.filter((c) => SELECTABLE.includes(c.status));
   const allVisibleSelected = selectableVisible.length > 0 && selectableVisible.every((c) => selected.has(c.id));
 

@@ -379,11 +379,41 @@ def _kpis(
     return []
 
 
+#: How an account status reads on the page (USER_STATUS_LABELS in the
+#: frontend's constants/enums.ts); exportColumnsParity.test.ts holds the two
+#: equal.
+_ACCOUNT_STATUS_LABELS = {
+    "active": "Active",
+    "inactive": "Inactive",
+    "suspended": "Suspended",
+    "probationary": "Probationary",
+    "leave": "On Leave",
+    "retired": "Retired",
+    "dropped_voluntary": "Dropped (voluntary)",
+    "dropped_involuntary": "Dropped (involuntary)",
+    "archived": "Archived",
+}
+
+
+def _member_roster_rows(data: Mapping[str, Any]) -> List[Dict[str, Any]]:
+    rows = []
+    for member in _records(data, "members"):
+        status = member.get("status")
+        label = (
+            _ACCOUNT_STATUS_LABELS.get(str(status), str(status).replace("_", " "))
+            if status is not None
+            else None
+        )
+        rows.append({**member, "status": label})
+    return rows
+
+
 _ROW_BUILDERS: Dict[str, Callable[[Mapping[str, Any]], List[Dict[str, Any]]]] = {
     "annual_training": _annual_training_rows,
     "compliance_status": _compliance_status_rows,
     "department_overview": _department_overview_rows,
     "event_requirements": _event_requirements_rows,
+    "member_roster": _member_roster_rows,
 }
 
 

@@ -97,3 +97,29 @@ describe('voterRuleExceptionText', () => {
     ).toBe('"Amend Article IV" had custom voter rules. Reason: Board');
   });
 });
+
+describe('a one-month period', () => {
+  it('reads in the singular', () => {
+    expect(
+      describeEligibilityRules({
+        version: 2,
+        attendance: { mode: 'none' },
+        types: {
+          senior: {
+            may_vote: true,
+            wait: { months: 1, counted_from: 'joined' },
+            attendance: [{ mode: 'percent', min_pct: 50, period_months: 1 }],
+          },
+        },
+      })
+    ).toEqual([
+      'Senior members wait 1 month after joining the department, and must have attended at least 50% of meetings in the last 1 month',
+    ]);
+    expect(
+      describeEligibilityRules({
+        attendance: { mode: 'none' },
+        waiting_periods: { administrative: { mode: 'months', months: 1 } },
+      })
+    ).toEqual(['Administrative members may vote 1 month after becoming administrative']);
+  });
+});

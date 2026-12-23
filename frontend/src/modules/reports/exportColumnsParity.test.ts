@@ -11,6 +11,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
+import { USER_STATUS_LABELS } from '../../constants/enums';
 import { getAdminHoursExportData } from './components/renderers/AdminHoursRenderer';
 import { getAnnualTrainingExportData } from './components/renderers/AnnualTrainingRenderer';
 import { getApparatusStatusExportData } from './components/renderers/ApparatusStatusRenderer';
@@ -110,9 +111,20 @@ const cardTitles = (): Map<string, string> => {
   return titles;
 };
 
+/** The status names report_tables.py writes, read from its own source. */
+const serverStatusLabels = (): Record<string, string> => {
+  const source = fs.readFileSync(path.join(REPO, 'backend/app/services/report_tables.py'), 'utf8');
+  const block = /_ACCOUNT_STATUS_LABELS = \{([^}]*)\}/.exec(source)?.[1] ?? '';
+  return Object.fromEntries([...block.matchAll(/"([^"]+)": "([^"]+)"/g)].map((m) => [m[1] ?? '', m[2] ?? '']));
+};
+
 const reportTypes = Object.keys(contract).filter((key) => !key.startsWith('_'));
 
 describe('server export column contract', () => {
+  it('names each member status as the page does', () => {
+    expect(serverStatusLabels()).toEqual(USER_STATUS_LABELS);
+  });
+
   it('covers exactly the report types the page renders', () => {
     expect(reportTypes.sort()).toEqual(Object.keys(RENDERED).sort());
   });

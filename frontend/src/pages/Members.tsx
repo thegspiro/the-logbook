@@ -875,6 +875,15 @@ const Members: React.FC = () => {
                           {member.phone}
                         </div>
                       )}
+                      {contactInfoEnabled.enabled &&
+                        contactInfoEnabled.show_mobile &&
+                        member.mobile &&
+                        !(contactInfoEnabled.show_phone && member.phone) && (
+                          <div className="flex items-center gap-1">
+                            <Phone className="h-3 w-3" />
+                            {member.mobile}
+                          </div>
+                        )}
                       {contactInfoEnabled.enabled && contactInfoEnabled.show_email && member.email && (
                         <div className="flex items-center gap-1 break-all">
                           <Mail className="h-3 w-3 shrink-0" />
@@ -1123,21 +1132,25 @@ const Members: React.FC = () => {
                                   {member.phone}
                                 </div>
                               )}
-                              {contactInfoEnabled.show_mobile && member.mobile && !member.phone && (
-                                <div className="text-theme-text-secondary mb-1 flex items-center">
-                                  <Phone className="mr-1 h-3 w-3" />
-                                  {member.mobile}
-                                </div>
-                              )}
+                              {contactInfoEnabled.show_mobile &&
+                                member.mobile &&
+                                !(contactInfoEnabled.show_phone && member.phone) && (
+                                  <div className="text-theme-text-secondary mb-1 flex items-center">
+                                    <Phone className="mr-1 h-3 w-3" />
+                                    {member.mobile}
+                                  </div>
+                                )}
                               {contactInfoEnabled.show_email && member.email && (
                                 <div className="text-theme-text-muted flex items-center text-xs break-all">
                                   <Mail className="mr-1 h-3 w-3 shrink-0" />
                                   {member.email}
                                 </div>
                               )}
-                              {!member.phone && !member.mobile && !member.email && (
-                                <span className="text-theme-text-muted">-</span>
-                              )}
+                              {!(contactInfoEnabled.show_phone && member.phone) &&
+                                !(contactInfoEnabled.show_mobile && member.mobile) &&
+                                !(contactInfoEnabled.show_email && member.email) && (
+                                  <span className="text-theme-text-muted">-</span>
+                                )}
                             </div>
                           </td>
                         )}

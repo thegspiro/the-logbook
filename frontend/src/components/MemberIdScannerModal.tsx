@@ -27,7 +27,7 @@ import { useHtml5Scanner } from '../hooks/useHtml5Scanner';
 import { useScanFeedback } from '../hooks/useScanFeedback';
 import { ScanSuccessFlash } from './ux/ScanSuccessFlash';
 import { describeCameraError, QR_SCAN_CONFIG } from '../constants/camera';
-import { useOverlaySurface } from '../hooks/useOverlaySurface';
+import { useDialog } from '../hooks/useDialog';
 import { MemberCardTap } from './MemberCardTap';
 
 // ── Types ──────────────────────────────────────────────────────────
@@ -47,7 +47,7 @@ interface MemberIdScannerModalProps {
 
 export const MemberIdScannerModal: React.FC<MemberIdScannerModalProps> = ({ isOpen, onClose, onMemberIdentified }) => {
   // Before the `if (!isOpen) return null` below — hooks may not sit after it.
-  useOverlaySurface(isOpen);
+  const dialogRef = useDialog<HTMLDivElement>({ isOpen, onClose });
 
   const [error, setError] = useState<string | null>(null);
   const [lookingUp, setLookingUp] = useState(false);
@@ -135,6 +135,7 @@ export const MemberIdScannerModal: React.FC<MemberIdScannerModalProps> = ({ isOp
   return (
     <div className="modal-overlay z-50 flex items-center justify-center p-4">
       <div
+        ref={dialogRef}
         className="modal-panel relative max-h-[90dvh] w-full max-w-md overflow-y-auto overscroll-contain"
         role="dialog"
         aria-modal="true"

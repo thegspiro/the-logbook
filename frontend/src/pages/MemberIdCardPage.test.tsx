@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../test/utils';
 import { MemberIdCardPage } from './MemberIdCardPage';
@@ -378,6 +378,30 @@ describe('MemberIdCardPage', () => {
       await waitFor(() => {
         expect(screen.getByText(/Generated /)).toBeInTheDocument();
       });
+    });
+
+    it("never puts a previous member's late answer on this member's card", async () => {
+      grantedPermissions = ['members.manage'];
+      routeUserId = 'user-1';
+      let answerFirst: (value: unknown) => void = () => undefined;
+      vi.mocked(userService.getUserWithRoles).mockImplementation(((id: string) =>
+        id === 'user-1'
+          ? new Promise((resolve) => {
+              answerFirst = resolve;
+            })
+          : Promise.resolve({ ...mockMember, id, first_name: 'Second', full_name: 'Second Doe' })) as never);
+      const { rerender } = renderWithRouter(<MemberIdCardPage key="card" />);
+
+      routeUserId = 'user-2';
+      rerender(<MemberIdCardPage key="card" />);
+      expect((await screen.findAllByText(/Second/)).length).toBeGreaterThan(0);
+      await act(async () => {
+        answerFirst({ ...mockMember, id: 'user-1', first_name: 'First', full_name: 'First Doe' });
+        await Promise.resolve();
+      });
+
+      expect(screen.queryAllByText(/First/)).toHaveLength(0);
+      expect(screen.getAllByText(/Second/).length).toBeGreaterThan(0);
     });
 
     it('should show initials when no photo is available', async () => {

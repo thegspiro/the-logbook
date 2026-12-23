@@ -29,6 +29,7 @@ from app.models.inventory import (
 )
 from app.models.user import ACTIVE_ACCOUNT_STATUSES, Organization, User, UserStatus
 from app.schemas.organization import RejoinServiceCredit
+from app.services.departure_clearance_service import settled_clearance_sources
 from app.services.email_policy import (
     EmailKind,
     department_required_kinds,
@@ -113,6 +114,12 @@ async def check_and_auto_archive(
             ItemIssuance.organization_id == organization_id,
             ItemIssuance.user_id == user_id,
             ItemIssuance.is_returned == False,  # noqa: E712
+            # Units written off or waived on a clearance stay recorded as
+            # issued, and nothing else ever closes them, so counting them
+            # kept the member from being archived for good.
+            ItemIssuance.id.not_in(
+                settled_clearance_sources(user_id, organization_id, "issuance")
+            ),
         )
         .limit(1)
     )

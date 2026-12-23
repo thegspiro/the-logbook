@@ -4,6 +4,7 @@
 
 import React from 'react';
 import type { MemberRosterReport } from '../../types';
+import { userStatusLabel } from '../../../../constants/enums';
 import { toDisplayString } from '../../../../utils/displayValue';
 import { ReportTable } from '../ReportTable';
 import { StatCard } from '../StatCard';
@@ -32,7 +33,7 @@ export const MemberRosterRenderer: React.FC<Props> = ({ data }) => {
     {
       key: 'status',
       header: 'Status',
-      render: (v: unknown) => <span className="capitalize">{v != null ? toDisplayString(v) : '-'}</span>,
+      render: (v: unknown) => (v != null ? userStatusLabel(toDisplayString(v)) : '-'),
     },
     { key: 'station', header: 'Station' },
     { key: 'membership_number', header: 'Member #' },
@@ -74,5 +75,9 @@ export function getMemberRosterExportData(data: MemberRosterReport) {
     { key: 'roles', header: 'Roles' },
     { key: 'joined_date', header: 'Joined' },
   ];
-  return { rows: data.members as unknown as Array<Record<string, unknown>>, columns };
+  const rows = data.members.map((member) => ({
+    ...member,
+    status: member.status ? userStatusLabel(member.status) : '',
+  }));
+  return { rows: rows as unknown as Array<Record<string, unknown>>, columns };
 }

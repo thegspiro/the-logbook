@@ -2971,14 +2971,16 @@ button to start a clearance by hand.
 
 > **Important.** **Written off** and **Waived** close the line on the clearance
 > but do **not** change the item. A tracked item still shows as held by the former
-> member, who stays on the **Former members still holding property** list and keeps
-> getting return reminders. Update the item itself as well: unassign it, or
+> member, who stays on the **Former members still holding property** list and is
+> not archived until it is updated. The member gets no more return reminders for
+> it. Update the item itself as well: unassign it, or
 > check it in from **Temporary Loans** if it was a loan, then, if it is
 > not coming back, tick it on the item list and use **Change Status** to set it
 > to Lost. Do this for tracked items only. A pool item is one shared record, so
 > setting it to Lost would stop you issuing the units still on the shelf. For
 > pool units that are not coming back, the note on the line is the record: they
-> stay recorded as issued, and do not count toward return reminders.
+> stay recorded as issued, and do not count toward return reminders or keep the
+> member from being archived.
 
 > **What if I return the gear from another page instead?** The gear goes back,
 > but the clearance line stays open. Resolve each line on the clearance instead;
@@ -3007,7 +3009,7 @@ if it has not gone already. An earlier reminder that was missed is skipped, not
 sent late.
 
 The reminders are based on what the member still holds (assignments and loans),
-not on the clearance. A member stops getting them once no assigned or loaned
+less anything the clearance wrote off or waived. A member stops getting them once no assigned or loaned
 item is left on their record.
 
 ---

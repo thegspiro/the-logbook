@@ -13,7 +13,6 @@
 export { getMembershipRoutes } from './routes';
 
 // Export store
-export { useMembershipStore } from './store/membershipStore';
 
 // Member ID cards (NFC credentials)
 export { MemberIdCardsPanel } from './components/MemberIdCardsPanel';

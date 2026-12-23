@@ -393,7 +393,8 @@ are still paused:
 - **Seven days before the limit**, the membership coordinators (or, when nobody
   holds that position, everyone who can manage prospective members) get one
   email and a bell entry listing the applications about to reach it. Each
-  application is listed once, recorded as `recruitment_hold_expiry_warning_sent`
+  application is listed once for each limit, so lengthening the limit brings a
+  new warning before the new date. It is recorded as `recruitment_hold_expiry_warning_sent`
   only when the email was accepted, so a failed send is retried on the next run.
   The applicant is not written to.
 - **At the limit**, the application becomes `inactive`, with
