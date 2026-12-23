@@ -7956,18 +7956,20 @@ class InventoryService:
                             ItemIssuance.user_id == user_id_str,
                             ItemIssuance.is_returned.is_(False),
                         )
-                        .order_by(ItemIssuance.issued_at.desc())
-                        .limit(1)
+                        .order_by(ItemIssuance.issued_at.desc(), ItemIssuance.id)
                     )
-                    issuance = issuance_result.scalar_one_or_none()
-                    if issuance:
-                        success, err = await self.return_to_pool(
-                            issuance_id=UUID(issuance.id),
+                    held = [
+                        (str(row.id), row.quantity_issued)
+                        for row in issuance_result.scalars().all()
+                    ]
+                    if held:
+                        err = await self._return_across_issuances(
+                            held,
+                            quantity,
                             organization_id=organization_id,
                             returned_by=performed_by,
                             return_condition=condition,
                             return_notes=damage_notes or notes,
-                            quantity_returned=quantity,
                             idempotency_key=_line_key(idempotency_key, line),
                         )
                         results.append(
@@ -8005,6 +8007,55 @@ class InventoryService:
             "failed": failed,
             "results": results,
         }
+
+    async def _return_across_issuances(
+        self,
+        held: List[Tuple[str, int]],
+        quantity: int,
+        *,
+        organization_id: UUID | str,
+        returned_by: UUID | str,
+        return_condition: ItemCondition,
+        return_notes: Optional[str],
+        idempotency_key: Optional[str],
+    ) -> Optional[str]:
+        """Take ``quantity`` units back from a member's open issuances of one item.
+
+        A scan names the item, not the issue it came from, and two issues of
+        one glove each are two gloves the member can hand back at once.
+        ``held`` lists the issuances in the order to draw on them. Every part
+        is one transaction, and the last carries the key, so a resend finds
+        either the whole return or none of it.
+        """
+        total = sum(units for _, units in held)
+        if quantity > total:
+            return f"Cannot return {quantity} units; the member holds {total}"
+        parts: List[Tuple[str, int]] = []
+        left = quantity
+        for issuance_id, units in held:
+            if left <= 0:
+                break
+            take = min(left, units)
+            parts.append((issuance_id, take))
+            left -= take
+        for index, (issuance_id, take) in enumerate(parts, start=1):
+            last = index == len(parts)
+            _, err = await self.return_to_pool(
+                issuance_id=UUID(issuance_id),
+                organization_id=organization_id,
+                returned_by=returned_by,
+                return_condition=return_condition,
+                return_notes=return_notes,
+                quantity_returned=take,
+                commit=last,
+                idempotency_key=idempotency_key if last else None,
+            )
+            if err:
+                await self.db.rollback()
+                return err
+            if not last:
+                await self.db.flush()
+        return None
 
     # ============================================
     # Barcode Label Generation
