@@ -1679,6 +1679,9 @@ A value with a comma in it must be in quotes, for example
 | A serial number is already in your catalog or the file             | The row is skipped                                                                                                                 |
 | A pool item has no quantity                                        | The row is skipped                                                                                                                 |
 | Quantity or purchase price is negative                             | The row is skipped                                                                                                                 |
+| _(2026-12-23)_ Quantity or purchase price is not a number          | The row is skipped. Before, it was imported with a quantity of 1 or no price                                                       |
+| _(2026-12-23)_ A row has more values than there are columns        | The row is skipped. A value with a comma in it needs quotes                                                                        |
+| _(2026-12-23)_ **Item Type** differs from the category's own type  | The item is imported with the category's type, and the result warns you                                                            |
 | The category name does not match one you have                      | The item is imported **without a category**, and the result warns you                                                              |
 | An item is imported without a category                             | It is treated as gear, not as a medical supply                                                                                     |
 | **Also Called** has more than 10 names, or one over 100 characters | The row is skipped and reported. The names are not shortened                                                                       |

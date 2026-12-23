@@ -32,6 +32,7 @@ from sqlalchemy import (
     delete,
     func,
     literal,
+    not_,
     null,
     or_,
     select,
@@ -1382,6 +1383,20 @@ class InventoryService:
                     "Reassign or retire them first.",
                 )
 
+            child_count = await self.db.scalar(
+                select(func.count(InventoryCategory.id)).where(
+                    InventoryCategory.parent_category_id == str(category_id),
+                    InventoryCategory.organization_id == str(organization_id),
+                    InventoryCategory.active.is_(True),
+                )
+            )
+            if child_count:
+                return (
+                    False,
+                    "Cannot delete: category still has active subcategories. "
+                    "Move or delete them first.",
+                )
+
             category.active = False
             await self.db.commit()
             return True, None
@@ -1557,12 +1572,34 @@ class InventoryService:
         # The two figures deliberately count different rows. "Items" means what
         # is in the catalog now, matching the filtered list the count links to.
         # Money spent does not un-spend when a coat is retired, so the total
-        # sums every item ever bought from the vendor, active or not.
+        # sums every item ever bought from the vendor, active or not. The price
+        # is per unit, so a stocked item counts each unit on file: on the shelf,
+        # in its lots once it has any, or issued.
+        lots = (
+            select(func.sum(InventoryLot.quantity))
+            .where(
+                InventoryLot.inventory_item_id == InventoryItem.id,
+                InventoryLot.organization_id == str(organization_id),
+            )
+            .correlate(InventoryItem)
+            .scalar_subquery()
+        )
+        units = case(
+            (
+                InventoryItem.tracking_type == TrackingType.POOL,
+                func.greatest(
+                    func.coalesce(lots, InventoryItem.quantity, 0)
+                    + func.coalesce(InventoryItem.quantity_issued, 0),
+                    1,
+                ),
+            ),
+            else_=1,
+        )
         item_rows = await self.db.execute(
             select(
                 InventoryItem.vendor_id,
                 func.sum(case((InventoryItem.active.is_(True), 1), else_=0)),
-                func.sum(InventoryItem.purchase_price),
+                func.sum(InventoryItem.purchase_price * units),
             )
             .where(
                 InventoryItem.organization_id == str(organization_id),
@@ -1590,6 +1627,7 @@ class InventoryService:
                         ReorderStatus.PENDING,
                         ReorderStatus.APPROVED,
                         ReorderStatus.ORDERED,
+                        ReorderStatus.PARTIALLY_RECEIVED,
                     ]
                 ),
             )
@@ -2490,6 +2528,7 @@ class InventoryService:
             )
             has_lots = select(InventoryLot.id).where(*lot_scope).exists()
             return case(
+                (not_(self._shelf_lots_count(org)), 0),
                 (has_lots, in_date_total),
                 else_=func.coalesce(InventoryItem.quantity, 0),
             )
@@ -3546,10 +3585,17 @@ class InventoryService:
     async def list_pins(
         self, organization_id: UUID | str, user_id: UUID | str
     ) -> List[InventoryItemPin]:
-        """The member's pins, front of the list first."""
+        """The member's pins, front of the list first.
+
+        A retired item's pin is left out: the list hides the item, so its pin
+        could neither be removed there nor be named in a new order, and it
+        would still use up one of the ``MAX_PINS`` places.
+        """
         result = await self.db.execute(
             select(InventoryItemPin)
+            .join(InventoryItem, InventoryItem.id == InventoryItemPin.item_id)
             .where(
+                InventoryItem.active.is_(True),
                 InventoryItemPin.organization_id == str(organization_id),
                 InventoryItemPin.user_id == str(user_id),
             )
@@ -3625,6 +3671,14 @@ class InventoryService:
             select(func.count())
             .select_from(InventoryItemPin)
             .where(
+                # A subquery rather than a join, so the lock below holds the
+                # member's pins and not the items other people are moving.
+                InventoryItemPin.item_id.in_(
+                    select(InventoryItem.id).where(
+                        InventoryItem.organization_id == str(organization_id),
+                        InventoryItem.active.is_(True),
+                    )
+                ),
                 InventoryItemPin.organization_id == str(organization_id),
                 InventoryItemPin.user_id == str(user_id),
             )
@@ -5889,6 +5943,7 @@ class InventoryService:
             .where(InventoryCategory.organization_id == org_id)
             .where(InventoryCategory.active.is_(True))
             .where(InventoryItem.active.is_(True))
+            .where(self._shelf_lots_count(org_id))
             .where(InventoryCategory.low_stock_threshold.isnot(None))
         )
         if exclude_item_types:
@@ -5935,6 +5990,7 @@ class InventoryService:
                     )
                 )
                 .where(InventoryItem.active.is_(True))
+                .where(self._shelf_lots_count(org_id))
                 .subquery()
             )
             items_result = await self.db.execute(
@@ -8715,6 +8771,8 @@ class InventoryService:
                 ),
                 replacement_cost=kwargs.get("replacement_cost"),
                 purchase_price=kwargs.get("purchase_price"),
+                # As create_item sets it, so the item counts in Total Value.
+                current_value=kwargs.get("purchase_price"),
                 unit_of_measure=kwargs.get("unit_of_measure"),
                 location_id=(
                     str(kwargs["location_id"]) if kwargs.get("location_id") else None
@@ -10283,11 +10341,15 @@ class InventoryService:
         if not entries:
             return [], []
 
+        # Retired items are left out, as in _item_id_by_name: a name only a
+        # retired item carries is not in the catalog anyone can search.
         existing = await self.db.execute(
             select(InventoryItem.name).where(
-                InventoryItem.organization_id == organization_id
+                InventoryItem.organization_id == organization_id,
+                InventoryItem.active.is_(True),
             )
         )
+        known_colors = await self._known_colors(organization_id)
         seen = {normalize_name(n) for n in existing.scalars().all() if n}
 
         items: List[InventoryItem] = []
@@ -10309,14 +10371,6 @@ class InventoryService:
             seen.add(key)
 
             data["name"] = name
-            cat_err = await self._validate_category_requirements(data, organization_id)
-            if cat_err:
-                raise ValueError(f"{name}: {cat_err}")
-
-            # INV-4 (XC-1): category/location/storage ids arrive from the
-            # client on every row of the paste, not just the first.
-            await self._assert_item_fks_in_org(data, organization_id)
-
             # An explicit null would reach is_pool_without_stock as None < 1
             # (a TypeError) or the constructor as a NULL count. Leaving the
             # key out is how a row asks for the default count.
@@ -10327,6 +10381,21 @@ class InventoryService:
                 raise ValueError(
                     f"{name}: pool items must have a quantity of 1 or more"
                 )
+
+            # Every check a single new item gets, including that the ids on
+            # each row belong to the caller's organization (INV-4, XC-1). Rows
+            # accepted above are flushed before it reads, so a code repeated
+            # within the paste is refused too.
+            invalid = await self.validate_new_item(organization_id, data)
+            if invalid:
+                raise ValueError(f"{name}: {invalid}")
+
+            if "purchase_price" in data and "current_value" not in data:
+                data["current_value"] = data["purchase_price"]
+            self._settle_style_fields(data)
+            if data.get("color"):
+                data["color"] = canonical_color(data["color"], known_colors)
+                known_colors.append(data["color"])
 
             if not data.get("barcode"):
                 data["barcode"] = await self._next_sequential_barcode(organization_id)
@@ -11050,6 +11119,7 @@ class InventoryService:
                 InventoryItem.organization_id == organization_id,
                 InventoryItem.active.is_(True),
                 InventoryLot.quantity > 0,
+                self._shelf_lots_count(organization_id),
                 InventoryItem.category_id.in_(
                     self._category_ids_of_type(organization_id, set(item_types))
                 ),
@@ -11325,8 +11395,26 @@ class InventoryService:
             if new_status and new_status != reorder.status.value:
                 return None, "Status changes require a workflow action"
 
+            changed = {
+                key: value
+                for key, value in data.items()
+                if key != "status" and getattr(reorder, key) != value
+            }
             for key, value in data.items():
                 setattr(reorder, key, value)
+
+            policy_error = await self._ordered_without_policy_fields(
+                reorder, changed, organization_id
+            )
+            if policy_error:
+                await self.db.rollback()
+                return None, policy_error
+            # An approval names the version it was given, so an officer who
+            # was looking at the old figures has to look again. Linking the item
+            # changes no figure, and the receipt dialog links and then receives
+            # against the version it opened with.
+            if changed.keys() - {"item_id"}:
+                reorder.version += 1
 
             await self.db.flush()
             # Re-fetch rather than refresh: refresh expires the relationships
@@ -11340,6 +11428,42 @@ class InventoryService:
         except Exception as e:
             logger.error(f"Error updating reorder request: {e}")
             return None, str(e)
+
+    async def _ordered_without_policy_fields(
+        self,
+        reorder: ReorderRequest,
+        changed: Dict[str, Any],
+        organization_id: UUID | str,
+    ) -> Optional[str]:
+        """Why an edit may not clear what the department needs to place an order.
+
+        Placing the order checks both; clearing one afterwards would leave an
+        order on file that the policy says could not have been placed.
+        """
+        if reorder.status not in (
+            ReorderStatus.ORDERED,
+            ReorderStatus.PARTIALLY_RECEIVED,
+        ):
+            return None
+        org = await self.db.get(Organization, str(organization_id))
+        if org is None:
+            return "Organization not found"
+        if (
+            org.reorder_vendor_required
+            and changed.keys() & {"vendor", "vendor_id"}
+            and not (reorder.vendor_id or (reorder.vendor or "").strip())
+        ):
+            return "Department policy requires a vendor on an ordered request"
+        if (
+            org.reorder_po_required
+            and "purchase_order_number" in changed
+            and not (reorder.purchase_order_number or "").strip()
+        ):
+            return (
+                "Department policy requires a purchase-order reference on an "
+                "ordered request"
+            )
+        return None
 
     async def transition_reorder_request(
         self, request_id, organization_id, data, current_user_id

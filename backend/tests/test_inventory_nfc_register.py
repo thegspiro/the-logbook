@@ -268,6 +268,21 @@ class TestBulkStatus:
         ).scalar_one()
         assert theirs_now == InventoryNfcTagStatus.ACTIVE
 
+    async def test_a_tag_already_so_is_not_reported_as_changed(
+        self, register, org, tagged
+    ):
+        both = [tagged["item_tag"], tagged["compartment_tag"]]
+        await register.bulk_update_status(org, both[:1], InventoryNfcTagStatus.LOST)
+
+        updated, failed = await register.bulk_update_status(
+            org, both, InventoryNfcTagStatus.LOST
+        )
+
+        # One audit entry is written per tag returned, so an unchanged tag must
+        # not be among them.
+        assert [t["id"] for t in updated] == [tagged["compartment_tag"]]
+        assert failed == []
+
 
 class TestBulkStatusByKind:
     async def test_a_disallowed_kind_is_reported_and_left_alone(

@@ -92,6 +92,9 @@ const raisedLabel = (value: string | undefined, verb: string, fallback: string, 
 /** A clearance still waiting on the member: the backend's INITIATED and IN_PROGRESS. */
 const OPEN_CLEARANCE_STATUSES = new Set(['initiated', 'in_progress']);
 
+/** Statuses with goods still to come: nothing has arrived yet, or only part of the order has. */
+const AWAITED_DELIVERY_STATUSES = new Set(['ordered', 'partially_received']);
+
 const isRecord = (body: unknown): body is Record<string, unknown> => typeof body === 'object' && body !== null;
 
 /** An object carrying an array under `key`, the shape the paged inventory endpoints return. */
@@ -197,7 +200,7 @@ export function useInventoryAdminData({
           ['temporary loans', inventoryService.getOverdueCheckouts(), (body) => hasList(body, 'checkouts')],
           ['maintenance', inventoryService.getMaintenanceDueItems(30), Array.isArray],
           ['write-offs', inventoryService.getWriteOffRequests({ status: 'pending' }), Array.isArray],
-          ['purchase deliveries', inventoryService.getReorderRequests({ status: 'ordered' }), Array.isArray],
+          ['purchase deliveries', inventoryService.getReorderRequests(), Array.isArray],
           // Every status, filtered below: a clearance opens as `initiated` and
           // only becomes `in_progress` once something is returned, so asking for
           // `in_progress` alone left a freshly dropped member's clearance off this
@@ -295,6 +298,8 @@ export function useInventoryAdminData({
         href: `/inventory/checkouts?checkout=${checkout.checkout_id}`,
       })),
       ...deliveries
+        // Part of an order arriving does not make the rest of it on time.
+        .filter((delivery) => AWAITED_DELIVERY_STATUSES.has(delivery.status))
         .filter((delivery) => isPastDate(delivery.expected_delivery_date))
         .map((delivery) => ({
           key: `delivery-${delivery.id}`,

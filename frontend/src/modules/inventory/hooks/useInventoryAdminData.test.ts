@@ -111,13 +111,32 @@ describe('useInventoryAdminData — attention queue dates', () => {
 
   it('does not call a delivery due today overdue in the department’s evening', async () => {
     mockGetReorderRequests.mockResolvedValue([
-      { id: 'due-today', item_name: 'Gloves', expected_delivery_date: '2026-12-10' },
-      { id: 'due-yesterday', item_name: 'Boots', expected_delivery_date: '2026-12-09' },
+      { id: 'due-today', item_name: 'Gloves', status: 'ordered', expected_delivery_date: '2026-12-10' },
+      { id: 'due-yesterday', item_name: 'Boots', status: 'ordered', expected_delivery_date: '2026-12-09' },
     ]);
 
     const rows = await renderQueue();
     expect(rows.find((r) => r.key === 'delivery-due-today')).toBeUndefined();
     expect(rows.find((r) => r.key === 'delivery-due-yesterday')?.when).toBe('1d overdue · due Dec 9, 2026');
+  });
+
+  it('lists the rest of a partly delivered order as late, and no order that is not awaited', async () => {
+    const late = { item_name: 'Boots', expected_delivery_date: '2026-12-09' };
+    mockGetReorderRequests.mockResolvedValue(
+      ['ordered', 'partially_received', 'received', 'approved', 'cancelled'].map((status) => ({
+        ...late,
+        id: status,
+        status,
+      }))
+    );
+
+    const rows = await renderQueue();
+    expect(rows.filter((r) => r.key.startsWith('delivery-')).map((r) => r.key)).toEqual([
+      'delivery-ordered',
+      'delivery-partially_received',
+    ]);
+    // The filter runs here, so the request must not narrow to one status.
+    expect(mockGetReorderRequests).toHaveBeenCalledWith();
   });
 
   it('grades an inspection due today as due, not overdue', async () => {

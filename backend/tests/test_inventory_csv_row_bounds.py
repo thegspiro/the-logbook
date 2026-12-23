@@ -59,21 +59,20 @@ class TestValidValuesStillImport:
 
         assert (item_data["purchase_price"], errors, fatal) == (1249.99, [], False)
 
-    def test_unparseable_quantity_is_reported_but_not_fatal(self):
-        # Unchanged behaviour: the row imports with the default quantity and
-        # the reader is told which value was ignored.
-        item_data, _c, errors, fatal = _coerce_csv_row(_row(quantity="lots"), row_num=7)
-
-        assert fatal is False
-        assert "quantity" not in item_data
-        assert errors == [{"row": 7, "error": "Invalid quantity value: 'lots'"}]
-
 
 class TestValuesPastTheColumnAreRefused:
     """App review B3 pass 8, INV2-33: the dry run copied free text with no
     length or range check, so it passed a row the real import then refused
     with the database's own error. The bound is now checked while the row is
     read, which both paths share."""
+
+    def test_unparseable_quantity_refuses_the_row(self):
+        # Importing it as 1 put a count nobody typed on the shelf.
+        item_data, _c, errors, fatal = _coerce_csv_row(_row(quantity="lots"), row_num=7)
+
+        assert fatal is True
+        assert "quantity" not in item_data
+        assert errors == [{"row": 7, "error": "Invalid quantity value: 'lots'"}]
 
     def test_a_name_longer_than_its_column(self):
         _item, _category, errors, fatal = _coerce_csv_row(

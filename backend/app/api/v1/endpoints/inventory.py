@@ -5,6 +5,7 @@ Endpoints for inventory management including categories, items, assignments,
 checkouts, maintenance, and reporting.
 """
 
+import math
 import re
 from collections.abc import AsyncGenerator
 from datetime import datetime, timezone
@@ -1049,10 +1050,13 @@ _EXPORT_COLUMNS = [
     "Vendor",
     "Warranty Expiration",
     "Notes",
+    # The area an item is put away in, as its path. "Storage Location" above is
+    # the older typed-in text, blank for an item put away in an area.
+    "Storage Area",
 ]
 
 
-def _export_item_row(item: InventoryItem) -> List[Any]:
+def _export_item_row(item: InventoryItem, area_paths: Dict[str, str]) -> List[Any]:
     """One CSV row for an item, in ``_EXPORT_COLUMNS`` order."""
     # The tracked vendor is the answer when the item has one; the legacy
     # free-text column is only a fallback for rows never linked.
@@ -1085,10 +1089,11 @@ def _export_item_row(item: InventoryItem) -> List[Any]:
             else str(item.tracking_type)
         ),
         str(item.purchase_date) if item.purchase_date else "",
-        str(item.purchase_price) if item.purchase_price else "",
+        str(item.purchase_price) if item.purchase_price is not None else "",
         (linked_vendor.name if linked_vendor is not None else item.vendor) or "",
         str(item.warranty_expiration) if item.warranty_expiration else "",
         item.notes or "",
+        area_paths.get(str(item.storage_area_id), "") if item.storage_area_id else "",
     ]
 
 
@@ -1187,6 +1192,10 @@ async def export_items_csv(
             low_stock_ids = await _low_stock_item_ids(
                 service, organization_id, low_stock, low_stock_categories
             )
+            areas = await service.storage_area_index(str(organization_id))
+            area_paths = {
+                area_id: " › ".join(area["path"]) for area_id, area in areas.items()
+            }
             skip = 0
             while True:
                 # get_items_page, not get_items: the latter COUNTs the whole
@@ -1221,7 +1230,7 @@ async def export_items_csv(
                 if not items:
                     return
                 for item in items:
-                    writer.writerow(_export_item_row(item))
+                    writer.writerow(_export_item_row(item, area_paths))
                 yield drain()
                 # A short page is the last page. Every sort carries an id
                 # tiebreaker, so offset paging cannot repeat or skip a row.
@@ -1608,8 +1617,22 @@ def _coerce_csv_row(
     row_errors: list[Dict[str, Any]] = []
     fatal = False
 
+    # DictReader files the cells past the last column under None. They belong to
+    # no column, so an unquoted comma has probably shifted the row.
+    if any(isinstance(v, list) and any(c.strip() for c in v) for v in row.values()):
+        row_errors.append(
+            {
+                "row": row_num,
+                "error": (
+                    "This row has more values than there are columns. Put a value "
+                    "with a comma in it inside quotes."
+                ),
+            }
+        )
+        return item_data, category_name_raw, row_errors, True
+
     for raw_col, value in row.items():
-        if not value or not value.strip():
+        if not isinstance(value, str) or not value.strip():
             continue
         value = value.strip()
         normalized = raw_col.strip().lower()
@@ -1632,7 +1655,9 @@ def _coerce_csv_row(
                         "error": f"Invalid quantity value: '{value}'",
                     }
                 )
-                continue
+                # Not a value to guess at: left out, the row was filed as 1.
+                fatal = True
+                break
             # The item response requires a quantity of 0 or more. A negative
             # one written here saved, and then every item list that included
             # the row failed validation with a 500 — the whole Items page.
@@ -1657,6 +1682,8 @@ def _coerce_csv_row(
         if field == "purchase_price":
             try:
                 price = float(value.replace("$", "").replace(",", ""))
+                if not math.isfinite(price):
+                    raise ValueError(value)
             except ValueError:
                 row_errors.append(
                     {
@@ -1664,7 +1691,8 @@ def _coerce_csv_row(
                         "error": f"Invalid purchase price: '{value}'",
                     }
                 )
-                continue
+                fatal = True
+                break
             # Same bound, same consequence as quantity above.
             if price < 0:
                 row_errors.append(
@@ -1826,6 +1854,29 @@ _IMPORT_UNIQUE_IDENTIFIERS = (
 )
 
 
+def _item_type_ignored(
+    row: Dict[str, Any], category: Optional[InventoryCategory]
+) -> Optional[str]:
+    """The warning for an Item Type the row's category does not have.
+
+    The type belongs to the category, so the cell decides nothing once the row
+    has one, and a sheet that disagrees with it should say so.
+    """
+    if category is None:
+        return None
+    for raw_col, value in row.items():
+        field = _CSV_COLUMN_TO_FIELD.get((raw_col or "").strip().lower())
+        if field != "item_type" or not isinstance(value, str) or not value.strip():
+            continue
+        actual = ItemType(category.item_type).value
+        if value.strip().lower().replace(" ", "_") != actual:
+            return (
+                f"Item Type '{value.strip()}' was not used: the category "
+                f"'{category.name}' is {actual.replace('_', ' ')}"
+            )
+    return None
+
+
 def _repeated_in_file(
     item_data: Dict[str, Any], row_num: int, seen: Dict[str, int]
 ) -> Optional[str]:
@@ -1833,15 +1884,16 @@ def _repeated_in_file(
 
     Records this row's identifiers when it passes, so a later repeat is caught.
     """
+    # Case aside, because the database's own check ignores it.
     for column, label in _IMPORT_UNIQUE_IDENTIFIERS:
         value = item_data.get(column)
-        if value and f"{column}:{value}" in seen:
-            first = seen[f"{column}:{value}"]
+        if value and f"{column}:{value.casefold()}" in seen:
+            first = seen[f"{column}:{value.casefold()}"]
             return f"{label} '{value}' is already used by row {first} of this file"
     for column, _label in _IMPORT_UNIQUE_IDENTIFIERS:
         value = item_data.get(column)
         if value:
-            seen[f"{column}:{value}"] = row_num
+            seen[f"{column}:{value.casefold()}"] = row_num
     return None
 
 
@@ -1936,6 +1988,7 @@ async def import_items_csv(
     cat_by_name: Dict[str, str] = {
         cat.name.strip().lower(): str(cat.id) for cat in categories
     }
+    cat_by_id = {str(cat.id): cat for cat in categories}
     # A "Vendor" cell that names a vendor already on file is linked to it, so an
     # import lands in the same purchase history as items entered by hand. An
     # unrecognized name stays in the free-text column rather than silently
@@ -2003,6 +2056,9 @@ async def import_items_csv(
             )
         if cat_id:
             item_data["category_id"] = cat_id
+            ignored = _item_type_ignored(row, cat_by_id.get(cat_id))
+            if ignored:
+                warnings.append(f"Row {row_num}: {ignored}")
 
         vendor_raw = (item_data.get("vendor") or "").strip()
         unmatched_key = ""
@@ -3266,8 +3322,15 @@ async def get_low_stock_alerts(
         return []
 
     service = InventoryService(db)
+    # Medical supplies are named only to a holder of the medical permission, the
+    # way every other inventory list treats them.
     low_stock = await service.get_low_stock_items(
-        organization_id=current_user.organization_id
+        organization_id=current_user.organization_id,
+        exclude_item_types=(
+            None
+            if _has_permission("inventory.view_medical", user_perms)
+            else MEDICAL_ITEM_TYPES
+        ),
     )
     return low_stock
 
@@ -6369,24 +6432,30 @@ async def create_size_variants(
     **Requires permission: inventory.manage**
     """
     service = InventoryService(db)
-    items, variant_group_id, skipped_count = await service.create_size_variants(
-        organization_id=current_user.organization_id,
-        created_by=current_user.id,
-        base_name=data.base_name,
-        sizes=list(data.sizes),
-        colors=data.colors,
-        styles=list(data.styles) if data.styles is not None else None,
-        create_variant_group=data.create_variant_group,
-        category_id=data.category_id,
-        quantity_per_variant=data.quantity_per_variant,
-        replacement_cost=data.replacement_cost,
-        purchase_price=data.purchase_price,
-        unit_of_measure=data.unit_of_measure,
-        location_id=data.location_id,
-        storage_area_id=data.storage_area_id,
-        station=data.station,
-        notes=data.notes,
-    )
+    try:
+        items, variant_group_id, skipped_count = await service.create_size_variants(
+            organization_id=current_user.organization_id,
+            created_by=current_user.id,
+            base_name=data.base_name,
+            sizes=list(data.sizes),
+            colors=data.colors,
+            styles=list(data.styles) if data.styles is not None else None,
+            create_variant_group=data.create_variant_group,
+            category_id=data.category_id,
+            quantity_per_variant=data.quantity_per_variant,
+            replacement_cost=data.replacement_cost,
+            purchase_price=data.purchase_price,
+            unit_of_measure=data.unit_of_measure,
+            location_id=data.location_id,
+            storage_area_id=data.storage_area_id,
+            station=data.station,
+            notes=data.notes,
+        )
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=sanitize_error_message(str(e)),
+        )
 
     await log_audit_event(
         db=db,
@@ -6550,6 +6619,41 @@ async def create_allowance(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=safe_error_detail(e),
+        )
+
+    # One allowance per category and position. The category row is locked so two
+    # requests are judged in turn; the unique key alone does not cover "all
+    # members", whose position is NULL.
+    await db.execute(
+        select(InventoryCategory.id)
+        .where(
+            InventoryCategory.id == str(data.category_id),
+            InventoryCategory.organization_id == str(current_user.organization_id),
+        )
+        .with_for_update()
+    )
+    taken = await db.scalar(
+        select(IssuanceAllowance.id)
+        .where(
+            IssuanceAllowance.organization_id == str(current_user.organization_id),
+            IssuanceAllowance.category_id == str(data.category_id),
+            (
+                IssuanceAllowance.role_id == str(data.role_id)
+                if data.role_id
+                else IssuanceAllowance.role_id.is_(None)
+            ),
+        )
+        .limit(1)
+        .with_for_update()
+    )
+    if taken:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=(
+                "This category already has an allowance for "
+                f"{'that position' if data.role_id else 'all members'}. "
+                "Edit that one instead."
+            ),
         )
 
     allowance = IssuanceAllowance(

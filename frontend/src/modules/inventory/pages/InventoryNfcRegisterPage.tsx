@@ -145,6 +145,9 @@ export const InventoryNfcRegisterPage: React.FC = () => {
       if (result.updated.length > 0) {
         toast.success(result.updated.length === 1 ? `1 tag ${verb}` : `${result.updated.length} tags ${verb}`);
       }
+      if (result.updated.length === 0 && result.failed.length === 0 && !result.error) {
+        toast(next === InventoryNfcTagStatus.LOST ? 'Already marked lost.' : 'Already in service.');
+      }
       if (result.failed.length > 0) {
         toast.error(
           result.failed.length === 1

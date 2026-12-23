@@ -685,8 +685,8 @@ const WorkflowActionModal: React.FC<{
     try {
       if (action === 'receive') {
         if (!request.item_id && linkItemId) {
-          // The plain edit does not bump `version`, so the receipt below still
-          // matches the version this dialog opened with.
+          // An edit that only links the item does not bump `version`, so the
+          // receipt below still matches the version this dialog opened with.
           await inventoryService.updateReorderRequest(request.id, { item_id: linkItemId });
         }
         await inventoryService.receiveReorderStock(request.id, {
