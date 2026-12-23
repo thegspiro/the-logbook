@@ -1,0 +1,68 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/17-treasurer-guide.md — EPISODE 6: PAY FOR A PURCHASE OR A CHECK",
+  "series": "Treasurer Guide",
+  "chapter": "Chapter 6",
+  "title": "Pay for a Purchase or a Check",
+  "callout": "Type the invoice amount, not the estimate",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "The path of a purchase",
+      "say": "Somebody asked for new hose nozzles, and the answer was yes. Now it has to get ordered, delivered and paid for. The request keeps track of all three."
+    },
+    {
+      "id": "ordered",
+      "say": "Mark it ordered when the order goes in."
+    },
+    {
+      "id": "received",
+      "say": "Mark it received when the box shows up and somebody has counted what's inside."
+    },
+    {
+      "id": "paper",
+      "section": "Pay what the invoice says",
+      "say": "Before you can mark it paid, there has to be a receipt or an invoice attached. No paper, no payment."
+    },
+    {
+      "id": "amount",
+      "say": "Now look at Amount paid. It starts with the estimate, because that's all it knows. Change it to what the invoice actually says. This is the number that hits your budget and your reports, so this is the moment to get it right."
+    },
+    {
+      "id": "difference",
+      "say": "The request then shows the difference from what was approved."
+    },
+    {
+      "id": "check",
+      "section": "Check requests",
+      "say": "A check request is for bills that were never a purchase: the electric company, the insurance, the hall rental."
+    },
+    {
+      "id": "issue",
+      "say": "Once it's approved and the bill is attached, choose Issue Check, and type the number from the check you wrote."
+    },
+    {
+      "id": "number",
+      "say": "The Logbook doesn't print the check or move any money. You still write it. And it won't warn you if you type a check number twice, so read it back before you save.",
+      "speak": "The [[lˈɒɡ bˌʊk]] doesn't print the check or move any money. You still write it. And it won't warn you if you type a check number twice, so read it back before you save."
+    },
+    {
+      "id": "void",
+      "section": "When a check goes wrong",
+      "say": "If a check gets lost, or it was made out wrong, don't ignore it and write another. Void it."
+    },
+    {
+      "id": "register",
+      "say": "That puts the money back on the budget line, and your payments register shows both the check and the void. Your bank statement will still make sense, and so will your records."
+    }
+  ]
+}

@@ -5045,5 +5045,157 @@
       "file": "docs/training/04-events-meetings.md",
       "heading": "## Public Outreach Request Pipeline"
     }
+  ],
+  "17-treasurer-01-your-job": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "## Finance Dashboard"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Pages"
+    }
+  ],
+  "17-treasurer-02-fiscal-year": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "## Fiscal Years"
+    },
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "## Budget Categories"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Setting up the year"
+    }
+  ],
+  "17-treasurer-03-plan-next-year": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Planning Next Year (Treasurer)"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Next year's budget"
+    }
+  ],
+  "17-treasurer-04-approval-chains": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "## Approval Chains"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "### Approval chains"
+    }
+  ],
+  "17-treasurer-05-approvals": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "## Approving and Denying Requests"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Raising and approving a request"
+    }
+  ],
+  "17-treasurer-06-pay": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Progressing a Purchase Request After Approval"
+    },
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Issuing a Check"
+    }
+  ],
+  "17-treasurer-07-pay-members": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Paying a Report by Check"
+    },
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "## Cash Advances"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Cash advances and reimbursing a purchase"
+    }
+  ],
+  "17-treasurer-08-amendments": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Budget Amendments"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "### Changing a line's amount: amendments"
+    }
+  ],
+  "17-treasurer-09-dues": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "## Dues & Assessments"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Dues"
+    },
+    {
+      "file": "docs/training/12-grants-fundraising.md",
+      "heading": "### Confirming a Dues Payment"
+    }
+  ],
+  "17-treasurer-10-grants": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "## Paying From a Grant"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Paying from a grant"
+    },
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Restricted Funds"
+    }
+  ],
+  "17-treasurer-11-reports": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "## Board Reports"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Reports"
+    }
+  ],
+  "17-treasurer-12-quickbooks": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "## QuickBooks Export"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## QuickBooks export"
+    }
+  ],
+  "17-treasurer-13-close": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Closing and Locking a Fiscal Year"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Closing the year"
+    }
+  ],
+  "17-treasurer-14-routine": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "## Finance Overview"
+    }
   ]
 }

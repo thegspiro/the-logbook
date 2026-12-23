@@ -1374,6 +1374,9 @@ with **Try again**, instead of "No Zeffy payments".
 
 ### Confirming a Dues Payment
 
+<!-- video: 17-treasurer-09-dues.mp4 -->
+<!-- /video -->
+
 **Required Permission:** Manage budgets, fiscal years, categories, and process
 payments
 

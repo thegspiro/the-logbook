@@ -6,6 +6,7 @@ import {
   SCREEN,
   ZONE,
   centre,
+  choose,
   offCamera,
   prepare,
   recordShots,
@@ -190,8 +191,7 @@ test('capture 12g-quorum', async ({ page }) => {
       await type.waitFor();
       await centre(page, type);
       await page.waitForTimeout(1200);
-      await tap(page, type);
-      await type.selectOption('percentage');
+      await choose(page, type, 'percentage');
       const value = seen(page.locator('#election-default-quorum-value'));
       await value.waitFor();
       await page.waitForTimeout(500);

@@ -1,0 +1,67 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/17-treasurer-guide.md — EPISODE 4: DECIDE WHO APPROVES WHAT",
+  "series": "Treasurer Guide",
+  "chapter": "Chapter 4",
+  "title": "Decide Who Approves What",
+  "callout": "The second signature isn't yours to switch off",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Why bother",
+      "say": "Your department already has rules for spending money. The captain can okay fifty dollars. The board has to see five thousand. The trouble is that those rules live in somebody's head."
+    },
+    {
+      "id": "steps",
+      "say": "An approval chain writes them down, and then follows them every time."
+    },
+    {
+      "id": "chain",
+      "section": "Build a chain",
+      "say": "In Finance, open Settings, then Approval Chains, and choose New Chain. Say what it applies to, like purchase requests. You can limit it to one budget category, or to a range of amounts. So big purchases can take a longer road than small ones."
+    },
+    {
+      "id": "add",
+      "say": "Then add the steps, in order. Each step names who decides: a position, a permission, one specific member, or an email address. Choose a position whenever you can. People leave. Positions don't."
+    },
+    {
+      "id": "auto",
+      "say": "Auto-approve is for the small stuff. Set it to fifty dollars, and anything under that passes this step on its own."
+    },
+    {
+      "id": "second",
+      "say": "Add the next step the same way. This one goes to the president."
+    },
+    {
+      "id": "wins",
+      "section": "Which chain wins",
+      "say": "If two chains could apply, the more specific one wins. A chain just for apparatus repairs beats the general one."
+    },
+    {
+      "id": "none",
+      "say": "And if no chain matches at all, the request waits for somebody with approval permission to decide it by hand. Nothing slips through because you forgot a rule."
+    },
+    {
+      "id": "rails",
+      "section": "The safety settings",
+      "say": "At the top of the same page are the guard rails. The department can require a second approver on large requests."
+    },
+    {
+      "id": "late",
+      "say": "It can give people a deadline for turning in expenses, and either warn them or block them when it's late. And it can set the mileage rate it pays."
+    },
+    {
+      "id": "admin",
+      "say": "You can read all of these, but only your settings administrator can change them. That's on purpose. The person holding the checkbook shouldn't be the one who can turn off the second signature."
+    }
+  ]
+}

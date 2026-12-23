@@ -84,6 +84,11 @@
       "name": "Community Outreach Guide",
       "tag": "Outreach",
       "description": "From the first request to the year's report"
+    },
+    "17": {
+      "name": "Treasurer Guide",
+      "tag": "Treasurer",
+      "description": "The department's money, start to finish"
     }
   },
   "thumbnails": {
@@ -175,6 +180,16 @@
     "19-events-16-leave": {
       "title": "How Leave Works",
       "shot": "effect"
+    },
+    "17-treasurer-02-fiscal-year": {
+      "shot": "table"
+    },
+    "17-treasurer-08-amendments": {
+      "title": "Change the Budget This Year",
+      "shot": "log"
+    },
+    "17-treasurer-09-dues": {
+      "shot": "generate"
     }
   }
 }

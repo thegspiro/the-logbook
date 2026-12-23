@@ -35,6 +35,9 @@ software.
 
 ## Finance Overview
 
+<!-- video: 17-treasurer-14-routine.mp4 -->
+<!-- /video -->
+
 Finance is an optional module. Your department administrator turns it on in the
 organization's module settings. Once it is on, **Finance** appears in the menu.
 
@@ -164,6 +167,9 @@ those.
 
 ## Finance Dashboard
 
+<!-- video: 17-treasurer-01-your-job.mp4 -->
+<!-- /video -->
+
 Open **Finance**, or **Overview** in Finance Administration, to view the
 department-wide financial dashboard.
 
@@ -188,6 +194,9 @@ the area cards, which replaced the dashboard's **Quick Links**.
 ---
 
 ## Fiscal Years
+
+<!-- video: 17-treasurer-02-fiscal-year.mp4 -->
+<!-- /video -->
 
 **Required Permission:** finance manager
 
@@ -281,6 +290,9 @@ it while the year was planned. _(2026-12-22)_
 <!-- video: 8hr-close-fiscal-year-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 17-treasurer-13-close.mp4 -->
+<!-- /video -->
+
 When the year ends, the Treasurer closes it in two steps. Once the end date has passed, a banner on **Finance > Settings** reminds you, and every finance manager is emailed once, _"{year} has ended: begin its year-end close"_. Likewise, when an adopted year reaches its start date you are emailed _"{year} can be started"_. Neither step happens on its own; the emails come under the _Finance duties_ email kind.
 
 **1. Begin year-end close.** Select **Begin year-end close** on the active year and confirm with **Begin close**. The year's badge reads **Closing**. From now on:
@@ -302,6 +314,9 @@ A locked year's badge reads **Closed**, and its row shows _"Locked {date} · {no
 ### Planning Next Year (Treasurer)
 
 <!-- video: 8kd-plan-next-year-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 17-treasurer-03-plan-next-year.mp4 -->
 <!-- /video -->
 
 Next year's budget is built in a **Draft** fiscal year. As a finance manager, open **Finance > Settings**; under a draft year you will find two controls while it is **Taking requests** (they are hidden once it moves on to review).
@@ -388,6 +403,9 @@ _(2026-12-01)_ Switching **Fiscal year** while the list is loading now shows the
 ---
 
 ## Budget Categories
+
+<!-- video: 17-treasurer-02-fiscal-year.mp4 -->
+<!-- /video -->
 
 **Required Permission:** finance manager
 
@@ -595,6 +613,9 @@ approved it and why.
 ### Budget Amendments
 
 <!-- video: 8hp-budget-amendment-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 17-treasurer-08-amendments.mp4 -->
 <!-- /video -->
 
 An amendment records extra money approved for a budget line — by a board vote,
@@ -841,6 +862,9 @@ Encumbered, as a percentage of Total Budgeted, to two decimal places. It reads
 ---
 
 ## Approval Chains
+
+<!-- video: 17-treasurer-04-approval-chains.mp4 -->
+<!-- /video -->
 
 **Required Permission:** approvals administrator
 
@@ -1149,6 +1173,9 @@ Timeline** shows a status:
 
 ## Approving and Denying Requests
 
+<!-- video: 17-treasurer-05-approvals.mp4 -->
+<!-- /video -->
+
 **Required Permission:** approver
 
 ### The Approvals screen
@@ -1417,6 +1444,9 @@ Open a purchase request to see its detail page. It shows:
 <!-- video: 8je-purchase-fulfilment-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 17-treasurer-06-pay.mp4 -->
+<!-- /video -->
+
 **Required Permission:** finance manager. The member who raised the request
 cannot mark it paid, even with that permission; someone else must.
 
@@ -1678,6 +1708,9 @@ Each line's amount is recorded as spent against the budget that line names.
 <!-- video: 8jf-pay-report-by-check-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 17-treasurer-07-pay-members.mp4 -->
+<!-- /video -->
+
 **Required Permission:** finance manager
 
 To send the member a check rather than recording a payment made some other way:
@@ -1798,6 +1831,9 @@ _(2026-12-05)_ The purchase request form now does the same; see [Creating a Purc
 <!-- video: 8ii-issue-check-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 17-treasurer-06-pay.mp4 -->
+<!-- /video -->
+
 **Required Permission:** finance manager. The member who asked for the check
 cannot issue it, even with that permission, and nor can the officer who
 raised a cash advance for a member; someone else must.
@@ -1873,6 +1909,9 @@ A **cash advance** cannot be voided once an expense report or a returned-cash en
 ## Paying From a Grant
 
 <!-- video: 04-chief-23-grant-finance.mp4 -->
+<!-- /video -->
+
+<!-- video: 17-treasurer-10-grants.mp4 -->
 <!-- /video -->
 
 When a grant the department was awarded pays for something, charge it on the
@@ -2352,6 +2391,9 @@ reason and the member files a new request.
 
 ## Cash Advances
 
+<!-- video: 17-treasurer-07-pay-members.mp4 -->
+<!-- /video -->
+
 A cash advance is money the department gives a member **before** an expense — travel to a conference, a supply run — instead of reimbursing them afterwards. The IRS lets the department do this tax-free only if the member accounts for the money: receipts within 60 days of each expense, and anything not spent handed back by the advance's **deadline**. What is left after that may have to be reported as the member's wages.
 
 The deadline follows one of the IRS's two methods, which your department chooses:
@@ -2471,6 +2513,9 @@ Things to know:
 ---
 
 ## Dues & Assessments
+
+<!-- video: 17-treasurer-09-dues.mp4 -->
+<!-- /video -->
 
 **Required Permission:** finance viewer (to view), finance manager (to create schedules and manage payments)
 
@@ -2904,6 +2949,9 @@ them required. No text messages are sent about dues.
 
 ## Board Reports
 
+<!-- video: 17-treasurer-11-reports.mp4 -->
+<!-- /video -->
+
 Open **Finance > Reports** (the **Reports** area card). You need to be a finance viewer. The reports sit on tabs across the top:
 
 - **Budget vs actual** -- every budget line for a fiscal year: its original
@@ -3095,6 +3143,9 @@ reminder above the table, rather than guessed at.
 <!-- video: 8jv-restricted-fund-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 17-treasurer-10-grants.mp4 -->
+<!-- /video -->
+
 When donors give for a stated purpose -- new turnout gear, replacing Engine 2,
 a community CPR program -- that money is **restricted**: it can be spent only
 on that purpose, and no more than was given. In The Logbook a restricted fund
@@ -3142,6 +3193,9 @@ changes it):
 ---
 
 ## QuickBooks Export
+
+<!-- video: 17-treasurer-12-quickbooks.mp4 -->
+<!-- /video -->
 
 **Required Permission:** finance manager
 

@@ -6,6 +6,7 @@ import {
   SCREEN,
   ZONE,
   centre,
+  choose,
   offCamera,
   prepare,
   recordShots,
@@ -222,8 +223,7 @@ test('capture 12n-runs-itself', async ({ page }) => {
       const remind = seen(page.locator('#election-reminder-hours'));
       await centre(page, remind);
       await page.waitForTimeout(1500);
-      await tap(page, remind);
-      await remind.selectOption('24');
+      await choose(page, remind, '24');
       await page.waitForTimeout(6000);
       await offCamera(async () => {
         await page.keyboard.press('Escape');

@@ -74,6 +74,9 @@ may still deny (withdraw) it.
 <!-- video: 8kr-budget-totals-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 17-treasurer-01-your-job.mp4 -->
+<!-- /video -->
+
 | Page                     | Route                                   | Who                                                   |
 | ------------------------ | --------------------------------------- | ----------------------------------------------------- |
 | Finance dashboard        | `/finance`                              | `finance.view`                                        |
@@ -113,6 +116,9 @@ request).
 <!-- video: 8jk-restrict-category-lines-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 17-treasurer-02-fiscal-year.mp4 -->
+<!-- /video -->
+
 1. **Finance Settings → New Fiscal Year.** A year is a **draft**, **active**,
    **closing** (in its year-end close, still taking late requests) or **closed**
    (locked); only one may be active at a time. The Create Fiscal Year dialog
@@ -142,6 +148,9 @@ request).
 <!-- /video -->
 
 <!-- video: 8jg-edit-budget-line-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 17-treasurer-08-amendments.mp4 -->
 <!-- /video -->
 
 Once a budget is in force, extra money is recorded as an **amendment** on the
@@ -191,6 +200,9 @@ budget**, **Current budget** and the amendments.
 <!-- /video -->
 
 <!-- video: 8ko-mileage-trips-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 17-treasurer-05-approvals.mp4 -->
 <!-- /video -->
 
 A member opens **Purchase Requests**, **Expense Reports** or **Check
@@ -247,6 +259,9 @@ only finance rights open.
 <!-- /video -->
 
 <!-- video: 8kq-step-statuses-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 17-treasurer-04-approval-chains.mp4 -->
 <!-- /video -->
 
 **Approval Chains** (`finance.configure_approvals`) defines who approves what, in
@@ -357,6 +372,9 @@ cannot give the second approval as well.
 <!-- video: 8jr-advance-for-member-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 17-treasurer-07-pay-members.mp4 -->
+<!-- /video -->
+
 - **Cash advance** — on a new check request, tick **This is a cash advance to
   me**. It charges no budget line. The member accounts for it with an expense
   report (**Accounts for a cash advance**) and the office records any unspent
@@ -391,6 +409,9 @@ cannot give the second approval as well.
 <!-- /video -->
 
 <!-- video: 04-chief-23-grant-finance.mp4 -->
+<!-- /video -->
+
+<!-- video: 17-treasurer-10-grants.mp4 -->
 <!-- /video -->
 
 A purchase request, check request or expense line can be charged to a budget
@@ -589,6 +610,9 @@ records (received − spent − committed), shown on the request forms and in
 <!-- video: 8kd-plan-next-year-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 17-treasurer-03-plan-next-year.mp4 -->
+<!-- /video -->
+
 Next year is built in a **draft** fiscal year, which moves through stages on
 **Finance Settings**:
 
@@ -633,6 +657,9 @@ or closes anything.
 <!-- /video -->
 
 <!-- video: 8ks-year-statuses-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 17-treasurer-13-close.mp4 -->
 <!-- /video -->
 
 1. **Begin year-end close** on the active year. It reads **Closing**: members
@@ -680,6 +707,9 @@ or closes anything.
 <!-- /video -->
 
 <!-- video: 8kl-dues-statuses-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 17-treasurer-09-dues.mp4 -->
 <!-- /video -->
 
 **Finance → Dues** (`finance.manage` for every write): **New schedule** (name,
@@ -731,6 +761,9 @@ a transaction reference cannot be recorded twice.
 <!-- video: 8jw-functional-expenses-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 17-treasurer-11-reports.mp4 -->
+<!-- /video -->
+
 **Reports** (`finance.view`) has eleven tabs, each with a CSV download and a
 **Print** view (use the browser's _Save as PDF_ for a PDF):
 
@@ -777,6 +810,9 @@ screening costs**. No member's name or result reaches Finance.
 <!-- /video -->
 
 <!-- video: 8km-dues-accounts-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 17-treasurer-12-quickbooks.mp4 -->
 <!-- /video -->
 
 **QuickBooks Export** (`finance.manage`) produces a QuickBooks Online

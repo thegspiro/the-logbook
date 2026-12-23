@@ -15,7 +15,7 @@
     },
     {
       "id": "pick",
-      "say": "Choose the review period, then whose work to hand over, with a count of what each holds open. Under To, choose who takes it.",
+      "say": "Choose the review period, then whose work to hand over. Each name shows how many they hold open. In the To box, choose who takes them.",
       "caption": "Review period → Hand over the work of → To"
     },
     {
