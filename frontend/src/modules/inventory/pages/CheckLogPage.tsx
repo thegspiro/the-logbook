@@ -208,8 +208,10 @@ export const CheckLogPage: React.FC<CheckLogPageProps> = ({ apparatusId, showHea
    * toggle is withdrawn while filtering and the rendered view is derived.
    */
   const isFiltered = hasStatusFilter || submittedOnly || findingsOnly;
-  const canShowGrid = data?.scope === 'fleet' && data.rows.length > 0 && !isFiltered;
-  const effectiveView: ViewMode = isFiltered ? 'log' : view;
+  // Nor can it honour the search box, which used to do nothing over the grid.
+  const showsLog = isFiltered || search.trim() !== '';
+  const canShowGrid = data?.scope === 'fleet' && data.rows.length > 0 && !showsLog;
+  const effectiveView: ViewMode = showsLog ? 'log' : view;
   const summary = data?.summary;
 
   const missedChipActive = statusFilter.length === 1 && statusFilter[0] === 'missed' && !submittedOnly && !findingsOnly;

@@ -43,14 +43,36 @@ function subHeaderName(child: CheckTemplateCompartment, depth: number): string {
 export function flattenCompartmentTree(raw: CheckTemplateCompartment[]): FlattenedCompartments {
   const childrenByParent = new Map<string, CheckTemplateCompartment[]>();
   const topLevel: CheckTemplateCompartment[] = [];
+  const ids = new Set(raw.map((c) => c.id));
   for (const c of raw) {
-    if (c.parentCompartmentId) {
+    // A location whose parent is missing stands on its own, rather than taking
+    // its items off the check without a word.
+    if (c.parentCompartmentId && ids.has(c.parentCompartmentId)) {
       const siblings = childrenByParent.get(c.parentCompartmentId) ?? [];
       siblings.push(c);
       childrenByParent.set(c.parentCompartmentId, siblings);
     } else {
       topLevel.push(c);
     }
+  }
+  // Locations that are each other's parent hang from nothing. Cut the loop at
+  // the first of them, so the rest are drawn beneath it.
+  const reached = new Set<string>();
+  const reach = (id: string) => {
+    if (reached.has(id)) return;
+    reached.add(id);
+    for (const child of childrenByParent.get(id) ?? []) reach(child.id);
+  };
+  for (const c of topLevel) reach(c.id);
+  for (const c of raw) {
+    if (reached.has(c.id)) continue;
+    const siblings = childrenByParent.get(c.parentCompartmentId ?? '') ?? [];
+    childrenByParent.set(
+      c.parentCompartmentId ?? '',
+      siblings.filter((sibling) => sibling.id !== c.id)
+    );
+    topLevel.push(c);
+    reach(c.id);
   }
   const bySortOrder = (a: CheckTemplateCompartment, b: CheckTemplateCompartment) => a.sortOrder - b.sortOrder;
   topLevel.sort(bySortOrder);

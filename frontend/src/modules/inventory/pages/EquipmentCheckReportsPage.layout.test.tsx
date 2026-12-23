@@ -186,6 +186,33 @@ describe('EquipmentCheckReportsPage — phone layout', () => {
     expect(within(members).getByText(/24 checks/)).toBeInTheDocument();
   });
 
+  it('offers only lines that are answered when picking a trend', async () => {
+    mockGetTemplates.mockResolvedValue([
+      {
+        id: 't1',
+        name: 'Engine Daily',
+        compartments: [
+          {
+            id: 'k',
+            name: 'Cab',
+            items: [
+              { id: 'h1', name: 'Front seat', checkType: 'header' },
+              { id: 's1', name: 'Read this first', checkType: 'text' },
+              { id: 'i1', name: 'Radio', checkType: 'function' },
+            ],
+          },
+        ],
+      },
+    ]);
+    renderAt('/inventory/admin/checklists/reports?tab=trends');
+    await userEvent.selectOptions(await screen.findByLabelText('Template'), 't1');
+    expect(
+      within(screen.getByLabelText('Item'))
+        .getAllByRole('option')
+        .map((o) => o.textContent)
+    ).toEqual(['Select an item...', 'Radio']);
+  });
+
   // Each "not on truck" answer was drawn twice — once as itself and once as
   // "Not applicable" — so the bar's segments summed past the answers given.
   it('draws a not-on-truck answer once, and lists the past results as rows', async () => {

@@ -341,7 +341,10 @@ describe('replacing expiring stock from inside the sweep', () => {
       />
     );
     await user.click(await screen.findByRole('button', { name: 'Replace' }));
-    expect(await screen.findByRole('heading', { name: 'Replace from ready stock' })).toBeVisible();
+    expect(await screen.findByRole('dialog', { name: 'Replace from ready stock' })).toBeVisible();
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog', { name: 'Replace from ready stock' })).not.toBeInTheDocument();
   });
 
   it('un-reads a row whose unit has just been swapped', async () => {

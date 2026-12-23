@@ -88,4 +88,34 @@ describe('EquipmentCheckTemplateList', () => {
     const toggle = await screen.findByRole('switch', { name: 'Engine 1 Daily active' });
     expect(toggle).toHaveClass('toggle-track-sm', 'bg-theme-accent-red');
   });
+
+  const item = (id: string, checkType: string) => ({ id, name: id, checkType });
+
+  it('names the vehicle type and seats in words, and counts only lines a crew answers', async () => {
+    mockGetTemplates.mockResolvedValue([
+      {
+        ...template,
+        apparatusType: 'atv',
+        assignedPositions: ['ems', 'driver'],
+        compartments: [{ id: 'c1', name: 'Bed', items: [item('h', 'header'), item('t', 'text'), item('a', 'count')] }],
+      },
+    ]);
+    renderWithRouter(<EquipmentCheckTemplateList />);
+
+    expect(await screen.findByText('ATV / UTV')).toBeInTheDocument();
+    expect(screen.getByText(/^EMT, /)).toBeInTheDocument();
+    expect(screen.getByText(/1 compartment, 1 item/)).toBeInTheDocument();
+  });
+
+  it('says every template is inactive, not that nothing matched an empty search', async () => {
+    mockGetTemplates.mockResolvedValue(
+      ['a', 'b', 'c', 'd'].map((id) => ({ ...template, id, name: `List ${id}`, isActive: false }))
+    );
+    const user = userEvent.setup();
+    renderWithRouter(<EquipmentCheckTemplateList />);
+
+    await user.click(await screen.findByRole('checkbox', { name: 'Hide inactive templates' }));
+    expect(screen.getByText('Every template is inactive.')).toBeInTheDocument();
+    expect(screen.queryByText(/No templates matching/)).not.toBeInTheDocument();
+  });
 });

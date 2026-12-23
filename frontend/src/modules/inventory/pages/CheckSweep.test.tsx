@@ -244,4 +244,32 @@ describe('which save state the chip is showing', () => {
     expect(sweepSaveStateFrom('idle', false)).toBe('offline');
     expect(sweepSaveStateFrom('saved', true)).toBe('saved');
   });
+
+  it('marks a pocket done when the seal on the bag around it is intact', () => {
+    const bag: LapStop = {
+      id: 'bag',
+      name: 'Trauma bag',
+      items: [],
+      isSealed: true,
+      seal: { status: 'intact' },
+      children: [{ id: 'p1', name: 'Front', items: [count('gauze', 10)] }],
+    };
+    setup({ stops: [bag] });
+    expect(screen.getByLabelText(/Pocket 1, Front, done/)).toBeInTheDocument();
+    expect(screen.getByText('1 pocket')).toBeVisible();
+  });
+
+  it('judges expiry by the department’s day, not the phone’s', () => {
+    // Expired years ago by the device clock, a month off by the day it is
+    // given: the seal still stands, so the undated count needs no answer.
+    const bag: LapStop = {
+      id: 'bag',
+      name: 'Drug box',
+      isSealed: true,
+      seal: { status: 'intact' },
+      items: [{ ...count('epi', 2), expirationDate: '2020-02-01', expirationWarningDays: 5 }, count('gauze', 4)],
+    };
+    setup({ stops: [bag], today: new Date('2020-01-01T00:00:00') }, { epi: { status: 'pass' } });
+    expect(screen.getByLabelText(/Stop 1, Drug box, complete/)).toBeInTheDocument();
+  });
 });

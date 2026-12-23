@@ -409,10 +409,24 @@ export function stillAsked(stop: LapStop, today: Date = new Date()): CheckItemSp
 }
 
 /** `isStopComplete` for the sweep, over the set the sweep actually asks. */
-export function stopSwept(stop: LapStop, answers: AnswerMap): boolean {
-  return stillAsked(stop).every((i) => {
+export function stopSwept(stop: LapStop, answers: AnswerMap, today: Date = new Date()): boolean {
+  return stillAsked(stop, today).every((i) => {
     const status = answers[i.id]?.status;
     return status !== undefined && status !== 'not_checked';
+  });
+}
+
+/**
+ * Whether one pocket of a stop has nothing left to answer.
+ *
+ * Asked of the whole stop, not the pocket alone: a pocket inside a bag whose
+ * own seal is intact is cleared by that seal, which the pocket knows nothing of.
+ */
+export function pocketSwept(stop: LapStop, pocket: LapStop, answers: AnswerMap, today: Date = new Date()): boolean {
+  const asked = new Set(stillAsked(stop, today).map((i) => i.id));
+  return answerableItems(pocket).every((i) => {
+    const status = answers[i.id]?.status;
+    return !asked.has(i.id) || (status !== undefined && status !== 'not_checked');
   });
 }
 
@@ -427,10 +441,10 @@ export type StopMapState = 'complete' | 'fault' | 'restock' | 'untouched';
  * with nothing wrong reads as untouched — the strip answers "what is left",
  * and a stop with items still to answer is left.
  */
-export function stopMapState(stop: LapStop, answers: AnswerMap): StopMapState {
+export function stopMapState(stop: LapStop, answers: AnswerMap, today: Date = new Date()): StopMapState {
   if (stopFailures(stop, answers).length > 0) return 'fault';
   if (stopRestocks(stop, answers).length > 0) return 'restock';
-  return stopSwept(stop, answers) ? 'complete' : 'untouched';
+  return stopSwept(stop, answers, today) ? 'complete' : 'untouched';
 }
 
 /** Answered questions on a stop, for the map's per-stop progress. */
@@ -468,7 +482,7 @@ export interface SweepSummary {
  * along with each exception because the only useful action on an unanswered
  * item is going back to where it is.
  */
-export function sweepSummary(stops: LapStop[], answers: AnswerMap): SweepSummary {
+export function sweepSummary(stops: LapStop[], answers: AnswerMap, today: Date = new Date()): SweepSummary {
   const faults: SweepException[] = [];
   const unanswered: SweepException[] = [];
   const restocks: SweepException[] = [];
@@ -485,7 +499,7 @@ export function sweepSummary(stops: LapStop[], answers: AnswerMap): SweepSummary
     const short = new Set(stopRestocks(stop, answers).map((i) => i.id));
     // A sealed container's cleared contents are answered by the tag, so they
     // are neither unanswered nor in the total the crew is accountable for.
-    const asked = stillAsked(stop);
+    const asked = stillAsked(stop, today);
 
     totalCount += asked.length;
     asked.forEach((item) => {
