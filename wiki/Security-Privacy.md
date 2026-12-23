@@ -31,14 +31,17 @@ inventory lives in [`docs/COMPLIANCE.md`](https://github.com/thegspiro/the-logbo
 <!-- video: 8k-data-export-vertical.mp4 -->
 <!-- /video -->
 
-**Settings → Security → Your Data → Download my data**
+**My Account → Privacy → Your Data → Download my data**
 (`GET /api/v1/users/me/data-export`)
 
-Returns everything the system stores about the calling member as a single JSON
-file: profile and emergency contacts, training and certifications, shift/event/
-meeting attendance, admin hours, leaves of absence, medical screening records,
-skill tests, dues, equipment custody, consents, and shift evaluation reports
-written _about_ them.
+Returns the calling member's own records as a single JSON file: profile and
+emergency contacts, service periods, positions and offices, training,
+certifications and qualifications, skill and knowledge tests, shifts, events
+and meetings, admin hours and leave, medical screening and exposure records,
+equipment and keys, dues, store orders and expense claims, forms and signed
+suggestions, notifications, consents, and released shift reports written
+_about_ them. The guide's [table](https://github.com/thegspiro/the-logbook/blob/main/docs/training/17-privacy-data-rights.md#what-is-in-the-export)
+lists what is left out.
 
 Guarantees:
 
@@ -51,13 +54,16 @@ Guarantees:
   subject are excluded regardless of which model they live on.
 - **Audit history is summarized** (count + first/last timestamp) rather than
   dumped, because audit rows are security records rather than subject data.
+- **Skill test results follow the disclosure policy** the member's own screen
+  applies: a withheld result is left out, and a scores-only one has no notes.
 - Reviewer-internal notes on shift evaluations are excluded; the evaluation
   content about the member is included.
 
 > **Adding a model?** The export is table-driven (`_EXPORT_SECTIONS` in
 > `backend/app/services/data_export_service.py`). A new model holding member
 > personal data is a one-line addition there — and should also be added to the
-> anonymization service.
+> anonymization service. `tests/test_data_export_completeness.py` fails until
+> the table is exported or given a reason not to be.
 
 ---
 

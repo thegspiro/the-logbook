@@ -1524,8 +1524,9 @@ export const UserSettingsPage: React.FC = () => {
               <div className="border-theme-surface-border border-t pt-6">
                 <h2 className="text-theme-text-primary mb-1 text-xl font-semibold">Your Data</h2>
                 <p className="text-theme-text-secondary mb-4 text-sm">
-                  Download a copy of everything the department stores about you — profile, training history, attendance,
-                  and related records — as a JSON file.
+                  Download a copy of your records as a JSON file: your profile, training, shifts, attendance, leave,
+                  equipment, store orders, expense claims, forms and notifications. Sign-in details and results your
+                  department has not released to you are left out.
                 </p>
                 <button
                   type="button"
