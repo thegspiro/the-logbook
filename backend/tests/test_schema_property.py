@@ -137,7 +137,16 @@ class TestEventCancelProperty:
     """Property-based tests for EventCancel schema."""
 
     @given(
-        reason=st.text(min_size=10, max_size=500).filter(lambda s: s.strip()),
+        # Ten characters that are not blank space: the ends are trimmed first,
+        # so ten spaces are no reason. The two libraries trim different control
+        # characters, so the ends here are plain letters or spaces.
+        reason=st.builds(
+            "{}{}{}{}".format,
+            st.sampled_from(["", " ", "\n"]),
+            st.just("a"),
+            st.text(min_size=8, max_size=490),
+            st.sampled_from(["z", "z ", "z\n"]),
+        ),
         send_notifs=st.booleans(),
     )
     @settings(max_examples=30)
@@ -147,7 +156,7 @@ class TestEventCancelProperty:
             cancellation_reason=reason,
             send_notifications=send_notifs,
         )
-        assert cancel.cancellation_reason == reason
+        assert cancel.cancellation_reason == reason.strip()
 
     @given(reason=st.text(min_size=0, max_size=9))
     @settings(max_examples=20)
