@@ -30,6 +30,7 @@ def _event(start):
         end_datetime=start + timedelta(hours=2),
         actual_start_time=None,
         actual_end_time=None,
+        is_restricted=False,
         check_in_window_type=CheckInWindowType.FLEXIBLE,
         check_in_minutes_before=60,
         check_in_minutes_after=60,

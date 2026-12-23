@@ -18,7 +18,7 @@ from datetime import timedelta
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from fastapi import HTTPException
+from fastapi import BackgroundTasks, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
@@ -141,6 +141,7 @@ class TestTheRoutes:
 
         with pytest.raises(HTTPException) as refused:
             await events_endpoint.update_event(
+                background_tasks=BackgroundTasks(),
                 event_id=uuid.UUID(event.id),
                 event_data=EventUpdate(
                     start_datetime=later, end_datetime=later + timedelta(hours=3)
@@ -200,6 +201,7 @@ class TestTheRoutes:
         manager = await _user(db_session, dept["training_manager"])
 
         response = await events_endpoint.update_event(
+            background_tasks=BackgroundTasks(),
             event_id=uuid.UUID(event.id),
             # The form re-sends the times it shows, unchanged.
             event_data=EventUpdate(
@@ -222,6 +224,7 @@ class TestTheRoutes:
         later = event.start_datetime + timedelta(days=2)
 
         await events_endpoint.update_event(
+            background_tasks=BackgroundTasks(),
             event_id=uuid.UUID(event.id),
             event_data=EventUpdate(
                 start_datetime=later, end_datetime=later + timedelta(hours=3)
@@ -242,6 +245,7 @@ class TestTheRoutes:
         later = event.start_datetime + timedelta(days=2)
 
         response = await events_endpoint.update_event(
+            background_tasks=BackgroundTasks(),
             event_id=uuid.UUID(event_id),
             event_data=EventUpdate(
                 start_datetime=later, end_datetime=later + timedelta(hours=3)

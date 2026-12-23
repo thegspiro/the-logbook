@@ -7,6 +7,7 @@ Covers the event guards (missing / cancelled) and the two audiences:
 who already has an RSVP). DB mocked; no MySQL.
 """
 
+from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
@@ -37,6 +38,8 @@ def _event(cancelled=False):
         id="e1",
         event_type="social",
         start_datetime=None,
+        end_datetime=datetime.now(timezone.utc) + timedelta(hours=2),
+        actual_end_time=None,
         is_cancelled=cancelled,
         is_draft=False,
         is_restricted=False,

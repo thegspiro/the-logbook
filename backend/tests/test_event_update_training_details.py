@@ -16,7 +16,7 @@ from datetime import datetime, timedelta, timezone
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from fastapi import HTTPException
+from fastapi import BackgroundTasks, HTTPException
 from pydantic import ValidationError
 from sqlalchemy import bindparam, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -911,12 +911,13 @@ class TestTheEndpoints:
             attendance_requirement_ids=[dept["drills"]]
         )
 
-        for route in (
-            events_endpoint.update_event,
-            events_endpoint.update_future_events,
+        for route, extra in (
+            (events_endpoint.update_event, {"background_tasks": BackgroundTasks()}),
+            (events_endpoint.update_future_events, {}),
         ):
             with pytest.raises(HTTPException) as refused:
                 await route(
+                    **extra,
                     event_id=uuid.UUID(event_id),
                     event_data=EventUpdate(training_details=details),
                     db=db_session,
@@ -933,6 +934,7 @@ class TestTheEndpoints:
         manager = await self._user(db_session, dept["training_manager"])
 
         response = await events_endpoint.update_event(
+            background_tasks=BackgroundTasks(),
             event_id=uuid.UUID(event_id),
             event_data=EventUpdate(description="Bring gloves"),
             db=db_session,
@@ -946,6 +948,7 @@ class TestTheEndpoints:
         officer = await self._user(db_session, dept["officer"])
 
         await events_endpoint.update_event(
+            background_tasks=BackgroundTasks(),
             event_id=uuid.UUID(event_id),
             event_data=EventUpdate(
                 training_details=TrainingSessionDetailsUpdate(
@@ -994,6 +997,7 @@ class TestTheEndpoints:
         officer = await self._user(db_session, dept["officer"])
 
         await events_endpoint.update_event(
+            background_tasks=BackgroundTasks(),
             event_id=uuid.UUID(event_id),
             event_data=EventUpdate(
                 description="Bring gloves",
@@ -1020,6 +1024,7 @@ class TestTheEndpoints:
         officer = await self._user(db_session, dept["officer"])
 
         await events_endpoint.update_event(
+            background_tasks=BackgroundTasks(),
             event_id=uuid.UUID(event_id),
             event_data=EventUpdate(
                 training_details=TrainingSessionDetailsUpdate(

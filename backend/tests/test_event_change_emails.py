@@ -16,6 +16,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
 
 import pytest
+from fastapi import BackgroundTasks
 
 from app.api.v1.endpoints import events as events_endpoint
 from app.models.email_template import EmailTemplateType
@@ -31,8 +32,9 @@ pytestmark = pytest.mark.unit
 _CANCEL_SEND = "app.services.email_service.EmailService.send_event_cancellation_email"
 _SEND = "app.services.email_service.EmailService.send_email"
 
-# 23:00 UTC on 3 November 2026 is 18:00 the same day in New York.
-_START = datetime(2026, 11, 3, 23, 0, tzinfo=tz.utc)
+# 23:00 UTC on 3 November 2099 is 18:00 the same day in New York. Far ahead,
+# because a reminder is refused once its event is over.
+_START = datetime(2099, 11, 3, 23, 0, tzinfo=tz.utc)
 
 
 def _one(obj):
@@ -64,6 +66,7 @@ def _event(**kw):
         organization_id="org-1",
         start_datetime=_START,
         end_datetime=_START + timedelta(hours=2),
+        actual_end_time=None,
         location=kw.get("location", "Training Bay"),
         location_id=kw.get("location_id"),
         is_cancelled=kw.get("is_cancelled", False),
@@ -284,13 +287,13 @@ class TestTheCancellationEmailItself:
                 to_email="jdoe@example.org",
                 recipient_name="John Doe",
                 event_title="Hose Advancement Drill",
-                event_start=datetime(2026, 11, 4, 3, 30, tzinfo=tz.utc),
+                event_start=datetime(2099, 11, 4, 3, 30, tzinfo=tz.utc),
                 reason="Apparatus out of service",
             )
         assert ok is True
         kwargs = send.await_args.kwargs
         assert kwargs["subject"].startswith("Event Cancelled: Hose Advancement Drill")
-        assert "November 03, 2026" in kwargs["text_body"]
+        assert "November 03, 2099" in kwargs["text_body"]
         assert "Apparatus out of service" in kwargs["text_body"]
         assert "John Doe" in kwargs["html_body"]
         assert kwargs["template_type"] == EmailTemplateType.EVENT_CANCELLATION.value
@@ -312,7 +315,7 @@ class TestChangeEmail:
         text = kwargs["text_body"]
         assert "start datetime, location" in text
         # In the department's timezone, not UTC.
-        assert "When: November 03, 2026 at 06:00 PM to 08:00 PM" in text
+        assert "When: November 03, 2099 at 06:00 PM to 08:00 PM" in text
         assert "Where: Training Bay" in text
         assert text.rstrip().endswith("/events/e1")
 
@@ -394,6 +397,7 @@ class TestUpdateEndpointSendsIt:
             ),
         ):
             out = await events_endpoint.update_event(
+                background_tasks=BackgroundTasks(),
                 event_id=uuid4(),
                 event_data=EventUpdate(location="Station 2"),
                 db=MagicMock(),

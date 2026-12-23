@@ -3526,6 +3526,39 @@ class TestTwentySeventhRoundFindings:
     """Regressions for the twenty-seventh review round on #2197."""
 
     @pytest.mark.usefixtures("_use_test_session")
+    async def test_an_event_at_a_picked_location_says_where_it_is(
+        self, server, org_with_members, db_session
+    ):
+        """A picked location is stored by id alone, so the event's own free
+        text is empty: the tools answered with no place at all."""
+        from app.models.event import Event
+        from app.models.location import Location
+
+        org_id, admin_id, _ = org_with_members
+        room = Location(organization_id=org_id, name="Station 4 Bay", is_active=True)
+        db_session.add(room)
+        await db_session.flush()
+        start = datetime.now(timezone.utc) + timedelta(days=2)
+        event = Event(
+            organization_id=org_id,
+            title="Drill",
+            event_type="training",
+            start_datetime=start,
+            end_datetime=start + timedelta(hours=2),
+            location_id=room.id,
+            created_by=admin_id,
+        )
+        db_session.add(event)
+        await db_session.flush()
+        principal = _principal(org_id, admin_id)
+
+        listed = await _call(server, principal, "list_events")
+        found = await _call(server, principal, "get_event", event_id=event.id)
+
+        assert [e["location"] for e in listed["items"]] == ["Station 4 Bay"]
+        assert found["location"] == "Station 4 Bay"
+
+    @pytest.mark.usefixtures("_use_test_session")
     async def test_event_location_details_are_bounded_and_events_page_by_id(
         self, server, org_with_members, db_session, monkeypatch
     ):

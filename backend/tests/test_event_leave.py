@@ -202,6 +202,12 @@ class TestTheScreens:
 
 
 class TestReminders:
+    @pytest.fixture(autouse=True)
+    def _before_the_events(self, monkeypatch):
+        """The sessions are on fixed dates, and a reminder is refused once its
+        event is over; who is reminded is what these tests are about."""
+        monkeypatch.setattr(EventService, "_is_over", lambda _self, _event: False)
+
     async def test_manual_reminders_skip_the_member_on_leave(self, db_session, dept):
         db_session.add(_leave(dept))
         await db_session.flush()

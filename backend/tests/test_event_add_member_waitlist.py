@@ -89,7 +89,7 @@ async def test_taking_a_going_member_off_the_list_fills_the_seats(answer):
     assert service.promote_from_waitlist.await_count == 3
     passed_over = ["rsvp-1"] if answer == "waitlisted" else []
     service.promote_from_waitlist.assert_awaited_with(
-        "event-1", "org-1", passing_over=passed_over
+        "event-1", "org-1", passing_over=passed_over, upcoming_only=True
     )
 
 
@@ -194,7 +194,7 @@ async def test_filling_seats_passes_over_only_the_rows_moved_to_the_waitlist():
     await service.fill_freed_seats("event-1", "org-1", moved=[declined, waiting])
 
     service.promote_from_waitlist.assert_awaited_once_with(
-        "event-1", "org-1", passing_over=["rsvp-waiting"]
+        "event-1", "org-1", passing_over=["rsvp-waiting"], upcoming_only=True
     )
 
 
@@ -209,7 +209,7 @@ async def test_the_head_of_the_queue_is_read_without_the_rows_passed_over():
     service = EventService(db)
 
     promoted = await service.promote_from_waitlist(
-        "event-1", "org-1", passing_over=["rsvp-1"]
+        "event-1", "org-1", passing_over=["rsvp-1"], upcoming_only=True
     )
 
     assert promoted is None
