@@ -1097,6 +1097,18 @@ export const REQUIREMENT_TYPE_LABELS: Record<string, string> = {
   session_attendance: 'Session attendance',
 };
 
+/**
+ * Worded as RequirementModal's Frequency options are: "biannual" is stored
+ * for a two-year cycle, and printed raw it reads as twice a year.
+ */
+export const REQUIREMENT_FREQUENCY_LABELS: Record<string, string> = {
+  annual: 'Annual',
+  biannual: 'Every 2 years',
+  quarterly: 'Quarterly',
+  monthly: 'Monthly',
+  one_time: 'One time',
+};
+
 /** Order the requirement-type picker offers, commonest first. */
 export const REQUIREMENT_TYPE_OPTIONS: { value: string; label: string }[] = [
   'hours',

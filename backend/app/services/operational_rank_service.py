@@ -533,6 +533,57 @@ class OperationalRankService:
         await self.db.flush()
         return moved
 
+    async def _records_naming_rank(
+        self, organization_id: str, rank_code: str
+    ) -> List[str]:
+        """The JSON lists that name ``rank_code``, described for a refusal.
+
+        The same stores ``_move_rank_references`` rewrites on a rename: left
+        naming a deleted rank, a requirement grades nobody and a saved plan or
+        hours board list selects no one.
+        """
+
+        def names(codes: Any) -> bool:
+            return isinstance(codes, list) and rank_code in codes
+
+        found: List[str] = []
+        requirements = await self.db.execute(
+            select(TrainingRequirement.name, TrainingRequirement.required_roles)
+            .where(
+                TrainingRequirement.organization_id == organization_id,
+                TrainingRequirement.required_roles.isnot(None),
+            )
+            .order_by(TrainingRequirement.name)
+        )
+        found += [
+            f"training requirement '{name}'"
+            for name, codes in requirements.all()
+            if names(codes)
+        ]
+        plans = await self.db.execute(
+            select(InventoryImpactPlan.name, InventoryImpactPlan.filters)
+            .where(InventoryImpactPlan.organization_id == organization_id)
+            .order_by(InventoryImpactPlan.name)
+        )
+        found += [
+            f"inventory plan '{name}'"
+            for name, filters in plans.all()
+            if isinstance(filters, dict) and names(filters.get("ranks"))
+        ]
+        settings = (
+            await self.db.execute(
+                select(Organization.settings).where(Organization.id == organization_id)
+            )
+        ).scalar_one_or_none()
+        board = (settings or {}).get(HOURS_BOARD_KEY)
+        if isinstance(board, dict):
+            found += [
+                f"hours board list '{entry.get('name')}'"
+                for entry in board.get("lists") or []
+                if isinstance(entry, dict) and names(entry.get("ranks"))
+            ]
+        return found
+
     async def delete_rank(
         self,
         rank_id: UUID,
@@ -581,6 +632,17 @@ class OperationalRankService:
                     "seats use it: ",
                     [f"'{title}'" for title in seats],
                     ". Link those seats to another rank or position first.",
+                )
+            )
+
+        named_in = await self._records_naming_rank(organization_id, rank.rank_code)
+        if named_in:
+            raise ValueError(
+                list_within_detail_limit(
+                    f"Cannot delete rank '{rank.display_name}' while it is named "
+                    "in: ",
+                    named_in,
+                    ". Take the rank out of those first.",
                 )
             )
 

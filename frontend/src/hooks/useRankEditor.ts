@@ -144,7 +144,9 @@ export function useRankEditor(options: UseRankEditorOptions = {}) {
       await ranksService.createRank({
         rank_code: code,
         display_name: rankForm.display_name.trim(),
-        sort_order: ranks.length,
+        // Below the lowest rank there is, not at the row count: a deleted rank
+        // leaves a gap, and a lower order opens more restricted inventory.
+        sort_order: Math.max(-1, ...ranks.map((r) => r.sort_order)) + 1,
       });
       setRankForm(EMPTY_FORM);
       setAddingRank(false);
@@ -156,15 +158,18 @@ export function useRankEditor(options: UseRankEditorOptions = {}) {
     } finally {
       setRankSaving(false);
     }
-  }, [codeFor, fetchRanks, rankForm, ranks.length]);
+  }, [codeFor, fetchRanks, rankForm, ranks]);
 
   const handleUpdateRank = useCallback(async () => {
     if (!editingRank || !rankForm.display_name.trim()) return;
     setRankSaving(true);
+    // Left out when it was not touched: normalizing a stored code that has
+    // capitals or spaces would turn a name change into a rename.
+    const codeChanged = allowCodeEdit && rankForm.rank_code !== editingRank.rank_code;
     try {
       await ranksService.updateRank(editingRank.id, {
         display_name: rankForm.display_name.trim(),
-        ...(allowCodeEdit ? { rank_code: codeFor(rankForm) } : {}),
+        ...(codeChanged ? { rank_code: codeFor(rankForm) } : {}),
       });
       setEditingRank(null);
       setRankForm(EMPTY_FORM);
@@ -211,6 +216,7 @@ export function useRankEditor(options: UseRankEditorOptions = {}) {
       setRanks(newRanks);
       try {
         await ranksService.reorderRanks(reorderPayload);
+        invalidateRanksCache();
       } catch {
         toast.error('Failed to reorder');
         await fetchRanks();
@@ -243,6 +249,7 @@ export function useRankEditor(options: UseRankEditorOptions = {}) {
         if (seatFailed.current.has(rank.id)) return;
         try {
           await ranksService.updateRank(rank.id, { eligible_positions: updated });
+          invalidateRanksCache();
         } catch {
           toast.error('Failed to update eligible positions');
           seatFailed.current.add(rank.id);

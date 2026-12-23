@@ -10,7 +10,7 @@ import React, { useEffect, useState } from 'react';
 import { DialogPanel } from '../components/ux/DialogPanel';
 import toast from 'react-hot-toast';
 import { X, AlertCircle } from 'lucide-react';
-import { trainingProgramService } from '../services/api';
+import { trainingProgramService, trainingService } from '../services/api';
 import { CourseLibraryPicker } from '../components/training/CourseLibraryPicker';
 import { RequirementLibraryPicker } from '../components/training/RequirementLibraryPicker';
 import { RecencyWindowField } from '../components/training/RecencyWindowField';
@@ -22,6 +22,7 @@ import { useCourseLibrary } from '../hooks/useCourseLibrary';
 import { useRequirementLibrary } from '../hooks/useRequirementLibrary';
 import { getErrorMessage } from '../utils/errorHandling';
 import { blankToNull } from '../utils/formValues';
+import { countTargetError } from '../utils/requirementTargets';
 import { ShiftEvaluationTemplateSelect } from '../components/training/ShiftEvaluationTemplateSelect';
 import { TargetPositionSelect } from '../components/training/TargetPositionSelect';
 import {
@@ -339,7 +340,7 @@ export const EditProgramModal: React.FC<{
           <input
             id="ep-limit"
             type="number"
-            min={0}
+            min={1}
             className="form-input"
             value={timeLimit}
             onChange={(e) => setTimeLimit(e.target.value)}
@@ -580,7 +581,7 @@ export const PhaseFormModal: React.FC<{
         <input
           id="ph-limit"
           type="number"
-          min={0}
+          min={1}
           className="form-input"
           value={timeLimit}
           onChange={(e) => setTimeLimit(e.target.value)}
@@ -713,6 +714,17 @@ export const RequirementFormModal: React.FC<{
       toast.error('Name is required');
       return;
     }
+    const targetProblem = countTargetError(type, name, {
+      required_hours: hours,
+      required_shifts: shifts,
+      required_calls: calls,
+      required_transports: transports,
+      required_refusals: refusals,
+    });
+    if (targetProblem) {
+      toast.error(targetProblem);
+      return;
+    }
     const settingsProblem = programRequirementSettingsError(linkSettings);
     if (settingsProblem) {
       toast.error(settingsProblem);
@@ -763,17 +775,24 @@ export const RequirementFormModal: React.FC<{
           frequency: 'one_time',
           applies_to_all: false,
         } as never);
-        await trainingProgramService.addProgramRequirement(programId, {
-          program_id: programId,
-          phase_id: phaseId ?? undefined,
-          requirement_id: created.id,
-          is_required: isRequired,
-          sort_order: sortOrder,
-          // Created here for this program, so unlinking may clean it up.
-          owns_requirement: true,
-          apply_to_current_enrollments: applyToCurrent,
-          ...toProgramRequirementSettingsCreate(linkSettings),
-        });
+        try {
+          await trainingProgramService.addProgramRequirement(programId, {
+            program_id: programId,
+            phase_id: phaseId ?? undefined,
+            requirement_id: created.id,
+            is_required: isRequired,
+            sort_order: sortOrder,
+            // Created here for this program, so unlinking may clean it up.
+            owns_requirement: true,
+            apply_to_current_enrollments: applyToCurrent,
+            ...toProgramRequirementSettingsCreate(linkSettings),
+          });
+        } catch (linkError: unknown) {
+          // Nothing uses the requirement yet. Left behind it would sit in the
+          // department's list, with another beside it for each further Save.
+          await trainingService.deleteRequirement(created.id).catch(() => undefined);
+          throw linkError;
+        }
         toast.success('Requirement added');
       }
       onSaved();
@@ -882,6 +901,7 @@ export const RequirementFormModal: React.FC<{
                 id="rq-hours"
                 type="number"
                 min={0}
+                step={0.5}
                 className="form-input"
                 value={hours}
                 onChange={(e) => setHours(e.target.value)}
@@ -896,7 +916,7 @@ export const RequirementFormModal: React.FC<{
               <input
                 id="rq-shifts"
                 type="number"
-                min={0}
+                min={1}
                 className="form-input"
                 value={shifts}
                 onChange={(e) => setShifts(e.target.value)}
@@ -911,7 +931,7 @@ export const RequirementFormModal: React.FC<{
               <input
                 id="rq-calls"
                 type="number"
-                min={0}
+                min={1}
                 className="form-input"
                 value={calls}
                 onChange={(e) => setCalls(e.target.value)}

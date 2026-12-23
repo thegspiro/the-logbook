@@ -329,7 +329,7 @@ const RanksSettingsSection: React.FC<RanksSettingsSectionProps> = ({
                             key={pos}
                             className="bg-theme-accent-blue-muted text-theme-accent-blue rounded px-1.5 py-0.5 text-[10px] font-medium"
                           >
-                            {positionLabel(pos)}
+                            {seatOptions.find((seat) => seat.value === pos)?.label ?? positionLabel(pos)}
                           </span>
                         ))}
                         <button

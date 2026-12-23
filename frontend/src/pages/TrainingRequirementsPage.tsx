@@ -41,22 +41,14 @@ import type {
 } from '../types/training';
 import toast from 'react-hot-toast';
 import { getErrorMessage } from '@/utils/errorHandling';
+import { REQUIREMENT_FREQUENCY_LABELS } from '@/constants/enums';
 import { grandfatheringSummary } from '@/utils/requirementGrandfathering';
 import { ambiguousAttendanceWarning } from '@/utils/attendanceRequirementOverlap';
 
 type FilterSource = 'all' | 'department' | 'state' | 'national';
 
-// Worded as RequirementModal's Frequency options are: "biannual" is stored
-// for a two-year cycle, and printed raw it reads as twice a year.
-const FREQUENCY_LABELS: Record<RequirementFrequency, string> = {
-  annual: 'Annual',
-  biannual: 'Every 2 years',
-  quarterly: 'Quarterly',
-  monthly: 'Monthly',
-  one_time: 'One time',
-};
-
-const frequencyLabel = (frequency: RequirementFrequency): string => FREQUENCY_LABELS[frequency] ?? frequency;
+const frequencyLabel = (frequency: RequirementFrequency): string =>
+  REQUIREMENT_FREQUENCY_LABELS[frequency] ?? frequency;
 
 /**
  * Training Requirements Management Page

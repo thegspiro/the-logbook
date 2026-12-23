@@ -343,6 +343,18 @@ describe('RoleManagementPage', () => {
       );
     });
 
+    it('says "1 member" when one person holds the position', async () => {
+      vi.mocked(roleService.getRoles).mockResolvedValue([{ ...memberRole, user_count: 1 }]);
+      const user = userEvent.setup();
+      renderWithRouter(<RoleManagementPage />);
+
+      await user.click(await screen.findByRole('button', { name: /^Edit\b/ }));
+      await user.click(screen.getByRole('checkbox', { name: /Manage events/ }));
+      await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+
+      expect(await screen.findByRole('button', { name: 'Apply to 1 member' })).toBeInTheDocument();
+    });
+
     it('does not save when the officer keeps editing', async () => {
       const user = userEvent.setup();
       renderWithRouter(<RoleManagementPage />);

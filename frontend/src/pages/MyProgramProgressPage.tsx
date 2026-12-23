@@ -104,7 +104,7 @@ const RequirementRow: React.FC<{
             <RequirementDueDate dueDate={record.due_date} isOverdue={record.is_overdue} done={done} />
             {target && <span className="text-theme-text-secondary font-medium tabular-nums">· {target}</span>}
             {typeof score === 'number' && <span className="text-theme-text-muted">· score {score}%</span>}
-            {record.verified_by && (
+            {(record.status === 'completed' || record.status === 'verified') && record.verified_by && (
               <span className="inline-flex items-center gap-1 text-green-700 dark:text-green-400">
                 <BadgeCheck className="h-3 w-3" /> Verified
               </span>

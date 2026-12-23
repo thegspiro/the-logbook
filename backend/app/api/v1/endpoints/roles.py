@@ -14,6 +14,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.api.dependencies import (
     _collect_user_permissions,
@@ -582,7 +583,7 @@ async def get_user_permissions(
     ),
 ):
     """
-    Get all permissions for a specific user based on their roles
+    Get all permissions for a specific user, from their roles and their rank
 
     **Authentication required**
 
@@ -590,14 +591,17 @@ async def get_user_permissions(
     """
     # Verify user exists in same organization
     result = await db.execute(
-        select(User).where(
+        select(User)
+        .where(
             User.id == str(user_id),
             User.organization_id == current_user.organization_id,
         )
+        .options(selectinload(User.positions))
     )
-    ensure_found(result.scalar_one_or_none(), "User")
+    user = ensure_found(result.scalar_one_or_none(), "User")
 
-    permissions = await role_service.get_user_permissions(db=db, user_id=str(user_id))
+    # What the permission checks enforce, the rank's own grants included.
+    permissions = _collect_user_permissions(user)
     roles = await role_service.get_user_roles(db=db, user_id=str(user_id))
 
     return UserPermissionsResponse(
@@ -633,14 +637,12 @@ async def get_my_permissions(
     current_user: User = Depends(get_current_user),
 ):
     """
-    Get all permissions for the current user based on their roles
+    Get all permissions for the current user, from their roles and their rank
 
     No special permissions required - users can always view their own permissions.
     **Authentication required**
     """
-    permissions = await role_service.get_user_permissions(
-        db=db, user_id=str(current_user.id)
-    )
+    permissions = _collect_user_permissions(current_user)
     roles = await role_service.get_user_roles(db=db, user_id=str(current_user.id))
 
     return UserPermissionsResponse(
@@ -666,10 +668,7 @@ async def check_admin_access(
     Returns True if the user has one of the admin roles or admin-related permissions.
     **Authentication required**
     """
-    # Get user's permissions
-    permissions = await role_service.get_user_permissions(
-        db=db, user_id=str(current_user.id)
-    )
+    permissions = _collect_user_permissions(current_user)
     roles = await role_service.get_user_roles(db=db, user_id=str(current_user.id))
 
     # Check for admin access - either through admin roles or specific permissions

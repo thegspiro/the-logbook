@@ -5,18 +5,29 @@ Request and response schemas for role-related endpoints.
 """
 
 from datetime import datetime
-from typing import List, Literal, Optional
+from typing import Annotated, List, Literal, Optional
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    field_validator,
+)
 
 from app.schemas.base import RefusesNull, UTCResponseBase
+
+# Trimmed before the length check, so a name of only spaces is refused.
+_RoleName = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)
+]
 
 
 class RoleBase(BaseModel):
     """Base role schema"""
 
-    name: str = Field(..., min_length=1, max_length=100)
+    name: _RoleName
     description: Optional[str] = None
 
 
@@ -40,7 +51,7 @@ class RoleCreate(RoleBase):
 class RoleUpdate(RefusesNull):
     """Schema for updating a role"""
 
-    name: Optional[str] = Field(None, min_length=1, max_length=100)
+    name: Optional[_RoleName] = None
     description: Optional[str] = None
     permissions: Optional[List[str]] = None
     priority: Optional[int] = Field(None, ge=0, le=100)
@@ -132,9 +143,7 @@ class RoleCloneRequest(BaseModel):
     The slug is auto-generated from the name on the backend.
     """
 
-    name: str = Field(
-        ..., min_length=1, max_length=100, description="Name for the new role"
-    )
+    name: _RoleName = Field(..., description="Name for the new role")
     description: Optional[str] = Field(
         None, description="Optional description for the new role"
     )
