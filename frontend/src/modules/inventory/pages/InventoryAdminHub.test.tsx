@@ -187,8 +187,8 @@ describe('InventoryAdminHub', () => {
 
   it('carries low stock as actionable record-level queue rows', async () => {
     renderWithRouter(<InventoryAdminHub />);
-    expect(await screen.findAllByText('Low-stock item')).toHaveLength(2);
-    expect(screen.getAllByRole('link', { name: 'Open item' }).map((link) => link.getAttribute('href'))).toContain(
+    expect(await screen.findAllByText('Low-stock category')).toHaveLength(2);
+    expect(screen.getAllByRole('link', { name: 'Open reorders' }).map((link) => link.getAttribute('href'))).toContain(
       '/inventory/admin/reorder?category=cat-1'
     );
     expect(screen.queryByText(/Low Stock Alerts/)).not.toBeInTheDocument();

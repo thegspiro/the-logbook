@@ -348,12 +348,12 @@ export function useInventoryAdminData({
       })),
       ...lowStock.map((alert) => ({
         key: `stock-${alert.category_id}`,
-        subject: 'Low-stock item',
+        subject: 'Low-stock category',
         party: alert.category_name,
         when: `${alert.current_stock} on hand · par ${alert.threshold}`,
         severity: alert.current_stock === 0 ? ('High' as const) : ('Medium' as const),
         rank: alert.current_stock === 0 ? 2 : 5,
-        action: 'Open item',
+        action: 'Open reorders',
         href: `/inventory/admin/reorder?category=${alert.category_id}`,
       })),
       ...clearances.map((clearance) => ({

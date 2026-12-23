@@ -297,7 +297,8 @@ export const MedicalItemLotsModal: React.FC<MedicalItemLotsModalProps> = ({ item
   };
 
   const total = (lots ?? []).reduce(
-    (sum, lot) => sum + (lot.expiration_date && daysUntil(lot.expiration_date, today) < 0 ? 0 : lot.quantity),
+    (sum, lot) =>
+      sum + (lot.recalled || (lot.expiration_date && daysUntil(lot.expiration_date, today) < 0) ? 0 : lot.quantity),
     0
   );
 
@@ -342,7 +343,7 @@ export const MedicalItemLotsModal: React.FC<MedicalItemLotsModalProps> = ({ item
           <>
             <p className="text-theme-text-secondary text-sm">
               {formatNumber(total)} usable on hand across {formatNumber(lots.length)} lot
-              {lots.length === 1 ? '' : 's'}. Expired lots are not counted.
+              {lots.length === 1 ? '' : 's'}. Expired and recalled lots are not counted.
             </p>
             <div className="overflow-x-auto">
               <table className="rwd-table w-full text-sm">
@@ -391,7 +392,14 @@ export const MedicalItemLotsModal: React.FC<MedicalItemLotsModalProps> = ({ item
                               )}
                             </FormField>
                           ) : (
-                            lot.lot_number || '—'
+                            <span>
+                              {lot.lot_number || '—'}
+                              {lot.recalled && (
+                                <span className="ml-2 font-sans font-semibold text-red-700 dark:text-red-400">
+                                  Recalled
+                                </span>
+                              )}
+                            </span>
                           )}
                         </td>
                         <td data-label="Expires" className="px-3 py-2">

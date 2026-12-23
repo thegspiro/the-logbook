@@ -106,6 +106,13 @@ const BulkAddItemsModal: React.FC<BulkAddItemsModalProps> = ({ isOpen, onClose, 
       showErrors({ list: 'Paste or type at least one item name, one per line.' });
       return;
     }
+    const unread = parsed.findIndex((line) => line.badQuantity !== undefined);
+    if (unread >= 0) {
+      showErrors({
+        list: `Item ${String(unread + 1)}: “${parsed[unread]?.badQuantity ?? ''}” is not a whole number of 0 or more. Fix the quantity and add again.`,
+      });
+      return;
+    }
     // A create: nothing is added until every line fits, so a too-long line is
     // named here rather than refused for the whole paste by the server.
     const tooLong = parsed.findIndex(
@@ -332,7 +339,9 @@ const BulkAddItemsModal: React.FC<BulkAddItemsModalProps> = ({ isOpen, onClose, 
                 {parsed.map((line, idx) => (
                   <tr key={`${line.name}-${idx}`}>
                     <td className="text-theme-text-primary px-3 py-1.5">{line.name}</td>
-                    <td className="text-theme-text-secondary px-3 py-1.5">{line.quantity ?? '—'}</td>
+                    <td className="text-theme-text-secondary px-3 py-1.5">
+                      {line.badQuantity ?? line.quantity ?? '—'}
+                    </td>
                     <td className="text-theme-text-secondary px-3 py-1.5">{line.unitOfMeasure ?? '—'}</td>
                   </tr>
                 ))}

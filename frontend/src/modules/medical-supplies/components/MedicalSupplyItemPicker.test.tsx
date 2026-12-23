@@ -147,6 +147,18 @@ describe('MedicalSupplyItemPicker', () => {
     await waitFor(() => expect(screen.queryByText(/Show more/)).not.toBeInTheDocument());
   });
 
+  it('does not offer more when one full page is every match', async () => {
+    const row = (i: number) => ({ id: `item-${i}`, name: `Gauze ${i}` });
+    mockGetItems.mockResolvedValue({ items: [...Array(20).keys()].map(row), total: 20, skip: 0, limit: 20 });
+
+    const user = userEvent.setup();
+    renderPicker();
+    await user.type(screen.getByRole('combobox'), 'gauze');
+
+    expect(await screen.findByRole('option', { name: 'Gauze 19' })).toBeInTheDocument();
+    expect(screen.queryByText(/Show more/)).not.toBeInTheDocument();
+  });
+
   it('scrolls the highlighted option even when a failure banner precedes the list', async () => {
     // The banner is a sibling of the options, so a positional child lookup
     // stops matching activeIndex the moment it renders -- scrolling the banner

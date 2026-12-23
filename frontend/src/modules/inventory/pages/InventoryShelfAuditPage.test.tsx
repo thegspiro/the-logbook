@@ -210,6 +210,28 @@ describe('InventoryShelfAuditPage', () => {
     expect(screen.queryByRole('checkbox', { name: /Radio/ })).not.toBeInTheDocument();
   });
 
+  it('does not offer to move an item that is already recorded on this shelf', async () => {
+    const user = userEvent.setup();
+    const base = detail();
+    service.createNfcAudit.mockResolvedValue({
+      ...base,
+      items: base.items.map((line) =>
+        line.result === 'unexpected'
+          ? { ...line, recorded_storage_area_id: base.storage_area_id, recorded_storage_area_name: 'Shelf A' }
+          : line
+      ),
+    });
+    renderWithRouter(<InventoryShelfAuditPage />);
+    await screen.findByText(/No shelf chosen/);
+    await tap('SHELFA');
+    await tap('ITEM2');
+    await user.click(screen.getByRole('button', { name: /Finish audit/ }));
+
+    expect(await screen.findByText(/recorded here, but signed out or out of service/)).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: /Light/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /selected onto Shelf A/ })).not.toBeInTheDocument();
+  });
+
   it('shows why an item was not moved', async () => {
     const user = userEvent.setup();
     service.applyNfcAudit.mockResolvedValue(

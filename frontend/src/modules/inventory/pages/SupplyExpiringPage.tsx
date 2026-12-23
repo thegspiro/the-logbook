@@ -29,6 +29,7 @@ import { getErrorMessage } from '../../../utils/errorHandling';
 import { formatCalendarDate } from '../../../utils/dateFormatting';
 import { useOverlaySurface } from '../../../hooks/useOverlaySurface';
 import { useAuthStore } from '../../../stores/authStore';
+import { useDiscardGuard } from '../../../hooks/useDiscardGuard';
 import { DialogPanel } from '../../../components/ux/DialogPanel';
 import { ScrollCueRow } from '../../../components/ux/ScrollCueRow';
 import { LoadErrorAlert } from '../components/LoadErrorAlert';
@@ -85,6 +86,13 @@ const SupplyExpiringPage: React.FC = () => {
   useOverlaySurface(Boolean(stockTarget));
   const [lotForm, setLotForm] = useState<InventoryLotCreate>(emptyLotForm);
   const [saving, setSaving] = useState(false);
+  const closeAddStock = useDiscardGuard({
+    isDirty:
+      stockTarget !== null &&
+      (lotForm.quantity !== 1 ||
+        Boolean(lotForm.lot_number || lotForm.expiration_date || lotForm.received_date || lotForm.notes)),
+    onClose: () => setStockTarget(null),
+  });
 
   // A failed load is shown in place of the list: as an empty list it read
   // "All stocked up", the one thing the officer must not be told on a failure.
@@ -263,6 +271,9 @@ const SupplyExpiringPage: React.FC = () => {
               <span className="inline-flex items-center gap-1 font-medium whitespace-nowrap text-green-900 dark:text-green-300">
                 <PackageCheck className="h-4 w-4" aria-hidden="true" /> {item.readyStock} ready
               </span>
+            ) : !item.inventoryItemId ? (
+              // Nothing says what is on the shelf for it, which is not the same as none.
+              <span className="text-theme-text-secondary">Stock not known</span>
             ) : (
               <span className="inline-flex items-center gap-1 font-medium whitespace-nowrap text-red-900 dark:text-red-300">
                 <PackageX className="h-4 w-4" aria-hidden="true" /> No stock
@@ -482,7 +493,7 @@ const SupplyExpiringPage: React.FC = () => {
           aria-labelledby="add-stock-title"
         >
           <DialogPanel
-            onClose={() => setStockTarget(null)}
+            onClose={closeAddStock}
             className="bg-theme-surface-modal border-theme-surface-border modal-panel-scroll w-full rounded-t-2xl border shadow-xl sm:max-w-md sm:rounded-2xl"
           >
             <div className="border-theme-surface-border flex items-center justify-between border-b px-4 py-3">
@@ -495,7 +506,7 @@ const SupplyExpiringPage: React.FC = () => {
               <button
                 type="button"
                 data-dialog-close
-                onClick={() => setStockTarget(null)}
+                onClick={closeAddStock}
                 className="text-theme-text-muted hover:text-theme-text-primary mobile-touch-target flex items-center justify-center"
                 aria-label="Close"
               >

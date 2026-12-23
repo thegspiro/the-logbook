@@ -2064,7 +2064,8 @@ The result has three lists:
 
 - **Missing**: recorded on this shelf but not tapped. **Nothing is marked
   lost.** Look for them, then update each item yourself if it really is gone.
-- **Unexpected**: tapped here but recorded somewhere else. Tick the ones that
+- **Unexpected**: tapped here but not expected here: recorded somewhere else,
+  or recorded here but signed out or out of service. Tick the ones that
   belong here and select **Move selected onto** the shelf. An item assigned or
   lent to a member is not moved, and the page says why.
 - **Found**: recorded here and tapped.

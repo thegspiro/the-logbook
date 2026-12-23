@@ -76,6 +76,10 @@ describe('LotRecallsPanel', () => {
     renderWithRouter(<LotRecallsPanel canManage version={0} onChanged={vi.fn()} />);
 
     expect(await screen.findByRole('alert')).toHaveTextContent('unexpected response');
+
+    mockGetRecalls.mockResolvedValue([recall]);
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('region', { name: 'Recalled lots' })).toBeInTheDocument();
   });
 
   it('offers no Lift to a viewer who cannot manage stock', async () => {

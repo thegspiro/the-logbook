@@ -219,7 +219,7 @@ export const ReceiveDeliveryModal: React.FC<ReceiveDeliveryModalProps> = ({ onCl
               >
                 <FormField
                   className="sm:col-span-5"
-                  label={<>Item {index === 0 && <span aria-hidden="true">*</span>}</>}
+                  label={<>Item {(index === 0 || !isBlank(line)) && <span aria-hidden="true">*</span>}</>}
                   id={controlId(line.key, 'item')}
                   error={errors[errorKey(line.key, 'item')]}
                 >
@@ -238,7 +238,7 @@ export const ReceiveDeliveryModal: React.FC<ReceiveDeliveryModalProps> = ({ onCl
 
                 <FormField
                   className="sm:col-span-2"
-                  label="Qty"
+                  label={<>Qty {(index === 0 || !isBlank(line)) && <span aria-hidden="true">*</span>}</>}
                   id={controlId(line.key, 'quantity')}
                   error={errors[errorKey(line.key, 'quantity')]}
                 >

@@ -44,10 +44,9 @@ export const MedicalSupplyItemPicker: React.FC<MedicalSupplyItemPickerProps> = (
   // offset we have already consumed -- re-reading the same row while
   // `total > results.length` kept Show more alive on a match it never reached.
   const [consumed, setConsumed] = useState(0);
-  // The server answered with a short page, so there is nothing after this
-  // offset. Derived from the response rather than from `consumed < total`,
-  // because `total` moves under us and arithmetic on a moving total is what
-  // lets the end of the list be mis-declared in either direction.
+  // Nothing comes after this offset. Read off one response, its page length
+  // and its own total, never from `consumed < total` across responses:
+  // `total` moves under us between requests.
   const [reachedEnd, setReachedEnd] = useState(false);
   // Keyboard position in the list. The native <select> this replaced supported
   // arrow keys and Enter; a combobox that announces itself as one and then
@@ -120,7 +119,9 @@ export const MedicalSupplyItemPicker: React.FC<MedicalSupplyItemPickerProps> = (
         if (request !== requestRef.current) return;
 
         const page = response.items.map(({ id, name, size }) => ({ id, name, size }));
-        setReachedEnd(response.items.length < PAGE);
+        // A short page, or a full one that lands exactly on the total: twenty
+        // matches in all is not a reason to offer more.
+        setReachedEnd(response.items.length < PAGE || response.skip + response.items.length === response.total);
         // The server's own offset plus what it actually returned, not what
         // survived deduplication.
         //

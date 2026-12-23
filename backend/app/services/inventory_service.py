@@ -11053,7 +11053,11 @@ class InventoryService:
         return lot
 
     async def list_lots(self, item_id: str, organization_id: str) -> List[InventoryLot]:
-        """List all stock lots for an item, soonest-to-expire first."""
+        """List all stock lots for an item, soonest-to-expire first.
+
+        Each is marked ``recalled`` where an active recall names its number:
+        such a lot still holds units, but they are not stock.
+        """
         result = await self.db.execute(
             select(InventoryLot)
             .where(
@@ -11065,7 +11069,11 @@ class InventoryService:
                 InventoryLot.expiration_date.asc(),
             )
         )
-        return list(result.scalars().all())
+        lots = list(result.scalars().all())
+        recalled = await self.recalled_lot_keys(organization_id, [item_id])
+        for lot in lots:
+            lot.recalled = (str(item_id), lot_key(lot.lot_number)) in recalled
+        return lots
 
     async def list_stock_movements(
         self, item_id: str, organization_id: str, *, skip: int = 0, limit: int = 25

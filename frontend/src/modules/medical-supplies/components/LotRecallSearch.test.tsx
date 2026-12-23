@@ -151,6 +151,23 @@ describe('LotRecallSearch', () => {
       expect(mockSearchLots).toHaveBeenCalledTimes(2);
     });
 
+    it('says the recall is recorded when only the refresh after it fails', async () => {
+      const onRecalled = vi.fn();
+      const user = userEvent.setup();
+      renderWithRouter(<LotRecallSearch canRecall onRecalled={onRecalled} />);
+      await search(user);
+      mockSearchLots.mockRejectedValue(new Error('offline'));
+
+      await user.click(await screen.findByRole('button', { name: /^Recall lot GZ/ }));
+      await user.click(screen.getByRole('button', { name: 'Recall lot' }));
+
+      expect(
+        await screen.findByText(/The recall is recorded, but the list could not be refreshed/)
+      ).toBeInTheDocument();
+      expect(onRecalled).toHaveBeenCalled();
+      expect(screen.queryByLabelText(/^Reason/)).not.toBeInTheDocument();
+    });
+
     it('does not offer to recall a lot that already is', async () => {
       mockSearchLots.mockResolvedValue([row({ recalled: true })]);
       const user = userEvent.setup();

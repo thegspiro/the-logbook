@@ -15,6 +15,7 @@ import { useTimezone } from '../../../hooks/useTimezone';
 import { formatDate, formatNumber } from '../../../utils/dateFormatting';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { PromptDialog } from '../../../components/ux/PromptDialog';
+import { LoadErrorAlert } from '../../inventory/components/LoadErrorAlert';
 import { supplyLabel } from '../types';
 import type { MedicalLotRecall } from '../types';
 
@@ -72,11 +73,7 @@ export const LotRecallsPanel: React.FC<LotRecallsPanelProps> = ({ canManage, ver
   };
 
   if (error) {
-    return (
-      <p role="alert" className="alert-danger mb-4 text-sm">
-        {error}
-      </p>
-    );
+    return <LoadErrorAlert message={error} onRetry={() => void load()} className="mb-4" />;
   }
   // Nothing in force: no panel, rather than an empty box on every visit.
   if (recalls.length === 0) return null;

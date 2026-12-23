@@ -91,6 +91,7 @@ const StockLotsPanel: React.FC<StockLotsPanelProps> = ({ itemId, canManage }) =>
   // Moves on each saved change, so an open history shows it.
   const [savedChanges, setSavedChanges] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState<LotForm>(emptyForm);
   const [saving, setSaving] = useState(false);
@@ -118,7 +119,9 @@ const StockLotsPanel: React.FC<StockLotsPanelProps> = ({ itemId, canManage }) =>
         setLots(
           fresh ? await inventoryService.getItemLots(itemId, { fresh }) : await inventoryService.getItemLots(itemId)
         );
+        setLoadFailed(false);
       } catch (err: unknown) {
+        setLoadFailed(true);
         toast.error(getErrorMessage(err, 'Failed to load stock lots'));
       } finally {
         setLoading(false);
@@ -259,12 +262,16 @@ const StockLotsPanel: React.FC<StockLotsPanelProps> = ({ itemId, canManage }) =>
     return 'ok';
   };
 
-  // An expired lot is not ready stock: the server skips it when it issues or
+  // An expired or recalled lot is not ready stock: the server skips it when it issues or
   // swaps, and Medical Supplies leaves it out of on-hand. Counting it here made
   // this panel disagree with that page about the same item.
-  const totalReady = lots.reduce((sum, l) => (expiryState(l) === 'expired' ? sum : sum + l.quantity), 0);
-  const totalExpired = lots.reduce((sum, l) => (expiryState(l) === 'expired' ? sum + l.quantity : sum), 0);
-  const readyLots = lots.filter((l) => l.quantity > 0 && expiryState(l) !== 'expired').length;
+  const totalReady = lots.reduce((sum, l) => (l.recalled || expiryState(l) === 'expired' ? sum : sum + l.quantity), 0);
+  const totalRecalled = lots.reduce((sum, l) => (l.recalled ? sum + l.quantity : sum), 0);
+  const totalExpired = lots.reduce(
+    (sum, l) => (!l.recalled && expiryState(l) === 'expired' ? sum + l.quantity : sum),
+    0
+  );
+  const readyLots = lots.filter((l) => l.quantity > 0 && !l.recalled && expiryState(l) !== 'expired').length;
   const lotName = (lot: InventoryLot): string => (lot.lot_number ? `lot ${lot.lot_number}` : 'unnumbered lot');
 
   const daysLeftLabel = (d: number): string => (d < 0 ? `${Math.abs(d)}d ago` : d === 0 ? 'today' : `${d}d left`);
@@ -277,6 +284,18 @@ const StockLotsPanel: React.FC<StockLotsPanelProps> = ({ itemId, canManage }) =>
     );
   }
 
+  // "No ready stock yet" would be a claim about the shelf, not about the load.
+  if (loadFailed) {
+    return (
+      <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">
+        <p className="text-theme-alert-danger-text text-sm">The stock lots could not be loaded.</p>
+        <button type="button" className="btn-secondary btn-sm" onClick={() => void load(true)}>
+          Try again
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -284,6 +303,7 @@ const StockLotsPanel: React.FC<StockLotsPanelProps> = ({ itemId, canManage }) =>
           <span className="text-theme-text-primary font-semibold">{totalReady}</span> ready unit
           {totalReady !== 1 ? 's' : ''} across {readyLots} lot{readyLots !== 1 ? 's' : ''}
           {totalExpired > 0 && ` · ${totalExpired} expired`}
+          {totalRecalled > 0 && ` · ${totalRecalled} recalled`}
         </div>
         {canManage && !showForm && (
           <button
@@ -426,6 +446,9 @@ const StockLotsPanel: React.FC<StockLotsPanelProps> = ({ itemId, canManage }) =>
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-theme-text-primary font-medium">{lot.lot_number || 'No lot #'}</span>
+                    {lot.recalled && (
+                      <span className="text-xs font-semibold text-red-700 dark:text-red-400">Recalled</span>
+                    )}
                     {lot.expiration_date && (
                       <span
                         className={`inline-flex items-center gap-1 text-xs ${
