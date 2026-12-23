@@ -101,6 +101,7 @@ from app.services.skills_testing_service import (
 )
 from app.services.suspension_policy import is_suspended
 from app.services.training_module_config_service import get_practical_skills_method
+from app.utils.held_positions import position_ids_held_by
 from app.utils.model_updates import apply_updates
 from app.utils.org_timezone import (
     local_day_start_utc,
@@ -380,15 +381,13 @@ async def _user_position_slugs(db: AsyncSession, user: User) -> set[str]:
     loaded, and touching it inside an async request raises rather than emitting
     the implicit IO. Empty while suspended: a position grants nothing then.
     """
-    from app.models.user import Position, user_positions
+    from app.models.user import Position
 
     if is_suspended(user):
         return set()
 
     rows = await db.execute(
-        select(Position.slug)
-        .join(user_positions, Position.id == user_positions.c.position_id)
-        .where(user_positions.c.user_id == str(user.id))
+        select(Position.slug).where(Position.id.in_(position_ids_held_by(user.id)))
     )
     return {str(s) for s in rows.scalars().all() if s}
 

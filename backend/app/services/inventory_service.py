@@ -35,6 +35,7 @@ from sqlalchemy import (
     case,
     cast,
     delete,
+    exists,
     func,
     literal,
     not_,
@@ -136,6 +137,7 @@ from app.utils.garment_styles import (
     primary_style,
     style_combinations,
 )
+from app.utils.held_positions import member_holds_position, position_ids_held_by
 from app.utils.impact_plan_pdf import render_impact_plan_pdf
 from app.utils.item_dates import item_date_error, touches_item_dates
 from app.utils.item_value import unit_value
@@ -9157,13 +9159,12 @@ class InventoryService:
         member holding several roles is evaluated against their most senior
         one, giving deterministic allowance lookups.
         """
-        from app.models.user import Position, user_roles
-
         result = await self.db.execute(
             select(Position.id)
-            .join(user_roles, Position.id == user_roles.c.position_id)
-            .where(user_roles.c.user_id == str(user_id))
-            .where(Position.organization_id == str(organization_id))
+            .where(
+                Position.id.in_(position_ids_held_by(user_id)),
+                Position.organization_id == str(organization_id),
+            )
             .order_by(Position.priority.desc())
             .limit(1)
         )
@@ -15288,13 +15289,14 @@ class InventoryService:
         primary_positions: Dict[str, str] = {}
         for uid, pid in (
             await self.db.execute(
-                select(user_positions.c.user_id, user_positions.c.position_id)
-                .join(Position, Position.id == user_positions.c.position_id)
+                select(User.id, Position.id)
+                .join(Position, member_holds_position())
                 .where(
-                    user_positions.c.user_id.in_(user_ids),
+                    User.id.in_(user_ids),
+                    User.organization_id == organization_id,
                     Position.organization_id == organization_id,
                 )
-                .order_by(user_positions.c.user_id, Position.priority.desc())
+                .order_by(User.id, Position.priority.desc())
             )
         ).all():
             primary_positions.setdefault(uid, pid)
@@ -15428,7 +15430,9 @@ class InventoryService:
             query = query.where(User.station.in_(stations))
         if position_ids:
             pos_ids = [str(pid) for pid in position_ids]
-            query = query.where(User.positions.any(Position.id.in_(pos_ids)))
+            query = query.where(
+                exists().where(Position.id.in_(pos_ids), member_holds_position())
+            )
 
         query = query.order_by(User.last_name, User.first_name)
         users = (await self.db.execute(query)).scalars().all()

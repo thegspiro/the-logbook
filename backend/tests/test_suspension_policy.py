@@ -387,13 +387,13 @@ class TestDocumentFolders:
         member = SimpleNamespace(
             status="suspended", deleted_at=None, roles=[position], rank="chief"
         )
-        assert _get_user_position_ids(member) == set()
+        assert _get_user_position_ids(member, {}) == set()
         assert _get_user_permissions(member) == SUSPENDED_MEMBER_PERMISSIONS - {
             "finance.request"
         }
 
         member.status = "active"
-        assert _get_user_position_ids(member) == {"pos-chief"}
+        assert _get_user_position_ids(member, {}) == {"pos-chief"}
         assert "*" in _get_user_permissions(member)
 
 
@@ -1187,7 +1187,7 @@ class TestEvaluationsWhileSuspended:
     def _roles(evaluation, viewer):
         from app.services.evaluation_service import EvaluationService
 
-        return EvaluationService(AsyncMock())._roles(evaluation, viewer, [])
+        return EvaluationService(AsyncMock())._roles(evaluation, viewer, [], set())
 
     def test_a_suspended_evaluator_reads_nothing_of_another(self):
         evaluation = SimpleNamespace(evaluator_id="u1", member_id="u2")

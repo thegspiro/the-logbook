@@ -14,12 +14,14 @@ The two are one office. The position carries the rank's own permission list
 no access the member did not already have.
 """
 
-from typing import Any, Iterable
+from typing import Any, Iterable, Mapping
 
-from sqlalchemy import ColumnElement, and_, exists, or_
+from sqlalchemy import ColumnElement, Select, and_, exists, or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.permissions import RANK_MIRRORING_POSITION_SLUGS
 from app.models.user import Position, User, user_positions
+from app.services.suspension_policy import is_suspended
 
 
 def held_position_slugs(user: Any) -> set[str]:
@@ -37,6 +39,60 @@ def held_position_slugs(user: Any) -> set[str]:
     if rank in RANK_MIRRORING_POSITION_SLUGS:
         slugs.add(str(rank))
     return slugs
+
+
+def authority_position_slugs(user: Any) -> set[str]:
+    """:func:`held_position_slugs` for a decision the position carries.
+
+    None while suspended: a suspension pauses what a position or rank lets a
+    member do (``suspension_policy.authority_positions``).
+    """
+    return set() if is_suspended(user) else held_position_slugs(user)
+
+
+async def rank_position_ids(db: AsyncSession, organization_id: Any) -> dict[str, str]:
+    """The department's seeded position for each rank that is also one,
+    ``{rank: position id}``, for :func:`held_position_ids`."""
+    rows = await db.execute(
+        select(Position.slug, Position.id).where(
+            Position.organization_id == str(organization_id),
+            Position.is_system.is_(True),
+            Position.slug.in_(sorted(RANK_MIRRORING_POSITION_SLUGS)),
+        )
+    )
+    return {str(slug): str(position_id) for slug, position_id in rows.all()}
+
+
+def held_position_ids(user: Any, rank_positions: Mapping[str, str]) -> set[str]:
+    """The ids of every position ``user`` holds, their rank's included.
+
+    ``rank_positions`` comes from :func:`rank_position_ids`, once however many
+    members are asked about. ``user.positions`` must be loaded.
+    """
+    ids = {
+        str(p.id)
+        for p in (getattr(user, "positions", None) or [])
+        if getattr(p, "id", None)
+    }
+    from_rank = rank_positions.get(str(getattr(user, "rank", None) or ""))
+    if from_rank:
+        ids.add(from_rank)
+    return ids
+
+
+def position_ids_held_by(user_id: Any) -> Select[str]:
+    """The same ids as a query, for ``position_id.in_(...)``."""
+    return (
+        select(Position.id)
+        .join(
+            User,
+            and_(
+                member_holds_position(),
+                User.organization_id == Position.organization_id,
+            ),
+        )
+        .where(User.id == str(user_id))
+    )
 
 
 def holds_any_position(user: Any, slugs: Iterable[str]) -> bool:

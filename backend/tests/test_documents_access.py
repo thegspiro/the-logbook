@@ -131,7 +131,7 @@ class TestHelpers:
 
     async def test_collect_position_ids(self):
         user = _user(roles=[([], "chief"), ([], "secretary")])
-        assert _get_user_position_ids(user) == {"chief", "secretary"}
+        assert _get_user_position_ids(user, {}) == {"chief", "secretary"}
 
     async def test_only_the_wildcard_is_a_full_admin(self):
         assert _is_full_admin({"*"}) is True

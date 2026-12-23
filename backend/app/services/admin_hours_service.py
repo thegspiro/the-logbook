@@ -36,6 +36,7 @@ from app.utils.admin_hours_settings import (
     resync_growth_needs_review,
 )
 from app.utils.csv_export import SafeCsvChunks, collect_csv
+from app.utils.held_positions import rank_position_ids
 from app.utils.hours import (
     hours_from_minutes,
     meets_required_hours,
@@ -2778,7 +2779,9 @@ class AdminHoursService:
         # The profile that grades the member's training, or the next matching
         # one with admin hours when it sets none (owner decision 2026-11-23).
         # One resolver with grading: the same tie-break and "junior" chip.
-        best_profile = admin_hours_profile(user, config.profiles)
+        best_profile = admin_hours_profile(
+            user, config.profiles, await rank_position_ids(self.db, organization_id)
+        )
         if best_profile is None:
             return []
         requirements = best_profile.admin_hours_requirements or []

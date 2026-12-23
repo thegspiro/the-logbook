@@ -31,7 +31,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date
-from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
+from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -51,6 +51,7 @@ from app.utils.event_count_requirements import (
     periods_overlapping,
     prorated_target,
 )
+from app.utils.held_positions import rank_position_ids
 from app.utils.org_timezone import (
     local_date,
     local_range_utc,
@@ -87,13 +88,15 @@ class MemberStanding:
 
 
 def event_count_profile(
-    member: User, profiles: Sequence[ComplianceProfile]
+    member: User,
+    profiles: Sequence[ComplianceProfile],
+    rank_positions: Mapping[str, str],
 ) -> Optional[ComplianceProfile]:
     """The profile a member's event count requirements come from.
 
     ``member.positions`` must be loaded.
     """
-    matched = matching_profiles(member, profiles)
+    matched = matching_profiles(member, profiles, rank_positions)
     if matched and matched[0].event_count_requirements:
         return matched[0]
     return next((p for p in matched if p.event_count_requirements), None)
@@ -271,12 +274,13 @@ class EventCountRequirementService:
         then the order of ``members``.
         """
         profiles = await self._profiles(organization_id)
+        rank_positions = await rank_position_ids(self.db, organization_id)
         if members is None:
             members = await self._current_members(organization_id)
         by_profile: Dict[str, List[User]] = {}
         owners: Dict[str, ComplianceProfile] = {}
         for member in members:
-            profile = event_count_profile(member, profiles)
+            profile = event_count_profile(member, profiles, rank_positions)
             if profile is not None:
                 by_profile.setdefault(profile.id, []).append(member)
                 owners[profile.id] = profile
