@@ -1712,7 +1712,7 @@ and the page hides its selectors, so the printout is the report under a heading
 naming the year and date it covers. There is no PDF generator; a browser's
 _Save as PDF_ does that job.
 
-All three are in `app/services/finance_report_service.py`
+These reports are in `app/services/finance_report_service.py`
 (`FinanceReportService`). Every query filters `organization_id`; a fiscal year
 belonging to another department answers 404.
 
@@ -1814,7 +1814,7 @@ This is a **standalone module** (`/finance`) separate from the existing `grants-
 
 Tables:
 
-- **`fiscal_years`** — id, organization_id, name (e.g., "FY2026"), start_date, end_date, is_active, is_locked, created_by, created_at, updated_at
+- **`fiscal_years`** — id, organization_id, name (e.g., "FY2026"), start_date, end_date, status (enum), is_locked, created_by, created_at, updated_at
 - **`budget_categories`** — id, organization_id, name, description, parent_category_id (self-referential for hierarchy), sort_order, is_active, qb_account_name (optional QuickBooks mapping), created_at, updated_at
 - **`budgets`** — id, organization_id, fiscal_year_id (FK), category_id (FK), amount_budgeted `Numeric(12,2)`, amount_spent `Numeric(12,2)` (denormalized for performance), amount_encumbered `Numeric(12,2)` (pending POs), notes, station_id (FK, nullable — for per-station budgets), created_by, created_at, updated_at
 
@@ -1877,7 +1877,7 @@ Pages (Phase 1):
 
 - `FinanceDashboardPage` — `/finance` — overview with budget health cards
 - `BudgetsPage` — `/finance/budgets` — budget list with category breakdown
-- `BudgetDetailPage` — `/finance/budgets/:id` — line items, actuals, chart
+- `BudgetDetailPage` — `/finance/budgets/:id` — the line's amounts, amendments and linked requests
 - `FiscalYearSettingsPage` — `/finance/settings` — fiscal year + category management (protected: `finance.manage`)
 
 **Register in:** `frontend/src/App.tsx` — add `{getFinanceRoutes()}` inside protected route block
@@ -1911,7 +1911,7 @@ An **Approval Chain** is a reusable template that defines _who_ must approve a f
 
 Enums:
 
-- `ApprovalEntityType`: PURCHASE_REQUEST, EXPENSE_REPORT, CHECK_REQUEST
+- `ApprovalEntityType`: PURCHASE_REQUEST, EXPENSE_REPORT, CHECK_REQUEST, REIMBURSEMENT_REQUEST
 - `ApprovalStepType`: APPROVAL, NOTIFICATION
 - `ApproverType`: POSITION, PERMISSION, SPECIFIC_USER, EMAIL
 - `ApprovalStepStatus`: PENDING, APPROVED, DENIED, SKIPPED, AUTO_APPROVED, SENT
@@ -1919,12 +1919,11 @@ Enums:
 **Step types explained:**
 
 - **APPROVAL** — Requires a human to approve or deny. The chain pauses here until someone acts. This is the default.
-- **NOTIFICATION** — Sends an email (and/or in-app notification) and auto-advances to the next step. Does not block the chain. Status goes straight to SENT. Use this for "FYI" steps (e.g., notify the Chief after Trustees approve) or as a final step to email a confirmation/summary.
+- **NOTIFICATION** — Marked SENT as soon as it is reached, and the chain moves to the next step. It does not block the chain and **sends no email or in-app notice**: it only records on the request that the step was passed.
 
 **EMAIL approver type:** When `approver_type = EMAIL`, the `approver_value` is a single email address (a comma-separated list is refused when the step is saved). This supports:
 
 - External approvers who aren't system users (e.g., a Township Trustee who doesn't have a login)
-- Notification-only steps to external parties (e.g., "email the accountant when approved")
 - For APPROVAL steps with EMAIL type, the system generates a secure token link (like the existing `TrainingApproval.approval_token` pattern) so the external party can approve/deny via a one-click email link without logging in
 - **A token follows the step's current approver** _(2026-10-04)_: approving or denying by token is refused — answered like an unknown token, 404 — once the step is no longer an EMAIL approval step, so a link mailed before an admin reassigned the step to a position or a member stops working
 - **Approval tokens are single-use and consumed atomically** _(2026-08-16)_: the token row is locked (`SELECT … FOR UPDATE`) while the action runs and the token is cleared on approve/deny, so a forwarded or double-clicked link cannot action a step twice — the second attempt sees the step as already actioned
@@ -1945,7 +1944,7 @@ Member submits PR for $3,000 in Training budget
   → System resolves chain: "Training Purchases > $1,000"
   → Step 1: Training Officer (APPROVAL, position: "training_officer") → PENDING
   → Step 2: Board of Trustees (APPROVAL, position: "trustee") → waiting
-  → Step 3: Email Confirmation (NOTIFICATION, email: "treasurer@dept.org") → waiting
+  → Step 3: Record for the Treasurer (NOTIFICATION) → waiting
 
 Training Officer approves Step 1 → Step 2 becomes PENDING
   → The step appears on the Approvals page of members holding the "trustee" position
@@ -1961,12 +1960,12 @@ Any Trustee approves Step 2 → Step 3 fires automatically
 | Chain Name        | Applies To       | Amount Range            | Steps                                                                                                                     |
 | ----------------- | ---------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | Small Purchase    | PURCHASE_REQUEST | $0 - $500               | 1. Any officer (APPROVAL, permission: `finance.approve`)                                                                  |
-| Medium Purchase   | PURCHASE_REQUEST | $500 - $5,000           | 1. Dept officer (APPROVAL) → 2. Treasurer (APPROVAL) → 3. Email accountant (NOTIFICATION)                                 |
-| Large Purchase    | PURCHASE_REQUEST | $5,000+                 | 1. Dept officer → 2. Treasurer → 3. Board of Trustees → 4. Email accountant (NOTIFICATION)                                |
+| Medium Purchase   | PURCHASE_REQUEST | $500 - $5,000           | 1. Dept officer (APPROVAL) → 2. Treasurer (APPROVAL) → 3. Accountant noted (NOTIFICATION)                                 |
+| Large Purchase    | PURCHASE_REQUEST | $5,000+                 | 1. Dept officer → 2. Treasurer → 3. Board of Trustees → 4. Accountant noted (NOTIFICATION)                                |
 | Training Expense  | EXPENSE_REPORT   | any, category: Training | 1. Training Officer → 2. Treasurer                                                                                        |
 | Uniform Reimb.    | EXPENSE_REPORT   | any, category: PPE      | 1. Quartermaster → 2. Treasurer                                                                                           |
 | General Expense   | EXPENSE_REPORT   | (default)               | 1. Any officer (permission: `finance.approve`)                                                                            |
-| Check Request     | CHECK_REQUEST    | (default)               | 1. Treasurer → 2. President → 3. Email confirmation (NOTIFICATION, email: treasurer + external accountant)                |
+| Check Request     | CHECK_REQUEST    | (default)               | 1. Treasurer → 2. President → 3. Accountant noted (NOTIFICATION)                                                          |
 | External Approval | PURCHASE_REQUEST | $10,000+                | 1. Chief → 2. Township Trustee (APPROVAL, EMAIL: trustee@township.gov — token link) → 3. Notify department (NOTIFICATION) |
 
 **Special behaviors:**
@@ -2205,7 +2204,7 @@ be controlled the same way.
 **Additional tables in `finance.py`:**
 
 - **`expense_reports`** — id, organization_id, report_number (auto: "ER-YYYY-0001"), submitted_by (FK users), fiscal_year_id, title, description, total_amount `Numeric(12,2)`, status (enum), approved_by (FK users, nullable), approved_at, paid_at, payment_method, notes, created_at, updated_at
-- **`expense_line_items`** — id, expense_report_id (FK), budget_id (FK, nullable), description, amount `Numeric(12,2)`, date_incurred, category, receipt_url (typed link, HTTP(S) only), receipt_document_id (FK documents, SET NULL), merchant
+- **`expense_line_items`** — id, expense_report_id (FK), budget_id (FK, nullable), description, amount `Numeric(12,2)`, date_incurred, expense_type (enum), receipt_url (typed link, HTTP(S) only), receipt_document_id (FK documents, SET NULL), merchant
 - **`check_requests`** — id, organization_id, request_number (auto: "CK-YYYY-0001"), requested_by (FK users), fiscal_year_id, budget_id (FK), payee_name, payee_address, amount `Numeric(12,2)`, memo, purpose, status (enum), approved_by, approved_at, check_number (nullable — filled after cut), check_date, notes, created_at, updated_at
 
 Enums:
@@ -2278,7 +2277,7 @@ Pages:
 
 **Additional tables in `finance.py`:**
 
-- **`dues_schedules`** — id, organization_id, name (e.g., "2026 Annual Dues"), amount `Numeric(12,2)`, frequency (ANNUAL, SEMI_ANNUAL, QUARTERLY, MONTHLY), due_date, grace_period_days, late_fee_amount `Numeric(12,2)` (nullable), fiscal_year_id, applies_to_membership_types (JSON array — e.g., ["active", "probationary"]), is_active, notes, created_by, created_at, updated_at
+- **`dues_schedules`** — id, organization_id, name (e.g., "2026 Annual Dues"), amount `Numeric(12,2)`, frequency (ANNUAL, SEMI_ANNUAL, QUARTERLY, MONTHLY), due_date, grace_period_days, late_fee_amount `Numeric(12,2)` (nullable), fiscal_year_id, applies_to_membership_types (JSON array of membership tier ids; empty bills everyone), is_active, notes, created_by, created_at, updated_at
 - **`member_dues`** — id, organization_id, dues_schedule_id (FK), user_id (FK users), amount_due `Numeric(12,2)`, amount_paid `Numeric(12,2)`, status (enum), due_date, paid_date, payment_method, transaction_reference, late_fee_applied `Numeric(12,2)`, waived_by (FK users, nullable), waived_at, waive_reason, notes, created_at, updated_at
 - **`dues_payments`** _(2026-08-02)_ — id, organization_id, member_dues_id (FK, CASCADE), amount `Numeric(12,2)`, payment_method, transaction_reference, notes, received_at, recorded_by (FK users, `SET NULL`, nullable — a ledger row must outlive the member who recorded it), created_at, updated_at. Unique on `(member_dues_id, transaction_reference)`.
 
@@ -2377,14 +2376,15 @@ The dashboard carries no grant figures.
 - `GET /finance/reports/functional-expenses` _(built 2026-10-13)_ — payments by function (Form 990 Part IX); see [Functional expense classification](#functional-expense-classification-2026-10-13)
 - `GET /finance/reports/late-substantiation` _(built 2026-10-12)_ — expense lines paid in a period that were claimed after the deadline; see [The deadline for claiming expenses](#the-deadline-for-claiming-expenses-2026-10-12)
 - `GET /finance/reports/payments-register` _(built 2026-10-12)_ — the unified log of money paid out, which the planned `transaction-log` described; see [Board reports](#board-reports-2026-10-12)
-- `GET /finance/reports/expense-summary` — by member, category, date range (planned)
-- `GET /finance/reports/dues-collection` — by schedule, with delinquency list (planned)
-- `GET /finance/reports/purchase-orders` — by status, vendor, date range (planned)
+- `GET /finance/reports/expense-summary-by-member` — what each member was reimbursed in a period
+- `GET /finance/reports/dues-delinquency` — dues falling due in a period: collection totals and who still owes
+- `GET /finance/reports/purchases-by-vendor` — a fiscal year's approved and paid purchase requests, by vendor
+- `GET /finance/reports/fund-balances`, `/advances` and `/screening-costs` — restricted funds, cash advances, and expected medical screening costs
 
 **QuickBooks Export:**
 
-- **`export_mappings`** table — `id`, `organization_id`, `internal_category` (`budget_category` name), `qb_account_name`, `qb_account_number`, `qb_offset_account_name` _(2026-10-08)_, `mapping_type` (EXPENSE, INCOME, ASSET), `created_at`, `updated_at`
-- **`export_logs`** table — id, organization_id, export_type, date_range_start, date_range_end, record_count, file_format (CSV, IIF), exported_by, exported_at
+- **`finance_export_mappings`** table — `id`, `organization_id`, `internal_category` (`budget_category` name), `qb_account_name`, `qb_account_number`, `qb_offset_account_name` _(2026-10-08)_, `mapping_type` (EXPENSE, INCOME, ASSET), `created_at`, `updated_at`
+- **`finance_export_logs`** table — id, organization_id, export_type, date_range_start, date_range_end, record_count, file_format (CSV, IIF), exported_by, exported_at
 
 **Endpoints:**
 
@@ -2538,6 +2538,11 @@ Pages:
 
 ## Cross-Module Integrations
 
+> This section is the original list of proposals, kept as a backlog. Built from
+> it so far: `expense_type` on `expense_line_items`, and `apparatus_id` and
+> `facility_id` on `purchase_requests`. What exists today is in
+> [Cross-Module Link Fields](#data-model-cross-module-link-fields).
+
 ### Inventory / Uniforms / PPE (`backend/app/models/inventory.py`)
 
 The inventory module already tracks financial data we should connect to:
@@ -2677,10 +2682,10 @@ not been added.
 
 After each phase:
 
-1. **Backend tests:** `cd backend && pytest tests/test_finance.py -v` — CRUD operations, approval state machine transitions, budget calculations, auto-numbering
+1. **Backend tests:** `cd backend && pytest tests/test_finance*.py -v` — CRUD operations, approval state machine transitions, budget calculations, auto-numbering
 2. **Flake8:** `cd backend && flake8 app/models/finance.py app/schemas/finance.py app/services/finance_service.py app/api/v1/endpoints/finance.py`
 3. **Frontend lint:** `cd frontend && npx eslint src/modules/finance/`
-4. **Frontend type check:** `cd frontend && npx tsc --noEmit`
+4. **Frontend type check:** `cd frontend && npm run typecheck`
 5. **Frontend tests:** `cd frontend && npx vitest run src/modules/finance/`
 6. **Migration test:** `cd backend && alembic upgrade head` (verify tables created cleanly)
 7. **Manual E2E:** Create fiscal year → set budget categories → create budgets → submit purchase request → approve → mark paid → verify budget amounts update → export CSV

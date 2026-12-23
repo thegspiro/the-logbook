@@ -100,8 +100,8 @@ the catalog is empty.
 ### Receive delivery
 
 Books a whole shipment as **one dated lot per item line** — item, lot number,
-expiration, quantity — under a single received date. This is the only way to
-add stock to a lot-tracked item.
+expiration, quantity — under a single received date. This is the usual way to
+add stock to a lot-tracked item; the page's CSV import can also add lots.
 
 **If one line fails validation, nothing is written.** Fix the line and resubmit
 the whole delivery.
@@ -110,11 +110,19 @@ Each line is labelled **Line 1**, **Line 2**… for screen readers _(2026-09-30)
 
 ### Importing supplies from a CSV
 
-The inventory CSV import (`/inventory/import`, needs `inventory.manage`) has a
-downloadable sample that includes common medical supplies — airway, bleeding
-control and trauma, dressings, diagnostics and infection control — and
-deliberately **no medications**, which vary by protocol and include controlled
-substances.
+Use **Import / export** on the Medical Supplies page (needs
+`inventory.manage_medical` or `inventory.manage`). Its template requires **Name**
+and **Category**; a category that does not exist yet is created as a medical
+one, and a name a gear category already uses is refused. A row that fills
+**Lot Number**, **Expiration Date** or **Received Date** records its Quantity as
+a dated lot, added to the supply of that name when one is on file. **Kept on
+Apparatus Only** marks a supply with no stock-room spare.
+
+Inventory's own CSV import (`/inventory/import`, needs `inventory.manage`) also
+takes supplies, and its sample includes common ones: airway, bleeding control
+and trauma, dressings, diagnostics and infection control. Neither template
+includes **medications**, which vary by protocol and include controlled
+substances. The Inventory import works differently:
 
 - **The Category cell is a name**, matched against categories you have already
   created. The sample uses generic names (_Airway & Breathing_, _Bleeding
@@ -130,7 +138,7 @@ substances.
   item to inventory. Blank and repeated names, and the item's own name, are
   dropped. A row with more than 10 names, or a name over 100 characters, is
   refused and reported rather than trimmed.
-- **The import carries no lots.** Add lot numbers and expiration dates afterwards
+- **It carries no lots.** Add lot numbers and expiration dates afterwards
   (for example through **Receive delivery**); nothing is flagged as expiring
   until a supply has dated lots.
 
@@ -166,9 +174,8 @@ For any item that has lots, on-hand is the sum of its **in-date** lots — not t
   counts in-date lots only and shows "· _N_ expired" beside them.
 - **A retired item's lots drop out** of the expiring list, the summary counts
   and the supply-expiry email _(2026-09-30)_.
-- **Open:** the main dashboard's **Low stock** widget sums the item `quantity`
-  column, which a lot-stocked item leaves at 0, so it can call a well-stocked
-  medical category empty (workflow review W47-6, in KNOWN_LIMITATIONS).
+- **The main dashboard's Low stock widget** counts gear only, and reads in-date
+  lots for an item that has them _(2026-10-11)_.
 
 ## Alerts
 

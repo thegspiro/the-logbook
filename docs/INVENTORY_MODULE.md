@@ -5,8 +5,8 @@ come back, what needs reordering, and what was written off.
 
 ## Overview
 
-The Inventory module is the largest in the repository — 148 HTTP routes plus a
-WebSocket, ~22,000 lines of backend code, 208 frontend files. It covers the full
+The Inventory module is the largest in the repository — 151 HTTP routes plus a
+WebSocket, ~33,000 lines of backend code, 265 frontend files. It covers the full
 life of a piece of gear: catalogued, stocked, given to a member, maintained,
 returned, and eventually written off or disposed of.
 
@@ -80,17 +80,17 @@ deliberately stable and sometimes differ from the display term.
 
 ### Frontend Module Structure
 
-208 files. Summarized by area rather than listed:
+265 files. Summarized by area rather than listed:
 
 ```
 frontend/src/modules/inventory/
 ├── index.ts · routes.tsx · terminology.ts   # barrel, routes, canonical language
-├── types/        (6 files)                  # domain types
+├── types/        (7 files)                  # domain types
 ├── services/     (3 files)                  # module axios instance + API layer
-├── hooks/        (2 files)
-├── utils/        (20 files)
-├── components/  (47 files)
-└── pages/      (125 files, incl. tests and page-local models)
+├── hooks/        (5 files)
+├── utils/        (28 files)
+├── components/  (67 files)
+└── pages/      (150 files, incl. tests and page-local models)
     ├── Catalog & admin:    InventoryItemsPage · ItemDetailPage · InventoryCategoriesPage
     │                       VendorsPage · StorageAreasPage · VariantGroupsPage
     │                       InventorySetupPage · InventoryAdminHub
@@ -99,11 +99,13 @@ frontend/src/modules/inventory/
     ├── Member-facing:      MyEquipmentPage · MyChecklistsPage · EquipmentRequestsPage
     │                       ReturnRequestsPage · AllowancesPage
     ├── Quartermaster flow: InventoryMembersPage · ChargesPage · WriteOffsPage
-    │                       ReorderRequestsPage · EquipmentKitsPage
+    │                       ReorderRequestsPage · EquipmentKitsPage · DepartureClearancePage
     ├── Equipment check:    EquipmentCheckForm · CheckSweep · CheckJumpSheet · CheckLogPage
     │                       EquipmentCheckTemplateBuilder · ChecklistsAdminPage
+    │                       CatalogLinkReportPage · ApparatusInventoryPage
     ├── NFC:                InventoryNfcEnrollPage · InventoryNfcTagPage
     │                       InventoryNfcSettingsPage · InventoryShelfAuditPage
+    │                       InventoryNfcRegisterPage
     ├── Labels:             InventoryBarcodePrintPage · StorageAreaLabelPrintPage
     └── Other:              InventoryKioskPage · ImpactPlannerPage · FleetBoardPage
 ```
@@ -112,14 +114,14 @@ frontend/src/modules/inventory/
 
 | File                                               | Role                                                            |
 | -------------------------------------------------- | --------------------------------------------------------------- |
-| `app/api/v1/endpoints/inventory.py`                | 7,387 L — 148 HTTP routes + 1 WebSocket, at `/api/v1/inventory` |
-| `app/services/inventory_service.py`                | 11,627 L — the bulk of the module's logic                       |
+| `app/api/v1/endpoints/inventory.py`                | 8,087 L — 151 HTTP routes + 1 WebSocket, at `/api/v1/inventory` |
+| `app/services/inventory_service.py`                | 14,625 L — the bulk of the module's logic                       |
 | `app/services/departure_clearance_service.py`      | Clearance lifecycle                                             |
 | `app/services/inventory_nfc_service.py`            | Tag enrollment, scans, audits                                   |
 | `app/services/inventory_last_seen_service.py`      | "Not seen since" tracking                                       |
 | `app/services/inventory_audit_schedule_service.py` | Shelf-audit scheduling                                          |
-| `app/models/inventory.py`                          | 35 tables                                                       |
-| `app/schemas/inventory.py`                         | 2,909 L — **snake_case on the wire** (see below)                |
+| `app/models/inventory.py`                          | 36 tables                                                       |
+| `app/schemas/inventory.py`                         | 3,299 L — **snake_case on the wire** (see below)                |
 
 > **Response casing — note the contrast with apparatus.**
 > `schemas/inventory.py` declares **no** `alias_generator`, so this module
@@ -143,7 +145,7 @@ codebase. All are lowercase-valued. Grouped by what they describe:
 | `ItemType`       | `uniform`, `ppe`, `tool`, `equipment`, `vehicle`, `electronics`, `consumable`, `other`, `medical` |
 | `ItemCondition`  | `excellent`, `good`, `fair`, `poor`, `damaged`, `out_of_service`, `retired`                       |
 | `ItemStatus`     | `available`, `assigned`, `checked_out`, `in_maintenance`, `lost`, `stolen`, `retired`             |
-| `TrackingType`   | `pool` — the serialized case is the absence of this value, not a second member                    |
+| `TrackingType`   | `individual` (one serialized unit), `pool` (quantity-tracked stock)                               |
 | `AssignmentType` | `permanent`, `temporary`                                                                          |
 
 **Sizing**
@@ -184,19 +186,19 @@ codebase. All are lowercase-valued. Grouped by what they describe:
 
 **Storage, audits and NFC**
 
-| Enum                      | Values                                                      |
-| ------------------------- | ----------------------------------------------------------- |
-| `StorageLocationType`     | `rack`, `shelf`, `box`, `cabinet`, `drawer`, `bin`, `other` |
-| `InventoryAuditFrequency` | `weekly`, `monthly`, `quarterly`, `yearly`                  |
-| `InventoryNfcTagStatus`   | `active`, `lost`                                            |
-| `InventoryNfcScanAction`  | `lookup`, `put_away`, `audit`                               |
-| `InventoryNfcAuditResult` | `found`, `missing`, `unexpected`                            |
+| Enum                      | Values                                                       |
+| ------------------------- | ------------------------------------------------------------ |
+| `StorageLocationType`     | `rack`, `shelf`, `box`, `cabinet`, `drawer`, `bin`, `other`  |
+| `InventoryAuditFrequency` | `weekly`, `monthly`, `quarterly`, `yearly`                   |
+| `InventoryNfcTagStatus`   | `active`, `lost`                                             |
+| `InventoryNfcScanAction`  | `lookup`, `put_away`, `audit`, `created`, `barcode_put_away` |
+| `InventoryNfcAuditResult` | `found`, `missing`, `unexpected`                             |
 
 ---
 
 ## Data Models
 
-35 tables. Grouped by area; see
+36 tables. Grouped by area; see
 [DATABASE_SCHEMA.md](./DATABASE_SCHEMA.md) for the generated, authoritative
 column-level reference.
 
@@ -204,7 +206,7 @@ column-level reference.
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | **Catalog**            | `inventory_items`, `inventory_categories`, `item_variant_groups`, `inventory_item_pins`, `storage_areas`                        |
 | **Vendors**            | `inventory_vendors`, `inventory_vendor_contacts`                                                                                |
-| **Stock**              | `inventory_lots`                                                                                                                |
+| **Stock**              | `inventory_lots`, `inventory_lot_recalls`                                                                                       |
 | **Holding**            | `item_assignments`, `item_issuances`, `checkout_records`, `issuance_allowances`                                                 |
 | **Maintenance / NFPA** | `maintenance_records`, `nfpa_item_compliance`, `nfpa_inspection_details`, `nfpa_exposure_records`                               |
 | **Departure**          | `departure_clearances`, `departure_clearance_items`, `property_return_reminders`                                                |
@@ -235,8 +237,8 @@ that used to 500 the item list.
 
 ## API Endpoints
 
-All paths relative to `/api/v1/inventory`. **148 HTTP routes and one WebSocket**,
-counted on 2026-10-08 from `inventory.router.routes`; re-derive rather than
+All paths relative to `/api/v1/inventory`. **151 HTTP routes and one WebSocket**,
+counted on 2026-12-23 from `inventory.router.routes`; re-derive rather than
 trust that figure if the module has moved on.
 
 **This section deliberately does not restate the exhaustive path list.**
@@ -254,7 +256,7 @@ size and the gate that gets you in. For an exact path, use the wiki page,
 | `/vendors…`                                                                                                                                                          |     11 | `inventory.manage` (money fields) | Vendor directory and contacts; CSV import                          |
 | `/impact-planner…`                                                                                                                                                   |     10 | `inventory.manage`                | Purchase-plan modelling and PDF export                             |
 | `/reorder-requests…`                                                                                                                                                 |      8 | `inventory.manage`                | Reorder lifecycle and receipts                                     |
-| `/kits…`                                                                                                                                                             |      6 | `inventory.manage`                | Equipment kits and their lines                                     |
+| `/kits…`                                                                                                                                                             |      8 | `inventory.manage`                | Equipment kits and their lines                                     |
 | `/variant-groups…`                                                                                                                                                   |      5 | `inventory.manage`                | Size/style axes and generated variants                             |
 | `/users/{user_id}/…`                                                                                                                                                 |      5 | **self or `inventory.manage`**    | One member's assignments, issuances, inventory, clearance, history |
 | `/storage-areas…`                                                                                                                                                    |      5 | `inventory.view` / `.manage`      | Storage tree and labels                                            |
@@ -266,10 +268,10 @@ size and the gate that gets you in. For an exact path, use the wiki page,
 | `/lots…`                                                                                                                                                             |      4 | `inventory.manage`                | Lot ledger and expiry                                              |
 | `/write-offs…`                                                                                                                                                       |      3 | `inventory.manage`                | Request, approve, deny                                             |
 | `/return-requests…`                                                                                                                                                  |      3 | **authenticated** / `.manage`     | Members request a return; quartermaster reviews                    |
-| `/setup…`, `/labels…`, `/label-setups…`, `/label-preset…`                                                                                                            |     10 | `inventory.manage`                | First-run setup; label rendering and presets                       |
+| `/setup…`, `/labels…`, `/label-setups…`, `/label-preset…`                                                                                                            |     11 | `inventory.manage`                | First-run setup; label rendering and presets                       |
 | `/my/…`                                                                                                                                                              |      2 | **self (no id accepted)**         | My size preferences — read and upsert                              |
 | `/members…`, `/members-summary`                                                                                                                                      |      3 | `inventory.manage`                | Quartermaster's per-member views                                   |
-| `/summary`, `/low-stock`, `/charges`, `/nfpa…`, `/maintenance…`, `/issuances…`, `/transfer`, `/lookup`, `/distribute-items`, `/batch-return`, `/requestable-catalog` |     15 | mixed                             | Dashboards, lookups and batch operations                           |
+| `/summary`, `/low-stock`, `/charges`, `/nfpa…`, `/maintenance…`, `/issuances…`, `/transfer`, `/lookup`, `/distribute-items`, `/batch-return`, `/requestable-catalog` |     16 | mixed                             | Dashboards, lookups and batch operations                           |
 
 ### The WebSocket
 
@@ -447,11 +449,9 @@ the quantities.
 
 ## Known Gaps
 
-| Gap                                    | Detail                                                                                                                                                                                     |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Large unreviewed surface               | The lots/ledger internals, NFC, kiosk, labels, import/export, impact planner and vendors have verified tenancy invariants but no business-logic review. See app-review pass 5's scope note |
-| `MAX_INVENTORY_CSV_BYTES` not tunable  | A fixed 10 MB cap; arguably the safer design, but it is the one operational knob an operator cannot change                                                                                 |
-| No integration test for the lot ledger | It is the authoritative stock record for lot-tracked items and was checked only for locking                                                                                                |
+| Gap                                   | Detail                                                                                                     |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `MAX_INVENTORY_CSV_BYTES` not tunable | A fixed 10 MB cap; arguably the safer design, but it is the one operational knob an operator cannot change |
 
 ---
 

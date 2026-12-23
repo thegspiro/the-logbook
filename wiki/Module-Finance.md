@@ -601,7 +601,8 @@ until then the card says it is not configured and the export works as above.
 - Each is posted once, and shows **Accepted by QuickBooks** with QuickBooks'
   record number on the card and on its detail page. A posted payment never
   goes in a file.
-- The paid-from account must be a QuickBooks **Bank** account. A payment
+- The paid-from account must be a QuickBooks **Bank** or **Credit Card**
+  account; an issued check must be paid from a Bank account. A payment
   QuickBooks refuses shows the reason and **Send again**; it may instead go in
   the next file.
 - Cash advances, dues, advance returns and voided checks still go in the file.
@@ -640,7 +641,9 @@ until then the card says it is not configured and the export works as above.
   `app/utils/finance_settings.py`.
 - **Frontend:** `frontend/src/modules/finance/`; navigation in
   `components/layout/financeNavigation.ts`.
-- **Scheduled task:** `budget_request_reminders`, daily.
+- **Scheduled tasks:** `budget_request_reminders`, `fiscal_year_due_reminders`,
+  `dues_late_fees` and `dues_reminders`, daily; `quickbooks_sync`, every five
+  minutes.
 - **Notable migrations:** `7db20aa49329` (`finance.request` to members),
   `1be4fbbc235d` (owners and stations), `ca564ba5a9ad` / `c62a98b47406` /
   `0a55dae43a0a` / `0961ffc2cdf1` (amendments, reversals, second-officer

@@ -1399,8 +1399,9 @@ instead of showing the previous date range's figures.
 
 ### Part 1: Research (January)
 
-Lt. Walsh opens **Opportunities**. The department added the AFG program last
-year:
+Lt. Walsh opens **Opportunities**. The AFG program is one of the four every
+department starts with, and last year an officer filled in its award range and
+local match:
 
 - **Agency:** FEMA
 - **Category:** Equipment
@@ -1424,7 +1425,6 @@ Lt. Walsh moves the application to **Preparing** and:
 1. Adds budget items:
    - Equipment (SCBA units): $165,000
    - Training (SCBA certification): $15,000
-   - Indirect Costs: $11,765
 2. Writes the project description.
 3. Gathers supporting documents (department profile, cost quotes, needs
    assessment).
@@ -1496,7 +1496,7 @@ Lt. Walsh files the final closeout report:
 | A report shows $0 for a period                        | Check the start and end dates include the donations or applications you expect.                                                                                                                                                                                                            |
 | **Total Awarded** or **Total Grant Funding** reads $0 | Edit each awarded grant and fill in **Amount Awarded**. Only grants in Awarded, Active, Reporting or Closed count. See [Expenditures](#expenditures).                                                                                                                                      |
 | A Zeffy payment is not on its campaign                | Open **Grants & Fundraising → Zeffy** and find the payment's status. Usually its campaign is not linked, or it was made before the link's start date.                                                                                                                                      |
-| A Zeffy gift was counted twice                        | It was also entered by hand. Open the duplicate's pencil on the Donations list to correct it; a donation cannot be removed from the page, so ask your administrator to delete the extra one. Prevent it by leaving the start date blank when linking a campaign whose gifts were typed in. |
+| A Zeffy gift was counted twice                        | It was also entered by hand. A donation cannot be deleted: open the one entered by hand in the Donations list and set **Payment status** to **Cancelled**, so it is no longer in the totals. Prevent it by leaving the start date blank when linking a campaign whose gifts were typed in. |
 | Nobody was reminded about a deadline                  | Only tasks and pledges are reminded. See [Task Reminders](#task-reminders) and [Pledge Reminders](#pledge-reminders) for who gets them.                                                                                                                                                    |
 
 ---

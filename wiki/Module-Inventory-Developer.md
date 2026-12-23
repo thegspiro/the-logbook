@@ -6,43 +6,44 @@ inventory module. What the module does and how departments use it is on
 
 ## Pages
 
-| URL                                        | Page                               | Permission                                                          |
-| ------------------------------------------ | ---------------------------------- | ------------------------------------------------------------------- |
-| `/inventory`                               | Inventory Items List               | `inventory.manage`                                                  |
-| `/inventory/items`                         | Inventory Items List (breadcrumb)  | `inventory.manage`                                                  |
-| `/inventory/my-equipment`                  | My Issued Gear                     | Authenticated                                                       |
-| `/inventory/items/:id`                     | Item Detail                        | Authenticated                                                       |
-| `/inventory/storage-areas`                 | Storage Areas                      | `inventory.manage`                                                  |
-| `/inventory/storage-areas/print-labels`    | Storage Area Labels                | `inventory.manage`                                                  |
-| `/inventory/checkouts`                     | Temporary Loans (active checkouts) | `inventory.manage`                                                  |
-| `/inventory/import`                        | CSV Import                         | `inventory.manage`                                                  |
-| `/inventory/print-labels`                  | Barcode Label Printing             | `inventory.manage`                                                  |
-| `/inventory/admin`                         | Inventory Administration (hub)     | `inventory.manage`, `inventory.check_manage` or `storefront.manage` |
-| `/inventory/admin/setup`                   | Setup Guide                        | `inventory.manage`                                                  |
-| `/inventory/admin/items`                   | Manage Items                       | `inventory.manage`                                                  |
-| `/inventory/admin/pool`                    | Pool Items                         | `inventory.manage`                                                  |
-| `/inventory/admin/categories`              | Categories                         | `inventory.manage`                                                  |
-| `/inventory/admin/maintenance`             | Maintenance Records                | `inventory.manage`                                                  |
-| `/inventory/admin/members`                 | Member Equipment                   | `inventory.manage`                                                  |
-| `/inventory/admin/charges`                 | Charges & Fees                     | `inventory.manage`                                                  |
-| `/inventory/admin/returns`                 | Return Requests                    | `inventory.manage`                                                  |
-| `/inventory/admin/requests`                | Gear Requests                      | `inventory.manage`                                                  |
-| `/inventory/admin/clearances/:clearanceId` | Departure Clearance                | `inventory.manage`                                                  |
-| `/inventory/admin/write-offs`              | Write-Off Requests                 | `inventory.manage`                                                  |
-| `/inventory/admin/reorder`                 | Reorder Requests                   | `inventory.manage`                                                  |
-| `/inventory/admin/vendors`                 | Vendors                            | `inventory.manage`                                                  |
-| `/inventory/admin/allowances`              | Issuance Allowances                | `inventory.manage`                                                  |
-| `/inventory/admin/impact-planner`          | Impact Planner                     | `inventory.manage`                                                  |
-| `/inventory/admin/kits`                    | Gear Kits Management               | `inventory.manage`                                                  |
-| `/inventory/admin/variant-groups`          | Variant Groups Management          | `inventory.manage`                                                  |
-| `/inventory/admin/store`                   | Department Store console (`?tab=`) | `storefront.manage` (Department Store module)                       |
-| `/inventory/admin/nfc`                     | NFC Tag Settings                   | `settings.manage` or `organization.update_settings`                 |
-| `/inventory/admin/nfc/enroll`              | Tag Items in Bulk                  | `inventory.manage`                                                  |
-| `/inventory/admin/not-seen`                | Items Not Seen                     | `inventory.manage`                                                  |
-| `/inventory/put-away`                      | Put Away by NFC                    | `inventory.manage`                                                  |
-| `/inventory/shelf-audit`                   | Shelf Audit                        | `inventory.manage`                                                  |
-| `/inventory/kiosk`                         | Self-Service Kiosk                 | `inventory.kiosk`                                                   |
-| `/inventory/tag/:code`                     | NFC tag link (redirect)            | `inventory.view`                                                    |
+| URL                                        | Page                               | Permission                                                             |
+| ------------------------------------------ | ---------------------------------- | ---------------------------------------------------------------------- |
+| `/inventory`                               | Inventory Items List               | `inventory.manage`                                                     |
+| `/inventory/items`                         | Inventory Items List (breadcrumb)  | `inventory.manage`                                                     |
+| `/inventory/my-equipment`                  | My Issued Gear                     | Authenticated                                                          |
+| `/inventory/items/:id`                     | Item Detail                        | Authenticated                                                          |
+| `/inventory/storage-areas`                 | Storage Areas                      | `inventory.manage`                                                     |
+| `/inventory/storage-areas/print-labels`    | Storage Area Labels                | `inventory.manage`                                                     |
+| `/inventory/checkouts`                     | Temporary Loans (active checkouts) | `inventory.manage`                                                     |
+| `/inventory/import`                        | CSV Import                         | `inventory.manage`                                                     |
+| `/inventory/print-labels`                  | Barcode Label Printing             | `inventory.manage`                                                     |
+| `/inventory/admin`                         | Inventory Administration (hub)     | `inventory.manage`, `inventory.check_manage` or `storefront.manage`    |
+| `/inventory/admin/setup`                   | Setup Guide                        | `inventory.manage`                                                     |
+| `/inventory/admin/items`                   | Manage Items                       | `inventory.manage`                                                     |
+| `/inventory/admin/pool`                    | Pool Items                         | `inventory.manage`                                                     |
+| `/inventory/admin/categories`              | Categories                         | `inventory.manage`                                                     |
+| `/inventory/admin/maintenance`             | Maintenance Records                | `inventory.manage`                                                     |
+| `/inventory/admin/members`                 | Member Equipment                   | `inventory.manage`                                                     |
+| `/inventory/admin/charges`                 | Charges & Fees                     | `inventory.manage`                                                     |
+| `/inventory/admin/returns`                 | Return Requests                    | `inventory.manage`                                                     |
+| `/inventory/admin/requests`                | Gear Requests                      | `inventory.manage`                                                     |
+| `/inventory/admin/clearances/:clearanceId` | Departure Clearance                | `inventory.manage`                                                     |
+| `/inventory/admin/write-offs`              | Write-Off Requests                 | `inventory.manage`                                                     |
+| `/inventory/admin/reorder`                 | Reorder Requests                   | `inventory.manage`                                                     |
+| `/inventory/admin/vendors`                 | Vendors                            | `inventory.manage`                                                     |
+| `/inventory/admin/allowances`              | Issuance Allowances                | `inventory.manage`                                                     |
+| `/inventory/admin/impact-planner`          | Impact Planner                     | `inventory.manage`                                                     |
+| `/inventory/admin/kits`                    | Gear Kits Management               | `inventory.manage`                                                     |
+| `/inventory/admin/variant-groups`          | Variant Groups Management          | `inventory.manage`                                                     |
+| `/inventory/admin/store`                   | Department Store console (`?tab=`) | `storefront.manage` (Department Store module)                          |
+| `/inventory/admin/nfc`                     | NFC Tag Settings                   | `settings.manage` or `organization.update_settings`                    |
+| `/inventory/admin/nfc/enroll`              | Tag Items in Bulk                  | `inventory.manage`                                                     |
+| `/inventory/admin/nfc/tags`                | NFC Tag Register                   | `inventory.manage` or `inventory.check_manage` (compartment tags only) |
+| `/inventory/admin/not-seen`                | Items Not Seen                     | `inventory.manage`                                                     |
+| `/inventory/put-away`                      | Put Away by NFC                    | `inventory.manage`                                                     |
+| `/inventory/shelf-audit`                   | Shelf Audit                        | `inventory.manage`                                                     |
+| `/inventory/kiosk`                         | Self-Service Kiosk                 | `inventory.kiosk`                                                      |
+| `/inventory/tag/:code`                     | NFC tag link (redirect)            | `inventory.view`                                                       |
 
 A member without `inventory.manage` reaches the catalogue only through
 **Request Equipment** on My Issued Gear. `/store/admin` redirects to
@@ -143,6 +144,7 @@ that module's own gate.
 | `checkout_records`            | Temporary loan records with expected return dates                                                                                                                                                                                                                                           |
 | `maintenance_records`         | Maintenance history (inspection, repair, calibration, etc.)                                                                                                                                                                                                                                 |
 | `storage_areas`               | Hierarchical storage areas with `SA-` barcodes and `audit_frequency`                                                                                                                                                                                                                        |
+| `inventory_lot_recalls`       | A recalled lot number of one medical supply, with who recorded and lifted it                                                                                                                                                                                                                |
 | `inventory_vendors`           | Suppliers: name (unique per organization), account number, phone/email/fax/website, address, payment terms, preferred and active flags                                                                                                                                                      |
 | `inventory_vendor_contacts`   | Named people at a vendor (rep, service desk, AR) with title, email, phone/extension and a single primary flag                                                                                                                                                                               |
 | `inventory_item_pins`         | Per-member pinned items, unique on `(user_id, item_id)`                                                                                                                                                                                                                                     |
@@ -386,6 +388,11 @@ GET    /api/v1/inventory/nfc/settings                    # Is it on? (inventory.
 POST   /api/v1/inventory/nfc/resolve                     # Tapped tag -> item, exact match (inventory.view)
 GET    /api/v1/inventory/items/{id}/nfc-tags             # Tags on an item (inventory.manage)
 POST   /api/v1/inventory/items/{id}/nfc-tags             # Link a tag (inventory.manage)
+GET    /api/v1/inventory/nfc-tags                        # Tag register, filtered (inventory.manage; check_manage sees compartment tags only)
+GET    /api/v1/inventory/nfc-tags/export                 # The register as CSV (same gate)
+GET    /api/v1/inventory/nfc-tags/move-targets           # What a tag of a kind can move to (same gate)
+POST   /api/v1/inventory/nfc-tags/bulk-status            # Mark ticked tags lost or active (same gate)
+POST   /api/v1/inventory/nfc-tags/{tag_id}/move          # Move a tag to a target of the same kind (inventory.manage or check_manage)
 PATCH  /api/v1/inventory/nfc-tags/{tag_id}               # Relabel, mark lost/found (inventory.manage; check_manage for a compartment tag)
 DELETE /api/v1/inventory/nfc-tags/{tag_id}               # Unlink (inventory.manage; check_manage for a compartment tag)
 POST   /api/v1/inventory/nfc/resolve-any                 # Tapped tag -> item or storage area (inventory.view)
@@ -647,11 +654,10 @@ its next edit.
 
 The Storage Areas page resolves a scanned `SA-…` code itself (see
 [Storage Areas page](#storage-areas-page)). The generic `/inventory/lookup`
-(`InventoryService.search_by_code`) searches items only —
-`barcode` / `serial_number` / `asset_tag` / `name` / `size` / `color` — and
-does not map an `SA-` code to its area, so scanning a shelf label in the
-distribute/return scanner finds nothing. Tracked as **INV-8** in
-[KNOWN_LIMITATIONS](https://github.com/thegspiro/the-logbook/blob/main/docs/KNOWN_LIMITATIONS.md).
+also returns `storage_areas`: active areas whose barcode is exactly the scanned
+code, in any case (INV-8, 2026-10-11). The distribute and return scanner then
+says the code is a shelf label, adds nothing to the list, and offers **Open
+storage area** to holders of `inventory.manage`.
 
 ### Vendors
 
@@ -728,7 +734,9 @@ DELETE /api/v1/inventory/variant-groups/{id}             # Soft-delete variant g
 
 GET    /api/v1/inventory/kits                            # List equipment kits
 POST   /api/v1/inventory/kits                            # Create equipment kit
+GET    /api/v1/inventory/kits/product-options            # Products a kit line can name (inventory.manage)
 GET    /api/v1/inventory/kits/{id}                       # Get equipment kit
+GET    /api/v1/inventory/kits/{id}/issue-plan            # The size each line would issue to a member (inventory.manage)
 PATCH  /api/v1/inventory/kits/{id}                       # Update equipment kit
 DELETE /api/v1/inventory/kits/{id}                       # Soft-delete equipment kit
 POST   /api/v1/inventory/kits/{id}/issue/{user_id}       # Issue kit to member

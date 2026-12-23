@@ -530,13 +530,13 @@ Venmo, Cash App, Zelle, cash and checks.
 
 ### Configuration
 
-| Field                                             | What to enter                                                                                                                                                                                  |
-| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Environment**                                   | **Sandbox (testing)** or **Live**. Starts on sandbox. Sandbox and live credentials do not mix                                                                                                  |
-| **Client ID** / **Client Secret**                 | From a REST app at [developer.paypal.com](https://developer.paypal.com) → **Apps & Credentials**. Stored securely and never shown again                                                        |
-| **Webhook ID**                                    | **Required.** PayPal gives you this when you add the webhook (below). Without it, payments cannot be checked and are refused                                                                   |
-| **Settle orders automatically**                   | On at first. See the matching rules below                                                                                                                                                      |
-| **PayPal.Me link** / **Account email** (optional) | Where members send money when the store uses the connected account (**Store → Settings → Payments**). PayPal cannot report these, so you enter them. The link must be a paypal.me link or name |
+| Field                                             | What to enter                                                                                                                                                                                |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Environment**                                   | **Sandbox (testing)** or **Live**. Starts on sandbox. Sandbox and live credentials do not mix                                                                                                |
+| **Client ID** / **Client Secret**                 | From a REST app at [developer.paypal.com](https://developer.paypal.com) → **Apps & Credentials**. Stored securely and never shown again                                                      |
+| **Webhook ID**                                    | **Required.** PayPal gives you this when you add the webhook (below). Without it, payments cannot be checked and are refused                                                                 |
+| **Settle orders automatically**                   | On at first. See the matching rules below                                                                                                                                                    |
+| **PayPal.Me link** / **Account email** (optional) | Where members send money when the store uses the connected account (**Store Settings → Payments**). PayPal cannot report these, so you enter them. The link must be a paypal.me link or name |
 
 **To change any of these later**, select **Settings** on the connected PayPal
 card. The environment, Webhook ID and automatic settlement show their saved
@@ -836,7 +836,7 @@ See [Microsoft 365 Integration](../../wiki/Integration-Microsoft-365.md) for set
 ### Google Calendar
 
 The Logbook creates one calendar for the department, named after it (for
-example _Falls Church Fire Events_), in a Google account an administrator
+example _Oakville Fire Events_), in a Google account an administrator
 signs in with, and publishes the department's events to it, **one way**.
 Members subscribe to that calendar in Google. Nothing is read back from
 Google, and no contacts or emails are exchanged.

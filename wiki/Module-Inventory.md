@@ -539,6 +539,7 @@ officers.
 | Checklist builder                                | `/inventory/admin/checklists/templates/{id}` | `inventory.check_manage`                                                |
 | Check reports                                    | `/inventory/admin/checklists/reports`        | `inventory.check_view`                                                  |
 | Expiring on apparatus                            | `/inventory/admin/checklists/supply`         | `inventory.check_view` or `inventory.manage`                            |
+| Catalog links (unlinked checklist positions)     | `/inventory/admin/checklists/catalog-links`  | `inventory.check_manage`                                                |
 | Checklist settings                               | `/inventory/admin/checklists/settings`       | `settings.manage` or `organization.update_settings`                     |
 
 The fleet board, one-apparatus page and dashboard "Fleet readiness" card admit
@@ -943,13 +944,6 @@ return reminders can also be run on demand with
 Open items, each tracked in
 [KNOWN_LIMITATIONS](https://github.com/thegspiro/the-logbook/blob/main/docs/KNOWN_LIMITATIONS.md):
 
-- The setup guide's first step adds rooms, which needs a locations grant the
-  seeded Quartermaster does not hold; the wizard hides **Add room** without
-  `locations.create` / `locations.manage` and says who can add one.
-- Receiving gear back directly does not close the member's open return
-  notice.
-- A variant group created on the Variant Groups page cannot be filled from
-  any screen.
 - A reorder request made in the app cannot be received until an inventory
   item is linked to it.
 - A write-off raised for one returned unit of pool stock retires the whole
@@ -957,7 +951,6 @@ Open items, each tracked in
 - The check log and fleet board count a checklist as missed on days before it
   existed.
 - A department on basic apparatus cannot pin a checklist to one unit.
-- The generic scan lookup does not resolve storage-area `SA-` codes (INV-8).
 - A required kit line with no item is skipped and the kit reports success
   (INV2-61; decided 2026-12-16, not yet built).
 - Two issues at once to one member, from different items in a category, can

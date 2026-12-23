@@ -456,7 +456,7 @@ A budget is a line item that allocates a specific dollar amount to a category wi
 | --------------------- | --------------------------------------------------------------------------------------------------- |
 | **Amount Budgeted**   | The total amount allocated to this budget line item                                                 |
 | **Amount Spent**      | The total that has been paid out (from requests marked as Paid or checks marked as Issued)          |
-| **Amount Encumbered** | The total reserved by approved but not-yet-paid purchase requests                                   |
+| **Amount Encumbered** | Reserved by approved, unpaid purchase and reimbursement requests, expense lines and grant shares    |
 | **Amount Remaining**  | Amount Budgeted less Amount Spent and Amount Encumbered -- what is still available for new requests |
 
 **A budget's cap is hard.** Approving a purchase request (which encumbers its
@@ -535,7 +535,7 @@ confirmed amendments its page shows the **Original budget**, the **Current budge
 date, amount, who approved it, the reason, and who entered it and when. The
 Budgets list marks the line _(amended)_.
 
-- Amendments can be added in **draft**, **active** and **closed** fiscal years,
+- Amendments can be added in **draft**, **active** and **closing** fiscal years,
   but not in a **locked** one — the button is hidden there. Pending amendments
   hold a closing year open: the year cannot be locked until each one is
   confirmed or rejected.
@@ -599,7 +599,7 @@ If the reversal is rejected instead, the original can be reversed again.
   reversed. If the money turns out to be needed after all, record a new
   amendment.
 - Not available in a **locked** fiscal year (the button is hidden there); fine
-  in draft, active and closed years.
+  in draft, active and closing years.
 - Refused with _Insufficient available budget_ if the lower budget would no
   longer cover what the line has already spent and committed — checked when it
   is entered and again when it is confirmed.
@@ -695,7 +695,7 @@ The budget summary provides an aggregate view across all budgets in a fiscal yea
 | Creating a budget in a closed fiscal year         | Not permitted -- fiscal year must be in Draft or Active status                                                                                                                                                           |
 | Two budgets for the same category and fiscal year | Permitted -- useful when different stations have separate budgets for the same category. Requests are linked to a specific budget, not just a category                                                                   |
 | Budget remaining would go negative                | Not permitted -- the approval, payment or check that would push spent plus encumbered past the amount budgeted is refused with _Insufficient available budget_. Releasing a commitment never takes Encumbered below zero |
-| Deleting a budget with linked requests            | Not permitted -- the linked requests must be cancelled or reassigned first                                                                                                                                               |
+| Deleting a budget line                            | Not possible -- a line has no delete. Lower its amount with an amendment                                                                                                                                                 |
 | Budget summary with no budgets                    | Returns all zeroes and 0% utilization                                                                                                                                                                                    |
 
 ---
@@ -714,7 +714,7 @@ When a member submits a request (purchase request, expense report, or check requ
 
 1. **Matches a chain** -- Finds the most specific approval chain for the request based on entity type, dollar amount, and budget category (see [Chain Resolution](#chain-resolution-specificity) below).
 2. **Creates step records** -- Creates a pending record for each step in the matched chain. Steps below the auto-approve threshold are immediately marked as Auto-Approved.
-3. **Processes steps in order** -- Each step must complete before the next one activates. Notification steps auto-advance after sending.
+3. **Processes steps in order** -- Each step must complete before the next one activates. Notification steps are marked **Sent** as soon as they are reached and do not hold the request up; they send no email.
 4. **Completes the chain** -- When all steps are complete, the request moves to Approved status and the appropriate budget action occurs (e.g., encumbrance for purchase requests).
 
 ### Separation of Duties
@@ -922,7 +922,7 @@ chain you are configuring will route, start a request with the amount and
 budget line in question and read the panel; nothing is sent until it is
 submitted.
 
-> **Hint:** Set up at least one default chain for each request type (Purchase Request, Expense Report, Check Request) before members begin submitting requests. Without a matching chain, a request waits in Pending Approval with no approval steps, and an approver has to decide it from its detail page.
+> **Hint:** Set up at least one default chain for each request type (Purchase Request, Expense Report, Check Request, Reimbursement Request) before members begin submitting requests. Without a matching chain, a request waits in Pending Approval with no approval steps, and an approver has to decide it from its detail page.
 
 ### Example Chain Configuration
 
@@ -1216,7 +1216,8 @@ Open a purchase request to see its detail page. It shows:
 - Request number, title, and all submitted details
 - Current status badge
 - Approval chain progress -- each step with its status, assigned approver, action timestamp, and any notes
-- Budget impact (estimated amount vs. budget remaining)
+- The estimated and actual amounts and the difference between them, and warnings
+  when a grant would be overspent
 
 ![Purchase request detail with its status and approval chain](./images/11-12-purchase-request-detail.png)
 
@@ -1289,7 +1290,7 @@ Draft → Submitted → Pending Approval → Approved → Paid
 | **Approved**         | All approval steps are complete. The reimbursement is authorized. |
 | **Paid**             | The member has been reimbursed. Payment method is recorded.       |
 | **Denied**           | An approver has denied the report.                                |
-| **Cancelled**        | The submitter has cancelled the report.                           |
+| **Cancelled**        | Withdrawn while a draft, or cancelled by the finance office.      |
 
 ### Report Numbers
 
@@ -2820,7 +2821,7 @@ This walkthrough follows a fictional fire department through a complete annual b
 
 ### Phase 1: Setting Up the New Fiscal Year (June)
 
-The Falls Church Fire Department operates on a July 1 -- June 30 fiscal year. In June, the Treasurer sets up the next fiscal year:
+The Oakville Fire Department operates on a July 1 -- June 30 fiscal year. In June, the Treasurer sets up the next fiscal year:
 
 1. **Create the fiscal year:** Open **Finance > Settings** and create "FY 2027" with start date July 1, 2026 and end date June 30, 2027. It starts in **Draft** status.
 
@@ -2929,7 +2930,7 @@ The Treasurer regularly:
 | Issue                                                                 | Solution                                                                                                                                                                                                                                                                                                                                                        |
 | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | "Cannot see the Finance module"                                       | Finance is an optional module. Your department administrator must turn it on in the organization's module settings.                                                                                                                                                                                                                                             |
-| "No fiscal years available when creating a request"                   | An active fiscal year must exist. Ask the Treasurer to create and start one in **Finance > Settings**.                                                                                                                                                                                                                                                          |
+| "No fiscal years available when creating a request"                   | A draft, active or closing fiscal year must exist. Ask the Treasurer to create one in **Finance > Settings**.                                                                                                                                                                                                                                                   |
 | "My request is Pending Approval with no approval steps"               | No approval chain matched it (based on request type, amount, and category), or the matching chain has no steps. An approver other than you can approve or deny it from its detail page. To route future requests, an approvals administrator sets up chains and their steps in **Finance > Settings > Approval Chains**.                                        |
 | "I submitted a request but no one received the approval notification" | Only **Email** approver steps send anything. Position, Permission and Specific member steps notify nobody — the request appears on **Finance > Approvals** for the approvers the step names. If the department expects an email, use an Email step, and check that email sending is set up.                                                                     |
 | "Insufficient available budget"                                       | The approval, payment or check would take the budget's spent plus encumbered past its amount budgeted, and the cap has no override. Raise the budget amount, or cancel or deny other requests against it.                                                                                                                                                       |

@@ -1176,8 +1176,8 @@ payment status to see who still owes.
 
 **Closing (October 21)**
 
-9. Select **Close ordering**. The Tally reads: 14 orders, 19 shirts, $921.00
-   gross, $812.00 collected, $109.00 outstanding. 12 members paid, 2 have not.
+9. Select **Close ordering**. The Tally reads: 14 orders, 19 shirts, $952.00
+   gross, $843.00 collected, $109.00 outstanding. 12 members paid, 2 have not.
 10. **Order this from the vendor**: 2 M, 6 L, 7 XL, 1 2XL, 1 3XL — **17
     shirts**, not 19. **Line detail** lists the 9 names to embroider. Send
     both.
