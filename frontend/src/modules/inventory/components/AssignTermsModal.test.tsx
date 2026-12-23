@@ -38,6 +38,8 @@ describe('AssignTermsModal', () => {
     renderModal();
 
     await user.click(screen.getByRole('radio', { name: 'Temporary' }));
+    // A temporary loan is a checkout in this app, which this is not.
+    expect(screen.getByText('Needed for a temporary assignment.')).toBeInTheDocument();
     const submit = screen.getByRole('button', { name: 'Assign to Pat Lee' });
     expect(submit).toBeDisabled();
 

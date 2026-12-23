@@ -265,7 +265,7 @@ GarmentStyleLiteral = Literal[
 class InventoryVendorContactBase(BaseModel):
     """Shared fields for a named person at a vendor"""
 
-    name: str = Field(..., min_length=1, max_length=255)
+    name: EntityName
     title: Optional[str] = Field(None, max_length=150)
     email: Optional[str] = Field(None, max_length=255)
     phone: Optional[str] = Field(None, max_length=50)
@@ -281,7 +281,7 @@ class InventoryVendorContactCreate(InventoryVendorContactBase):
 class InventoryVendorContactUpdate(BaseModel):
     """Schema for updating a vendor contact"""
 
-    name: Optional[str] = Field(None, min_length=1, max_length=255)
+    name: Optional[EntityName] = None
     title: Optional[str] = Field(None, max_length=150)
     email: Optional[str] = Field(None, max_length=255)
     phone: Optional[str] = Field(None, max_length=50)
@@ -312,7 +312,7 @@ class InventoryVendorContactResponse(UTCResponseBase):
 class InventoryVendorBase(BaseModel):
     """Shared vendor fields"""
 
-    name: str = Field(..., min_length=1, max_length=255)
+    name: EntityName
     account_number: Optional[str] = Field(None, max_length=100)
     website: Optional[str] = Field(None, max_length=255)
     phone: Optional[str] = Field(None, max_length=50)
@@ -342,7 +342,7 @@ class InventoryVendorCreate(InventoryVendorBase):
 class InventoryVendorUpdate(BaseModel):
     """Schema for updating a vendor"""
 
-    name: Optional[str] = Field(None, min_length=1, max_length=255)
+    name: Optional[EntityName] = None
     account_number: Optional[str] = Field(None, max_length=100)
     website: Optional[str] = Field(None, max_length=255)
     phone: Optional[str] = Field(None, max_length=50)
@@ -410,7 +410,7 @@ class UnlinkedVendorName(UTCResponseBase):
 class VendorAttachNameRequest(BaseModel):
     """Attach every row carrying this typed-in name to a vendor."""
 
-    name: str = Field(..., min_length=1, max_length=255)
+    name: EntityName
 
 
 class VendorAttachNameResult(UTCResponseBase):
@@ -1947,7 +1947,7 @@ class PutAwayResponse(BaseModel):
 class EquipmentRequestCreate(BaseModel):
     """Schema for creating an equipment request"""
 
-    item_name: str = Field(..., min_length=1, max_length=255)
+    item_name: EntityName
     item_id: Optional[UUID] = None
     category_id: Optional[UUID] = None
     quantity: int = Field(default=1, ge=1, le=INT32_MAX)
@@ -2101,7 +2101,7 @@ class EquipmentRequestFulfill(BaseModel):
 class StorageAreaCreate(BaseModel):
     """Schema for creating a storage area"""
 
-    name: str = Field(..., min_length=1, max_length=255)
+    name: EntityName
     label: Optional[str] = Field(None, max_length=100)
     description: Optional[FreeText] = None
     storage_type: StorageTypeLiteral
@@ -2114,7 +2114,7 @@ class StorageAreaCreate(BaseModel):
 class StorageAreaUpdate(BaseModel):
     """Schema for updating a storage area"""
 
-    name: Optional[str] = Field(None, min_length=1, max_length=255)
+    name: Optional[EntityName] = None
     label: Optional[str] = Field(None, max_length=100)
     description: Optional[FreeText] = None
     storage_type: Optional[StorageTypeLiteral] = None
@@ -2519,7 +2519,8 @@ class AllowanceCheckResponse(BaseModel):
 class IssuanceChargeRequest(BaseModel):
     """Record a cost-recovery charge for a lost/damaged issued item."""
 
-    charge_status: ChargeStatusLiteral = Field(
+    # "none" and "pending" are where a charge starts, not a decision about it.
+    charge_status: Literal["charged", "waived"] = Field(
         ..., description="Set to 'charged' or 'waived'"
     )
     charge_amount: Optional[Decimal] = Field(
@@ -2656,7 +2657,7 @@ class ReorderRequestCreate(BaseModel):
 
     item_id: Optional[UUID] = None
     category_id: Optional[UUID] = None
-    item_name: str = Field(..., min_length=1, max_length=255)
+    item_name: EntityName
     quantity_requested: int = Field(default=1, ge=1, le=INT32_MAX)
     vendor: Optional[str] = Field(None, max_length=255)
     vendor_contact: Optional[str] = Field(None, max_length=255)
@@ -2676,7 +2677,7 @@ class ReorderRequestUpdate(BaseModel):
     # Null clears the category; a non-null id must belong to the caller's org
     # (checked by the service, as on create).
     category_id: Optional[UUID] = None
-    item_name: Optional[str] = Field(None, min_length=1, max_length=255)
+    item_name: Optional[EntityName] = None
     quantity_requested: Optional[int] = Field(None, ge=1, le=INT32_MAX)
     quantity_received: Optional[int] = Field(None, ge=0, le=INT32_MAX)
     vendor: Optional[str] = Field(None, max_length=255)
@@ -2764,7 +2765,7 @@ class ReorderRequestResponse(UTCResponseBase):
 class ItemVariantGroupCreate(BaseModel):
     """Schema for creating a variant group (groups pool items by product)"""
 
-    name: str = Field(..., min_length=1, max_length=255)
+    name: EntityName
     description: Optional[FreeText] = None
     category_id: Optional[UUID] = None
     base_price: Optional[Decimal] = Field(None, ge=0, le=MONEY_MAX)
@@ -2775,7 +2776,7 @@ class ItemVariantGroupCreate(BaseModel):
 class ItemVariantGroupUpdate(BaseModel):
     """Schema for updating a variant group"""
 
-    name: Optional[str] = Field(None, min_length=1, max_length=255)
+    name: Optional[EntityName] = None
     description: Optional[FreeText] = None
     category_id: Optional[UUID] = None
     base_price: Optional[Decimal] = Field(None, ge=0, le=MONEY_MAX)
@@ -2820,7 +2821,7 @@ class EquipmentKitItemCreate(BaseModel):
 
     item_id: Optional[UUID] = None
     category_id: Optional[UUID] = None
-    item_name: str = Field(..., min_length=1, max_length=255)
+    item_name: EntityName
     quantity: int = Field(default=1, ge=1, le=INT32_MAX)
     size_selectable: bool = False
     optional: bool = False
@@ -2829,7 +2830,7 @@ class EquipmentKitItemCreate(BaseModel):
 class EquipmentKitCreate(BaseModel):
     """Schema for creating an equipment kit template"""
 
-    name: str = Field(..., min_length=1, max_length=255)
+    name: EntityName
     description: Optional[FreeText] = None
     restricted_to_roles: Optional[List[str]] = None
     min_rank_order: Optional[int] = Field(None, ge=INT32_MIN, le=INT32_MAX)
@@ -2841,7 +2842,7 @@ class EquipmentKitCreate(BaseModel):
 class EquipmentKitUpdate(BaseModel):
     """Schema for updating an equipment kit"""
 
-    name: Optional[str] = Field(None, min_length=1, max_length=255)
+    name: Optional[EntityName] = None
     description: Optional[FreeText] = None
     restricted_to_roles: Optional[List[str]] = None
     min_rank_order: Optional[int] = Field(None, ge=INT32_MIN, le=INT32_MAX)
@@ -3187,7 +3188,7 @@ class ImpactPlannerOptionsResponse(BaseModel):
 class ImpactPlanCreate(BaseModel):
     """Create a saved, named impact-planner scenario."""
 
-    name: str = Field(min_length=1, max_length=255)
+    name: EntityName
     description: Optional[FreeText] = None
     filters: ImpactPlannerRequest
 
@@ -3195,7 +3196,7 @@ class ImpactPlanCreate(BaseModel):
 class ImpactPlanUpdate(BaseModel):
     """Update a saved impact-planner scenario."""
 
-    name: Optional[str] = Field(None, min_length=1, max_length=255)
+    name: Optional[EntityName] = None
     description: Optional[FreeText] = None
     filters: Optional[ImpactPlannerRequest] = None
 

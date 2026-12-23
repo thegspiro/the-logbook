@@ -94,6 +94,40 @@ describe('ReceiveStockModal', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it('refuses part of a unit before anything is sent', async () => {
+    const user = userEvent.setup();
+    open();
+    await pickItem(user);
+    fireEvent.change(screen.getByLabelText('Quantity *'), { target: { value: '2.5' } });
+
+    await user.click(screen.getByRole('button', { name: /Receive 1 lot/ }));
+
+    expect(await screen.findByText('Enter a whole number.')).toBeInTheDocument();
+    expect(mockAddLotsBulk).not.toHaveBeenCalled();
+  });
+
+  it('says when the expiration date has already passed, without refusing it', async () => {
+    const user = userEvent.setup();
+    open();
+    await pickItem(user);
+    expect(screen.queryByText(/This date has passed/)).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Expiration'), { target: { value: '2020-01-31' } });
+    expect(screen.getByText('This date has passed. The lot will count as expired.')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Receive 1 lot/ }));
+    await waitFor(() =>
+      expect(mockAddLotsBulk).toHaveBeenCalledWith([expect.objectContaining({ expiration_date: '2020-01-31' })])
+    );
+  });
+
+  it('offers to choose a different item, since nothing is being linked here', async () => {
+    const user = userEvent.setup();
+    open();
+    await pickItem(user);
+    expect(await screen.findByRole('button', { name: 'Choose a different item' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Unlink inventory item' })).not.toBeInTheDocument();
+  });
+
   it('omits a blank lot number rather than sending an empty string', async () => {
     const user = userEvent.setup();
     open();

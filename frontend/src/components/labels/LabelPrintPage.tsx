@@ -366,7 +366,16 @@ export const LabelPrintPage: React.FC<LabelPrintPageProps> = ({ module, title, b
   // backend rejects them, so the button says so instead of offering a failure.
   const canSendToPrinter = selectedPrinter !== null && (isReceiptPrinter || isThermal);
   const printerStockMismatch =
-    selectedPrinter !== null && !isReceiptPrinter && !isCustom && selectedPrinter.label_format !== preset.id;
+    selectedPrinter !== null &&
+    !isReceiptPrinter &&
+    (selectedPrinter.label_format !== presetId ||
+      (isCustom && (selectedPrinter.custom_width !== customW || selectedPrinter.custom_height !== customH)));
+
+  const matchPrinter = (printer: LabelPrinterConfig) => {
+    setPresetId(printer.label_format);
+    if (printer.custom_width != null) setCustomWidth(String(printer.custom_width));
+    if (printer.custom_height != null) setCustomHeight(String(printer.custom_height));
+  };
 
   const sendToPrinter = async () => {
     if (!selectedPrinter || items.length === 0) return;
@@ -802,13 +811,15 @@ export const LabelPrintPage: React.FC<LabelPrintPageProps> = ({ module, title, b
                       <p className="text-xs text-amber-700 dark:text-amber-400">
                         This printer is set up for{' '}
                         <strong>
-                          {LABEL_PRESETS.find((lp) => lp.id === selectedPrinter.label_format)?.name ??
-                            selectedPrinter.label_format}
+                          {selectedPrinter.label_format === CUSTOM_PRESET_ID
+                            ? `${selectedPrinter.custom_width ?? '?'}" × ${selectedPrinter.custom_height ?? '?'}" labels`
+                            : (LABEL_PRESETS.find((lp) => lp.id === selectedPrinter.label_format)?.name ??
+                              selectedPrinter.label_format)}
                         </strong>
                         . Sending at a different size may not match the loaded labels.
                       </p>
                       <button
-                        onClick={() => setPresetId(selectedPrinter.label_format)}
+                        onClick={() => matchPrinter(selectedPrinter)}
                         className="border-theme-surface-border text-theme-text-primary hover:bg-theme-surface-secondary touch-target-phone rounded-lg border px-2 py-1 text-xs transition-colors"
                       >
                         Match printer

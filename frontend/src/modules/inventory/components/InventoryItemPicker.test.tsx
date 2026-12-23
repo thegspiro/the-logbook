@@ -70,6 +70,25 @@ describe('InventoryItemPicker', () => {
     return user;
   };
 
+  it('says a linked name is loading, then that it could not be loaded', async () => {
+    let refuse: (reason: Error) => void = () => undefined;
+    mockGetItem.mockReturnValue(
+      new Promise((_resolve, reject) => {
+        refuse = reject;
+      })
+    );
+    render(<InventoryItemPicker value="inv-1" onChange={onChange} />);
+    expect(screen.getByText('Loading…')).toBeInTheDocument();
+
+    refuse(new Error('offline'));
+    expect(await screen.findByText('Linked item (its name could not be loaded)')).toBeInTheDocument();
+  });
+
+  it('names its search box when no field label does', () => {
+    render(<InventoryItemPicker onChange={onChange} />);
+    expect(screen.getByRole('textbox', { name: 'Search inventory to link…' })).toBeInTheDocument();
+  });
+
   describe('without permission to write to the catalog', () => {
     it('dead-ends on the empty state rather than offering to create', async () => {
       render(<InventoryItemPicker onChange={onChange} />);

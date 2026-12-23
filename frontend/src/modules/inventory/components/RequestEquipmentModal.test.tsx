@@ -332,6 +332,23 @@ describe('RequestEquipmentModal', () => {
     expect(mockToastSuccess).toHaveBeenCalledWith('Request sent to the quartermaster for review');
   });
 
+  it('asks how many of a described item are needed, and sends that number', async () => {
+    const user = userEvent.setup();
+    renderModal();
+    await screen.findByRole('button', { name: /Long Sleeve/ });
+
+    await user.type(screen.getByLabelText(/Describe what you need/), 'Traffic vests');
+    const quantity = screen.getByLabelText('Quantity');
+    await user.clear(quantity);
+    await user.type(quantity, '6');
+    await user.click(screen.getByRole('button', { name: /Submit Request/ }));
+
+    await waitFor(() => expect(mockCreateEquipmentRequest).toHaveBeenCalledTimes(1));
+    expect(mockCreateEquipmentRequest.mock.calls[0]?.[0]).toEqual(
+      expect.objectContaining({ item_name: 'Traffic vests', quantity: 6 })
+    );
+  });
+
   it('lets a free-text request state an ongoing need', async () => {
     const user = userEvent.setup();
     renderModal();

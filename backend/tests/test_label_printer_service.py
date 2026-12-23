@@ -250,6 +250,20 @@ class TestUpdate:
         printer = await svc.update_printer("printer-1", ORG, {"location": None})
         assert printer.location is None
 
+    async def test_turning_the_default_off_hands_it_to_another_printer(self):
+        # The print page lists only printers that are on, so an off default
+        # opens it with nothing selected.
+        off, other = _printer(), _printer(id="printer-2", is_default=False)
+        svc, _ = _service(scalar=off, scalars=[other])
+        printer = await svc.update_printer("printer-1", ORG, {"is_active": False})
+        assert printer.is_default is False
+        assert other.is_default is True
+
+    async def test_a_printer_that_is_off_cannot_be_made_the_default(self):
+        svc, _ = _service(scalar=_printer(is_active=False, is_default=False))
+        with pytest.raises(ValueError, match="Turn this printer on"):
+            await svc.update_printer("printer-1", ORG, {"is_default": True})
+
     async def test_a_printer_in_another_org_cannot_be_updated(self):
         svc, _ = _service(scalar=None)
         with pytest.raises(ValueError, match="Printer not found"):
@@ -365,6 +379,24 @@ class TestPrinting:
 
 
 class TestTestLabel:
+    @pytest.mark.parametrize(
+        ("stock", "words"),
+        [
+            ({"label_format": "zebra_2x1"}, "Zebra 2x1 Asset Label (2 x 1 in)"),
+            ({"label_format": "escpos_80mm"}, "Receipt / label roll 80mm (3.1 in)"),
+            (
+                {
+                    "label_format": "custom",
+                    "custom_width": 2.25,
+                    "custom_height": 1.0,
+                },
+                "2.25 x 1 in",
+            ),
+        ],
+    )
+    def test_the_stock_is_named_in_words(self, stock, words):
+        assert lps._stock_name(_printer(**stock)) == words
+
     async def test_sends_a_self_describing_label(self):
         svc, _ = _service(scalar=_printer())
         with patch.multiple(

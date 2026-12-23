@@ -196,6 +196,21 @@ describe('LabelPrintPage', () => {
       expect(screen.getByText('Printer fault: Out of labels')).toBeInTheDocument();
     });
 
+    it('warns when a custom size is not the one the printer is loaded with', async () => {
+      mockListPrinters.mockResolvedValue([
+        { ...zebra, label_format: 'custom', custom_width: 2.25, custom_height: 1.25 },
+      ]);
+      mockGetPreset.mockResolvedValue({ preset: 'custom', custom_width: 4, custom_height: 6 });
+      const user = userEvent.setup();
+      renderPage('?ids=a1');
+      await screen.findByRole('button', { name: 'Print to Quartermaster Zebra' });
+      await user.click(screen.getByRole('button', { name: /Settings/ }));
+
+      expect(await screen.findByText('2.25" × 1.25" labels')).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Match printer' }));
+      expect(screen.queryByText(/may not match the loaded labels/)).not.toBeInTheDocument();
+    });
+
     it('restores and persists the role’s printer destination', async () => {
       const stationTwo = { ...zebra, id: 'p2', name: 'Station 2 Zebra', location: 'Station 2', is_default: false };
       mockListPrinters.mockResolvedValue([zebra, stationTwo]);
