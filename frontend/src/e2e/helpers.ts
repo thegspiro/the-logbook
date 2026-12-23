@@ -5937,6 +5937,28 @@ const routes = ({
       receiptFooter: null,
     }),
   ],
+  // One payment the matcher could not place, so its order box and both buttons
+  // are on screen. The Payments tab reports the catch-all's `{}` as a failed load.
+  [
+    '**/api/v1/store/payments**',
+    () => ({
+      items: [
+        {
+          id: 'e2e-payment-1',
+          provider: 'paypal',
+          externalId: '8XY12345AB678901C',
+          amount: '42.50',
+          currency: 'USD',
+          payerName: 'Alexandra Montgomery-Fitzgerald',
+          payerEmail: 'alexandra.montgomery@example.com',
+          reference: 'Two shirts',
+          status: 'unmatched',
+          receivedAt: '2026-08-01T14:00:00Z',
+        },
+      ],
+      unresolvedCount: 1,
+    }),
+  ],
   [
     '**/api/v1/store/dashboard',
     () => ({
