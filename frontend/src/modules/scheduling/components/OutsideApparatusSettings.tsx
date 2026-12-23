@@ -59,6 +59,7 @@ export const OutsideApparatusSettings: React.FC = () => {
   const { confirm } = useConfirm();
   const [agencies, setAgencies] = useState<ExternalAgency[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [newAgency, setNewAgency] = useState('');
   const [newUnit, setNewUnit] = useState<Record<string, { name: string; type: string }>>({});
@@ -69,7 +70,9 @@ export const OutsideApparatusSettings: React.FC = () => {
     try {
       const data = await schedulingService.getExternalAgencies();
       setAgencies(data.agencies);
+      setFailed(false);
     } catch (err) {
+      setFailed(true);
       toast.error(getErrorMessage(err, 'Failed to load outside apparatus'));
     } finally {
       setLoading(false);
@@ -228,7 +231,19 @@ export const OutsideApparatusSettings: React.FC = () => {
         </div>
       </div>
 
-      {agencies.length === 0 ? (
+      {failed && (
+        <div role="alert" className="alert-danger flex flex-wrap items-center justify-between gap-2 text-sm">
+          <span>
+            The list of outside departments could not be loaded{agencies.length > 0 ? ', so it may be out of date' : ''}
+            .
+          </span>
+          <button type="button" className="btn-secondary" onClick={() => void load()}>
+            Try again
+          </button>
+        </div>
+      )}
+
+      {agencies.length === 0 && !failed ? (
         <div className="card-secondary px-4 py-8 text-center">
           <p className="text-theme-text-muted text-sm">
             No outside departments yet. Until one is added, members can&apos;t log shifts with other departments.

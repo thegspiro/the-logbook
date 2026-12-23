@@ -533,7 +533,7 @@ export interface StaffingHoursMatch {
 }
 
 export interface StaffingCommitPreview {
-  /** shifts, shift_seats, events, upcoming_events, check_ins, outreach_seats, assigned_unfilled */
+  /** shifts, shift_seats, events, upcoming_events, check_ins, rsvps, outreach_seats, assigned_unfilled */
   counts: Record<string, number>;
   hours_match: StaffingHoursMatch;
   /** Seats left out, by reason. */

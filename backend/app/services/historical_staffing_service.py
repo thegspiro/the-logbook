@@ -21,7 +21,6 @@ from app.models.historical_import import (
     HistoricalStaffingFile,
     HistoricalStaffingRow,
 )
-from app.models.training import BasicApparatus
 from app.models.user import Organization
 from app.services import historical_staffing_engine as engine
 from app.services import historical_staffing_mapping as mapping_rules
@@ -201,8 +200,8 @@ class HistoricalStaffingService:
         problems = engine.mapping_problems(seats, events)
         summary: Optional[Dict[str, Any]] = None
         if seats is not None and not problems:
-            today = datetime.now(ZoneInfo(record.timezone)).date()
-            summary = engine.summarize(engine.join(seats, events), today)
+            now = datetime.now(ZoneInfo(record.timezone)).replace(tzinfo=None)
+            summary = engine.summarize(engine.join(seats, events), now)
         return {
             "files": [_file_view(stored[k]) for k in engine.KINDS if k in stored],
             "fields": {k: list(v) for k, v in engine.FIELDS_BY_KIND.items()},
@@ -263,15 +262,22 @@ class HistoricalStaffingService:
             for r in get_outreach_roles(org)
             if isinstance(r, dict) and r.get("value")
         ]
-        units = (
-            await self.db.execute(
-                select(BasicApparatus.unit_number, BasicApparatus.name).where(
-                    BasicApparatus.organization_id == str(organization_id)
-                )
-            )
-        ).all()
-        unit_names = [n for row in units for n in row if n]
+        unit_names = [name for _, name in await self.unit_names(organization_id)]
         return seats, roles, unit_names
+
+    async def unit_names(self, organization_id: str) -> List[Tuple[str, str]]:
+        """Every name the department's units go by, as (unit id, name).
+
+        From the full apparatus records and the basic list alike; units in
+        service first, so a new shift goes on the one still running.
+        """
+        units = await self.imports.shift_imports._own_units(str(organization_id))
+        return [
+            (unit.id, name)
+            for unit in sorted(units, key=lambda u: not u.active)
+            for name in (unit.unit_number, unit.name)
+            if name
+        ]
 
     async def _lists(self, record: HistoricalImport) -> Tuple[
         mapping_rules.Lists,

@@ -26,6 +26,7 @@ import {
 } from '../../../modules/integrations/types/historicalImport';
 import { formatDate, formatNumber, formatTime } from '../../../utils/dateFormatting';
 import { getErrorMessage } from '../../../utils/errorHandling';
+import { ReadFailed } from './ReadFailed';
 
 const PAGE_SIZE = 25;
 
@@ -58,6 +59,7 @@ export const StaffingLeftovers: React.FC<Props> = ({ importId, tz, onChanged }) 
   const [view, setView] = useState<StaffingLeftoversView | null>(null);
   const [viewFilters, setViewFilters] = useState<StaffingLeftoversReviewShown | null>(null);
   const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
   const { confirm } = useConfirm();
 
   // Reads can overlap when the filters change faster than the server
@@ -74,6 +76,7 @@ export const StaffingLeftovers: React.FC<Props> = ({ importId, tz, onChanged }) 
       date_to: dateTo || undefined,
     };
     setBusy(true);
+    setFailed(false);
     try {
       const result = await historicalImportService.getStaffingLeftovers(importId, {
         ...filters,
@@ -86,6 +89,8 @@ export const StaffingLeftovers: React.FC<Props> = ({ importId, tz, onChanged }) 
       setViewFilters(filters);
     } catch (err: unknown) {
       if (read !== latestRead.current) return;
+      setView(null);
+      setFailed(true);
       toast.error(getErrorMessage(err, 'Could not read the unpaired seats and hours'));
     } finally {
       if (read === latestRead.current) setBusy(false);
@@ -303,6 +308,8 @@ export const StaffingLeftovers: React.FC<Props> = ({ importId, tz, onChanged }) 
           Show paired and reviewed
         </label>
       </div>
+
+      {failed && <ReadFailed what="The unpaired seats and hours" onRetry={() => void load()} />}
 
       {view && (
         <div className="flex flex-wrap items-center justify-between gap-2">

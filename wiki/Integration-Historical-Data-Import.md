@@ -105,6 +105,8 @@ overlap takes it.
   an hours entry with no seat keeps its hours and calls, with no position from
   the roster. The roster step shows how many pair, and the first of each that
   does not, before you write it.
+- **Not over yet?** A shift or event that has not finished when the roster is
+  written goes in as scheduled, with nobody checked in, even when it is today.
 - **Review every leftover** _(2026-11-26)_. Under the counts, **Review every
   unpaired seat and hours entry** lists all of them, not just the first few. It
   appears when anything is unpaired or you have paired something by hand. Two

@@ -3757,6 +3757,10 @@ show for the same dates, so the board never disagrees with them.
 | **Meetings attended**  | Meetings the member attended                                                                          |
 | **Other-agency hours** | Hours worked for other agencies. Shown on their own and **never added to the total**                  |
 
+The cards above the table add every member's figure together, so one call with
+five members aboard adds five to **Calls run**. Events and meetings add up the
+same way.
+
 Hours are rounded to the nearest quarter hour. A leave of absence does not
 take days out of the period: the board shows what a member did, not a rate.
 

@@ -810,7 +810,7 @@ SCHEDULE = {
         "cron": "0 7 * * *",
     },
     "inventory_overdue_alerts": {
-        "description": "Send email reminders to members and admins about overdue equipment checkouts",
+        "description": "Email each member holding overdue equipment a reminder to return it",
         "frequency": "daily",
         "recommended_time": "07:30",
         "cron": "30 7 * * *",
@@ -7259,8 +7259,8 @@ async def _members_emailed_since(
 
 async def run_inventory_overdue_alerts(db: AsyncSession) -> Dict[str, Any]:
     """
-    Send email alerts for overdue checkouts. Daily at 07:30.
-    Notifies both the member who has the overdue item and admins.
+    Email each member holding overdue checkouts. Daily at 07:30.
+    Nobody else is emailed; officers see them on the inventory screens.
     """
     from zoneinfo import ZoneInfo
 

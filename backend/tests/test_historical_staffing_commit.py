@@ -120,7 +120,12 @@ class TestThePlan:
         )
 
         plan = p.build_plan(
-            joined, decisions, {}, ["LA106"], date(2026, 11, 8), include_unstaffed=False
+            joined,
+            decisions,
+            {},
+            ["LA106"],
+            datetime(2026, 11, 8, 12),
+            include_unstaffed=False,
         )
 
         assert [(e.event.key, len(e.seats)) for e in plan.events] == [("500", 1)]
