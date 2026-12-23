@@ -30,7 +30,7 @@ import { useTimezone } from '../../../hooks/useTimezone';
 import { formatDate, formatNumber } from '../../../utils/dateFormatting';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import StepUndo from './StepUndo';
-import { announceStepChanged } from './stepChanged';
+import { announceStepChanged, onStepChanged } from './stepChanged';
 
 const WEEKS: { value: number; label: string }[] = [
   { value: 1, label: 'First' },
@@ -69,8 +69,12 @@ const MeetingsSection: React.FC<MeetingsSectionProps> = ({ detail }) => {
   // `detail` is replaced whenever the import's mappings are saved, and those
   // decide which rows are meetings: a preview read before then would ask the
   // secretary to confirm dates other than the ones the commit makes.
+  // Another step committed or undone changes it too: members it created are
+  // decided here as well.
   useEffect(() => {
-    if (opened) void load();
+    if (!opened) return undefined;
+    void load();
+    return onStepChanged(() => void load(), HistoricalUndoStep.MEETINGS);
   }, [opened, load, detail]);
 
   const savedStart = preview?.settings.start ?? '';
@@ -139,7 +143,7 @@ const MeetingsSection: React.FC<MeetingsSectionProps> = ({ detail }) => {
     try {
       setPreview(await historicalImportService.commitMeetings(importId));
       toast.success('Meetings created');
-      announceStepChanged();
+      announceStepChanged(HistoricalUndoStep.MEETINGS);
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Could not create the meetings'));
     } finally {
@@ -334,7 +338,9 @@ const MeetingsSection: React.FC<MeetingsSectionProps> = ({ detail }) => {
                 disabled={busy}
                 onBlur={(e) => {
                   const value = Number(e.target.value);
-                  if (value >= 1 && value <= 50 && value !== settings.min_members) save({ min_members: value });
+                  if (!Number.isInteger(value) || value < 1 || value > 50) {
+                    e.target.value = String(settings.min_members);
+                  } else if (value !== settings.min_members) save({ min_members: value });
                 }}
               />
               <p className="text-theme-text-secondary mt-1 text-xs">

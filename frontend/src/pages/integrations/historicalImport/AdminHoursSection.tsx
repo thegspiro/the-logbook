@@ -9,7 +9,7 @@
  * what would be written before anything is.
  */
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useConfirm } from '../../../contexts/ConfirmContext';
@@ -26,7 +26,7 @@ import { HistoricalUndoStep } from '../../../modules/integrations/types/historic
 import { formatNumber } from '../../../utils/dateFormatting';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import StepUndo from './StepUndo';
-import { announceStepChanged } from './stepChanged';
+import { announceStepChanged, onStepChanged } from './stepChanged';
 
 interface AdminHoursSectionProps {
   detail: HistoricalImportDetail;
@@ -43,6 +43,8 @@ const AdminHoursSection: React.FC<AdminHoursSectionProps> = ({ detail }) => {
     flag_categories: [],
     default_categories: {},
   });
+  // The rules as last read from the server, to tell an unsaved edit apart.
+  const savedSettings = useRef(settings);
   const [busy, setBusy] = useState(false);
   const [opened, setOpened] = useState(false);
   const [newCategory, setNewCategory] = useState('');
@@ -66,8 +68,17 @@ const AdminHoursSection: React.FC<AdminHoursSectionProps> = ({ detail }) => {
   }, [detail]);
 
   const apply = useCallback((next: AdminPreview) => {
+    savedSettings.current = next.settings;
     setPreview(next);
     setSettings(next.settings);
+  }, []);
+
+  // A re-read the officer did not ask for, so rules not saved yet are kept.
+  const refresh = useCallback((next: AdminPreview) => {
+    const before = JSON.stringify(savedSettings.current);
+    savedSettings.current = next.settings;
+    setPreview(next);
+    setSettings((current) => (JSON.stringify(current) === before ? next.settings : current));
   }, []);
 
   const run = async (action: () => Promise<void>, failure: string) => {
@@ -84,13 +95,13 @@ const AdminHoursSection: React.FC<AdminHoursSectionProps> = ({ detail }) => {
   const load = useCallback(async () => {
     setBusy(true);
     try {
-      apply(await historicalImportService.getAdminPreview(importId));
+      refresh(await historicalImportService.getAdminPreview(importId));
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Could not prepare the administrative hours'));
     } finally {
       setBusy(false);
     }
-  }, [apply, importId]);
+  }, [refresh, importId]);
 
   useEffect(() => {
     if (opened) void load();
@@ -101,6 +112,9 @@ const AdminHoursSection: React.FC<AdminHoursSectionProps> = ({ detail }) => {
       apply(await historicalImportService.updateAdminSettings(importId, settings));
       toast.success('Saved');
     }, 'Could not save the administrative settings');
+
+  // Another step committed or undone changes who the members here are.
+  useEffect(() => (opened ? onStepChanged(() => void load(), HistoricalUndoStep.ADMIN) : undefined), [opened, load]);
 
   const createCategory = () =>
     void run(async () => {
@@ -131,7 +145,7 @@ const AdminHoursSection: React.FC<AdminHoursSectionProps> = ({ detail }) => {
     await run(async () => {
       apply(await historicalImportService.commitAdmin(importId));
       toast.success('Administrative hours imported');
-      announceStepChanged();
+      announceStepChanged(HistoricalUndoStep.ADMIN);
     }, 'Could not import the administrative hours');
   };
 

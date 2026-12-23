@@ -25,7 +25,7 @@ import { useTimezone } from '../../../hooks/useTimezone';
 import { formatDate, formatNumber } from '../../../utils/dateFormatting';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import StepUndo from './StepUndo';
-import { announceStepChanged } from './stepChanged';
+import { announceStepChanged, onStepChanged } from './stepChanged';
 
 interface DrillsSectionProps {
   detail: HistoricalImportDetail;
@@ -52,9 +52,13 @@ const DrillsSection: React.FC<DrillsSectionProps> = ({ detail }) => {
     }
   }, [importId]);
 
+  // Read again when the file's settings are saved (`detail` is replaced) and
+  // when another step is committed or undone: both change what is left here.
   useEffect(() => {
-    if (opened) void load();
-  }, [opened, load]);
+    if (!opened) return undefined;
+    void load();
+    return onStepChanged(() => void load(), HistoricalUndoStep.DRILLS);
+  }, [opened, load, detail]);
 
   const save = (payload: TrainingSettingsUpdate) =>
     void (async () => {
@@ -89,7 +93,7 @@ const DrillsSection: React.FC<DrillsSectionProps> = ({ detail }) => {
     try {
       setPreview(await historicalImportService.commitDrills(importId));
       toast.success('Drills created');
-      announceStepChanged();
+      announceStepChanged(HistoricalUndoStep.DRILLS);
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Could not create the drills'));
     } finally {
@@ -176,8 +180,10 @@ const DrillsSection: React.FC<DrillsSectionProps> = ({ detail }) => {
                 key={preview.settings.drill_min_members ?? 3}
                 disabled={busy}
                 onBlur={(e) => {
+                  const saved = preview.settings.drill_min_members ?? 3;
                   const value = Number(e.target.value);
-                  if (value >= 1 && value !== preview.settings.drill_min_members) save({ drill_min_members: value });
+                  if (!Number.isInteger(value) || value < 1 || value > 50) e.target.value = String(saved);
+                  else if (value !== saved) save({ drill_min_members: value });
                 }}
               />
               <p className="text-theme-text-secondary mt-1 text-xs">

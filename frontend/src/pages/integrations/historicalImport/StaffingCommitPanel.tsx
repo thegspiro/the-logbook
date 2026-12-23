@@ -149,7 +149,7 @@ const StaffingCommitPanel: React.FC<StaffingCommitPanelProps> = ({ importId }) =
     await run(async () => {
       setPreview(await historicalImportService.commitStaffing(importId));
       toast.success('Roster written');
-      announceStepChanged();
+      announceStepChanged(HistoricalUndoStep.STAFFING);
     }, 'Could not write the roster');
   };
 

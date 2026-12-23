@@ -77,7 +77,7 @@ const HistoricalImportPage: React.FC = () => {
     if (discarding.has(item.id)) return;
     const ok = await confirm({
       title: 'Discard this import?',
-      message: `The upload of ${item.source_filename} and any shift batches still in review are deleted. Batches already committed stay on the schedule, and their rows stay recorded as imported.`,
+      message: `The upload of ${item.source_filename} and any shift batches still in review are deleted. Records already imported from it stay, and stay recorded as imported, but they can no longer be undone from here.`,
       confirmLabel: 'Discard import',
       cancelLabel: 'Keep it',
       variant: 'danger',

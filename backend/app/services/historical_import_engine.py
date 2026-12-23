@@ -260,6 +260,11 @@ def fingerprint(raw: Mapping[str, Any]) -> str:
     return "row:" + hashlib.sha256(canonical.encode("ascii")).hexdigest()[:32]
 
 
+def is_fingerprint(source_id: str) -> bool:
+    """Whether a source id was made by ``fingerprint``, not read from the file."""
+    return re.fullmatch(r"row:[0-9a-f]{32}(#.*)?", source_id, re.DOTALL) is not None
+
+
 # ---------------------------------------------------------------------------
 # Routing
 # ---------------------------------------------------------------------------

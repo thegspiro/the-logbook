@@ -30,7 +30,7 @@ import { HistoricalUndoStep } from '../../../modules/integrations/types/historic
 import { formatNumber } from '../../../utils/dateFormatting';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import StepUndo from './StepUndo';
-import { announceStepChanged } from './stepChanged';
+import { announceStepChanged, onStepChanged } from './stepChanged';
 import MembersToDecide from './MembersToDecide';
 
 interface TrainingSectionProps {
@@ -72,9 +72,13 @@ const TrainingSection: React.FC<TrainingSectionProps> = ({ detail }) => {
     [importId]
   );
 
+  // Read again when the file's settings are saved (`detail` is replaced) and
+  // when another step is committed or undone: both change what is left here.
   useEffect(() => {
-    if (opened) void load(appliedSearch, page);
-  }, [opened, load, appliedSearch, page]);
+    if (!opened) return undefined;
+    void load(appliedSearch, page);
+    return onStepChanged(() => void load(appliedSearch, page), HistoricalUndoStep.TRAINING);
+  }, [opened, load, appliedSearch, page, detail]);
 
   const run = async (action: () => Promise<void>, failure: string) => {
     setBusy(true);
@@ -130,7 +134,7 @@ const TrainingSection: React.FC<TrainingSectionProps> = ({ detail }) => {
     await run(async () => {
       setPreview(await historicalImportService.commitTraining(importId));
       toast.success('Training records imported');
-      announceStepChanged();
+      announceStepChanged(HistoricalUndoStep.TRAINING);
     }, 'Could not import the training records');
   };
 

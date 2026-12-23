@@ -101,6 +101,8 @@ describe('HistoricalImportPage', () => {
     await user.click(await screen.findByRole('button', { name: 'Discard import FCVFDHours.csv' }));
 
     const dialog = await screen.findByRole('dialog');
+    // Once the upload is gone, so is "Undo this step".
+    expect(dialog).toHaveTextContent('can no longer be undone from here');
     await user.click(within(dialog).getByRole('button', { name: 'Discard import' }));
 
     await waitFor(() => expect(mockDiscard).toHaveBeenCalledWith('hist-1'));

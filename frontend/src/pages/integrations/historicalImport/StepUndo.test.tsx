@@ -141,7 +141,7 @@ describe('StepUndo', () => {
       view(step({ blocked_by: ['company drills'], blocked_reason: 'Undo the company drills step first.' }))
     );
 
-    act(() => announceStepChanged());
+    act(() => announceStepChanged('drills'));
 
     expect(await screen.findByText('Undo the company drills step first.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Undo this step' })).toBeDisabled();
