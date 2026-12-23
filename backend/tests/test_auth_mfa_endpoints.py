@@ -294,7 +294,12 @@ class TestMfaLoginBruteForceWiring:
                 )
 
         detect.assert_awaited_once_with(
-            db, ip="unknown", user_id=user.id, success=False
+            db,
+            ip="unknown",
+            user_id=user.id,
+            organization_id=str(user.organization_id),
+            success=False,
+            second_factor=True,
         )
 
     async def test_successful_mfa_login_feeds_detect_brute_force_success(self):
@@ -375,7 +380,7 @@ class TestLoginBruteForceResetGating:
         request = Request(
             {"type": "http", "method": "POST", "path": "/", "headers": []}
         )
-        threshold = fresh_monitor.thresholds.failed_logins_per_user
+        threshold = fresh_monitor.thresholds.failed_second_factors_per_user
 
         with patch(
             "app.api.v1.endpoints.auth.AuthService.authenticate_user",

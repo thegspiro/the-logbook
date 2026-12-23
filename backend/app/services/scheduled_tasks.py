@@ -487,6 +487,16 @@ SCHEDULE = {
         "recommended_time": "every hour",
         "cron": "0 * * * *",
     },
+    "critical_security_alerts": {
+        "description": (
+            "Email and notify the IT Manager (or the administrators, if "
+            "nobody holds the position) when a critical security alert is "
+            "raised: once per alert, at most one message every 15 minutes"
+        ),
+        "frequency": "every minute",
+        "recommended_time": "* * * * *",
+        "cron": "* * * * *",
+    },
     "inventory_notifications": {
         "description": "Process delayed inventory change notifications — consolidate and send one email per member for changes older than 1 hour",
         "frequency": "every 15 minutes",
@@ -1736,6 +1746,15 @@ async def run_weekly_security_report(db: AsyncSession) -> Dict[str, Any]:
         return await send_weekly_security_report(db_session, org)
 
     return await _for_each_org(db, "weekly_security_report", _process)
+
+
+async def run_critical_security_alerts(db: AsyncSession) -> Dict[str, Any]:
+    """Tell the IT Manager about critical security alerts nobody was told of."""
+    from app.services.critical_alert_notices import send_critical_alert_notices
+
+    return await _for_each_org(
+        db, "critical_security_alerts", send_critical_alert_notices
+    )
 
 
 async def run_admin_only_folder_digest(db: AsyncSession) -> Dict[str, Any]:
@@ -5243,6 +5262,12 @@ async def run_audit_log_archival(db: AsyncSession) -> Dict[str, Any]:
         integrity_result = await verify_audit_log_integrity(db)
         results["integrity_verified"] = integrity_result["verified"]
         if not integrity_result["verified"]:
+            from app.services.security_monitoring import security_monitor
+
+            # The status reads no longer raise this alert (SEC2-11), so the
+            # scheduled check does: otherwise a broken chain would reach the
+            # alerts screen only when somebody ran a manual check.
+            await security_monitor.report_log_tampering(db, integrity_result)
             results["errors"].extend(
                 [
                     f"Integrity error at log {e['log_id']}: {e['error']}"
@@ -10127,6 +10152,7 @@ TASK_RUNNERS = {
     "minutes_action_item_reminders": run_minutes_action_item_reminders,
     "admin_only_folder_digest": run_admin_only_folder_digest,
     "weekly_security_report": run_weekly_security_report,
+    "critical_security_alerts": run_critical_security_alerts,
     "inventory_notifications": run_inventory_notifications,
     "event_reminders": run_event_reminders,
     "post_event_validation": run_post_event_validation,
@@ -10297,6 +10323,9 @@ TASK_INTERVALS_SECONDS: Dict[str, int] = {
     # Checked hourly because each department picks its own hour; it sends at
     # most once a week (see security_weekly_report.is_due).
     "weekly_security_report": 3600,
+    # Every minute, so a critical alert is not left for the weekly report. Each
+    # alert is stamped once it has been sent (critical_alert_notices).
+    "critical_security_alerts": 60,
     "inventory_low_stock_alerts": 86400,
     "inventory_overdue_alerts": 86400,
     # Checked daily; sends at most weekly per org (see run_inventory_audit_digest).

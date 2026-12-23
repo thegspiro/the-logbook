@@ -68,7 +68,7 @@ async def _enforce_permission_grant_ceiling(
     Wildcards are honored via ``permission_matches``: a caller with ``settings.*``
     may grant ``settings.edit``, and only a ``*`` holder may put ``*`` on a role.
 
-    A blocked attempt is reported to security monitoring (a CRITICAL alert).
+    A blocked attempt is audited, and repeated ones raise a CRITICAL alert.
     """
     if not permissions:
         return

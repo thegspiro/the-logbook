@@ -9,7 +9,7 @@ import html
 import secrets
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
-from typing import Optional, Tuple
+from typing import NamedTuple, Optional, Tuple
 from uuid import UUID, uuid4
 
 from jwt import InvalidTokenError
@@ -236,6 +236,19 @@ def session_end_reason(
     return None
 
 
+class SignIn(NamedTuple):
+    """The session a request authenticated with, as plain values.
+
+    Read after the request's database session has closed, so it cannot be the
+    ORM row. ``id`` outlives token renewals, which replace the token on the
+    same row.
+    """
+
+    id: str
+    ip_address: Optional[str]
+    user_agent: Optional[str]
+
+
 class AuthService:
     """Service for authentication operations"""
 
@@ -243,6 +256,8 @@ class AuthService:
         self.db = db
         # Set by authenticate_user when it refuses a sign-in.
         self.last_auth_failure: Optional[AuthFailure] = None
+        # Set by get_user_from_token when it accepts a token.
+        self.sign_in: Optional[SignIn] = None
         # Set by change_password when it refuses a change.
         self.last_password_change_failure: Optional[str] = None
         # Set by reset_password_with_token to the member whose password the
@@ -1073,7 +1088,12 @@ class AuthService:
             )
             user = result.scalar_one_or_none()
 
-            return user if await may_sign_in(self.db, user) else None
+            if not await may_sign_in(self.db, user):
+                return None
+            self.sign_in = SignIn(
+                str(session.id), session.ip_address, session.user_agent
+            )
+            return user
 
         except Exception as e:
             from app.utils.db_retry import is_transient_db_error

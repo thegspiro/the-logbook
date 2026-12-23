@@ -202,6 +202,12 @@ async def get_security_alerts(
     for alert in alerts:
         alert["username"] = names.get(alert.get("user_id") or "")
 
+    related = await security_monitor.count_related_open(db, org_id)
+    for alert in alerts:
+        key = (alert["alert_type"], alert["user_id"], alert["source_ip"])
+        # Never 0 for an open alert: it is one of its own group.
+        alert["related_open"] = 0 if alert["resolved"] else related.get(key, 1)
+
     return {"alerts": alerts, "total": len(alerts), "counts": counts}
 
 
@@ -260,6 +266,9 @@ async def resolve_alert(
     """
     Mark a security alert as resolved, with an optional note of what was found.
 
+    ``include_related`` also resolves every other open alert of the same type,
+    member and address, with the same note.
+
     409 when it is already resolved — a resolution is not rewritten.
     """
     outcome = await security_monitor.resolve_alert(
@@ -278,6 +287,16 @@ async def resolve_alert(
             detail="This alert has already been resolved.",
         )
 
+    related_ids: list[str] = []
+    if body.include_related:
+        related_ids = await security_monitor.resolve_related_alerts(
+            alert_id,
+            str(current_user.organization_id),
+            db,
+            username=current_user.username,
+            note=body.note,
+        )
+
     await log_audit_event(
         db=db,
         event_type="security_alert_resolved",
@@ -287,13 +306,18 @@ async def resolve_alert(
             "alert_id": alert_id,
             "resolved_by": current_user.username,
             "resolution_note": body.note,
+            "related_alert_ids": related_ids,
         },
         user_id=str(current_user.id),
         organization_id=str(current_user.organization_id),
         ip_address=get_client_ip(request),
     )
 
-    return {"status": "resolved", "alert_id": alert_id}
+    return {
+        "status": "resolved",
+        "alert_id": alert_id,
+        "resolved_count": 1 + len(related_ids),
+    }
 
 
 @router.get("/download-activity")
@@ -1100,16 +1124,18 @@ async def trigger_manual_security_check(
     Trigger a manual security check
 
     Performs:
-    - Full audit log integrity verification
+    - Integrity verification of the newest audit entries (up to 200,000;
+      ``integrity.complete`` says whether that was all of them)
     - Review of recent security events
     - Status of all monitoring systems
     """
-    # Verify audit log integrity
-    integrity_result = await verify_audit_log_integrity(db)
+    integrity_result = await security_monitor.check_recent_log_integrity(db)
+    # A person asked for this check, so unlike the status reads it files the
+    # alert for a broken chain.
+    await security_monitor.report_log_tampering(db, integrity_result)
 
-    # Get current security status
     status = await security_monitor.get_security_status(
-        db, str(current_user.organization_id)
+        db, str(current_user.organization_id), integrity=integrity_result
     )
 
     # Log the manual check
@@ -1133,6 +1159,7 @@ async def trigger_manual_security_check(
         "integrity": {
             "verified": integrity_result["verified"],
             "entries_checked": integrity_result["total_checked"],
+            "complete": integrity_result["complete"],
             "errors": len(integrity_result.get("errors", [])),
         },
         "alerts": status["alerts"],

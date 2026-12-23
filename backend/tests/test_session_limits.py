@@ -43,6 +43,8 @@ def _session(idle_minutes=1, age_hours=1, now=None, **extra):
     now = NOW if now is None else now
     fields = {
         "id": "session-1",
+        "ip_address": None,
+        "user_agent": None,
         "user_id": "user-123",
         "is_kiosk": False,
         "last_activity": now - timedelta(minutes=idle_minutes),

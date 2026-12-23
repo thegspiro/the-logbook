@@ -68,7 +68,7 @@ Access security monitoring through the API:
 GET  /api/v1/security/status              - Overall security status
 GET  /api/v1/security/alerts              - Recent security alerts
 POST /api/v1/security/alerts/{id}/acknowledge - Acknowledge an alert
-POST /api/v1/security/alerts/{id}/resolve     - Mark alert as resolved (optional {"note": ...})
+POST /api/v1/security/alerts/{id}/resolve     - Mark alert as resolved (optional {"note": ..., "include_related": true})
 GET  /api/v1/security/download-activity       - Recent data exports (route, size, member, IP)
 GET  /api/v1/security/audit-log/integrity     - Verify log integrity
 GET  /api/v1/security/audit-log/status        - Get audit log statistics
@@ -80,69 +80,69 @@ POST /api/v1/security/manual-check              - Trigger manual security check
 
 ### Security Alert Types
 
-| Alert Type               | Threat Level  | Description                         |
-| ------------------------ | ------------- | ----------------------------------- |
-| `brute_force`            | HIGH          | Multiple failed login attempts      |
-| `session_hijack`         | CRITICAL      | Potential session takeover detected |
-| `data_exfiltration`      | HIGH/CRITICAL | Large or suspicious data transfers  |
-| `log_tampering`          | CRITICAL      | Audit log integrity failure         |
-| `anomaly_detected`       | MEDIUM        | Unusual patterns detected           |
-| `unauthorized_access`    | HIGH          | Access to restricted resources      |
-| `privilege_escalation`   | CRITICAL      | Unauthorized permission changes     |
-| `suspicious_activity`    | HIGH          | Injection attempts, etc.            |
-| `external_data_transfer` | CRITICAL      | Data sent to external endpoints     |
-| `rate_limit_exceeded`    | MEDIUM        | Too many requests                   |
+| Alert Type             | Threat Level  | Description                                                                        |
+| ---------------------- | ------------- | ---------------------------------------------------------------------------------- |
+| `brute_force`          | HIGH          | A pattern of failed sign-ins (see [Brute Force Detection](#brute-force-detection)) |
+| `session_hijack`       | CRITICAL      | One sign-in used by two people                                                     |
+| `data_exfiltration`    | HIGH/CRITICAL | Over 50 MB in one export, or over 250 MB in 24 hours                               |
+| `log_tampering`        | CRITICAL      | Audit log integrity failure                                                        |
+| `privilege_escalation` | CRITICAL      | A member repeatedly refused a permission change above their own access             |
 
-### Configurable Thresholds
+_(2026-12-23)_ These are the alerts the application raises. The list used to
+include `suspicious_activity` (injection attempts), `rate_limit_exceeded`,
+`external_data_transfer`, `anomaly_detected` and `unauthorized_access`. Nothing
+in the application raises them.
 
-Security monitoring thresholds can be configured:
+**A CRITICAL alert is emailed when it is raised** _(2026-12-23)_, with a bell
+entry, to the member holding the IT Manager position, or to the administrators
+if nobody does. `critical_security_alerts` checks every minute, sends once per
+alert and at most one message every 15 minutes, and retries a failed send for
+about four hours. The email says what kind of alert it is and links to the
+screen; it carries no names or addresses.
 
-| Threshold                | Default | Description                         |
-| ------------------------ | ------- | ----------------------------------- |
-| `failed_logins_per_hour` | 10      | Max failed logins per IP per hour   |
-| `failed_logins_per_user` | 5       | Max failed logins per user per hour |
-| `api_calls_per_minute`   | 60      | Max API calls per minute            |
-| `large_data_export_mb`   | 50      | Alert threshold for data exports    |
-| `session_ip_changes`     | 2       | Max IP changes per session          |
+### Thresholds
+
+Set in `AnomalyThresholds` in `backend/app/services/security_monitoring.py`.
+There is no setting for them.
+
+| Threshold                        | Value | Description                                                                            |
+| -------------------------------- | ----- | -------------------------------------------------------------------------------------- |
+| `accounts_failing_per_address`   | 5     | Accounts one address failed on within an hour, not counting members who then signed in |
+| `failed_logins_per_hour`         | 20    | Failures from one address within an hour, across more than one name                    |
+| `failed_logins_per_user`         | 15    | Failures on one account within an hour                                                 |
+| `failed_second_factors_per_user` | 8     | Wrong two-factor codes on one account within an hour                                   |
+| `addresses_failing_per_account`  | 3     | Addresses one account failed from within an hour, once there are 6 failures            |
+| `distinct_refused_escalations`   | 3     | Different permission changes one member was refused within 24 hours                    |
+| `refused_escalations`            | 5     | Refused permission changes by one member within 24 hours, the same one included        |
+| `large_data_export_mb`           | 50    | One export; five times this within 24 hours is CRITICAL                                |
 
 ---
 
 ## Intrusion Detection
 
-### Attack Pattern Detection
+### Injection and Path Traversal
 
-The system monitors for common attack patterns:
+These are prevented rather than detected: requests are not scanned for attack
+patterns, and no alert is raised for one.
 
-#### SQL Injection Detection
-
-- Monitors for patterns like `' OR '1'='1`, `; DROP TABLE`, `UNION SELECT`
-- All requests are analyzed before processing
-- Alerts generated on detection
-
-#### XSS Detection
-
-- Detects `<script>`, `javascript:`, `onerror=`, etc.
-- Input sanitization enforced on server-side
-- CSP headers prevent execution
-
-#### Path Traversal Detection
-
-- Blocks `../`, `..\\`, and encoded variants
-- Validates all file paths server-side
-
-#### Command Injection Detection
-
-- Detects shell metacharacters in inputs
-- All external commands parameterized
+- **SQL injection**: queries are parameterized
+- **XSS**: React escapes output, and the CSP headers block injected scripts
+- **Path traversal**: file paths are validated on the server
 
 ### Session Monitoring
 
 Session hijacking detection through:
 
-- IP address correlation
-- User agent consistency checks
-- Geographic anomaly detection
-- Rapid IP change detection (within 5 minutes)
+- **A different browser or device** using the sign-in from another address
+- **Both addresses staying in use**: three returns to an earlier address within
+  5 minutes
+
+_(2026-12-22)_ Changing network on its own (leaving Wi-Fi, switching a VPN on)
+is recorded in the audit log as `session_network_changed` and raises no alert.
+Each device has its own sign-in, so a member's phone, tablet and laptop on
+different networks are never compared with each other. One incident is one
+alert, which counts how often it was seen. On a VPN, the address shown is the
+VPN's.
 
 ### Brute Force Detection
 
@@ -151,7 +151,15 @@ Multi-layer brute force protection:
 1. **Per-IP Rate Limiting**: Tracks failed logins by IP
 2. **Per-User Rate Limiting**: Tracks failed logins by username
 3. **Account Lockout**: 15-minute lockout (default) after `MAX_LOGIN_ATTEMPTS` consecutive failures; wrong two-factor codes count toward it
-4. **Alert Generation**: Notifies administrators
+4. **Alert Generation**: a HIGH alert when the failures form a pattern
+
+_(2026-12-23)_ Members mistyping a password no longer raise an alert. Every
+failure and lockout is still in the audit log (`login_failed`,
+`account_locked`), and the lockout still applies. An alert needs one of: one
+address failing on five or more members' accounts, 20 failures from one address
+across names, one account failing 15 times (on through its lockouts), 8 wrong two-factor codes after a correct password, or one
+account failing from three addresses, all within an hour. A member who signs in
+clears their own failures and nobody else's.
 
 ---
 

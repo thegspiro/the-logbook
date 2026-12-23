@@ -13,6 +13,7 @@ import secrets
 import time
 from collections import OrderedDict
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 
 from fastapi import Depends, HTTPException, Request, status
 from loguru import logger
@@ -2017,17 +2018,16 @@ class SecurityMonitoringMiddleware:
         # disabling both the session-hijack and data-exfiltration monitoring
         # below.
         user_id = None
+        sign_in = None
 
-        # session_id is only ever used as an in-memory dict key inside
-        # SecurityMonitoringService.detect_session_hijack (never a DB lookup)
-        # — it just needs to stay stable across requests in one login session
-        # and differ across logins/devices. X-Session-ID is never sent by
-        # regular authenticated clients (it's onboarding-only), so hijack
-        # detection still never ran for real users even after the timing fix
-        # above (Codex, PR #1917). Derive it from the same credential
-        # get_current_user authenticates with instead, using the same
-        # cookie-then-header resolution order — hashed so the raw token
-        # itself never lands in memory or logs.
+        # The fallback identity of this sign-in, used only when the route
+        # authenticated without get_current_user recording its session row
+        # (read below, after self.app()). It changes at every token renewal.
+        # Derived from the same credential get_current_user authenticates
+        # with, in the same cookie-then-header order, and hashed so the raw
+        # token never lands in memory or logs. X-Session-ID is not usable:
+        # only onboarding sends it (Codex, PR #1917).
+        started_at = datetime.now(timezone.utc)
         raw_token = request.cookies.get("access_token")
         if not raw_token:
             auth_header = request.headers.get("authorization", "")
@@ -2064,12 +2064,15 @@ class SecurityMonitoringMiddleware:
                 request.state, "authenticated_user"
             ):
                 user_id = str(request.state.authenticated_user.id)
+                sign_in = getattr(request.state, "sign_in", None)
         except Exception:
             pass
 
         # Check for session hijacking on authenticated requests. Detection
         # only — never gates the response, so running it after rather than
         # before is a pure availability fix, not a behavior change.
+        if sign_in is not None:
+            session_id = sign_in.id
         if user_id and session_id and client_ip:
             try:
                 from app.core.database import async_session_factory
@@ -2082,6 +2085,9 @@ class SecurityMonitoringMiddleware:
                         current_ip=client_ip,
                         user_agent=user_agent or "",
                         user_id=user_id,
+                        sign_in_ip=sign_in.ip_address if sign_in else None,
+                        sign_in_user_agent=sign_in.user_agent if sign_in else None,
+                        observed_at=started_at,
                     )
                     # This is a bare AsyncSession context manager, not the
                     # get_session() request dependency — nothing else commits

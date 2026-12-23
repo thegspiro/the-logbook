@@ -30,7 +30,7 @@ from loguru import logger
 from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.audit import audit_logger
+from app.core.audit import INTEGRITY_ROW_LIMIT, audit_logger
 from app.core.config import settings as app_settings
 from app.models.audit import AuditLog
 from app.models.error_log import ErrorLog
@@ -65,9 +65,6 @@ FIRST_SEND_GRACE = timedelta(hours=2)
 # Three more tries bounds a recipient whose address is simply wrong.
 MAX_RETRY_ATTEMPTS = 3
 TOP_ERROR_TYPES_SHOWN = 5
-# A verification pass walks every sealed row in the window; bound it so a very
-# large week cannot hold the task open.
-INTEGRITY_ROW_LIMIT = 200_000
 
 WEEKDAY_NAMES = (
     "Monday",
