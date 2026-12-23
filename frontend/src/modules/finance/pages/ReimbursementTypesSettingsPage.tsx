@@ -34,7 +34,9 @@ function gateSummary(gates: ReimbursementStoredGates): string[] {
   }
   if (gates.min_membership_months) {
     out.push(
-      `After ${String(gates.min_membership_months.value)} months of membership${how(gates.min_membership_months.mode)}`
+      `After ${String(gates.min_membership_months.value)} ${
+        Number(gates.min_membership_months.value) === 1 ? 'month' : 'months'
+      } of membership${how(gates.min_membership_months.mode)}`
     );
   }
   if (gates.max_per_request) {

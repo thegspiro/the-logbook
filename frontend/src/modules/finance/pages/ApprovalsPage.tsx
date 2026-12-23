@@ -218,7 +218,12 @@ const EmailLinkStatus: React.FC<EmailLinkStatusProps> = ({ row, onResent }) => {
   );
 };
 
-const ManualDecisions: React.FC = () => {
+interface ManualDecisionsProps {
+  /** Bumped after a step is decided: that can leave the request held for a second approver. */
+  revision: number;
+}
+
+const ManualDecisions: React.FC<ManualDecisionsProps> = ({ revision }) => {
   const tz = useTimezone();
   const [rows, setRows] = useState<UnroutedApproval[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -228,7 +233,9 @@ const ManualDecisions: React.FC = () => {
     approvalService
       .getUnrouted()
       .then((next) => {
-        if (current) setRows(next);
+        if (!current) return;
+        setRows(next);
+        setError(null);
       })
       .catch((err: unknown) => {
         if (current) setError(getErrorMessage(err, 'Could not load the requests waiting for a decision'));
@@ -236,7 +243,7 @@ const ManualDecisions: React.FC = () => {
     return () => {
       current = false;
     };
-  }, []);
+  }, [revision]);
 
   if (error) {
     return <p className="text-sm text-red-800 dark:text-red-300">{error}</p>;
@@ -274,7 +281,7 @@ const ManualDecisions: React.FC = () => {
                 Needs
               </th>
               <th scope="col" className={HEADER_CELL}>
-                Submitted
+                Created
               </th>
             </tr>
           </thead>
@@ -323,7 +330,7 @@ const ManualDecisions: React.FC = () => {
                       ? 'A second approver'
                       : 'An approver (no chain applies)'}
                 </td>
-                <td data-label="Submitted" className="text-theme-text-secondary px-4 py-3 text-sm whitespace-nowrap">
+                <td data-label="Created" className="text-theme-text-secondary px-4 py-3 text-sm whitespace-nowrap">
                   {formatDate(row.submittedAt, tz)}
                 </td>
               </tr>
@@ -340,6 +347,7 @@ const ApprovalsPage: React.FC = () => {
   const { pendingApprovals, error, fetchPendingApprovals } = useFinanceStore();
   const [loaded, setLoaded] = useState(false);
   const [decision, setDecision] = useState<ApprovalDecision | null>(null);
+  const [decided, setDecided] = useState(0);
   // The list's own gate (`GET /finance/approvals/unrouted`).
   const canDecideManually = useAuthStore((s) => s.checkPermission('finance.approve'));
   // A cover line's owner may hold finance.request alone, so the page opens for
@@ -397,8 +405,8 @@ const ApprovalsPage: React.FC = () => {
         !error && (
           <EmptyState
             icon={ClipboardCheck}
-            title="Nothing is waiting on you."
-            description="Purchase requests, expense reports and check requests show up here when they reach an approval step assigned to you."
+            title="No approval step is waiting on you."
+            description="Purchase requests, expense reports, check requests and reimbursement requests show up here when they reach an approval step assigned to you."
           />
         )
       ) : (
@@ -426,7 +434,7 @@ const ApprovalsPage: React.FC = () => {
                     Waiting on
                   </th>
                   <th scope="col" className={HEADER_CELL}>
-                    Submitted
+                    Created
                   </th>
                   <th scope="col" className={`${HEADER_CELL} text-right`}>
                     <span className="sr-only">Actions</span>
@@ -487,10 +495,7 @@ const ApprovalsPage: React.FC = () => {
                         <EmailLinkStatus row={row} onResent={() => void fetchPendingApprovals()} />
                       </div>
                     </td>
-                    <td
-                      data-label="Submitted"
-                      className="text-theme-text-secondary px-4 py-3 text-sm whitespace-nowrap"
-                    >
+                    <td data-label="Created" className="text-theme-text-secondary px-4 py-3 text-sm whitespace-nowrap">
                       {formatDate(row.submittedAt, tz)}
                     </td>
                     <td data-label="Decision" className="px-4 py-3">
@@ -504,9 +509,13 @@ const ApprovalsPage: React.FC = () => {
         </div>
       )}
 
-      {canDecideManually && <ManualDecisions />}
+      {canDecideManually && <ManualDecisions revision={decided} />}
 
-      <ApprovalDecisionDialog decision={decision} onClose={() => setDecision(null)} />
+      <ApprovalDecisionDialog
+        decision={decision}
+        onClose={() => setDecision(null)}
+        onDecided={() => setDecided((n) => n + 1)}
+      />
     </div>
   );
 };

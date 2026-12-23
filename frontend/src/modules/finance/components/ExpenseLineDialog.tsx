@@ -16,7 +16,9 @@
  * A mileage line may carry a trip log instead of an amount and a receipt
  * (owner decision 2026-11-01). While it has trips the server prices and
  * dates it, so the amount and date fields give way to the log; every save
- * sends the log, or null once it is emptied, so a removed log is cleared.
+ * sends the log, or null once it is emptied, so a removed log is cleared. The
+ * one exception is a stored log with no rate to price it at, which is left out
+ * of the save so the server keeps it.
  */
 
 import React, { useRef, useState } from 'react';
@@ -42,7 +44,15 @@ import { GRANT_LINE_REQUIRED, grantLineFieldId, grantLineMissing } from '../util
 import { useGrantLineOptions } from '../hooks/useGrantLineOptions';
 import { MileageTripLog } from './MileageTripLog';
 import { useMileageRate } from '../hooks/useMileageRate';
-import { fromStoredTrips, priceTrips, toTripPayload, tripLogError, type TripEntry } from '../utils/mileage';
+import {
+  formatMileageRate,
+  fromStoredTrips,
+  priceTrips,
+  toTripPayload,
+  totalMiles,
+  tripLogError,
+  type TripEntry,
+} from '../utils/mileage';
 import { ExpenseType, type ExpenseLineItem, type ExpenseLineItemUpdatePayload } from '../types';
 
 type LineField =
@@ -129,7 +139,7 @@ export const ExpenseLineDialog: React.FC<ExpenseLineDialogProps> = ({
   const [trips, setTrips] = useState<TripEntry[]>(fromStoredTrips(line?.mileageTrips));
   const { errors, setErrors, clearError } = useDialogFieldErrors<LineField>();
   const [saving, setSaving] = useState(false);
-  const { rate: mileageRate } = useMileageRate();
+  const { rate: mileageRate, loaded: rateLoaded } = useMileageRate();
   // An edit that saved all but a refused field stays open on that field;
   // closing then still tells the page to reload the line.
   const partlySaved = useRef(false);
@@ -161,8 +171,13 @@ export const ExpenseLineDialog: React.FC<ExpenseLineDialogProps> = ({
 
   const isMileage = expenseType === ExpenseType.MILEAGE;
   // A log only counts while the line is mileage and the department has a rate.
-  const logged = isMileage && Boolean(mileageRate) && trips.length > 0;
-  const previewAmount = logged ? priceTrips(trips, mileageRate) : null;
+  const priceable = isMileage && Boolean(mileageRate) && trips.length > 0;
+  // With no rate to price it at (cleared since, or not read), a stored log
+  // cannot be edited, but it is still the line's: it is left alone, with the
+  // amount and rate it was priced at, unless the member removes it.
+  const keptLog = isMileage && !mileageRate && trips.length > 0 && Boolean(line);
+  const logged = priceable || keptLog;
+  const previewAmount = priceable ? priceTrips(trips, mileageRate) : null;
   const late = logged ? null : lateWarning(dateIncurred);
 
   const flag = (next: Partial<Record<LineField, string>>) => {
@@ -177,7 +192,7 @@ export const ExpenseLineDialog: React.FC<ExpenseLineDialogProps> = ({
     const next: Partial<Record<LineField, string>> = {};
     if (logged) {
       if (!description.trim()) next.description = 'Description is required';
-      const problem = tripLogError(trips);
+      const problem = keptLog ? null : tripLogError(trips);
       if (problem) next.mileageTrips = problem;
     } else {
       const parsed = expenseLineSchema.safeParse({
@@ -215,7 +230,7 @@ export const ExpenseLineDialog: React.FC<ExpenseLineDialogProps> = ({
     try {
       const value = Number(amount).toFixed(2);
       // With a log, the server works out the amount and the date.
-      const priced = logged
+      const priced = priceable
         ? { mileageTrips: toTripPayload(trips) }
         : { amount: value, ...(line && dateIncurred === initialDate ? {} : { dateIncurred: dateValue() }) };
       if (line) {
@@ -226,8 +241,7 @@ export const ExpenseLineDialog: React.FC<ExpenseLineDialogProps> = ({
           fundCampaignId: blankToNull(fundCampaignId),
           budgetId: blankToNull(budgetId),
           grantBudgetItemId: blankToNull(grantBudgetItemId),
-          mileageTrips: null,
-          ...priced,
+          ...(keptLog ? {} : { mileageTrips: null, ...priced }),
         };
         // Owner rule (2026-11-05) for a single-save edit: a refused value is
         // not written, the rest saves, and the field stays flagged.
@@ -414,16 +428,31 @@ export const ExpenseLineDialog: React.FC<ExpenseLineDialogProps> = ({
                 {errors.mileageTrips}
               </p>
             )}
-            <MileageTripLog
-              idPrefix="expense-line"
-              trips={trips}
-              onChange={(next) => {
-                setTrips(next);
-                clearError('mileageTrips');
-              }}
-              rate={mileageRate}
-              today={getTodayLocalDate(tz)}
-            />
+            {keptLog ? (
+              <div className="alert-info space-y-2 text-sm">
+                <p>
+                  {`This line has a trip log of ${totalMiles(trips)} miles, priced at ${formatMileageRate(line?.mileageRate)} a mile. `}
+                  {rateLoaded &&
+                    'No mileage rate is available now, so the trips cannot be changed. Saving keeps the log and its amount.'}
+                </p>
+                <button type="button" className="btn-secondary btn-sm" onClick={() => setTrips([])}>
+                  Remove the trip log
+                </button>
+              </div>
+            ) : (
+              rateLoaded && (
+                <MileageTripLog
+                  idPrefix="expense-line"
+                  trips={trips}
+                  onChange={(next) => {
+                    setTrips(next);
+                    clearError('mileageTrips');
+                  }}
+                  rate={mileageRate}
+                  today={getTodayLocalDate(tz)}
+                />
+              )
+            )}
           </div>
         )}
         <GrantLineSelect

@@ -613,4 +613,29 @@ describe('ApprovalChainsSettingsPage', () => {
       expect(screen.queryByText('No approval chains configured')).not.toBeInTheDocument();
     });
   });
+
+  it('shows the cents of an amount range and an auto-approval limit', async () => {
+    const [first, second] = chain.steps;
+    mockList.mockResolvedValue([
+      {
+        ...chain,
+        minAmount: '250.50',
+        maxAmount: '999.99',
+        steps: [first, { ...second, autoApproveUnder: '99.95' }],
+      },
+    ]);
+    await openChainSteps();
+    expect(await screen.findByText('Min: $250.50')).toBeInTheDocument();
+    expect(screen.getByText('Max: $999.99')).toBeInTheDocument();
+    expect(screen.getByText(/Auto-approves under \$99\.95/)).toBeInTheDocument();
+  });
+
+  it('names every type of request a chain can cover', async () => {
+    renderWithRouter(<ApprovalChainsSettingsPage />);
+    expect(
+      await screen.findByText(
+        'Set who approves purchase requests, expense reports, check requests, and reimbursement requests'
+      )
+    ).toBeInTheDocument();
+  });
 });

@@ -640,6 +640,72 @@ class TestStatementEmails:
         assert await statements.send_advance_statements(db_session, org) == 0
         assert len(mailer.sends) == 1
 
+    async def _unsent(self, db, dept, day) -> AdvanceStatement:
+        row = AdvanceStatement(
+            organization_id=dept["org_id"],
+            advance_id=dept["advance"].id,
+            statement_date=day,
+            due_date=day + timedelta(days=120),
+            outstanding=Decimal("300.00"),
+        )
+        db.add(row)
+        await db.flush()
+        return row
+
+    async def test_an_unsent_statement_states_what_is_owed_when_it_goes_out(
+        self, db_session, dept, mailer
+    ):
+        """Claimed, not delivered, and part returned before the next run."""
+        dept["advance"].advance_return_method = PERIODIC
+        org = await self._org(db_session, dept)
+        row = await self._unsent(
+            db_session,
+            dept,
+            statements.latest_statement_date(
+                date(2026, 3, 10), datetime.now(timezone.utc).date()
+            ),
+        )
+        officer = await _user(db_session, dept["org_id"])
+        service = FinanceService(db_session)
+        await service.record_advance_return(
+            dept["org_id"], dept["advance"].id, officer, Decimal("100.00")
+        )
+
+        assert await statements.send_advance_statements(db_session, org) == 1
+        assert "$200.00" in mailer.sends[0]["subject"]
+        assert row.outstanding == Decimal("200.00")
+
+    async def test_an_unsent_statement_for_a_settled_advance_is_not_sent(
+        self, db_session, dept, mailer
+    ):
+        dept["advance"].advance_return_method = PERIODIC
+        org = await self._org(db_session, dept)
+        await self._unsent(
+            db_session,
+            dept,
+            statements.latest_statement_date(
+                date(2026, 3, 10), datetime.now(timezone.utc).date()
+            ),
+        )
+        officer = await _user(db_session, dept["org_id"])
+        await FinanceService(db_session).record_advance_return(
+            dept["org_id"], dept["advance"].id, officer, Decimal("300.00")
+        )
+
+        assert await statements.send_advance_statements(db_session, org) == 0
+        assert mailer.sends == []
+
+    async def test_an_older_quarters_unsent_statement_is_not_sent_late(
+        self, db_session, dept, mailer
+    ):
+        """The latest quarter's statement lists the same balance."""
+        dept["advance"].advance_return_method = PERIODIC
+        org = await self._org(db_session, dept)
+        await self._unsent(db_session, dept, date(2026, 3, 31))
+
+        assert await statements.send_advance_statements(db_session, org) == 1
+        assert "March 31, 2026" not in mailer.sends[0]["text"]
+
     async def test_fixed_date_and_settled_advances_get_none(
         self, db_session, dept, mailer
     ):

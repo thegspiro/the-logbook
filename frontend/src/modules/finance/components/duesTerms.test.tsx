@@ -71,6 +71,20 @@ beforeEach(() => {
 });
 
 describe('the schedule form', () => {
+  it('says a schedule bills each member once, whatever its frequency', () => {
+    render(<DuesScheduleDialog schedule={schedule()} onClose={vi.fn()} onSaved={vi.fn()} />);
+    expect(screen.getByLabelText(/^Frequency/)).toHaveAccessibleDescription(
+      'A label for the list. Each schedule bills a member once, so add another schedule for the next period.'
+    );
+  });
+
+  it('says where a schedule made inactive goes', () => {
+    render(<DuesScheduleDialog schedule={schedule()} onClose={vi.fn()} onSaved={vi.fn()} />);
+    expect(
+      screen.getByLabelText('Active — an inactive schedule is listed last and bills nobody; its dues records stay.')
+    ).toBeChecked();
+  });
+
   it('sends the grace period, late fee, fiscal year and membership types', async () => {
     const user = userEvent.setup();
     render(<DuesScheduleDialog onClose={vi.fn()} onSaved={vi.fn()} />);

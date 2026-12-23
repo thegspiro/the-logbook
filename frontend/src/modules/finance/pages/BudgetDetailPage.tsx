@@ -35,7 +35,7 @@ import { ReverseAmendmentDialog } from '../components/ReverseAmendmentDialog';
 import { BudgetTransactionList } from '../components/BudgetTransactionList';
 import { budgetService } from '../services/api';
 import { budgetOwnerLabel } from '../utils/budgetOwnership';
-import { formatCurrency, formatCurrencyWhole } from '@/utils/currencyFormatting';
+import { formatCurrency } from '@/utils/currencyFormatting';
 import { formatDate, formatDateTime } from '@/utils/dateFormatting';
 import { getErrorMessage, toAppError } from '@/utils/errorHandling';
 import { useConfirm } from '@/contexts/ConfirmContext';
@@ -69,6 +69,8 @@ const BudgetInfoCard: React.FC<BudgetInfoProps> = ({ budget, categoryName, actio
     Number(budget.amountBudgeted) > 0
       ? ((Number(budget.amountSpent) + Number(budget.amountEncumbered)) / Number(budget.amountBudgeted)) * 100
       : 0;
+  const spentUnbudgeted = Number(budget.amountBudgeted) <= 0 && remaining < 0;
+  const overBudget = spentUnbudgeted || pctUsed > 100;
   const spentPct =
     Number(budget.amountBudgeted) > 0
       ? Math.min((Number(budget.amountSpent) / Number(budget.amountBudgeted)) * 100, 100)
@@ -135,24 +137,22 @@ const BudgetInfoCard: React.FC<BudgetInfoProps> = ({ budget, categoryName, actio
       <StatGrid columns={4} gap={4} className="mb-6">
         <div>
           <p className="text-theme-text-secondary text-sm">{amended ? 'Current budget' : 'Budgeted'}</p>
-          <p className="text-theme-text-primary text-xl font-bold">
-            {formatCurrencyWhole(Number(budget.amountBudgeted))}
-          </p>
+          <p className="text-theme-text-primary text-xl font-bold">{formatCurrency(Number(budget.amountBudgeted))}</p>
         </div>
         <div>
           <p className="text-theme-text-secondary text-sm">Spent</p>
-          <p className="text-xl font-bold text-blue-600">{formatCurrencyWhole(Number(budget.amountSpent))}</p>
+          <p className="text-xl font-bold text-blue-600">{formatCurrency(Number(budget.amountSpent))}</p>
         </div>
         <div>
           <p className="text-theme-text-secondary text-sm">Committed</p>
           <p className="text-xl font-bold text-yellow-700 dark:text-yellow-600">
-            {formatCurrencyWhole(Number(budget.amountEncumbered))}
+            {formatCurrency(Number(budget.amountEncumbered))}
           </p>
         </div>
         <div>
           <p className="text-theme-text-secondary text-sm">Remaining</p>
           <p className={`text-xl font-bold ${remaining < 0 ? 'text-red-600' : 'text-green-700 dark:text-green-600'}`}>
-            {formatCurrencyWhole(remaining)}
+            {formatCurrency(remaining)}
           </p>
         </div>
       </StatGrid>
@@ -160,9 +160,13 @@ const BudgetInfoCard: React.FC<BudgetInfoProps> = ({ budget, categoryName, actio
       {/* Progress bar */}
       <div>
         <div className="mb-1 flex items-center justify-between text-sm">
-          <span className="text-theme-text-secondary">{pctUsed.toFixed(1)}% used</span>
-          {pctUsed > 90 && (
-            <span className="font-medium text-red-600">{pctUsed > 100 ? 'Over budget' : 'Near limit'}</span>
+          <span className="text-theme-text-secondary">
+            {spentUnbudgeted ? 'Nothing budgeted' : `${pctUsed.toFixed(1)}% used`}
+          </span>
+          {(overBudget || pctUsed > 90) && (
+            <span className="font-medium text-red-800 dark:text-red-300">
+              {overBudget ? 'Over budget' : 'Near limit'}
+            </span>
           )}
         </div>
         <div className="h-3 w-full overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700">
@@ -585,7 +589,8 @@ const BudgetDetailPage: React.FC = () => {
   const categoryName = budget.categoryName || 'Unknown category';
   // A locked year takes no amendments or reversals; the backend refuses
   // either regardless.
-  const yearLocked = fiscalYears.some((fy) => fy.id === budget.fiscalYearId && fy.isLocked);
+  const yearLocked =
+    budget.fiscalYearLocked === true || fiscalYears.some((fy) => fy.id === budget.fiscalYearId && fy.isLocked);
 
   return (
     <div className="space-y-6">

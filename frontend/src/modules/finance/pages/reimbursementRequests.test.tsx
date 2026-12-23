@@ -38,6 +38,7 @@ const api = vi.hoisted(() => ({
   yearOptions: vi.fn(),
   listCategories: vi.fn(),
   listChains: vi.fn(),
+  listRequests: vi.fn(),
   getRequest: vi.fn(),
   createRequest: vi.fn(),
   updateRequest: vi.fn(),
@@ -61,6 +62,7 @@ vi.mock('../services/reimbursementApi', () => ({
     delete: vi.fn(),
   },
   reimbursementRequestService: {
+    list: (...args: unknown[]) => api.listRequests(...args) as unknown,
     get: (...args: unknown[]) => api.getRequest(...args) as unknown,
     create: (...args: unknown[]) => api.createRequest(...args) as unknown,
     update: (...args: unknown[]) => api.updateRequest(...args) as unknown,
@@ -108,6 +110,7 @@ vi.mock('@/stores/authStore', () => ({
 }));
 
 import ReimbursementRequestFormPage from './ReimbursementRequestFormPage';
+import ReimbursementRequestsPage from './ReimbursementRequestsPage';
 import ReimbursementRequestDetailPage from './ReimbursementRequestDetailPage';
 import ReimbursementTypesSettingsPage from './ReimbursementTypesSettingsPage';
 import { ReimbursementTypeDialog } from '../components/ReimbursementTypeDialog';
@@ -203,7 +206,50 @@ beforeEach(() => {
   api.budgetOptions.mockResolvedValue([]);
 });
 
+describe('the request list', () => {
+  it("does not leave another status's requests under a filter that failed to load", async () => {
+    api.listRequests.mockResolvedValueOnce([request()]);
+    api.listRequests.mockRejectedValueOnce(new Error('Network Error'));
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <ReimbursementRequestsPage />
+      </MemoryRouter>
+    );
+    expect(await screen.findByRole('link', { name: 'EMT-Basic course' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Approved' }));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'EMT-Basic course' })).not.toBeInTheDocument();
+  });
+});
+
 describe('the request form', () => {
+  it('asks before Cancel throws away what was entered', async () => {
+    const user = userEvent.setup();
+    renderAt('/finance/reimbursement-requests/new');
+    await user.type(await screen.findByLabelText(/Title/), 'Tower rescue');
+
+    const unload = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(unload);
+    expect(unload.defaultPrevented).toBe(true);
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    await user.click(await screen.findByRole('button', { name: 'Keep editing' }));
+    expect(api.navigate).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    await user.click(await screen.findByRole('button', { name: 'Discard changes' }));
+    await waitFor(() => expect(api.navigate).toHaveBeenCalledWith('/finance/reimbursement-requests'));
+  });
+
+  it('closes an untouched form at once', async () => {
+    const user = userEvent.setup();
+    renderAt('/finance/reimbursement-requests/new');
+    await user.click(await screen.findByRole('button', { name: 'Cancel' }));
+    expect(api.navigate).toHaveBeenCalledWith('/finance/reimbursement-requests');
+  });
+
   it("gives the type's cost lines and sends only the ones filled in", async () => {
     api.createRequest.mockResolvedValue(request());
     const user = userEvent.setup();
@@ -1132,6 +1178,12 @@ describe('the type settings page', () => {
     api.listCategories.mockResolvedValue([]);
     api.listChains.mockReset();
     api.listChains.mockResolvedValue([]);
+  });
+
+  it('counts one month of membership as one month', async () => {
+    api.listTypes.mockResolvedValue([{ ...EMT, gates: { min_membership_months: { value: 1, mode: 'block' } } }]);
+    renderPage();
+    expect(await screen.findByText(/After 1 month of membership/)).toBeInTheDocument();
   });
 
   it("says when the dialog's choices could not be loaded, and holds editing until a retry loads them", async () => {

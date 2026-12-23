@@ -238,9 +238,15 @@ export const ReimbursementTypeDialog: React.FC<Props> = ({ existing, categories,
   const touch = () => setDirty(true);
   const requestClose = useDiscardGuard({ isDirty: dirty, onClose });
 
+  // The type's stored chain stays listed after it is turned off: showing
+  // Default would hide it, and the save would send it back all the same.
+  const storedChainId = existing?.approvalChainId ?? null;
   const reimbursementChains = useMemo(
-    () => chains.filter((chain) => chain.appliesTo === 'reimbursement_request' && chain.isActive),
-    [chains]
+    () =>
+      chains.filter(
+        (chain) => chain.appliesTo === 'reimbursement_request' && (chain.isActive || chain.id === storedChainId)
+      ),
+    [chains, storedChainId]
   );
 
   const vendorList = vendors
@@ -459,7 +465,7 @@ export const ReimbursementTypeDialog: React.FC<Props> = ({ existing, categories,
                 <option value="">Default</option>
                 {reimbursementChains.map((chain) => (
                   <option key={chain.id} value={chain.id}>
-                    {chain.name}
+                    {chain.isActive ? chain.name : `${chain.name} (turned off; Default is used)`}
                   </option>
                 ))}
               </select>

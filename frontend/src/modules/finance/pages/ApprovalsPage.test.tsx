@@ -175,7 +175,7 @@ describe('ApprovalsPage', () => {
     mockGetPending.mockResolvedValue([]);
     renderPage();
 
-    expect(await screen.findByText('Nothing is waiting on you.')).toBeInTheDocument();
+    expect(await screen.findByText('No approval step is waiting on you.')).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 
@@ -184,7 +184,7 @@ describe('ApprovalsPage', () => {
     renderPage();
 
     expect(await screen.findByText(/Database unavailable/)).toBeInTheDocument();
-    expect(screen.queryByText('Nothing is waiting on you.')).not.toBeInTheDocument();
+    expect(screen.queryByText('No approval step is waiting on you.')).not.toBeInTheDocument();
   });
 
   it('approves the row’s step with the notes typed, then refreshes the list', async () => {
@@ -423,7 +423,7 @@ describe('ApprovalsPage requests decided on their own page', () => {
     mockCheckPermission.mockImplementation(() => false);
     renderPage();
 
-    await waitFor(() => expect(screen.queryByText('Nothing is waiting on you.')).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByText('No approval step is waiting on you.')).not.toBeInTheDocument());
     expect(screen.queryByRole('region', { name: 'Waiting for a decision on their own page' })).not.toBeInTheDocument();
     expect(mockGetUnrouted).not.toHaveBeenCalled();
     expect(mockGetPending).not.toHaveBeenCalled();
@@ -612,6 +612,8 @@ describe('ApprovalsPage — grant overspend warnings', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockGetPending.mockReset();
+    mockApprove.mockReset();
+    mockApprove.mockResolvedValue({ id: 'sr-1', status: 'approved' });
     mockGetPending.mockResolvedValue([{ ...hosePurchase, grantWarnings: [LINE_OVER] }, mileageClaim]);
     mockGetUnrouted.mockReset();
     mockGetUnrouted.mockResolvedValue([
@@ -643,5 +645,52 @@ describe('ApprovalsPage — grant overspend warnings', () => {
 
     const section = await screen.findByRole('region', { name: 'Waiting for a decision on their own page' });
     expect(within(section).getByText(LINE_OVER)).toBeInTheDocument();
+  });
+
+  it('heads the date column with what it holds: when the request was created', async () => {
+    mockGetUnrouted.mockResolvedValue([
+      {
+        entityType: 'reimbursement_request',
+        entityId: 'rr-1',
+        entityTitle: 'EMT class',
+        entityAmount: '900.00',
+        requesterName: 'Sam Lee',
+        submittedAt: '2026-09-21T15:00:00Z',
+      },
+    ]);
+    renderPage();
+    await screen.findByRole('link', { name: 'EMT class' });
+    expect(screen.getAllByRole('columnheader', { name: 'Created' })).toHaveLength(2);
+    expect(screen.queryByRole('columnheader', { name: 'Submitted' })).not.toBeInTheDocument();
+  });
+
+  it('speaks only of approval steps when requests below still wait for a decision', async () => {
+    mockGetPending.mockResolvedValue([]);
+    renderPage();
+    expect(await screen.findByText('No approval step is waiting on you.')).toBeInTheDocument();
+    expect(
+      screen.getByText(/Purchase requests, expense reports, check requests and reimbursement requests show up here/)
+    ).toBeInTheDocument();
+  });
+
+  it('re-reads the requests decided on their own page after a step is approved', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(await screen.findByRole('button', { name: 'Approve New supply hose' }));
+    expect(mockGetUnrouted).toHaveBeenCalledTimes(1);
+    // The approval left the request held for a second approver.
+    mockGetUnrouted.mockResolvedValue([
+      {
+        entityType: 'purchase_request',
+        entityId: 'pr-1',
+        entityTitle: 'Held for a second approver',
+        entityAmount: '1250.50',
+        requesterName: 'Jamie Rivera',
+        submittedAt: '2026-09-20T15:00:00Z',
+        awaitingSecondApproval: true,
+      },
+    ]);
+    await user.click(within(dialog()).getByRole('button', { name: 'Approve' }));
+    expect(await screen.findByRole('link', { name: 'Held for a second approver' })).toBeInTheDocument();
   });
 });

@@ -30,7 +30,7 @@ import type { DuesSchedule, DuesSummary, MemberDues } from '../types';
 import { FinancePageHeader } from '../hub/FinancePageHeader';
 import { duesService } from '../services/api';
 import { DuesScheduleDialog } from '../components/DuesScheduleDialog';
-import { DUES_FREQUENCY_LABELS } from '../utils/dues';
+import { DUES_FREQUENCY_LABELS, outstandingOf } from '../utils/dues';
 import { DuesPaymentDialog } from '../components/DuesPaymentDialog';
 import { DuesLedgerDialog } from '../components/DuesLedgerDialog';
 import { StatGrid } from '@/components/ux/StatGrid';
@@ -586,7 +586,7 @@ const DuesManagementPage: React.FC = () => {
         title="Waive dues"
         message={
           dialog?.kind === 'waive'
-            ? `${memberLabelOf(dialog.dues)} will no longer owe ${formatCurrency(dialog.dues.amountDue)} on this schedule. Payments cannot be recorded against waived dues until the waiver is reversed.`
+            ? `${memberLabelOf(dialog.dues)} will no longer owe the ${formatCurrency(outstandingOf(dialog.dues))} still due on this schedule. Payments cannot be recorded against waived dues until the waiver is reversed.`
             : undefined
         }
         label="Reason"

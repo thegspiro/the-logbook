@@ -67,7 +67,8 @@ const APPROVAL_STEP_LABELS: Record<string, string> = {
   denied: 'Denied',
   skipped: 'Skipped',
   auto_approved: 'Auto-Approved',
-  sent: 'Sent',
+  // A notification step: it emails no one and nobody acts on it.
+  sent: 'For information',
 };
 
 const Detail: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
@@ -605,7 +606,7 @@ const ReimbursementRequestDetailPage: React.FC = () => {
                     <div className="flex-1 pt-0.5">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="text-theme-text-primary text-sm font-medium">
-                          {step.stepName ?? `Step ${String((step.stepOrder ?? 0) + 1)}`}
+                          {step.stepName ?? `Step ${String(step.stepOrder ?? idx + 1)}`}
                         </span>
                         <span
                           className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${APPROVAL_STEP_STATUS_COLORS[step.status] ?? NEUTRAL_BADGE}`}
