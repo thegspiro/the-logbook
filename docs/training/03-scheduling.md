@@ -452,12 +452,13 @@ a seat is a safety question that doesn't go away when the shift ends.
 
 ### On the dashboard
 
-Officers who can manage schedules see seven staffing tiles on the dashboard's
+Officers who can manage schedules see six staffing tiles on the dashboard's
 **My Department** tab when Scheduling is turned on: Today's Staffing, Future
-Coverage Gaps, Open Slots, Pending Changes, Incomplete Closeouts, Workload
-Balance and Special Operations. Each opens the schedule already filtered to
+Coverage Gaps, Open Slots, Pending Changes, Incomplete Closeouts and Workload
+Balance. Each opens the schedule already filtered to
 what it counted. Each tile remembers its own time range and filters, for each
-person.
+person. _(2026-12-23)_ The Special Operations tile and the **Station** filter
+were removed, because no shift records either.
 
 A trainee in a [training seat](#training-shifts-a-training-seat-for-the-driver-or-officer)
 does not fill a crew seat on Open Slots or Future Coverage Gaps _(2026-12-11;

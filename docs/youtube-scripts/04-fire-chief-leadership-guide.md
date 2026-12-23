@@ -94,7 +94,7 @@ rows]**
 > is named once, in the section description, not on every card. And when every
 > count in **Critical exceptions** or **Pending approvals** is zero, the section
 > folds into a single **All clear** line. Select it and each check is still one
-> click away. If Scheduling Operations has a Station or Platoon filter, it is now a
+> click away. If Scheduling Operations has a Platoon filter, it is now a
 > dropdown of values your shifts really carry, not a box you type a guess into."
 
 **[PRODUCTION NOTE — 2026-11-05. New, about 35 seconds (2026-11-05 dashboard
@@ -1333,11 +1333,11 @@ switch turned off. The video saves the department default with the switch on.]**
 
 ### THE STAFFING TILES ON YOUR DASHBOARD (ADDED 2026-08-24)
 
-**[SCREEN: The dashboard, showing the seven scheduling tiles]**
+**[SCREEN: The dashboard, showing the six scheduling tiles]**
 
-> "Seven staffing numbers, on the dashboard: today's staffing, future coverage
-> gaps, open slots, pending changes, incomplete closeouts, workload balance,
-> special operations."
+> "Six staffing numbers, on the dashboard: today's staffing, future coverage
+> gaps, open slots, pending changes, incomplete closeouts and workload
+> balance."
 
 **[SCREEN: Click one; show the schedule opening already filtered]**
 

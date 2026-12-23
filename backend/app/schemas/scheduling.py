@@ -1108,7 +1108,6 @@ class MemberShiftHistoryResponse(BaseModel):
 class SchedulingWidgetFilters(BaseModel):
     """Saved defaults for the scheduling dashboard widgets."""
 
-    station_id: Optional[str] = Field(None, max_length=100)
     platoon: Optional[str] = Field(None, max_length=20)
     horizon_days: int = Field(14, ge=1, le=93)
 
@@ -1120,12 +1119,11 @@ class SchedulingWidgetPreferences(BaseModel):
 class SchedulingWidgetPreferencesResponse(SchedulingWidgetPreferences):
     """Saved defaults plus the filter values a save would accept.
 
-    The station and platoon filters only accept values some shift in the
-    department carries, so the dashboard offers these as choices rather than
-    asking an officer to type an id.
+    The platoon filter only accepts a value some shift in the department
+    carries, so the dashboard offers these as choices rather than asking an
+    officer to type one.
     """
 
-    available_station_ids: list[str] = Field(default_factory=list)
     available_platoons: list[str] = Field(default_factory=list)
 
 
@@ -1139,7 +1137,6 @@ class SchedulingWidgetSummary(BaseModel):
     pending_staffing_changes: int
     incomplete_closeouts: int
     workload_imbalance: int
-    special_operations: int
     scheduling_enabled: bool = True
 
 

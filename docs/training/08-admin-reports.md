@@ -1649,17 +1649,17 @@ show some."
 ### Scheduling Operations tiles
 
 Officers with **scheduling.manage**, with the Scheduling module on, see a
-**Scheduling Operations** group on the **My Department** view. It has seven
+**Scheduling Operations** group on the **My Department** view. It has six
 tiles: Today's Staffing, Future Coverage Gaps, Open Slots, Pending Changes,
-Incomplete Closeouts, Workload Balance and Special Operations.
+Incomplete Closeouts and Workload Balance.
 
 Each tile opens the schedule **already filtered to what it counted**. Each keeps
 its own time range and filters, saved per person: pick the tile under
 **Widget**, set its filters, and select **Save defaults**. _(2026-11-04)_ The
-**Station** and **Platoon** filters are lists of the values your shifts
-actually carry, with **All stations** and **All platoons** first; a filter
-with no values to offer is not shown, which is usually the case for
-**Station**. **Today’s Staffing** counts today alone, so its tile reads
+**Platoon** filter lists the platoons your shifts actually carry, with **All
+platoons** first, and is not shown when there are none. _(2026-12-23)_ There is
+no Special Operations tile or **Station** filter any more: no shift records
+either. **Today’s Staffing** counts today alone, so its tile reads
 **Today** whatever its **Days** setting.
 
 ### My Hours and the Next 30 Days list

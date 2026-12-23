@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, CalendarClock, ClipboardX, Gauge, ShieldAlert, UserRoundPlus, Users } from 'lucide-react';
+import { AlertTriangle, CalendarClock, ClipboardX, Gauge, UserRoundPlus, Users } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import toast from 'react-hot-toast';
 import DashboardStatCard from './DashboardStatCard';
@@ -20,21 +20,13 @@ const WIDGETS = [
   ['pending_staffing_changes', 'Pending Changes', 'pending_staffing_changes', CalendarClock, 'tab=requests'],
   ['incomplete_closeouts', 'Incomplete Closeouts', 'incomplete_closeouts', ClipboardX, 'tab=shift-reports'],
   ['workload_balance', 'Workload Balance', 'workload_imbalance', Gauge, 'tab=shift-reports'],
-  [
-    'special_operations',
-    'Special Operations',
-    'special_operations',
-    ShieldAlert,
-    'tab=schedule&special_operations=true',
-  ],
 ] as const;
 
 const SchedulingWidgets: React.FC<{ timezone: string }> = ({ timezone }) => {
   const navigate = useNavigate();
   const [preferences, setPreferences] = useState<SchedulingWidgetPreferences>({ widgets: {} });
-  // The backend refuses a station or platoon no shift carries, so the filters
-  // offer only these instead of a free-text id nobody knows.
-  const [stationOptions, setStationOptions] = useState<string[]>([]);
+  // The backend refuses a platoon no shift carries, so the filter offers only
+  // these.
   const [platoonOptions, setPlatoonOptions] = useState<string[]>([]);
   const [summaries, setSummaries] = useState<Record<string, SchedulingWidgetSummary>>({});
   const [editing, setEditing] = useState('today_staffing');
@@ -47,7 +39,6 @@ const SchedulingWidgets: React.FC<{ timezone: string }> = ({ timezone }) => {
     try {
       const saved = await schedulingService.getWidgetPreferences();
       setPreferences({ widgets: saved.widgets });
-      setStationOptions(saved.available_station_ids ?? []);
       setPlatoonOptions(saved.available_platoons ?? []);
       const today = getTodayLocalDate(timezone);
       const filterGroups = new Map<
@@ -63,15 +54,9 @@ const SchedulingWidgets: React.FC<{ timezone: string }> = ({ timezone }) => {
         const params = {
           start_date: today,
           end_date: addCalendarDays(today, filters.horizon_days - 1),
-          ...(filters.station_id ? { station_id: filters.station_id } : {}),
           ...(filters.platoon ? { platoon: filters.platoon } : {}),
         };
-        const filterKey = JSON.stringify([
-          params.start_date,
-          params.end_date,
-          params.station_id ?? null,
-          params.platoon ?? null,
-        ]);
+        const filterKey = JSON.stringify([params.start_date, params.end_date, params.platoon ?? null]);
         const group = filterGroups.get(filterKey);
         if (group) group.widgetKeys.push(widgetKey);
         else filterGroups.set(filterKey, { widgetKeys: [widgetKey], params });
@@ -106,10 +91,10 @@ const SchedulingWidgets: React.FC<{ timezone: string }> = ({ timezone }) => {
       widgets: { ...value.widgets, [editing]: { ...current, ...patch } },
     }));
   };
-  const updateOptional = (field: 'station_id' | 'platoon', value: string) => {
+  const updatePlatoon = (value: string) => {
     const next = { ...current };
-    if (value) next[field] = value;
-    else delete next[field];
+    if (value) next.platoon = value;
+    else delete next.platoon;
     setPreferences((saved) => ({ widgets: { ...saved.widgets, [editing]: next } }));
   };
   const save = async () => {
@@ -128,7 +113,6 @@ const SchedulingWidgets: React.FC<{ timezone: string }> = ({ timezone }) => {
     const filters = preferences.widgets[key] ?? DEFAULT_FILTERS;
     params.set('date', getTodayLocalDate(timezone));
     params.set('horizon_days', String(filters.horizon_days));
-    if (filters.station_id) params.set('station_id', filters.station_id);
     if (filters.platoon) params.set('platoon', filters.platoon);
     return `/scheduling?${params.toString()}`;
   };
@@ -158,30 +142,13 @@ const SchedulingWidgets: React.FC<{ timezone: string }> = ({ timezone }) => {
               ))}
             </select>
           </label>
-          {stationOptions.length > 0 && (
-            <label className="text-theme-text-secondary text-xs">
-              Station
-              <select
-                className="form-input mt-1 block"
-                value={current.station_id ?? ''}
-                onChange={(event) => updateOptional('station_id', event.target.value)}
-              >
-                <option value="">All stations</option>
-                {stationOptions.map((station) => (
-                  <option key={station} value={station}>
-                    {station}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
           {platoonOptions.length > 0 && (
             <label className="text-theme-text-secondary text-xs">
               Platoon
               <select
                 className="form-input mt-1 block"
                 value={current.platoon ?? ''}
-                onChange={(event) => updateOptional('platoon', event.target.value)}
+                onChange={(event) => updatePlatoon(event.target.value)}
               >
                 <option value="">All platoons</option>
                 {platoonOptions.map((platoon) => (

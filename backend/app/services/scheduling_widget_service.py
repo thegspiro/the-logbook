@@ -91,7 +91,6 @@ class SchedulingWidgetService:
         organization_id: str,
         start: date,
         end: date,
-        station_id: str | None = None,
         platoon: str | None = None,
         shift_type: str | None = None,
         position: str | None = None,
@@ -110,8 +109,6 @@ class SchedulingWidgetService:
             Shift.start_time < window_end,
             Shift.end_time > window_start,
         )
-        if station_id:
-            query = query.where(Shift.station_id == station_id)
         if platoon:
             query = query.where(Shift.platoon == platoon)
         shifts = list((await self.db.execute(query)).scalars().all())
@@ -188,11 +185,11 @@ class SchedulingWidgetService:
             {str(shift_id) for shift_id in shift_ids},
             start,
             end,
-            # Only a station, platoon or type filter narrows whose time off
+            # Only a platoon, type or position filter narrows whose time off
             # counts; without one every request in the window does.
             (
                 {str(item.user_id) for item in assignments}
-                if station_id or platoon or shift_type or position
+                if platoon or shift_type or position
                 else None
             ),
         )
@@ -209,8 +206,6 @@ class SchedulingWidgetService:
                 )
             )
         )
-        if station_id:
-            backlog = backlog.where(Shift.station_id == station_id)
         if platoon:
             backlog = backlog.where(Shift.platoon == platoon)
         incomplete = (await self.db.execute(backlog)).scalar() or 0
@@ -220,14 +215,6 @@ class SchedulingWidgetService:
             if item.assignment_status in ACTIVE_ASSIGNMENTS
         )
         imbalance = (max(loads.values()) - min(loads.values())) if len(loads) > 1 else 0
-        special = sum(
-            (
-                bool((shift.activities or {}).get("special_operations"))
-                if isinstance(shift.activities, dict)
-                else False
-            )
-            for shift in shifts
-        )
         return {
             "timezone": timezone_name,
             "window_start": window_start,
@@ -238,7 +225,6 @@ class SchedulingWidgetService:
             "pending_staffing_changes": pending,
             "incomplete_closeouts": incomplete,
             "workload_imbalance": imbalance,
-            "special_operations": special,
             "scheduling_enabled": True,
         }
 
@@ -285,6 +271,5 @@ class SchedulingWidgetService:
             "pending_staffing_changes": 0,
             "incomplete_closeouts": 0,
             "workload_imbalance": 0,
-            "special_operations": 0,
             "scheduling_enabled": enabled,
         }

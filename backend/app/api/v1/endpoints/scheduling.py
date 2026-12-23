@@ -2423,40 +2423,19 @@ WIDGET_KEYS = {
     "pending_staffing_changes",
     "incomplete_closeouts",
     "workload_balance",
-    "special_operations",
 }
 
 
-async def _available_widget_filters(db: AsyncSession, organization_id):
-    stations = set(
-        (
-            await db.execute(
-                select(Shift.station_id)
-                .where(
-                    Shift.organization_id == organization_id,
-                    Shift.station_id.is_not(None),
-                )
-                .distinct()
-            )
+async def _available_platoons(db: AsyncSession, organization_id) -> set[str]:
+    platoons = await db.scalars(
+        select(Shift.platoon)
+        .where(
+            Shift.organization_id == organization_id,
+            Shift.platoon.is_not(None),
         )
-        .scalars()
-        .all()
+        .distinct()
     )
-    platoons = set(
-        (
-            await db.execute(
-                select(Shift.platoon)
-                .where(
-                    Shift.organization_id == organization_id,
-                    Shift.platoon.is_not(None),
-                )
-                .distinct()
-            )
-        )
-        .scalars()
-        .all()
-    )
-    return stations, platoons
+    return {platoon for platoon in platoons if platoon is not None}
 
 
 # Department-wide staffing reporting: coverage gaps, incomplete closeouts and
@@ -2469,7 +2448,6 @@ async def _available_widget_filters(db: AsyncSession, organization_id):
 async def get_scheduling_widget_summary(
     start_date: date,
     end_date: date,
-    station_id: str | None = Query(None, max_length=100),
     platoon: str | None = Query(None, max_length=20),
     shift_type: str | None = Query(None, max_length=50),
     position: str | None = Query(None, max_length=50),
@@ -2479,18 +2457,13 @@ async def get_scheduling_widget_summary(
     """Return purpose-built staffing totals for one bounded, scoped window."""
     if end_date < start_date or (end_date - start_date).days >= MAX_WIDGET_WINDOW_DAYS:
         raise HTTPException(status_code=422, detail="Date window must be 1 to 93 days")
-    stations, platoons = await _available_widget_filters(
-        db, current_user.organization_id
-    )
-    if station_id and station_id not in stations:
-        raise HTTPException(status_code=422, detail="Station is not available")
+    platoons = await _available_platoons(db, current_user.organization_id)
     if platoon and platoon not in platoons:
         raise HTTPException(status_code=422, detail="Platoon is not available")
     return await SchedulingWidgetService(db).summarize(
         str(current_user.organization_id),
         start_date,
         end_date,
-        station_id,
         platoon,
         shift_type,
         position,
@@ -2506,9 +2479,7 @@ async def get_scheduling_widget_preferences(
     current_user: User = Depends(require_permission("scheduling.manage")),
 ):
     """Return saved defaults, dropping resources that are no longer accessible."""
-    stations, platoons = await _available_widget_filters(
-        db, current_user.organization_id
-    )
+    platoons = await _available_platoons(db, current_user.organization_id)
     raw = (current_user.notification_preferences or {}).get(
         "scheduling_dashboard_widgets", {}
     )
@@ -2517,14 +2488,11 @@ async def get_scheduling_widget_preferences(
         if key not in WIDGET_KEYS or not isinstance(value, dict):
             continue
         item = dict(value)
-        if item.get("station_id") not in stations:
-            item.pop("station_id", None)
         if item.get("platoon") not in platoons:
             item.pop("platoon", None)
         clean[key] = item
     return {
         "widgets": clean,
-        "available_station_ids": sorted(stations),
         "available_platoons": sorted(platoons),
     }
 
@@ -2539,12 +2507,8 @@ async def save_scheduling_widget_preferences(
     unknown = set(payload.widgets) - WIDGET_KEYS
     if unknown:
         raise HTTPException(status_code=422, detail="Unknown scheduling widget")
-    stations, platoons = await _available_widget_filters(
-        db, current_user.organization_id
-    )
+    platoons = await _available_platoons(db, current_user.organization_id)
     for value in payload.widgets.values():
-        if value.station_id and value.station_id not in stations:
-            raise HTTPException(status_code=422, detail="Station is not available")
         if value.platoon and value.platoon not in platoons:
             raise HTTPException(status_code=422, detail="Platoon is not available")
     preferences = copy.deepcopy(current_user.notification_preferences or {})

@@ -533,12 +533,10 @@ export interface SchedulingWidgetSummary {
   pending_staffing_changes: number;
   incomplete_closeouts: number;
   workload_imbalance: number;
-  special_operations: number;
   scheduling_enabled: boolean;
 }
 
 export interface SchedulingWidgetFilters {
-  station_id?: string;
   platoon?: string;
   horizon_days: number;
 }
@@ -547,10 +545,9 @@ export interface SchedulingWidgetPreferences {
   widgets: Record<string, SchedulingWidgetFilters>;
 }
 
-/** Saved defaults plus the station and platoon values a save would accept. */
+/** Saved defaults plus the platoons a save would accept. */
 export interface SchedulingWidgetPreferencesResponse extends SchedulingWidgetPreferences {
-  // Optional because a backend older than the field omits them.
-  available_station_ids?: string[] | undefined;
+  // Optional because a backend older than the field omits it.
   available_platoons?: string[] | undefined;
 }
 
@@ -1200,7 +1197,6 @@ export const schedulingService = {
   async getWidgetSummary(params: {
     start_date: string;
     end_date: string;
-    station_id?: string;
     platoon?: string;
     shift_type?: string;
     position?: string;
